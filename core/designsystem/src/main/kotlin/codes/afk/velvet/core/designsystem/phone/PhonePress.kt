@@ -14,13 +14,25 @@ import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 
 private const val PRESSED_SCALE = 0.97f
 
-/** The scale of a phone control while it is pressed: it sinks to 97% and springs back. */
+/** How far the Home mock's controls sink under the finger (`:active`), and how fast. */
+internal object PressScales {
+    const val GLASS_CIRCLE = 0.92f
+    const val PILL = 0.95f
+    const val CARD = 0.965f
+    const val MILLIS = 120
+}
+
+/** The scale of a phone control while it is pressed: it sinks to [pressedScale] and springs back. */
 @Composable
-internal fun rememberPressScale(interactions: MutableInteractionSource): State<Float> {
+internal fun rememberPressScale(
+    interactions: MutableInteractionSource,
+    pressedScale: Float = PRESSED_SCALE,
+    millis: Int = VelvetMotion.FastMillis,
+): State<Float> {
     val pressed = interactions.collectIsPressedAsState().value
     return animateFloatAsState(
-        targetValue = if (pressed) PRESSED_SCALE else 1f,
-        animationSpec = tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing),
+        targetValue = if (pressed) pressedScale else 1f,
+        animationSpec = tween(millis, easing = VelvetMotion.standardEasing),
         label = "pressScale",
     )
 }

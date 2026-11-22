@@ -6,9 +6,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,16 +24,34 @@ import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 
-/** The card's width on the phone: from the prototype. */
+/** The card's width on the phone, from the Home mock: posters 128, stills 236. */
 public val CardKind.phoneWidth: Dp
     get() =
         when (this) {
             CardKind.Poster -> 128.dp
-            CardKind.Wide -> 256.dp
+            CardKind.Wide -> 236.dp
         }
 
+/** The picture's height on the phone, from the Home mock: posters 192, stills 133. */
+public val CardKind.phoneHeight: Dp
+    get() =
+        when (this) {
+            CardKind.Poster -> 192.dp
+            CardKind.Wide -> 133.dp
+        }
+
+/** The caption under a phone card: 10 dp, a 14/18 title, 2 dp and a 12.5/17 line, as `CardCaption` sets them. */
+private val PhoneCaptionHeight = 47.dp
+
 /**
- * The base tappable card on the phone: [artwork] in a radius-10 card of a [kind] (2:3 poster or 16:9), with [content]
+ * A phone card with its two-line caption, from the top of the picture to the foot of the caption. A row of them is laid
+ * out this tall, so the rounding of each line to whole pixels never adds up down the page.
+ */
+public val CardKind.phoneCardHeight: Dp
+    get() = phoneHeight + PhoneCaptionHeight
+
+/**
+ * The base tappable card on the phone: [artwork] in a radius-8 card of a [kind] (2:3 poster or 16:9), with [content]
  * drawn over it (progress, a logo, a badge) and an optional [label] below. It sinks a little while pressed. There is no
  * focus effect: that is the TV's language. [contentDescription] is what a screen reader says.
  */
@@ -48,15 +66,13 @@ public fun PhoneCard(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
-    val scale = rememberPressScale(interactions)
+    val scale = rememberPressScale(interactions, PressScales.CARD, PressScales.MILLIS)
     Column(
         modifier.width(kind.phoneWidth).pressScale(scale).tappable(interactions, onClick).semantics {
             this.contentDescription = contentDescription
         }
     ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(kind.aspectRatio).clip(VelvetShapes.art).background(VelvetColors.card)
-        ) {
+        Box(Modifier.fillMaxWidth().height(kind.phoneHeight).clip(VelvetShapes.art).background(VelvetColors.card)) {
             Image(
                 artwork,
                 contentDescription = null,

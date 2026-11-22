@@ -12,18 +12,17 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /**
- * A quality badge (4K, DOLBY VISION, ATMOS): 10 sp, 600, caps, outlined 1 dp at 38 %. Shown only for what the release
- * or the title really has.
+ * A quality badge ("4K", "Dolby Vision", "Atmos", "CC"), written as the release names it: 19 dp tall, 10.5 bold at
+ * secondary strength inside a 1 dp line of Bone at 36 %, radius 4. Shown only for what the title's releases really
+ * have.
  */
 @Composable
 public fun QualityBadge(text: String, modifier: Modifier = Modifier) {
     BasicText(
-        text.uppercase(),
-        modifier =
-            modifier
-                .border(1.dp, VelvetColors.badgeLine, VelvetShapes.badge)
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+        text,
+        modifier = modifier.border(1.dp, VelvetColors.badgeLine, VelvetShapes.badge).padding(horizontal = 6.dp),
         style = VelvetTheme.typography.badge,
+        maxLines = 1,
     )
 }
 
