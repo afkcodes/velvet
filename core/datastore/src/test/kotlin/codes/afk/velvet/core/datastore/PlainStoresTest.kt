@@ -1,0 +1,103 @@
+package codes.afk.velvet.core.datastore
+
+import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TvFocusStyle
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class PlainStoresTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var resets = 0
+
+    @After fun tearDown() = scope.cancel()
+
+    private fun file(name: String): File = File(folder.root, name)
+
+    private fun preferences(name: String = "p.json") = preferencesStore({ file(name) }, scope) { resets++ }
+
+    private fun searches(name: String = "s.json") = recentSearchesStore({ file(name) }, scope) { resets++ }
+
+    @Test
+    fun `a new store holds the defaults`() = runTest {
+        assertEquals(AppPreferences(), preferences().preferences.first())
+        assertEquals(emptyList<String>(), searches().queries.first())
+    }
+
+    @Test
+    fun `every preference survives a restart`() = runTest {
+        val chosen =
+            AppPreferences(
+                PlaybackPreferences(
+                    quality = PreferredQuality.Uhd,
+                    audioLanguage = "fr",
+                    subtitleLanguage = "en",
+                    subtitles = SubtitleMode.Off,
+                    matchFrameRate = false,
+                    resume = false,
+                ),
+                TvFocusStyle.Depth,
+            )
+        val firstRun = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        preferencesStore({ file("p.json") }, firstRun) {}.update { chosen }
+        firstRun.coroutineContext.job.cancelAndJoin()
+
+        assertEquals(chosen, preferences().preferences.first())
+    }
+
+    @Test
+    fun `an update sees what is stored`() = runTest {
+        val store = preferences()
+        store.update { it.copy(focusStyle = TvFocusStyle.Loupe) }
+        store.update { it.copy(playback = it.playback.copy(resume = false)) }
+
+        val now = store.preferences.first()
+        assertEquals(TvFocusStyle.Loupe, now.focusStyle)
+        assertEquals(false, now.playback.resume)
+    }
+
+    @Test
+    fun `an unknown choice in the file falls back to its default`() = runTest {
+        file("p.json").writeText("""{"quality":"Ultra","subtitles":"Sometimes","focusStyle":"Neon","resume":false}""")
+
+        val loaded = preferences().preferences.first()
+
+        assertEquals(PreferredQuality.Best, loaded.playback.quality)
+        assertEquals(SubtitleMode.WhenNeeded, loaded.playback.subtitles)
+        assertEquals(TvFocusStyle.Projector, loaded.focusStyle)
+        assertEquals(false, loaded.playback.resume)
+    }
+
+    @Test
+    fun `a file that is not JSON is replaced by the defaults and the reset is reported`() = runTest {
+        file("p.json").writeText("not json at all")
+
+        assertEquals(AppPreferences(), preferences().preferences.first())
+        assertEquals(1, resets)
+    }
+
+    @Test
+    fun `recent searches keep what the transform makes of them`() = runTest {
+        val store = searches()
+        store.update { listOf("dune") + it }
+        store.update { listOf("arrival") + it }
+
+        assertEquals(listOf("arrival", "dune"), store.queries.first())
+    }
+}

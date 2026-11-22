@@ -13,11 +13,15 @@ private const val TAG = "Secrets"
 internal const val INSTALLED_ADDONS_FILE = "installed_addons.enc"
 internal const val AIOSTREAMS_ACCOUNT_FILE = "aiostreams_account.enc"
 
+/** The plain (non-secret) files: the viewer's choices and their recent searches. */
+internal const val PREFERENCES_FILE = "preferences.json"
+internal const val RECENT_SEARCHES_FILE = "recent_searches.json"
+
 /** DataStore does all its reading and writing on this scope, on the app's injected IO dispatcher. */
-private fun scopeOn(ioDispatcher: CoroutineDispatcher) = CoroutineScope(SupervisorJob() + ioDispatcher)
+internal fun scopeOn(ioDispatcher: CoroutineDispatcher) = CoroutineScope(SupervisorJob() + ioDispatcher)
 
 /** Logs that [store] had to start empty. It names the store only: a log line never carries a secret. */
-private fun Logger.reset(store: String) = warn(TAG, "The $store store was unreadable and was reset")
+internal fun Logger.reset(store: String) = warn(TAG, "The $store store was unreadable and was reset")
 
 internal fun installedAddonsStore(
     produceFile: () -> File,
