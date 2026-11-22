@@ -1,0 +1,169 @@
+# Velvet: design spec (v0.1)
+
+Working name. A private, native Android phone, Android TV and Fire TV player for Stremio add-ons
+(AIOStreams and any other add-on link). No Stremio account or Stremio servers needed. Personal use,
+private repo. The interactive prototype is
+`design/prototype/index.html` (rebuild with `python3 -I tools/build.py <scratch-dir>`).
+
+## Brief
+
+- **Platforms:** Android TV / Google TV / Fire TV at 1920x1080 (dp = px / 2), D-pad only; Android
+  phone at 412dp. One APK, UI chosen at launch.
+- **User:** on the couch at night with a remote or phone; pays for Real-Debrid, TorBox and Usenet;
+  wants to be watching within seconds and trust that it will play.
+- **The one idea:** press play with confidence. What to watch next is always first; picking a
+  stream is a glance, not a read.
+- **Mood:** cinematic, calm, effortless. References: Apple TV app, Infuse, Netflix.
+- **Language and mode:** custom product (not Material chrome), Android behaviour kept: system Back,
+  D-pad focus, 48dp touch targets. Consumer mode on every screen.
+- **Appetite:** confident. Familiar structure, new ideas in the stream picker and the season view.
+
+## Direction
+
+**Stance: projection room.** True black; the artwork is the only light. One accent per title,
+sampled from its artwork (Android `Palette`, Vibrant swatch, skin tones down-weighted), spent only on
+focus glow, the primary button and progress.
+
+| Screen | Signature move | Bespoke element |
+|---|---|---|
+| Home | Backdrop of the focused title fills the top 58%, its colour spilling onto the black | Continue watching cards that resume on OK and open details on hold-OK |
+| Detail | Title logo over the backdrop, one tinted primary that says what it will play | Episode rail that carries every state: check for watched, progress for started, a dated tile and blurred still for not aired. Season tabs + "2 of 10 watched · E4 airs tomorrow" |
+| Streams | Quality ladder: 4K / 1080p / 720p / SD with ready dots | **Bitrate bars against your connection**: Mb/s = size x 8000 / runtime, one vertical line at your measured speed; bars past it hatched with "May buffer" |
+| Player | Controls only, full-bleed frame | **Up next with the same release**: countdown ring, release group and source, then auto-plays. **Playback info** panel: DV profile, audio format and passthrough, display mode, buffer, engine |
+| Setup (TV) | The pairing code at display size | QR opens a setup page served by the TV on your LAN; paste the AIOStreams link on your phone. One-time "Import from Stremio" |
+| Streams (extra) | | **Compatibility line per release**, computed from the detected TV, receiver and device: "Profile 7 converted to 8.1", "TrueHD Atmos sent untouched", "DTS-HD MA arrives as DTS core on this stick", "No HDR10 layer: colours look wrong on this phone" (sorted down) |
+
+Runner-up idea (cinema ticket stubs for releases) lost: decorative, and it hid the size and bitrate
+behind a metaphor.
+
+## Visual system
+
+| Token | Value | Use |
+|---|---|---|
+| ground | `#000000` | Every screen (user asked for true black; OLED and projector friendly) |
+| s1 / s2 / s3 / s4 | `#0C0C0E` / `#161619` / `#212125` / `#2E2E33` | Sheets, focused rows, tracks, chips |
+| line | `rgba(255,255,255,.09)` | Hairlines between rows |
+| fg / fg2 / fg3 | `#F2F2F3` / 78% / 64% | Text roles; every text passes WCAG AA on black, including when dimmed by focus (checked by `verify.sh`) |
+| tint | sampled per title, e.g. The Odyssey `#E18F70`, Dexter `#5BACF6`, Slow Horses `#79D1D8` | Focus glow, primary button, progress |
+| ready / warn / bad | `#5EE08F` / `#F3B450` / `#FF7A7A` | Cached, not cached or may buffer, failed |
+| hatch | 135deg stripes, white 17% | Not aired, credits, over-connection bitrate |
+
+**Type:** Mona Sans (variable, `wdth` 75-125), one family in two cuts. Display and labels at width
+112-125%, text at 100%. Weights 400 / 500 / 700. Tabular figures everywhere; units shrunk to 60% in
+fg3 ("9.8 GB", "25 Mb/s").
+
+| Role | TV (px at 1080p) | Phone (dp) |
+|---|---|---|
+| Display (tier, code, page title) | 48-104, 700, wide | 34-40 |
+| Title | 28-34, 600 | 18-20 |
+| Body | 26, line 1.45 | 14-15 |
+| Label / eyebrow | 17, 600, uppercase, +0.1em, wide | 10.5-11.5 |
+| Data | 22-30, 500, tabular | 13-18 |
+
+**Shape:** buttons are pills (fully rounded), icon-only buttons are circles. Radius 6 for data badges, 12 for cards and list rows, 20 for overlays, 28 for sheets. Icons: Phosphor (MIT), outline
+(Regular) at rest and Fill when the item is focused, selected, current or on; transport (play, pause,
+skip) and status icons always Fill. Compose: both weights as ImageVectors, swapped by state.
+
+**Focus (TV): no borders anywhere.** Three directions are live in the prototype (Focus style switch):
+- **Projector (recommended):** house lights down. Every other card drops to 42% brightness, the focused one
+  springs to 1.12 with a slight overshoot, spills its own colours onto the black (a blurred copy of its
+  own artwork behind it) and catches one glint as it arrives. List rows light from the left in the tint;
+  other rows step back to 50%. Compose: graphicsLayer scale/alpha, a pre-downscaled bitmap for the halo
+  (no RenderEffect, so it runs on Fire OS / Android 11), an animated gradient for the glint.
+- **Loupe:** the row magnifies like a loupe over a contact sheet: focused 1.16, neighbours 1.08 and 1.025
+  (half that growth on wide cards), spacing opens 30 / 12 / 3 px to make room.
+- **Depth:** the card swings in from the direction you moved (rotateY/rotateX spring), its logo floats
+  forward off the artwork, the shadow falls away from the direction of travel.
+ Rows keep the focused
+card pinned left and remember their last position. Navigation is a top bar of light type over the artwork (Search icon, Home, Movies, Series, Library, Settings icon): current page in white, others at 60%, focus adds a 3px underline in the title's tint. No panel and no dimming. Down returns to where you were.
+OK = primary action; hold OK = second action (CW card: details; poster: play or resume).
+
+**Logos:** use Cinemeta logos; if the logo's mean luminance is under 0.33, render it as a white
+silhouette (Severance, Tulsa King, The Odyssey would vanish otherwise).
+
+**Fog glass:** only where something sits behind it. A dissolving frosted cloud behind the hero and detail
+text (blur 30, darkened, radial fade, no edges); a frosted band behind the top navigation; frosted panels
+for the player's up-next, info, chips and toasts; the phone's stream sheet and hero base. Never on cards
+or lists. On Fire TV (Android 11, no RenderEffect) the hero fog is a pre-blurred copy of the backdrop and
+player panels fall back to a darker translucent fill; real backdrop blur on Android 12+ (Compose: Haze).
+
+**Motion:** Loupe and the row scroll share one curve with no overshoot; the row scrolls straight to where
+the focused card will end up (spacing computed first), so each press is one glide of about 400 ms.
+`prototype/tools/motion.mjs` records every frame in real Chrome and reports reversals, overshoot and
+late movement.
+
+## Picture and sound (playback engine)
+
+| Capability | How |
+|---|---|
+| Dolby Vision 5 / 8.1 | Hardware decoder through Media3 on DV devices; profile 8.1 falls back to HDR10 elsewhere |
+| Dolby Vision 7 (UHD Blu-ray remux) | Convert the RPU to 8.1 while playing with libdovi in a native bridge (Kodi ships the same idea as "Dolby Vision compatibility mode"); drop the enhancement layer |
+| Dolby Vision 5 on non-DV screens | No HDR10 layer, so warn in the picker and rank it last |
+| HDR10, HDR10+, HLG | Passed to the display; HDR10+ shows as HDR10 when the TV lacks it |
+| Atmos (DD+ JOC, TrueHD) | Bitstream passthrough to the receiver via HDMI; checked against Android's reported audio capabilities |
+| DTS, DTS-HD MA, DTS:X | Passthrough where the device allows (Fire TV Stick 4K Max: DTS core only); otherwise FFmpeg decode to multichannel PCM |
+| Frame rate and resolution | Switch display mode to the content's rate (23.976 / 24 / 25 / 50 / 59.94) and back on stop |
+| Subtitles | SRT, PGS, VobSub, WebVTT; full ASS/SSA styling through libass; OpenSubtitles add-on; offset and style |
+| Engines | Media3 ExoPlayer primary (hardware, HDR, passthrough, tunneling); libmpv fallback for odd codecs and anime typesetting; hand off to an external player as last resort |
+
+## Platform: no Stremio account
+
+- **Streams and catalogs:** the Stremio add-on protocol (manifest, catalog, meta, stream, subtitles).
+  AIOStreams is the main stream add-on; any other add-on link works too.
+- **Metadata:** Cinemeta (an add-on) to start; TMDB can add recommendations and cast later.
+- **Library and progress:** stored on each device and synced through AIOStreams' Jellyfin-compatible
+  media server (watch state both ways); AIOStreams can forward plays to Trakt.
+- **Debrid and Usenet keys:** live in AIOStreams; the app only reads account status for expiry warnings.
+- **Setup on TV:** the app serves a small LAN page (pairing code + QR) so links are pasted on the phone.
+
+## States designed
+
+Not cached (amber, "Download first"), may buffer (hatched bar), no streams from the chosen sources,
+episode not aired (date, blurred still), spoiler blur for unwatched stills, search with no results,
+Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
+
+## Feedback log
+
+- v0.2: removed the season strip above the episodes (the dashed "not aired" segments read as broken).
+  Its information moved into the season header line and the episode cards. Unaired cards no longer
+  use hatching.
+- v0.3: side rail focus was a full-width white slab and hero text showed through behind the labels.
+  Now a soft pill hugging the label, a solid panel, and the screen dims behind it.
+- v0.4: the side rail still did not match the cinematic tone; replaced by a top bar of light type over
+  the artwork. All icons switched to solid (Material Symbols Rounded, filled).
+- v0.5: focus ring removed. Focus is now scale and light; three directions to compare (Projector,
+  Loupe, Depth). Rows fade out at the left content edge instead of peeking into the margin.
+- v0.6: focused cards overlapped headings, neighbours and the left margin. Fixes: scale grows right from
+  the left-pinned card, wide cards scale half as much as posters (1.06 vs 1.12), 40px under row headings,
+  26px above labels, Loupe scales the artwork only. `prototype/tools/verify.sh` focuses every item on
+  every screen in every style and reports overlaps, clipping and margin bleed: currently no issues.
+- v0.7: focus glows were sliced by edge masks; masks replaced by soft curtains over the margins (checker
+  now also tests glow clipping: 123 cases before, 0 after). Secondary text raised to pass contrast when
+  dimmed. Fog glass added. Buttons are pills and circles. Loupe's double motion and overshoot removed
+  (before: 42 px overshoot, settles at 780 ms; after: none, about 400 ms).
+- v0.8: Material Symbols left search, check, plus, arrows and close as outlines even when filled; switched
+  to Phosphor Fill so every icon is solid.
+- v0.9: Phosphor outline at rest, filled when active.
+- v0.10 (no visual change): spec aligned with the prototype and the build plan: Loupe scale is 1.16 (set
+  when the jump was fixed), progress syncs through AIOStreams instead of Trakt directly. The prototype
+  dataset now lives in `prototype/data/`, so `python3 -I prototype/tools/build.py` rebuilds it.
+
+## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
+
+| Quality | Round 1 | Round 2 |
+|---|---|---|
+| Composition | Weaker: Detail info collided with the season strip | Matches: artwork owns the top, rows compressed below, as 010 |
+| Scale | Weaker: code 82px, stream header 46px | Matches: logo ~6x body on Home, "4K" 68px over 21px, code 104px |
+| Atmosphere | Matches: artwork plus tinted spill, one place, as 145 | Matches |
+| Bespoke element | Matches: bitrate ladder, season strip | Matches |
+| Typographic character | Matches: wide/normal cuts, shrunk units as 010's grey hundredths | Matches |
+| Micro-detail | Matches: "Same as last time", Today marker, Ends at, synced 2 min ago | Matches |
+| Real content | Matches: live Cinemeta data, real air dates | Matches |
+| Confidence | Matches | Matches |
+
+## Chosen not to do
+
+- No autoplaying trailers on Home: they fight the calm mood and cost bandwidth on Fire TV sticks.
+- No one-press "Play best" button: tiers plus a best-match first row keep the choice visible.
+- No genre carousels or "Because you watched" rows: Stremio has no recommendation data; rows come
+  from your add-on catalogs only.

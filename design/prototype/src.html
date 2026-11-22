@@ -1,0 +1,1654 @@
+<title>Velvet Design Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Layout: a projection-room page. True black; the artwork is the only light. One accent per title,
+   sampled from its artwork, spent on focus, Play and progress. TV is drawn at 1920x1080 (dp = px/2),
+   the phone at 412dp; both are scaled to fit the stage. */
+@property --tint { syntax: '<color>'; inherits: true; initial-value: #e8e8ea; }
+@property --deep { syntax: '<color>'; inherits: true; initial-value: #2a2a2e; }
+:root {
+  color-scheme: dark;
+  --ground: #000;
+  --s1: #0c0c0e; --s2: #161619; --s3: #212125; --s4: #2e2e33;
+  --line: rgba(255,255,255,.09);
+  --fg: #f2f2f3; --fg2: rgba(242,242,243,.78); --fg3: rgba(242,242,243,.64); --fg4: rgba(242,242,243,.2);
+  --ready: #5ee08f; --warn: #f3b450; --bad: #ff7a7a;
+  --tint: #e8e8ea; --deep: #2a2a2e;
+  --hatch: repeating-linear-gradient(135deg, rgba(255,255,255,.17) 0 3px, transparent 3px 9px);
+  --font: "Mona Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+html, body { height: 100%; }
+body { background: var(--ground); color: var(--fg); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; color: inherit; cursor: pointer; }
+* { box-sizing: border-box; }
+.num { font-variant-numeric: tabular-nums; }
+/* icons: Phosphor, outline at rest and filled when active (MIT; Compose ImageVectors in the app) */
+.i { width: 1em; height: 1em; display: inline-block; flex: none; fill: currentColor; vertical-align: -0.14em; overflow: visible; }
+.i .if { display: none; }
+:is(.is-focus, .act, .on, .sel, .pri, [aria-pressed="true"], .okc, .same, .tick, .fit, .pfit, .tickc, .box) .i .if { display: inline; }
+:is(.is-focus, .act, .on, .sel, .pri, [aria-pressed="true"], .okc, .same, .tick, .fit, .pfit, .tickc, .box) .i .io { display: none; }
+
+/* ---------- prototype chrome (outside the device) ---------- */
+.proto { min-height: 100%; display: flex; flex-direction: column; gap: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 24px; }
+.bar { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-stretch: 125%; font-size: 17px; letter-spacing: -.01em; }
+.brand small { font-weight: 400; font-stretch: 100%; font-size: 13px; color: var(--fg3); letter-spacing: 0; }
+.mark { width: 26px; height: 26px; border-radius: 8px; background: var(--fg); display: grid; place-items: center; flex: none; }
+.mark::after { content: ""; border-left: 9px solid #000; border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 3px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--s2); }
+.seg button { border: 0; background: none; color: var(--fg2); font: 500 13px/1 var(--font); padding: 9px 14px; border-radius: 8px; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: #000; }
+.jump { display: flex; gap: 6px; flex-wrap: wrap; }
+.jump button { border: 0; background: none; color: var(--fg3); font: 500 13px/1 var(--font); padding: 8px 10px; border-radius: 8px; }
+.jump button:hover { color: var(--fg); background: var(--s2); }
+.jump button[aria-current="true"] { color: var(--fg); background: var(--s2); }
+.proto button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.stage { display: flex; gap: 20px; align-items: flex-start; justify-content: center; }
+.devwrap { position: relative; flex: none; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: #000; }
+.devwrap.phone-wrap { border-radius: 30px; }
+.aside { width: 210px; flex: none; display: flex; flex-direction: column; gap: 18px; color: var(--fg3); font-size: 12.5px; line-height: 1.5; }
+.fxpick .seg { margin-top: 8px; } .fxpick .seg button { padding: 8px 10px; }
+.aside h3 { margin: 0; font: 600 11px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); font-stretch: 115%; }
+.aside p { margin: 6px 0 0; }
+.aside kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 5px; background: var(--s3); color: var(--fg); }
+.remote { width: 168px; height: 168px; border-radius: 50%; background: var(--s2); position: relative; margin-top: 4px; }
+.remote button { position: absolute; border: 0; background: none; color: var(--fg2); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-size: 20px; }
+.remote button:hover { color: var(--fg); }
+.remote .ok { left: 50%; top: 50%; transform: translate(-50%,-50%); width: 72px; height: 72px; background: var(--s4); color: var(--fg); font: 600 13px/1 var(--font); }
+.remote .u { left: 58px; top: 2px; } .remote .d { left: 58px; bottom: 2px; } .remote .l { left: 2px; top: 58px; } .remote .r { right: 2px; top: 58px; }
+.rbtns { display: flex; gap: 10px; }
+.rbtns button { border: 0; background: var(--s2); color: var(--fg2); height: 34px; padding: 0 14px; border-radius: 17px; font: 500 12px/1 var(--font); display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 980px) { .stage { flex-direction: column; align-items: center; } .aside { width: 100%; max-width: 560px; flex-direction: row; flex-wrap: wrap; align-items: center; } .aside .notes { flex: 1 1 220px; } }
+
+/* =====================================================================================
+   TV  (1920 x 1080)
+   ===================================================================================== */
+.tv { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: #000; color: var(--fg); font-size: 26px; }
+.tv .scr { position: absolute; inset: 0; }
+.tv .f { outline: none; }
+/* backdrop: the one lit place. Artwork on the right, its colour spilling onto the black */
+.bd { position: absolute; inset: 0; pointer-events: none; transition: filter .5s, opacity .5s; }
+.bd .spill { position: absolute; inset: 0; background:
+  radial-gradient(760px 560px at 30% 34%, color-mix(in oklab, var(--deep) 70%, transparent), transparent 72%),
+  radial-gradient(1100px 700px at 62% 30%, color-mix(in oklab, var(--tint) 16%, transparent), transparent 70%); transition: --tint .8s, --deep .8s; }
+.bd img { position: absolute; right: 0; top: 0; width: 74%; aspect-ratio: 16/9; object-fit: cover; opacity: 0; transition: opacity .7s ease, transform 6s ease-out;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 42%), linear-gradient(180deg, #000 48%, transparent 98%); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0, #000 42%), linear-gradient(180deg, #000 48%, transparent 98%); mask-composite: intersect; transform: scale(1.04); }
+.bd img.on { opacity: 1; transform: scale(1); }
+.bd.dim { filter: blur(28px) brightness(.45); }
+.bd.off { opacity: 0; }
+.bd.full img { width: 100%; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, transparent 100%); }
+
+/* rail: icon-only, expands to labels when it has focus */
+/* top navigation: light type floating over the artwork; no panel, no pill */
+.topnav { position: absolute; left: 104px; right: 104px; top: 40px; height: 64px; display: flex; align-items: center; gap: 6px; z-index: 6; }
+.topnav::before { content: ""; position: absolute; left: -104px; right: -104px; top: -40px; height: 200px; background: linear-gradient(rgba(0,0,0,.7), transparent); pointer-events: none; z-index: -1; }
+.tn { position: relative; height: 64px; padding: 0 16px; border: 0; background: none; color: var(--fg3); font: 500 25px/1 var(--font); font-stretch: 108%; display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; text-shadow: 0 1px 14px rgba(0,0,0,.55); transition: color .2s; }
+.tn:not(.act) { color: rgba(242,242,243,.6); }
+.tn .i { font-size: 34px; }
+.tn.ico { padding: 0 12px; }
+.tn::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 6px; height: 3px; border-radius: 2px; background: var(--tint); transform: scaleX(0); transition: transform .25s var(--ease), background .8s; }
+.tn.ico::after { left: 12px; right: 12px; }
+.topnav.live .tn { color: var(--fg2); }
+.tn.ico .i { filter: drop-shadow(0 1px 8px rgba(0,0,0,.6)); }
+.tn.act, .topnav.live .tn.act { color: var(--fg); }
+.tn.is-focus, .topnav.live .tn.is-focus { color: #fff; }
+.tn.is-focus::after { transform: scaleX(1); }
+.topnav .sp { flex: 1; }
+.ava { width: 40px; height: 40px; border-radius: 50%; background: var(--s4); color: var(--fg); display: grid; place-items: center; font: 600 16px/1 var(--font); flex: none; }
+
+/* hero: whatever has focus */
+.hero { position: absolute; left: 120px; top: 140px; width: 860px; z-index: 2; }
+.hlogo { display: block; height: 150px; width: auto; max-width: 600px; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 6px 30px rgba(0,0,0,.55)); }
+.hlogo.mono, .lg.mono { filter: brightness(0) invert(1) drop-shadow(0 6px 30px rgba(0,0,0,.55)); }
+.tname { font: 700 84px/.98 var(--font); font-stretch: 122%; letter-spacing: -.025em; text-wrap: balance; max-width: 820px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin-top: 30px; font-size: 24px; color: var(--fg2); }
+.meta > span + span::before { content: "·"; margin: 0 14px; color: var(--fg4); }
+.imdb { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font-weight: 600; }
+.imdb em { font-style: normal; font: 800 15px/1 var(--font); font-stretch: 90%; padding: 4px 5px; border-radius: 4px; background: var(--fg); color: #000; letter-spacing: .02em; }
+.plot { margin: 18px 0 0; font-size: 26px; line-height: 1.45; color: var(--fg2); max-width: 780px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hep { margin-top: 30px; font-size: 30px; font-weight: 500; letter-spacing: -.005em; }
+.hep b { font-weight: 700; font-stretch: 115%; margin-right: 12px; }
+.hprog { display: flex; align-items: center; gap: 18px; margin-top: 16px; font-size: 22px; color: var(--fg2); }
+.hprog i { width: 300px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; }
+.hprog b { display: block; height: 100%; background: var(--tint); border-radius: 3px; transition: background .8s; }
+.cue { display: flex; gap: 34px; margin-top: 30px; font-size: 21px; color: var(--fg3); }
+.cue span { display: inline-flex; align-items: center; gap: 12px; }
+.key { display: inline-grid; place-items: center; min-width: 40px; height: 34px; padding: 0 9px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--fg3); font: 600 15px/1 var(--font); font-stretch: 112%; letter-spacing: .04em; color: var(--fg2); }
+.key .i { font-size: 18px; }
+.newchip { display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 6px; background: var(--fg); color: #000; font: 700 15px/1 var(--font); font-stretch: 115%; letter-spacing: .06em; text-transform: uppercase; }
+
+/* rows */
+.rows { position: absolute; left: 0; padding-left: 120px; right: 0; top: 630px; bottom: 0; }
+.rows-inner { transition: transform .5s var(--ease); }
+.row { padding-bottom: 50px; transition: opacity .35s; }
+.row.past { opacity: 0; }
+.row h2 { margin: 0 0 40px; font: 600 28px/1 var(--font); font-stretch: 110%; display: flex; align-items: baseline; gap: 16px; }
+.row h2 small, .eyebrow { font: 600 17px/1 var(--font); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.trackvp { position: relative; }
+.track { display: flex; gap: 28px; transition: transform .5s var(--ease); position: relative; }
+.card { position: relative; flex: none; border: 0; padding: 0; background: var(--s2); border-radius: 12px; transition: transform .28s var(--ease), box-shadow .28s; }
+.card > img, .card .im > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+.card.poster { width: 212px; height: 318px; }
+.card.is-focus, .card.lit { z-index: 3; }
+.cwc { flex: none; width: 400px; border: 0; background: none; padding: 0; text-align: left; }
+.cwc .card { width: 400px; height: 225px; overflow: hidden; display: block; }
+.cwc .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.78)); }
+
+.cwc .lg { position: absolute; left: 18px; bottom: 28px; max-height: 54px; max-width: 210px; z-index: 1; object-fit: contain; object-position: left bottom; }
+.cwc .pg { position: absolute; left: 18px; right: 18px; bottom: 14px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); z-index: 1; overflow: hidden; }
+.cwc .pg b { display: block; height: 100%; background: #fff; }
+.cwc .newchip { position: absolute; top: 14px; left: 14px; z-index: 1; height: 26px; font-size: 13px; }
+.cwc .t1 { margin-top: 26px; font: 500 22px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cwc .t2 { margin-top: 5px; font-size: 20px; color: var(--fg3); }
+
+/* ---------- focus language: no borders. Three directions to compare (switch in the side panel) ---------- */
+.cwc, .epc, .gi, .pst { position: relative; }
+.cwc, .epc { --k: .5; }
+.card { transition: transform .5s cubic-bezier(.18,.9,.22,1.16), filter .45s ease, box-shadow .45s, opacity .4s; }
+/* A · Projector: house lights down, the focused title lights up and spills its own colour */
+.fx-light .scr.dim .card { filter: brightness(.42) saturate(.65); }
+.fx-light .scr.dim .card.lit { filter: none; }
+.fx-light .scr.dim :is(.cwc, .epc, .gi, .pst):not(.is-focus) :is(.t1, .t2) { opacity: .82; }
+.fx-light .card.lit { transform: scale(calc(1 + .12 * var(--k, 1))); box-shadow: 0 50px 80px -36px rgba(0,0,0,.95); }
+.halo { position: absolute; z-index: -1; pointer-events: none; border-radius: 28px; object-fit: cover; filter: blur(48px) saturate(1.7); opacity: 0; transform: scale(1.22); animation: halo .7s .05s ease forwards; }
+@keyframes halo { to { opacity: .72; } }
+.glint { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 4; }
+.glint::before { content: ""; position: absolute; top: -30%; bottom: -30%; left: -70%; width: 42%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.32) 50%, transparent); transform: skewX(-14deg); animation: glint .85s .14s cubic-bezier(.3,.6,.2,1) forwards; }
+@keyframes glint { to { left: 140%; } }
+/* B · Loupe: the row magnifies like a loupe over a contact sheet */
+.pin > .card, .card.pin { transform-origin: 0 50%; }
+.fx-lens .track > * { transition: margin .5s var(--ease); }
+.fx-lens .card { transition: transform .5s var(--ease), filter .45s ease, box-shadow .45s; }
+.fx-lens .track > .l0 { margin: 0 30px; z-index: 3; }
+.fx-lens .track > .l1 { margin: 0 12px; z-index: 2; }
+.fx-lens .track > .l2 { margin: 0 3px; }
+.fx-lens :is(.track > .l0.card, .track > .l0 > .card, .gin > .l0 > .card) { transform: scale(calc(1 + .16 * var(--k, 1))); }
+.fx-lens :is(.track > .l1.card, .track > .l1 > .card) { transform: scale(calc(1 + .08 * var(--k, 1))); }
+.fx-lens :is(.track > .l2.card, .track > .l2 > .card) { transform: scale(calc(1 + .025 * var(--k, 1))); }
+.fx-lens .card.lit { box-shadow: 0 44px 80px -30px color-mix(in oklab, var(--tint) 55%, #000); }
+.fx-lens .track > :not(.l0):not(.l1):not(.l2):is(.card), .fx-lens .track > :not(.l0):not(.l1):not(.l2) > .card { filter: brightness(.62); }
+/* C · Depth: swings in from the direction you moved, logo floats off the artwork */
+.fx-depth .card.lit { transform: perspective(1200px) scale(calc(1 + .1 * var(--k, 1))); animation: tiltIn .8s cubic-bezier(.2,.8,.2,1); box-shadow: calc(var(--dx, 0) * -30px) 46px 80px -30px color-mix(in oklab, var(--tint) 50%, #000); }
+@keyframes tiltIn { 0% { transform: perspective(1200px) scale(1.01) rotateY(calc(var(--dx, 0) * 22deg)) rotateX(calc(var(--dy, 0) * -16deg)); } 55% { transform: perspective(1200px) scale(calc(1 + .115 * var(--k, 1))) rotateY(calc(var(--dx, 0) * -4deg)) rotateX(calc(var(--dy, 0) * 3deg)); } 100% { transform: perspective(1200px) scale(calc(1 + .1 * var(--k, 1))); } }
+.fx-depth .card.lit::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 3; pointer-events: none; background: linear-gradient(calc(110deg - var(--dx, 0) * 40deg), rgba(255,255,255,.28), transparent 42%); animation: spec .9s ease forwards; }
+@keyframes spec { 0% { opacity: 1; } 100% { opacity: .25; } }
+.fx-depth .card.lit .lg { transform: translate3d(calc(var(--dx, 0) * 12px), -8px, 0) scale(1.08); filter: drop-shadow(0 10px 18px rgba(0,0,0,.7)); }
+.fx-depth .card .lg { transition: transform .7s var(--ease), filter .7s; }
+.fx-depth .scr.dim .card:not(.lit) { filter: brightness(.7); }
+
+/* buttons */
+.btn { height: 76px; padding: 0 30px; border-radius: 12px; border: 0; background: rgba(255,255,255,.12); color: var(--fg); font: 500 25px/1 var(--font); display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; transition: transform .2s var(--ease), background .2s, color .2s, box-shadow .2s; }
+.btn .i { font-size: 30px; }
+.btn.pri { background: var(--tint); color: #0a0a0b; font-weight: 650; padding: 0 34px 0 28px; transition: transform .2s var(--ease), background .8s, box-shadow .2s; }
+.btn.pri small { font-weight: 500; opacity: .8; font-size: 22px; margin-left: 6px; }
+.btn.is-focus { background: var(--fg); color: #000; transform: scale(1.05); }
+.btn.pri:not(.is-focus) { filter: brightness(.72) saturate(.9); }
+.btn.pri.is-focus { background: var(--tint); transform: scale(1.08); box-shadow: 0 22px 60px -10px var(--tint); }
+.btn.icon { width: 76px; padding: 0; justify-content: center; }
+
+/* detail */
+.dinfo { position: absolute; left: 120px; top: 76px; width: 980px; z-index: 2; }
+.dinfo .plot { max-width: 820px; }
+.dinfo .hlogo { height: 128px; }
+.dinfo .meta { margin-top: 24px; }
+.dinfo .plot { -webkit-line-clamp: 2; margin-top: 14px; }
+.dinfo .acts { margin-top: 28px; }
+.status { display: flex; align-items: center; gap: 12px; margin-top: 18px; font-size: 23px; color: var(--fg); font-weight: 500; }
+.status i { width: 10px; height: 10px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 5px color-mix(in oklab, var(--tint) 25%, transparent); transition: background .8s; }
+.status span { color: var(--fg3); font-weight: 400; }
+.cast { margin-top: 12px; font-size: 21px; color: var(--fg3); }
+.acts { display: flex; gap: 16px; margin-top: 32px; }
+.acts .btn { flex: none; }
+.conseq { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 21px; color: var(--fg2); }
+.conseq .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ready); }
+.deps { position: absolute; left: 0; padding-left: 120px; right: 0; top: 648px; bottom: 0; }
+.shead { display: flex; align-items: center; gap: 28px; margin-bottom: 28px; padding-right: 100px; }
+.stabs { display: flex; gap: 8px; }
+.stab { height: 54px; padding: 0 20px; border-radius: 12px; border: 0; background: none; color: var(--fg3); font: 600 24px/1 var(--font); position: relative; }
+.stab.sel { color: var(--fg); }
+.stab.sel::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 6px; height: 3px; border-radius: 2px; background: var(--tint); }
+.stab.is-focus { background: var(--fg); color: #000; }
+.stab.is-focus::after { display: none; }
+/* the season strip: where you are in the season, aired and not yet aired */
+.ssum { font-size: 21px; color: var(--fg2); padding-bottom: 2px; }
+.ssum b { color: var(--fg); font-weight: 600; }
+.epc { flex: none; width: 384px; border: 0; background: none; padding: 0; text-align: left; }
+.epc .card { width: 384px; height: 216px; overflow: hidden; display: block; }
+
+.epc .card.spoil > img { filter: blur(16px) saturate(.6) brightness(.62); transform: scale(1.2); }
+.epc .card.fallback > img { filter: brightness(.55) saturate(.7); }
+.epc .card.hat { background: var(--s2); }
+.epc .ov { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px 18px; z-index: 1; }
+.epc .big { font: 700 40px/1 var(--font); font-stretch: 118%; letter-spacing: -.01em; }
+.epc .small { margin-top: 8px; font-size: 18px; color: var(--fg2); }
+.epc .tick { position: absolute; right: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 1; font-size: 20px; }
+.epc .pg { position: absolute; left: 16px; right: 16px; bottom: 14px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); overflow: hidden; z-index: 1; }
+.epc .pg b { display: block; height: 100%; background: var(--tint); }
+.epc .t1 { margin-top: 26px; font: 500 22px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.epc .t1 b { font-weight: 700; margin-right: 8px; }
+.epc .t2 { margin-top: 5px; font-size: 19px; color: var(--fg3); }
+.epc.watched .card > img { opacity: .55; }
+
+/* streams: the quality ladder */
+.spl { position: absolute; left: 120px; top: 84px; width: 500px; z-index: 2; }
+.spl .lgsm { height: 64px; max-width: 320px; object-fit: contain; object-position: left center; display: block; }
+.spl .tname { font-size: 44px; }
+.spl h1 { margin: 22px 0 0; font: 600 30px/1.2 var(--font); }
+.spl h1 b { font-weight: 700; font-stretch: 115%; margin-right: 10px; }
+.spl .sub { margin-top: 8px; font-size: 21px; color: var(--fg3); }
+.tiers { margin-top: 38px; display: flex; flex-direction: column; gap: 6px; }
+.tier { width: 500px; height: 100px; display: grid; grid-template-columns: 196px 1fr; align-items: center; padding: 0 26px; border-radius: 12px; background: none; border: 0; text-align: left; transition: background .2s, color .2s; }
+.tier .tl { font: 700 48px/1 var(--font); font-stretch: 112%; letter-spacing: -.025em; }
+.tier .tc { font-size: 21px; color: var(--fg2); }
+.dots { display: flex; gap: 7px; margin-top: 11px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--ready); }
+.dots i.n { background: none; box-shadow: inset 0 0 0 2px var(--warn); }
+.tier.sel { background: var(--s2); }
+.tier.is-focus { background: var(--fg); color: #000; }
+.tier.is-focus .tc { color: rgba(0,0,0,.62); }
+.tier.is-focus .dots i { background: #12a150; } .tier.is-focus .dots i.n { background: none; box-shadow: inset 0 0 0 2px #b7700a; }
+.tier.empty { opacity: .34; }
+.srcs { margin-top: 34px; }
+.srcs .eyebrow { display: block; margin: 0 0 10px 26px; }
+.srct { width: 500px; height: 62px; display: flex; align-items: center; gap: 16px; padding: 0 26px; border-radius: 12px; background: none; border: 0; font: 500 23px/1 var(--font); }
+.srct .box { width: 28px; height: 28px; border-radius: 7px; box-shadow: inset 0 0 0 2px var(--fg3); display: grid; place-items: center; font-size: 20px; color: transparent; }
+.srct.on .box { background: var(--fg); box-shadow: none; color: #000; }
+.srct .n { margin-left: auto; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.srct.is-focus { background: var(--fg); color: #000; }
+.srct.is-focus .box { box-shadow: inset 0 0 0 2px rgba(0,0,0,.5); } .srct.is-focus.on .box { background: #000; color: #fff; }
+.srct.is-focus .n { color: rgba(0,0,0,.55); }
+.mkx { display: inline-grid; place-items: center; min-width: 34px; height: 24px; padding: 0 5px; border-radius: 6px; background: var(--s4); color: var(--fg); font: 700 13px/1 var(--font); font-stretch: 112%; letter-spacing: .04em; }
+.srct.is-focus .mkx { background: #000; color: #fff; }
+.spr { position: absolute; left: 680px; right: 96px; top: 84px; bottom: 132px; z-index: 2; }
+.sphead { display: grid; grid-template-columns: 1fr 330px; align-items: end; padding: 0 24px; }
+.sphead h2 { margin: 0; font: 700 68px/1 var(--font); font-stretch: 122%; letter-spacing: -.03em; }
+.sphead h2 small { font: 400 22px/1 var(--font); font-stretch: 100%; letter-spacing: 0; color: var(--fg2); margin-left: 16px; }
+.legend { font-size: 18px; color: var(--fg3); line-height: 1.35; }
+.legend b { color: var(--fg); font-weight: 600; }
+.legend .ln { display: inline-block; width: 2px; height: 18px; background: var(--fg); vertical-align: -3px; margin-right: 8px; }
+.vs { position: relative; overflow: hidden; }
+.vs-in { transition: transform .4s var(--ease); }
+.rels { margin: 14px -16px 0; height: 770px; }
+.rels > .vs-in, .srows > .vs-in { padding: 8px 16px 40px; }
+.rel { transition: background .25s, transform .35s var(--ease), opacity .3s; display: grid; grid-template-columns: 168px 1fr 120px 330px; align-items: center; gap: 22px; width: 100%; min-height: 108px; padding: 18px 24px; border-radius: 12px; border: 0; background: none; text-align: left; position: relative; transition: background .2s, box-shadow .2s; }
+.rel + .rel::before { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; background: var(--line); }
+.rel.is-focus { background: linear-gradient(90deg, color-mix(in oklab, var(--tint) 22%, transparent), rgba(255,255,255,.05) 70%); transform: scale(1.015); z-index: 2; }
+.rels:has(.rel.is-focus) .rel:not(.is-focus) { opacity: .82; }
+.rel.is-focus::before, .rel.is-focus + .rel::before { display: none; }
+.st { font: 500 22px/1.2 var(--font); display: flex; flex-direction: column; gap: 5px; }
+.st span { display: inline-flex; align-items: center; gap: 10px; }
+.st i { width: 11px; height: 11px; border-radius: 50%; background: var(--ready); flex: none; }
+.st.r { color: var(--ready); } .st.n { color: var(--warn); } .st.n i { background: none; box-shadow: inset 0 0 0 2px var(--warn); }
+.st small { font-size: 18px; color: var(--fg3); font-weight: 400; padding-left: 21px; }
+.bgs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bg { height: 32px; padding: 0 10px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.42); font: 600 17px/32px var(--font); font-stretch: 108%; letter-spacing: .02em; white-space: nowrap; }
+.bg.dv { background: var(--fg); color: #000; box-shadow: none; }
+.bgs .plain { font-size: 19px; color: var(--fg2); margin-left: 4px; }
+.rm { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--fg3); flex-wrap: wrap; }
+.rm .same { color: var(--tint); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: color .8s; }
+.rel:not(.is-focus) .fit .ok { display: none; }
+.rel:not(.is-focus) .fit:not(:has(.warn)) { display: none; }
+.rels { -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); }
+.fit { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 9px; font-size: 18px; color: var(--fg2); }
+.fit span, .pfit span { display: inline-flex; align-items: center; gap: 7px; }
+.fit .i { font-size: 18px; color: var(--ready); } .fit .warn, .fit .warn .i, .pfit .warn, .pfit .warn .i { color: var(--warn); }
+.pfit { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 7px; font-size: 12px; color: var(--fg2); }
+.pfit .i { font-size: 13px; color: var(--ready); }
+.pinfo { position: absolute; right: 100px; top: 232px; width: 700px; padding: 26px 30px; border-radius: 20px; background: rgba(10,10,12,.9); box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0,0,0,.6); z-index: 3; }
+.pinfo h3 { margin: 0 0 14px; font: 600 16px/1 var(--font); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.pinfo dl { margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 12px 20px; font-size: 20px; line-height: 1.35; }
+.pinfo dt { color: var(--fg3); } .pinfo dd { margin: 0; font-variant-numeric: tabular-nums; } .pinfo dd b { font-weight: 600; } .pinfo dd .g { color: var(--ready); }
+.raw { display: none; margin-top: 10px; font-size: 16px; color: var(--fg3); overflow-wrap: anywhere; letter-spacing: .01em; }
+.rel.is-focus .raw { display: block; }
+.sz { text-align: right; font: 500 30px/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.sz small, .mb small { font-size: 60%; color: var(--fg3); margin-left: 3px; font-weight: 500; letter-spacing: 0; }
+.br { display: flex; align-items: center; gap: 16px; position: relative; }
+.trk { position: relative; width: 210px; height: 10px; border-radius: 5px; background: var(--s3); flex: none; }
+.trk b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--fg); }
+.rel.nc .trk b { background: var(--fg3); }
+.trk s { position: absolute; top: 0; bottom: 0; border-radius: 0 5px 5px 0; background: repeating-linear-gradient(135deg, var(--warn) 0 3px, transparent 3px 7px); }
+.conn { position: absolute; top: -52px; bottom: -52px; width: 2px; background: rgba(255,255,255,.38); }
+.rel:first-child .conn { top: -10px; }
+.mb { font: 500 22px/1.15 var(--font); font-variant-numeric: tabular-nums; }
+.mb em { display: block; font-style: normal; font-size: 17px; color: var(--warn); font-weight: 500; }
+.spfoot { position: absolute; left: 704px; right: 120px; bottom: 50px; display: flex; justify-content: space-between; align-items: center; font-size: 21px; color: var(--fg2); z-index: 2; }
+.spfoot .cue { margin: 0; }
+.empty-note { padding: 60px 24px; font-size: 26px; color: var(--fg2); max-width: 760px; line-height: 1.45; }
+.empty-note b { display: block; font-size: 34px; color: var(--fg); margin-bottom: 10px; font-weight: 600; }
+
+/* player */
+.pl .frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pl .sh1 { position: absolute; inset: 0 0 auto; height: 300px; background: linear-gradient(rgba(0,0,0,.82), transparent); }
+.pl .sh2 { position: absolute; inset: auto 0 0; height: 560px; background: linear-gradient(transparent, rgba(0,0,0,.92)); }
+.pltop { position: absolute; left: 100px; right: 100px; top: 60px; display: flex; justify-content: space-between; align-items: flex-start; }
+.pltop .lgp { height: 70px; max-width: 300px; object-fit: contain; object-position: left top; display: block; }
+.pltop .ept { margin-top: 14px; font-size: 26px; color: var(--fg2); }
+.pltop .ept b { color: var(--fg); font-weight: 700; font-stretch: 112%; margin-right: 10px; }
+.plr { text-align: right; }
+.clock { font: 600 34px/1 var(--font); font-variant-numeric: tabular-nums; }
+.ends { margin-top: 8px; font-size: 21px; color: var(--fg3); }
+.spill-chip { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; height: 40px; padding: 0 14px; border-radius: 8px; background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1px var(--line); font-size: 19px; color: var(--fg2); }
+.spill-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--ready); }
+.plbot { position: absolute; left: 100px; right: 100px; bottom: 64px; }
+.scrub { display: flex; align-items: center; gap: 26px; font: 500 26px/1 var(--font); font-variant-numeric: tabular-nums; }
+.scrub .rem { color: var(--fg2); }
+.sbar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.24); position: relative; }
+.sbar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--tint); }
+.sbar .kn { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.sbar .ch { position: absolute; top: -2px; bottom: -2px; width: 4px; background: #000; }
+.sbar .cr { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 4px 4px 0; background: var(--hatch); }
+.ctrls { display: flex; align-items: center; gap: 18px; margin-top: 34px; }
+.cb { width: 76px; height: 76px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); display: grid; place-items: center; font-size: 32px; transition: transform .2s var(--ease), background .2s, color .2s; }
+.cb.big { width: 96px; height: 96px; font-size: 40px; background: var(--fg); color: #000; }
+.cb.is-focus { background: var(--fg); color: #000; transform: scale(1.14); box-shadow: 0 14px 34px rgba(0,0,0,.5); }
+.cb.big.is-focus { box-shadow: 0 0 50px color-mix(in oklab, var(--tint) 70%, transparent); }
+.ctrls .sp { flex: 1; }
+.pchip { height: 64px; padding: 0 22px; border-radius: 12px; border: 0; background: rgba(255,255,255,.12); display: inline-flex; align-items: center; gap: 12px; font: 500 22px/1 var(--font); transition: background .2s, color .2s, transform .2s; }
+.pchip .i { font-size: 28px; }
+.pchip small { color: var(--fg3); font-size: 19px; }
+.pchip.is-focus { background: var(--fg); color: #000; transform: scale(1.05); }
+.pchip.is-focus small { color: rgba(0,0,0,.55); }
+.upn { position: absolute; right: 100px; bottom: 246px; width: 680px; padding: 20px; border-radius: 20px; background: rgba(14,14,16,.88); box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0,0,0,.6); display: grid; grid-template-columns: 224px 1fr; gap: 22px; transition: opacity .4s, transform .4s var(--ease); }
+.upn.gone { opacity: 0; transform: translateY(20px); pointer-events: none; }
+.upn .th { width: 224px; height: 126px; border-radius: 10px; overflow: hidden; position: relative; background: var(--s2); }
+.upn .th img { width: 100%; height: 100%; object-fit: cover; }
+.ring { position: absolute; right: 8px; bottom: 8px; width: 44px; height: 44px; }
+.ring circle { fill: rgba(0,0,0,.6); stroke: rgba(255,255,255,.25); stroke-width: 4; }
+.ring .p { fill: none; stroke: var(--tint); stroke-width: 4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 1s linear; }
+.ring text { fill: #fff; font: 700 17px/1 var(--font); }
+.upn .ey { font: 600 16px/1 var(--font); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.upn .nt { margin-top: 10px; font: 600 26px/1.2 var(--font); }
+.upn .nt b { font-weight: 700; margin-right: 8px; }
+.upn .nr { margin-top: 8px; font-size: 19px; color: var(--fg2); display: flex; align-items: center; gap: 8px; }
+.upn .nr i { width: 9px; height: 9px; border-radius: 50%; background: var(--ready); flex: none; }
+.upn .ub { display: flex; gap: 12px; margin-top: 16px; }
+.upn .btn { height: 56px; font-size: 21px; padding: 0 20px; }
+.upn .btn .i { font-size: 22px; }
+.toast { position: absolute; left: 50%; top: 64px; transform: translate(-50%, -20px); opacity: 0; padding: 18px 28px; border-radius: 14px; background: rgba(20,20,22,.94); box-shadow: 0 0 0 1px var(--line), 0 20px 50px rgba(0,0,0,.5); font-size: 23px; display: flex; gap: 14px; align-items: center; transition: opacity .3s, transform .3s var(--ease); z-index: 20; white-space: nowrap; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.toast i { width: 10px; height: 10px; border-radius: 50%; background: var(--tint); flex: none; }
+
+/* sign in */
+.si-wall { position: absolute; right: -60px; top: -40px; width: 1080px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; opacity: .34;
+  -webkit-mask-image: radial-gradient(70% 70% at 60% 50%, #000 20%, transparent 78%); mask-image: radial-gradient(70% 70% at 60% 50%, #000 20%, transparent 78%); }
+.si-wall img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 10px; filter: saturate(.85); }
+.si-l { position: absolute; left: 150px; top: 120px; width: 900px; z-index: 2; }
+.si-l .brandbig { display: flex; align-items: center; gap: 18px; font: 700 36px/1 var(--font); font-stretch: 125%; letter-spacing: -.01em; }
+.si-l .brandbig .mark { width: 48px; height: 48px; border-radius: 14px; }
+.si-l .brandbig .mark::after { border-left-width: 15px; border-top-width: 10px; border-bottom-width: 10px; margin-left: 5px; }
+.si-l h1 { margin: 72px 0 0; font: 700 64px/1.02 var(--font); font-stretch: 118%; letter-spacing: -.025em; text-wrap: balance; }
+.si-l .lead { margin: 22px 0 0; font-size: 27px; line-height: 1.45; color: var(--fg2); max-width: 760px; }
+.steps { margin-top: 44px; display: grid; gap: 30px; }
+.stp { display: grid; grid-template-columns: 56px 1fr; gap: 20px; align-items: start; }
+.stp .n { width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--fg3); display: grid; place-items: center; font: 600 21px/1 var(--font); color: var(--fg2); }
+.stp .tx { font-size: 27px; line-height: 1.4; padding-top: 6px; }
+.stp .tx b { font-weight: 650; }
+.code { display: flex; gap: 14px; margin-top: 22px; }
+.code span { width: 120px; height: 152px; border-radius: 16px; background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; font: 700 104px/1 var(--font); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.code .gap { width: 22px; background: none; box-shadow: none; }
+.wait { display: flex; align-items: center; gap: 14px; margin-top: 26px; font-size: 22px; color: var(--fg2); }
+.wait i { width: 11px; height: 11px; border-radius: 50%; background: var(--ready); animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(94,224,143,0); } 0% { box-shadow: 0 0 0 0 rgba(94,224,143,.55); } }
+.si-alt { display: flex; gap: 14px; margin-top: 40px; }
+.qrbox { position: absolute; right: 230px; top: 300px; width: 420px; z-index: 2; text-align: center; }
+.qrcard { width: 420px; height: 420px; border-radius: 28px; background: #fff; padding: 34px; box-shadow: 0 40px 100px rgba(0,0,0,.7); }
+.qrcard svg { width: 100%; height: 100%; display: block; }
+.qrcap { margin: 26px auto 0; width: max-content; padding: 14px 22px; border-radius: 14px; background: rgba(0,0,0,.72); font-size: 22px; line-height: 1.45; color: var(--fg2); }
+.qrcap b { color: var(--fg); font-weight: 600; }
+.ok-state { display: flex; align-items: center; gap: 18px; margin-top: 26px; font-size: 26px; }
+.ok-state .tickc { width: 52px; height: 52px; border-radius: 50%; background: var(--ready); color: #000; display: grid; place-items: center; font-size: 30px; }
+
+/* search */
+.sl { position: absolute; left: 120px; top: 150px; width: 560px; z-index: 2; }
+.qf { height: 92px; display: flex; align-items: center; gap: 18px; border-bottom: 2px solid var(--fg3); font: 500 44px/1 var(--font); }
+.qf .i { font-size: 36px; color: var(--fg3); }
+.qf .ph { color: var(--fg3); font-weight: 400; }
+.qf .caret { width: 3px; height: 46px; background: var(--tint); animation: blink 1.1s steps(1) infinite; margin-left: -12px; }
+@keyframes blink { 50% { opacity: 0; } }
+.kb { margin-top: 34px; display: grid; grid-template-columns: repeat(7, 68px); gap: 10px; }
+.k { height: 68px; border: 0; border-radius: 12px; background: var(--s2); font: 500 28px/1 var(--font); display: grid; place-items: center; transition: background .15s, color .15s, transform .15s; }
+.k.w2 { grid-column: span 2; font-size: 21px; } .k.w3 { grid-column: span 3; font-size: 21px; }
+.k .i { font-size: 28px; }
+.k.is-focus { background: var(--fg); color: #000; transform: scale(1.08); }
+.voice { display: flex; align-items: center; gap: 14px; margin-top: 30px; font-size: 21px; color: var(--fg3); }
+.voice .mic { width: 44px; height: 44px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; color: var(--fg); font-size: 22px; }
+.sr { position: absolute; left: 730px; padding-left: 30px; right: 0; top: 120px; padding-top: 30px; bottom: 0; }
+.sr .row h2 { margin-bottom: 40px; }
+.sr .card.poster { width: 196px; height: 294px; }
+.pst { flex: none; width: 196px; border: 0; background: none; padding: 0; text-align: left; }
+.pst .card { display: block; }
+.pst .t1 { margin-top: 26px; font: 500 20px/1.25 var(--font); }
+.pst .t2 { margin-top: 3px; font-size: 18px; color: var(--fg3); }
+mark { background: color-mix(in oklab, var(--tint) 34%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+.recent { display: flex; flex-direction: column; gap: 4px; }
+.rq { height: 64px; border: 0; background: none; border-radius: 12px; display: flex; align-items: center; gap: 18px; padding: 0 18px; font: 400 25px/1 var(--font); color: var(--fg2); width: 520px; }
+.rq .i { color: var(--fg3); font-size: 24px; }
+.rq.is-focus { background: var(--fg); color: #000; } .rq.is-focus .i { color: #000; }
+
+/* library */
+.lib { position: absolute; left: 120px; right: 120px; top: 140px; bottom: 0; }
+.libh { display: flex; align-items: flex-end; justify-content: space-between; }
+.libh h1 { margin: 0; font: 700 64px/1 var(--font); font-stretch: 120%; letter-spacing: -.025em; }
+.libh h1 small { font: 400 24px/1 var(--font); font-stretch: 100%; letter-spacing: 0; color: var(--fg3); margin-left: 18px; }
+.chips { display: flex; gap: 10px; margin-top: 30px; }
+.chip { height: 54px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--s2); font: 500 22px/1 var(--font); display: inline-flex; align-items: center; gap: 10px; transition: background .2s, color .2s; }
+.chip small { color: var(--fg3); font-size: 19px; font-variant-numeric: tabular-nums; }
+.chip.sel { background: var(--s4); }
+.chip.is-focus { background: var(--fg); color: #000; } .chip.is-focus small { color: rgba(0,0,0,.55); }
+.sortl { font-size: 21px; color: var(--fg3); display: flex; align-items: center; gap: 10px; }
+.vs.grid { margin: 6px -48px 0; height: 760px; overflow: visible; }
+.gin { display: grid; grid-template-columns: repeat(8, 1fr); gap: 40px 24px; padding: 40px 48px 140px; }
+.gi { border: 0; background: none; padding: 0; text-align: left; }
+.gi .card { width: 100%; height: auto; aspect-ratio: 2/3; overflow: hidden; display: block; }
+
+.gi .pg { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
+.gi .pg b { display: block; height: 100%; background: #fff; }
+.gi .t2 { margin-top: 24px; font-size: 18px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* settings */
+.set { position: absolute; left: 120px; right: 0; top: 140px; bottom: 0; display: grid; grid-template-columns: 440px 1fr; }
+.set h1 { margin: 0 0 30px; font: 700 64px/1 var(--font); font-stretch: 120%; letter-spacing: -.025em; }
+.snav { display: flex; flex-direction: column; gap: 4px; }
+.sn { height: 72px; border: 0; background: none; border-radius: 12px; display: flex; align-items: center; gap: 18px; padding: 0 20px; width: 400px; font: 500 25px/1 var(--font); color: var(--fg2); text-align: left; }
+.sn .i { font-size: 28px; }
+.sn .ct { margin-left: auto; font-size: 20px; color: var(--fg3); }
+.sn.sel { color: var(--fg); background: var(--s2); }
+.sn.is-focus { background: var(--fg); color: #000; } .sn.is-focus .ct { color: rgba(0,0,0,.55); }
+.spane { padding: 104px 120px 0 40px; border-left: 1px solid var(--line); }
+.spane h2 { margin: 0; font: 700 40px/1 var(--font); font-stretch: 118%; letter-spacing: -.015em; }
+.spane .help { margin: 12px 0 0; font-size: 22px; color: var(--fg2); line-height: 1.45; max-width: 900px; }
+.srows { margin: 20px -16px 0; height: 680px; }
+.sr2 { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 30px; min-height: 96px; padding: 18px 24px; border-radius: 12px; border: 0; background: none; width: 100%; text-align: left; position: relative; }
+.sr2 + .sr2::before { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; background: var(--line); }
+.sr2.is-focus { background: linear-gradient(90deg, rgba(255,255,255,.12), rgba(255,255,255,.03) 70%); transform: scale(1.015); z-index: 2; }
+.srows:has(.sr2.is-focus) .sr2:not(.is-focus) { opacity: .82; }
+.sr2 { transition: background .25s, transform .35s var(--ease), opacity .3s; }
+.sr2.is-focus::before, .sr2.is-focus + .sr2::before { display: none; }
+.sr2 .lb { font: 500 25px/1.25 var(--font); display: flex; align-items: center; gap: 14px; }
+.sr2 .hp { margin-top: 6px; font-size: 20px; color: var(--fg3); line-height: 1.4; }
+.sr2 .hp b { color: var(--fg2); font-weight: 500; }
+.sr2 .val { font-size: 23px; color: var(--fg2); display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.tg { width: 64px; height: 36px; border-radius: 18px; background: var(--s4); position: relative; transition: background .2s; flex: none; }
+.tg::after { content: ""; position: absolute; left: 4px; top: 4px; width: 28px; height: 28px; border-radius: 50%; background: var(--fg2); transition: transform .2s var(--ease), background .2s; }
+.tg.on { background: var(--ready); } .tg.on::after { transform: translateX(28px); background: #fff; }
+.adi { width: 56px; height: 56px; border-radius: 12px; background: var(--s3); display: grid; place-items: center; font: 700 20px/1 var(--font); font-stretch: 112%; flex: none; }
+.tagx { height: 28px; padding: 0 9px; border-radius: 6px; background: var(--s3); font: 600 15px/28px var(--font); font-stretch: 110%; letter-spacing: .04em; color: var(--fg2); text-transform: uppercase; }
+.okc { color: var(--ready); display: inline-flex; align-items: center; gap: 8px; }
+.grip { color: var(--fg3); font-size: 26px; }
+
+/* =====================================================================================
+   PHONE  (412 x 915 dp; player rotates to 915 x 412)
+   ===================================================================================== */
+.ph { position: absolute; left: 0; top: 0; width: 412px; height: 915px; transform-origin: 0 0; background: #000; color: var(--fg); font-size: 15px; overflow: hidden; }
+.ph.land { width: 915px; height: 412px; }
+.ph .sb { position: absolute; left: 0; right: 0; top: 0; height: 34px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; font: 600 14px/1 var(--font); z-index: 30; pointer-events: none; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+.ph .sb .ic { display: flex; gap: 6px; align-items: center; font-size: 15px; }
+.ph.land .sb { display: none; }
+.pview { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding-bottom: 96px; }
+.pview::-webkit-scrollbar { display: none; }
+.pnav { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; padding: 8px 12px 16px; display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(0,0,0,.82); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 -1px 0 var(--line); z-index: 20; }
+.pnav button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font: 500 11.5px/1 var(--font); color: var(--fg3); }
+.pnav button .i { font-size: 23px; }
+.pnav button.on { color: var(--fg); }
+.phero { position: relative; height: 580px; }
+.phero > img.bdp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.phero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45) 0, transparent 18%, transparent 42%, rgba(0,0,0,.85) 74%, #000 100%); }
+.phero .glow { position: absolute; left: 0; right: 0; bottom: -60px; height: 260px; background: radial-gradient(75% 60% at 50% 50%, color-mix(in oklab, var(--tint) 30%, transparent), transparent 70%); z-index: 1; }
+.ptop { position: absolute; left: 0; right: 0; top: 34px; height: 56px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
+.ptop .brand { font-size: 18px; }
+.ptop .ava { width: 34px; height: 34px; font-size: 13px; }
+.phc { position: absolute; left: 20px; right: 20px; bottom: 26px; z-index: 2; }
+.phc .hlogo { height: 92px; max-width: 280px; }
+.phc .tname { font-size: 40px; }
+.phc .meta { margin-top: 14px; font-size: 13px; }
+.phc .meta > span + span::before { margin: 0 8px; }
+.phc .imdb em { font-size: 10px; padding: 3px 4px; }
+.pacts { display: flex; gap: 10px; margin-top: 18px; }
+.pbtn { height: 52px; border-radius: 12px; border: 0; background: rgba(255,255,255,.14); color: var(--fg); font: 600 16px/1 var(--font); display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px; }
+.pbtn .i { font-size: 22px; }
+.pbtn.pri { background: var(--tint); color: #0a0a0b; flex: 1; transition: background .8s; }
+.pbtn.pri small { font-weight: 500; opacity: .8; font-size: 13.5px; }
+.pbtn.sq { width: 52px; padding: 0; }
+.pbtn:active { transform: scale(.97); }
+.psec { padding: 22px 0 4px; }
+.psec h2 { margin: 0 20px 12px; font: 650 18px/1 var(--font); font-stretch: 108%; display: flex; align-items: baseline; gap: 10px; }
+.psec h2 small { font: 600 10.5px/1 var(--font); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.prow { display: flex; gap: 10px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 20px; }
+.prow::-webkit-scrollbar { display: none; }
+.prow > * { scroll-snap-align: start; }
+.ppost { flex: none; width: 118px; height: 177px; border-radius: 10px; overflow: hidden; border: 0; padding: 0; background: var(--s2); }
+.ppost img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pcw { flex: none; width: 256px; border: 0; padding: 0; background: none; text-align: left; }
+.pcw .im { position: relative; height: 144px; border-radius: 12px; overflow: hidden; background: var(--s2); }
+.pcw .im img.stl { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pcw .im::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.8)); }
+.pcw .lg { position: absolute; left: 12px; bottom: 20px; max-height: 34px; max-width: 140px; object-fit: contain; object-position: left bottom; z-index: 1; }
+.pcw .pg { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); z-index: 1; overflow: hidden; }
+.pcw .pg b { display: block; height: 100%; background: #fff; }
+.pcw .newchip { position: absolute; left: 10px; top: 10px; z-index: 1; height: 20px; font-size: 10px; padding: 0 7px; border-radius: 5px; }
+.pcw .t1 { margin-top: 10px; font: 600 14px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcw .t2 { margin-top: 3px; font-size: 12.5px; color: var(--fg3); }
+.pcw .play { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 1; font-size: 14px; }
+/* phone detail */
+.pdh { position: relative; height: 330px; overflow: hidden; }
+.pdh img.bdp { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pdh::after { content: ""; position: absolute; inset: -1px; background: linear-gradient(180deg, rgba(0,0,0,.5), transparent 25%, transparent 45%, #000 96%); }
+.rb { position: absolute; top: 44px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.5); display: grid; place-items: center; z-index: 3; font-size: 20px; }
+.pdb { position: relative; margin-top: -84px; padding: 0 20px; z-index: 2; }
+.pdb .hlogo { height: 78px; max-width: 250px; }
+.pdb .tname { font-size: 34px; }
+.pdb .meta { margin-top: 14px; font-size: 13px; }
+.pdb .meta > span + span::before { margin: 0 8px; }
+.pdb .imdb em { font-size: 10px; padding: 3px 4px; }
+.pdb .status { font-size: 14px; margin-top: 12px; gap: 9px; }
+.pdb .status i { width: 7px; height: 7px; box-shadow: 0 0 0 4px color-mix(in oklab, var(--tint) 25%, transparent); }
+.pdb .pbtn.pri { width: 100%; height: 54px; margin-top: 18px; justify-content: space-between; padding: 0 18px; }
+.pdb .pbtn.pri span { display: inline-flex; align-items: center; gap: 10px; }
+.pconseq { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 12.5px; color: var(--fg2); line-height: 1.4; }
+.pconseq .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ready); flex: none; margin-top: 5px; }
+.p3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.p3 button { height: 64px; border: 0; border-radius: 12px; background: var(--s2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 500 12px/1 var(--font); color: var(--fg2); }
+.p3 button .i { font-size: 21px; color: var(--fg); }
+.pplot { margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--fg2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pcast { margin-top: 8px; font-size: 12.5px; color: var(--fg3); }
+.pseas { margin-top: 26px; }
+.pseas .top { display: flex; justify-content: space-between; align-items: center; }
+.pseas select { appearance: none; background: none; border: 0; color: var(--fg); font: 650 18px/1 var(--font); font-stretch: 108%; padding: 4px 22px 4px 0; background-image: linear-gradient(45deg, transparent 50%, var(--fg2) 50%), linear-gradient(135deg, var(--fg2) 50%, transparent 50%); background-position: right 7px top 11px, right 2px top 11px; background-size: 5px 5px; background-repeat: no-repeat; }
+.pseas .ssum { font-size: 12.5px; }
+.peps { margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+.pep { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: center; border: 0; background: none; padding: 8px 0; text-align: left; }
+.pep .im { position: relative; width: 132px; height: 74px; border-radius: 8px; overflow: hidden; background: var(--s2); }
+.pep .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pep .im.spoil img { filter: blur(9px) saturate(.6) brightness(.6); transform: scale(1.2); }
+.pep .im.fallback img { filter: brightness(.55) saturate(.7); }
+.pep .im.hat { background: var(--s2); }
+.pep .im .ov { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px/1 var(--font); font-stretch: 112%; z-index: 1; }
+.pep .im .pg { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; z-index: 1; }
+.pep .im .pg b { display: block; height: 100%; background: var(--tint); }
+.pep .im .tick { position: absolute; right: 5px; top: 5px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.6); display: grid; place-items: center; font-size: 12px; z-index: 1; }
+.pep .t1 { font: 600 14px/1.25 var(--font); }
+.pep .t1 b { font-weight: 750; margin-right: 6px; }
+.pep .t2 { margin-top: 4px; font-size: 12px; color: var(--fg3); }
+.pep .t3 { margin-top: 4px; font-size: 12px; color: var(--fg2); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pep.watched .im img { opacity: .55; }
+/* phone streams sheet */
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.6); z-index: 40; backdrop-filter: blur(6px); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 70px; z-index: 41; background: var(--s1); border-radius: 28px 28px 0 0; box-shadow: 0 -1px 0 var(--line); display: flex; flex-direction: column; overflow: hidden; }
+.sheet::before { content: ""; position: absolute; inset: 0 0 auto; height: 180px; background: radial-gradient(70% 100% at 50% 0, color-mix(in oklab, var(--tint) 16%, transparent), transparent); pointer-events: none; }
+.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--fg4); margin: 10px auto 0; }
+.shh { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 20px 0; position: relative; }
+.shh .ey { font: 600 10.5px/1 var(--font); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.shh h3 { margin: 7px 0 0; font: 650 19px/1.2 var(--font); }
+.shh h3 b { font-weight: 750; font-stretch: 112%; margin-right: 6px; }
+.xb { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--s3); display: grid; place-items: center; font-size: 17px; flex: none; }
+.ptiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 16px 20px 0; padding: 4px; border-radius: 14px; background: var(--s2); }
+.ptiers button { border: 0; background: none; border-radius: 10px; padding: 9px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ptiers .tl { font: 750 18px/1 var(--font); font-stretch: 118%; }
+.ptiers .dots { margin: 0; gap: 3px; }
+.ptiers .dots i { width: 5px; height: 5px; }
+.ptiers .dots i.n { box-shadow: inset 0 0 0 1.2px var(--warn); }
+.ptiers button.sel { background: var(--fg); color: #000; }
+.ptiers button.sel .dots i { background: #12a150; } .ptiers button.sel .dots i.n { background: none; box-shadow: inset 0 0 0 1.2px #b7700a; }
+.ptiers button:disabled { opacity: .3; }
+.psrc { display: flex; gap: 8px; padding: 14px 20px 0; overflow-x: auto; scrollbar-width: none; }
+.psrc button { flex: none; height: 34px; border-radius: 17px; border: 0; padding: 0 12px 0 6px; background: var(--s3); display: inline-flex; align-items: center; gap: 7px; font: 500 13px/1 var(--font); color: var(--fg2); }
+.psrc button .mkx { min-width: 26px; height: 22px; font-size: 10px; border-radius: 11px; }
+.psrc button.on { background: var(--fg); color: #000; }
+.psrc button.on .mkx { background: #000; color: #fff; }
+.pconn { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 4px; font-size: 12px; color: var(--fg3); }
+.pconn b { color: var(--fg); font-weight: 600; }
+.pconn .ln { display: inline-block; width: 2px; height: 12px; background: var(--fg); vertical-align: -2px; margin-right: 6px; }
+.prels { flex: 1; overflow-y: auto; padding: 6px 12px 30px; scrollbar-width: none; }
+.prel { width: 100%; border: 0; background: none; text-align: left; padding: 14px 8px; position: relative; display: block; border-radius: 12px; }
+.prel + .prel::before { content: ""; position: absolute; left: 8px; right: 8px; top: 0; height: 1px; background: var(--line); }
+.prel:active { background: var(--s2); }
+.prel .r1 { display: flex; align-items: flex-start; gap: 6px; }
+.prel .r1 .bgs { flex: 1; gap: 6px; }
+.prel .r2 { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 12.5px; color: var(--fg3); flex-wrap: wrap; }
+.prel .r2 .same { color: var(--tint); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.prel .st { flex-direction: row; font-size: 12.5px; gap: 0; margin-right: 4px; }
+.prel .st i { width: 7px; height: 7px; margin-right: 6px; }
+.prel .bg { height: 22px; line-height: 22px; font-size: 11.5px; padding: 0 6px; border-radius: 5px; }
+.prel .sz { margin-left: auto; font-size: 18px; }
+.prel .rm { margin-top: 8px; font-size: 12.5px; gap: 6px; }
+.prel .mkx { min-width: 26px; height: 18px; font-size: 9.5px; border-radius: 4px; }
+.prel .br { margin-top: 10px; gap: 10px; }
+.prel .trk { width: auto; flex: 1; height: 6px; border-radius: 3px; }
+.prel .trk b { border-radius: 3px; }
+.prel .trk .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: rgba(255,255,255,.55); }
+.prel .mb { font-size: 13px; width: 86px; text-align: right; }
+.prel .mb em { font-size: 11px; }
+.prel.nc .trk b { background: var(--fg3); }
+
+/* phone player (landscape) */
+.ppl { position: absolute; inset: 0; }
+.ppl .frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ppl .sh { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.72), transparent 30%, transparent 55%, rgba(0,0,0,.9)); }
+.pplt { position: absolute; left: 24px; right: 24px; top: 16px; display: flex; align-items: center; gap: 14px; }
+.pplt .tt { flex: 1; font: 600 15px/1.25 var(--font); }
+.pplt .tt small { display: block; font-weight: 400; color: var(--fg2); font-size: 12.5px; margin-top: 2px; }
+.pplt button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; font-size: 20px; }
+.pplc { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; gap: 46px; align-items: center; }
+.pplc button { border: 0; background: none; font-size: 32px; display: grid; place-items: center; }
+.pplc .big { width: 68px; height: 68px; border-radius: 50%; background: rgba(255,255,255,.95); color: #000; font-size: 30px; }
+.pplb { position: absolute; left: 24px; right: 24px; bottom: 16px; }
+.pplb .scrub { font-size: 13px; gap: 12px; }
+.pplb .sbar { height: 4px; } .pplb .sbar .kn { width: 14px; height: 14px; margin: -7px 0 0 -7px; } .pplb .sbar .ch { width: 2px; }
+.pplb .row2 { display: flex; gap: 8px; margin-top: 12px; }
+.pplb .row2 button { height: 32px; border-radius: 8px; border: 0; background: rgba(255,255,255,.12); padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 var(--font); }
+.pplb .row2 button .i { font-size: 16px; }
+.pplb .row2 .sp { flex: 1; }
+.pupn { position: absolute; right: 24px; bottom: 82px; width: 300px; padding: 10px; border-radius: 14px; background: rgba(14,14,16,.9); box-shadow: 0 0 0 1px var(--line); display: grid; grid-template-columns: 112px 1fr; gap: 10px; transition: opacity .4s; }
+.pupn.gone { opacity: 0; pointer-events: none; }
+.pupn .th { position: relative; height: 63px; border-radius: 7px; overflow: hidden; }
+.pupn .th img { width: 100%; height: 100%; object-fit: cover; }
+.pupn .ring { width: 26px; height: 26px; right: 4px; bottom: 4px; }
+.pupn .ring text { font-size: 12px; }
+.pupn .ey { font: 600 9.5px/1 var(--font); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.pupn .nt { margin-top: 5px; font: 650 13px/1.2 var(--font); }
+.pupn .nr { margin-top: 4px; font-size: 10.5px; color: var(--fg2); display: flex; align-items: center; gap: 5px; }
+.pupn .nr i { width: 6px; height: 6px; border-radius: 50%; background: var(--ready); flex: none; }
+.pupn .pbtn { height: 30px; font-size: 12px; margin-top: 7px; padding: 0 10px; gap: 6px; border-radius: 8px; }
+.pupn .pbtn .i { font-size: 13px; }
+/* phone search / library / settings */
+.phead { padding: 52px 20px 0; }
+.phead h1 { margin: 0; font: 750 34px/1 var(--font); font-stretch: 118%; letter-spacing: -.02em; }
+.phead .sub { margin-top: 8px; font-size: 13px; color: var(--fg3); }
+.pfield { margin: 16px 20px 0; height: 50px; border-radius: 14px; background: var(--s2); display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+.pfield .i { font-size: 20px; color: var(--fg3); }
+.pfield input { flex: 1; min-width: 0; background: none; border: 0; color: var(--fg); font: 500 16px/1 var(--font); outline: none; }
+.pfield input::placeholder { color: var(--fg3); }
+.pfield .xb { width: 26px; height: 26px; font-size: 13px; }
+.pchips { display: flex; gap: 8px; padding: 14px 20px 0; overflow-x: auto; scrollbar-width: none; }
+.pchips button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; border: 0; background: var(--s2); font: 500 13px/1 var(--font); display: inline-flex; align-items: center; gap: 6px; color: var(--fg2); }
+.pchips button small { color: var(--fg3); font-size: 12px; }
+.pchips button.on { background: var(--fg); color: #000; } .pchips button.on small { color: rgba(0,0,0,.55); }
+.pgrp { margin-top: 22px; }
+.pgrp .gh { margin: 0 20px 6px; font: 600 10.5px/1 var(--font); font-stretch: 118%; letter-spacing: .1em; text-transform: uppercase; color: var(--fg3); }
+.pres { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 8px 20px; border: 0; background: none; width: 100%; text-align: left; }
+.pres img { width: 52px; height: 78px; border-radius: 7px; object-fit: cover; background: var(--s2); }
+.pres .t1 { font: 600 15px/1.25 var(--font); }
+.pres .t2 { margin-top: 4px; font-size: 12.5px; color: var(--fg3); }
+.pres .i { color: var(--fg3); font-size: 18px; }
+.pempty { margin: 40px 20px; font-size: 14px; color: var(--fg2); line-height: 1.5; }
+.pempty b { display: block; color: var(--fg); font-size: 17px; margin-bottom: 6px; }
+.prec { display: flex; flex-direction: column; }
+.prec button { border: 0; background: none; height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 20px; font: 400 15px/1 var(--font); color: var(--fg2); text-align: left; }
+.prec button .i { color: var(--fg3); font-size: 18px; }
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; padding: 16px 20px 0; }
+.pgi { border: 0; background: none; padding: 0; text-align: left; }
+.pgi .im { position: relative; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; background: var(--s2); }
+.pgi .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pgi .pg { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
+.pgi .pg b { display: block; height: 100%; background: #fff; }
+.pgi .t2 { margin-top: 6px; font-size: 11.5px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.psort { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px 0; font-size: 12.5px; color: var(--fg3); }
+.pacc { margin: 18px 20px 0; padding: 16px; border-radius: 16px; background: var(--s2); display: flex; align-items: center; gap: 14px; }
+.pacc .ava { width: 46px; height: 46px; font-size: 16px; background: var(--s4); }
+.pacc .t1 { font: 650 16px/1.2 var(--font); } .pacc .t2 { margin-top: 3px; font-size: 12.5px; color: var(--fg3); }
+.plist { margin: 6px 12px 0; }
+.pli { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; min-height: 64px; padding: 12px 8px; border: 0; background: none; width: 100%; text-align: left; position: relative; }
+.pli + .pli::before { content: ""; position: absolute; left: 8px; right: 8px; top: 0; height: 1px; background: var(--line); }
+.pli .lb { font: 500 15px/1.3 var(--font); display: flex; align-items: center; gap: 10px; }
+.pli .hp { margin-top: 3px; font-size: 12.5px; color: var(--fg3); line-height: 1.4; }
+.pli .val { font-size: 13.5px; color: var(--fg2); display: flex; align-items: center; gap: 6px; }
+.pli .tg { width: 46px; height: 28px; } .pli .tg::after { width: 20px; height: 20px; } .pli .tg.on::after { transform: translateX(18px); }
+.pli .mkx { min-width: 30px; height: 22px; font-size: 10px; }
+.pli .grip { font-size: 18px; }
+.pli.danger .lb { color: var(--bad); }
+.ptoast { position: absolute; left: 16px; right: 16px; bottom: 96px; padding: 14px 16px; border-radius: 14px; background: rgba(28,28,31,.96); box-shadow: 0 0 0 1px var(--line); font-size: 13.5px; display: flex; gap: 10px; align-items: center; z-index: 60; opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .3s var(--ease); pointer-events: none; }
+.ptoast.on { opacity: 1; transform: none; }
+.ptoast i { width: 8px; height: 8px; border-radius: 50%; background: var(--tint); flex: none; }
+.ph.land .ptoast { left: auto; right: 24px; width: 360px; bottom: 24px; }
+
+/* ---------- fog glass: only where something sits behind it (artwork or video) ---------- */
+:root { --glass: rgba(26,26,30,.44); --glass-strong: rgba(18,18,22,.6); --glass-blur: blur(28px) saturate(1.5); --glass-edge: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.14); }
+.fog { position: absolute; left: 0; top: 0; width: 1320px; height: 900px; pointer-events: none; background: rgba(0,0,0,.14);
+  -webkit-backdrop-filter: blur(30px) saturate(1.2) brightness(.8); backdrop-filter: blur(30px) saturate(1.2) brightness(.8);
+  -webkit-mask-image: radial-gradient(62% 56% at 24% 40%, #000 40%, transparent 80%); mask-image: radial-gradient(62% 56% at 24% 40%, #000 40%, transparent 80%); }
+.fog.df { height: 760px; }
+.hero .meta, .hero .plot, .hero .hep, .hero .cue, .hero .hprog, .dinfo .meta, .dinfo .plot, .dinfo .status, .dinfo .cast, .dinfo .conseq, .shead { text-shadow: 0 1px 16px rgba(0,0,0,.55); }
+.topnav::before { background: rgba(0,0,0,.3); -webkit-backdrop-filter: blur(20px) saturate(1.2); backdrop-filter: blur(20px) saturate(1.2); -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); height: 190px; }
+.upn, .pinfo, .pupn, .toast { background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 30px 80px rgba(0,0,0,.45); }
+.spill-chip, .pchip:not(.is-focus), .cb:not(.big):not(.is-focus), .pplb .row2 button, .pplt button, .rb { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); }
+.fogp { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, rgba(0,0,0,.22));
+  -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
+.fogp.d { height: 170px; }
+.scrim { background: rgba(0,0,0,.32); backdrop-filter: blur(3px); }
+.sheet { background: rgba(14,14,16,.74); -webkit-backdrop-filter: blur(34px) saturate(1.3); backdrop-filter: blur(34px) saturate(1.3); box-shadow: var(--glass-edge); }
+/* curtains: hide cards scrolled into the margins without clipping any glow */
+.curtain { position: absolute; left: 0; width: 112px; top: 600px; bottom: 0; z-index: 5; pointer-events: none; background: linear-gradient(90deg, #000 25%, transparent); }
+.curtain.dc { top: 640px; }
+.curtain.sc { left: 0; width: 760px; top: 110px; z-index: 1; background: linear-gradient(90deg, #000 690px, transparent); }
+.libhead { position: relative; z-index: 4; }
+.libhead::before { content: ""; position: absolute; left: -200px; right: -200px; top: -160px; bottom: -34px; background: linear-gradient(#000 calc(100% - 34px), transparent); z-index: -1; pointer-events: none; }
+/* buttons: pills, and circles when there is only an icon */
+.btn, .pchip, .chip, .stab, .srct, .sn, .rq, .tier, .pbtn, .p3 button, .pplb .row2 button, .pupn .pbtn, .ptiers, .ptiers button, .seg, .seg button, .jump button, .rbtns button, .k.w2, .k.w3 { border-radius: 999px; }
+.btn.icon, .k, .cb, .pbtn.sq, .xb, .rb, .pplt button { border-radius: 50%; }
+.k.w2, .k.w3 { border-radius: 999px; }
+.btn { padding: 0 36px; } .btn.pri { padding: 0 40px 0 32px; } .btn.icon { padding: 0; }
+.upn .btn { padding: 0 24px; }
+.tier { padding: 0 34px; } .srct { padding: 0 28px; } .sn { padding: 0 26px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+</style>
+
+<div class="proto">
+  <header class="bar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Velvet <small>Private player for Stremio add-ons</small></div>
+    <div class="seg" role="group" aria-label="Device">
+      <button id="dev-tv" type="button" aria-pressed="true">TV &amp; Fire TV</button>
+      <button id="dev-ph" type="button" aria-pressed="false">Phone</button>
+    </div>
+    <nav class="jump" id="jump" aria-label="Screens"></nav>
+  </header>
+  <section class="stage" id="stage">
+    <div class="devwrap" id="wrap"><div class="tv" id="tv" tabindex="0" aria-label="TV screen. Use the arrow keys, Enter and Escape."></div><div class="ph" id="ph" hidden></div></div>
+    <aside class="aside" id="aside">
+      <div class="remote" aria-label="Remote">
+        <button class="u" type="button" data-k="ArrowUp" aria-label="Up">▲</button>
+        <button class="l" type="button" data-k="ArrowLeft" aria-label="Left">◀</button>
+        <button class="ok" type="button" data-k="Enter">OK</button>
+        <button class="r" type="button" data-k="ArrowRight" aria-label="Right">▶</button>
+        <button class="d" type="button" data-k="ArrowDown" aria-label="Down">▼</button>
+      </div>
+      <div class="rbtns"><button type="button" data-k="Escape">← Back</button><button type="button" data-k="Home">Home</button></div>
+      <div class="fxpick"><h3>Focus style</h3><div class="seg" id="fxseg" role="group" aria-label="Focus style"><button type="button" data-fx="light" aria-pressed="true">Projector</button><button type="button" data-fx="lens" aria-pressed="false">Loupe</button><button type="button" data-fx="depth" aria-pressed="false">Depth</button></div><p id="fxnote"></p></div>
+      <div class="notes">
+        <h3>Drive it like a remote</h3>
+        <p><kbd>← ↑ → ↓</kbd> move, <kbd>Enter</kbd> select, hold <kbd>Enter</kbd> for the second action, <kbd>Esc</kbd> back. Click the TV first so it gets the keys.</p>
+        <h3 style="margin-top:16px">What is real</h3>
+        <p>Titles, episodes, air dates and artwork come live from Cinemeta as of Sun 22 Nov 2026. Streams, library and setup are sample data.</p>
+      </div>
+    </aside>
+  </section>
+</div>
+
+<script>
+const D = /*@DATA@*/{};
+const T = D.titles;
+const TODAY = '2026-11-22';
+const CONN = 38;           // Mb/s, measured during the last play
+const BR_MAX = 70;         // Mb/s at the right end of a bitrate bar
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const IMG = { poster: id => `img/${id}-poster.webp`, bg: id => `img/${id}-bg.jpg`, logo: id => `img/${id}-logo.png`, still: (id, s, e) => `img/${id}-s${s}e${e}.jpg` };
+const fmtRt = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
+const DAY = 864e5, WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dP = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const fmtD = s => { const t = new Date(dP(s)); return `${WD[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`; };
+const shortD = s => { const t = new Date(dP(s)); return `${t.getUTCDate()} ${MO[t.getUTCMonth()]}`; };
+const daysTo = s => Math.round((dP(s) - dP(TODAY)) / DAY);
+const relD = s => { const n = daysTo(s); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 1 && n < 7 ? WD[new Date(dP(s)).getUTCDay()] : fmtD(s); };
+const aired = ep => ep.date && ep.date <= TODAY;
+const clock = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+
+/* Phosphor: outline at rest, filled when its item is focused, selected, current or on. Transport and status icons are always filled. */
+const PH = {"search":["<path d=\"M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z\"/>","<path d=\"M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z\"/>"],"home":["<path d=\"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z\"/>","<path d=\"M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z\"/>"],"movie":["<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96-16V56h32V72Zm-16,0H88V56h32Zm0,112v16H88V184Zm16,0h32v16H136Zm0-16V88h80v80Zm80-96H184V56h32ZM72,56V72H40V56ZM40,184H72v16H40Zm176,16H184V184h32v16Z\"/>","<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM184,56h32V72H184ZM72,200H40V184H72ZM72,72H40V56H72Zm48,128H88V184h32Zm0-128H88V56h32Zm48,128H136V184h32Zm0-128H136V56h32Zm48,128H184V184h32v16Z\"/>"],"series":["<path d=\"M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A16,16,0,0,0,24,80V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,136H40V80H216V200Z\"/>","<path d=\"M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A16,16,0,0,0,24,80V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,136H40V80H216V200ZM200,100v80a4,4,0,0,1-4,4H60a4,4,0,0,1-4-4V100a4,4,0,0,1,4-4H196A4,4,0,0,1,200,100Z\"/>"],"library":["<path d=\"M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z\"/>","<path d=\"M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z\"/>"],"settings":["<path d=\"M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z\"/>","<path d=\"M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\"/>"],"play":["<path d=\"M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z\"/>","<path d=\"M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z\"/>"],"pause":["<path d=\"M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z\"/>","<path d=\"M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z\"/>"],"back10":["<path d=\"M223.77,58a16,16,0,0,0-16.25.53L128,109.14V71.84A15.91,15.91,0,0,0,103.52,58.5L15.33,114.66a15.8,15.8,0,0,0,0,26.68l88.19,56.16A15.91,15.91,0,0,0,128,184.16v-37.3l79.52,50.64A15.91,15.91,0,0,0,232,184.16V71.84A15.83,15.83,0,0,0,223.77,58ZM112,183.93,24.18,128,112,72.06Zm104,0L128.18,128,216,72.06Z\"/>","<path d=\"M232,71.84V184.16a15.92,15.92,0,0,1-24.48,13.34L128,146.86v37.3a15.92,15.92,0,0,1-24.48,13.34L15.33,141.34a15.8,15.8,0,0,1,0-26.68L103.52,58.5A15.91,15.91,0,0,1,128,71.84v37.3L207.52,58.5A15.91,15.91,0,0,1,232,71.84Z\"/>"],"fwd10":["<path d=\"M248.67,114.66,160.48,58.5A15.91,15.91,0,0,0,136,71.84v37.3L56.48,58.5A15.91,15.91,0,0,0,32,71.84V184.16A15.92,15.92,0,0,0,56.48,197.5L136,146.86v37.3a15.92,15.92,0,0,0,24.48,13.34l88.19-56.16a15.8,15.8,0,0,0,0-26.68ZM48,183.94V72.07L135.82,128Zm104,0V72.07L239.82,128Z\"/>","<path d=\"M256,128a15.76,15.76,0,0,1-7.33,13.34L160.48,197.5A15.91,15.91,0,0,1,136,184.16v-37.3L56.48,197.5A15.91,15.91,0,0,1,32,184.16V71.84A15.91,15.91,0,0,1,56.48,58.5L136,109.14V71.84A15.91,15.91,0,0,1,160.48,58.5l88.19,56.16A15.76,15.76,0,0,1,256,128Z\"/>"],"cc":["<path d=\"M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192ZM118.92,151.71A8,8,0,0,1,116,162.64a40,40,0,1,1,0-69.28,8,8,0,1,1-8,13.85,24,24,0,1,0,0,41.58A8,8,0,0,1,118.92,151.71Zm80,0A8,8,0,0,1,196,162.64a40,40,0,1,1,0-69.28,8,8,0,1,1-8,13.85,24,24,0,1,0,0,41.58A8,8,0,0,1,198.92,151.71Z\"/>","<path d=\"M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48ZM116,162.64a40,40,0,1,1,0-69.28,8,8,0,1,1-8,13.85,24,24,0,1,0,0,41.58,8,8,0,0,1,8,13.85Zm80,0a40,40,0,1,1,0-69.28,8,8,0,1,1-8,13.85,24,24,0,1,0,0,41.58,8,8,0,0,1,8,13.85Z\"/>"],"audio":["<path d=\"M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z\"/>","<path d=\"M160,32.25V223.69a8.29,8.29,0,0,1-3.91,7.18,8,8,0,0,1-9-.56l-65.57-51A4,4,0,0,1,80,176.16V79.84a4,4,0,0,1,1.55-3.15l65.57-51a8,8,0,0,1,10,.16A8.27,8.27,0,0,1,160,32.25ZM60,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H60a4,4,0,0,0,4-4V84A4,4,0,0,0,60,80Zm126.77,20.84a8,8,0,0,0-.72,11.3,24,24,0,0,1,0,31.72,8,8,0,1,0,12,10.58,40,40,0,0,0,0-52.88A8,8,0,0,0,186.74,100.84Zm40.89-26.17a8,8,0,1,0-11.92,10.66,64,64,0,0,1,0,85.34,8,8,0,1,0,11.92,10.66,80,80,0,0,0,0-106.66Z\"/>"],"check":["<path d=\"M243.28,68.24l-24-23.56a16,16,0,0,0-22.59,0L104,136.23l-36.69-35.6a16,16,0,0,0-22.58.05l-24,24a16,16,0,0,0,0,22.61l71.62,72a16,16,0,0,0,22.63,0L243.33,90.91A16,16,0,0,0,243.28,68.24ZM103.62,208,32,136l24-24a.6.6,0,0,1,.08.08l42.35,41.09a8,8,0,0,0,11.19,0L208.06,56,232,79.6Z\"/>","<path d=\"M243.31,90.91l-128.4,128.4a16,16,0,0,1-22.62,0l-71.62-72a16,16,0,0,1,0-22.61l20-20a16,16,0,0,1,22.58,0L104,144.22l96.76-95.57a16,16,0,0,1,22.59,0l19.95,19.54A16,16,0,0,1,243.31,90.91Z\"/>"],"plus":["<path d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>","<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM184,136H136v48a8,8,0,0,1-16,0V136H72a8,8,0,0,1,0-16h48V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z\"/>"],"right":["<path d=\"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z\"/>","<path d=\"M181.66,133.66l-80,80A8,8,0,0,1,88,208V48a8,8,0,0,1,13.66-5.66l80,80A8,8,0,0,1,181.66,133.66Z\"/>"],"down":["<path d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"/>","<path d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,48,88H208a8,8,0,0,1,5.66,13.66Z\"/>"],"back":["<path d=\"M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z\"/>","<path d=\"M168,48V208a8,8,0,0,1-13.66,5.66l-80-80a8,8,0,0,1,0-11.32l80-80A8,8,0,0,1,168,48Z\"/>"],"mic":["<path d=\"M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z\"/>","<path d=\"M80,128V64a48,48,0,0,1,96,0v64a48,48,0,0,1-96,0Zm128,0a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z\"/>"],"next":["<path d=\"M200,32a8,8,0,0,0-8,8v69.23L72.43,34.45A15.95,15.95,0,0,0,48,47.88V208.12a16,16,0,0,0,24.43,13.43L192,146.77V216a8,8,0,0,0,16,0V40A8,8,0,0,0,200,32ZM64,207.93V48.05l127.84,80Z\"/>","<path d=\"M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z\"/>"],"x":["<path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM181.66,170.34a8,8,0,0,1-11.32,11.32L128,139.31,85.66,181.66a8,8,0,0,1-11.32-11.32L116.69,128,74.34,85.66A8,8,0,0,1,85.66,74.34L128,116.69l42.34-42.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>"],"layers":["<path d=\"M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z\"/>","<path d=\"M220,169.09l-92,53.65L36,169.09A8,8,0,0,0,28,182.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,169.09Z\"/><path d=\"M220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09Z\"/><path d=\"M28,86.91l96,56a8,8,0,0,0,8.06,0l96-56a8,8,0,0,0,0-13.82l-96-56a8,8,0,0,0-8.06,0l-96,56a8,8,0,0,0,0,13.82Z\"/>"],"trailer":["<path d=\"M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Zm-3.56-110.66-48-32A8,8,0,0,0,104,88v64a8,8,0,0,0,12.44,6.66l48-32a8,8,0,0,0,0-13.32ZM120,137.05V103l25.58,17Z\"/>","<path d=\"M168,224a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224ZM232,64V176a24,24,0,0,1-24,24H48a24,24,0,0,1-24-24V64A24,24,0,0,1,48,40H208A24,24,0,0,1,232,64Zm-68,56a8,8,0,0,0-3.41-6.55l-40-28A8,8,0,0,0,108,92v56a8,8,0,0,0,12.59,6.55l40-28A8,8,0,0,0,164,120Z\"/>"],"bolt":["<path d=\"M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z\"/>","<path d=\"M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z\"/>"],"blocks":["<path d=\"M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.11,36.11,0,0,0-11.36-26.24,36,36,0,0,0-60.55,23.62,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,35.68,35.68,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z\"/>","<path d=\"M165.78,224H208a16,16,0,0,0,16-16V170.35A8,8,0,0,0,212.94,163a23.37,23.37,0,0,1-8.94,1.77c-13.23,0-24-11.1-24-24.73s10.77-24.73,24-24.73a23.37,23.37,0,0,1,8.94,1.77A8,8,0,0,0,224,109.65V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36,36,0,0,0-72,0,35.36,35.36,0,0,0,.22,4H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36,36,0,0,0,0,72,35.36,35.36,0,0,0,4-.22V208a16,16,0,0,0,16,16h42.22\"/>"],"sliders":["<path d=\"M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z\"/>","<path d=\"M32,80a8,8,0,0,1,8-8H77.17a28,28,0,0,1,53.66,0H216a8,8,0,0,1,0,16H130.83a28,28,0,0,1-53.66,0H40A8,8,0,0,1,32,80Zm184,88H194.83a28,28,0,0,0-53.66,0H40a8,8,0,0,0,0,16H141.17a28,28,0,0,0,53.66,0H216a8,8,0,0,0,0-16Z\"/>"],"user":["<path d=\"M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z\"/>","<path d=\"M230.93,220a8,8,0,0,1-6.93,4H32a8,8,0,0,1-6.92-12c15.23-26.33,38.7-45.21,66.09-54.16a72,72,0,1,1,73.66,0c27.39,8.95,50.86,27.83,66.09,54.16A8,8,0,0,1,230.93,220Z\"/>"],"info":["<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-4,48a12,12,0,1,1-12,12A12,12,0,0,1,124,72Zm12,112a16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40a8,8,0,0,1,0,16Z\"/>"],"clock":["<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z\"/>"],"sort":["<path d=\"M117.66,170.34a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L72,188.69V48a8,8,0,0,1,16,0V188.69l18.34-18.35A8,8,0,0,1,117.66,170.34Zm96-96-32-32a8,8,0,0,0-11.32,0l-32,32a8,8,0,0,0,11.32,11.32L168,67.31V208a8,8,0,0,0,16,0V67.31l18.34,18.35a8,8,0,0,0,11.32-11.32Z\"/>","<path d=\"M119.39,172.94a8,8,0,0,1-1.73,8.72l-32,32a8,8,0,0,1-11.32,0l-32-32A8,8,0,0,1,48,168H72V48a8,8,0,0,1,16,0V168h24A8,8,0,0,1,119.39,172.94Zm94.27-98.6-32-32a8,8,0,0,0-11.32,0l-32,32A8,8,0,0,0,144,88h24V208a8,8,0,0,0,16,0V88h24a8,8,0,0,0,5.66-13.66Z\"/>"],"grip":["<path d=\"M104,60A12,12,0,1,1,92,48,12,12,0,0,1,104,60Zm60,12a12,12,0,1,0-12-12A12,12,0,0,0,164,72ZM92,116a12,12,0,1,0,12,12A12,12,0,0,0,92,116Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,116ZM92,184a12,12,0,1,0,12,12A12,12,0,0,0,92,184Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,184Z\"/>","<path d=\"M192,16H64A16,16,0,0,0,48,32V224a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V32A16,16,0,0,0,192,16ZM100,200a12,12,0,1,1,12-12A12,12,0,0,1,100,200Zm0-60a12,12,0,1,1,12-12A12,12,0,0,1,100,140Zm0-60a12,12,0,1,1,12-12A12,12,0,0,1,100,80Zm56,120a12,12,0,1,1,12-12A12,12,0,0,1,156,200Zm0-60a12,12,0,1,1,12-12A12,12,0,0,1,156,140Zm0-60a12,12,0,1,1,12-12A12,12,0,0,1,156,80Z\"/>"],"del":["<path d=\"M216,40H68.53a16.08,16.08,0,0,0-13.72,7.77L9.14,123.88a8,8,0,0,0,0,8.24l45.67,76.11A16.08,16.08,0,0,0,68.53,216H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM61.67,204.12,68.53,200h0ZM216,200H68.53l-43.2-72,43.2-72H216ZM106.34,146.34,124.69,128l-18.35-18.34a8,8,0,0,1,11.32-11.32L136,116.69l18.34-18.35a8,8,0,0,1,11.32,11.32L147.31,128l18.35,18.34a8,8,0,0,1-11.32,11.32L136,139.31l-18.34,18.35a8,8,0,0,1-11.32-11.32Z\"/>","<path d=\"M216,40H68.53a16.12,16.12,0,0,0-13.72,7.77L9.14,123.88a8,8,0,0,0,0,8.24l45.67,76.11h0A16.11,16.11,0,0,0,68.53,216H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM165.66,146.34a8,8,0,0,1-11.32,11.32L136,139.31l-18.35,18.35a8,8,0,0,1-11.31-11.32L124.69,128l-18.35-18.34a8,8,0,1,1,11.31-11.32L136,116.69l18.34-18.35a8,8,0,0,1,11.32,11.32L147.31,128Z\"/>"],"wifi":["<path d=\"M140,204a12,12,0,1,1-12-12A12,12,0,0,1,140,204ZM237.08,87A172,172,0,0,0,18.92,87,8,8,0,0,0,29.08,99.37a156,156,0,0,1,197.84,0A8,8,0,0,0,237.08,87ZM205,122.77a124,124,0,0,0-153.94,0A8,8,0,0,0,61,135.31a108,108,0,0,1,134.06,0,8,8,0,0,0,11.24-1.3A8,8,0,0,0,205,122.77Zm-32.26,35.76a76.05,76.05,0,0,0-89.42,0,8,8,0,0,0,9.42,12.94,60,60,0,0,1,70.58,0,8,8,0,1,0,9.42-12.94Z\"/>","<path d=\"M244.35,92.8l-104,125.43A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,186.67,186.67,0,0,1,128,32,186.67,186.67,0,0,1,241.72,70.1a15.93,15.93,0,0,1,6.17,10.81A15.65,15.65,0,0,1,244.35,92.8Z\"/>"],"batt":["<path d=\"M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM184,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z\"/>","<path d=\"M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM192,96v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8H184A8,8,0,0,1,192,96Zm64,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z\"/>"],"speed":["<path d=\"M207.06,72.67A111.24,111.24,0,0,0,128,40h-.4C66.07,40.21,16,91,16,153.13V176a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V152A111.25,111.25,0,0,0,207.06,72.67ZM224,176H119.71l54.76-75.3a8,8,0,0,0-12.94-9.42L99.92,176H32V153.13c0-3.08.15-6.12.43-9.13H56a8,8,0,0,0,0-16H35.27c10.32-38.86,44-68.24,84.73-71.66V80a8,8,0,0,0,16,0V56.33A96.14,96.14,0,0,1,221,128H200a8,8,0,0,0,0,16h23.67c.21,2.65.33,5.31.33,8Z\"/>","<path d=\"M240,152v24a16,16,0,0,1-16,16H115.93a4,4,0,0,1-3.24-6.35L174.27,101a8.21,8.21,0,0,0-1.37-11.3,8,8,0,0,0-11.37,1.61l-72,99.06A4,4,0,0,1,86.25,192H32a16,16,0,0,1-16-16V153.13c0-1.79,0-3.57.13-5.33a4,4,0,0,1,4-3.8H48a8,8,0,0,0,8-8.53A8.17,8.17,0,0,0,47.73,128H23.92a4,4,0,0,1-3.87-5c12-43.84,49.66-77.13,95.52-82.28a4,4,0,0,1,4.43,4V72a8,8,0,0,0,8.53,8A8.17,8.17,0,0,0,136,71.73V44.67a4,4,0,0,1,4.43-4A112.18,112.18,0,0,1,236.23,123a4,4,0,0,1-3.88,5H208.27a8.17,8.17,0,0,0-8.25,7.47,8,8,0,0,0,8,8.53h27.92a4,4,0,0,1,4,3.86C240,149.23,240,150.61,240,152Z\"/>"],"more":["<path d=\"M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z\"/>","<path d=\"M224,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V96A16,16,0,0,0,224,80ZM60,140a12,12,0,1,1,12-12A12,12,0,0,1,60,140Zm68,0a12,12,0,1,1,12-12A12,12,0,0,1,128,140Zm68,0a12,12,0,1,1,12-12A12,12,0,0,1,196,140Z\"/>"],"sync":["<path d=\"M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z\"/>","<path d=\"M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1-5.66-13.66L180.65,72a79.48,79.48,0,0,0-54.72-22.09h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27,96,96,0,0,1,192,60.7l18.36-18.36A8,8,0,0,1,224,48ZM186.41,183.29A80,80,0,0,1,75.35,184l18.31-18.31A8,8,0,0,0,88,152H40a8,8,0,0,0-8,8v48a8,8,0,0,0,13.66,5.66L64,195.3a95.42,95.42,0,0,0,66,26.76h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z\"/>"]};
+const SOLID = new Set(['play', 'pause', 'next', 'back10', 'fwd10', 'wifi', 'batt']);
+const ic = n => { const g = PH[n] || ['', '']; return SOLID.has(n) ? `<svg class="i" viewBox="0 0 256 256" aria-hidden="true">${g[1]}</svg>` : `<svg class="i" viewBox="0 0 256 256" aria-hidden="true"><g class="io">${g[0]}</g><g class="if">${g[1]}</g></svg>`; };
+const logo = (t, cls) => t.logo ? `<img class="${cls}${t.logoMono ? ' mono' : ''}" src="${IMG.logo(t.id)}" alt="${esc(t.name)}">` : `<div class="tname">${esc(t.name)}</div>`;
+const imdb = r => r ? `<span class="imdb"><em>IMDb</em>${esc(r)}</span>` : '';
+const metaLineP = t => `<div class="meta">${t.rating ? `<span>${imdb(t.rating)}</span>` : ''}<span>${esc(String(t.year).replace(/–$/, '–'))}</span><span>${esc(t.genres.slice(0, 2).join(', '))}</span></div>`;
+const metaLine = (t, extra = '') => `<div class="meta">${t.rating ? `<span>${imdb(t.rating)}</span>` : ''}<span>${esc(t.year)}</span><span>${t.type === 'series' ? 'Series' : 'Movie'}</span><span>${esc(t.genres.slice(0, 3).join(', '))}</span>${t.runtime ? `<span>${t.type === 'series' ? t.runtime + ' min episodes' : fmtRt(t.runtime)}</span>` : ''}${extra}</div>`;
+
+/* ---------------- sample account state ---------------- */
+const CW = [
+  { id: 'tt5875444', s: 6, e: 4, p: .94, kind: 'resume', left: '3 min left' },
+  { id: 'tt33043892', s: 2, e: 3, p: .42, kind: 'resume', left: '31 min left' },
+  { id: 'tt12042730', p: .59, kind: 'resume', left: '1 h 04 min left' },
+  { id: 'tt11280740', s: 2, e: 5, p: 0, kind: 'next', left: 'Next episode' },
+  { id: 'tt16358384', s: 4, e: 6, p: 0, kind: 'new', left: 'New episode' },
+  { id: 'tt21906238', s: 2, e: 10, p: 0, kind: 'new', left: 'New episode' },
+];
+const WATCHED = { 'tt33043892': { 1: 10, 2: 2 }, 'tt5875444': { 6: 3 }, 'tt11280740': { 1: 9, 2: 4 }, 'tt16358384': { 4: 5 }, 'tt21906238': { 2: 9 } };
+const MOVIES = ['tt33764258', 'tt12042730', 'tt22084616', 'tt37287335', 'tt7526136', 'tt21285562', 'tt32261958', 'tt15047880', 'tt23289160', 'tt0111161', 'tt14173636', 'tt26657236'];
+const SERIES = ['tt31510819', 'tt33043892', 'tt5875444', 'tt17491088', 'tt16358384', 'tt26598805', 'tt27995113', 'tt13210838', 'tt10986410', 'tt9813792', 'tt8014982', 'tt11540908', 'tt23148340', 'tt0903747', 'tt21906238', 'tt11280740'];
+const LIBRARY = ['tt5875444', 'tt33043892', 'tt12042730', 'tt11280740', 'tt16358384', 'tt21906238', 'tt33764258', 'tt31510819', 'tt17491088', 'tt22084616', 'tt0903747', 'tt13210838', 'tt10986410', 'tt9813792', 'tt0111161', 'tt23289160', 'tt27995113', 'tt37287335', 'tt26598805', 'tt7526136'];
+const WATCHED_MOVIES = new Set(['tt0111161', 'tt23289160']);
+const inLib = new Set(LIBRARY);
+const cwFor = id => CW.find(c => c.id === id);
+function epInfo(id, s, e) {
+  const list = D.eps[id] && D.eps[id][s];
+  const ep = list && list.find(x => x.e === e);
+  if (ep) return ep;
+  const c = D.cwEps[id] && D.cwEps[id].find(x => x.s === s && x.e === e);
+  return c || { s, e, name: `Episode ${e}`, date: '', plot: '' };
+}
+function epState(id, s, e) {
+  const cw = cwFor(id);
+  if (cw && cw.s === s && cw.e === e && cw.p > 0) return { st: 'partial', p: cw.p };
+  const w = WATCHED[id] && WATCHED[id][s];
+  if (w && e <= w) return { st: 'watched' };
+  return { st: 'none' };
+}
+
+/* ---------------- streams (sample; sizes scale with runtime) ---------------- */
+const SVC = { RD: 'Real-Debrid', TB: 'TorBox', UN: 'Usenet' };
+const EP_REL = [
+  ['4K', ['DV8', 'HDR10+'], 'Atmos 5.1', 'HEVC', 'AMZN WEB-DL', 'FLUX', 9.8, 'RD', 'Torrentio', 1, 1, '2160p.AMZN.WEB-DL.DDP5.1.Atmos.DV.HDR10P.H.265-FLUX'],
+  ['4K', ['DV8', 'HDR10'], 'DD+ 5.1', 'HEVC', 'WEB-DL', 'NTb', 8.9, 'TB', 'Comet', 1, 0, '2160p.WEB-DL.DDP5.1.DV.HDR.H.265-NTb'],
+  ['4K', ['HDR10'], 'DD+ 5.1', 'HEVC', 'WEB-DL', 'playWEB', 7.2, 'UN', 'Easynews+', 1, 0, '2160p.WEB-DL.DDP5.1.HDR.H.265-playWEB'],
+  ['4K', ['DV5'], 'Atmos 5.1', 'HEVC', 'PMTP WEB-DL', 'HHWEB', 11.4, 'TB', 'Comet', 1, 0, '2160p.PMTP.WEB-DL.DDP5.1.Atmos.DV.H.265-HHWEB'],
+  ['4K', ['DV8', 'HDR10+'], 'TrueHD Atmos 7.1', 'HEVC', 'WEB-DL Hybrid', 'BiTOR', 17.6, 'RD', 'Torrentio', 0, 0, '2160p.WEB-DL.Hybrid.TrueHD.7.1.Atmos.DV.HDR10P.HEVC-BiTOR'],
+  ['4K', [], 'AAC 2.0', 'HEVC', 'WEBRip', 'ELiTE', 3.9, 'TB', 'Comet', 0, 0, '2160p.WEBRip.AAC2.0.x265-ELiTE'],
+  ['1080p', [], 'Atmos 5.1', 'H.264', 'AMZN WEB-DL', 'FLUX', 5.6, 'RD', 'Torrentio', 1, 1, '1080p.AMZN.WEB-DL.DDP5.1.Atmos.H.264-FLUX'],
+  ['1080p', [], 'DD+ 5.1', 'H.264', 'WEB-DL', 'NTb', 4.9, 'TB', 'Comet', 1, 0, '1080p.WEB-DL.DDP5.1.H.264-NTb'],
+  ['1080p', [], 'DD+ 5.1', 'H.264', 'WEB-DL', 'playWEB', 4.6, 'UN', 'Easynews+', 1, 0, '1080p.WEB-DL.DDP5.1.H.264-playWEB'],
+  ['1080p', [], 'AAC 5.1', 'HEVC 10-bit', 'WEB-DL', 'MeGusta', 1.1, 'RD', 'Torrentio', 1, 0, '1080p.WEB-DL.HEVC.x265-MeGusta'],
+  ['1080p', [], 'AAC 2.0', 'H.264', 'WEBRip', 'EZTVx', 2.3, 'RD', 'MediaFusion', 0, 0, '1080p.WEBRip.x264-EZTVx'],
+  ['1080p', [], 'DD+ 5.1', 'H.264', 'WEB-DL', 'MIRCrew', 3.2, 'TB', 'Comet', 0, 0, '1080p.WEB-DL.ITA.ENG.DDP5.1.H.264-MIRCrew'],
+  ['720p', [], 'DD+ 5.1', 'H.264', 'AMZN WEB-DL', 'FLUX', 2.1, 'RD', 'Torrentio', 1, 0, '720p.AMZN.WEB-DL.DDP5.1.H.264-FLUX'],
+  ['720p', [], 'AAC 2.0', 'HEVC', 'WEB-DL', 'MeGusta', .5, 'RD', 'Torrentio', 1, 0, '720p.WEB-DL.HEVC.x265-MeGusta'],
+  ['720p', [], 'DD+ 5.1', 'H.264', 'WEB-DL', 'playWEB', 1.8, 'UN', 'Easynews+', 1, 0, '720p.WEB-DL.DDP5.1.H.264-playWEB'],
+  ['720p', [], 'DD+ 5.1', 'H.264', 'WEB-DL', 'NTb', 1.9, 'TB', 'Comet', 0, 0, '720p.WEB-DL.DDP5.1.H.264-NTb'],
+  ['SD', [], 'AAC 2.0', 'H.264', 'WEB-DL', 'mSD', .3, 'RD', 'Torrentio', 1, 0, '480p.WEB-DL.x264-mSD'],
+];
+const MOV_REL = [
+  ['4K', ['DV7', 'HDR10'], 'TrueHD Atmos 7.1', 'HEVC', 'BluRay REMUX', 'FraMeSToR', 58.0, 'RD', 'Torrentio', 1, 0, '2160p.BluRay.REMUX.HEVC.DV.HDR.TrueHD.7.1.Atmos-FraMeSToR'],
+  ['4K', ['DV8', 'HDR10+'], 'Atmos 5.1', 'HEVC', 'WEB-DL', 'FLUX', 16.4, 'RD', 'Torrentio', 1, 1, '2160p.WEB-DL.DDP5.1.Atmos.DV.HDR10P.H.265-FLUX'],
+  ['4K', ['HDR10'], 'DD+ 5.1', 'HEVC', 'WEB-DL', 'BYNDR', 14.9, 'TB', 'Comet', 1, 0, '2160p.WEB-DL.DDP5.1.HDR.H.265-BYNDR'],
+  ['4K', ['HDR10'], 'EAC3 5.1', 'HEVC', 'WEB-DL', 'Ralphy', 8.2, 'UN', 'Easynews+', 1, 0, '2160p.WEB-DL.HDR.EAC3.5.1.x265-Ralphy'],
+  ['1080p', [], 'DTS-HD MA 5.1', 'AVC', 'BluRay REMUX', 'FGT', 30.1, 'RD', 'Torrentio', 0, 0, '1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1-FGT'],
+  ['1080p', [], 'Atmos 5.1', 'H.264', 'WEB-DL', 'FLUX', 8.1, 'RD', 'Torrentio', 1, 0, '1080p.WEB-DL.DDP5.1.Atmos.H.264-FLUX'],
+  ['1080p', [], 'DD+ 5.1', 'H.264', 'WEB-DL', 'BYNDR', 6.4, 'TB', 'Comet', 1, 0, '1080p.WEB-DL.DDP5.1.H.264-BYNDR'],
+  ['1080p', [], 'AAC 5.1', 'HEVC 10-bit', 'WEB-DL', 'PSA', 2.9, 'RD', 'Torrentio', 1, 0, '1080p.WEB-DL.10bit.x265.AAC5.1-PSA'],
+  ['720p', [], 'DD+ 5.1', 'H.264', 'WEB-DL', 'FLUX', 4.0, 'UN', 'Easynews+', 1, 0, '720p.WEB-DL.DDP5.1.H.264-FLUX'],
+  ['720p', [], 'AAC 2.0', 'H.264', 'WEB-DL', 'YTS', 1.1, 'TB', 'Comet', 0, 0, '720p.WEB.x264.AAC-YTS'],
+];
+const TIERS = ['4K', '1080p', '720p', 'SD'];
+function streamsFor(id, s, e) {
+  const t = T[id], isEp = s != null, rt = t.runtime || (isEp ? 50 : 120);
+  const k = rt / (isEp ? 53 : 120);
+  const nm = t.name.replace(/[’']/g, '').replace(/[^A-Za-z0-9]+/g, '.').replace(/\.$/, '');
+  const pre = isEp ? `${nm}.S${String(s).padStart(2, '0')}E${String(e).padStart(2, '0')}.` : `${nm}.${String(t.year).slice(0, 4)}.`;
+  return (isEp ? EP_REL : MOV_REL).map(([tier, hdr, audio, codec, src, grp, size, svc, addon, ready, same, tag], i) => {
+    const gb = Math.round(size * k * 10) / 10;
+    return { i, tier, hdr, audio, codec, src, grp, size: gb, mbps: Math.round(gb * 8000 / (rt * 60)), svc, addon, ready: !!ready, same: !!same && !!cwFor(id), file: pre + tag + '.mkv' };
+  });
+}
+const lastRelease = (id) => {
+  const r = streamsFor(id, 1, 1).find(x => x.same) || streamsFor(id, 1, 1)[0];
+  return r;
+};
+const isDV = h => /^DV\d/.test(h);
+const relWords = r => [r.tier, ...(r.hdr.some(isDV) ? ['Dolby Vision'] : r.hdr.slice(0, 1)), r.audio.includes('Atmos') ? 'Atmos' : r.audio].join(' · ');
+/* What this device will actually do with a release. tv = Fire TV Stick 4K Max (2nd gen) into a Denon AVR and an LG C3; ph = a phone with HDR10/HDR10+ and no Dolby Vision. */
+function compat(r, dev) {
+  const out = [], dv = r.hdr.find(isDV), pr = dv ? +dv.slice(2) : 0, a = r.audio;
+  if (dev === 'tv') {
+    if (pr === 7) out.push(['ok', 'Dolby Vision profile 7 converted to 8.1 while playing']);
+    else if (pr === 5) out.push(['ok', 'Dolby Vision profile 5 on your TV']);
+    else if (pr) out.push(['ok', 'Dolby Vision on your TV']);
+    else if (r.hdr.includes('HDR10+')) out.push(['ok', 'HDR10+ shows as HDR10 on your TV']);
+    if (/TrueHD/.test(a)) out.push(['ok', 'TrueHD Atmos sent untouched to your receiver']);
+    else if (/Atmos/.test(a)) out.push(['ok', 'Atmos sent untouched to your receiver']);
+    else if (/DTS-HD/.test(a)) out.push(['warn', 'DTS-HD MA arrives as DTS core on this stick']);
+  } else {
+    if (pr === 5) out.push(['warn', 'No HDR10 layer: colours look wrong on this phone']);
+    else if (pr) out.push(['ok', 'Plays as HDR10 on this phone']);
+    if (/TrueHD|DTS-HD/.test(a)) out.push(['ok', 'Lossless audio decoded to stereo']);
+  }
+  return out;
+}
+const fitHTML = (r, dev, cls) => { const f = compat(r, dev); return f.length ? `<div class="${cls}">${f.map(([k, t]) => `<span class="${k}">${ic(k === 'warn' ? 'info' : 'check')}${t}</span>`).join('')}</div>` : ''; };
+
+/* =====================================================================================
+   TV
+   ===================================================================================== */
+const tv = $('#tv');
+let tvStack = [];
+let cur = null, tvScale = 1, railBack = null;
+let fx = 'light', lastDir = { x: 0, y: 0 }, haloEl = null, glintEl = null, litCard = null;
+const FX_NOTES = { light: 'House lights go down. The focused title grows, spills its own colours onto the screen and catches one glint.', lens: 'Rows act like a loupe over a contact sheet. The focused title magnifies and its neighbours swell around it.', depth: 'The focused title swings toward you from the direction you moved, and its logo floats off the artwork.' };
+function setFx(m) {
+  fx = m; ['light', 'lens', 'depth'].forEach(k => tv.classList.toggle('fx-' + k, k === m));
+  $$('#fxseg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fx === m));
+  const n = $('#fxnote'); if (n) n.textContent = FX_NOTES[m];
+  try { localStorage.setItem('velvet-fx', m); } catch (e) {}
+  if (cur) { decorate(cur); reveal(cur, true); }
+}
+function decorate(el) {
+  if (haloEl) haloEl.remove(); if (glintEl) glintEl.remove(); if (litCard) litCard.classList.remove('lit');
+  haloEl = glintEl = litCard = null;
+  $$('.l0, .l1, .l2', tv).forEach(x => x.classList.remove('l0', 'l1', 'l2'));
+  const scr = $('#scr', tv).firstElementChild;
+  const card = el.classList.contains('card') ? el : el.querySelector(':scope > .card');
+  const inGrid = !!el.closest('.track, .gin');
+  if (scr) scr.classList.toggle('dim', !!card && inGrid);
+  if (!card) return;
+  litCard = card; card.classList.add('lit');
+  card.style.setProperty('--dx', lastDir.x); card.style.setProperty('--dy', lastDir.y);
+  if (fx === 'light') {
+    const im = card.querySelector('img');
+    if (im) {
+      const h = document.createElement('img'); h.className = 'halo'; h.alt = ''; h.src = im.currentSrc || im.src;
+      if (card === el) { h.style.cssText = 'left:0;top:0;width:100%;height:100%'; card.prepend(h); }
+      else { h.style.cssText = `left:${card.offsetLeft}px;top:${card.offsetTop}px;width:${card.offsetWidth}px;height:${card.offsetHeight}px`; el.prepend(h); }
+      haloEl = h;
+    }
+    const g = document.createElement('span'); g.className = 'glint'; card.append(g); glintEl = g;
+  } else if (fx === 'lens') {
+    const tr = el.parentElement;
+    if (tr && tr.classList.contains('track')) { const kids = [...tr.children], i = kids.indexOf(el); kids.forEach((k, j) => { const d = Math.abs(j - i); if (d < 3) k.classList.add('l' + d); }); }
+    else el.classList.add('l0');
+  }
+}
+const tvState = { srcOn: { RD: 1, TB: 1, UN: 1 }, query: 'dext', libFilter: 'all', setPane: 'addons', season: {}, toggles: { autoNext: 1, spoilers: 1, readyOnly: 0, subsAuto: 1, dv7: 1, afr: 1, tunnel: 0 }, addons: { aio: 1, cinemeta: 1, opensubs: 1, torrentio: 0, mediafusion: 0 } };
+
+function bdHTML() { return `<div class="bd" id="bd"><div class="spill"></div><img class="a" alt=""><img class="b" alt=""></div><div class="toast" id="toast"><i></i><span></span></div><div id="scr"></div>`; }
+tv.innerHTML = bdHTML();
+const bd = $('#bd');
+let bdSrc = '';
+function setBackdrop(src, mode = '') {
+  bd.className = 'bd ' + mode;
+  if (!src || src === bdSrc) return;
+  bdSrc = src;
+  const [a, b] = [bd.querySelector('img.a'), bd.querySelector('img.b')];
+  const show = a.classList.contains('on') ? b : a, hide = show === a ? b : a;
+  show.onload = () => { show.classList.add('on'); hide.classList.remove('on'); };
+  show.src = src;
+}
+function setTint(t, root = document.documentElement) { if (!t) return; root.style.setProperty('--tint', t.tint); root.style.setProperty('--deep', t.deep); }
+let toastT;
+function toast(msg, el = $('#toast')) { if (!el) return; el.querySelector('span').textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+
+function topnav(active) {
+  const tabs = [['home', 'Home'], ['movies', 'Movies'], ['series', 'Series'], ['library', 'Library']];
+  return `<nav class="topnav" id="topnav"><button class="tn ico f${active === 'search' ? ' act' : ''}" data-act="nav:search" aria-label="Search">${ic('search')}</button>${tabs.map(([k, l]) => `<button class="tn f${k === active ? ' act' : ''}" data-act="nav:${k}">${l}</button>`).join('')}<span class="sp"></span><button class="tn ico f${active === 'settings' ? ' act' : ''}" data-act="nav:settings" aria-label="Settings">${ic('settings')}</button></nav>`;
+}
+
+/* ---------- TV: home ---------- */
+function cwCard(c, i) {
+  const t = T[c.id];
+  const still = c.s ? IMG.still(c.id, c.s, c.e) : IMG.bg(c.id);
+  const ep = c.s ? epInfo(c.id, c.s, c.e) : null;
+  const sub = c.s ? `S${c.s} · E${c.e} · ${c.kind === 'new' ? 'New · aired ' + relD(ep.date) : c.left}` : c.left;
+  return `<button class="cwc f" data-act="cw:${i}" data-long="detail:${c.id}" data-hero="cw:${i}">
+    <span class="card">${c.kind === 'new' ? '<span class="newchip">New</span>' : ''}<img src="${still}" alt="" loading="lazy" onerror="this.src='${IMG.bg(c.id)}'">${t.logo ? `<img class="lg${t.logoMono ? ' mono' : ''}" src="${IMG.logo(c.id)}" alt="">` : ''}${c.p ? `<span class="pg"><b style="width:${c.p * 100}%"></b></span>` : ''}</span>
+    <div class="t1">${esc(t.name)}</div><div class="t2">${esc(sub)}</div></button>`;
+}
+const posterCard = (id, act = 'detail') => `<button class="card poster f" data-act="${act}:${id}" data-long="${T[id] ? primaryFor(id).act : ''}" data-hero="t:${id}"><img src="${IMG.poster(id)}" alt="${esc(T[id] ? T[id].name : '')}" loading="lazy"></button>`;
+function homeRow(title, small, inner) { return `<section class="row"><h2>${title}${small ? ` <small>${small}</small>` : ''}</h2><div class="trackvp"><div class="track">${inner}</div></div></section>`; }
+function tvHome(p) {
+  const which = p.tab || 'home';
+  const rows = which === 'movies' ? [['Popular movies', 'Cinemeta', MOVIES], ['In your library', '', LIBRARY.filter(id => T[id].type === 'movie')]]
+    : which === 'series' ? [['Popular series', 'Cinemeta', SERIES], ['In your library', '', LIBRARY.filter(id => T[id].type === 'series')]]
+    : [['Popular movies', 'Cinemeta', MOVIES], ['Popular series', 'Cinemeta', SERIES]];
+  return `<div class="scr home"><div class="fog"></div>${topnav(which)}<div class="hero" id="hero"></div>
+    <div class="rows"><div class="rows-inner" id="rowsIn">
+      ${which === 'home' ? homeRow('Continue watching', CW.length, CW.map(cwCard).join('')) : ''}
+      ${rows.map(([a, b, ids]) => homeRow(a, b, ids.map(id => posterCard(id)).join(''))).join('')}
+    </div></div><div class=\"curtain\"></div></div>`;
+}
+function heroFor(key) {
+  const h = $('#hero'); if (!h) return;
+  const [kind, v] = key.split(':');
+  let html, t;
+  if (kind === 'cw') {
+    const c = CW[+v]; t = T[c.id];
+    const ep = c.s ? epInfo(c.id, c.s, c.e) : null;
+    html = `${logo(t, 'hlogo')}
+      ${ep ? `<div class="hep"><b>S${c.s} · E${c.e}</b>${esc(ep.name)}</div>` : `<div class="hep">${esc(t.year)} · ${fmtRt(t.runtime)}</div>`}
+      ${c.p ? `<div class="hprog"><i><b style="width:${c.p * 100}%"></b></i><span>${c.left}</span></div>` : `<div class="hprog">${c.kind === 'new' ? `<span class="newchip">New</span><span>Aired ${fmtD(ep.date)}</span>` : `<span>Up next · you finished E${c.e - 1}</span>`}</div>`}
+      <p class="plot">${esc((ep && ep.plot) || t.plot)}</p>
+      <div class="cue"><span><span class="key">OK</span>${c.p ? 'Resume' : 'Play'}</span><span><span class="key">Hold OK</span>${c.s ? 'Episodes and info' : 'Details'}</span></div>`;
+  } else {
+    t = T[v];
+    const c = cwFor(v);
+    html = `${logo(t, 'hlogo')}${metaLine(t)}<p class="plot">${esc(t.plot)}</p>
+      <div class="cue"><span><span class="key">OK</span>Details</span><span><span class="key">Hold OK</span>${c ? (c.p ? 'Resume' : 'Play next episode') : 'Choose a stream'}</span></div>`;
+  }
+  h.innerHTML = html;
+  setTint(t, tv); setBackdrop(t.bg ? IMG.bg(t.id) : IMG.poster(t.id));
+}
+
+/* ---------- TV: detail ---------- */
+function seasonsOf(id) { const e = D.eps[id]; return e ? Object.keys(e).map(Number).sort((a, b) => a - b) : []; }
+function defaultSeason(id) {
+  const c = cwFor(id); if (c && c.s) return c.s;
+  const ss = seasonsOf(id); const airedS = ss.filter(s => D.eps[id][s].some(aired)); return airedS.length ? airedS[airedS.length - 1] : ss[0];
+}
+function primaryFor(id) {
+  const t = T[id], c = cwFor(id);
+  if (t.type === 'movie') return c ? { label: 'Resume', small: c.left, act: `play:${id}`, resume: true } : { label: 'Play', small: fmtRt(t.runtime), act: `streams:${id}`, resume: false };
+  if (c) return c.p ? { label: `Resume S${c.s} · E${c.e}`, small: c.left, act: `play:${id}:${c.s}:${c.e}`, resume: true } : { label: `Play S${c.s} · E${c.e}`, small: c.kind === 'new' ? 'New' : '', act: `streams:${id}:${c.s}:${c.e}`, resume: false };
+  const s = defaultSeason(id); return { label: `Play S${s} · E1`, small: '', act: `streams:${id}:${s}:1`, resume: false };
+}
+function consequence(id) {
+  const p = primaryFor(id), c = cwFor(id);
+  if (p.resume) {
+    const r = streamsFor(id, c && c.s, c && c.e).find(x => x.same) || streamsFor(id, c && c.s, c && c.e)[0];
+    return `Plays ${relWords(r)} from ${SVC[r.svc]}, ${c && c.s ? `the release you used for E${c.e - 1 || 1}` : 'the release you started with'}`;
+  }
+  const all = streamsFor(id, 1, 1); const rdy = all.filter(x => x.ready).length;
+  return `Opens the stream picker: ${all.length} streams, ${rdy} ready to play now`;
+}
+function epCard(id, ep, s) {
+  const st = epState(id, s, ep.e), isAired = aired(ep);
+  const stillOk = ep.still !== false && (ep.still || false);
+  const watchedOrNow = st.st !== 'none' || (cwFor(id) && cwFor(id).s === s && cwFor(id).e === ep.e);
+  let inner, cls = '';
+  if (!isAired && !stillOk) { cls = 'hat'; inner = `<span class="ov"><span class="big">${ep.date ? shortD(ep.date) : 'TBA'}</span><span class="small">${ep.date ? 'Airs ' + relD(ep.date) : 'Not announced'}</span></span>`; }
+  else if (stillOk) { cls = (!watchedOrNow && tvState.toggles.spoilers) || !isAired ? 'spoil' : ''; inner = `<img src="${IMG.still(id, s, ep.e)}" alt="" loading="lazy">${!isAired ? `<span class="ov"><span class="big">${shortD(ep.date)}</span><span class="small">Airs ${relD(ep.date)}</span></span>` : ''}`; }
+  else { cls = 'fallback'; inner = `<img src="${T[id].bg ? IMG.bg(id) : IMG.poster(id)}" alt="" loading="lazy"><span class="ov"><span class="big">E${ep.e}</span></span>`; }
+  const badge = st.st === 'watched' ? `<span class="tick">${ic('check')}</span>` : st.st === 'partial' ? `<span class="pg"><b style="width:${st.p * 100}%"></b></span>` : '';
+  const sub = !isAired ? (ep.date ? `Airs ${relD(ep.date)}` : 'Date not announced') : st.st === 'partial' ? `${Math.round((1 - st.p) * T[id].runtime)} min left` : st.st === 'watched' ? `Watched · ${T[id].runtime} min` : `${T[id].runtime} min · ${shortD(ep.date)}`;
+  const act = !isAired ? `unaired:${id}:${s}:${ep.e}` : st.st === 'partial' ? `play:${id}:${s}:${ep.e}` : `streams:${id}:${s}:${ep.e}`;
+  return `<button class="epc f${st.st === 'watched' ? ' watched' : ''}" data-act="${act}" data-ep="${s}:${ep.e}"><span class="card ${cls}">${inner}${badge}</span><div class="t1"><b>E${ep.e}</b>${esc(ep.name)}</div><div class="t2">${sub}</div></button>`;
+}
+function seasonSummary(id, s) {
+  const eps = D.eps[id][s];
+  const w = eps.filter(ep => epState(id, s, ep.e).st === 'watched').length;
+  const next = eps.find(ep => !aired(ep));
+  return `<b>${w} of ${eps.length}</b> watched${next && next.date ? ` · E${next.e} airs ${relD(next.date)}` : ''}`;
+}
+function tvDetail(p) {
+  const t = T[p.id], pr = primaryFor(p.id);
+  const isS = t.type === 'series' && D.eps[p.id];
+  const s = isS ? (tvState.season[p.id] || defaultSeason(p.id)) : null;
+  const eps = isS ? D.eps[p.id][s] : [];
+  const next = isS ? Object.values(D.eps[p.id]).flat().find(ep => !aired(ep) && ep.date) : null;
+  const status = t.type === 'series' ? (next ? `<div class="status"><i></i>E${next.e} airs ${relD(next.date)}<span>· new episodes every ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(dP(next.date)).getUTCDay()]}</span></div>` : '') : '';
+  const lib = inLib.has(p.id);
+  return `<div class="scr detail"><div class="fog df"></div><div class="curtain dc"></div>
+    <div class="dinfo" id="dinfo">${logo(t, 'hlogo')}${metaLine(t)}${status}<p class="plot" id="dplot">${esc(t.plot)}</p>
+      ${t.cast.length ? `<div class="cast">Starring ${esc(t.cast.join(', '))}</div>` : ''}
+      <div class="acts">
+        <button class="btn pri f" data-act="${pr.act}">${ic('play')}${esc(pr.label)}${pr.small ? `<small>${esc(pr.small)}</small>` : ''}</button>
+        <button class="btn f" data-act="${t.type === 'movie' ? 'streams:' + p.id : `streams:${p.id}:${(cwFor(p.id) || {}).s || s}:${(cwFor(p.id) || {}).e || 1}`}">${ic('layers')}Streams</button>
+        <button class="btn f" data-act="lib:${p.id}">${ic(lib ? 'check' : 'plus')}${lib ? 'In library' : 'Add to library'}</button>
+        <button class="btn icon f" data-act="trailer" aria-label="Trailer">${ic('trailer')}</button>
+      </div>
+      <div class="conseq"><span class="dot"></span>${esc(consequence(p.id))}</div>
+    </div>
+    ${isS ? `<div class="deps"><div class="shead"><div class="stabs">${seasonsOf(p.id).map(n => `<button class="stab f${n === s ? ' sel' : ''}" data-act="season:${p.id}:${n}">Season ${n}</button>`).join('')}</div>
+      <div class="ssum">${seasonSummary(p.id, s)}</div></div>
+      <div class="trackvp"><div class="track" id="eptrack">${eps.map(ep => epCard(p.id, ep, s)).join('')}</div></div></div>`
+    : `<div class="deps"><section class="row"><h2>More like this <small>Cinemeta</small></h2><div class="trackvp"><div class="track">${MOVIES.filter(x => x !== p.id).slice(0, 10).map(id => posterCard(id)).join('')}</div></div></section></div>`}
+  </div>`;
+}
+
+/* ---------- TV: streams ---------- */
+function filteredStreams(p) { return streamsFor(p.id, p.s, p.e).filter(r => tvState.srcOn[r.svc]); }
+function sortRel(list, dev = 'tv') { const bad = r => compat(r, dev).some(([k]) => k === 'warn') ? 1 : 0; return list.slice().sort((a, b) => (b.ready - a.ready) || (bad(a) - bad(b)) || (b.same - a.same) || ((a.mbps <= CONN) - (b.mbps <= CONN)) * -1 || b.mbps - a.mbps); }
+function relRow(r, phone = false) {
+  const pct = Math.min(r.mbps, BR_MAX) / BR_MAX * 100, cpct = CONN / BR_MAX * 100;
+  const over = r.mbps > CONN;
+  const badges = r.hdr.map(h => `<span class="bg${isDV(h) ? ' dv' : ''}">${isDV(h) ? 'DV' : h}</span>`).join('') + `<span class="bg">${r.audio}</span>`;
+  const status = `<div class="st ${r.ready ? 'r' : 'n'}"><span><i></i>${r.ready ? 'Ready' : 'Not cached'}</span>${phone ? '' : `<small>${r.ready ? 'Starts instantly' : 'Download first'}</small>`}</div>`;
+  const meta = `<div class="rm"><span class="mkx">${r.svc}</span>${SVC[r.svc]} · ${esc(r.grp)} · ${esc(r.addon)}${r.same ? `<span class="same">${ic('check')}Same as last time</span>` : ''}</div>`;
+  const bar = `<div class="br"><span class="trk"><b style="width:${Math.min(pct, cpct)}%"></b>${over ? `<s style="left:${cpct}%;width:${pct - cpct}%"></s>` : ''}${phone ? `<i class="tick" style="left:${cpct}%"></i>` : ''}</span><span class="mb">${r.mbps}<small>Mb/s</small>${over ? '<em>May buffer</em>' : ''}</span>${phone ? '' : `<i class="conn" style="left:${210 * CONN / BR_MAX}px"></i>`}</div>`;
+  if (phone) return `<button class="prel${r.ready ? '' : ' nc'}" data-pact="playrel:${r.i}"><div class="r1"><div class="bgs">${badges}</div><span class="sz">${r.size}<small>GB</small></span></div><div class="r2">${status}<span class="mkx">${r.svc}</span>${esc(r.grp)} · ${esc(r.addon)}${r.same ? `<span class="same">${ic('check')}Same as last time</span>` : ''}</div>${fitHTML(r, 'ph', 'pfit')}${bar}</button>`;
+  return `<button class="rel f${r.ready ? '' : ' nc'}" data-act="playrel:${r.i}">${status}<div><div class="bgs">${badges}<span class="plain">${esc(r.codec)} · ${esc(r.src)}</span></div>${meta}${fitHTML(r, 'tv', 'fit')}<div class="raw">${esc(r.file).replace(/\./g, '.<wbr>')}</div></div><div class="sz">${r.size}<small>GB</small></div>${bar}</button>`;
+}
+function tvStreams(p) {
+  const t = T[p.id], all = filteredStreams(p), ep = p.s ? epInfo(p.id, p.s, p.e) : null;
+  if (!p.tier) { const firstReady = TIERS.find(x => all.some(r => r.tier === x && r.ready)); p.tier = firstReady || '4K'; }
+  const counts = n => all.filter(r => r.tier === n);
+  const list = sortRel(counts(p.tier));
+  const total = streamsFor(p.id, p.s, p.e);
+  return `<div class="scr streams">
+    <div class="spl">${t.logo ? `<img class="lgsm${t.logoMono ? ' mono' : ''}" src="${IMG.logo(p.id)}" alt="${esc(t.name)}">` : `<div class="tname">${esc(t.name)}</div>`}
+      <h1>${ep ? `<b>S${p.s} · E${p.e}</b>${esc(ep.name)}` : esc(t.name)}</h1>
+      <div class="sub">${ep ? `${t.runtime} min · aired ${fmtD(ep.date)}` : `${fmtRt(t.runtime)} · ${esc(t.year)}`}</div><div class="sub">${total.length} streams from AIOStreams in 1.4 s</div>
+      <div class="tiers">${TIERS.map(n => { const c = counts(n), rd = c.filter(r => r.ready).length; return `<button class="tier f${n === p.tier ? ' sel' : ''}${c.length ? '' : ' empty'}" data-act="tier:${n}" data-tier="${n}"><span class="tl">${n}</span><span><span class="tc">${c.length ? `${rd} ready · ${c.length} total` : 'None from these sources'}</span><span class="dots">${c.map(r => `<i class="${r.ready ? '' : 'n'}"></i>`).join('')}</span></span></button>`; }).join('')}</div>
+      <div class="srcs"><span class="eyebrow">Sources</span>${Object.keys(SVC).map(k => `<button class="srct f${tvState.srcOn[k] ? ' on' : ''}" data-act="src:${k}"><span class="box">${ic('check')}</span><span class="mkx">${k}</span>${SVC[k]}<span class="n">${total.filter(r => r.svc === k).length}</span></button>`).join('')}</div>
+    </div>
+    <div class="spr"><div class="sphead"><h2>${p.tier}<small>${list.length} stream${list.length === 1 ? '' : 's'} · ready first, best match on top</small></h2><div class="legend">Bitrate, from size and runtime<br><span class="ln"></span><b>${CONN} Mb/s</b> your connection</div></div>
+      <div class="vs rels" id="rels"><div class="vs-in">${list.length ? list.map(r => relRow(r)).join('') : `<div class="empty-note"><b>No ${p.tier} streams from these sources</b>Turn a source back on, or try another tier. Torrentio, Comet and Easynews+ were all asked.</div>`}</div></div>
+    </div>
+    <div class="spfoot"><span>${ic('next')} Next episodes auto-play with the same release when it is ready</span><div class="cue"><span><span class="key">OK</span>Play</span><span><span class="key">${ic('back')}</span>Close</span></div></div>
+  </div>`;
+}
+
+/* ---------- TV: player ---------- */
+const PL = { timer: null };
+function tvPlayer(p) {
+  const t = T[p.id], ep = p.s ? epInfo(p.id, p.s, p.e) : null;
+  const dur = p.dur || (t.runtime * 60 + 12);
+  const c = cwFor(p.id);
+  const pos = p.pos != null ? p.pos : c && c.s === p.s && c.e === p.e ? Math.round(dur * c.p) - 9 : 4;
+  p.pos = pos; p.dur = dur;
+  const credits = dur - 182;
+  const nextEp = p.s ? (() => { const l = (D.eps[p.id] || {})[p.s] || D.cwEps[p.id] || []; const n = l.find(x => x.e === p.e + 1 && (x.s == null || x.s === p.s)); return n && aired(n) ? n : null; })() : null;
+  const showUp = nextEp && pos >= credits;
+  const rel = p.rel != null ? streamsFor(p.id, p.s, p.e)[p.rel] : (streamsFor(p.id, p.s, p.e).find(x => x.same) || streamsFor(p.id, p.s, p.e)[0]);
+  const still = p.s ? IMG.still(p.id, p.s, p.e) : IMG.bg(p.id);
+  const dvp = rel.hdr.find(isDV);
+  const aLong = { 'Atmos 5.1': 'Dolby Digital Plus 5.1 with Atmos (E-AC-3 JOC)', 'TrueHD Atmos 7.1': 'Dolby TrueHD 7.1 with Atmos', 'DD+ 5.1': 'Dolby Digital Plus 5.1', 'DTS-HD MA 5.1': 'DTS-HD Master Audio 5.1', 'AAC 2.0': 'AAC stereo', 'AAC 5.1': 'AAC 5.1', 'EAC3 5.1': 'Dolby Digital Plus 5.1' }[rel.audio] || rel.audio;
+  const info = `<div class="pinfo" id="pinfo"${p.info ? '' : ' hidden'}><h3>Playback info</h3><dl>
+    <dt>Video</dt><dd>${rel.codec === 'HEVC' ? 'HEVC Main 10' : esc(rel.codec)} · ${rel.tier === '4K' ? '3840 × 2160' : rel.tier === '1080p' ? '1920 × 1080' : '1280 × 720'} · 23.976 fps</dd>
+    <dt>HDR</dt><dd>${dvp ? `<b>Dolby Vision profile ${dvp === 'DV7' ? '7, converted to 8.1' : dvp === 'DV5' ? '5' : '8.1'}</b> · TV in Dolby Vision mode` : rel.hdr[0] ? `${rel.hdr[0]} · TV in HDR mode` : 'SDR'}</dd>
+    <dt>Audio</dt><dd><b>${aLong}</b> · bitstream to Denon AVR-X2800H</dd>
+    <dt>Display</dt><dd>Switched to 2160p 23.976 Hz · back to 60 Hz when you stop</dd>
+    <dt>Stream</dt><dd>${SVC[rel.svc]} · ${rel.mbps} Mb/s file · downloading at 37 Mb/s · <span class="g">48 s buffered</span></dd>
+    <dt>Engine</dt><dd>Media3 · hardware HEVC decoder · 0 dropped frames</dd></dl></div>`;
+  const endAt = (() => { const m = 21 * 60 + 47 + Math.round((dur - pos) / 60); return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; })();
+  return `<div class="scr pl"><img class="frame" src="${still}" onerror="this.src='${IMG.bg(p.id)}'" alt=""><div class="sh1"></div><div class="sh2"></div>
+    <div class="pltop"><div>${t.logo ? `<img class="lgp${t.logoMono ? ' mono lg' : ''}" src="${IMG.logo(p.id)}" alt="${esc(t.name)}">` : `<div class="tname" style="font-size:48px">${esc(t.name)}</div>`}${ep ? `<div class="ept"><b>S${p.s} · E${p.e}</b>${esc(ep.name)}</div>` : ''}</div>
+      <div class="plr"><div class="clock">21:47</div><div class="ends">Ends at ${endAt}</div><div class="spill-chip"><i></i>${relWords(rel)} · ${SVC[rel.svc]}</div></div></div>${info}
+    ${nextEp ? `<div class="upn${showUp ? '' : ' gone'}" id="upn"><div class="th"><img src="${IMG.still(p.id, p.s, p.e + 1)}" onerror="this.src='${IMG.bg(p.id)}'" alt=""><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="p" id="ringp" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="0"/><text x="22" y="28" text-anchor="middle" id="ringt">9</text></svg></div>
+      <div><div class="ey">Up next</div><div class="nt"><b>E${nextEp.e}</b>${esc(nextEp.name)}</div><div class="nr"><i></i>Same release · ${rel.tier}${rel.hdr.some(isDV) ? ' DV' : ''} · ${esc(rel.grp)} · ${SVC[rel.svc]}</div>
+      <div class="ub"><button class="btn pri f" data-act="nextep">${ic('play')}Play now</button><button class="btn f" data-act="cancelnext">Watch credits</button></div></div></div>` : ''}
+    <div class="plbot"><div class="scrub"><span id="el">${clock(pos)}</span><div class="sbar"><b style="width:${pos / dur * 100}%" id="sbf"></b><i class="ch" style="left:${92 / dur * 100}%"></i><i class="cr" style="left:${credits / dur * 100}%"></i><i class="kn" id="kn" style="left:${pos / dur * 100}%"></i></div><span class="rem" id="rm">−${clock(dur - pos)}</span></div>
+      <div class="ctrls"><button class="cb f" data-act="seek:-10" aria-label="Back 10 seconds">${ic('back10')}</button><button class="cb big f" data-act="pp" aria-label="Pause" id="ppb">${ic('pause')}</button><button class="cb f" data-act="seek:10" aria-label="Forward 10 seconds">${ic('fwd10')}</button><span class="sp"></span>
+        <button class="pchip f" data-act="toast:Subtitles: English (SDH) from OpenSubtitles · 3 more">${ic('cc')}English <small>SDH</small></button><button class="pchip f" data-act="toast:Audio: English · Dolby Atmos 5.1 · bitstream to your receiver">${ic('audio')}English <small>Atmos</small></button><button class="pchip f" data-act="info">${ic('info')}Info</button><button class="pchip f" data-act="streams:${p.id}${p.s ? `:${p.s}:${p.e}` : ''}">${ic('layers')}Streams</button>${nextEp ? `<button class="pchip f" data-act="nextep">${ic('next')}Next episode</button>` : ''}</div></div>
+  </div>`;
+}
+function startPlayerTimer(p) {
+  clearInterval(PL.timer);
+  let n = 9;
+  PL.timer = setInterval(() => {
+    if (!$('.scr.pl', tv)) return clearInterval(PL.timer);
+    if (p.paused) return;
+    p.pos = Math.min(p.dur, p.pos + 1);
+    const el = $('#el'), rm = $('#rm'); if (el) { el.textContent = clock(p.pos); rm.textContent = '−' + clock(p.dur - p.pos); $('#sbf').style.width = p.pos / p.dur * 100 + '%'; $('#kn').style.left = p.pos / p.dur * 100 + '%'; }
+    const up = $('#upn');
+    if (up && !up.classList.contains('gone') && !p.cancelNext) {
+      n--; const rp = $('#ringp'), rt = $('#ringt');
+      if (rp) { rp.style.strokeDashoffset = 113.1 * (1 - n / 9); rt.textContent = Math.max(n, 0); }
+      if (n <= 0) { clearInterval(PL.timer); tvAct('nextep'); }
+    }
+  }, 1000);
+}
+
+/* ---------- TV: search ---------- */
+function searchPool() {
+  const pool = [...D.search.series, ...D.search.movie];
+  Object.values(T).forEach(t => { if (!pool.some(x => x.id === t.id)) pool.push({ id: t.id, name: t.name, year: t.year, type: t.type }); });
+  return pool;
+}
+const hl = (name, q) => { const i = name.toLowerCase().indexOf(q.toLowerCase()); return i < 0 || !q ? esc(name) : esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length)); };
+function searchResults(q) { q = q.trim().toLowerCase(); if (!q) return { series: [], movie: [] }; const r = searchPool().filter(x => x.name.toLowerCase().split(/[^a-z0-9’']+/).some(w => w.startsWith(q)) || x.name.toLowerCase().startsWith(q)); return { series: r.filter(x => x.type === 'series'), movie: r.filter(x => x.type === 'movie') }; }
+function tvSearch() {
+  const q = tvState.query;
+  const keys = 'abcdefghijklmnopqrstuvwxyz'.split('').concat(['1', '2']);
+  const res = searchResults(q);
+  const pst = x => `<button class="pst f" data-act="${T[x.id] ? 'detail:' + x.id : 'toast:' + esc(x.name) + ' opens from Cinemeta in the full app'}" data-hero="${T[x.id] ? 't:' + x.id : ''}"><span class="card poster"><img src="${IMG.poster(x.id)}" alt="" loading="lazy"></span><div class="t1">${hl(x.name, q)}</div><div class="t2">${esc(String(x.year || '').replace(/–$/, '–'))} · ${x.type === 'series' ? 'Series' : 'Movie'}</div></button>`;
+  const right = !q.trim() ? `<section class="row"><h2>Recent searches</h2><div class="recent">${['slow horses', 'severance', 'the odyssey', 'project hail mary'].map(r => `<button class="rq f" data-act="q:${r}">${ic('clock')}${r}</button>`).join('')}</div></section>`
+    : (res.series.length + res.movie.length) ? `${res.series.length ? `<section class="row"><h2>Series <small>${res.series.length}</small></h2><div class="trackvp"><div class="track">${res.series.map(pst).join('')}</div></div></section>` : ''}${res.movie.length ? `<section class="row"><h2>Movies <small>${res.movie.length}</small></h2><div class="trackvp"><div class="track">${res.movie.map(pst).join('')}</div></div></section>` : ''}`
+    : `<div class="empty-note"><b>Nothing called “${esc(q)}”</b>Cinemeta and your 3 catalog add-ons were searched. Check the spelling, or hold the mic button and say the title.</div>`;
+  return `<div class="scr search">${topnav('search')}
+    <div class="sl"><div class="qf">${ic('search')}${q ? `<span>${esc(q)}</span>` : '<span class="ph">Movies, series, people</span>'}<span class="caret"></span></div>
+      <div class="kb">${keys.map(k => `<button class="k f" data-act="key:${k}">${k}</button>`).join('')}<button class="k w3 f" data-act="key: ">space</button><button class="k w2 f" data-act="key:del" aria-label="Delete">${ic('del')}</button><button class="k w2 f" data-act="key:clear">clear</button></div>
+      <div class="voice"><span class="mic">${ic('mic')}</span>Hold the mic button on your remote and say a title</div></div>
+    <div class="curtain sc"></div><div class="sr">${right}</div></div>`;
+}
+
+/* ---------- TV: library ---------- */
+function libItems(f) {
+  return LIBRARY.filter(id => f === 'all' || (f === 'movies' && T[id].type === 'movie') || (f === 'series' && T[id].type === 'series') || (f === 'progress' && cwFor(id) && cwFor(id).p > 0) || (f === 'watched' && WATCHED_MOVIES.has(id)));
+}
+function libSub(id) { const c = cwFor(id), t = T[id]; if (c && c.p) return c.s ? `S${c.s} · E${c.e} · ${c.left}` : c.left; if (c) return c.kind === 'new' ? `New · S${c.s} · E${c.e}` : `Next · S${c.s} · E${c.e}`; if (WATCHED_MOVIES.has(id)) return 'Watched'; return t.type === 'series' ? 'Not started' : fmtRt(t.runtime); }
+function tvLibrary() {
+  const f = tvState.libFilter;
+  const filters = [['all', 'All'], ['movies', 'Movies'], ['series', 'Series'], ['progress', 'In progress'], ['watched', 'Watched']];
+  const items = libItems(f);
+  return `<div class="scr library">${topnav('library')}<div class="lib"><div class="libhead"><div class="libh"><h1>Library<small>${LIBRARY.length} titles · progress synced with Trakt 2 min ago</small></h1><span class="sortl">${ic('sort')}Recently watched</span></div>
+    <div class="chips">${filters.map(([k, l]) => `<button class="chip f${k === f ? ' sel' : ''}" data-act="lf:${k}">${l}<small>${libItems(k).length}</small></button>`).join('')}</div></div>
+    <div class="vs grid" id="libgrid"><div class="vs-in"><div class="gin">${items.map(id => { const c = cwFor(id); return `<button class="gi f" data-act="detail:${id}" data-tintid="${id}"><span class="card"><img src="${IMG.poster(id)}" alt="${esc(T[id].name)}" loading="lazy">${c && c.p ? `<span class="pg"><b style="width:${c.p * 100}%"></b></span>` : ''}</span><div class="t2">${esc(libSub(id))}</div></button>`; }).join('')}</div></div></div></div></div>`;
+}
+
+/* ---------- TV: settings ---------- */
+const ADDONS = [
+  ['aio', 'AI', 'AIOStreams', 'nas.local:3000 · self-hosted', 'Torrentio, Comet, MediaFusion, Easynews+ and NzbDAV in one ranked list, using your Real-Debrid and TorBox keys', ['Streams'], 'Configure'],
+  ['cinemeta', 'CM', 'Cinemeta', 'v3-cinemeta.strem.io', 'Popular catalogs and metadata for every movie and series', ['Catalogs', 'Metadata'], ''],
+  ['opensubs', 'OS', 'OpenSubtitles v3', 'opensubtitles-v3.strem.io', 'Subtitles in English and Spanish', ['Subtitles'], ''],
+  ['torrentio', 'TO', 'Torrentio', 'torrentio.strem.fun', 'Turned off · AIOStreams already asks it', ['Streams'], 'Configure'],
+  ['mediafusion', 'MF', 'MediaFusion', 'mediafusion.elfhosted.com', 'Turned off · duplicates AIOStreams results', ['Streams', 'Catalogs'], 'Configure'],
+];
+const PANES = {
+  sync: () => ({ title: 'Sync & backup', help: 'No Stremio account needed. Your library lives on each device, and Trakt keeps watch progress in step between your TV and phone.', rows: [
+    ['<span class="mkx">TK</span>Trakt', 'Signed in as <b>sam_ortiz</b> · progress, history and watchlist · last sync 2 min ago', `<span class="okc">${ic('check')}Connected</span>`],
+    ['Library on this TV', '20 titles · 6 in Continue watching · stored on this device', ''],
+    ['Import from Stremio', 'One-time copy of your Stremio library and add-on list, then it signs out', ic('right')],
+    ['Export settings', 'Add-ons, keys and preferences in one encrypted file for your other devices', ic('right')]] }),
+  addons: () => ({ title: 'Add-ons', help: `${ADDONS.filter(a => tvState.addons[a[0]]).length} of ${ADDONS.length} on. Velvet speaks the Stremio add-on protocol, so any add-on link works. Stream add-ons are asked in this order.`, addons: true }),
+  streams: () => ({ title: 'Streams & quality', help: `What the stream picker ranks first, and what plays without asking. Your connection measured ${CONN} Mb/s during your last play.`, rows: [
+    ['Preferred quality', `4K when the bitrate fits under your connection, otherwise 1080p`, `4K ${ic('right')}`],
+    ['Auto-play next episode', 'Uses the same release group and quality as the episode you just watched. Falls back to the picker if it is not ready.', 'tg:autoNext'],
+    ['Show only ready streams', 'Hides streams your debrid services have not cached yet', 'tg:readyOnly'],
+    ['Source order', 'Real-Debrid, then TorBox, then Usenet', `${ic('grip')}`],
+    ['Hide spoilers', 'Blurs stills and titles of episodes you have not watched', 'tg:spoilers']] }),
+  picture: () => ({ title: 'Picture & sound', help: 'Found on HDMI: an LG OLED C3 through a Denon AVR-X2800H. Velvet picks the best path for every stream from what they can do.', rows: [
+    ['Dolby Vision', 'Your TV shows profiles 5 and 8. <b>Profile 7</b> from UHD Blu-ray remuxes is converted to 8.1 while it plays.', 'tg:dv7'],
+    ['HDR10+', 'Your TV does not support it. HDR10+ streams play as HDR10.', '<span style="color:var(--fg3)">Not on this TV</span>'],
+    ['Audio passthrough', '<b>Dolby TrueHD Atmos and DD+ Atmos</b> go to your receiver untouched. DTS-HD MA arrives as DTS core on this Fire TV Stick.', `Auto ${ic('right')}`],
+    ['Match frame rate', 'Switches the TV to 23.976 Hz for films, back to 60 Hz when you stop', 'tg:afr'],
+    ['Player engine', 'Media3 with hardware decoding. Uses mpv for styled anime subtitles and rare formats like VC-1.', `Auto ${ic('right')}`],
+    ['Tunneled playback', 'Lets the TV keep audio and video in sync itself. Try it if you see stutter.', 'tg:tunnel'],
+    ['Subtitles', 'English (SDH) when the audio is not English · styled ASS subtitles kept as authored', 'tg:subsAuto']] }),
+  debrid: () => ({ title: 'Debrid & Usenet', help: 'Your keys live in AIOStreams. Velvet only reads account status here, to warn you before a plan runs out.', rows: [
+    ['<span class="mkx">RD</span>Real-Debrid', 'Premium until <b>14 Mar 2027</b> · 112 days left', `<span class="okc">${ic('check')}Connected</span>`],
+    ['<span class="mkx">TB</span>TorBox', 'Pro plan · renews <b>3 Dec 2026</b>', `<span class="okc">${ic('check')}Connected</span>`],
+    ['<span class="mkx">UN</span>Easynews (Usenet)', '<b>Payment failed 19 Nov</b> · streams may stop on 26 Nov. Update the card at easynews.com', `<span style="color:var(--warn)">Action needed</span>`]] }),
+};
+function tvSettings() {
+  const sec = [['sync', 'Sync & backup', 'sync', ''], ['addons', 'Add-ons', 'blocks', ADDONS.length], ['streams', 'Streams & quality', 'sliders', ''], ['picture', 'Picture & sound', 'series', ''], ['debrid', 'Debrid & Usenet', 'bolt', '3']];
+  const pane = PANES[tvState.setPane]();
+  const rows = pane.addons ? ADDONS.map(([k, mk, name, v, desc, tags, extra]) => `<button class="sr2 f" data-act="addon:${k}"><div><div class="lb"><span class="adi">${mk}</span><span>${name} <span style="color:var(--fg3);font-size:19px">${v}</span></span>${tags.map(x => `<span class="tagx">${x}</span>`).join('')}</div><div class="hp" style="padding-left:70px">${desc}</div></div><span class="val">${extra ? `<span>${extra}</span>` : ''}<span class="tg${tvState.addons[k] ? ' on' : ''}"></span></span></button>`).join('') + `<button class="sr2 f" data-act="toast:Opens the setup page on your phone to paste an add-on link"><div><div class="lb"><span class="adi">${ic('plus')}</span><span>Install an add-on from a link</span></div><div class="hp" style="padding-left:70px">Paste any manifest link on your phone, or scan one from the add-on's site</div></div><span class="val">${ic('right')}</span></button>`
+    : pane.rows.map(([l, h, v]) => `<button class="sr2 f" data-act="${String(v).startsWith('tg:') ? 'tog:' + v.slice(3) : 'toast:' + l.replace(/<[^>]+>/g, '') + ' opens a picker in the full app'}"><div><div class="lb">${l}</div><div class="hp">${h}</div></div><span class="val">${String(v).startsWith('tg:') ? `<span class="tg${tvState.toggles[v.slice(3)] ? ' on' : ''}"></span>` : v}</span></button>`).join('');
+  return `<div class="scr settings">${topnav('settings')}<div class="set"><div><h1>Settings</h1><div class="snav">${sec.map(([k, l, i, c]) => `<button class="sn f${k === tvState.setPane ? ' sel' : ''}" data-act="pane:${k}">${ic(i)}${l}${c !== '' ? `<span class="ct">${c}</span>` : ''}</button>`).join('')}</div></div>
+    <div class="spane"><h2>${pane.title}</h2><p class="help">${pane.help}</p><div class="vs srows" id="srows"><div class="vs-in">${rows}</div></div></div></div></div>`;
+}
+
+/* ---------- TV: first-run setup (no Stremio account) ---------- */
+function qrSVG(text) {
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`; return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`; }
+  catch (e) { return `<div style="color:#000;font:600 28px/1.3 var(--font);display:grid;place-items:center;height:100%;text-align:center">stremio.com/link</div>`; }
+}
+let signT;
+function tvSignin(p) {
+  const wall = [...MOVIES, ...SERIES].slice(0, 24).map(id => `<img src="${IMG.poster(id)}" alt="" loading="lazy">`).join('');
+  const done = p.done;
+  return `<div class="scr signin"><div class="si-wall">${wall}</div>
+    <div class="si-l"><div class="brandbig"><span class="mark"></span>Velvet</div>
+      <h1>${done ? 'You’re all set' : 'Set up from your phone'}</h1>
+      <p class="lead">${done ? 'AIOStreams, Cinemeta and OpenSubtitles are installed and Trakt is syncing. Your 6 shows in progress are already on Home.' : 'Paste your add-on links on your phone instead of typing with the remote. This TV serves the page, and nothing leaves your home network.'}</p>
+      ${done ? `<div class="ok-state"><span class="tickc">${ic('check')}</span>Set up from Sam’s Pixel 9 at 21:46</div><div class="si-alt"><button class="btn pri f" data-act="nav:home">${ic('play')}Start watching</button></div>`
+      : `<div class="steps"><div class="stp"><span class="n">1</span><div class="tx">On the same Wi-Fi, scan the code or open <b>192.168.1.42:8642</b></div></div>
+        <div class="stp"><span class="n">2</span><div class="tx">Enter this pairing code, then paste your AIOStreams link<div class="code num"><span>4</span><span>8</span><span>1</span><span>9</span></div><div class="wait"><i></i>Waiting for your phone · new code in <span id="cdn">4:52</span></div></div></div></div>
+        <div class="si-alt"><button class="btn f" data-act="toast:Signs in to Stremio once, copies your library and add-ons, then signs out">${ic('user')}Import from Stremio</button><button class="btn f" data-act="nav:home">Skip for now</button></div>`}
+    </div>
+    ${done ? '' : `<div class="qrbox"><div class="qrcard">${qrSVG('http://192.168.1.42:8642/pair')}</div><div class="qrcap">Scan with your phone camera<br><b>Opens the setup page on this TV</b></div></div>`}
+  </div>`;
+}
+
+/* ---------- TV: navigation + focus ---------- */
+const SCREENS = { home: tvHome, detail: tvDetail, streams: tvStreams, player: tvPlayer, search: tvSearch, library: tvLibrary, settings: tvSettings, signin: tvSignin };
+function tvRender(focusSel) {
+  const top = tvStack[tvStack.length - 1];
+  clearInterval(PL.timer); clearInterval(signT);
+  $('#scr', tv).innerHTML = SCREENS[top.name](top.p);
+  const scr = $('#scr', tv).firstElementChild;
+  // backdrop + tint per screen
+  if (top.name === 'detail' || top.name === 'streams') { const t = T[top.p.id]; setTint(t, tv); setBackdrop(t.bg ? IMG.bg(t.id) : IMG.poster(t.id), top.name === 'streams' ? 'dim' : ''); }
+  else if (top.name === 'player') { setTint(T[top.p.id], tv); bd.className = 'bd off'; startPlayerTimer(top.p); }
+  else if (top.name === 'signin') { bd.className = 'bd off'; setTint({ tint: '#e8e8ea', deep: '#1b1b1f' }, tv); if (!top.p.done) { let s = 292; signT = setInterval(() => { s--; const el = $('#cdn'); if (el) el.textContent = clock(s); if (s === 285) { clearInterval(signT); top.p.done = true; tvRender(); } }, 1000); } }
+  else if (top.name === 'search' || top.name === 'library' || top.name === 'settings') { bd.className = 'bd off'; setTint({ tint: '#e8e8ea', deep: '#141416' }, tv); }
+  let target = focusSel ? $(focusSel, scr) : null;
+  if (!target && top.focus) target = $(top.focus, scr);
+  if (!target) target = top.name === 'detail' ? $('.btn.pri', scr) : top.name === 'streams' ? $('.rel', scr) || $('.tier.sel', scr) : top.name === 'player' ? ($('#upn:not(.gone) .btn.pri', scr) || $('#ppb', scr)) : top.name === 'search' ? ($('.pst', scr) || $('.k', scr)) : top.name === 'settings' ? $('.sn.sel', scr) : top.name === 'library' ? $('.gi', scr) : top.name === 'signin' ? $('.btn', scr) : $('.track .f', scr);
+  setFocus(target, true);
+  syncJump();
+}
+function tvGo(name, p = {}) { if (tvStack.length) tvStack[tvStack.length - 1].focus = cur ? sel(cur) : null; tvStack.push({ name, p }); tvRender(); }
+function tvBack() { if (tvStack.length > 1) { tvStack.pop(); tvRender(); } else if (tvStack[0].name !== 'home') { tvStack = [{ name: 'home', p: {} }]; tvRender(); } }
+function tvRoot(name, p = {}) { tvStack = [{ name, p }]; tvRender(); }
+function sel(el) { // a selector that finds the same element after re-render
+  if (el.dataset.act) return `[data-act="${CSS.escape(el.dataset.act)}"]`;
+  return null;
+}
+function rectOf(el) { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }
+function setFocus(el, instant) {
+  if (!el) return;
+  if (cur) cur.classList.remove('is-focus');
+  cur = el; el.classList.add('is-focus');
+  const nav = $('#topnav', tv); if (nav) nav.classList.toggle('live', !!el.closest('.topnav'));
+  if (!el.closest('.topnav')) railBack = el;
+  decorate(el);
+  reveal(el, instant);
+  if (el.dataset.hero) heroFor(el.dataset.hero);
+  if (el.dataset.tintid) setTint(T[el.dataset.tintid], tv);
+  if (el.dataset.ep) epFocus(el);
+  if (el.dataset.tier) { /* preview tier on focus: move selection highlight only */ }
+}
+function epFocus(el) {
+  const top = tvStack[tvStack.length - 1]; const [s, e] = el.dataset.ep.split(':').map(Number);
+  const ep = epInfo(top.p.id, s, e);
+  const plot = $('#dplot');
+  if (plot) { const st = epState(top.p.id, s, e); const hide = tvState.toggles.spoilers && st.st === 'none' && !aired(ep) ; plot.innerHTML = `<b style="color:var(--fg);font-weight:600">S${s} · E${e} · ${esc(ep.name)}.</b> ${hide ? 'Synopsis hidden until it airs.' : esc(ep.plot || 'No synopsis yet.')}`; }
+}
+function lensLayout(tr, el) {
+  const kids = [...tr.children], i = kids.indexOf(el), gap = parseFloat(getComputedStyle(tr).columnGap) || 28;
+  const M = [30, 12, 3];
+  let pos = 0, left = 0;
+  kids.forEach((k, j) => { const m = M[Math.abs(j - i)] || 0; pos += m; if (j === i) left = pos; pos += k.offsetWidth + m + (j < kids.length - 1 ? gap : 0); });
+  return { left, total: pos };
+}
+function reveal(el, instant) {
+  const tr = el.closest('.track');
+  if (tr) {
+    tr._last = el;
+    $$(':scope > .pin', tr).forEach(k => k.classList.remove('pin'));
+    const vpW = tr.parentElement.clientWidth || 1600;
+    // Loupe changes the spacing around the focused item; scroll straight to where it will end up
+    const lay = fx === 'lens' ? lensLayout(tr, el) : { left: el.offsetLeft, total: tr.scrollWidth };
+    const max = Math.max(0, lay.total - vpW + 100);
+    const x = Math.max(0, Math.min(lay.left, max));
+    if (instant) { tr.style.transition = 'none'; requestAnimationFrame(() => tr.style.transition = ''); }
+    tr.style.transform = `translateX(${-x}px)`;
+    el.classList.toggle('pin', x === lay.left);
+  }
+  const rowsIn = el.closest('.rows-inner');
+  if (rowsIn) {
+    const row = el.closest('.row');
+    rowsIn.style.transform = `translateY(${-row.offsetTop}px)`;
+    $$('.row', rowsIn).forEach(r => r.classList.toggle('past', r.offsetTop < row.offsetTop));
+  }
+  const vs = el.closest('.vs');
+  if (vs) {
+    const inn = vs.firstElementChild, s = tvScale;
+    const vr = vs.getBoundingClientRect(), er = el.getBoundingClientRect();
+    let y = vs._y || 0; const top = (er.top - vr.top) / s, bot = (er.bottom - vr.top) / s, H = vs.clientHeight, pad = 60;
+    if (bot > H - pad) y += bot - (H - pad); if (top < pad) y -= pad - top;
+    y = Math.max(0, Math.min(y, Math.max(0, inn.scrollHeight - H + 40)));
+    vs._y = y; inn.style.transform = `translateY(${-y}px)`;
+  }
+}
+function move(dir) {
+  const scr = $('#scr', tv);
+  if (!cur || !scr.contains(cur)) { setFocus($('.f', scr)); return; }
+  lastDir = { x: dir === 'right' ? 1 : dir === 'left' ? -1 : 0, y: dir === 'down' ? 1 : dir === 'up' ? -1 : 0 };
+  const c = rectOf(cur), fromRail = !!cur.closest('.topnav');
+  const cands = $$('.f', scr).filter(el => el !== cur && el.offsetParent !== null);
+  const H = dir === 'left' || dir === 'right';
+  let pool = cands.map(el => ({ el, r: rectOf(el) })).filter(({ r }) =>
+    dir === 'right' ? r.cx > c.cx + 4 && r.l >= c.l + 4 : dir === 'left' ? r.cx < c.cx - 4 && r.r <= c.r - 4 : dir === 'down' ? r.cy > c.cy + 4 && r.t >= c.t + 4 : r.cy < c.cy - 4 && r.b <= c.b - 4);
+  if (fromRail && H) pool = pool.filter(({ el }) => el.closest('.topnav'));
+  if (fromRail && dir === 'down') { if (railBack && scr.contains(railBack)) return setFocus(railBack); }
+  if (!pool.length) return;
+  let best;
+  if (H) {
+    const same = pool.filter(({ r }) => r.t < c.b - 6 && r.b > c.t + 6);
+    const src = same.length ? same : pool;
+    best = src.reduce((a, b) => { const sa = Math.abs(a.r.cx - c.cx) + (same.length ? 0 : Math.abs(a.r.cy - c.cy) * 2), sb = Math.abs(b.r.cx - c.cx) + (same.length ? 0 : Math.abs(b.r.cy - c.cy) * 2); return sb < sa ? b : a; });
+  } else {
+    const gap = ({ r }) => dir === 'down' ? r.t - c.b : c.t - r.b;
+    const minGap = Math.min(...pool.map(gap));
+    const band = pool.filter(x => gap(x) <= minGap + 40);
+    best = band.reduce((a, b) => Math.abs(b.r.cx - c.cx) < Math.abs(a.r.cx - c.cx) ? b : a);
+    if (dir === 'up' && !fromRail && best.el.closest('.topnav')) return setFocus($('.tn.act', scr) || $('.tn', scr));
+    const tr = best.el.closest('.track');
+    if (tr && tr !== cur.closest('.track') && tr._last && tr.contains(tr._last)) best = { el: tr._last };
+  }
+  setFocus(best.el);
+}
+
+/* ---------- TV: actions ---------- */
+function tvAct(a) {
+  const top = tvStack[tvStack.length - 1];
+  const [k, ...v] = a.split(':');
+  const n = x => x == null || x === '' ? undefined : Number(x);
+  switch (k) {
+    case 'nav': ({ home: () => tvRoot('home', { tab: 'home' }), movies: () => tvRoot('home', { tab: 'movies' }), series: () => tvRoot('home', { tab: 'series' }), search: () => tvRoot('search'), library: () => tvRoot('library'), settings: () => tvRoot('settings') })[v[0]](); break;
+    case 'detail': tvGo('detail', { id: v[0] }); break;
+    case 'cw': { const c = CW[+v[0]]; if (c.p) tvGo('player', { id: c.id, s: c.s, e: c.e }); else tvGo('streams', { id: c.id, s: c.s, e: c.e }); break; }
+    case 'play': tvGo('player', { id: v[0], s: n(v[1]), e: n(v[2]) }); break;
+    case 'streams': tvGo('streams', { id: v[0], s: n(v[1]), e: n(v[2]) }); break;
+    case 'unaired': { const ep = epInfo(v[0], +v[1], +v[2]); toast(`E${v[2]} airs ${fmtD(ep.date)}. It will appear in Continue watching that morning.`); break; }
+    case 'season': tvState.season[v[0]] = +v[1]; tvRender(`[data-act="season:${v[0]}:${v[1]}"]`); break;
+    case 'lib': inLib.has(v[0]) ? inLib.delete(v[0]) : inLib.add(v[0]); toast(inLib.has(v[0]) ? 'Added to your library · syncs to Stremio' : 'Removed from your library'); tvRender(`[data-act="lib:${v[0]}"]`); break;
+    case 'trailer': toast('Trailer plays from YouTube in the full app'); break;
+    case 'tier': top.p.tier = v[0]; tvRender(`[data-act="tier:${v[0]}"]`); break;
+    case 'src': { const on = Object.values(tvState.srcOn).filter(Boolean).length; if (tvState.srcOn[v[0]] && on === 1) { toast('Keep at least one source on'); break; } tvState.srcOn[v[0]] = tvState.srcOn[v[0]] ? 0 : 1; top.p.tier = null; tvRender(`[data-act="src:${v[0]}"]`); break; }
+    case 'playrel': { const r = streamsFor(top.p.id, top.p.s, top.p.e)[+v[0]]; if (!r.ready) { toast(`${SVC[r.svc]} is downloading it · about 6 min · we’ll start it then`); break; } tvStack.pop(); tvGo('player', { id: top.p.id, s: top.p.s, e: top.p.e, rel: r.i }); break; }
+    case 'pp': top.p.paused = !top.p.paused; cur.innerHTML = ic(top.p.paused ? 'play' : 'pause'); break;
+    case 'seek': top.p.pos = Math.max(0, Math.min(top.p.dur, top.p.pos + +v[0])); toast(`${+v[0] > 0 ? 'Forward' : 'Back'} 10 seconds`); break;
+    case 'nextep': { const p = top.p; const nx = epInfo(p.id, p.s, p.e + 1); tvStack[tvStack.length - 1] = { name: 'player', p: { id: p.id, s: p.s, e: p.e + 1, pos: 2, rel: p.rel } }; tvRender(); toast(`Playing E${p.e + 1} · ${nx.name} · same release`); break; }
+    case 'cancelnext': top.p.cancelNext = true; $('#upn').classList.add('gone'); setFocus($('#ppb')); break;
+    case 'toast': toast(v.join(':')); break;
+    case 'info': { top.p.info = !top.p.info; const el = $('#pinfo'); if (el) el.hidden = !top.p.info; break; }
+    case 'key': { const q = tvState.query; tvState.query = v[0] === 'del' ? q.slice(0, -1) : v[0] === 'clear' ? '' : (q + (v.join(':') || ' ')).slice(0, 24); tvRender(`[data-act="${CSS.escape(a)}"]`); break; }
+    case 'q': tvState.query = v[0]; tvRender('.pst'); break;
+    case 'lf': tvState.libFilter = v[0]; tvRender(`[data-act="lf:${v[0]}"]`); break;
+    case 'pane': tvState.setPane = v[0]; tvRender(`[data-act="pane:${v[0]}"]`); break;
+    case 'tog': tvState.toggles[v[0]] = tvState.toggles[v[0]] ? 0 : 1; tvRender(`[data-act="tog:${v[0]}"]`); break;
+    case 'addon': tvState.addons[v[0]] = tvState.addons[v[0]] ? 0 : 1; tvRender(`[data-act="addon:${v[0]}"]`); break;
+  }
+}
+let okT = null, okLong = false;
+function okDown() { if (okT || mode !== 'tv') return; okLong = false; okT = setTimeout(() => { okLong = true; if (cur && (cur.dataset.long || cur.dataset.act)) tvAct(cur.dataset.long || cur.dataset.act); }, 550); }
+function okUp() { if (!okT) return; clearTimeout(okT); okT = null; if (!okLong && cur && cur.dataset.act) tvAct(cur.dataset.act); }
+function tvKey(key) {
+  if (mode !== 'tv') return;
+  if (key === 'ArrowRight') move('right'); else if (key === 'ArrowLeft') move('left'); else if (key === 'ArrowUp') move('up'); else if (key === 'ArrowDown') move('down');
+  else if (key === 'Enter' || key === ' ') { if (cur && cur.dataset.act) tvAct(cur.dataset.act); }
+  else if (key === 'Escape' || key === 'Backspace') tvBack();
+  else if (key === 'Home') tvRoot('home', { tab: 'home' });
+}
+document.addEventListener('keydown', e => {
+  if (mode !== 'tv' || e.target.closest('input')) return;
+  if (e.target.closest('.bar, .aside')) return;
+  if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) okDown(); return; }
+  if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Escape', 'Backspace'].includes(e.key)) { e.preventDefault(); tvKey(e.key); }
+});
+document.addEventListener('keyup', e => { if (mode === 'tv' && e.key === 'Enter') okUp(); });
+$$('#fxseg button').forEach(b => b.addEventListener('click', () => setFx(b.dataset.fx)));
+tv.addEventListener('click', e => { lastDir = { x: 0, y: 0 }; const f = e.target.closest('.f'); tv.focus({ preventScroll: true }); if (!f) return; setFocus(f); if (f.dataset.act) tvAct(f.dataset.act); });
+$$('.aside [data-k]').forEach(b => {
+  if (b.dataset.k === 'Enter') { b.addEventListener('pointerdown', e => { e.preventDefault(); okDown(); }); b.addEventListener('pointerup', okUp); b.addEventListener('pointerleave', okUp); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tvKey('Enter'); } }); }
+  else b.addEventListener('click', () => tvKey(b.dataset.k));
+});
+
+/* =====================================================================================
+   PHONE
+   ===================================================================================== */
+const ph = $('#ph');
+let pStack = [{ name: 'home', p: {} }];
+const pState = { tab: 'home', q: 'dexter', lib: 'all', srcOn: { RD: 1, TB: 1, UN: 1 }, toggles: { autoNext: 1, spoilers: 1, dv: 0, readyOnly: 0 } };
+const sb = `<div class="sb num"><span>21:47</span><span class="ic">${ic('wifi')}${ic('batt')}</span></div>`;
+const pnav = act => `<nav class="pnav">${[['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'], ['settings', 'Settings', 'settings']].map(([k, l, i]) => `<button class="${k === act ? 'on' : ''}" data-pact="tab:${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
+function phHome() {
+  const t = T['tt33764258'];
+  const cwc = (c, i) => { const tt = T[c.id], ep = c.s ? epInfo(c.id, c.s, c.e) : null; return `<button class="pcw" data-pact="cw:${i}"><div class="im">${c.kind === 'new' ? '<span class="newchip">New</span>' : ''}<img class="stl" src="${c.s ? IMG.still(c.id, c.s, c.e) : IMG.bg(c.id)}" onerror="this.src='${IMG.bg(c.id)}'" alt="" loading="lazy">${tt.logo ? `<img class="lg${tt.logoMono ? ' mono' : ''}" src="${IMG.logo(c.id)}" alt="">` : ''}<span class="play">${ic('play')}</span>${c.p ? `<span class="pg"><b style="width:${c.p * 100}%"></b></span>` : ''}</div><div class="t1">${esc(tt.name)}</div><div class="t2">${c.s ? `S${c.s} · E${c.e} · ${c.kind === 'new' ? 'aired ' + relD(ep.date) : c.left}` : c.left}</div></button>`; };
+  const pp = id => `<button class="ppost" data-pact="detail:${id}"><img src="${IMG.poster(id)}" alt="${esc(T[id].name)}" loading="lazy"></button>`;
+  setTint(t, ph);
+  return `<div class="pview"><div class="phero"><img class="bdp" src="${IMG.bg(t.id)}" style="object-position:${t.fx}% 50%" alt=""><div class="fogp"></div><div class="glow"></div>
+    <div class="ptop"><div class="brand"><span class="mark"></span>Velvet</div><span class="ava">SO</span></div>
+    <div class="phc"><div class="eyebrow" style="font-size:10.5px;margin-bottom:12px">#1 in Popular movies</div>${logo(t, 'hlogo')}${metaLineP(t)}
+      <div class="pacts"><button class="pbtn pri" data-pact="streams:${t.id}">${ic('play')}Play <small>${fmtRt(t.runtime)}</small></button><button class="pbtn sq" data-pact="lib:${t.id}" aria-label="Add to library">${ic(inLib.has(t.id) ? 'check' : 'plus')}</button><button class="pbtn sq" data-pact="detail:${t.id}" aria-label="Details">${ic('info')}</button></div></div></div>
+    <section class="psec"><h2>Continue watching <small>${CW.length}</small></h2><div class="prow">${CW.map(cwc).join('')}</div></section>
+    <section class="psec"><h2>Popular movies <small>Cinemeta</small></h2><div class="prow">${MOVIES.map(pp).join('')}</div></section>
+    <section class="psec"><h2>Popular series <small>Cinemeta</small></h2><div class="prow">${SERIES.map(pp).join('')}</div></section>
+  </div>${pnav('home')}`;
+}
+function phDetail(p) {
+  const t = T[p.id], pr = primaryFor(p.id); setTint(t, ph);
+  const isS = t.type === 'series' && D.eps[p.id];
+  const s = isS ? (p.season || defaultSeason(p.id)) : null;
+  const eps = isS ? D.eps[p.id][s] : [];
+  const next = isS ? Object.values(D.eps[p.id]).flat().find(ep => !aired(ep) && ep.date) : null;
+  const pep = ep => { const st = epState(p.id, s, ep.e), isA = aired(ep), still = ep.still; const cwNow = cwFor(p.id) && cwFor(p.id).s === s && cwFor(p.id).e === ep.e; let cls = '', inner;
+    if (!isA && !still) { cls = 'hat'; inner = `<span class="ov">${ep.date ? shortD(ep.date) : 'TBA'}</span>`; }
+    else if (still) { cls = (st.st === 'none' && !cwNow && pState.toggles.spoilers) || !isA ? 'spoil' : ''; inner = `<img src="${IMG.still(p.id, s, ep.e)}" alt="" loading="lazy">${!isA ? `<span class="ov">${shortD(ep.date)}</span>` : ''}`; }
+    else { cls = 'fallback'; inner = `<img src="${t.bg ? IMG.bg(p.id) : IMG.poster(p.id)}" alt="" loading="lazy"><span class="ov">E${ep.e}</span>`; }
+    const badge = st.st === 'watched' ? `<span class="tick">${ic('check')}</span>` : st.st === 'partial' ? `<span class="pg"><b style="width:${st.p * 100}%"></b></span>` : '';
+    const sub = !isA ? (ep.date ? `Airs ${relD(ep.date)} · ${fmtD(ep.date)}` : 'Date not announced') : st.st === 'partial' ? `${Math.round((1 - st.p) * t.runtime)} min left` : `${t.runtime} min · ${shortD(ep.date)}`;
+    const hide = pState.toggles.spoilers && !isA;
+    return `<button class="pep${st.st === 'watched' ? ' watched' : ''}" data-pact="${!isA ? `unaired:${p.id}:${s}:${ep.e}` : st.st === 'partial' ? `play:${p.id}:${s}:${ep.e}` : `streams:${p.id}:${s}:${ep.e}`}"><span class="im ${cls}">${inner}${badge}</span><span><div class="t1"><b>E${ep.e}</b>${esc(ep.name)}</div><div class="t2">${sub}</div>${hide || !ep.plot ? '' : `<div class="t3">${esc(ep.plot)}</div>`}</span></button>`; };
+  return `<div class="pview"><div class="pdh"><img class="bdp" src="${t.bg ? IMG.bg(p.id) : IMG.poster(p.id)}" style="object-position:${t.fx}% 30%" alt=""><div class="fogp d"></div></div>
+    <button class="rb" style="left:16px" data-pact="back" aria-label="Back">${ic('back')}</button><button class="rb" style="right:16px" data-pact="toast:Share, mark watched and report a problem live here" aria-label="More">${ic('more')}</button>
+    <div class="pdb">${logo(t, 'hlogo')}${metaLineP(t)}${next ? `<div class="status"><i></i>E${next.e} airs ${relD(next.date)}<span>· ${fmtD(next.date)}</span></div>` : ''}
+      <button class="pbtn pri" data-pact="${pr.act}"><span>${ic('play')}${esc(pr.label)}</span><small>${esc(pr.small)}</small></button>
+      <div class="pconseq"><span class="dot"></span><span>${esc(consequence(p.id))}</span></div>
+      <div class="p3"><button data-pact="${t.type === 'movie' ? 'streams:' + p.id : `streams:${p.id}:${(cwFor(p.id) || {}).s || s}:${(cwFor(p.id) || {}).e || 1}`}">${ic('layers')}Streams</button><button data-pact="lib:${p.id}">${ic(inLib.has(p.id) ? 'check' : 'plus')}${inLib.has(p.id) ? 'In library' : 'Library'}</button><button data-pact="toast:Trailer plays from YouTube">${ic('trailer')}Trailer</button></div>
+      <p class="pplot">${esc(t.plot)}</p>${t.cast.length ? `<div class="pcast">Starring ${esc(t.cast.join(', '))}</div>` : ''}
+      ${isS ? `<div class="pseas"><div class="top"><select id="pseason" aria-label="Season">${seasonsOf(p.id).map(n => `<option value="${n}"${n === s ? ' selected' : ''}>Season ${n}</option>`).join('')}</select><span class="ssum">${seasonSummary(p.id, s)}</span></div></div><div class="peps">${eps.map(pep).join('')}</div>`
+      : `<section class="psec" style="margin:8px -20px 0"><h2>More like this</h2><div class="prow">${MOVIES.filter(x => x !== p.id).slice(0, 8).map(id => `<button class="ppost" data-pact="detail:${id}"><img src="${IMG.poster(id)}" alt="" loading="lazy"></button>`).join('')}</div></section>`}
+    </div></div>`;
+}
+function phStreams(p) {
+  const base = phDetail(p.from || { id: p.id });
+  const t = T[p.id], ep = p.s ? epInfo(p.id, p.s, p.e) : null;
+  const all = streamsFor(p.id, p.s, p.e).filter(r => pState.srcOn[r.svc]);
+  if (!p.tier || !all.some(r => r.tier === p.tier)) p.tier = TIERS.find(x => all.some(r => r.tier === x && r.ready)) || '4K';
+  const list = sortRel(all.filter(r => r.tier === p.tier), 'ph');
+  const total = streamsFor(p.id, p.s, p.e);
+  setTint(t, ph);
+  return base.replace(/<nav class="pnav">[\s\S]*<\/nav>$/, '') + `<div class="scrim" data-pact="back"></div><div class="sheet"><div class="grab"></div>
+    <div class="shh"><div><div class="ey">Choose a stream · ${esc(t.name)}</div><h3>${ep ? `<b>S${p.s} · E${p.e}</b>${esc(ep.name)}` : esc(t.year + ' · ' + fmtRt(t.runtime))}</h3></div><button class="xb" data-pact="back" aria-label="Close">${ic('x')}</button></div>
+    <div class="ptiers">${TIERS.map(n => { const c = all.filter(r => r.tier === n); return `<button class="${n === p.tier ? 'sel' : ''}" data-pact="ptier:${n}"${c.length ? '' : ' disabled'}><span class="tl">${n}</span><span class="dots">${c.map(r => `<i class="${r.ready ? '' : 'n'}"></i>`).join('')}</span></button>`; }).join('')}</div>
+    <div class="psrc">${Object.keys(SVC).map(k => `<button class="${pState.srcOn[k] ? 'on' : ''}" data-pact="psrc:${k}"><span class="mkx">${k}</span>${SVC[k]} ${total.filter(r => r.svc === k).length}</button>`).join('')}</div>
+    <div class="pconn"><span>${list.filter(r => r.ready).length} of ${list.length} ready · best match first</span><span><span class="ln"></span><b>${CONN} Mb/s</b> your Wi-Fi</span></div>
+    <div class="prels">${list.map(r => relRow(r, true)).join('')}</div></div>`;
+}
+function phPlayer(p) {
+  const t = T[p.id], ep = p.s ? epInfo(p.id, p.s, p.e) : null; setTint(t, ph);
+  const dur = t.runtime * 60 + 12, c = cwFor(p.id);
+  const pos = p.pos != null ? p.pos : c && c.s === p.s && c.e === p.e ? Math.round(dur * c.p) - 9 : 4;
+  const credits = dur - 182;
+  const l = p.s ? ((D.eps[p.id] || {})[p.s] || D.cwEps[p.id] || []) : [];
+  const nx = p.s ? l.find(x => x.e === p.e + 1) : null;
+  const rel = streamsFor(p.id, p.s, p.e).find(x => x.same) || streamsFor(p.id, p.s, p.e)[0];
+  return `<div class="ppl"><img class="frame" src="${p.s ? IMG.still(p.id, p.s, p.e) : IMG.bg(p.id)}" onerror="this.src='${IMG.bg(p.id)}'" alt=""><div class="sh"></div>
+    <div class="pplt"><button data-pact="back" aria-label="Back">${ic('back')}</button><div class="tt">${esc(t.name)}${ep ? `<small>S${p.s} · E${p.e} · ${esc(ep.name)}</small>` : ''}</div><button data-pact="toast:Subtitles: English (SDH)" aria-label="Subtitles">${ic('cc')}</button><button data-pact="toast:Audio: English · Atmos 5.1" aria-label="Audio">${ic('audio')}</button><button data-pact="toast:Cast to a TV with Velvet installed" aria-label="More">${ic('more')}</button></div>
+    <div class="pplc"><button data-pact="toast:Back 10 seconds" aria-label="Back 10 seconds">${ic('back10')}</button><button class="big" data-pact="toast:Paused" aria-label="Pause">${ic('pause')}</button><button data-pact="toast:Forward 10 seconds" aria-label="Forward 10 seconds">${ic('fwd10')}</button></div>
+    ${nx && aired(nx) && pos >= credits ? `<div class="pupn"><div class="th"><img src="${IMG.still(p.id, p.s, p.e + 1)}" onerror="this.src='${IMG.bg(p.id)}'" alt=""><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="p" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="37"/><text x="22" y="27" text-anchor="middle">6</text></svg></div><div><div class="ey">Up next</div><div class="nt">E${nx.e} · ${esc(nx.name)}</div><div class="nr"><i></i>Same release · ready</div><button class="pbtn pri" data-pact="pnext">${ic('play')}Play now</button></div></div>` : ''}
+    <div class="pplb"><div class="scrub"><span>${clock(pos)}</span><div class="sbar"><b style="width:${pos / dur * 100}%"></b><i class="ch" style="left:${92 / dur * 100}%"></i><i class="cr" style="left:${credits / dur * 100}%"></i><i class="kn" style="left:${pos / dur * 100}%"></i></div><span class="rem">−${clock(dur - pos)}</span></div>
+      <div class="row2"><button data-pact="toast:${relWords(rel)} from ${SVC[rel.svc]}">${ic('layers')}${rel.tier} · ${SVC[rel.svc]}</button><button data-pact="toast:Playback speed 1×">${ic('speed')}1×</button><span class="sp"></span>${nx && aired(nx) ? `<button data-pact="pnext">${ic('next')}Next episode</button>` : ''}</div></div></div>`;
+}
+function phSearch() {
+  const q = pState.q, res = searchResults(q);
+  const row = x => `<button class="pres" data-pact="${T[x.id] ? 'detail:' + x.id : 'toast:' + esc(x.name) + ' opens from Cinemeta in the full app'}"><img src="${IMG.poster(x.id)}" alt="" loading="lazy"><span><div class="t1">${hl(x.name, q)}</div><div class="t2">${esc(x.year || '')} · ${x.type === 'series' ? 'Series' : 'Movie'}</div></span>${ic('right')}</button>`;
+  const body = !q.trim() ? `<div class="pgrp"><div class="gh">Recent</div><div class="prec">${['slow horses', 'severance', 'the odyssey', 'project hail mary'].map(r => `<button data-pact="pq:${r}">${ic('clock')}${r}</button>`).join('')}</div></div>`
+    : (res.series.length + res.movie.length) ? `${res.series.length ? `<div class="pgrp"><div class="gh">Series · ${res.series.length}</div>${res.series.map(row).join('')}</div>` : ''}${res.movie.length ? `<div class="pgrp"><div class="gh">Movies · ${res.movie.length}</div>${res.movie.map(row).join('')}</div>` : ''}`
+    : `<div class="pempty"><b>Nothing called “${esc(q)}”</b>Cinemeta and your 3 catalog add-ons were searched. Check the spelling or try the original title.</div>`;
+  setTint({ tint: '#e8e8ea', deep: '#141416' }, ph);
+  return `<div class="pview"><div class="phead"><h1>Search</h1></div><div class="pfield">${ic('search')}<input id="pq" value="${esc(q)}" placeholder="Movies, series, people" autocomplete="off" aria-label="Search">${q ? `<button class="xb" data-pact="pq:" aria-label="Clear">${ic('x')}</button>` : ''}</div><div id="pres">${body}</div></div>${pnav('search')}`;
+}
+function phLibrary() {
+  const f = pState.lib, items = libItems(f);
+  setTint({ tint: '#e8e8ea', deep: '#141416' }, ph);
+  return `<div class="pview"><div class="phead"><h1>Library</h1><div class="sub">${LIBRARY.length} titles · synced 2 min ago</div></div>
+    <div class="pchips">${[['all', 'All'], ['movies', 'Movies'], ['series', 'Series'], ['progress', 'In progress'], ['watched', 'Watched']].map(([k, l]) => `<button class="${k === f ? 'on' : ''}" data-pact="plf:${k}">${l}<small>${libItems(k).length}</small></button>`).join('')}</div>
+    <div class="psort"><span>${items.length} shown</span><span style="display:inline-flex;gap:6px;align-items:center">${ic('sort')}Recently watched</span></div>
+    <div class="pgrid">${items.map(id => { const c = cwFor(id); return `<button class="pgi" data-pact="detail:${id}"><div class="im"><img src="${IMG.poster(id)}" alt="${esc(T[id].name)}" loading="lazy">${c && c.p ? `<span class="pg"><b style="width:${c.p * 100}%"></b></span>` : ''}</div><div class="t2">${esc(libSub(id))}</div></button>`; }).join('')}</div></div>${pnav('library')}`;
+}
+function phSettings() {
+  setTint({ tint: '#e8e8ea', deep: '#141416' }, ph);
+  const tg = k => `<span class="tg${pState.toggles[k] ? ' on' : ''}"></span>`;
+  return `<div class="pview"><div class="phead"><h1>Settings</h1></div>
+    <div class="pacc"><span class="ava">SO</span><div><div class="t1">Sam Ortiz</div><div class="t2">Trakt · synced 2 min ago</div></div></div>
+    <div class="pgrp"><div class="gh">Streams & quality</div><div class="plist">
+      <button class="pli" data-pact="toast:Quality picker"><div><div class="lb">Preferred quality</div><div class="hp">4K when it fits your connection, else 1080p</div></div><span class="val">4K ${ic('right')}</span></button>
+      <button class="pli" data-pact="ptog:autoNext"><div><div class="lb">Auto-play next episode</div><div class="hp">Same release group and quality as the last episode</div></div>${tg('autoNext')}</button>
+      <button class="pli" data-pact="ptog:dv"><div><div class="lb">Prefer Dolby Vision</div><div class="hp">This phone plays HDR10 only. Dolby Vision streams play as HDR10.</div></div>${tg('dv')}</button>
+      <button class="pli" data-pact="ptog:readyOnly"><div><div class="lb">Show only ready streams</div><div class="hp">Hide streams that are not cached yet</div></div>${tg('readyOnly')}</button>
+      <button class="pli" data-pact="ptog:spoilers"><div><div class="lb">Hide spoilers</div><div class="hp">Blur stills of episodes you have not watched</div></div>${tg('spoilers')}</button></div></div>
+    <div class="pgrp"><div class="gh">Sources · in this order</div><div class="plist">
+      <div class="pli"><div><div class="lb"><span class="mkx">RD</span>Real-Debrid</div><div class="hp">Premium until 14 Mar 2027</div></div><span class="val"><span class="okc">${ic('check')}</span><span class="grip">${ic('grip')}</span></span></div>
+      <div class="pli"><div><div class="lb"><span class="mkx">TB</span>TorBox</div><div class="hp">Pro · renews 3 Dec 2026</div></div><span class="val"><span class="okc">${ic('check')}</span><span class="grip">${ic('grip')}</span></span></div>
+      <div class="pli"><div><div class="lb"><span class="mkx">UN</span>Easynews (Usenet)</div><div class="hp" style="color:var(--warn)">Payment failed 19 Nov · streams stop 26 Nov</div></div><span class="val"><span class="grip">${ic('grip')}</span></span></div></div></div>
+    <div class="pgrp"><div class="gh">Add-ons</div><div class="plist">
+      <button class="pli" data-pact="toast:Add-on manager"><div><div class="lb">${ADDONS.filter(a => tvState.addons[a[0]]).length} of ${ADDONS.length} on</div><div class="hp">AIOStreams, Cinemeta, OpenSubtitles</div></div><span class="val">${ic('right')}</span></button></div></div>
+    <div class="pgrp"><div class="plist"><button class="pli danger" data-pact="toast:Trakt disconnected on this phone only"><div><div class="lb">Disconnect Trakt</div><div class="hp">Your library stays on this phone. Nothing is deleted.</div></div></button></div></div>
+    <div style="margin:22px 20px 0;font-size:11.5px;color:var(--fg3)">Velvet 0.1 · Stremio add-on protocol · no Stremio account needed</div></div>${pnav('settings')}`;
+}
+const PSCREENS = { home: phHome, detail: phDetail, streams: phStreams, player: phPlayer, search: phSearch, library: phLibrary, settings: phSettings };
+function phRender() {
+  const top = pStack[pStack.length - 1];
+  const land = top.name === 'player';
+  ph.classList.toggle('land', land);
+  ph.innerHTML = sb + PSCREENS[top.name](top.p) + `<div class="ptoast" id="ptoast"><i></i><span></span></div>`;
+  const pq = $('#pq', ph); if (pq) pq.addEventListener('input', () => { pState.q = pq.value; const tmp = document.createElement('div'); tmp.innerHTML = phSearch(); $('#pres', ph).innerHTML = $('#pres', tmp).innerHTML; });
+  const ps = $('#pseason', ph); if (ps) ps.addEventListener('change', () => { top.p.season = +ps.value; phRender(); });
+  fit(); syncJump();
+}
+function phGo(name, p = {}) { pStack.push({ name, p }); phRender(); const v = $('.pview', ph); if (v && name !== 'streams') v.scrollTop = 0; }
+function phBack() { if (pStack.length > 1) pStack.pop(); phRender(); }
+function phAct(a) {
+  const top = pStack[pStack.length - 1];
+  const [k, ...v] = a.split(':'); const n = x => x == null || x === '' ? undefined : Number(x);
+  switch (k) {
+    case 'tab': pStack = [{ name: v[0] === 'home' ? 'home' : v[0], p: {} }]; phRender(); break;
+    case 'back': phBack(); break;
+    case 'detail': phGo('detail', { id: v[0] }); break;
+    case 'cw': { const c = CW[+v[0]]; c.p ? phGo('player', { id: c.id, s: c.s, e: c.e }) : phGo('streams', { id: c.id, s: c.s, e: c.e, from: { id: c.id } }); break; }
+    case 'play': phGo('player', { id: v[0], s: n(v[1]), e: n(v[2]) }); break;
+    case 'streams': phGo('streams', { id: v[0], s: n(v[1]), e: n(v[2]), from: top.name === 'detail' ? top.p : { id: v[0] } }); break;
+    case 'ptier': top.p.tier = v[0]; phRender(); break;
+    case 'psrc': { const on = Object.values(pState.srcOn).filter(Boolean).length; if (pState.srcOn[v[0]] && on === 1) { ptoast('Keep at least one source on'); break; } pState.srcOn[v[0]] = pState.srcOn[v[0]] ? 0 : 1; phRender(); break; }
+    case 'playrel': { const r = streamsFor(top.p.id, top.p.s, top.p.e)[+v[0]]; if (!r.ready) { ptoast(`${SVC[r.svc]} is downloading it · about 6 min`); break; } pStack.pop(); phGo('player', { id: top.p.id, s: top.p.s, e: top.p.e }); break; }
+    case 'unaired': { const ep = epInfo(v[0], +v[1], +v[2]); ptoast(`E${v[2]} airs ${fmtD(ep.date)}. We’ll put it in Continue watching.`); break; }
+    case 'lib': inLib.has(v[0]) ? inLib.delete(v[0]) : inLib.add(v[0]); phRender(); ptoast(inLib.has(v[0]) ? 'Added to your library' : 'Removed from your library'); break;
+    case 'pnext': { const p = top.p; top.p = { id: p.id, s: p.s, e: p.e + 1, pos: 2 }; phRender(); ptoast(`Playing E${p.e + 1} · same release`); break; }
+    case 'pq': pState.q = v.join(':'); phRender(); break;
+    case 'plf': pState.lib = v[0]; phRender(); break;
+    case 'ptog': pState.toggles[v[0]] = pState.toggles[v[0]] ? 0 : 1; phRender(); break;
+    case 'toast': ptoast(v.join(':')); break;
+  }
+}
+let ptT; function ptoast(m) { const el = $('#ptoast', ph); if (!el) return; el.querySelector('span').textContent = m; el.classList.add('on'); clearTimeout(ptT); ptT = setTimeout(() => el.classList.remove('on'), 2400); }
+ph.addEventListener('click', e => { const b = e.target.closest('[data-pact]'); if (b) phAct(b.dataset.pact); });
+
+/* =====================================================================================
+   Prototype chrome: device switch, jump list, fit-to-stage
+   ===================================================================================== */
+let mode = 'tv';
+const wrap = $('#wrap'), stage = $('#stage'), aside = $('#aside');
+const JUMPS = {
+  tv: [['Home', () => tvRoot('home', { tab: 'home' })], ['Detail', () => { tvStack = [{ name: 'home', p: { tab: 'home' } }, { name: 'detail', p: { id: 'tt33043892' } }]; tvRender(); }],
+    ['Streams', () => { tvStack = [{ name: 'home', p: { tab: 'home' } }, { name: 'detail', p: { id: 'tt33043892' } }, { name: 'streams', p: { id: 'tt33043892', s: 2, e: 3 } }]; tvRender(); }],
+    ['Player', () => { tvStack = [{ name: 'home', p: { tab: 'home' } }, { name: 'player', p: { id: 'tt5875444', s: 6, e: 4 } }]; tvRender(); }],
+    ['Player info', () => { tvStack = [{ name: 'home', p: { tab: 'home' } }, { name: 'player', p: { id: 'tt5875444', s: 6, e: 4, info: true, pos: 1520 } }]; tvRender('[data-act="info"]'); }],
+    ['Search', () => tvRoot('search')], ['Library', () => tvRoot('library')], ['Settings', () => tvRoot('settings')], ['Setup', () => tvRoot('signin', {})]],
+  ph: [['Home', () => { pStack = [{ name: 'home', p: {} }]; phRender(); }], ['Detail', () => { pStack = [{ name: 'home', p: {} }, { name: 'detail', p: { id: 'tt33043892' } }]; phRender(); }],
+    ['Streams', () => { pStack = [{ name: 'home', p: {} }, { name: 'detail', p: { id: 'tt33043892' } }, { name: 'streams', p: { id: 'tt33043892', s: 2, e: 3, from: { id: 'tt33043892' } } }]; phRender(); }],
+    ['Player', () => { pStack = [{ name: 'home', p: {} }, { name: 'player', p: { id: 'tt5875444', s: 6, e: 4 } }]; phRender(); }],
+    ['Search', () => { pStack = [{ name: 'search', p: {} }]; phRender(); }], ['Library', () => { pStack = [{ name: 'library', p: {} }]; phRender(); }], ['Settings', () => { pStack = [{ name: 'settings', p: {} }]; phRender(); }]],
+};
+const HASH = { tv: ['tv-home', 'tv-detail', 'tv-streams', 'tv-player', 'tv-info', 'tv-search', 'tv-library', 'tv-prefs', 'tv-setup'], ph: ['ph-home', 'ph-detail', 'ph-streams', 'ph-player', 'ph-search', 'ph-library', 'ph-prefs'] };
+const jump = $('#jump');
+function buildJump() { jump.innerHTML = JUMPS[mode].map(([l], i) => `<button type="button" data-j="${i}">${l}</button>`).join(''); }
+function setHash(h) { try { history.replaceState(null, '', '#' + h); } catch (e) { /* sandboxed: ignore */ } }
+jump.addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; JUMPS[mode][+b.dataset.j][1](); setHash(HASH[mode][+b.dataset.j]); if (mode === 'tv') tv.focus({ preventScroll: true }); });
+function fromHash() {
+  const h = location.hash.slice(1);
+  for (const m of ['tv', 'ph']) { const i = HASH[m].indexOf(h); if (i >= 0) { if (mode !== m || !booted) setMode(m); JUMPS[m][i][1](); return true; } }
+  return false;
+}
+let booted = false;
+window.addEventListener('hashchange', fromHash);
+function syncJump() {
+  const name = mode === 'tv' ? tvStack[tvStack.length - 1].name : pStack[pStack.length - 1].name;
+  const map = { home: 'Home', detail: 'Detail', streams: 'Streams', player: 'Player', search: 'Search', library: 'Library', settings: 'Settings', signin: 'Setup' };
+  $$('button', jump).forEach(b => b.setAttribute('aria-current', b.textContent === map[name] ? 'true' : 'false'));
+}
+function setMode(m) {
+  mode = m;
+  $('#dev-tv').setAttribute('aria-pressed', m === 'tv'); $('#dev-ph').setAttribute('aria-pressed', m === 'ph');
+  tv.hidden = m !== 'tv'; ph.hidden = m !== 'ph'; aside.hidden = m !== 'tv';
+  wrap.classList.toggle('phone-wrap', m === 'ph');
+  buildJump();
+  if (m === 'tv') { if (!tvStack.length) tvRoot('home', { tab: 'home' }); else tvRender(); } else phRender();
+  fit(); syncJump();
+  try { localStorage.setItem('velvet-mode', m); } catch (e) {}
+}
+$('#dev-tv').addEventListener('click', () => setMode('tv'));
+$('#dev-ph').addEventListener('click', () => setMode('ph'));
+function fit() {
+  const narrow = window.innerWidth <= 980;
+  const W = stage.clientWidth - (mode === 'tv' && !narrow ? 230 : 0);
+  const availH = Math.max(320, window.innerHeight - stage.getBoundingClientRect().top - 24);
+  if (mode === 'tv') {
+    const s = Math.min(W / 1920, (narrow ? 4000 : availH) / 1080);
+    tvScale = s; tv.style.transform = `scale(${s})`; wrap.style.width = 1920 * s + 'px'; wrap.style.height = 1080 * s + 'px';
+  } else {
+    const land = ph.classList.contains('land'); const w = land ? 915 : 412, h = land ? 412 : 915;
+    const s = Math.min(W / w, availH / h, 1.15);
+    ph.style.transform = `scale(${s})`; wrap.style.width = w * s + 'px'; wrap.style.height = h * s + 'px';
+  }
+}
+window.addEventListener('resize', fit);
+let startMode = 'tv'; try { startMode = localStorage.getItem('velvet-mode') || 'tv'; } catch (e) {}
+let startFx = 'light'; try { startFx = localStorage.getItem('velvet-fx') || 'light'; } catch (e) {}
+setFx(startFx);
+if (!fromHash()) setMode(startMode);
+booted = true;
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (cur) reveal(cur, true); });
+</script>
