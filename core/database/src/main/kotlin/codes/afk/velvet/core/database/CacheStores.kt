@@ -1,0 +1,131 @@
+package codes.afk.velvet.core.database
+
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.AddonManifest
+import codes.afk.velvet.core.model.CacheFreshness
+import codes.afk.velvet.core.model.Cached
+import codes.afk.velvet.core.model.CatalogKey
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.MetaPreview
+import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private fun Duration?.toSeconds(): Long? = this?.inWholeSeconds
+
+private fun Long?.toDuration(): Duration? = this?.seconds
+
+/** The manifests of the installed add-ons, kept so the add-on list and catalog rows show without a network call. */
+public class ManifestStore internal constructor(private val dao: ManifestDao) {
+    /** Every cached manifest by add-on, re-emitted whenever one changes. */
+    public fun observeAll(): Flow<Map<AddonKey, Cached<AddonManifest>>> =
+        dao.observeAll().map { rows ->
+            buildMap {
+                for (row in rows) {
+                    val manifest = decodeOrNull(ManifestPayload.serializer(), row.json)?.toModel() ?: continue
+                    put(
+                        AddonKey(row.addonKey),
+                        Cached(manifest, Instant.ofEpochMilli(row.fetchedAt), CacheFreshness.Unspecified),
+                    )
+                }
+            }
+        }
+
+    /** Stores [manifest] for [addon], replacing the previous one. Manifests carry no freshness of their own. */
+    public suspend fun put(addon: AddonKey, manifest: AddonManifest, fetchedAt: Instant) {
+        val json = encode(ManifestPayload.serializer(), manifest.toPayload())
+        dao.upsert(ManifestRow(addon.value, json, fetchedAt.toEpochMilli()))
+    }
+
+    internal suspend fun remove(addon: AddonKey) {
+        dao.delete(addon.value)
+    }
+}
+
+/** A cached catalog page and where it sits in its catalog. */
+public data class CachedCatalogPage(val catalog: CatalogKey, val skip: Int, val page: Cached<List<MetaPreview>>)
+
+/** Catalog pages, grouped by catalog in page order. Everything is paged by the add-on's `skip` extra. */
+public class CatalogStore internal constructor(private val dao: CatalogPageDao) {
+    /** Every cached page of every catalog, grouped by catalog and in page order, re-emitted whenever one changes. */
+    public fun observeAll(): Flow<List<CachedCatalogPage>> =
+        dao.observeAll().map { rows -> rows.mapNotNull { it.toPage() } }
+
+    /** How many titles of [catalog] are cached, which is the `skip` of the next page. */
+    public suspend fun itemCount(catalog: CatalogKey): Int =
+        dao.itemCount(catalog.addon.value, catalog.type.value, catalog.catalogId)
+
+    /** Stores the first page of [catalog] and forgets its later pages, which a refreshed first page makes stale. */
+    public suspend fun replaceCatalog(catalog: CatalogKey, page: Cached<List<MetaPreview>>) {
+        dao.replaceCatalog(page.toRow(catalog, skip = 0))
+    }
+
+    internal suspend fun removeAddon(addon: AddonKey) {
+        dao.deleteAddon(addon.value)
+    }
+
+    /** Stores the page of [catalog] that starts after [skip] titles. */
+    public suspend fun putPage(catalog: CatalogKey, skip: Int, page: Cached<List<MetaPreview>>) {
+        dao.upsert(page.toRow(catalog, skip))
+    }
+
+    private fun Cached<List<MetaPreview>>.toRow(catalog: CatalogKey, skip: Int) =
+        CatalogPageRow(
+            addonKey = catalog.addon.value,
+            type = catalog.type.value,
+            catalogId = catalog.catalogId,
+            skip = skip,
+            itemCount = value.size,
+            json = encode(previewsSerializer(), value.map { it.toPayload() }),
+            fetchedAt = fetchedAt.toEpochMilli(),
+            cacheMaxAge = freshness.maxAge.toSeconds(),
+            staleRevalidate = freshness.staleRevalidate.toSeconds(),
+            staleError = freshness.staleError.toSeconds(),
+        )
+
+    private fun CatalogPageRow.toPage(): CachedCatalogPage? {
+        val items = decodeOrNull(previewsSerializer(), json)?.map { it.toModel() } ?: return null
+        val freshness = CacheFreshness(cacheMaxAge.toDuration(), staleRevalidate.toDuration(), staleError.toDuration())
+        return CachedCatalogPage(
+            CatalogKey(AddonKey(addonKey), ContentType(type), catalogId),
+            skip,
+            Cached(items, Instant.ofEpochMilli(fetchedAt), freshness),
+        )
+    }
+}
+
+/** The detail of titles, so opening one again shows at once. */
+public class MetaStore internal constructor(private val dao: MetaDao) {
+    /** The cached detail of title [id], or null when none is stored. */
+    public suspend fun get(type: ContentType, id: String): Cached<MetaDetail>? {
+        val row = dao.get(type.value, id) ?: return null
+        val freshness =
+            CacheFreshness(row.cacheMaxAge.toDuration(), row.staleRevalidate.toDuration(), row.staleError.toDuration())
+        return decodeOrNull(DetailPayload.serializer(), row.json)?.toModel()?.let {
+            Cached(it, Instant.ofEpochMilli(row.fetchedAt), freshness)
+        }
+    }
+
+    internal suspend fun removeAddon(addon: AddonKey) {
+        dao.deleteAddon(addon.value)
+    }
+
+    /** Stores [meta] as the detail of title [id], which [addon] answered. */
+    public suspend fun put(addon: AddonKey, type: ContentType, id: String, meta: Cached<MetaDetail>) {
+        dao.upsert(
+            MetaRow(
+                type = type.value,
+                id = id,
+                addonKey = addon.value,
+                json = encode(DetailPayload.serializer(), meta.value.toPayload()),
+                fetchedAt = meta.fetchedAt.toEpochMilli(),
+                cacheMaxAge = meta.freshness.maxAge.toSeconds(),
+                staleRevalidate = meta.freshness.staleRevalidate.toSeconds(),
+                staleError = meta.freshness.staleError.toSeconds(),
+            )
+        )
+    }
+}

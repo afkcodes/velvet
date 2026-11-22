@@ -42,3 +42,15 @@ public data class Video(
     val thumbnail: String?,
     val overview: String?,
 )
+
+/** The card view of this title, for saving it to the library. */
+public fun MetaDetail.toPreview(): MetaPreview =
+    MetaPreview(
+        id = id,
+        type = type,
+        name = name,
+        poster = poster,
+        releaseInfo = releaseInfo,
+        imdbRating = imdbRating,
+        genres = genres,
+    )

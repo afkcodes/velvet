@@ -1,0 +1,48 @@
+package codes.afk.velvet.core.datastore
+
+import android.content.Context
+import androidx.datastore.dataStoreFile
+import codes.afk.velvet.core.common.IoDispatcher
+import codes.afk.velvet.core.common.Logger
+import com.google.crypto.tink.Aead
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+
+/**
+ * The one key both stores use. It is shared, and opened once: two threads creating the keyset at the same moment could
+ * each generate a different one, and whatever was encrypted under the loser would be unreadable.
+ */
+internal class SecretsKey(context: Context) {
+    val aead: Lazy<Aead> = lazy { keystoreAead(context) }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DatastoreModule {
+    @Provides @Singleton fun secretsKey(@ApplicationContext context: Context): SecretsKey = SecretsKey(context)
+
+    @Provides
+    @Singleton
+    fun installedAddonsStore(
+        @ApplicationContext context: Context,
+        key: SecretsKey,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): InstalledAddonsStore =
+        installedAddonsStore(context.dataStoreFile("installed_addons.enc"), key.aead, ioDispatcher, logger)
+
+    @Provides
+    @Singleton
+    fun aiostreamsAccountStore(
+        @ApplicationContext context: Context,
+        key: SecretsKey,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): AiostreamsAccountStore =
+        aiostreamsAccountStore(context.dataStoreFile("aiostreams_account.enc"), key.aead, ioDispatcher, logger)
+}

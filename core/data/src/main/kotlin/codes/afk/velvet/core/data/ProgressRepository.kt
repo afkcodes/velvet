@@ -1,0 +1,35 @@
+package codes.afk.velvet.core.data
+
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.model.WatchedTitle
+import kotlin.time.Duration
+import kotlinx.coroutines.flow.Flow
+
+/** Where the user stopped in each video, kept on the device (syncing with AIOStreams' media server is phase 3). */
+public interface ProgressRepository {
+    /**
+     * The titles to continue, most recently watched first, at most [limit]. A series shows its latest episode once; a
+     * video watched to the end (90%) is left out, and so is a series whose latest episode is finished.
+     */
+    public fun continueWatching(limit: Int = DEFAULT_CONTINUE_WATCHING_LIMIT): Flow<List<WatchProgress>>
+
+    /** Where the user stopped in [videoId], following changes; null when they never played it. */
+    public fun progress(videoId: String): Flow<WatchProgress?>
+
+    /**
+     * Records that the user is at [position] of [duration] in [videoId] (a movie id, or an episode id such as
+     * `tt0903747:1:1`) of [title], stamped with the current time. A [duration] of zero means the player didn't know it.
+     */
+    public suspend fun record(
+        videoId: String,
+        title: WatchedTitle,
+        position: Duration,
+        duration: Duration,
+    ): Outcome<Unit>
+
+    public companion object {
+        /** How many titles "continue watching" shows unless asked for another number. */
+        public const val DEFAULT_CONTINUE_WATCHING_LIMIT: Int = 20
+    }
+}

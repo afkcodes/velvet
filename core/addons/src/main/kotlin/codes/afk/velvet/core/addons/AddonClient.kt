@@ -13,6 +13,7 @@ import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonManifest
 import codes.afk.velvet.core.model.AddonUrl
+import codes.afk.velvet.core.model.Cacheable
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
@@ -44,21 +45,24 @@ public class AddonClient(
             fetcher.getJson(manifestUrl(url), ManifestDto.serializer()).map { it.toModel() }
         }
 
-    /** One page of a catalog; [extras] are the catalog's extra arguments, such as `search`, `genre` and `skip`. */
+    /**
+     * One page of a catalog with the freshness the add-on sent; [extras] are the catalog's extra arguments, such as
+     * `search`, `genre` and `skip`.
+     */
     public suspend fun catalog(
         addon: Addon,
         type: ContentType,
         catalogId: String,
         extras: Map<String, String> = emptyMap(),
-    ): Outcome<List<MetaPreview>> =
+    ): Outcome<Cacheable<List<MetaPreview>>> =
         withDeadline(timeouts.catalog) {
             fetcher.getJson(catalogUrl(addon.url, type, catalogId, extras), CatalogResponseDto.serializer()).map {
                 it.toModel()
             }
         }
 
-    /** The detail of a title; [DomainError.NotFound] when the add-on answers without one. */
-    public suspend fun meta(addon: Addon, type: ContentType, id: String): Outcome<MetaDetail> =
+    /** The detail of a title with its freshness; [DomainError.NotFound] when the add-on answers without one. */
+    public suspend fun meta(addon: Addon, type: ContentType, id: String): Outcome<Cacheable<MetaDetail>> =
         withDeadline(timeouts.meta) {
             fetcher.getJson(metaUrl(addon.url, type, id), MetaResponseDto.serializer()).flatMap {
                 it.toModel()?.let { meta -> Outcome.Success(meta) } ?: Outcome.Failure(DomainError.NotFound)

@@ -19,4 +19,10 @@ public sealed interface DomainError {
 
     /** The answer couldn't be read. */
     public data class Parse(val detail: String) : DomainError
+
+    /** The link isn't an add-on: it isn't a manifest URL, or what it points at isn't a manifest. */
+    public data object NotAnAddon : DomainError
+
+    /** The device's own storage (the database or the encrypted stores) could not be read or written. */
+    public data object Storage : DomainError
 }

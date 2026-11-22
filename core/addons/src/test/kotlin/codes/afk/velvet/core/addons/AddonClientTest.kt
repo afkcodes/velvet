@@ -4,11 +4,13 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonUrl
+import codes.afk.velvet.core.model.CacheFreshness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.network.HttpFetcher
 import codes.afk.velvet.core.network.createHttpClient
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
@@ -72,8 +74,34 @@ class AddonClientTest {
         val page =
             client.catalog(addon(), ContentType.Movie, "top", linkedMapOf("search" to "dune", "skip" to "20")).value()
 
-        assertEquals(listOf("tt1160419", "tt15239678", "tt0087182"), page.map { it.id })
+        assertEquals(listOf("tt1160419", "tt15239678", "tt0087182"), page.value.map { it.id })
         assertEquals("$prefix/catalog/movie/top/search=dune&skip=20.json", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun `a catalog page carries the freshness the add-on sent`() = runBlocking {
+        respond(fixture("cinemeta-catalog-search-dune.json"))
+
+        val page = client.catalog(addon(), ContentType.Movie, "top").value()
+
+        assertEquals(
+            CacheFreshness(maxAge = 86_400.seconds, staleRevalidate = 3_600.seconds, staleError = 604_800.seconds),
+            page.freshness,
+        )
+    }
+
+    @Test
+    fun `a catalog page without freshness fields is unspecified`() = runBlocking {
+        respond("""{"metas":[]}""")
+
+        assertEquals(CacheFreshness.Unspecified, client.catalog(addon(), ContentType.Movie, "top").value().freshness)
+    }
+
+    @Test
+    fun `a negative freshness is treated as zero`() = runBlocking {
+        respond("""{"metas":[],"cacheMaxAge":-5}""")
+
+        assertEquals(0.seconds, client.catalog(addon(), ContentType.Movie, "top").value().freshness.maxAge)
     }
 
     @Test
@@ -82,9 +110,21 @@ class AddonClientTest {
 
         val meta = client.meta(addon(), ContentType.Series, "tt0903747").value()
 
-        assertEquals("Breaking Bad", meta.name)
-        assertEquals(5, meta.videos.size)
+        assertEquals("Breaking Bad", meta.value.name)
+        assertEquals(5, meta.value.videos.size)
         assertEquals("$prefix/meta/series/tt0903747.json", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun `a meta carries the freshness the add-on sent`() = runBlocking {
+        respond("""{"meta":{"id":"tt1","type":"movie","name":"One"},"cacheMaxAge":600,"staleRevalidate":60}""")
+
+        val meta = client.meta(addon(), ContentType.Movie, "tt1").value()
+
+        assertEquals(
+            CacheFreshness(maxAge = 600.seconds, staleRevalidate = 60.seconds, staleError = null),
+            meta.freshness,
+        )
     }
 
     @Test
