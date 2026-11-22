@@ -46,7 +46,7 @@ app/                      entry point, Hilt root, TV/phone switch, Nav3 hosts
 feature/<name>/           one screen family: ViewModel, ui/tv/, ui/phone/, tests
 core/                     model, common, network, addons, database, datastore, data,
                           playback, designsystem, ui, navigation, testing
-third_party/aiostreams-playback/   vendored AGPL player modules: never edit by hand
+third_party/              vendored native library sources, if any (phase 4): never edit by hand
 benchmark/                macrobenchmarks, baseline profile
 build-logic/              convention plugins; versions only in gradle/libs.versions.toml
 design/                   DESIGN.md spec and the HTML prototype (tools/verify.sh, motion.mjs)
@@ -71,14 +71,16 @@ choose the simpler design that keeps the module seams intact.
    repositories, the network, the database or the player. One immutable `UiState` per screen as a
    `StateFlow`; events go in as function calls.
 2. **Modules.** Features never depend on each other. `:core:model`, `:core:common`,
-   `:core:network` and `:core:addons` stay pure JVM. Only `:core:playback` sees `third_party`.
+   `:core:network` and `:core:addons` stay pure JVM. Only `:core:playback` sees Media3 and the
+   native player modules.
 3. **Two layouts.** Every screen has a TV layout (D-pad first) and a phone layout. On TV every
    action works with arrows, OK, long-press OK and Back; focus is never lost or trapped.
 4. **Design.** Visual values come only from `:core:designsystem`. Phosphor icons: outline at rest,
    fill when active. Buttons are pills, icon buttons circles. No focus borders: focus is scale and
    light. Nothing overlaps or clips when focused. All text meets WCAG AA.
-5. **Playback.** Features use the `PlayerController` API only. `third_party/` changes only through
-   its update script.
+5. **Our own code.** Velvet is the best implementation we can write, not a copy: learn from other
+   apps, never copy their code; use libraries through the catalog. Features use the
+   `PlayerController` API only; `third_party/` changes only through its build scripts.
 6. **Secrets.** Never read, print, log or commit `infra/.env`, `infra/proton.env`,
    `local.properties` or keystores. Manifest URLs and AIOStreams credentials are secrets: stored
    encrypted, redacted in logs.

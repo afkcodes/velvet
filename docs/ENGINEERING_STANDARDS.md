@@ -49,7 +49,7 @@ each other, choose the simpler design that keeps the module seams intact.
 ### Modular
 
 - Dependencies point inward: features → core → model. Core never knows a feature; features never
-  know each other; only `:core:playback` sees the fork.
+  know each other; only `:core:playback` sees Media3 and the native player modules.
 - Each module exposes a small, deliberate API; everything else is `internal`.
 - *Gates:* Kotlin explicit API mode in core modules; a module-graph check in `build-logic` (run by
   `check`) fails the build on a forbidden dependency.
@@ -67,27 +67,27 @@ each other, choose the simpler design that keeps the module seams intact.
 
 - Tests pin behaviour, so refactoring is safe: a refactor that isn't a behaviour change doesn't
   change tests.
-- Dependencies are kept current: a monthly update pass through `gradle/libs.versions.toml`, with
-  AGP, Kotlin, the SDK and the NDK moving in step with the fork. No abandoned libraries.
-- The fork stays unpatched; adaptation lives in `:core:playback`, so upstream updates stay a script
-  run.
+- Dependencies are kept current: a monthly update pass through `gradle/libs.versions.toml`, on the
+  latest stable releases. No abandoned libraries.
+- Native libraries are built from pinned upstream sources by script and never patched by hand;
+  Velvet's own code wraps them behind `:core:playback`.
 - Deprecations are fixed when they appear (warnings are errors). Docs and ADRs change in the same
   commit as the code they describe.
 - A change that makes code harder to understand simplifies it in the same change.
 
-## Toolchain (pinned to match the forked playback modules)
+## Toolchain (latest stable, ADR 0011)
 
 | Item | Version | Why |
 | --- | --- | --- |
 | JDK | 17 | AGP 9 minimum; the owner's machine has 17 |
-| Gradle / AGP | wrapper / 9.4.1 | Same AGP as AIOStreams' Android build |
-| Kotlin | 2.4.21 (K2, KSP2) | Same as the fork |
-| compileSdk / targetSdk / minSdk | 37 (minor 2) / 36 / 28 | Fork's compile and target; min 28 = Fire OS 7 |
-| NDK | 30.0.16248370 | Needed by the fork's Rust and native libraries |
+| Gradle / AGP | 9.9.2 (wrapper) / 9.5.2 | Latest stable |
+| Kotlin | 2.4.21 (K2), KSP 2.3.14 | Latest stable |
+| compileSdk / targetSdk / minSdk | 37 / 37 / 28 | Latest platform; min 28 = Fire OS 7 |
+| NDK | latest stable, added with the first native module | Only needed for phase 4's native modules |
 | ABIs | `armeabi-v7a` (Fire TV sticks), `arm64-v8a` (phones, Shield), `x86_64` (emulator) | One APK per ABI |
 
-Library versions live only in `gradle/libs.versions.toml`. Bumping AGP, Kotlin, the SDK levels or
-the NDK needs an ADR, because the fork must move with them.
+Library versions live only in `gradle/libs.versions.toml`. Bumping AGP, Kotlin or the SDK levels is
+a change of its own, verified on the Fire TV.
 
 ## Kotlin
 
@@ -223,8 +223,9 @@ Release builds use R8 and baseline profiles. Never measure a debuggable build.
 - Add only what the platform, Kotlin or an existing dependency can't do. Each addition is a
   reviewed change to `gradle/libs.versions.toml` with a one-line reason in the PR.
 - Prefer AndroidX and Google libraries; then well-maintained, permissively licensed ones.
-- AGPL code exists only in `third_party/aiostreams-playback/`. The app is private: never publish
-  a build or the source without complying with AGPL-3.0.
+- Velvet's code is our own. Learn from other projects, never copy their code; use well-maintained
+  libraries through the catalog instead. Check each native library's license when it is added
+  (libdovi MIT, libass ISC, FFmpeg and libmpv as LGPL builds).
 
 ## Git and reviews
 
@@ -247,9 +248,9 @@ Release builds use R8 and baseline profiles. Never measure a debuggable build.
 
 | Skill says | We do | Why |
 | --- | --- | --- |
-| Compose Preview Screenshot Testing | Roborazzi on Robolectric | Its test-suite setup needs AGP 9.5 alpha; we pin AGP 9.4.1 with the fork. Revisit when 9.5 is stable |
+| Compose Preview Screenshot Testing | Roborazzi on Robolectric | TV focus states are captured after D-pad key events; preview-based screenshots can't drive focus |
 | `CardDefaults.scale(focusedScale = 1.1f)` and standard TV focus | Velvet `FocusStyle` (scale + glow, no border) on top of tv-material `Card`/`Surface` | The owner's design: no focus borders, focus as light |
-| No `AndroidView` in Compose screens | Allowed only inside `:core:playback` for the fork's mpv surface | libmpv renders to a `SurfaceView`; features still see only Compose |
+| No `AndroidView` in Compose screens | Allowed only inside `:core:playback`, for libmpv's `SurfaceView` (phase 4) | libmpv renders to a `SurfaceView`; features still see only Compose |
 
 ## Definition of done
 

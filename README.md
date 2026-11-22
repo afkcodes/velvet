@@ -37,8 +37,8 @@ Velvet keeps the ecosystem and replaces everything you look at:
 | Subtitles | SRT, PGS, VobSub, WebVTT, fully styled ASS/SSA (libass) |
 | Engines | ExoPlayer first, libmpv fallback, external player as a last resort |
 
-Playback reuses the native modules from [AIOStreams' Android app](https://github.com/Viren070/AIOStreams)
-under Velvet's own Compose interface.
+Playback is Velvet's own engine on Google's Media3, with our own native modules around open-source
+libraries (libdovi, libass, FFmpeg, libmpv) where Media3 stops.
 
 ## How it fits together
 
@@ -69,7 +69,7 @@ a module-graph check, Compose stability reports, benchmarks on the Fire TV); the
 | Engineering setup | Architecture, standards, decision records, agent rules and skills | Done |
 | 0 · Home stack | AIOStreams + ProtonVPN proxy + Tailscale on the home server; network block check | Config ready, to run at home |
 | 1 · Benchmark | Use AIOStreams' own Android app for a week; build only if it falls short on interface or feel | Not started |
-| 2 · App core | Compose UI (home, detail, search, library), add-on client, AIOStreams' playback modules; gate: 4K Dolby Vision + Atmos plays on the Fire TV | Next |
+| 2 · App core | Compose UI (home, detail, search, library), add-on client, Velvet's Media3 player; gate: 4K Dolby Vision + Atmos plays on the Fire TV | Next |
 | 3 · Everyday use | Stream picker from the Search API, same-release auto-next, watch sync, phone setup page, away mode; gate: a week of daily use | Planned |
 | 4 · Polish | Final focus style and motion, fog glass fallbacks, profile 7, frame-rate and subtitle checks on the TV; gate: profile 7 plays as DV | Planned |
 
@@ -147,8 +147,8 @@ Most code is written with AI coding agents, so the rules are written down for th
 
 Private, for personal use only; not licensed for redistribution.
 
-- The playback modules come from [AIOStreams](https://github.com/Viren070/AIOStreams)
-  (AGPL-3.0). Publishing a build or the source requires complying with AGPL-3.0.
+- Velvet's code is its own. Native libraries added for playback keep their licenses (libdovi MIT,
+  libass ISC, FFmpeg and libmpv as LGPL builds).
 - [Phosphor icons](https://phosphoricons.com) (MIT) and [Mona Sans](https://github.com/github/mona-sans)
   (SIL OFL 1.1).
 - Titles and artwork in the prototype and these screenshots come from Cinemeta and are used only as

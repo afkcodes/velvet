@@ -32,7 +32,7 @@ cases = [
     ("allow", "cat proton.env.example", bash("cat infra/proton.env.example")),
     ("allow", "gradlew check", bash("./gradlew spotlessApply check")),
     ("allow", "git status", bash("git status --porcelain")),
-    ("deny", "Edit third_party", tool("Edit", file_path=ROOT + "/third_party/aiostreams-playback/a.kt")),
+    ("deny", "Edit third_party", tool("Edit", file_path=ROOT + "/third_party/libdovi/src/lib.rs")),
     ("deny", "Write .claude/skills", tool("Write", file_path=ROOT + "/.claude/skills/x/SKILL.md")),
     ("deny", "Edit global google skill (claude)", tool("Edit", file_path=os.path.expanduser("~/.claude/skills/adaptive/SKILL.md"))),
     ("deny", "Write global google skill (copilot)", tool("Write", file_path=os.path.expanduser("~/.copilot/skills/navigation-3/references/x.md"))),

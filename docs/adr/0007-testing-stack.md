@@ -15,3 +15,8 @@ Fire TV Stick; Kover for coverage reports.
 
 ## Consequences
 Revisit Compose Preview Screenshot Testing once AGP 9.5 is stable and the fork has moved.
+
+## Update (2026-11-22, ADR 0011)
+AGP is no longer pinned and 9.5 is stable, so Google's tool is now available. We keep Roborazzi:
+TV focus states must be captured after D-pad key events, which preview-based screenshot tests can't
+do.

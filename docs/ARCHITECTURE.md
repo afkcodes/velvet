@@ -2,7 +2,8 @@
 
 Velvet is one Android app (one APK) with a TV layout and a phone layout, written in Kotlin with
 Jetpack Compose. It has no server of its own: it talks to AIOStreams on the owner's home server and
-to any other Stremio add-on by HTTP. Playback reuses AIOStreams' native player modules.
+to any other Stremio add-on by HTTP. Playback is Velvet's own engine on Media3, with native
+libraries where Media3 stops (ADR 0011).
 
 Read this before adding a module, a class that crosses layers, or a dependency. Decisions and their
 reasons are in `docs/adr/`; the visual spec is `design/DESIGN.md`.
@@ -55,11 +56,10 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 | `:core:network` | JVM library | OkHttp client factory, JSON (kotlinx.serialization), timeouts, URL redaction | `:core:common` |
 | `:core:database` | Android library | Room database, DAOs, entities, migrations | `:core:model` |
 | `:core:datastore` | Android library | Preferences and encrypted secrets (DataStore + Tink) | `:core:model` |
-| `:core:playback` | Android library | `PlayerController` API, device capability detection, adapter over the forked engine, MediaSession | `:third_party:aiostreams-playback:*`, `:core:model` |
+| `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine: device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, MediaSession, `PlayerSurface` | Media3, `:core:model`, `:core:common` |
 | `:core:model` | JVM library | Plain data types shared everywhere | nothing |
 | `:core:common` | JVM library | `Outcome` type, dispatcher qualifiers, logging facade | nothing |
 | `:core:testing` | Android library | Fakes, fixtures (recorded add-on responses), test dispatchers and rules | the modules it fakes |
-| `:third_party:aiostreams-playback:*` | vendored | AIOStreams' `playback`, `exoplayer`, `mpv`, `libs`, `natives` (AGPL-3.0, pinned) | as upstream |
 | `:benchmark` | test | Macrobenchmarks and the baseline profile generator | `:app` |
 | `build-logic/` | included build | Convention plugins: `velvet.android.application`, `velvet.android.library`, `velvet.android.feature`, `velvet.compose`, `velvet.jvm.library`, `velvet.hilt`, `velvet.room`, `velvet.quality` | — |
 
@@ -68,8 +68,9 @@ Rules:
 - `:core:model`, `:core:common`, `:core:network` and `:core:addons` are pure JVM: no Android types,
   so their tests run on the JVM without Robolectric.
 - Features never depend on each other; they navigate with keys from `:core:navigation`.
-- Only `:core:playback` sees `:third_party`. Features and the rest of core never import Media3,
-  libmpv or the fork's classes.
+- Only `:core:playback` imports Media3 or the native player modules; features and the rest of core
+  see the `PlayerController` API only. Native modules (libdovi, libass, FFmpeg, libmpv) arrive in
+  phase 4, each with its own ADR.
 - New modules need an ADR; new dependencies go through `gradle/libs.versions.toml` only.
 
 ## Form factors
@@ -111,7 +112,7 @@ library. See the `navigation-3` and `navigation-event` skills.
 | Networking | OkHttp 5 + kotlinx.serialization. One client, per-host timeouts, a redacting logger (manifest URLs carry configuration secrets) |
 | Persistence | Room for library, progress, add-ons, manifests and catalog cache; DataStore for preferences; secrets (AIOStreams link and login) encrypted with Tink |
 | Images | Coil 3 with explicit sizes; artwork accent colours from androidx.palette, cached per title |
-| Playback | `PlayerController` interface in `:core:playback`; ExoPlayer first, mpv fallback; passthrough and frame-rate matching from the fork; MediaSession for system controls |
+| Playback | `PlayerController` interface in `:core:playback`; Velvet's own Media3 ExoPlayer engine (hardware Dolby Vision and HDR, passthrough, tunneling, frame-rate matching, MediaSession); profile 7 conversion, libass and an mpv fallback as our own native modules in phase 4 |
 | Logging | `Logger` facade in `:core:common`; no third-party crash or analytics services; secrets never logged |
 | Security | Minimal exported components; validated intents; no cleartext traffic except hosts the owner adds; see the security skills |
 

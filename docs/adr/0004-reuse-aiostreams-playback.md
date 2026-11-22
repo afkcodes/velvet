@@ -1,6 +1,6 @@
 # 0004 Reuse AIOStreams' native playback modules
 
-Status: Accepted (2026-11-22)
+Status: Superseded by [0011](0011-own-playback-engine.md) (2026-11-22)
 
 ## Context
 AIOStreams' Android app (AGPL-3.0, `packages/android`) is a WebView UI over native modules that

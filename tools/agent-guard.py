@@ -71,8 +71,8 @@ def edit_reason(path):
         return SECRET_REASON
     if r == "third_party" or r.startswith("third_party/"):
         return (
-            "third_party/ is vendored AGPL code from AIOStreams: change it only through its update "
-            "script, and ask the owner first (ADR 0004). Adapt behaviour in :core:playback instead."
+            "third_party/ holds vendored native library sources: change them only through their build "
+            "scripts, and ask the owner first (ADR 0011). Adapt behaviour in :core:playback instead."
         )
     for mirror in (".claude/skills/", ".android-studio/skills/"):
         if r.startswith(mirror):
