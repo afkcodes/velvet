@@ -1,6 +1,7 @@
 plugins {
     id("velvet.jvm.library")
     id("velvet.serialization")
+    id("velvet.hilt")
 }
 
 // The public API speaks in Outcome, model types and the network edge, so consumers see all three.

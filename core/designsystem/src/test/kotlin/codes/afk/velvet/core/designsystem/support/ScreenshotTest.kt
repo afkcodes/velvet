@@ -15,7 +15,6 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [ROBOLECTRIC_SDK])
 abstract class ScreenshotTest {
     @get:Rule val compose: ComposeContentTestRule = createComposeRule()
 
@@ -30,9 +29,6 @@ abstract class ScreenshotTest {
 
 /** 412 x 915 dp at the density of a typical phone. */
 @Config(qualifiers = "w412dp-h915dp-xxhdpi") abstract class PhoneScreenshotTest : ScreenshotTest()
-
-/** The newest Android Robolectric runs on JDK 17 (36 and up need JDK 21). */
-internal const val ROBOLECTRIC_SDK = 35
 
 /** Where baselines live; the `velvet.screenshot` convention plugin sets the property, the default is its value. */
 private val OUTPUT_DIR: String = System.getProperty("roborazzi.output.dir") ?: "src/test/screenshots"

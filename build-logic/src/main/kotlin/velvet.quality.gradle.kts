@@ -28,3 +28,13 @@ dependencies { "detektPlugins"(catalog.libraryOf("compose-rules-detekt")) }
 registerModuleGraphCheck()
 
 registerSourceLimitsCheck()
+
+// One invocation, `./gradlew spotlessApply check`, must be safe: with parallel execution, lint, detekt and the compiler
+// would otherwise read a source file while spotlessApply is rewriting it. Everything else here waits for it.
+tasks.matching { !it.name.startsWith("spotless") }.configureEach { mustRunAfter(tasks.named("spotlessApply")) }
+
+// Lint reads the generated sources of a module's tests (KSP, Hilt). Run while they were being regenerated, it crashed
+// inside its Kotlin analysis, with or without spotless. Lint therefore waits for the generators of its own module.
+tasks
+    .matching { it.name.startsWith("lintAnalyze") }
+    .configureEach { mustRunAfter(tasks.matching { it.name.startsWith("ksp") || it.name.startsWith("hilt") }) }

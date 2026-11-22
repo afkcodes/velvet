@@ -21,8 +21,8 @@ private val coreModuleDependencies: Map<String, Set<String>> =
         ":core:common" to emptySet(),
         ":core:network" to setOf(":core:common"),
         ":core:addons" to setOf(":core:network", ":core:model", ":core:common"),
-        ":core:database" to setOf(":core:model"),
-        ":core:datastore" to setOf(":core:model"),
+        ":core:database" to setOf(":core:model", ":core:common"),
+        ":core:datastore" to setOf(":core:model", ":core:common"),
         ":core:data" to
             setOf(
                 ":core:addons",

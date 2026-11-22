@@ -42,3 +42,11 @@ include(":core:network")
 include(":core:addons")
 
 include(":core:designsystem")
+
+include(":core:database")
+
+include(":core:datastore")
+
+include(":core:data")
+
+include(":core:testing")

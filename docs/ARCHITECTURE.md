@@ -51,15 +51,15 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 | `:core:navigation` | Android library | `@Serializable` Nav3 keys for every destination, shared nav helpers | `:core:model` |
 | `:core:designsystem` | Android library | Velvet tokens (colour, type, shape, motion), Phosphor icons (outline + fill), focus styles, fog glass, base components for TV and phone | nothing app-specific |
 | `:core:ui` | Android library | Components that know domain models: poster and episode cards, release rows, quality tiers, bitrate bar | `:core:designsystem`, `:core:model` |
-| `:core:data` | Android library | Repositories (catalogs, meta, streams, library, progress, add-ons, settings), sync, connectivity and home-network detection | `:core:addons`, `:core:database`, `:core:datastore`, `:core:network`, `:core:model`, `:core:common` |
+| `:core:data` | Android library | Repositories (add-ons, catalogs, meta, streams, subtitles, library, progress): public interfaces with `internal` default implementations bound by Hilt; cache freshness rules. Sync, connectivity and home-network detection arrive with the features that need them | `:core:addons`, `:core:database`, `:core:datastore`, `:core:network`, `:core:model`, `:core:common` |
 | `:core:addons` | JVM library | `AddonClient` (manifest, catalog, meta, streams, subtitles; parallel stream fan-out), manifest routing (`serving`), stream filtering, `AiostreamsSearchClient`; protocol DTOs are internal | `:core:network`, `:core:model`, `:core:common` |
 | `:core:network` | JVM library | `createHttpClient` (the one OkHttp client), `HttpFetcher` (JSON GET, every failure mapped to `DomainError` in one place), `velvetJson`, URL redaction (Tailscale hosts print as `tailnet`) | `:core:common` |
-| `:core:database` | Android library | Room database, DAOs, entities, migrations | `:core:model` |
-| `:core:datastore` | Android library | Preferences and encrypted secrets (DataStore + Tink) | `:core:model` |
+| `:core:database` | Android library | Room database behind `VelvetDatabase` and its typed stores (manifests, catalog pages, meta, library, watch progress); entities, DAOs and the cached JSON are `internal`; exported schemas in `schemas/`; migrations | `:core:model`, `:core:common` |
+| `:core:datastore` | Android library | The secrets, and nothing else yet: the installed add-on list (URLs) and the AIOStreams account, encrypted with Tink AES-256-GCM (keyset wrapped by an Android Keystore key) in DataStore. A plain Preferences DataStore is added with the first non-secret setting. Its disk work runs on the injected `@IoDispatcher`, and a store that had to be reset because it was unreadable logs one warning (no secret in it) | `:core:model`, `:core:common` |
 | `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine: device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, MediaSession, `PlayerSurface` | Media3, `:core:model`, `:core:common` |
 | `:core:model` | JVM library | Plain data types shared everywhere: add-on manifest, meta, streams, Search API results, and the secret-carrying `AddonUrl` and `AiostreamsAccount` (their `toString` prints nothing; hosts can identify the owner's network) | nothing |
-| `:core:common` | JVM library | `Outcome` and `DomainError`, the `Logger` facade, dispatcher qualifiers | nothing |
-| `:core:testing` | Android library | Fakes, fixtures (recorded add-on responses), test dispatchers and rules | the modules it fakes |
+| `:core:common` | JVM library | `Outcome` and `DomainError`, the `Logger` facade, dispatcher qualifiers (`@IoDispatcher`, `@DefaultDispatcher`) and the Hilt module that provides them and the `Clock` | nothing |
+| `:core:testing` | Android library | A fake for every repository interface and store, `FakeLogger`, `FixedClock`, `MainDispatcherRule`, model builders (fixtures of recorded add-on responses stay with `:core:addons`) | the modules it fakes |
 | `:benchmark` | test | Macrobenchmarks and the baseline profile generator | `:app` |
 | `build-logic/` | included build | Convention plugins: `velvet.android.application`, `velvet.android.library`, `velvet.android.feature`, `velvet.compose`, `velvet.jvm.library`, `velvet.serialization`, `velvet.hilt`, `velvet.room`, `velvet.quality` | — |
 
@@ -90,13 +90,15 @@ library. See the `navigation-3` and `navigation-event` skills.
 
 ## Data flow examples
 
-- **Home**: `HomeViewModel` combines `LibraryRepository.continueWatching()` and
-  `CatalogRepository.rows(homeConfig)`. `CatalogRepository` calls `AddonClient.catalog` for the add-on
-  and catalog each row was configured with, in parallel with per-add-on timeouts, caches in Room, and
-  emits rows as they arrive.
-- **Play**: `StreamsViewModel` gets `StreamRepository.streams(videoId)`, which collects
+- **Home**: `HomeViewModel` combines `ProgressRepository.continueWatching()` and
+  `CatalogRepository.homeRows()`. `CatalogRepository` emits the cached rows first, then calls
+  `AddonClient.catalog` for every catalog whose cache is stale (in parallel, a timeout each), writes the
+  answers to Room and emits again as each lands; failures are part of the emitted state, so a slow or
+  broken add-on shows as a missing row plus a reason, never as an empty screen.
+- **Play**: `StreamsViewModel` gets `StreamRepository.streams(type, videoId)`, which collects
   `AddonClient.streamsFromAddons` (routed with `serving`, in parallel, a snapshot per answering
-  add-on, AIOStreams first, other add-ons below) and merges in `AiostreamsSearchClient` details. The
+  add-on, AIOStreams first, other add-ons below; streams restricted to other countries than the device's
+  are dropped) and joins the `AiostreamsSearchClient` details when they arrive. The
   ViewModel groups the releases into quality tiers and annotates each with `DeviceCapabilities`
   (what this TV will do with it). Choosing a release hands a `PlaybackRequest` to
   `PlayerController`; progress is written locally and synced to AIOStreams' Jellyfin-compatible
@@ -104,15 +106,34 @@ library. See the `navigation-3` and `navigation-event` skills.
 - **Auto-next**: the next episode's stream with the same `behaviorHints.bingeGroup` is resolved
   before the credits; without a match the picker opens instead.
 
+## Data layer
+
+- **Cached first.** Repositories expose Flows that emit what is on the device and then refresh behind
+  it; Room is the single source, refreshing only writes to it. One-shot operations return `Outcome` and
+  never throw; local storage failures are `DomainError.Storage`.
+- **Freshness.** A cached catalog page or meta carries the `cacheMaxAge`, `staleRevalidate` and
+  `staleError` its add-on sent (defaults in `CachePolicy` when it sent none). Fresh: shown, nobody is
+  asked. Stale but within `staleRevalidate`: shown while a new answer is fetched. Expired: not shown
+  until the new answer arrives, or shown only if fetching fails within `staleError`.
+- **Parallel, partial.** Many add-ons are asked at once (at most 8) with a timeout each; rows and
+  snapshots are emitted as answers arrive and failures are data in the emitted state.
+- **Meta and subtitles.** Meta comes from the first add-on (user order) that has the title; subtitles
+  from every eligible add-on, merged by language.
+- **Secrets.** `AddonUrl` and `AiostreamsAccount` print nothing. The URL is stored only in the
+  encrypted DataStore; everything else refers to an add-on by `AddonKey`.
+- **Fakes.** Every repository interface and both secret stores have a fake in `:core:testing`;
+  repository tests use real in-memory Room, a real `AddonClient` against MockWebServer, a fixed clock
+  and those fakes.
+
 ## Cross-cutting
 
 | Concern | Decision |
 | --- | --- |
-| DI | Hilt, with KSP. Constructor injection everywhere; modules per core library |
+| DI | Hilt, with KSP. Constructor injection everywhere; one Hilt module per core library that has bindings (`velvet.hilt` convention; pure JVM modules use `hilt-core`). The application provides only the `Logger` and the `@AppVersion` string; `:core:data`'s graph test builds a whole component and fails the build on a missing binding |
 | Concurrency | Coroutines and Flow. Dispatchers are injected (`@IoDispatcher`, `@DefaultDispatcher`); no `GlobalScope`; every network call has a timeout |
 | Errors | Data sources throw at the edges; repositories map to `Outcome<T>` with typed `DomainError`; ViewModels turn errors into explicit `UiState` states. `CancellationException` is always rethrown |
 | Networking | OkHttp 5 + kotlinx.serialization. One client, per-host timeouts, a redacting logger (manifest URLs carry configuration secrets) |
-| Persistence | Room for library, progress, add-ons, manifests and catalog cache; DataStore for preferences; secrets (AIOStreams link and login) encrypted with Tink |
+| Persistence | Room (non-secret only) for the manifest, catalog and meta caches, the library and watch progress; add-ons are keyed there by `AddonKey` (SHA-256 of the URL), never by URL. Secrets (add-on URLs, AIOStreams login) live only in `:core:datastore`, encrypted with Tink. A plain DataStore for preferences arrives with the first setting |
 | Images | Coil 3 with explicit sizes; artwork accent colours from androidx.palette, cached per title |
 | Playback | `PlayerController` interface in `:core:playback`; Velvet's own Media3 ExoPlayer engine (hardware Dolby Vision and HDR, passthrough, tunneling, frame-rate matching, MediaSession); profile 7 conversion, libass and an mpv fallback as our own native modules in phase 4 |
 | Logging | `Logger` facade in `:core:common`; no third-party crash or analytics services; secrets never logged |

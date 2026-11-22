@@ -1,0 +1,86 @@
+package codes.afk.velvet.core.database
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+internal interface ManifestDao {
+    @Query("SELECT * FROM manifests") fun observeAll(): Flow<List<ManifestRow>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: ManifestRow)
+
+    @Query("DELETE FROM manifests WHERE addonKey = :addonKey") suspend fun delete(addonKey: String)
+}
+
+@Dao
+internal abstract class CatalogPageDao {
+    @Query("SELECT * FROM catalog_pages ORDER BY addonKey, type, catalogId, skip")
+    abstract fun observeAll(): Flow<List<CatalogPageRow>>
+
+    @Query(
+        "SELECT COALESCE(SUM(itemCount), 0) FROM catalog_pages " +
+            "WHERE addonKey = :addonKey AND type = :type AND catalogId = :catalogId"
+    )
+    abstract suspend fun itemCount(addonKey: String, type: String, catalogId: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun upsert(row: CatalogPageRow)
+
+    @Query("DELETE FROM catalog_pages WHERE addonKey = :addonKey AND type = :type AND catalogId = :catalogId")
+    abstract suspend fun deleteCatalog(addonKey: String, type: String, catalogId: String)
+
+    @Query("DELETE FROM catalog_pages WHERE addonKey = :addonKey") abstract suspend fun deleteAddon(addonKey: String)
+
+    /** A fresh first page makes every later page stale (titles shift), so they go in the same transaction. */
+    @Transaction
+    open suspend fun replaceCatalog(row: CatalogPageRow) {
+        deleteCatalog(row.addonKey, row.type, row.catalogId)
+        upsert(row)
+    }
+}
+
+@Dao
+internal interface MetaDao {
+    @Query("SELECT * FROM metas WHERE type = :type AND id = :id") suspend fun get(type: String, id: String): MetaRow?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: MetaRow)
+
+    @Query("DELETE FROM metas WHERE addonKey = :addonKey") suspend fun deleteAddon(addonKey: String)
+}
+
+@Dao
+internal interface LibraryDao {
+    @Query("SELECT * FROM library ORDER BY savedAt DESC") fun observeAll(): Flow<List<LibraryRow>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM library WHERE type = :type AND id = :id)")
+    fun observeIsSaved(type: String, id: String): Flow<Boolean>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: LibraryRow)
+
+    @Query("DELETE FROM library WHERE type = :type AND id = :id") suspend fun delete(type: String, id: String)
+}
+
+@Dao
+internal interface ProgressDao {
+    @Query("SELECT * FROM watch_progress WHERE videoId = :videoId") fun observe(videoId: String): Flow<ProgressRow?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: ProgressRow)
+
+    /**
+     * The latest video of each title, newest first, leaving out the ones watched to the end (at least [finishedPercent]
+     * of the duration). A title whose latest video is finished is finished, even when an older episode is not. Ties on
+     * time are broken by video id so the answer is stable. SQLite on Android 9 has no window functions, hence the
+     * anti-join.
+     */
+    @Query(
+        "SELECT * FROM watch_progress AS p WHERE NOT EXISTS (" +
+            "SELECT 1 FROM watch_progress AS q WHERE q.titleId = p.titleId AND q.type = p.type AND " +
+            "(q.updatedAt > p.updatedAt OR (q.updatedAt = p.updatedAt AND q.videoId > p.videoId))) " +
+            "AND (p.durationMs <= 0 OR p.positionMs * 100 < p.durationMs * :finishedPercent) " +
+            "ORDER BY p.updatedAt DESC LIMIT :limit"
+    )
+    fun observeContinueWatching(limit: Int, finishedPercent: Int): Flow<List<ProgressRow>>
+}

@@ -11,10 +11,10 @@ import org.junit.Test
 
 class MetaParsingTest {
     private fun catalog(name: String) =
-        velvetJson.decodeFromString(CatalogResponseDto.serializer(), fixture(name)).toModel()
+        velvetJson.decodeFromString(CatalogResponseDto.serializer(), fixture(name)).toModel().value
 
     private fun meta(name: String) =
-        checkNotNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), fixture(name)).toModel())
+        checkNotNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), fixture(name)).toModel()).value
 
     @Test
     fun `reads a recorded Cinemeta catalog page`() {
@@ -100,7 +100,7 @@ class MetaParsingTest {
             """{"meta":{"id":"x:1","type":"anime","name":"N","imdbRating":7.5,"released":"soon",
               "videos":[{"id":"x:1:1","name":"E1","number":1,"season":1},{"id":"x:1:2","title":"E2","episode":2}]}}"""
 
-        val meta = checkNotNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), text).toModel())
+        val meta = checkNotNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), text).toModel()).value
 
         assertEquals(ContentType("anime"), meta.type)
         assertEquals(7.5, meta.imdbRating!!, 0.0)

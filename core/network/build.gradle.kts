@@ -1,6 +1,7 @@
 plugins {
     id("velvet.jvm.library")
     id("velvet.serialization")
+    id("velvet.hilt")
 }
 
 // These types appear in this module's public API, so consumers see them without declaring them again.

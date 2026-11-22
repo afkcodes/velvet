@@ -16,3 +16,7 @@ spotless {
 }
 
 tasks.named("check") { dependsOn(gradle.includedBuild("build-logic").task(":check")) }
+
+// One invocation, `./gradlew spotlessApply check`, must be safe: with parallel execution, lint, detekt and the compiler
+// would otherwise read a source file while spotlessApply is rewriting it. Everything else here waits for it.
+tasks.matching { !it.name.startsWith("spotless") }.configureEach { mustRunAfter(tasks.named("spotlessApply")) }

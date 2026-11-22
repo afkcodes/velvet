@@ -22,6 +22,12 @@ class ModuleGraphTest {
     }
 
     @Test
+    fun `storage modules may depend on core common`() {
+        assertEquals(emptyList<String>(), violations(":core:datastore", setOf(":core:model", ":core:common")))
+        assertEquals(emptyList<String>(), violations(":core:database", setOf(":core:model", ":core:common")))
+    }
+
+    @Test
     fun `a core module depending on something the architecture does not allow fails`() {
         assertEquals(1, violations(":core:model", setOf(":core:common")).size)
     }

@@ -1,0 +1,121 @@
+package codes.afk.velvet.core.testing
+
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.CatalogRepository
+import codes.afk.velvet.core.data.CatalogSource
+import codes.afk.velvet.core.data.HomeRows
+import codes.afk.velvet.core.data.MetaRepository
+import codes.afk.velvet.core.data.SubtitleRepository
+import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonUrl
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.Subtitle
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
+
+/** An in-memory [AddonRepository]: [addons] is what the test sets; the operations edit it as the real one does. */
+public class FakeAddonRepository(initial: List<Addon> = emptyList()) : AddonRepository {
+    private val state = MutableStateFlow(initial)
+
+    /** What [add] answers. A success also installs the add-on. */
+    public var addOutcome: Outcome<Addon> = Outcome.Failure(DomainError.NotAnAddon)
+
+    /** What [refreshManifests] answers. */
+    public var refreshOutcome: Outcome<Unit> = Outcome.Success(Unit)
+
+    /** How many times [refreshManifests] was called, and with which `force`. */
+    public val refreshCalls: MutableList<Boolean> = mutableListOf()
+
+    override val addons: Flow<List<Addon>> = state
+
+    /** Installs [added] directly, as if the user had added them. */
+    public fun install(vararg added: Addon) {
+        state.update { it + added }
+    }
+
+    override suspend fun add(rawUrl: String, isAiostreams: Boolean): Outcome<Addon> {
+        val outcome = addOutcome
+        if (outcome is Outcome.Success) state.update { it + outcome.value }
+        return outcome
+    }
+
+    override suspend fun remove(url: AddonUrl): Outcome<Unit> {
+        state.update { list -> list.filterNot { it.url == url } }
+        return Outcome.Success(Unit)
+    }
+
+    override suspend fun reorder(url: AddonUrl, toIndex: Int): Outcome<Unit> {
+        state.update { list ->
+            val moved = list.firstOrNull { it.url == url } ?: return@update list
+            val rest = list - moved
+            rest.take(toIndex.coerceIn(0, rest.size)) + moved + rest.drop(toIndex.coerceIn(0, rest.size))
+        }
+        return Outcome.Success(Unit)
+    }
+
+    override suspend fun markAiostreams(url: AddonUrl?): Outcome<Unit> {
+        state.update { list -> list.map { it.copy(isAiostreams = url != null && it.url == url) } }
+        return Outcome.Success(Unit)
+    }
+
+    override suspend fun refreshManifests(force: Boolean): Outcome<Unit> {
+        refreshCalls += force
+        return refreshOutcome
+    }
+}
+
+/** A [CatalogRepository] that shows whatever [rows] holds and records the [loadMore] requests. */
+public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emptyList(), isRefreshing = false)) :
+    CatalogRepository {
+    /** The rows [homeRows] emits; set `value` to push new ones. */
+    public val rows: MutableStateFlow<HomeRows> = MutableStateFlow(initial)
+
+    /** What [loadMore] answers. */
+    public var loadMoreOutcome: Outcome<Int> = Outcome.Success(0)
+
+    /** The sources [loadMore] was asked for. */
+    public val loadMoreRequests: MutableList<CatalogSource> = mutableListOf()
+
+    override fun homeRows(): Flow<HomeRows> = rows
+
+    override suspend fun loadMore(source: CatalogSource): Outcome<Int> {
+        loadMoreRequests += source
+        return loadMoreOutcome
+    }
+}
+
+/** A [MetaRepository] answering from what the test registers with [respond]; anything else is not found. */
+public class FakeMetaRepository : MetaRepository {
+    private val responses = mutableMapOf<Pair<ContentType, String>, Flow<Outcome<MetaDetail>>>()
+
+    /** Makes [meta] emit [outcomes] for title [id]. */
+    public fun respond(type: ContentType, id: String, vararg outcomes: Outcome<MetaDetail>) {
+        responses[type to id] = flowOf(*outcomes)
+    }
+
+    override fun meta(type: ContentType, id: String): Flow<Outcome<MetaDetail>> =
+        responses[type to id] ?: flowOf(Outcome.Failure(DomainError.NotFound))
+}
+
+/** A [SubtitleRepository] that answers [outcome] and records what it was asked. */
+public class FakeSubtitleRepository : SubtitleRepository {
+    /** What [subtitles] answers. */
+    public var outcome: Outcome<Map<String, List<Subtitle>>> = Outcome.Success(emptyMap())
+
+    /** The video ids [subtitles] was asked for. */
+    public val requests: MutableList<String> = mutableListOf()
+
+    override suspend fun subtitles(
+        type: ContentType,
+        videoId: String,
+        extras: Map<String, String>,
+    ): Outcome<Map<String, List<Subtitle>>> {
+        requests += videoId
+        return outcome
+    }
+}
