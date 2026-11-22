@@ -85,7 +85,12 @@ public fun TvGridPoster(
 }
 
 @Composable
-private fun PosterArt(poster: String?, name: String, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+private fun PosterArt(
+    poster: String?,
+    name: String,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val artwork = rememberAsyncArtwork(poster, DecodeWidth, DecodeHeight)
     Box(modifier.aspectRatio(POSTER_ASPECT).clip(VelvetShapes.art).background(VelvetColors.card)) {
         Image(artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
