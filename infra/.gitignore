@@ -1,0 +1,4 @@
+.env
+proton.env
+data/
+*.json

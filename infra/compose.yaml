@@ -1,0 +1,30 @@
+# Velvet home server: AIOStreams + ProtonVPN (gluetun) for blocked lookups only.
+# Copy this folder to the server (e.g. /srv/velvet), fill .env and proton.env, then: docker compose up -d
+# Plan: "Velvet Build Plan" doc, Home server setup.
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun:/dev/net/tun]
+    env_file: proton.env              # WIREGUARD_PRIVATE_KEY from your Proton account
+    environment:
+      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_TYPE=wireguard
+      - SERVER_COUNTRIES=Singapore     # close to India, outside its blocks
+      - HTTPPROXY=on                   # HTTP proxy on :8888; only blocked lookups use it
+    ports:
+      - 127.0.0.1:8888:8888            # for netcheck.py --proxy on the server itself
+
+  aiostreams:
+    image: ghcr.io/viren070/aiostreams:v2.38.1   # pinned; update on purpose
+    container_name: aiostreams
+    restart: unless-stopped
+    depends_on: [gluetun]
+    ports:
+      - 127.0.0.1:3000:3000            # never exposed; Tailscale serve reaches it
+    env_file: .env
+    volumes:
+      - ./data:/app/data
