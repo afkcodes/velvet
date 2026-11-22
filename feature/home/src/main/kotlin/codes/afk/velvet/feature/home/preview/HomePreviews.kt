@@ -22,12 +22,12 @@ import kotlinx.collections.immutable.persistentListOf
     heightDp = 540,
     uiMode = Configuration.UI_MODE_TYPE_TELEVISION,
     showBackground = true,
-    backgroundColor = 0xFF000000,
+    backgroundColor = 0xFF0E0E10,
 )
 private annotation class PreviewTv
 
 /** The phone canvas of the standards: 412 x 915 dp. */
-@Preview(name = "Phone", widthDp = 412, heightDp = 915, showBackground = true, backgroundColor = 0xFF000000)
+@Preview(name = "Phone", widthDp = 412, heightDp = 915, showBackground = true, backgroundColor = 0xFF0E0E10)
 private annotation class PreviewPhone
 
 /** Does nothing: a preview shows a screen, it does not use it. */
@@ -43,6 +43,8 @@ internal object NoActions : HomeActions {
     override fun onPlayTitle(type: ContentType, titleId: String) = Unit
 
     override fun onResume(type: ContentType, videoId: String) = Unit
+
+    override val onSeeAll: ((RowUi) -> Unit) = {}
 
     override fun onAddAddon() = Unit
 }

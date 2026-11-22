@@ -9,7 +9,7 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
-import codes.afk.velvet.core.ui.PhoneBottomNav
+import codes.afk.velvet.core.ui.PhoneBottomBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
@@ -29,7 +29,16 @@ class HomePhoneScreenshotTest : PhoneScreenshotTest() {
             VelvetTheme(FormFactor.Phone) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) { HomePhoneScreen(state, RecordingActions()) }
-                    PhoneBottomNav(persistentListOf(TopDestination.Home), TopDestination.Home, {})
+                    PhoneBottomBar(
+                        persistentListOf(
+                            TopDestination.Home,
+                            TopDestination.Search,
+                            TopDestination.Library,
+                            TopDestination.Settings,
+                        ),
+                        TopDestination.Home,
+                        {},
+                    )
                 }
             }
         }

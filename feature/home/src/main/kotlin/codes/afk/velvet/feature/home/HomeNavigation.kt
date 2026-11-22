@@ -12,4 +12,6 @@ public class HomeNavigation(
     public val onResume: (type: ContentType, videoId: String) -> Unit,
     /** Opens the screen where add-ons are added. */
     public val onAddAddon: () -> Unit,
+    /** Opens the full list of a catalog row ([rowKey]), or null while the app has no such screen. */
+    public val onSeeAll: ((rowKey: String) -> Unit)? = null,
 )

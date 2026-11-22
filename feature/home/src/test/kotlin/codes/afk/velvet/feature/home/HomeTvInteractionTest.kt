@@ -51,7 +51,14 @@ class HomeTvInteractionTest : TvScreenshotTest() {
             VelvetTheme(FormFactor.Tv) {
                 HomeTvScreen(
                     state,
-                    persistentListOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series),
+                    persistentListOf(
+                        TopDestination.Search,
+                        TopDestination.Home,
+                        TopDestination.Movies,
+                        TopDestination.Series,
+                        TopDestination.Library,
+                        TopDestination.Settings,
+                    ),
                     actions,
                     { selected += it },
                     restoreKey,
@@ -76,16 +83,15 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
-    fun focusStartsOnTheFirstContinueWatchingCard() {
+    fun focusStartsOnPlay() {
         show()
-        card(firstCard).assertIsFocused()
-        assertTrue("the hero is told about it", "continueFocused:tt300:6:4" in actions.calls)
+        compose.onNodeWithTag("home:play").assertIsFocused()
     }
 
     @Test
-    fun focusStartsOnTheFirstRowWhenThereIsNothingToContinue() {
+    fun focusStartsOnPlayWhenThereIsNothingToContinueToo() {
         show(HomeSamples.fullWithTitleHero)
-        card(firstPoster).assertIsFocused()
+        compose.onNodeWithTag("home:play").assertIsFocused()
     }
 
     @Test
@@ -95,8 +101,17 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
+    fun downFromPlayReachesTheFirstCardAndTheHeroIsAboutIt() {
+        show()
+        press(Key.DirectionDown)
+        card(firstCard).assertIsFocused()
+        assertTrue("the hero is told about it", "continueFocused:tt300:6:4" in actions.calls)
+    }
+
+    @Test
     fun theHeroFollowsFocusAlongARow() {
         show()
+        press(Key.DirectionDown)
         press(Key.DirectionRight)
         card(secondCard).assertIsFocused()
         assertEquals("continueFocused:tt301:2:3", actions.calls.last { it.startsWith("continueFocused") })
@@ -105,39 +120,40 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     @Test
     fun aRowRemembersItsCardWhenFocusLeavesAndReturns() {
         show()
-        press(Key.DirectionRight)
-        press(Key.DirectionRight)
         press(Key.DirectionDown)
-        card(thirdCard).assertIsNotFocused()
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        card(thirdCard).assertIsFocused()
         press(Key.DirectionUp)
+        compose.onNodeWithTag("home:play").assertIsFocused()
+        press(Key.DirectionDown)
         card(thirdCard).assertIsFocused()
     }
 
     @Test
-    fun upFromTheFirstRowReachesTheCurrentPageAndDownReturnsToTheSameCard() {
+    fun upFromPlayReachesTheCurrentPageAndDownReturnsToPlay() {
         show()
-        press(Key.DirectionRight)
-        card(secondCard).assertIsFocused()
         press(Key.DirectionUp)
         compose.onNodeWithTag("nav:Home").assertIsFocused()
         press(Key.DirectionRight)
         compose.onNodeWithTag("nav:Movies").assertIsFocused()
         press(Key.DirectionDown)
-        card(secondCard).assertIsFocused()
+        compose.onNodeWithTag("home:play").assertIsFocused()
     }
 
     @Test
-    fun theNavigationAndTheRowsAreFreeOfTraps() {
+    fun theBarTheHeroAndTheRowsAreFreeOfTraps() {
         show()
+        press(Key.DirectionRight)
+        compose.onNodeWithTag("home:details").assertIsFocused()
         press(Key.DirectionLeft)
-        card(firstCard).assertIsFocused()
+        compose.onNodeWithTag("home:play").assertIsFocused()
         press(Key.DirectionUp)
-        press(Key.DirectionLeft)
         compose.onNodeWithTag("nav:Home").assertIsFocused()
-        press(Key.DirectionRight)
-        press(Key.DirectionRight)
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("nav:Series").assertIsFocused()
+        repeat(4) { press(Key.DirectionRight) }
+        compose.onNodeWithTag("nav:Search").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("home:play").assertIsFocused()
         press(Key.DirectionDown)
         press(Key.DirectionDown)
         card(firstPoster).assertIsFocused()
@@ -145,14 +161,17 @@ class HomeTvInteractionTest : TvScreenshotTest() {
         repeat(10) { press(Key.DirectionRight) }
         card("Velvet Hour").assertIsFocused()
         press(Key.DirectionDown)
-        card("Slow Current").assertIsNotFocused()
+        card("Slow Current, S6 · E4 · 3 min left").assertIsNotFocused()
     }
 
     @Test
-    fun okOpensAndHoldingOkDoesTheSecondAction() {
+    fun okOnPlayResumesAndOkOnACardResumesWhileHoldingOkOpensTheTitle() {
         show()
         press(Key.DirectionCenter)
-        assertEquals("resume:series:tt300:6:4", actions.calls.last { it.startsWith("resume") })
+        assertEquals("resume:series:tt300:6:4", actions.calls.last())
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        assertEquals("resume:series:tt300:6:4", actions.calls.last())
         compose.onRoot().performKeyInput {
             keyDown(Key.DirectionCenter)
             advanceEventTime(LONG_PRESS_MILLIS)
@@ -163,15 +182,14 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theHeroSaysWhatOkAndHoldOkDo() {
+    fun theResumeHeroSaysWhatItResumesAndHowMuchIsLeft() {
         show()
-        compose.onNodeWithText("Resume").assertExists()
-        compose.onNodeWithText("Hold OK").assertExists()
-        compose.onNodeWithText("Episodes and info").assertExists()
+        compose.onNodeWithText("Resume S6 · E4").assertExists()
+        compose.onNodeWithText("3 min left").assertExists()
     }
 
     @Test
-    fun choosingAPageOfTheNavigationIsReported() {
+    fun choosingAPageOfTheTopBarIsReported() {
         show()
         press(Key.DirectionUp)
         press(Key.DirectionRight)
@@ -182,6 +200,7 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     @Test
     fun theLastTitleOfARowAsksForMore() {
         show(HomeSamples.fullWithTitleHero)
+        press(Key.DirectionDown)
         repeat(7) { press(Key.DirectionRight) }
         assertTrue(actions.calls.contains("loadMore:cinemeta/movie/top"))
     }
@@ -189,6 +208,7 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     @Test
     fun backFromALowerRowReturnsToTheFirstRow() {
         show()
+        press(Key.DirectionDown)
         press(Key.DirectionDown)
         card(firstCard).assertIsNotFocused()
         back()
