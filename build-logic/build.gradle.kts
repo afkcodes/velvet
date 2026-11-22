@@ -8,5 +8,6 @@ dependencies {
     implementation(libs.kotlin.serialization.gradle)
     implementation(libs.spotless.gradle)
     implementation(libs.detekt.gradle)
+    implementation(libs.roborazzi.gradle)
     testImplementation(libs.junit)
 }

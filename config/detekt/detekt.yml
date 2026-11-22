@@ -40,6 +40,8 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
+    # :core:designsystem's providers (VelvetTheme); nothing else may add one.
+    allowedCompositionLocals: LocalFocusStyle,LocalSpotlight,LocalTitleTint,LocalVelvetTypography
   CompositionLocalNaming:
     active: true
   ConditionHoist:

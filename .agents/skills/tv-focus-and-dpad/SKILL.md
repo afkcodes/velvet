@@ -40,7 +40,7 @@ Read Google's `leanback-to-compose-tv-migration` skill (sections "D-pad focus ha
 
 ## Testing focus
 
-Robolectric + Compose UI test, TV qualifier (`@Config(qualifiers = "television-w960dp-h540dp")`):
+Robolectric + Compose UI test, TV qualifier (`@Config(qualifiers = "w960dp-h540dp-television-xhdpi")`):
 
 ```kotlin
 @Test

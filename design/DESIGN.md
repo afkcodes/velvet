@@ -153,6 +153,11 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   point of light, running off the top of the frame, dust in the light, a warm spill on oxblood velvet.
   Adaptive icon (velvet background layer, beam foreground layer, themed glyph) in `app/src/main/res`;
   the artwork and the TV banner source are in `design/brand/`.
+- v0.12 (phase 2 M4 review): a resting primary button is the tint at brightness .72 and saturation .9 with
+  dark ink; for darker tints that is about 4.3:1, which passes as large text (the TV label is 25 px at
+  1080p, and the prototype's verifier counts 24 px and up as large). To keep the detail beside it
+  ("1 h 38 min") large too, it now uses the label size instead of 22 px. Focused TV primaries and all
+  phone primaries meet 4.5:1.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 

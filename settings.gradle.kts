@@ -40,3 +40,5 @@ include(":core:model")
 include(":core:network")
 
 include(":core:addons")
+
+include(":core:designsystem")
