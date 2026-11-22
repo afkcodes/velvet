@@ -10,11 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.ContentType
@@ -32,7 +30,7 @@ private val Poster =
     MetaPreview("tt1", ContentType.Movie, "Harbour Lights", "$IMG/tt1.jpg", "2025", 7.4, listOf("Drama"))
 private val NoPoster = Poster.copy(id = "tt2", name = "The Quiet Mile With A Very Long Name", poster = null)
 
-private fun card(id: String, dark: Boolean, fraction: Float) =
+private fun card(id: String, fraction: Float) =
     ContinueCardModel(
         videoId = "$id:2:5",
         titleId = id,
@@ -42,20 +40,24 @@ private fun card(id: String, dark: Boolean, fraction: Float) =
         timeLeft = "31 min left",
         fraction = fraction,
         artwork = "$IMG/$id-still.jpg",
-        logo = "$IMG/$id-${if (dark) "dark" else "light"}-logo.png",
-        logoIsDark = dark,
     )
 
-private val Tint = TitleTint(Color(0xFF5BACF6), Color(0xFF173A5C))
+private val AllDestinations =
+    persistentListOf(
+        TopDestination.Home,
+        TopDestination.Search,
+        TopDestination.Library,
+        TopDestination.Settings,
+    )
 
 @Composable
 private fun Frame(formFactor: FormFactor, content: @Composable () -> Unit) {
-    VelvetTheme(formFactor, Tint) {
-        Column(Modifier.fillMaxSize().background(VelvetColors.ground).padding(24.dp)) { content() }
+    VelvetTheme(formFactor) {
+        Column(Modifier.fillMaxSize().background(VelvetColors.page).padding(24.dp)) { content() }
     }
 }
 
-/** The shared domain components on TV: posters, continue-watching cards and the top navigation. */
+/** The shared domain components on TV: posters, continue-watching stills, the facts line and the top bar. */
 class TvComponentsScreenshotTest : TvScreenshotTest() {
     @Before
     fun fakeArtwork() {
@@ -63,11 +65,11 @@ class TvComponentsScreenshotTest : TvScreenshotTest() {
     }
 
     @Test
-    fun cardsAndNavigation() {
+    fun cardsAndTopBar() {
         compose.setContent {
-            val nav = remember { FocusRequester() }
             Frame(FormFactor.Tv) {
-                TvTopNav(
+                TvTopBar(
+                    brand = "Velvet",
                     destinations =
                         persistentListOf(
                             TopDestination.Search,
@@ -79,20 +81,19 @@ class TvComponentsScreenshotTest : TvScreenshotTest() {
                         ),
                     current = TopDestination.Home,
                     onSelect = {},
-                    navRequester = nav,
+                    navRequester = remember { FocusRequester() },
                     contentRequester = remember { FocusRequester() },
                 )
                 Row(Modifier.padding(top = 32.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     TvPosterCard(Poster, onClick = {})
                     TvPosterCard(NoPoster, onClick = {})
-                    TvContinueCard(card("tt3", dark = false, fraction = 0.6f), onClick = {}, onLongClick = {})
-                    TvContinueCard(card("tt4", dark = true, fraction = 0.2f), onClick = {}, onLongClick = {})
+                    TvContinueCard(card("tt3", 0.6f), onClick = {}, onLongClick = {})
+                    TvContinueCard(card("tt4", 0.2f), onClick = {}, onLongClick = {})
                 }
-                Row(Modifier.padding(top = 32.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    MetaLine("8.4", persistentListOf("2026", "2 h 53 min", "Action, Adventure"))
-                    KeyHint("OK", "Resume")
-                    KeyHint("Hold OK", "Episodes and info")
-                }
+                FactsLine(
+                    persistentListOf("2026", "2 h 53 min", "Action, Adventure", "IMDb 8.4"),
+                    Modifier.padding(top = 32.dp),
+                )
             }
         }
         compose.waitForIdle()
@@ -100,7 +101,7 @@ class TvComponentsScreenshotTest : TvScreenshotTest() {
     }
 }
 
-/** The same on the phone: posters, continue-watching cards and the bottom navigation. */
+/** The same on the phone: posters, stills, the facts line and the bottom bar with four items. */
 class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
     @Before
     fun fakeArtwork() {
@@ -108,31 +109,16 @@ class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun cardsAndNavigation() {
+    fun cardsAndBottomBar() {
         compose.setContent {
             Frame(FormFactor.Phone) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PhonePosterCard(Poster, onClick = {})
                     PhonePosterCard(NoPoster, onClick = {})
                 }
-                Row(Modifier.padding(top = 24.dp)) {
-                    PhoneContinueCard(card("tt3", dark = false, fraction = 0.6f), onClick = {})
-                }
-                Row(Modifier.padding(top = 24.dp)) {
-                    PhoneContinueCard(card("tt4", dark = true, fraction = 0.2f), onClick = {})
-                }
-                MetaLine("8.4", persistentListOf("2026", "Action, Adventure"), Modifier.padding(top = 24.dp))
-                PhoneBottomNav(
-                    persistentListOf(
-                        TopDestination.Home,
-                        TopDestination.Search,
-                        TopDestination.Library,
-                        TopDestination.Settings,
-                    ),
-                    TopDestination.Home,
-                    {},
-                    Modifier.padding(top = 24.dp),
-                )
+                Row(Modifier.padding(top = 24.dp)) { PhoneContinueCard(card("tt3", 0.6f), onClick = {}) }
+                FactsLine(persistentListOf("2026", "Action, Adventure", "IMDb 8.4"), Modifier.padding(top = 24.dp))
+                PhoneBottomBar(AllDestinations, TopDestination.Home, {}, Modifier.padding(top = 24.dp))
             }
         }
         compose.waitForIdle()

@@ -1,6 +1,5 @@
 package codes.afk.velvet.core.ui
 
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -54,7 +53,7 @@ internal fun rememberAsyncArtwork(
 internal fun ArtworkDecoding.allowsHardware(): Boolean =
     when (this) {
         ArtworkDecoding.Software -> false
-        ArtworkDecoding.Backdrop -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        ArtworkDecoding.Backdrop -> true
     }
 
 /** True when this picture is missing or could not be loaded, so the component can say the title in its place. */

@@ -12,7 +12,6 @@ dependencies {
     api(projects.core.model)
     api(libs.kotlinx.collections.immutable)
     implementation(libs.coil.compose)
-    implementation(libs.androidx.palette)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)

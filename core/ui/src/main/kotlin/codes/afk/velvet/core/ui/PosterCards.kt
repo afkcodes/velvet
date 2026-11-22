@@ -73,7 +73,7 @@ private fun NameInPlaceOfPicture(name: String) {
     Box(Modifier.fillMaxSize().padding(VelvetSpacing.sm), contentAlignment = Alignment.Center) {
         BasicText(
             name,
-            style = VelvetTheme.typography.titleMedium.copy(color = VelvetColors.fg2, textAlign = TextAlign.Center),
+            style = VelvetTheme.typography.cardTitle.copy(color = VelvetColors.fg2, textAlign = TextAlign.Center),
             maxLines = FALLBACK_LINES,
             overflow = TextOverflow.Ellipsis,
         )

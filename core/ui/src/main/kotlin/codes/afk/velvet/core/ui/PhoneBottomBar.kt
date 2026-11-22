@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
@@ -29,27 +30,27 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlinx.collections.immutable.ImmutableList
 
-/** 56 dp is above the 48 dp minimum touch target, and room for an icon over a label. */
 private val BarHeight = 56.dp
-private val IconSize = 23.dp
+private val IconSize = 24.dp
+private const val BAR_ALPHA = 0.98f
 
 /**
- * The phone's bottom navigation: an icon over a label for each of [destinations], [current] in white with its filled
- * icon, the others in the dimmest readable grey. The bar is solid black over a hairline and keeps clear of the system
- * navigation bar (edge to edge), so a screen above it needs no inset of its own at the bottom. Every item is at least
- * 56 dp tall and a quarter of the width.
+ * The phone's bottom bar: an icon over a label for each of [destinations], [current] white with its filled icon, the
+ * others at tertiary strength. Solid (page colour at 98 %) over a hairline, no blur, and clear of the system navigation
+ * bar (edge to edge), so a screen above it needs no inset of its own at the bottom. Every item is at least 56 dp tall
+ * and an even share of the width.
  */
 @Composable
-public fun PhoneBottomNav(
+public fun PhoneBottomBar(
     destinations: ImmutableList<TopDestination>,
     current: TopDestination,
     onSelect: (TopDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth().background(VelvetColors.ground)) {
+    Column(modifier.fillMaxWidth().background(VelvetColors.page.copy(alpha = BAR_ALPHA))) {
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(VelvetColors.line))
         Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             destinations.forEach { destination ->
@@ -69,7 +70,7 @@ private fun RowScope.BarItem(destination: TopDestination, selected: Boolean, onC
             .semantics { this.selected = selected }
             .clickable(role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         VelvetIcon(
             destination.icon,
