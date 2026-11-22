@@ -7,6 +7,7 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
@@ -254,4 +255,49 @@ class StreamsMappingTest {
     }
 
     private fun StreamsContent.Loaded.rows(): List<StreamRowUi> = sections.flatMap { it.rows }
+
+    private fun titles(quality: PreferredQuality, vararg streams: Stream) =
+        loaded(streamsView(results(ok(torrentio, *streams)), quality)).sections.single().rows.map { it.title }
+
+    @Test
+    fun `with no preferred quality the add-on's order stands`() {
+        assertEquals(
+            listOf("720p", "4K", "1080p"),
+            titles(PreferredQuality.Best, stream("720p"), stream("4K"), stream("1080p")),
+        )
+    }
+
+    @Test
+    fun `the preferred quality comes first, then the nearest below, then the higher ones`() {
+        val streams = arrayOf(stream("4K"), stream("720p"), stream("1080p"), stream("480p"), stream("Mystery"))
+
+        assertEquals(listOf("1080p", "720p", "480p", "4K", "Mystery"), titles(PreferredQuality.FullHd, *streams))
+        assertEquals(listOf("4K", "1080p", "720p", "480p", "Mystery"), titles(PreferredQuality.Uhd, *streams))
+        assertEquals(listOf("720p", "480p", "1080p", "4K", "Mystery"), titles(PreferredQuality.Hd, *streams))
+    }
+
+    @Test
+    fun `streams of the same quality keep the add-on's order`() {
+        assertEquals(
+            listOf("1080p b", "1080p a", "4K"),
+            titles(PreferredQuality.FullHd, stream("4K"), stream("1080p b"), stream("1080p a")),
+        )
+    }
+
+    @Test
+    fun `the Search API's resolution counts when the stream's own text says nothing`() {
+        val plain = stream("Release A", url = "https://cdn.example.net/a.mkv")
+        val known = stream("Release B", url = "https://cdn.example.net/b.mkv")
+        val detail = searchResult().copy(source = known.source, resolution = "2160p")
+        val view =
+            streamsView(
+                StreamResults(
+                    AddonResponses(listOf(ok(aio, plain, known)), emptyList()),
+                    SearchDetails.Loaded(listOf(detail)),
+                ),
+                PreferredQuality.Uhd,
+            )
+
+        assertEquals(listOf("Release B", "Release A"), loaded(view).sections.single().rows.map { it.title })
+    }
 }

@@ -86,4 +86,15 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
             assertEquals(VideoFrame(23.976f, 3840, 2160), expectMostRecentItem().videoFrame)
         }
     }
+
+    @Test
+    fun `with frame rate matching off in Settings the frame is never offered`() = runPlayerTest {
+        preferences.update { it.copy(playback = it.playback.copy(matchFrameRate = false)) }
+        choose()
+        viewModel().state.observe {
+            controller.report(diagnostics)
+
+            assertNull(expectMostRecentItem().videoFrame)
+        }
+    }
 }

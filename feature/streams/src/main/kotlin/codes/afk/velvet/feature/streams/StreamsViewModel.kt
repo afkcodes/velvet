@@ -65,9 +65,9 @@ constructor(
     private val view: Flow<StreamsView> =
         attempt
             .flatMapLatest {
-                streams
-                    .streams(request.type, request.videoId)
-                    .map { streamsView(it) }
+                combine(streams.streams(request.type, request.videoId), playback.map { it.quality }) { results, quality ->
+                        streamsView(results, quality)
+                    }
                     .onStart { emit(streamsView(null)) }
             }
             .onEach { playable = it.playable }

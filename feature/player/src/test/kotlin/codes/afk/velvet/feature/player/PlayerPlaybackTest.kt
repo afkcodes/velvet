@@ -166,6 +166,20 @@ internal class PlayerPlaybackTest : PlayerViewModelTestBase() {
     }
 
     @Test
+    fun `with resuming off in Settings a begun video starts from the beginning, without the offer`() =
+        runPlayerTest {
+            preferences.update { it.copy(playback = it.playback.copy(resume = false)) }
+            progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
+            choose()
+
+            viewModel().state.observe {
+                val state = expectMostRecentItem()
+                assertEquals(0L, controller.prepared.single().startPositionMs)
+                assertNull(state.resume)
+            }
+        }
+
+    @Test
     fun `a video watched to the end starts from the beginning`() = runPlayerTest {
         progress.record("tt1", watchedTitle("tt1"), position = 95.minutes, duration = 100.minutes)
         choose()

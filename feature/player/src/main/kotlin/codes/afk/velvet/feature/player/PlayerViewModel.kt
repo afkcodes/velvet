@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.data.VideoInfoLoader
@@ -64,6 +65,7 @@ constructor(
     private val progress: ProgressRepository,
     private val subtitles: SubtitleRepository,
     private val videoInfo: VideoInfoLoader,
+    private val preferences: PreferencesRepository,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -141,7 +143,8 @@ constructor(
                 val found = async { withTimeoutOrNull(SUBTITLE_WAIT_MILLIS) { addOnSubtitles(choice) } }
                 saved.await() to found.await()
             }
-        val resumeAt = resumePositionMs(saved)
+        // "Resume where I left off" is a setting: off, every video starts at the beginning.
+        val resumeAt = resumePositionMs(saved).takeIf { preferences.preferences.first().playback.resume }
         saved?.title?.let(saver::know)
         controller.prepare(
             PlaybackRequest.of(
@@ -173,8 +176,12 @@ constructor(
         saver.know(info)
     }
 
-    /** Waits for the first frame size and rate, which the display's mode is matched to (on TV). */
+    /**
+     * Waits for the first frame size and rate, which the display's mode is matched to (on TV). With "match the frame
+     * rate" off in Settings the frame is never reported, so the display is left alone.
+     */
     private suspend fun learnVideoFrame() {
+        if (!preferences.preferences.first().playback.matchFrameRate) return
         val video = controller.diagnostics.mapNotNull { it.video?.takeIf { video -> video.frameRate != null } }.first()
         controls.local.update {
             it.copy(videoFrame = VideoFrame(checkNotNull(video.frameRate), video.widthPx, video.heightPx))

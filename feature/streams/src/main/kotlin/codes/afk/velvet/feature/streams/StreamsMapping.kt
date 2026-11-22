@@ -6,6 +6,7 @@ import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.SearchResult
+import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.key
@@ -25,10 +26,10 @@ internal data class StreamsView(val content: StreamsContent, val playable: Map<S
  * as soon as it answers; one that failed is a notice, not a hole. Only links the player can open are listed: raw
  * torrents and links to other apps arrive with the full picker (phase 3).
  */
-internal fun streamsView(results: StreamResults?): StreamsView {
+internal fun streamsView(results: StreamResults?, quality: PreferredQuality = PreferredQuality.Best): StreamsView {
     val sources = results?.sources
     val playable = mutableMapOf<String, Stream>()
-    val sections = sources?.answered?.mapNotNull { sectionOf(it, results.details, playable) }.orEmpty()
+    val sections = sources?.answered?.mapNotNull { sectionOf(it, results.details, quality, playable) }.orEmpty()
     val notices =
         sources
             ?.answered
@@ -51,12 +52,18 @@ internal fun streamsView(results: StreamResults?): StreamsView {
 private fun sectionOf(
     response: AddonResponse<List<Stream>>,
     details: SearchDetails,
+    quality: PreferredQuality,
     playable: MutableMap<String, Stream>,
 ): StreamSection? {
-    val streams = (response.outcome as? Outcome.Success)?.value.orEmpty().filter { it.source is StreamSource.Url }
-    if (streams.isEmpty()) return null
     val key = response.addon.key
     val known = (details as? SearchDetails.Loaded)?.results.takeIf { response.addon.isAiostreams }.orEmpty()
+    val streams =
+        (response.outcome as? Outcome.Success)
+            ?.value
+            .orEmpty()
+            .filter { it.source is StreamSource.Url }
+            .preferring(quality) { known.detailsOf(it)?.resolution }
+    if (streams.isEmpty()) return null
     val rows = streams.mapIndexed { index, stream ->
         val rowKey = rowKey(key, index)
         playable[rowKey] = stream
@@ -106,3 +113,45 @@ internal fun sizeOf(bytes: Long?): SizeUi? =
         bytes >= BYTES_PER_GB -> SizeUi(String.format(Locale.ROOT, "%.1f", bytes.toDouble() / BYTES_PER_GB), "GB")
         else -> SizeUi((bytes / BYTES_PER_MB).toString(), "MB")
     }
+
+/** The lines of a stream's own text that may name its resolution: "Torrentio\n4k DV | HDR", "1080p". */
+private val ResolutionWords = Regex("""(?i)\b(2160p|4k|uhd|1080p|720p|480p)\b""")
+
+/** The picture height a stream says it has, from the Search API's detail or else from its own text; null if unsaid. */
+private fun Stream.height(known: String?): Int? =
+    (known ?: ResolutionWords.find("$name $description")?.value)?.lowercase(Locale.ROOT)?.let {
+        when (it) {
+            "2160p", "4k", "uhd" -> 2160
+            "1080p" -> 1080
+            "720p" -> 720
+            "480p" -> 480
+            else -> null
+        }
+    }
+
+private val PreferredQuality.height: Int?
+    get() =
+        when (this) {
+            PreferredQuality.Best -> null
+            PreferredQuality.Uhd -> 2160
+            PreferredQuality.FullHd -> 1080
+            PreferredQuality.Hd -> 720
+        }
+
+/**
+ * These streams with the preferred quality first: the ones at that height, then the nearest lower ones (best of what
+ * is left under it), then the higher ones, and those that do not say last. Within a group the add-on's own order
+ * stands; with no preference ([PreferredQuality.Best]) nothing moves.
+ */
+internal fun List<Stream>.preferring(quality: PreferredQuality, knownHeight: (Stream) -> String?): List<Stream> {
+    val wanted = quality.height ?: return this
+    return sortedBy { stream ->
+        val height = stream.height(knownHeight(stream))
+        when {
+            height == null -> Int.MAX_VALUE
+            height == wanted -> 0
+            height < wanted -> wanted - height
+            else -> wanted + height
+        }
+    }
+}
