@@ -1,0 +1,192 @@
+package codes.afk.velvet.feature.settings
+
+import app.cash.turbine.test
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.AddonBehaviorHints
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.model.key
+import codes.afk.velvet.core.testing.FakeAddonRepository
+import codes.afk.velvet.core.testing.FakePreferencesRepository
+import codes.afk.velvet.core.testing.MainDispatcherRule
+import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.manifest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher: every emission is seen, none is conflated away
+class SettingsViewModelTest {
+    @get:Rule val main = MainDispatcherRule(UnconfinedTestDispatcher())
+
+    private val aio = addon("AIOStreams", isAiostreams = true)
+    private val cinemeta =
+        addon("Cinemeta", manifest("Cinemeta", resources = listOf(ResourceKind.Catalog, ResourceKind.Meta)))
+    private val addons = FakeAddonRepository(listOf(aio, cinemeta))
+    private val preferences = FakePreferencesRepository()
+    private val viewModel by lazy { SettingsViewModel(addons, preferences, "0.1.0") }
+
+    @Test
+    fun `the add-ons are listed in the user's order with what each offers`() = runTest {
+        viewModel.state.test {
+            val rows = expectMostRecentItem().addons
+
+            assertEquals(listOf("AIOStreams", "Cinemeta"), rows.map { it.name })
+            assertEquals(listOf(ResourceKind.Catalog, ResourceKind.Meta), rows[1].offers)
+            assertTrue(rows[0].isAiostreams)
+            assertFalse(rows[1].isAiostreams)
+        }
+    }
+
+    @Test
+    fun `no row carries a link, and a key is not one`() = runTest {
+        viewModel.state.test {
+            val shown = expectMostRecentItem().toString()
+
+            assertFalse(shown.contains("example.net"))
+            assertFalse(shown.contains("manifest.json"))
+        }
+    }
+
+    @Test
+    fun `opening the screen asks every add-on again`() = runTest {
+        viewModel.state.test {
+            expectMostRecentItem()
+
+            assertEquals(listOf(true), addons.refreshCalls)
+        }
+    }
+
+    @Test
+    fun `an add-on that needs configuring says so`() = runTest {
+        val needy =
+            addon("Needy").let {
+                it.copy(
+                    manifest =
+                        it.manifest.copy(
+                            behaviorHints = AddonBehaviorHints(configurable = true, configurationRequired = true)
+                        )
+                )
+            }
+        addons.install(needy)
+
+        viewModel.state.test {
+            assertEquals(AddonStatus.NeedsSetup, expectMostRecentItem().addons.last().status)
+        }
+    }
+
+    @Test
+    fun `when no add-on answers the refresh none is vouched for`() = runTest {
+        addons.refreshOutcome = Outcome.Failure(DomainError.Network)
+
+        viewModel.state.test {
+            val state = expectMostRecentItem()
+
+            assertEquals(listOf(AddonStatus.NotAnswering, AddonStatus.NotAnswering), state.addons.map { it.status })
+            assertFalse(state.isRefreshing)
+        }
+    }
+
+    @Test
+    fun `an add-on is removed by its key`() = runTest {
+        viewModel.state.test {
+            viewModel.onRemoveAddon(cinemeta.key.value)
+
+            assertEquals(listOf("AIOStreams"), expectMostRecentItem().addons.map { it.name })
+        }
+    }
+
+    @Test
+    fun `an unknown key removes nothing`() = runTest {
+        viewModel.state.test {
+            viewModel.onRemoveAddon("nope")
+
+            assertEquals(2, expectMostRecentItem().addons.size)
+        }
+    }
+
+    @Test
+    fun `an add-on moves up or down one place, and the ends cannot move further`() = runTest {
+        viewModel.state.test {
+            val first = expectMostRecentItem().addons
+            assertEquals(listOf(false, true), first.map { it.canMoveUp })
+            assertEquals(listOf(true, false), first.map { it.canMoveDown })
+
+            viewModel.onMoveAddon(cinemeta.key.value, up = true)
+            assertEquals(listOf("Cinemeta", "AIOStreams"), expectMostRecentItem().addons.map { it.name })
+
+            viewModel.onMoveAddon(cinemeta.key.value, up = false)
+            assertEquals(listOf("AIOStreams", "Cinemeta"), expectMostRecentItem().addons.map { it.name })
+        }
+    }
+
+    @Test
+    fun `each playback choice is kept and the others stay`() = runTest {
+        viewModel.state.test {
+            viewModel.onPlayback { it.copy(quality = PreferredQuality.Uhd) }
+            viewModel.onPlayback { it.copy(audioLanguage = "fr") }
+            viewModel.onPlayback { it.copy(subtitleLanguage = "en") }
+            viewModel.onPlayback { it.copy(subtitles = SubtitleMode.Off) }
+            viewModel.onPlayback { it.copy(matchFrameRate = false) }
+            viewModel.onPlayback { it.copy(resume = false) }
+            val playback = expectMostRecentItem().playback
+
+            assertEquals(PreferredQuality.Uhd, playback.quality)
+            assertEquals("fr", playback.audioLanguage)
+            assertEquals("en", playback.subtitleLanguage)
+            assertEquals(SubtitleMode.Off, playback.subtitles)
+            assertEquals(false, playback.matchFrameRate)
+            assertEquals(false, playback.resume)
+        }
+    }
+
+    @Test
+    fun `choosing the device's language is the absence of one`() = runTest {
+        preferences.update { it.copy(playback = it.playback.copy(audioLanguage = "fr")) }
+
+        viewModel.state.test {
+            viewModel.onPlayback { it.copy(audioLanguage = null) }
+
+            assertNull(expectMostRecentItem().playback.audioLanguage)
+        }
+    }
+
+    @Test
+    fun `the focus style and the version are in the state`() = runTest {
+        viewModel.state.test {
+            viewModel.onFocusStyle(TvFocusStyle.Depth)
+            val state = expectMostRecentItem()
+
+            assertEquals(TvFocusStyle.Depth, state.focusStyle)
+            assertEquals("0.1.0", state.version)
+        }
+    }
+
+    @Test
+    fun `a choice that cannot be saved is reported once, until it is shown`() = runTest {
+        preferences.failWith = DomainError.Storage
+
+        viewModel.state.test {
+            viewModel.onPlayback { it.copy(resume = false) }
+            assertEquals(SettingsProblem.CouldNotSave, expectMostRecentItem().problem)
+
+            viewModel.onProblemShown()
+            assertNull(expectMostRecentItem().problem)
+        }
+    }
+
+    @Test
+    fun `the licences list every family and the font`() {
+        assertTrue(Licences.any { it.library.contains("DM Sans") && it.licence.contains("Open Font") })
+        assertEquals(Licences.size, Licences.map { it.library }.toSet().size)
+    }
+}
