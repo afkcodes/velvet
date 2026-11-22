@@ -1,0 +1,65 @@
+package codes.afk.velvet.core.playback
+
+import android.content.Context
+import codes.afk.velvet.core.common.Logger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * The only way features talk to playback (AGENTS.md rule 5). State comes out as flows, commands go in as functions.
+ *
+ * Everything is for the main thread: call the commands from it and collect the flows on it; the engine's own looper is
+ * the main looper. A controller plays one thing at a time; [prepare] replaces what was prepared. After [release] the
+ * controller is dead, and its flows stop updating.
+ */
+public interface PlayerController {
+    /** Where playback is, and the tracks of the current media. Changes only when something a screen shows changes. */
+    public val state: StateFlow<PlayerState>
+
+    /**
+     * Position, buffered position and duration, a few times a second while someone collects. Use it for progress bars;
+     * use [currentPositionMs] for anything that reads once.
+     */
+    public val progress: StateFlow<PlaybackProgress>
+
+    /** Facts for the stats overlay, about once a second while someone collects. */
+    public val diagnostics: StateFlow<PlaybackDiagnostics>
+
+    /** The playback position right now. Cheap: reads one number, so it can be called every frame or on a timer. */
+    public fun currentPositionMs(): Long
+
+    /** Opens [request] and prepares it from its start position. Does not start playing; call [play]. */
+    public fun prepare(request: PlaybackRequest)
+
+    public fun play()
+
+    public fun pause()
+
+    public fun seekTo(positionMs: Long)
+
+    /** Seeks forward by [deltaMs], or back when it is negative, staying within the media. */
+    public fun seekBy(deltaMs: Long)
+
+    /** Plays the audio track [id] from the current [PlayerState.audioTracks]. Overrides the preferred languages. */
+    public fun selectAudioTrack(id: TrackId)
+
+    /** Shows the subtitle track [id] from the current [PlayerState.subtitleTracks], or none when [id] is null. */
+    public fun selectSubtitleTrack(id: TrackId?)
+
+    /** After a [PlaybackStatus.Error] that offers [Recovery.RETRY]: tries again from the position where it stopped. */
+    public fun retry()
+
+    /** Releases the decoders, the media session and the connection. Call it when leaving the player. */
+    public fun release()
+}
+
+/**
+ * Creates Velvet's Media3 engine behind [PlayerController].
+ *
+ * @param scope owns the controller's coroutines; its dispatcher must be the main one. The controller never outlives it.
+ */
+public fun createPlayerController(context: Context, scope: CoroutineScope, logger: Logger): PlayerController {
+    val appContext = context.applicationContext
+    val headers = StreamHeaders()
+    return ExoPlayerController(appContext, ExoPlayers.create(appContext, headers), headers, scope, logger)
+}

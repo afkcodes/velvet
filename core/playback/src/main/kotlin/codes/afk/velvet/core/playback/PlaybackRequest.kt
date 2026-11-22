@@ -1,0 +1,51 @@
+package codes.afk.velvet.core.playback
+
+import codes.afk.velvet.core.model.StreamHints
+import codes.afk.velvet.core.model.StreamSource
+import codes.afk.velvet.core.model.Subtitle
+
+/**
+ * What to play. The link and the headers can carry debrid tokens, so [toString] prints neither.
+ *
+ * @property requestHeaders sent with every request to the stream's host (the add-on's `proxyHeaders`).
+ * @property startPositionMs where to begin, such as the saved resume position.
+ * @property subtitles external subtitle files to offer next to the ones inside the file.
+ * @property preferredAudioLanguages language codes in order of preference, such as `eng` or `en`.
+ * @property preferredSubtitleLanguages language codes in order of preference.
+ * @property title shown by the system's "Now playing" and media controls.
+ */
+public data class PlaybackRequest(
+    val url: String,
+    val title: String,
+    val requestHeaders: Map<String, String> = emptyMap(),
+    val startPositionMs: Long = 0,
+    val subtitles: List<Subtitle> = emptyList(),
+    val preferredAudioLanguages: List<String> = emptyList(),
+    val preferredSubtitleLanguages: List<String> = emptyList(),
+) {
+    override fun toString(): String =
+        "PlaybackRequest(title=$title, headers=${requestHeaders.keys}, startPositionMs=$startPositionMs, " +
+            "subtitles=${subtitles.size}, audio=$preferredAudioLanguages, text=$preferredSubtitleLanguages)"
+
+    public companion object {
+        /** A request for an add-on's [source], with the request headers and subtitles it declared in [hints]. */
+        public fun of(
+            source: StreamSource.Url,
+            hints: StreamHints,
+            title: String,
+            subtitles: List<Subtitle> = emptyList(),
+            startPositionMs: Long = 0,
+            preferredAudioLanguages: List<String> = emptyList(),
+            preferredSubtitleLanguages: List<String> = emptyList(),
+        ): PlaybackRequest =
+            PlaybackRequest(
+                url = source.url,
+                title = title,
+                requestHeaders = hints.requestHeaders,
+                startPositionMs = startPositionMs,
+                subtitles = subtitles,
+                preferredAudioLanguages = preferredAudioLanguages,
+                preferredSubtitleLanguages = preferredSubtitleLanguages,
+            )
+    }
+}

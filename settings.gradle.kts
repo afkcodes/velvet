@@ -50,3 +50,5 @@ include(":core:datastore")
 include(":core:data")
 
 include(":core:testing")
+
+include(":core:playback")

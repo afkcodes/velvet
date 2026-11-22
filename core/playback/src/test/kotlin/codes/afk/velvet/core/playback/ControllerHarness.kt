@@ -1,0 +1,205 @@
+package codes.afk.velvet.core.playback
+
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Timeline
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.TransferListener
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.drm.DrmSessionEventListener
+import androidx.media3.exoplayer.drm.DrmSessionManager
+import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
+import androidx.media3.exoplayer.source.MediaPeriod
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MediaSourceEventListener
+import androidx.media3.exoplayer.source.TrackGroupArray
+import androidx.media3.exoplayer.upstream.Allocator
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.test.utils.FakeAudioRenderer
+import androidx.media3.test.utils.FakeClock
+import androidx.media3.test.utils.FakeMediaPeriod
+import androidx.media3.test.utils.FakeMediaSource
+import androidx.media3.test.utils.FakeRenderer
+import androidx.media3.test.utils.FakeTimeline
+import androidx.media3.test.utils.FakeVideoRenderer
+import androidx.media3.test.utils.TestExoPlayerBuilder
+import codes.afk.velvet.core.common.Logger
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import org.robolectric.RuntimeEnvironment
+
+/** Formats a fake file offers; text tracks need the extra text renderer the harness installs. */
+@OptIn(UnstableApi::class)
+internal object TestFormats {
+    val video: Format =
+        Format.Builder()
+            .setSampleMimeType(MimeTypes.VIDEO_H265)
+            .setWidth(3840)
+            .setHeight(2160)
+            .setFrameRate(23.976f)
+            .build()
+
+    fun audio(
+        language: String,
+        mime: String = MimeTypes.AUDIO_AC3,
+        channels: Int = 6,
+        label: String? = null,
+        roles: Int = 0,
+    ): Format =
+        Format.Builder()
+            .setSampleMimeType(mime)
+            .setChannelCount(channels)
+            .setSampleRate(48_000)
+            .setLanguage(language)
+            .setLabel(label)
+            .setRoleFlags(roles)
+            .build()
+
+    fun subtitle(language: String, label: String? = null, selectionFlags: Int = 0): Format =
+        Format.Builder()
+            .setSampleMimeType(MimeTypes.APPLICATION_SUBRIP)
+            .setLanguage(language)
+            .setLabel(label)
+            .setSelectionFlags(selectionFlags)
+            .build()
+}
+
+/** Records what the controller logs, so tests can check that no secret reaches the log. */
+internal class RecordingLogger : Logger {
+    val lines = mutableListOf<String>()
+
+    override fun debug(tag: String, message: String) {
+        lines += "$tag: $message"
+    }
+
+    override fun warn(tag: String, message: String) {
+        lines += "$tag: $message"
+    }
+}
+
+/** How the fake media behaves when the player prepares it. */
+internal sealed interface SourceBehavior {
+    /** Prepares at once. */
+    data object Plays : SourceBehavior
+
+    /** Never finishes preparing: the player stays in the buffering state. */
+    data object Stalls : SourceBehavior
+
+    /** Preparation fails with this HTTP status. */
+    data class Fails(val status: Int) : SourceBehavior
+}
+
+/**
+ * A controller over Media3's test player: fake renderers, a fake clock and a fake media source with the given tracks.
+ * [FakeSourceFactory.behavior] says what the next preparation of the media does and can be changed between attempts.
+ */
+@OptIn(UnstableApi::class)
+internal class ControllerHarness(
+    scope: CoroutineScope,
+    tracks: List<Format> = listOf(TestFormats.video, TestFormats.audio("eng")),
+    behavior: SourceBehavior = SourceBehavior.Plays,
+    durationMs: Long = 100_000,
+) {
+    val clock = FakeClock(/* isAutoAdvancing= */ true)
+    val logger = RecordingLogger()
+    val headers = StreamHeaders()
+    val source = FakeSourceFactory(tracks, behavior, durationMs)
+    val player: ExoPlayer =
+        TestExoPlayerBuilder(RuntimeEnvironment.getApplication())
+            .setClock(clock)
+            .setMediaSourceFactory(source)
+            .setRenderersFactory { handler, video, audio, _, _ ->
+                val clockHandler = clock.createHandler(handler.looper, null)
+                arrayOf(
+                    FakeVideoRenderer(clockHandler, video),
+                    FakeAudioRenderer(clockHandler, audio),
+                    FakeRenderer(C.TRACK_TYPE_TEXT),
+                )
+            }
+            .build()
+    val controller = ExoPlayerController(RuntimeEnvironment.getApplication(), player, headers, scope, logger)
+}
+
+@OptIn(UnstableApi::class)
+internal class FakeSourceFactory(
+    private val tracks: List<Format>,
+    var behavior: SourceBehavior,
+    private val durationMs: Long,
+) : MediaSource.Factory {
+    /** Every item the player asked a source for. */
+    val items = mutableListOf<MediaItem>()
+
+    override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider) = this
+
+    override fun setLoadErrorHandlingPolicy(loadErrorHandlingPolicy: LoadErrorHandlingPolicy) = this
+
+    override fun getSupportedTypes() = intArrayOf(C.CONTENT_TYPE_OTHER)
+
+    override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        items += mediaItem
+        val window =
+            FakeTimeline.TimelineWindowDefinition.Builder()
+                .setDurationUs(durationMs * MICROS_PER_MS)
+                .setDefaultPositionUs(0)
+                .setMediaItem(mediaItem)
+                .build()
+        val groups = TrackGroupArray(*tracks.map { TrackGroup(it) }.toTypedArray())
+        return TestSource(FakeTimeline(window), groups) { behavior }
+    }
+
+    private companion object {
+        const val MICROS_PER_MS = 1_000L
+    }
+}
+
+/** A fake source whose periods stall or fail while preparing, as a dying connection does; read anew for each period. */
+@OptIn(UnstableApi::class)
+private class TestSource(
+    private val fakeTimeline: FakeTimeline,
+    groups: TrackGroupArray,
+    private val behavior: () -> SourceBehavior,
+) : FakeMediaSource(fakeTimeline, DrmSessionManager.DRM_UNSUPPORTED, null, null, groups) {
+    override fun createMediaPeriod(
+        id: MediaSource.MediaPeriodId,
+        trackGroupArray: TrackGroupArray,
+        allocator: Allocator,
+        mediaSourceEventDispatcher: MediaSourceEventListener.EventDispatcher,
+        drmSessionManager: DrmSessionManager,
+        drmEventDispatcher: DrmSessionEventListener.EventDispatcher,
+        transferListener: TransferListener?,
+    ): MediaPeriod {
+        val now = behavior()
+        // The first sample sits at the start of the period, which is before the window when the window is offset.
+        val offsetUs = fakeTimeline.getPeriodByUid(id.periodUid, Timeline.Period()).positionInWindowUs
+        return object :
+            FakeMediaPeriod(
+                trackGroupArray,
+                allocator,
+                TrackDataFactory.singleSampleWithTimeUs(if (offsetUs >= 0) 0 else -offsetUs),
+                mediaSourceEventDispatcher,
+                drmSessionManager,
+                drmEventDispatcher,
+                /* deferOnPrepared= */ now != SourceBehavior.Plays,
+            ) {
+            override fun maybeThrowPrepareError() {
+                if (now !is SourceBehavior.Fails) return
+                val spec = DataSpec(Uri.parse("https://cdn.example/secret-token/movie.mkv"))
+                throw HttpDataSource.InvalidResponseCodeException(
+                    now.status,
+                    "denied",
+                    IOException(),
+                    emptyMap(),
+                    spec,
+                    ByteArray(0),
+                )
+            }
+        }
+    }
+}
