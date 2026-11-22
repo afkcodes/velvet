@@ -39,8 +39,15 @@ internal data class MetaRow(
     val staleError: Long?,
 )
 
-@Entity(tableName = "library", primaryKeys = ["type", "id"], indices = [Index("savedAt")])
-internal data class LibraryRow(val type: String, val id: String, val json: String, val savedAt: Long)
+/** A watchlist entry: just what a card shows. The title's details come from the add-ons when it is opened. */
+@Entity(tableName = "watchlist", primaryKeys = ["type", "id"], indices = [Index("addedAt")])
+internal data class WatchlistRow(
+    val type: String,
+    val id: String,
+    val name: String,
+    val poster: String?,
+    val addedAt: Long,
+)
 
 @Entity(tableName = "watch_progress", indices = [Index("titleId", "type", "updatedAt"), Index("updatedAt")])
 internal data class ProgressRow(
