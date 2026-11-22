@@ -45,7 +45,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 /** Where the peeking row starts: its heading is 398 dp down a 540 dp screen, so the cards show about 100 dp of 124. */
 private val RowsTop = 398.dp
-private val NavTop = 24.dp
+private val NavTop = 19.dp
 private val NoticesTop = 72.dp
 
 /**
