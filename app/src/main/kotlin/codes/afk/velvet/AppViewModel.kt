@@ -19,7 +19,8 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 /** Decides where the app starts, and keeps the add-ons' manifests fresh behind it. */
 @HiltViewModel
-internal class AppViewModel @Inject constructor(private val addons: AddonRepository) : ViewModel() {
+internal class AppViewModel @Inject constructor(private val addons: AddonRepository, val launcher: PlayLauncher) :
+    ViewModel() {
     /** Setup when no add-on is installed, Home otherwise; null until the installed list has been read. */
     val start: StateFlow<NavKey?> = flow {
         emit(startFor(noAddons = addons.addons.first().isEmpty()))

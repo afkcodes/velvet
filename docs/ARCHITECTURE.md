@@ -49,17 +49,17 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 | `:app` | Android app | `Application` (the graph, StrictMode and Coil's image loader, nothing else), `MainActivity`, Hilt root, the `Logger` and image-loader bindings, form-factor switch, the `TvApp` and `PhoneApp` Nav3 hosts and the one place that says which destinations exist (`TvDestinations`, `PhoneDestinations`), baseline profile consumer | everything below |
 | `:feature:home` `:feature:detail` `:feature:streams` `:feature:player` `:feature:search` `:feature:library` `:feature:settings` `:feature:setup` | Android library | One screen family each: ViewModel, `ui/tv/`, `ui/phone/`, previews, screenshot tests | `:core:*` (never another feature); ViewModels are `internal`, a feature's public API is its route composables and the callbacks they take |
 | `:core:navigation` | Android library | `@Serializable` Nav3 keys for every destination (strings only: a stream link never rides in a key) and `NavKeysConfiguration`, the explicit list of keys the back stack is saved with (no reflection, so R8 can't break it) | `:core:model` |
-| `:core:designsystem` | Android library | Velvet tokens (colour, type, shape, motion), Phosphor icons (outline + fill), focus styles, fog glass, base components for TV and phone | nothing app-specific |
+| `:core:designsystem` | Android library | Velvet tokens (colour, type, shape, motion), Phosphor icons (outline + fill), focus styles, fog glass (over artwork, and `glassOverVideo` for panels over video, which Compose cannot blur), base components for TV and phone (`PhonePressable`, `TvListRow`) | nothing app-specific |
 | `:core:ui` | Android library | Components that know domain models: poster and continue-watching cards, the logo (a white silhouette when dark), meta line, key hints, the TV top navigation and the phone bottom navigation, `TvRows` (a screen's stack of `TvCardRow`s: pinned scroll, fade, Up to the nav); how artwork is decoded (`rememberArtwork`) and what is learned from it (`ArtworkAnalysis`: tint by Palette, dark logos). Release rows, quality tiers and the bitrate bar arrive with the stream picker | `:core:designsystem`, `:core:model` |
-| `:core:data` | Android library | Repositories (add-ons, catalogs, meta, streams, subtitles, library, progress): public interfaces with `internal` default implementations bound by Hilt; cache freshness rules. Sync, connectivity and home-network detection arrive with the features that need them | `:core:addons`, `:core:database`, `:core:datastore`, `:core:network`, `:core:model`, `:core:common` |
+| `:core:data` | Android library | Repositories (add-ons, catalogs, meta, streams, subtitles, library, progress): public interfaces with `internal` default implementations bound by Hilt; cache freshness rules. `ChosenStreamHolder` (the release chosen in the stream list, in memory only: a stream link never rides in a navigation key, and after process death the player finds nothing and sends the viewer back to the list), `VideoInfoLoader` (a video's title, poster and episode from the cached meta, for the stream list, the player and the app's play buttons) and `mergeSubtitles`. Sync, connectivity and home-network detection arrive with the features that need them | `:core:addons`, `:core:database`, `:core:datastore`, `:core:network`, `:core:model`, `:core:common` |
 | `:core:addons` | JVM library | `AddonClient` (manifest, catalog, meta, streams, subtitles; parallel stream fan-out), manifest routing (`serving`), stream filtering, `AiostreamsSearchClient`; protocol DTOs are internal | `:core:network`, `:core:model`, `:core:common` |
 | `:core:network` | JVM library | `createHttpClient` (the one OkHttp client), `HttpFetcher` (JSON GET, every failure mapped to `DomainError` in one place), `velvetJson`, URL redaction (Tailscale hosts print as `tailnet`) | `:core:common` |
 | `:core:database` | Android library | Room database behind `VelvetDatabase` and its typed stores (manifests, catalog pages, meta, library, watch progress); entities, DAOs and the cached JSON are `internal`; exported schemas in `schemas/`; migrations | `:core:model`, `:core:common` |
 | `:core:datastore` | Android library | The secrets, and nothing else yet: the installed add-on list (URLs) and the AIOStreams account, encrypted with Tink AES-256-GCM (keyset wrapped by an Android Keystore key) in DataStore. A plain Preferences DataStore is added with the first non-secret setting. Its disk work runs on the injected `@IoDispatcher`, and a store that had to be reset because it was unreadable logs one warning (no secret in it) | `:core:model`, `:core:common` |
-| `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine (see "Playback" below): device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, track labels and defaults, MediaSession, diagnostics; the `PlayerSurface` composable arrives with the player screen | Media3 (exoplayer, session), `:core:model`, `:core:common` |
+| `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine (see "Playback" below): device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, track labels and defaults, MediaSession, diagnostics; `PlayerSurface` (the video, a Compose `ContentFrame` over a `SurfaceView`) and the subtitle cue stream (`PlayerController.cues`: text and bitmap cues the screen draws itself); `PlayerControllerFactory`, the Hilt seam that makes a controller for a player screen |  Media3 (exoplayer, session, ui-compose), `:core:model`, `:core:common` |
 | `:core:model` | JVM library | Plain data types shared everywhere: add-on manifest, meta, streams, Search API results, and the secret-carrying `AddonUrl` and `AiostreamsAccount` (their `toString` prints nothing; hosts can identify the owner's network) | nothing |
 | `:core:common` | JVM library | `Outcome` and `DomainError`, the `Logger` facade, dispatcher qualifiers (`@IoDispatcher`, `@DefaultDispatcher`) and the Hilt module that provides them and the `Clock` | nothing |
-| `:core:testing` | Android library | A fake for every repository interface and store, `FakeLogger`, `FixedClock`, `MainDispatcherRule`, model builders (fixtures of recorded add-on responses stay with `:core:addons`); the Roborazzi/Robolectric base classes (`TvScreenshotTest`, `PhoneScreenshotTest`), `Pixels` and `Track`; `installFakeArtwork`, which makes every Coil image a made-up picture | the modules it fakes |
+| `:core:testing` | Android library | A fake for every repository interface and store, `FakeLogger`, `FixedClock`, `MainDispatcherRule`, model builders (fixtures of recorded add-on responses stay with `:core:addons`); the Roborazzi/Robolectric base classes (`TvScreenshotTest`, `PhoneScreenshotTest`), `Pixels` and `Track`; `installFakeArtwork`, which makes every Coil image a made-up picture; `FakePlayerController` and its factory | the modules it fakes |
 | `:benchmark` | test | Macrobenchmarks and the baseline profile generator | `:app` |
 | `build-logic/` | included build | Convention plugins: `velvet.android.application`, `velvet.android.library`, `velvet.android.feature`, `velvet.compose`, `velvet.jvm.library`, `velvet.serialization`, `velvet.hilt`, `velvet.room`, `velvet.quality` | — |
 
@@ -85,8 +85,7 @@ classes.
 
 Jetpack Navigation 3. Destinations are `@Serializable` keys in `:core:navigation`; the back stack is app-owned state
 (`rememberNavBackStack` with `NavKeysConfiguration`). The app starts it at `Setup` when no add-on is installed and at `Home`
-otherwise. TV and phone have their own `NavDisplay` with their own scenes (the phone stream picker is a bottom sheet scene; on TV
-it is a full screen). Features do not know the keys: a route composable takes the callbacks it needs (`HomeNavigation`) and the app
+otherwise. TV and phone have their own `NavDisplay` with their own scenes (the phone stream picker becomes a bottom sheet scene in phase 3; today it, and the player, are full screens on both). Features do not know the keys: a route composable takes the callbacks it needs (`HomeNavigation`) and the app
 maps them to keys, registers an entry only once its screen exists, and lists only built pages in the navigation (a page that is not
 built is hidden, not dead). The TV's top navigation is drawn by each screen over its own artwork, so it takes the title's tint; the
 phone's bottom navigation belongs to `PhoneApp`. Back is handled with the NavigationEvent library: a screen with something to undo
@@ -105,9 +104,10 @@ the `navigation-3` and `navigation-event` skills.
   add-on, AIOStreams first, other add-ons below; streams restricted to other countries than the device's
   are dropped) and joins the `AiostreamsSearchClient` details when they arrive. The
   ViewModel groups the releases into quality tiers and annotates each with `DeviceCapabilities`
-  (what this TV will do with it). Choosing a release hands a `PlaybackRequest` to
-  `PlayerController`; progress is written locally and synced to AIOStreams' Jellyfin-compatible
-  server.
+  (what this TV will do with it). Choosing a release puts it in `ChosenStreamHolder` and navigates to `Player` (type, video id and title only). `PlayerViewModel`
+  takes it from the holder, reads the saved position from `ProgressRepository`, waits up to two seconds for the add-ons' subtitles,
+  hands a `PlaybackRequest` to `PlayerController`, and writes progress every ten seconds while playing and on pause, error, end and
+  exit (a video counts as watched from 90 %); syncing to AIOStreams' Jellyfin-compatible server is phase 3.
 - **Auto-next**: the next episode's stream with the same `behaviorHints.bingeGroup` is resolved
   before the credits; without a match the picker opens instead.
 
@@ -153,6 +153,12 @@ the `navigation-3` and `navigation-event` skills.
 - **Capabilities and display.** `DeviceCapabilitiesReader` probes the display, the codec list and the audio output;
   `FrameRateMatcher` (called by the player screen with its window) asks for the display mode that suits the video and
   restores it on exit.
+- **Player screen** (`:feature:player`). The ViewModel owns a controller made by `PlayerControllerFactory` and releases it in
+  `onCleared`; one immutable `PlayerUiState` (status, panels, lock, controls, track pickers, stats) comes out as a `StateFlow`, while
+  position, buffer and subtitle cues reach the screen through a separate `PlayerLive` so nothing recomposes per frame: the scrub bar
+  reads the position in its draw lambda. Phone: landscape, bars hidden and screen kept on, tap, double-tap and swipe gestures (pure
+  functions in `Gestures.kt`), a lock. TV: the remote's keys are mapped in `TvKeys.kt` and the display is matched to the video's
+  frame rate through `FrameRateMatcher`.
 - **MediaSession** (media3-session) lives and dies with the controller; there is no background service.
 - **Secrets.** Links and header values never reach a log, an error or the session's metadata.
 

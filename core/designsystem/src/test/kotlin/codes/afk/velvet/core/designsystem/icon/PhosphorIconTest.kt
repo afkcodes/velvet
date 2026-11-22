@@ -60,7 +60,7 @@ class PhosphorIconTest {
 
     @Test
     fun theIconSetIsTheOneThePrototypeUses() {
-        assertEquals(36, PhosphorIcon.entries.size)
+        assertEquals(42, PhosphorIcon.entries.size)
         assertEquals(PhosphorIcon.entries.size, PhosphorIcon.entries.map { it.phosphorName }.toSet().size)
     }
 }

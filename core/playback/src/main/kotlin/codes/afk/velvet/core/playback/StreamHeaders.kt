@@ -1,7 +1,7 @@
 package codes.afk.velvet.core.playback
 
-import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -21,7 +21,8 @@ internal class StreamHeaders {
 
     fun use(request: PlaybackRequest) {
         scope =
-            Uri.parse(request.url)
+            request.url
+                .toUri()
                 .host
                 ?.takeIf { request.requestHeaders.isNotEmpty() }
                 ?.let {

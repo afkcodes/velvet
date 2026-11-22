@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_back">Back</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_seek_back">Back 10 seconds</string>
+    <string name="player_seek_forward">Forward 10 seconds</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_more">More</string>
+    <string name="player_lock">Lock the screen</string>
+    <string name="player_unlock">Unlock</string>
+    <string name="player_info">Playback info</string>
+    <string name="player_info_on">On</string>
+    <string name="player_info_off">Off</string>
+    <string name="player_streams">Choose another release</string>
+    <string name="player_start_over">Start over</string>
+    <string name="player_resumed_at">Resumed at %1$s</string>
+    <string name="player_buffering">Buffering %1$d%%</string>
+    <string name="player_preparing">Getting ready</string>
+    <string name="player_panel_options">Options</string>
+    <string name="player_brightness">Brightness</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_seek_seconds">%1$d s</string>
+    <string name="player_retry">Try again</string>
+    <string name="player_close">Close</string>
+    <string name="player_error_network_title">The connection dropped</string>
+    <string name="player_error_network_body">Velvet kept trying, but the stream stopped. Your place is saved.</string>
+    <string name="player_error_source_title">This release is not available</string>
+    <string name="player_error_source_body">The link was refused or has expired. Choose another release.</string>
+    <string name="player_error_corrupt_title">This file is damaged</string>
+    <string name="player_error_corrupt_body">It cannot be read. Choose another release.</string>
+    <string name="player_error_unsupported_title">This device cannot play this release</string>
+    <string name="player_error_unsupported_body">Its format is not supported here. Choose another release.</string>
+    <string name="player_error_decoder_title">Playback failed</string>
+    <string name="player_error_decoder_body">The decoder or the sound output stopped. Trying again often helps.</string>
+    <string name="player_error_unknown_title">Something went wrong</string>
+    <string name="player_error_unknown_body">Playback stopped. Try again, or choose another release.</string>
+    <string name="player_key_ok">OK</string>
+    <string name="player_key_back">Back</string>
+</resources>

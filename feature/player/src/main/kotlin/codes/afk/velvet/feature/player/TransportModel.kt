@@ -1,0 +1,56 @@
+package codes.afk.velvet.feature.player
+
+import codes.afk.velvet.core.playback.PlaybackStatus
+import codes.afk.velvet.core.playback.PlayerController
+import codes.afk.velvet.core.playback.TrackId
+import kotlinx.coroutines.flow.update
+
+/** The playback commands the viewer gives by touch or remote. A locked screen ignores them all. */
+internal class TransportModel(private val controller: PlayerController, private val controls: ControlsModel) :
+    TransportActions {
+    private inline fun unlessLocked(action: () -> Unit) {
+        if (!controls.locked) action()
+    }
+
+    override fun onTogglePlayPause() = unlessLocked {
+        when (controller.state.value.status) {
+            PlaybackStatus.Playing -> controller.pause()
+            PlaybackStatus.Ended -> {
+                controller.seekTo(0)
+                controller.play()
+            }
+            else -> controller.play()
+        }
+        controls.local.update { it.copy(interactions = it.interactions + 1) }
+    }
+
+    override fun onSeekBy(deltaMs: Long) = unlessLocked { controller.seekBy(deltaMs) }
+
+    override fun onScrubStart() = unlessLocked { controls.scrubbing(true) }
+
+    override fun onScrubEnd(positionMs: Long) = unlessLocked {
+        controller.seekTo(positionMs)
+        controls.scrubbing(false)
+    }
+
+    override fun onStartOver() = unlessLocked {
+        controller.seekTo(0)
+        controls.local.update { it.copy(resume = null) }
+    }
+
+    /** After an error that offers it: tries the same release again from where it stopped. */
+    override fun onRetry() {
+        controller.retry()
+        controller.play()
+    }
+
+    override fun onSelectAudio(id: TrackId) {
+        controller.selectAudioTrack(id)
+        controls.onClosePanel()
+    }
+
+    override fun onSelectSubtitle(id: TrackId?) {
+        controller.selectSubtitleTrack(id)
+        controls.onClosePanel()
+    }
+}

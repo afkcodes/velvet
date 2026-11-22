@@ -60,3 +60,7 @@ include(":core:ui")
 include(":feature:setup")
 
 include(":feature:home")
+
+include(":feature:streams")
+
+include(":feature:player")

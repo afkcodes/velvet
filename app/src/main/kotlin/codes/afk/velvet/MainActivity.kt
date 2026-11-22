@@ -39,8 +39,8 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().background(VelvetColors.ground)) {
                 start?.let { key ->
                     when (formFactor) {
-                        FormFactor.Tv -> TvApp(key)
-                        FormFactor.Phone -> PhoneApp(key)
+                        FormFactor.Tv -> TvApp(key, app.launcher)
+                        FormFactor.Phone -> PhoneApp(key, app.launcher)
                     }
                 }
             }

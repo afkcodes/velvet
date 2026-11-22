@@ -30,5 +30,8 @@ public abstract class ScreenshotTest {
 /** 412 x 915 dp at the density of a typical phone. */
 @Config(qualifiers = "w412dp-h915dp-xxhdpi") public abstract class PhoneScreenshotTest : ScreenshotTest()
 
+/** 915 x 412 dp at the density of a typical phone: the phone turned on its side, as the player is used. */
+@Config(qualifiers = "w915dp-h412dp-xxhdpi") public abstract class PhoneLandscapeScreenshotTest : ScreenshotTest()
+
 /** Where baselines live; the `velvet.screenshot` convention plugin sets the property, the default is its value. */
 private val OUTPUT_DIR: String = System.getProperty("roborazzi.output.dir") ?: "src/test/screenshots"

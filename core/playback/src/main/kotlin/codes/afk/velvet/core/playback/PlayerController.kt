@@ -25,6 +25,12 @@ public interface PlayerController {
     /** Facts for the stats overlay, about once a second while someone collects. */
     public val diagnostics: StateFlow<PlaybackDiagnostics>
 
+    /**
+     * The subtitles to draw right now, text and pictures, for the screen to lay out in Velvet's own style: the player's
+     * surface shows only the video.
+     */
+    public val cues: StateFlow<SubtitleCues>
+
     /** The playback position right now. Cheap: reads one number, so it can be called every frame or on a timer. */
     public fun currentPositionMs(): Long
 
@@ -51,6 +57,12 @@ public interface PlayerController {
 
     /** Releases the decoders, the media session and the connection. Call it when leaving the player. */
     public fun release()
+}
+
+/** Makes the controller of a player screen. A seam so screens can be tested with a controller that plays nothing. */
+public fun interface PlayerControllerFactory {
+    /** A new controller whose coroutines run in [scope] (main dispatcher). */
+    public fun create(scope: CoroutineScope): PlayerController
 }
 
 /**
