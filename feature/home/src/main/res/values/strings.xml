@@ -12,4 +12,5 @@
     <string name="home_add_to_watchlist">Add to watchlist</string>
     <string name="home_see_all">See all</string>
     <string name="home_brand">Velvet</string>
+    <string name="home_remove_from_watchlist">Remove from watchlist</string>
 </resources>

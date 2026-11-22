@@ -30,6 +30,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
+import codes.afk.velvet.core.designsystem.tv.TvIconButton
 import codes.afk.velvet.core.ui.FactsLine
 import codes.afk.velvet.core.ui.LogoImage
 import codes.afk.velvet.feature.home.HeroUi
@@ -128,6 +129,14 @@ private fun Actions(
             modifier = Modifier.testTag("home:details"),
             icon = PhosphorIcon.Info,
         )
+        actions.onToggleWatchlist?.let { toggle ->
+            TvIconButton(
+                if (hero.onWatchlist) PhosphorIcon.Check else PhosphorIcon.Plus,
+                stringResource(if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist),
+                { toggle(hero.type, hero.titleId) },
+                Modifier.testTag("home:watchlist"),
+            )
+        }
     }
 }
 

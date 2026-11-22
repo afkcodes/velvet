@@ -19,12 +19,16 @@ import kotlinx.coroutines.launch
 
 // The top-level pages: which the navigation bars offer, how choosing one changes the stack, and what each does.
 
-/**
- * The pages of the TV's top navigation that have a screen. Home, Movies and Series are tabs of the Home screen. Search,
- * Library and Settings have their screens and entries in [TvApp], but Home's top bar cannot open them yet, so they join
- * the bar when MQ1's Home and bar land: a page the bar cannot open is not in the bar, so it has no dead entry.
- */
-internal val TvDestinations = persistentListOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series)
+/** The pages of the TV's top bar. Home, Movies and Series are tabs of the Home screen; the others are screens. */
+internal val TvDestinations =
+    persistentListOf(
+        TopDestination.Home,
+        TopDestination.Movies,
+        TopDestination.Series,
+        TopDestination.Library,
+        TopDestination.Search,
+        TopDestination.Settings,
+    )
 
 /** The pages of the phone's bottom navigation: the four top-level screens. */
 internal val PhoneDestinations =

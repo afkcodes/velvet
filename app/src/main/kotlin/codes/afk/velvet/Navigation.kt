@@ -84,6 +84,7 @@ internal fun rememberHomeNavigation(backStack: NavBackStack<NavKey>, launcher: P
                 scope.launch { backStack.push(launcher.forResume(type, videoId)) }
             },
             onAddAddon = backStack::openSetup,
+            onSelectDestination = backStack::select,
         )
     }
 }

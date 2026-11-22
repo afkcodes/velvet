@@ -18,6 +18,7 @@ private class RouteActions(
     private val continueFocused: (ContinueCardModel) -> Unit,
     private val titleFocused: (RowUi, MetaPreview) -> Unit,
     private val loadMore: (String) -> Unit,
+    private val toggleWatchlist: (ContentType, String) -> Unit,
     private val navigation: HomeNavigation,
 ) : HomeActions {
     override fun onContinueFocused(card: ContinueCardModel) = continueFocused(card)
@@ -34,7 +35,8 @@ private class RouteActions(
 
     override val onSeeAll: ((RowUi) -> Unit)? = navigation.onSeeAll?.let { seeAll -> { row: RowUi -> seeAll(row.key) } }
 
-    override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist
+    // The watchlist is kept by Home itself, so the plus is always there; the app need not supply the hook.
+    override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist ?: toggleWatchlist
 
     override fun onAddAddon() = navigation.onAddAddon()
 }
@@ -66,14 +68,20 @@ internal fun HomeTv(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions =
         remember(viewModel, navigation) {
-            RouteActions(viewModel::onContinueFocused, viewModel::onTitleFocused, viewModel::onLoadMore, navigation)
+            RouteActions(
+                viewModel::onContinueFocused,
+                viewModel::onTitleFocused,
+                viewModel::onLoadMore,
+                viewModel::onToggleWatchlist,
+                navigation,
+            )
         }
-    // Home, Movies and Series are the tabs of this screen. Search, Library and Settings arrive with their screens.
+    // Home, Movies and Series are the tabs of this screen; every other page is the app's to open.
     val onSelect =
-        remember(viewModel) {
+        remember(viewModel, navigation) {
             { destination: TopDestination ->
-                HomeTab.entries.firstOrNull { it.destination == destination }?.let(viewModel::onTabSelected)
-                Unit
+                val tab = HomeTab.entries.firstOrNull { it.destination == destination }
+                if (tab != null) viewModel.onTabSelected(tab) else navigation.onSelectDestination(destination)
             }
         }
     // Read once, when the screen comes (back) into being: where focus was the last time it was here.
@@ -90,7 +98,13 @@ internal fun HomePhone(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions =
         remember(viewModel, navigation) {
-            RouteActions(viewModel::onContinueFocused, viewModel::onTitleFocused, viewModel::onLoadMore, navigation)
+            RouteActions(
+                viewModel::onContinueFocused,
+                viewModel::onTitleFocused,
+                viewModel::onLoadMore,
+                viewModel::onToggleWatchlist,
+                navigation,
+            )
         }
     HomePhoneScreen(state, actions, modifier)
 }

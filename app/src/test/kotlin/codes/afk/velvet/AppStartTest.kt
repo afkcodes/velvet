@@ -6,7 +6,6 @@ import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.ui.TopDestination
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppStartTest {
@@ -34,11 +33,20 @@ class AppStartTest {
 
     @Test
     fun `the navigation offers only pages that have a screen`() {
-        assertEquals(listOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series), TvDestinations.toList())
+        assertEquals(
+            listOf(
+                TopDestination.Home,
+                TopDestination.Movies,
+                TopDestination.Series,
+                TopDestination.Library,
+                TopDestination.Search,
+                TopDestination.Settings,
+            ),
+            TvDestinations.toList(),
+        )
         assertEquals(
             listOf(TopDestination.Home, TopDestination.Search, TopDestination.Library, TopDestination.Settings),
             PhoneDestinations.toList(),
         )
-        assertTrue(TopDestination.Search !in TvDestinations && TopDestination.Settings !in TvDestinations)
     }
 }

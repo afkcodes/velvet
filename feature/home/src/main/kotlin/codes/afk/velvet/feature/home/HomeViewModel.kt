@@ -6,8 +6,11 @@ import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.ProgressRepository
+import codes.afk.velvet.core.data.WatchlistRepository
+import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.ui.ContinueCardModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -53,6 +56,7 @@ constructor(
     addons: AddonRepository,
     private val catalogs: CatalogRepository,
     progress: ProgressRepository,
+    private val watchlist: WatchlistRepository,
     private val titles: TitleDetails,
 ) : ViewModel() {
     private val tab = MutableStateFlow(HomeTab.All)
@@ -101,9 +105,20 @@ constructor(
     private val heroes: Flow<ImmutableList<HeroUi>> =
         content.map(::pagerTargets).distinctUntilChanged().flatMapLatest(::heroesOf)
 
+    /** The titles on the watchlist, as hero keys (`type:id`), so a hero can say whether it is on it. */
+    private val listed: Flow<Set<String>> =
+        watchlist.items
+            .map { items -> items.mapTo(mutableSetOf()) { "${it.type.value}:${it.id}" } }
+            .distinctUntilChanged()
+
     val state: StateFlow<HomeUiState> =
-        combine(tab, content, hero, heroes) { tab, content, hero, heroes ->
-                HomeUiState(tab, content, hero, heroes)
+        combine(tab, content, hero, heroes, listed) { tab, content, hero, heroes, listed ->
+                HomeUiState(
+                    tab,
+                    content,
+                    hero?.copy(onWatchlist = hero.key in listed),
+                    heroes.map { it.copy(onWatchlist = it.key in listed) }.toImmutableList(),
+                )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState())
 
@@ -123,6 +138,16 @@ constructor(
     fun onTitleFocused(row: RowUi, title: MetaPreview) {
         lastFocusedKey = "${row.key}/${title.id}"
         focus.value = HeroTarget.Title(title)
+    }
+
+    /** Puts the hero's title on the watchlist, or takes it off when it is already there. */
+    fun onToggleWatchlist(type: ContentType, titleId: String) {
+        val shown = state.value.let { listOfNotNull(it.hero) + it.heroes }
+        val hero = shown.firstOrNull { it.type == type && it.titleId == titleId } ?: return
+        viewModelScope.launch {
+            if (hero.onWatchlist) watchlist.remove(hero.type, hero.titleId)
+            else watchlist.add(WatchedTitle(hero.titleId, hero.type, hero.name, hero.poster))
+        }
     }
 
     /** The row [rowKey] has shown its last title: fetch the page after it, once at a time. */
