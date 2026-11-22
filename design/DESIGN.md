@@ -191,6 +191,16 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   loaded image (no flash, no reload). Phone back is predictive: the gesture scrubs the transition. The nav
   pill's selection slides and resizes between items; tab content crossfades; the nav hides on full-screen
   screens. The bar: no dropped frames at 120 Hz on the POCO during any transition.
+- v0.17 (owner asked to study all of Uta; album, search, library and tab switches recorded on the POCO and
+  read frame by frame): opening a title's Detail on the phone slides the page in from the right already in the
+  title's tinted ground while the poster flies from its card to the hero and the card's caption grows into
+  the big title (about 280 ms); actions and lists show soft skeletons until data arrives, so motion never
+  waits on the network; Back mirrors it (about 300 ms, the page sliding out to the right). Switching tabs
+  crossfades the content in about 120 ms while the nav's selection pill slides. Scrolling down compacts the
+  floating nav (labels hide, the pill narrows); scrolling up restores it. Top-level screens (Library, Search,
+  Settings) open with a large wide-cut title; filters are pills (selected solid fg, others fog glass); the
+  search field is a fog-glass pill; a featured title is artwork with a tinted glass panel holding eyebrow,
+  title, credits and actions.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 
