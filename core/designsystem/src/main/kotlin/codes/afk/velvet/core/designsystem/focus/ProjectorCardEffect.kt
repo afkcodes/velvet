@@ -5,11 +5,13 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
@@ -17,11 +19,10 @@ import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** A focused card is this much bigger, times its kind's gain (1 for posters, 0.5 for wide cards). */
-private const val FOCUS_GROWTH = 0.12f
+internal const val PROJECTOR_GROWTH = 0.12f
 
 /** Text under a dimmed card keeps this much of its opacity. */
 private const val LABEL_DIMMED_ALPHA = 0.82f
@@ -32,7 +33,6 @@ private const val HALO_OUT_MILLIS = 160
 private const val GLINT_DELAY_MILLIS = 140L
 private const val GLINT_MILLIS = 850
 
-private val EaseCss = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 private val GlintEasing = CubicBezierEasing(0.3f, 0.6f, 0.2f, 1f)
 
 /**
@@ -45,27 +45,29 @@ private val GlintEasing = CubicBezierEasing(0.3f, 0.6f, 0.2f, 1f)
 @Stable
 internal class ProjectorCardEffect(
     private val kind: CardKind,
-    private val pivot: TransformOrigin,
-    private val spotlight: Spotlight,
-    private val focused: State<Boolean>,
+    private val slot: CardSlot,
+    spotlight: Spotlight,
     artwork: State<Painter>,
 ) : CardFocusEffect {
     /** 0 at rest, 1 focused; the spring overshoots a little past 1. */
     private val scale = Animatable(0f)
-    private val dim = Animatable(0f)
+    private val dimmer = Dimmer(spotlight, slot.focused)
     private val halo = Animatable(0f)
     private val glint = Animatable(0f)
     private val light = ProjectorHalo(artwork, kind)
-    private var inSpotlight = false
+    private var wasFocused = false
+
+    /** Where the card grows from: chosen when it gains focus, and kept while it shrinks back. */
+    private var pivot by mutableStateOf(CardPivot.Center)
 
     override val lift: Modifier = Modifier.layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) { placeable.place(0, 0, zIndex = if (focused.value) 1f else 0f) }
+        layout(placeable.width, placeable.height) { placeable.place(0, 0, zIndex = if (slot.focused.value) 1f else 0f) }
     }
 
     override val frame: Modifier =
         Modifier.graphicsLayer {
-                val grown = 1f + FOCUS_GROWTH * kind.focusGain * scale.value
+                val grown = 1f + PROJECTOR_GROWTH * kind.focusGain * scale.value
                 scaleX = grown
                 scaleY = grown
                 transformOrigin = pivot
@@ -77,7 +79,7 @@ internal class ProjectorCardEffect(
         Modifier.graphicsLayer {
                 shape = VelvetShapes.card
                 clip = true
-                colorFilter = dimFilter(dim.value)
+                colorFilter = ProjectorDim.filter(dimmer.level)
             }
             .drawWithCache {
                 val brush = glintBrush(size.width)
@@ -87,29 +89,20 @@ internal class ProjectorCardEffect(
                 }
             }
 
-    override val label: Modifier = Modifier.graphicsLayer { alpha = 1f - (1f - LABEL_DIMMED_ALPHA) * dim.value }
+    override val logo: Modifier = Modifier
 
-    /** Follows focus until cancelled: keeps the spotlight informed and drives every animation. */
+    override val label: Modifier = Modifier.graphicsLayer { alpha = 1f - (1f - LABEL_DIMMED_ALPHA) * dimmer.level }
+
+    /** Follows focus until cancelled: drives every animation. */
     suspend fun follow() = coroutineScope {
-        launch { snapshotFlow { focused.value }.collectLatest { onFocusChanged(it) } }
-        launch {
-            snapshotFlow { spotlight.isLit && !focused.value }
-                .collectLatest { dimmed ->
-                    dim.animateTo(if (dimmed) 1f else 0f, tween(VelvetMotion.DimMillis, easing = EaseCss))
-                }
-        }
-    }
-
-    /** Tells the spotlight this card is gone, so a card removed while focused cannot leave the others dimmed. */
-    fun release() {
-        if (inSpotlight) spotlight.leave()
-        inSpotlight = false
+        launch { snapshotFlow { slot.focused.value }.collect { onFocusChanged(it) } }
+        launch { dimmer.follow() }
     }
 
     private suspend fun onFocusChanged(isFocused: Boolean) {
-        if (isFocused == inSpotlight) return
-        inSpotlight = isFocused
-        if (isFocused) spotlight.enter() else spotlight.leave()
+        if (isFocused == wasFocused) return
+        wasFocused = isFocused
+        if (isFocused) pivot = slot.pivotOnFocus()
         coroutineScope {
             launch { scale.animateTo(if (isFocused) 1f else 0f, VelvetMotion.focusSpring) }
             launch { animateHalo(isFocused) }
@@ -120,9 +113,9 @@ internal class ProjectorCardEffect(
     private suspend fun animateHalo(isFocused: Boolean) {
         if (isFocused) {
             delay(HALO_DELAY_MILLIS.toLong())
-            halo.animateTo(1f, tween(HALO_IN_MILLIS, easing = EaseCss))
+            halo.animateTo(1f, tween(HALO_IN_MILLIS, easing = CssEase))
         } else {
-            halo.animateTo(0f, tween(HALO_OUT_MILLIS, easing = EaseCss))
+            halo.animateTo(0f, tween(HALO_OUT_MILLIS, easing = CssEase))
         }
     }
 

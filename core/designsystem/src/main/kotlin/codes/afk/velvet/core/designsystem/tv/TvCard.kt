@@ -3,6 +3,7 @@ package codes.afk.velvet.core.designsystem.tv
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -21,12 +21,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.focus.CardPivot
+import codes.afk.velvet.core.designsystem.focus.CardSlot
+import codes.afk.velvet.core.designsystem.focus.LocalCardPlace
+import codes.afk.velvet.core.designsystem.focus.ReportFocus
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /** Default widths from the prototype (px at 1080p divided by two). */
-private val CardKind.tvWidth: Dp
+internal val CardKind.tvWidth: Dp
     get() =
         when (this) {
             CardKind.Poster -> 106.dp
@@ -35,12 +37,14 @@ private val CardKind.tvWidth: Dp
 
 /**
  * The base focusable card on TV: [artwork] in a 12 dp card of a [kind] (2:3 poster or 16:9), with [content] drawn over
- * it (progress, a logo, a badge) and an optional [label] below. Focus, click and [onLongClick] come from tv-material;
- * how focus looks comes from the theme's `FocusStyle` (Projector: scale, the other cards dimmed, light spilling from
- * the card's own artwork), and nothing is drawn as a border.
+ * it (progress, a badge), an optional [logo] over that and an optional [label] below. A [logo] applies the modifier it
+ * is given to the logo itself; in styles that float the logo (Depth) that is what lifts it off the artwork. Focus,
+ * click and [onLongClick] come from tv-material; how focus looks comes from the theme's `FocusStyle` (Projector, Loupe
+ * or Depth), and nothing is drawn as a border.
  *
- * A row passes [CardPivot.Start] for the card pinned to its left edge so the card grows away from the edge. Rows leave
- * `FocusStyle.reach` of unclipped room around their cards. [contentDescription] is what a screen reader says.
+ * Inside a `TvCardRow` the card knows its place in the row and so how far it is from the focused card, and where it
+ * grows from; the caller says nothing about it. Rows leave `FocusStyle.reach` of unclipped room around their cards.
+ * [contentDescription] is what a screen reader says.
  */
 @Composable
 public fun TvCard(
@@ -49,13 +53,17 @@ public fun TvCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     kind: CardKind = CardKind.Poster,
-    pivot: TransformOrigin = CardPivot.Center,
     onLongClick: (() -> Unit)? = null,
     label: (@Composable () -> Unit)? = null,
+    logo: (@Composable BoxScope.(floating: Modifier) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
-    val effect = VelvetTheme.focusStyle.rememberCardEffect(interactions, kind, artwork, pivot)
+    val place = LocalCardPlace.current
+    val focused = interactions.collectIsFocusedAsState()
+    val slot = remember(place, focused) { CardSlot(place, focused) }
+    ReportFocus(slot)
+    val effect = VelvetTheme.focusStyle.rememberCardEffect(kind, artwork, slot)
     Box(modifier.then(effect.lift).width(kind.tvWidth)) {
         Column {
             Box(
@@ -72,6 +80,7 @@ public fun TvCard(
                     contentScale = ContentScale.Crop,
                 )
                 content()
+                if (logo != null) logo(effect.logo)
             }
             if (label != null) Box(effect.label) { label() }
         }
