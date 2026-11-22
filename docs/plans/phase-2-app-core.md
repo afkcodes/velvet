@@ -3,8 +3,15 @@
 Goal: the app runs on the Fire TV and the phone, browses catalogs from the owner's add-ons, and
 plays a 4K Dolby Vision release with Atmos through Velvet's own Media3 engine.
 
-**Gate:** a 4K Dolby Vision (profile 5 or 8.1) file with DD+ Atmos or TrueHD Atmos plays on the
-Fire TV Stick 4K Max, the TV shows Dolby Vision and the receiver shows Atmos.
+**Test order (owner, 2026-11-22):** the phone first. The app is used daily on the POCO F4 (Android 17) for
+two weeks before any Fire TV testing.
+
+**Phone gate:** on the POCO, browse the owner's catalogs, open a title, choose a stream and play it: HDR where
+the phone supports it, correct audio and subtitle tracks, resume, smooth playback, the phone player
+essentials of `docs/specs/player.md`.
+
+**Fire TV gate** (after the two weeks): a 4K Dolby Vision (profile 5 or 8.1) file with DD+ Atmos or TrueHD
+Atmos plays on the Fire TV Stick 4K Max, the TV shows Dolby Vision and the receiver shows Atmos.
 
 Each milestone ends green on `./gradlew check`, is committed on its own, and is reported with what
 was and wasn't verified.
@@ -40,6 +47,10 @@ Decided in the M2 review, for later milestones:
   padding around cards (LazyRow clips the cross axis); the design system's test helpers move to `:core:testing`.
 - Phase 3 (stream picker): the text-parsing fallback when the AIOStreams Search API fails; how AIOStreams
   torrent results are shown.
+
+Order after M5a (phone first): three agents in parallel — Detail with the stream list (`:feature:detail`,
+`:feature:streams`), the player screen (M6b, phone first), and Search, Library and Settings. Benchmarks (M7)
+and the Fire TV gate follow the two weeks of phone use.
 
 Open points carried into the phase:
 

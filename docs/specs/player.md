@@ -2,7 +2,7 @@
 
 The owner's bar: the player is as feature-rich as the best players there are, with the best possible
 picture and sound on the Fire TV and the phone. This is the complete list. Each feature says how
-Velvet does it and when: **P2** = phase 2 M6 (needed for the gate), **P3** = phase 3 (everyday use),
+Velvet does it and when: **P2** = phase 2 M6 (needed for the gates; the phone is tested first, then the Fire TV), **P3** = phase 3 (everyday use),
 **P4** = phase 4 (polish and advanced playback). Decisions: ADR 0011 (our own engine on Media3;
 native modules where Media3 stops). Controls and visuals follow `design/DESIGN.md` ("Player").
 
@@ -87,8 +87,10 @@ native modules where Media3 stops). Controls and visuals follow `design/DESIGN.m
 | MediaSession: Fire TV remote and media keys, Bluetooth controls, "Now playing" on Android TV | Media3 session | P2 |
 | Audio focus and becoming-noisy handling (pause when headphones unplug) | Media3 | P2 |
 | Keep the screen on while playing | Window flag | P2 |
-| Phone: Picture-in-Picture, rotation to landscape, lock controls | Platform PiP + activity setup | P3 |
-| Phone gestures: double-tap seek, swipe for brightness and volume, pinch to zoom | Velvet controls | P3 |
+| Phone: landscape, full screen (system bars hidden), tap to show controls, lock controls | Activity setup + Velvet controls | P2 (phone first) |
+| Phone: Picture-in-Picture | Platform PiP | P3 |
+| Phone gestures: double-tap seek, swipe for brightness and volume | Velvet controls | P2 (phone first) |
+| Phone gesture: pinch to zoom | Velvet controls | P3 |
 | Cast to a Chromecast | Media3 Cast | P4 (optional) |
 
 ## Information
