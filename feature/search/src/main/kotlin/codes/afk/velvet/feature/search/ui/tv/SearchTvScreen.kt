@@ -52,6 +52,7 @@ import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
 import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.PageMessage
+import codes.afk.velvet.core.ui.PosterSkeleton
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.core.ui.TvGridPoster
 import codes.afk.velvet.core.ui.TvTopBar
@@ -116,7 +117,7 @@ private fun Keyboard(
     actions: SearchActions,
     first: FocusRequester,
     nav: FocusRequester,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier.width(KeyboardWidth),
@@ -183,7 +184,7 @@ private fun QueryBar(query: String) {
 
 /** One key: transparent at rest, white with page-coloured text while it has focus, lifted like every TV control. */
 @Composable
-private fun Key(onClick: () -> Unit, modifier: Modifier, content: @Composable (TextStyle) -> Unit) {
+private fun Key(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable (TextStyle) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val style = VelvetTheme.typography.pill.copy(color = if (focused) VelvetColors.onAction else VelvetColors.fg2)
     TvLiftSurface(
@@ -201,7 +202,7 @@ private fun Key(onClick: () -> Unit, modifier: Modifier, content: @Composable (T
 }
 
 @Composable
-private fun Results(state: SearchUiState, actions: SearchActions, modifier: Modifier) {
+private fun Results(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {
     LazyColumn(
         modifier.fillMaxSize().testTag("search:results"),
         contentPadding = PaddingValues(bottom = VelvetSpacing.xl),
@@ -234,7 +235,7 @@ private fun Results(state: SearchUiState, actions: SearchActions, modifier: Modi
 private fun SkeletonRow() {
     Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
         repeat(SKELETONS) {
-            Box(Modifier.width(PosterWidth).height(PosterWidth * 1.5f).background(VelvetColors.card, VelvetShapes.art))
+            PosterSkeleton(Modifier.width(PosterWidth))
         }
     }
 }

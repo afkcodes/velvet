@@ -166,7 +166,7 @@ internal fun ChoiceDialog(content: ChoiceContent, tv: Boolean, onDismiss: () -> 
 }
 
 @Composable
-private fun OptionRow(option: Option, tv: Boolean, modifier: Modifier) {
+private fun OptionRow(option: Option, tv: Boolean, modifier: Modifier = Modifier) {
     val line: @Composable () -> Unit = {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 8.dp),

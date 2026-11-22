@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,10 +32,10 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.TvPill
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.PageMessage
+import codes.afk.velvet.core.ui.PosterSkeleton
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.core.ui.TvGridPoster
 import codes.afk.velvet.core.ui.TvTopBar
@@ -105,7 +104,7 @@ private fun Pills(
     actions: LibraryActions,
     selected: FocusRequester,
     nav: FocusRequester,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier
@@ -134,7 +133,7 @@ private fun Pills(
 }
 
 @Composable
-private fun Grid(state: LibraryUiState, actions: LibraryActions, first: FocusRequester, modifier: Modifier) {
+private fun Grid(state: LibraryUiState, actions: LibraryActions, first: FocusRequester, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
         modifier = modifier.fillMaxSize().testTag("library:grid"),
@@ -150,7 +149,7 @@ private fun LazyGridScope.cells(state: LibraryUiState, actions: LibraryActions, 
     when (val content = state.content) {
         LibraryContent.Loading ->
             items(SKELETONS, key = { "skeleton$it" }) {
-                Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(VelvetColors.card, VelvetShapes.art))
+                PosterSkeleton()
             }
         is LibraryContent.Empty ->
             item(key = "empty", span = { GridItemSpan(COLUMNS) }) {
@@ -169,7 +168,12 @@ private fun LazyGridScope.cells(state: LibraryUiState, actions: LibraryActions, 
 }
 
 @Composable
-private fun Poster(poster: LibraryPoster, list: LibraryList, actions: LibraryActions, modifier: Modifier) {
+private fun Poster(
+    poster: LibraryPoster,
+    list: LibraryList,
+    actions: LibraryActions,
+    modifier: Modifier = Modifier,
+) {
     TvGridPoster(
         poster = poster.poster,
         name = poster.name,

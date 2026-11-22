@@ -56,6 +56,7 @@ import codes.afk.velvet.feature.settings.ui.RowContent
 import codes.afk.velvet.feature.settings.ui.SettingsGroup
 import codes.afk.velvet.feature.settings.ui.SettingsRow
 import codes.afk.velvet.feature.settings.ui.content
+import codes.afk.velvet.feature.settings.ui.rememberSettingsTexts
 import codes.afk.velvet.feature.settings.ui.rowsOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
@@ -84,6 +85,7 @@ internal fun SettingsTvScreen(
     VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
         var group by remember { mutableStateOf(SettingsGroup.Addons) }
         var choice by remember { mutableStateOf<Choice?>(null) }
+        val texts = rememberSettingsTexts()
         val nav = remember { FocusRequester() }
         val firstCategory = remember { FocusRequester() }
         LaunchedEffect(Unit) {
@@ -116,7 +118,7 @@ internal fun SettingsTvScreen(
                 modifier = Modifier.padding(top = NavTop),
             )
             choice?.let { open ->
-                ChoiceDialog(open.content(state, actions) { choice = null }, tv = true) { choice = null }
+                ChoiceDialog(open.content(state, actions, texts) { choice = null }, tv = true) { choice = null }
             }
         }
     }
@@ -140,7 +142,7 @@ private fun Categories(
     onFocus: (SettingsGroup) -> Unit,
     first: FocusRequester,
     nav: FocusRequester,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier.width(CategoriesWidth).testTag("settings:categories"),
@@ -158,7 +160,7 @@ private fun Categories(
 
 /** One category: white with page-coloured text while it has focus, a quiet fill while its rows are shown. */
 @Composable
-private fun Category(label: String, current: Boolean, onFocus: () -> Unit, modifier: Modifier) {
+private fun Category(label: String, current: Boolean, onFocus: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     TvLiftSurface(
         onClick = onFocus,
@@ -193,7 +195,7 @@ private fun Pane(
     state: SettingsUiState,
     actions: SettingsActions,
     open: (Choice) -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
         BasicText(
@@ -201,7 +203,7 @@ private fun Pane(
             Modifier.padding(start = 4.dp, bottom = 10.dp),
             style = VelvetTheme.typography.eyebrow.copy(color = VelvetColors.fg3),
         )
-        val rows = rowsOf(group, state, actions, open)
+        val rows = rowsOf(group, state, actions, rememberSettingsTexts(), open)
         LazyColumn(
             Modifier.fillMaxWidth().background(VelvetColors.card, VelvetShapes.group).testTag("settings:pane"),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
@@ -229,7 +231,7 @@ private fun TvRow(row: SettingsRow) {
 }
 
 @Composable
-private fun Problem(problem: SettingsProblem?, actions: SettingsActions, modifier: Modifier) {
+private fun Problem(problem: SettingsProblem?, actions: SettingsActions, modifier: Modifier = Modifier) {
     if (problem == null) return
     LaunchedEffect(problem) {
         delay(PROBLEM_MILLIS)

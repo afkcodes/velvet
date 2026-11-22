@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,11 +36,11 @@ import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.PageMessage
 import codes.afk.velvet.core.ui.PhoneGridPoster
+import codes.afk.velvet.core.ui.PosterSkeleton
 import codes.afk.velvet.feature.library.LibraryActions
 import codes.afk.velvet.feature.library.LibraryContent
 import codes.afk.velvet.feature.library.LibraryList
@@ -138,7 +137,7 @@ private fun LazyGridScope.body(state: LibraryUiState, actions: LibraryActions) {
     when (val content = state.content) {
         LibraryContent.Loading ->
             items(SKELETONS, key = { "skeleton$it" }) {
-                Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(VelvetColors.card, VelvetShapes.art))
+                PosterSkeleton()
             }
         is LibraryContent.Empty ->
             item(key = "empty", span = { GridItemSpan(COLUMNS) }) {

@@ -11,31 +11,12 @@ import codes.afk.velvet.feature.search.ui.phone.SearchPhoneScreen
 import codes.afk.velvet.feature.search.ui.tv.SearchTvScreen
 import kotlinx.collections.immutable.ImmutableList
 
-/** Hands the calls that change Search to the ViewModel, and the one that leaves it to the app. */
-private class RouteActions(private val model: SearchViewModel, private val navigation: SearchNavigation) :
-    SearchActions {
-    override fun onQueryChange(text: String) = model.onQueryChange(text)
-
-    override fun onClear() = model.onClear()
-
-    override fun onSubmit() = model.onSubmit()
-
-    override fun onOpen(title: MetaPreview) {
-        model.onOpenResult()
-        navigation.onOpenTitle(title.type, title.id)
-    }
-
-    override fun onRecent(text: String) = model.onRecent(text)
-
-    override fun onForgetRecent(text: String) = model.onForgetRecent(text)
-
-    override fun onClearRecent() = model.onClearRecent()
-}
-
 /** Search on the phone. The bottom navigation belongs to the app. */
 @Composable
 public fun SearchPhoneRoute(navigation: SearchNavigation, modifier: Modifier = Modifier) {
-    SearchPhone(navigation, modifier)
+    SearchHost(navigation, modifier) { state, actions, screenModifier ->
+        SearchPhoneScreen(state, actions, screenModifier)
+    }
 }
 
 /** Search on TV. [destinations] are the pages of the top bar. */
@@ -45,29 +26,43 @@ public fun SearchTvRoute(
     navigation: SearchNavigation,
     modifier: Modifier = Modifier,
 ) {
-    SearchTv(destinations, navigation, modifier)
+    SearchHost(navigation, modifier) { state, actions, screenModifier ->
+        SearchTvScreen(state, destinations, actions, navigation.onSelectDestination, screenModifier)
+    }
 }
 
-// The ViewModel is internal, so the public routes above hand it over as a default argument of these.
+/**
+ * Reads the ViewModel's state and gives [screen] the calls that change it (the ViewModel's own) and the one that leaves
+ * for the app. The ViewModel is internal, so the public routes above get it as a default argument of this.
+ */
 @Composable
-internal fun SearchPhone(
+internal fun SearchHost(
     navigation: SearchNavigation,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = hiltViewModel(),
+    screen: @Composable (SearchUiState, SearchActions, Modifier) -> Unit,
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
-    SearchPhoneScreen(state, actions, modifier)
-}
+    val actions =
+        remember(viewModel, navigation) {
+            object : SearchActions {
+                override fun onQueryChange(text: String) = viewModel.onQueryChange(text)
 
-@Composable
-internal fun SearchTv(
-    destinations: ImmutableList<TopDestination>,
-    navigation: SearchNavigation,
-    modifier: Modifier = Modifier,
-    viewModel: SearchViewModel = hiltViewModel(),
-) {
-    val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
-    SearchTvScreen(state, destinations, actions, navigation.onSelectDestination, modifier)
+                override fun onClear() = viewModel.onClear()
+
+                override fun onSubmit() = viewModel.onSubmit()
+
+                override fun onOpen(title: MetaPreview) {
+                    viewModel.onOpenResult()
+                    navigation.onOpenTitle(title.type, title.id)
+                }
+
+                override fun onRecent(text: String) = viewModel.onRecent(text)
+
+                override fun onForgetRecent(text: String) = viewModel.onForgetRecent(text)
+
+                override fun onClearRecent() = viewModel.onClearRecent()
+            }
+        }
+    screen(state, actions, modifier)
 }

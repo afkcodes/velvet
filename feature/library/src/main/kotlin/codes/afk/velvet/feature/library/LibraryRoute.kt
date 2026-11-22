@@ -10,28 +10,12 @@ import codes.afk.velvet.feature.library.ui.phone.LibraryPhoneScreen
 import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
 import kotlinx.collections.immutable.ImmutableList
 
-/** Hands the calls that change the Library to the ViewModel, and those that leave it to the app. */
-private class RouteActions(private val model: LibraryViewModel, private val navigation: LibraryNavigation) :
-    LibraryActions {
-    override fun onSelectList(list: LibraryList) = model.onSelectList(list)
-
-    override fun onNextFilter() = model.onNextFilter()
-
-    override fun onNextSort() = model.onNextSort()
-
-    override fun onOpen(poster: LibraryPoster) {
-        // What the viewer was in is resumed; anything else opens the title.
-        if (poster.videoId != null) navigation.onResume(poster.type, poster.videoId)
-        else navigation.onOpenTitle(poster.type, poster.id)
-    }
-
-    override fun onRemoveFromWatchlist(poster: LibraryPoster) = model.onRemoveFromWatchlist(poster)
-}
-
 /** The Library on the phone. The bottom navigation belongs to the app. */
 @Composable
 public fun LibraryPhoneRoute(navigation: LibraryNavigation, modifier: Modifier = Modifier) {
-    LibraryPhone(navigation, modifier)
+    LibraryHost(navigation, modifier) { state, actions, screenModifier ->
+        LibraryPhoneScreen(state, actions, screenModifier)
+    }
 }
 
 /** The Library on TV. [destinations] are the pages of the top bar. */
@@ -41,29 +25,40 @@ public fun LibraryTvRoute(
     navigation: LibraryNavigation,
     modifier: Modifier = Modifier,
 ) {
-    LibraryTv(destinations, navigation, modifier)
+    LibraryHost(navigation, modifier) { state, actions, screenModifier ->
+        LibraryTvScreen(state, destinations, actions, navigation.onSelectDestination, screenModifier)
+    }
 }
 
-// The ViewModel is internal, so the public routes above hand it over as a default argument of these.
+/**
+ * Reads the ViewModel's state and gives [screen] the calls that change it (the ViewModel's own) and those that leave
+ * for the app. The ViewModel is internal, so the public routes above get it as a default argument of this.
+ */
 @Composable
-internal fun LibraryPhone(
+internal fun LibraryHost(
     navigation: LibraryNavigation,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
+    screen: @Composable (LibraryUiState, LibraryActions, Modifier) -> Unit,
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
-    LibraryPhoneScreen(state, actions, modifier)
-}
+    val actions =
+        remember(viewModel, navigation) {
+            object : LibraryActions {
+                override fun onSelectList(list: LibraryList) = viewModel.onSelectList(list)
 
-@Composable
-internal fun LibraryTv(
-    destinations: ImmutableList<TopDestination>,
-    navigation: LibraryNavigation,
-    modifier: Modifier = Modifier,
-    viewModel: LibraryViewModel = hiltViewModel(),
-) {
-    val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
-    LibraryTvScreen(state, destinations, actions, navigation.onSelectDestination, modifier)
+                override fun onNextFilter() = viewModel.onNextFilter()
+
+                override fun onNextSort() = viewModel.onNextSort()
+
+                override fun onOpen(poster: LibraryPoster) {
+                    // What the viewer was in is resumed; anything else opens the title.
+                    if (poster.videoId != null) navigation.onResume(poster.type, poster.videoId)
+                    else navigation.onOpenTitle(poster.type, poster.id)
+                }
+
+                override fun onRemoveFromWatchlist(poster: LibraryPoster) = viewModel.onRemoveFromWatchlist(poster)
+            }
+        }
+    screen(state, actions, modifier)
 }

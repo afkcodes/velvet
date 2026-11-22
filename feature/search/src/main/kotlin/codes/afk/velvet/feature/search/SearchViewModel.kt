@@ -118,24 +118,30 @@ constructor(
  */
 private fun SearchState.toContent(typed: String): SearchContent =
     when (this) {
-        // The repository waits for the typing to settle, so a query that will be searched shows as searching meanwhile.
-        SearchState.Idle ->
-            if (typed.trim().length >= SearchRepository.MIN_QUERY_LENGTH) SearchContent.Searching
-            else SearchContent.Idle
-        is SearchState.Results ->
-            when {
-                query != typed.trim() -> SearchContent.Searching
-                isEmpty -> SearchContent.Empty(addons.map { it.toLine() }.toImmutableList())
-                isSearching && movies.isEmpty() && series.isEmpty() -> SearchContent.Searching
-                else ->
-                    SearchContent.Found(
-                        top = top?.let { TopResult(it, it.poster, null, false) },
-                        movies = movies.toImmutableList(),
-                        series = series.toImmutableList(),
-                        lines = addons.map { it.toLine() }.toImmutableList(),
-                        isSearching = isSearching,
-                    )
-            }
+        SearchState.Idle -> idleContent(typed)
+        is SearchState.Results -> toContent(typed)
+    }
+
+/**
+ * The repository waits for the typing to settle, so a query that will be searched shows as searching meanwhile; one
+ * that is too short shows the recent searches.
+ */
+private fun idleContent(typed: String): SearchContent =
+    if (typed.trim().length >= SearchRepository.MIN_QUERY_LENGTH) SearchContent.Searching else SearchContent.Idle
+
+private fun SearchState.Results.toContent(typed: String): SearchContent =
+    when {
+        query != typed.trim() -> SearchContent.Searching
+        isEmpty -> SearchContent.Empty(addons.map { it.toLine() }.toImmutableList())
+        isSearching && movies.isEmpty() && series.isEmpty() -> SearchContent.Searching
+        else ->
+            SearchContent.Found(
+                top = top?.let { TopResult(it, it.poster, null, false) },
+                movies = movies.toImmutableList(),
+                series = series.toImmutableList(),
+                lines = addons.map { it.toLine() }.toImmutableList(),
+                isSearching = isSearching,
+            )
     }
 
 private fun AddonSearch.toLine(): AddonLine =

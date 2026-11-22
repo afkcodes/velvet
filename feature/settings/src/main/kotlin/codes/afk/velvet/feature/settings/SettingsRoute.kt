@@ -13,36 +13,12 @@ import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
 import kotlinx.collections.immutable.ImmutableList
 
-/** Hands the choices to the ViewModel, and the way to the setup screen to the app. */
-private class RouteActions(private val model: SettingsViewModel, private val navigation: SettingsNavigation) :
-    SettingsActions {
-    override fun onAddAddon() = navigation.onAddAddon()
-
-    override fun onRemoveAddon(key: String) = model.onRemoveAddon(key)
-
-    override fun onMoveAddon(key: String, up: Boolean) = model.onMoveAddon(key, up)
-
-    override fun onQuality(quality: PreferredQuality) = model.onPlayback { it.copy(quality = quality) }
-
-    override fun onAudioLanguage(tag: String?) = model.onPlayback { it.copy(audioLanguage = tag) }
-
-    override fun onSubtitleLanguage(tag: String?) = model.onPlayback { it.copy(subtitleLanguage = tag) }
-
-    override fun onSubtitles(mode: SubtitleMode) = model.onPlayback { it.copy(subtitles = mode) }
-
-    override fun onMatchFrameRate(on: Boolean) = model.onPlayback { it.copy(matchFrameRate = on) }
-
-    override fun onResume(on: Boolean) = model.onPlayback { it.copy(resume = on) }
-
-    override fun onFocusStyle(style: TvFocusStyle) = model.onFocusStyle(style)
-
-    override fun onProblemShown() = model.onProblemShown()
-}
-
 /** Settings on the phone. The bottom navigation belongs to the app. */
 @Composable
 public fun SettingsPhoneRoute(navigation: SettingsNavigation, modifier: Modifier = Modifier) {
-    SettingsPhone(navigation, modifier)
+    SettingsHost(navigation, modifier) { state, actions, screenModifier ->
+        SettingsPhoneScreen(state, actions, screenModifier)
+    }
 }
 
 /** Settings on TV. [destinations] are the pages of the top bar. */
@@ -52,29 +28,48 @@ public fun SettingsTvRoute(
     navigation: SettingsNavigation,
     modifier: Modifier = Modifier,
 ) {
-    SettingsTv(destinations, navigation, modifier)
+    SettingsHost(navigation, modifier) { state, actions, screenModifier ->
+        SettingsTvScreen(state, destinations, actions, navigation.onSelectDestination, screenModifier)
+    }
 }
 
-// The ViewModel is internal, so the public routes above hand it over as a default argument of these.
+/**
+ * Reads the ViewModel's state and gives [screen] the choices (the ViewModel's own) and the way to the setup screen (the
+ * app's). The ViewModel is internal, so the public routes above get it as a default argument of this.
+ */
 @Composable
-internal fun SettingsPhone(
+internal fun SettingsHost(
     navigation: SettingsNavigation,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    screen: @Composable (SettingsUiState, SettingsActions, Modifier) -> Unit,
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
-    SettingsPhoneScreen(state, actions, modifier)
-}
+    val actions =
+        remember(viewModel, navigation) {
+            object : SettingsActions {
+                override fun onAddAddon() = navigation.onAddAddon()
 
-@Composable
-internal fun SettingsTv(
-    destinations: ImmutableList<TopDestination>,
-    navigation: SettingsNavigation,
-    modifier: Modifier = Modifier,
-    viewModel: SettingsViewModel = hiltViewModel(),
-) {
-    val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
-    SettingsTvScreen(state, destinations, actions, navigation.onSelectDestination, modifier)
+                override fun onRemoveAddon(key: String) = viewModel.onRemoveAddon(key)
+
+                override fun onMoveAddon(key: String, up: Boolean) = viewModel.onMoveAddon(key, up)
+
+                override fun onQuality(quality: PreferredQuality) = viewModel.onPlayback { it.copy(quality = quality) }
+
+                override fun onAudioLanguage(tag: String?) = viewModel.onPlayback { it.copy(audioLanguage = tag) }
+
+                override fun onSubtitleLanguage(tag: String?) = viewModel.onPlayback { it.copy(subtitleLanguage = tag) }
+
+                override fun onSubtitles(mode: SubtitleMode) = viewModel.onPlayback { it.copy(subtitles = mode) }
+
+                override fun onMatchFrameRate(on: Boolean) = viewModel.onPlayback { it.copy(matchFrameRate = on) }
+
+                override fun onResume(on: Boolean) = viewModel.onPlayback { it.copy(resume = on) }
+
+                override fun onFocusStyle(style: TvFocusStyle) = viewModel.onFocusStyle(style)
+
+                override fun onProblemShown() = viewModel.onProblemShown()
+            }
+        }
+    screen(state, actions, modifier)
 }

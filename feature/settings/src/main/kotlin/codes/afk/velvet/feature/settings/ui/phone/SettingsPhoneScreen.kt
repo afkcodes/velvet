@@ -45,7 +45,10 @@ import codes.afk.velvet.feature.settings.ui.RowContent
 import codes.afk.velvet.feature.settings.ui.SettingsGroup
 import codes.afk.velvet.feature.settings.ui.SettingsRow
 import codes.afk.velvet.feature.settings.ui.content
+import codes.afk.velvet.feature.settings.ui.rememberSettingsTexts
 import codes.afk.velvet.feature.settings.ui.rowsOf
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
 private val Gutter = VelvetSpacing.xl
@@ -67,6 +70,7 @@ private val PhoneGroups =
 internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         var choice by remember { mutableStateOf<Choice?>(null) }
+        val texts = rememberSettingsTexts()
         val backdrop = rememberScrollBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:settings")) {
             LazyColumn(Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("settings:list")) {
@@ -78,8 +82,8 @@ internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsAction
                 }
                 PhoneGroups.forEach { (title, groups) ->
                     item(key = "group$title") {
-                        val rows = groups.flatMap { rowsOf(it, state, actions) { next -> choice = next } }
-                        Group(stringResource(title), rows)
+                        val rows = groups.flatMap { rowsOf(it, state, actions, texts) { next -> choice = next } }
+                        Group(stringResource(title), rows.toImmutableList())
                     }
                 }
                 item(key = "end") { Spacer(Modifier.height(VelvetSpacing.xl)) }
@@ -87,14 +91,14 @@ internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsAction
             StatusBarBlur(backdrop)
             Problem(state.problem, actions, Modifier.align(Alignment.BottomCenter))
             choice?.let { open ->
-                ChoiceDialog(open.content(state, actions) { choice = null }, tv = false) { choice = null }
+                ChoiceDialog(open.content(state, actions, texts) { choice = null }, tv = false) { choice = null }
             }
         }
     }
 }
 
 @Composable
-private fun Group(title: String, rows: List<SettingsRow>) {
+private fun Group(title: String, rows: ImmutableList<SettingsRow>) {
     Column(Modifier.padding(start = Gutter, end = Gutter, top = 26.dp)) {
         BasicText(
             title.uppercase(),
@@ -124,7 +128,7 @@ private fun ListRow(row: SettingsRow) {
 
 /** A line at the bottom when something could not be saved; it goes by itself after a few seconds. */
 @Composable
-private fun Problem(problem: SettingsProblem?, actions: SettingsActions, modifier: Modifier) {
+private fun Problem(problem: SettingsProblem?, actions: SettingsActions, modifier: Modifier = Modifier) {
     if (problem == null) return
     LaunchedEffect(problem) {
         delay(PROBLEM_MILLIS)

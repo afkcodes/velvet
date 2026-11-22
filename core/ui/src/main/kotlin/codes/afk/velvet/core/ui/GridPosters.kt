@@ -151,3 +151,9 @@ public fun PageMessage(
         action()
     }
 }
+
+/** A poster-shaped placeholder in the card colour, for a grid whose titles have not arrived. */
+@Composable
+public fun PosterSkeleton(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT).background(VelvetColors.card, VelvetShapes.art))
+}

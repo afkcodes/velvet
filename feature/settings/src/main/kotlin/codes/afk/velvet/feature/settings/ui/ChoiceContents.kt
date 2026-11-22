@@ -1,0 +1,122 @@
+package codes.afk.velvet.feature.settings.ui
+
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.feature.settings.LanguageTags
+import codes.afk.velvet.feature.settings.Licences
+import codes.afk.velvet.feature.settings.R
+import codes.afk.velvet.feature.settings.SettingsActions
+import codes.afk.velvet.feature.settings.SettingsUiState
+
+/** The dialog for [choice]: its options, the current one marked. [close] is called after one is picked. */
+internal fun Choice.content(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    close: () -> Unit,
+): ChoiceContent {
+    val playback = state.playback
+    fun pick(action: () -> Unit): () -> Unit = {
+        action()
+        close()
+    }
+    return when (this) {
+        Choice.Quality,
+        Choice.AudioLanguage,
+        Choice.SubtitleLanguage,
+        Choice.SubtitleMode -> playbackChoice(state, actions, texts, ::pick)
+        Choice.FocusStyle ->
+            ChoiceContent(
+                texts.string(R.string.settings_focus_style),
+                TvFocusStyle.entries.map {
+                    Option(it.label(texts), null, it == state.focusStyle, pick { actions.onFocusStyle(it) })
+                },
+            )
+        Choice.Licences ->
+            ChoiceContent(
+                texts.string(R.string.settings_licences),
+                Licences.map { Option(it.library, it.licence, false, null) },
+            )
+        is Choice.Addon -> addonChoice(state, actions, texts, close)
+    }
+}
+
+private fun languageOptions(texts: SettingsTexts, current: String?, onPick: (String?) -> () -> Unit): List<Option> =
+    (listOf<String?>(null) + LanguageTags).map { tag ->
+        Option(tag.languageLabel(texts), null, tag == current, onPick(tag))
+    }
+
+private fun Choice.Addon.addonChoice(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    close: () -> Unit,
+): ChoiceContent {
+    val addon = state.addons.firstOrNull { it.key == key }
+    fun run(action: () -> Unit): () -> Unit = {
+        action()
+        close()
+    }
+    val options = buildList {
+        if (addon?.canMoveUp == true) {
+            add(
+                Option(
+                    texts.string(R.string.settings_addon_move_up),
+                    null,
+                    false,
+                    run { actions.onMoveAddon(key, true) },
+                )
+            )
+        }
+        if (addon?.canMoveDown == true) {
+            add(
+                Option(
+                    texts.string(R.string.settings_addon_move_down),
+                    null,
+                    false,
+                    run { actions.onMoveAddon(key, false) },
+                )
+            )
+        }
+        add(Option(texts.string(R.string.settings_addon_remove), null, false, run { actions.onRemoveAddon(key) }))
+    }
+    return ChoiceContent(addon?.name.orEmpty(), options)
+}
+
+/** The choices of the playback rows: the quality, the languages and when subtitles show. */
+private fun Choice.playbackChoice(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    pick: (() -> Unit) -> () -> Unit,
+): ChoiceContent {
+    val playback = state.playback
+    return when (this) {
+        Choice.Quality ->
+            ChoiceContent(
+                texts.string(R.string.settings_quality),
+                PreferredQuality.entries.map {
+                    Option(it.label(texts), null, it == playback.quality, pick { actions.onQuality(it) })
+                },
+            )
+        Choice.AudioLanguage ->
+            ChoiceContent(
+                texts.string(R.string.settings_audio_language),
+                languageOptions(texts, playback.audioLanguage) { tag -> pick { actions.onAudioLanguage(tag) } },
+            )
+        Choice.SubtitleLanguage ->
+            ChoiceContent(
+                texts.string(R.string.settings_subtitle_language),
+                languageOptions(texts, playback.subtitleLanguage) { tag -> pick { actions.onSubtitleLanguage(tag) } },
+            )
+        Choice.SubtitleMode ->
+            ChoiceContent(
+                texts.string(R.string.settings_subtitles),
+                SubtitleMode.entries.map {
+                    Option(it.label(texts), null, it == playback.subtitles, pick { actions.onSubtitles(it) })
+                },
+            )
+        else -> ChoiceContent("", emptyList())
+    }
+}

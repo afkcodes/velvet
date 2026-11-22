@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,6 +64,7 @@ import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.LogoImage
 import codes.afk.velvet.core.ui.PageMessage
 import codes.afk.velvet.core.ui.PhoneGridPoster
+import codes.afk.velvet.core.ui.PosterSkeleton
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
@@ -79,7 +79,11 @@ private val Gutter = VelvetSpacing.xl
 private val FieldHeight = 50.dp
 private val TopHeight = 196.dp
 private const val COLUMNS = 3
+
+/** The still of the top result keeps its upper part, where faces usually are: 50 % toward the top. */
+private val TopArtAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -TOP_ART_BIAS)
 private const val SKELETONS = 6
+private const val TOP_ART_BIAS = 0.5f
 
 /** Darkest at the bottom, where the logo sits: 85 % fading to clear by 60 % of the height (the mockup's gradient). */
 private val TopShade = listOf(ShadeStop(0f, 0.85f), ShadeStop(0.6f, 0f), ShadeStop(1f, 0f))
@@ -201,7 +205,7 @@ private fun LazyGridScope.skeleton() {
         )
     }
     items(SKELETONS, key = { "skeleton$it" }) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(VelvetColors.card, VelvetShapes.art))
+        PosterSkeleton()
     }
 }
 
@@ -260,7 +264,7 @@ private fun TopCard(top: TopResult, actions: SearchActions) {
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                alignment = BiasAlignment(0f, -0.5f),
+                alignment = TopArtAlignment,
             )
         }
         Box(Modifier.fillMaxSize().artShade(ShadeEdge.Bottom, TopShade))
