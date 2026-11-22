@@ -1,0 +1,10 @@
+{
+  "streams": [
+    {
+      "url": "https://download.blender.org/demo/movies/Sintel.2010.1080p.mkv",
+      "name": "Velvet samples\n1080p",
+      "description": "Sintel · 1080p · MKV · H.264 · AC-3 · embedded subtitles · 1.2 GB",
+      "behaviorHints": { "bingeGroup": "velvet-samples-sintel-1080p", "filename": "Sintel.2010.1080p.mkv", "videoSize": 1172428172 }
+    }
+  ]
+}

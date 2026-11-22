@@ -1,0 +1,10 @@
+{
+  "id": "codes.afk.velvet.dev.samples",
+  "version": "1.0.0",
+  "name": "Velvet samples",
+  "description": "Openly licensed Blender films for testing Velvet end to end. Development only.",
+  "types": ["movie"],
+  "idPrefixes": ["tt"],
+  "resources": ["catalog", "stream"],
+  "catalogs": [{ "type": "movie", "id": "velvet-samples", "name": "Velvet samples" }]
+}

@@ -1,0 +1,10 @@
+{
+  "streams": [
+    {
+      "url": "https://download.blender.org/demo/movies/BBB/this-file-does-not-exist.mp4",
+      "name": "Velvet samples\nbroken",
+      "description": "Deliberately broken link: tests the player's \"source unavailable\" error",
+      "behaviorHints": { "bingeGroup": "velvet-samples-broken", "filename": "missing.mp4" }
+    }
+  ]
+}

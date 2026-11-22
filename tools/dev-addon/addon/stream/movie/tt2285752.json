@@ -1,0 +1,14 @@
+{
+  "streams": [
+    {
+      "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov",
+      "name": "Velvet samples\n720p",
+      "description": "Tears of Steel · 720p · MOV · H.264 · external subtitles · 372 MB",
+      "subtitles": [
+        { "id": "tos-en", "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt", "lang": "eng" },
+        { "id": "tos-es", "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-es.srt", "lang": "spa" }
+      ],
+      "behaviorHints": { "bingeGroup": "velvet-samples-tos-720p", "filename": "tears_of_steel_720p.mov", "videoSize": 372178639 }
+    }
+  ]
+}
