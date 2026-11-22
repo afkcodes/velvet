@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+<defs>
+<radialGradient id="bg" cx="54" cy="76" r="82" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5A0E26"/><stop offset=".5" stop-color="#1E040D"/><stop offset="1" stop-color="#070105"/></radialGradient>
+<linearGradient id="folds" x1="0" y1="0" x2="108" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000000" stop-opacity=".45"/><stop offset=".1" stop-color="#000000" stop-opacity=".05"/><stop offset=".2" stop-color="#000000" stop-opacity=".4"/><stop offset=".32" stop-color="#000000" stop-opacity=".05"/><stop offset=".44" stop-color="#000000" stop-opacity=".35"/><stop offset=".56" stop-color="#000000" stop-opacity=".05"/><stop offset=".68" stop-color="#000000" stop-opacity=".35"/><stop offset=".8" stop-color="#000000" stop-opacity=".05"/><stop offset=".9" stop-color="#000000" stop-opacity=".4"/><stop offset="1" stop-color="#000000" stop-opacity=".45"/></linearGradient>
+<radialGradient id="spill" cx="54" cy="80" r="28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9E6E" stop-opacity=".4"/><stop offset="1" stop-color="#FF9E6E" stop-opacity="0"/></radialGradient>
+<linearGradient id="beam" x1="0" y1="80" x2="0" y2="-10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF8EC"/><stop offset=".45" stop-color="#FFE0B5" stop-opacity=".6"/><stop offset=".82" stop-color="#FFD3A0" stop-opacity=".12"/><stop offset="1" stop-color="#FFD3A0" stop-opacity="0"/></linearGradient>
+<linearGradient id="core" x1="0" y1="80" x2="0" y2="-4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#FFF5E6" stop-opacity=".55"/><stop offset="1" stop-color="#FFF0D8" stop-opacity="0"/></linearGradient>
+<radialGradient id="halo" cx="54" cy="80" r="9" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE9C8" stop-opacity=".85"/><stop offset="1" stop-color="#FFB27A" stop-opacity="0"/></radialGradient>
+<radialGradient id="src" cx="54" cy="80" r="3.2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFF3E0" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="108" height="108" fill="url(#bg)"/>
+<rect width="108" height="108" fill="url(#folds)"/>
+<rect width="108" height="108" fill="url(#spill)"/>
+<path d="M54 80L14.5 -10H93.5Z" fill="url(#beam)"/>
+<path d="M54 80L41.3 -10H66.7Z" fill="url(#core)"/>
+<circle cx="47" cy="44" r=".7" fill="#FFF3DF" fill-opacity=".75"/>
+<circle cx="61" cy="34" r=".55" fill="#FFF3DF" fill-opacity=".65"/>
+<circle cx="56.5" cy="56" r=".5" fill="#FFF3DF" fill-opacity=".75"/>
+<circle cx="50" cy="27" r=".45" fill="#FFF3DF" fill-opacity=".55"/>
+<circle cx="54" cy="80" r="9" fill="url(#halo)"/>
+<circle cx="54" cy="80" r="3.2" fill="url(#src)"/>
+</svg>

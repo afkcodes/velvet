@@ -147,6 +147,12 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
 - v0.10 (no visual change): spec aligned with the prototype and the build plan: Loupe scale is 1.16 (set
   when the jump was fixed), progress syncs through AIOStreams instead of Trakt directly. The prototype
   dataset now lives in `prototype/data/`, so `python3 -I prototype/tools/build.py` rebuilds it.
+- v0.11: app icon. The first icon (a play triangle in a square) read as generic. Four directions were
+  explored (Curtain, Beam, Monogram, Beam on velvet; board: https://claude.ai/artifact/9m1MXxyqS7ZHN63Veom3WR);
+  the owner chose Beam on velvet, refined as 4A: a wide warm projector beam rising in a V from one
+  point of light, running off the top of the frame, dust in the light, a warm spill on oxblood velvet.
+  Adaptive icon (velvet background layer, beam foreground layer, themed glyph) in `app/src/main/res`;
+  the artwork and the TV banner source are in `design/brand/`.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 
