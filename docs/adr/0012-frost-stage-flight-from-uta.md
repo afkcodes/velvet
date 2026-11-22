@@ -1,6 +1,6 @@
 # 0012 Frost material, page stage and flight transitions from Uta
 
-Status: Accepted (2026-11-22). Supersedes the Haze choice in DESIGN.md v0.14 and the NavDisplay
+Status: Superseded by 0013 (2026-11-22): the owner rejected the frost look on the device. The page stage and flights may return as a new proposal. Originally accepted 2026-11-22. Supersedes the Haze choice in DESIGN.md v0.14 and the NavDisplay
 animation and `SharedTransitionLayout` parts of DESIGN.md v0.16. ADR 0006 (Navigation 3 for the back
 stack, saved state and ViewModels) stands.
 

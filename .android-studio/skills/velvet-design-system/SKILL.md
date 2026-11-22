@@ -1,129 +1,114 @@
 ---
 name: velvet-design-system
-description: Velvet's visual system for Jetpack Compose on TV and phone - colour tokens, artwork tint, Mona Sans type scale, shapes (pills, circles, 12 dp cards), Phosphor outline/fill icons, the three TV focus styles (Projector, Loupe, Depth) with exact values, fog glass and its Fire OS fallback, motion curves, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI against design/DESIGN.md and the HTML prototype.
+description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, DM Sans and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos and dark shades (no glass, no blur), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), Phosphor outline/fill icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI against design/DESIGN.md and the Marquee mockups.
 ---
 
-# Velvet design system
+# Velvet design system: Marquee
 
-The source of truth is `design/DESIGN.md` plus the prototype (`design/prototype/src.html`, live at
-https://claude.ai/artifact/Fh9mCaK8ZkpCVFgr7ycETT). When this skill and the prototype disagree,
-the prototype wins; fix this skill. Everything here lives in `:core:designsystem`; feature modules
-never declare colours, sizes, fonts or icons themselves.
+The source of truth is the **Marquee** section at the top of `design/DESIGN.md` (v0.19, ADR 0013)
+and the mockups in `design/marquee/` (every screen on phone and TV; published at
+https://claude.ai/artifact/ARXkBAvTMzVjdqZprv3uPc). The CSS in `design/marquee/gen/` is the source of
+every value; when this skill and the mockups disagree, the mockups win, and you fix this skill.
+Everything visual lives in `:core:designsystem`; feature modules never declare colours, sizes,
+fonts or icons themselves.
 
-## Units: prototype to Compose
+Older parts of DESIGN.md (true black, cover tints, Mona Sans, fog glass, Haze, pills everywhere) are
+superseded wherever the Marquee section says otherwise. The old prototype
+(`design/prototype/`) is history for TV focus motion only.
 
-- TV prototype is 1920x1080 **px**; Android TV at 1080p is 960x540 **dp**. Divide TV px by 2.
-  (Card 520 px wide = 260 dp; label 17 px = 8.5 sp; overscan 96 px = 48 dp.)
-- Phone prototype is 412 px wide = 412 dp. Use the numbers as dp/sp directly.
+## Units
+
+- Mockup CSS px are dp. Phone screens are 412 dp wide; TV screens are 960 x 540 dp (1080p / 2).
+  The phone player is landscape, 915 x 412 dp.
+- Open `design/marquee/m-<screen>-phone.html` or `-tv.html` (after `design/marquee/fetch-art.sh`)
+  to see a screen at its true size; render it with headless Chrome to compare with a Roborazzi
+  screenshot of the same state.
 
 ## Colour
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `ground` | `#000000` | Every screen background |
-| `s1` `s2` `s3` `s4` | `#0C0C0E` `#161619` `#212125` `#2E2E33` | Sheets, focused rows, tracks, chips |
-| `line` | white 9% | Hairlines between rows |
-| `fg` `fg2` `fg3` `fg4` | `#F2F2F3` at 100 / 78 / 64 / 20% | Text roles; `fg4` is decoration only, never text |
-| `ready` `warn` `bad` | `#5EE08F` `#F3B450` `#FF7A7A` | Cached, not cached or may buffer, failed |
-| `tint` / `deep` | sampled per title (default `#E8E8EA` / `#2A2A2E`) | Focus glow, primary button, progress, nav underline |
-| `hatch` | 135deg stripes, white 17%, 3 px on 9 px | Not aired, credits, bitrate over the connection |
+| page | `#0E0E10` | Every screen background, and the colour of every shade over art |
+| card | `#1B1B1E` | Cards, fields, grouped lists, skeletons |
+| fg / fg2 / fg3 | `#F5F5F7` at 100 / 68 / 44 % | Text roles; never text below fg3 |
+| line | white 8 % | Hairlines between rows, the bottom bar's top edge |
+| action | `#F5F5F7` with page-colour text | The one primary button per screen |
+| secondary | white 14 % | Secondary buttons and square icon buttons |
+| pill | white 10 % (selected: `#F5F5F7` with page text) | Filters, seasons, library tabs |
+| ok / warn | `#6FD39A` / `#F2BF5E` | Instant or connected / not cached |
 
-- `tint` comes from the artwork (androidx.palette in the data layer, cached per title), never
-  computed in a composable. Skin tones are penalised when choosing it. Expose it through a
-  `LocalTitleTint` composition local set by the screen.
-- Contrast: body text at least 4.5:1, large text and icons at least 3:1, measured in the dimmed
-  state too (Projector dims unfocused cards to 42%: their text must still pass). Small text never
-  below `fg3`.
+- No colour comes from covers. No tinted grounds, glows or washes.
+- Contrast: body text at least 4.5:1, large text and icons 3:1, on the page, on cards and on the
+  darkest point of a shade where text sits over art.
 
 ## Type
 
-Mona Sans variable (`wdth` 75-125, weights 400/500/700), bundled as a font resource with variation
-settings. One family, two cuts: wide (112-125%) for display and labels, normal (100%) for text.
-Tabular figures for all numbers; units at 60% size in `fg3` ("9.8 GB", "25 Mb/s").
+DM Sans (OFL, bundled as font resources) at 400, 500 and 600 only; DM Mono 400 for release names
+only. Tabular figures for all numbers.
 
-| Role | TV (sp, from 1080p px / 2) | Phone (sp) |
+| Role | Phone (sp) | TV (sp) |
 | --- | --- | --- |
-| Display (tier, code, page title) | 24-52, 700, wide | 34-40 |
-| Title | 14-17, 600 | 18-20 |
-| Body | 13, line height 1.45 | 14-15 |
-| Label / eyebrow | 8.5, 600, uppercase, +0.1em, wide | 10.5-11.5 |
-| Data | 11-15, 500, tabular | 13-18 |
+| Page title | 34 / 600, -0.035em | see TV mockups |
+| Section heading | 20 / 600, -0.02em | 15 / 600 |
+| Title in a row | 15 / 600 | 13.5-14.5 / 600 |
+| Body | 14.5-15 / 400, line 1.5-1.55 | 14 / 400, line 1.5 |
+| Facts and meta | 13.5 / 400, fg2 | 14 / 400 |
+| Eyebrow | 11 / 600, uppercase, +0.1em, fg3 or fg2 | 11 / 600 |
+| Button | 16 / 600 | 15 / 600 |
+| Nav label | 11 / 500 | 15 / 500 tabs |
+| Release name | DM Mono 12.5 | DM Mono 12.5 |
 
 ## Shape
 
-- Buttons are pills (`RoundedCornerShape(50)`), icon-only buttons are circles. Never rounded
-  squares for buttons.
-- Radius: 6 dp data badges, 12 dp cards and list rows, 20 dp overlays, 28 dp sheets.
+- Buttons: 52 dp tall on phone (46 on TV), radius 12. The primary is white; secondaries are white
+  14 %. A two-line primary (action plus "31 min left") is 58 tall.
+- Pills: 34 tall, fully rounded. Icon-only buttons: circles (40 over art, 48 in action rows with a
+  label under them).
+- Art: posters and stills radius 10; Home posters have no captions; episode stills 138 x 78 on phone.
+- Grouped lists: cards radius 14, rows at least 56 tall with hairlines between them.
+- Badges (4K, DOLBY VISION, ATMOS): 10 sp 600 caps, 1 dp outline at 38 %, radius 4. Chips (release
+  facts): 11 sp 600 on white 10 %, radius 5; the decisive one inverted.
+
+## Art, shades and logos
+
+- Heroes are full-bleed key art with a dark shade in the page colour: top for the status bar, bottom
+  (and left on TV) behind the text. Text sits only where the shade is darkest.
+- **No glass, blur or backdrop effects anywhere**, on any Android version. Over video, controls sit
+  on a black gradient and in black 50 % circles.
+- Title logos from Cinemeta; a logo whose mean luminance is under 0.33 is drawn as a light
+  silhouette. Missing art uses a card-coloured fallback, never an empty box.
+- Progress: a 3 dp white bar on white 28 % inside the still; a watched tick is a filled white
+  circle with a page-coloured check.
+
+## Navigation
+
+- Phone: a solid bottom bar, page colour at 98 % with a top hairline; Home, Search, Library,
+  Settings with icon (24 dp) and label; current white, others fg3. No floating pill.
+- TV: a top bar over the art: brand left, Home, Movies, Series, Library centred, search and settings
+  icons right; current in white, others fg2. No sidebar, no panel.
+- OK is the primary action; long-press OK is the second. Back is always the system Back.
+
+## TV focus
+
+- Buttons, pills, rows and keys: scale 1.07 and a soft shadow (`0 14 34 black 55 %`), never a
+  border or ring. A focused list row also gets a white 10 % fill.
+- Cards keep the `FocusStyle` setting (Projector, Loupe, Depth): no borders, nothing overlaps or
+  clips when focused, rows keep the focused card pinned and remember their position.
+- Overscan-safe padding: 48 dp at the sides.
 
 ## Icons
 
-Phosphor (MIT), shipped as two `ImageVector` sets: Regular (outline) and Fill. One API:
-`VelvetIcon(icon, active = isFocused || selected || current || on)` swaps outline to fill.
-Transport (play, pause, next, back 10, forward 10) and status (wifi, battery) are always Fill.
-Never Material Symbols.
-
-## TV focus: no borders, focus is scale and light
-
-All three styles sit behind one `FocusStyle` interface so the choice is one line. Set tv-material
-`border` to none and `glow` to none; apply Velvet's modifiers. `k` is 1 for posters and 0.5 for
-wide cards (continue watching, episodes) so wide cards grow half as much.
-
-| Style | Focused | Others | Light |
-| --- | --- | --- | --- |
-| **Projector** (recommended) | scale `1 + 0.12k`, spring with slight overshoot | brightness 42%, saturation 65%; their text stays at 82% opacity | halo: a pre-downscaled blurred copy of the card's own artwork behind it (no RenderEffect); one glint sweep on arrival; list rows light from the left in `tint`, others step back to 50% |
-| **Loupe** | scale `1 + 0.16k`; neighbours `1 + 0.08k` and `1 + 0.025k`; side margins 30 / 12 / 3 px (15 / 6 / 1.5 dp) | brightness 62% beyond the neighbours | tinted shadow below (tint 55% mixed with black) |
-| **Depth** | scale `1 + 0.1k`, swings in from the travel direction (rotateY 22deg, rotateX 16deg, 800 ms) | brightness 70% | logo floats forward 8 px with a drop shadow; specular sweep; shadow falls away from travel |
-
-Rules for all three:
-- Rows keep the focused card pinned to the left edge and remember their position
-  (`Modifier.focusRestorer()`); the focused card grows away from the pinned edge.
-- Nothing overlaps or clips when focused: headings sit 20 dp above the scaled card's top, labels
-  and the row's left margin are never covered, and no container clips a glow or shadow (use
-  `graphicsLayer { clip = false }`, padding that covers the halo, and curtains instead of masks).
-- Loupe layout is computed once per move (margins and the scroll target together), then the row
-  glides there in one motion: no overshoot, about 400 ms.
+Phosphor (MIT), Regular at rest and Fill when current, selected or on; transport icons always Fill.
+One API: `VelvetIcon(icon, active = ...)`. Never Material Symbols.
 
 ## Motion
 
-- Standard curve `cubic-bezier(.2, .7, .2, 1)` (`CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)`).
-- Row scroll and Loupe share that curve, no overshoot, about 400 ms per press.
-- Projector's focus spring may overshoot slightly; scroll never does.
-- Animate with `graphicsLayer { }` and lambda-based modifiers so focus moves don't recompose
-  (see `jetpack-compose-performance`).
-
-## Fog glass
-
-Only where text or controls sit on artwork or video: the cloud behind hero and detail text (blur
-30, darkened, radial fade, no edges), the band behind the top nav, the player's panels, chips and
-toasts, the phone's stream sheet and hero base. Never on cards or lists.
-
-- Android 12+: real backdrop blur (Haze, if approved as a dependency) with brightness 0.8 and
-  saturation 1.2.
-- Android 11 and below (Fire OS): no RenderEffect. Hero fog is a pre-blurred, downscaled copy of the
-  backdrop; panels fall back to a darker translucent `s1` fill.
-
-## Navigation and layout (TV)
-
-- Top bar of light type over the artwork: Search icon, Home, Movies, Series, Library, Settings icon.
-  Current page `fg`, others 60%, focus adds a 3 px (1.5 dp) underline in `tint`. No sidebar, no
-  panel, no dimming. Down returns to where you were.
-- OK is the primary action; long-press OK is the second (continue-watching card: details; poster:
-  play or resume).
-- Overscan-safe root padding 48 dp horizontal, 24 dp vertical.
-
-## Logos and artwork
-
-- Cinemeta logos; if a logo's mean luminance is under 0.33, render it as a white silhouette with a
-  soft shadow.
-- Unwatched episode stills are spoiler-blurred; missing artwork uses a dimmed fallback, never an
-  empty box.
-- Never a dashed progress strip; progress is a solid track in `s3` with `tint` fill.
+- Standard curve `CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)`, no overshoot on scrolling.
+- Animate in `graphicsLayer {}` and lambda modifiers so nothing recomposes per frame (see
+  `jetpack-compose-performance`).
 
 ## Checking your work
 
-- Compare the Compose screenshot (Roborazzi, TV 960x540 dp) side by side with the prototype at
-  the same state: `design/prototype/tools/shot.sh '<hash>' out.png 1920 1080`.
-- The prototype's verifier shows what "correct" means: `design/prototype/tools/verify.sh` (overlap,
-  clipping, glow clipping, contrast for every focusable in all three styles) and
-  `node design/prototype/tools/motion.mjs lens|light|depth` (reversals, overshoot, late movement).
-  The Compose screenshot tests must assert the same things for the real screens.
+- Roborazzi screenshots for every state of a screen on phone (412 x 915 dp) and TV (960 x 540 dp),
+  compared side by side with the mockup of the same screen.
+- Then the POCO (the `velvet-verify` skill): the screen must match the mockup on the device.

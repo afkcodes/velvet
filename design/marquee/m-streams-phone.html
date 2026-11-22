@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=412">
+<title>Velvet A streams phone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+body{width:412px;min-height:915px;position:relative;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img{display:block}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{display:none}
+
+.sb{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 24px 0 26px;font-size:14px;font-weight:600;letter-spacing:.01em}
+.sbi{display:flex;gap:6px;align-items:center}
+.gh{position:absolute;bottom:8px;left:50%;width:110px;height:4px;margin-left:-55px;border-radius:2px;background:currentColor;opacity:.55}
+
+
+:root{--bg:#0e0e10;--fg:#f5f5f7;--fg2:rgba(245,245,247,.68);--fg3:rgba(245,245,247,.44);--line:rgba(255,255,255,.08);--card:#1b1b1e}
+body{background:var(--bg);color:var(--fg);font-family:'DM Sans',system-ui,sans-serif}
+.badges{display:flex;gap:6px}
+.badges b{font-size:10px;font-weight:600;letter-spacing:.06em;padding:3px 6px;border-radius:4px;border:1px solid rgba(245,245,247,.38);color:var(--fg2)}
+.prog{position:absolute;left:10px;right:10px;bottom:10px;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+.prog i{display:block;height:100%;border-radius:2px;background:#fff}
+
+.round{width:40px;height:40px;border-radius:50%;background:rgba(14,14,16,.6);display:grid;place-items:center}
+.play{height:52px;border-radius:12px;background:var(--fg);color:var(--bg);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:9px}
+.sec{height:52px;border-radius:12px;background:rgba(245,245,247,.14);font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pill{height:34px;padding:0 15px;border-radius:17px;background:rgba(245,245,247,.1);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--fg2);white-space:nowrap}
+.pill.on{background:var(--fg);color:var(--bg)}
+.pill em{font-style:normal;opacity:.6;font-weight:500}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3)}
+.facts{font-size:13.5px;color:var(--fg2);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.facts .sep{opacity:.5}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips b{font-size:11px;font-weight:600;letter-spacing:.02em;padding:3px 7px;border-radius:5px;background:rgba(245,245,247,.1);color:var(--fg2)}
+.chips b.hi{background:rgba(245,245,247,.9);color:var(--bg)}
+.ok{color:#6fd39a}
+.warn{color:#f2bf5e}
+.mono{font-family:'DM Mono',ui-monospace,monospace}
+/* A dark title logo is drawn as a light silhouette, so it reads on the dark ground. */
+.logo.dark{filter:brightness(0) invert(.96)}
+
+body{padding-bottom:110px}
+.title-bar{padding:6px 24px 0}
+.page-title{font-size:34px;font-weight:600;letter-spacing:-.035em;line-height:1.1;padding:14px 24px 0}
+section{padding-top:30px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;padding:0 24px 12px}
+.sh h2{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.sh a,.sh span{font-size:13.5px;color:var(--fg2);display:flex;align-items:center;gap:2px}
+nav{position:fixed;left:0;bottom:0;width:412px;background:rgba(14,14,16,.98);border-top:1px solid var(--line);padding:9px 12px 26px;display:flex;color:var(--fg3);z-index:5}
+nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500}
+nav a.on{color:var(--fg)}
+
+.head{display:flex;gap:14px;align-items:center;padding:10px 20px 0}
+.head img{width:46px;height:69px;border-radius:6px;object-fit:cover}
+.head .t h1{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.head .t p{font-size:13px;color:var(--fg2);margin-top:2px}
+.filters{display:flex;gap:8px;padding:18px 20px 0;overflow:hidden}
+.best{margin:18px 20px 0;padding:16px;border-radius:16px;background:var(--card);display:flex;flex-direction:column;gap:12px}
+.best .why{font-size:13px;line-height:1.45;color:var(--fg2)}
+.best .why b{color:var(--fg);font-weight:600}
+.rel{font-size:12.5px;line-height:1.45;color:var(--fg);word-break:break-all}
+.src{font-size:12.5px;color:var(--fg2);display:flex;gap:6px;align-items:center}
+.list{padding:0 20px}
+.row{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:0}
+.row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.row .rel{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--fg2)}
+.row .r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12.5px;color:var(--fg2)}
+.row .r .pl{width:36px;height:36px;border-radius:18px;background:rgba(245,245,247,.1);display:grid;place-items:center;color:var(--fg)}
+.row.dim .rel,.row.dim .chips{opacity:.55}
+.fail{margin:4px 20px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--fg2)}
+.fail a{color:var(--fg);font-weight:600}
+
+</style></head><body>
+
+<div class="sb"><span class="sbt">21:10</span><span class="sbi"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="currentColor"/></svg><svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 10.5 0.8 3.8a9.5 9.5 0 0 1 13.4 0z" fill="currentColor"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.6" fill="currentColor"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg></span></div>
+<div class="title-bar"><span class="round" style="background:rgba(245,245,247,.1)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></span></div>
+<div class="head"><img src="img/poster-tt15239678.jpg" alt=""><div class="t"><h1>Dune: Part Two</h1><p>Choose a release · 14 found</p></div></div>
+<div class="filters"><span class="pill on">All <em>14</em></span><span class="pill">4K <em>6</em></span><span class="pill">1080p <em>7</em></span><span class="pill">Dolby Vision <em>3</em></span></div>
+<div class="best"><span class="eyebrow">Best for this phone</span>
+ <span class="rel mono">Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.Atmos.7.1-FGT</span><div class="chips"><b class="">2160p</b><b class="hi">Dolby Vision</b><b class="">HDR10</b><b class="">TrueHD Atmos</b><b class="">62.4 GB</b></div>
+ <span class="src"><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.2 2.8 5.5 13.2h5.3l-1 8 7.7-10.4h-5.3z"/></svg></span>Instant · AIOStreams · Real-Debrid</span>
+ <p class="why">Plays in <b>Dolby Vision</b> on this screen. Atmos is mixed down to stereo for the phone's speakers.</p>
+ <a class="play"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12.3-7.4a1 1 0 0 0 0-1.72L9 3.74a1 1 0 0 0-1.5.86z"/></svg>Play this release</a></div>
+<section><div class="sh"><h2>4K</h2><span>5 more</span></div><div class="list"><div class="row"><div class="t"><span class="rel mono">Dune.Part.Two.2024.2160p.WEB-DL.DV.HDR10+.DDP5.1.Atmos.H265-FLUX</span><div class="chips"><b>2160p</b><b>DV</b><b>HDR10+</b><b>DD+ Atmos</b></div><span class="src"><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.2 2.8 5.5 13.2h5.3l-1 8 7.7-10.4h-5.3z"/></svg></span>Instant</span></div><div class="r"><span>24.1 GB</span><span class="pl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12.3-7.4a1 1 0 0 0 0-1.72L9 3.74a1 1 0 0 0-1.5.86z"/></svg></span></div></div><div class="row"><div class="t"><span class="rel mono">Dune.Part.Two.2024.2160p.MA.WEB-DL.HDR10.DDP5.1.H265-NTb</span><div class="chips"><b>2160p</b><b>HDR10</b><b>DD+ 5.1</b></div><span class="src"><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.2 2.8 5.5 13.2h5.3l-1 8 7.7-10.4h-5.3z"/></svg></span>Instant</span></div><div class="r"><span>18.7 GB</span><span class="pl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12.3-7.4a1 1 0 0 0 0-1.72L9 3.74a1 1 0 0 0-1.5.86z"/></svg></span></div></div><div class="row dim"><div class="t"><span class="rel mono">Dune.Part.Two.2024.2160p.BluRay.x265.10bit.SDR.DTS-HD.MA.7.1</span><div class="chips"><b>2160p</b><b>SDR</b><b>DTS-HD MA</b></div><span class="src"><span class="warn">●</span>Not cached, starts slower</span></div><div class="r"><span>41.9 GB</span><span class="pl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12.3-7.4a1 1 0 0 0 0-1.72L9 3.74a1 1 0 0 0-1.5.86z"/></svg></span></div></div></div></section>
+<section><div class="sh"><h2>1080p</h2><span>7</span></div><div class="list"><div class="row"><div class="t"><span class="rel mono">Dune.Part.Two.2024.1080p.BluRay.x264.DTS-HD.MA.7.1-SPHD</span><div class="chips"><b>1080p</b><b>DTS-HD MA 7.1</b></div><span class="src"><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.2 2.8 5.5 13.2h5.3l-1 8 7.7-10.4h-5.3z"/></svg></span>Instant</span></div><div class="r"><span>14.2 GB</span><span class="pl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12.3-7.4a1 1 0 0 0 0-1.72L9 3.74a1 1 0 0 0-1.5.86z"/></svg></span></div></div><div class="row"><div class="t"><span class="rel mono">Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H264-FLUX</span><div class="chips"><b>1080p</b><b>DD+ Atmos</b></div><span class="src"><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.2 2.8 5.5 13.2h5.3l-1 8 7.7-10.4h-5.3z"/></svg></span>Instant</span></div><div class="r"><span>8.3 GB</span><span class="pl"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12.3-7.4a1 1 0 0 0 0-1.72L9 3.74a1 1 0 0 0-1.5.86z"/></svg></span></div></div></div>
+<div class="fail"><span>Torrentio did not answer</span><a>Try again</a></div></section>
+<nav><a class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3.5 10.2 12 3.5l8.5 6.7V20a.8.8 0 0 1-.8.8H15v-6.3H9v6.3H4.3a.8.8 0 0 1-.8-.8z"/></svg>Home</a><a class=""><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Search</a><a class=""><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="12.5" rx="2"/><path d="M6.5 5h11M9 2.5h6"/></svg>Library</a><a class=""><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Settings</a><div class="gh"></div></nav>
+
+</body></html>

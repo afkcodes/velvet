@@ -13,7 +13,7 @@ Cursor, Copilot, Android Studio). `CLAUDE.md` and `GEMINI.md` only import it.
 | --- | --- |
 | `docs/ARCHITECTURE.md` | Before adding a class that crosses layers, a module or a dependency |
 | `docs/ENGINEERING_STANDARDS.md` | Before writing code: Kotlin, Compose, TV, testing, budgets, definition of done |
-| `design/DESIGN.md` + [prototype](https://claude.ai/artifact/Fh9mCaK8ZkpCVFgr7ycETT) | Before any UI work; the UI must match it |
+| `design/DESIGN.md` (the Marquee section first) + `design/marquee/` ([published](https://claude.ai/artifact/ARXkBAvTMzVjdqZprv3uPc)) | Before any UI work; the UI must match the mockups |
 | `docs/adr/` | Decisions already made. Don't relitigate them; propose a new ADR instead |
 | `docs/specs/` | Feature specs (`player.md`: every player feature and its phase) before building that feature |
 | [Velvet Build Plan](https://claude.ai/artifact/XgoxstMsuCCPCbj2dNzFt6) | Product plan, phases and gates |
@@ -51,7 +51,7 @@ core/                     model, common, network, addons, database, datastore, d
 third_party/              vendored native library sources, if any (phase 4): never edit by hand
 benchmark/                macrobenchmarks, baseline profile
 build-logic/              convention plugins; versions only in gradle/libs.versions.toml
-design/                   DESIGN.md spec and the HTML prototype (tools/verify.sh, motion.mjs)
+design/                   DESIGN.md spec, marquee/ mockups (the current design), the old prototype
 docs/                     ARCHITECTURE, ENGINEERING_STANDARDS, adr/
 infra/                    home server: compose, env examples, netcheck.py
 .agents/skills/           Velvet's skills (mirrored to .claude/skills, .android-studio/skills)
@@ -129,7 +129,7 @@ Project skills live in the repo, in `.agents/skills/` (edit there, then run
 
 | Skill | Use for |
 | --- | --- |
-| `velvet-design-system` | Any UI: tokens, icons, focus styles, fog glass, layout rules from the prototype |
+| `velvet-design-system` | Any UI: Marquee tokens, type, shapes, art and shades, navigation, TV focus |
 | `tv-focus-and-dpad` | Anything focusable on TV: focus order, restore, long-press, Back, key-event tests |
 | `stremio-addon-protocol` | Add-on client, routing, stream parsing, AIOStreams Search API, auto-next |
 | `velvet-verify` | Finishing any change: the verification loop and report |

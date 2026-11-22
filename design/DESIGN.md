@@ -5,6 +5,57 @@ Working name. A private, native Android phone, Android TV and Fire TV player for
 private repo. The interactive prototype is
 `design/prototype/index.html` (rebuild with `python3 -I tools/build.py <scratch-dir>`).
 
+## Marquee: the current visual system (v0.19, 2026-11-22)
+
+**This section wins over everything below it that disagrees.** The owner rejected the fog-glass,
+cover-tinted, Mona Sans look on the device and chose direction A, **Marquee** (Apple TV-like), from
+four mockups. Every screen is mocked up on phone and TV in `design/marquee/` (published:
+https://claude.ai/artifact/ARXkBAvTMzVjdqZprv3uPc); its CSS is the source of every value. CSS px
+are dp. Supersedes v0.14-v0.18 and ADR 0012's frost material and Room (ADR 0013).
+
+- **Stance:** the artwork carries the screen, the chrome stays quiet, one white button says what to do
+  next. Cinematic, quiet, premium; dark but never gloomy. **No glass and no blur anywhere**: over a
+  picture, a dark shade (gradient of the page colour or black). No colour tinted from covers.
+- **Colour:** page graphite `#0E0E10`; card and field `#1B1B1E`; text `#F5F5F7` at 100 %, 68 %
+  (secondary) and 44 % (tertiary); lines white 8 %; the one action is `#F5F5F7` with page-colour
+  text; secondary buttons white 14 %; pills white 10 %; Instant / connected `#6FD39A`; not cached
+  `#F2BF5E`.
+- **Type:** DM Sans (OFL) 400 / 500 / 600, DM Mono 400 for release names only. Phone: page title
+  34/600 (-0.035em), section 20/600 (-0.02em), body and titles 15, facts 13.5, eyebrow 11/600 caps
+  +0.1em, nav labels 11/500. TV: the same roles one step larger (see the TV files). Tabular figures.
+- **Shape:** buttons 52 dp tall (TV 46), radius 12; pills 34 tall, fully rounded; icon buttons are
+  circles (40 on art, 48 in action rows); posters and stills radius 10, posters without captions on
+  Home; grouped lists on cards radius 14; badges (4K, DOLBY VISION, ATMOS) 10/600 caps with a
+  1 dp outline at 38 %.
+- **Home:** full-bleed key art (610 dp on phone) with the title logo (dark logos drawn as light
+  silhouettes), eyebrow, facts, badges, white Play + a 14 % square for the watchlist, page dots;
+  Continue Watching as 256x144 stills with progress and "S3 · E4 · 18 min left"; catalogs as
+  128x192 posters. TV: the art fills the screen, text and buttons on the left over a left and bottom
+  shade, top bar of text tabs centred, a row of 16:9 cards peeking at the bottom.
+- **Navigation:** phone: a solid bottom bar (page colour at 98 %, top hairline), four items with
+  icon and label, the current one white, others at 44 %. TV: a top bar (brand left, Home, Movies,
+  Series, Library centred, search and settings icons right), current in white.
+- **TV focus:** size (x1.07) and a soft shadow; never a border. Cards keep the focus style setting.
+- **Detail:** the same art; one dominant action that says what it plays ("Resume S2 · E3", "31 min
+  left" under it); round actions with labels (watchlist, trailer, releases); season pills; episode
+  rows with still (progress or a watched tick), number, title, runtime, date, two-line summary;
+  cast as name cards; About as a two-column list.
+- **Streams:** a "Best for this phone / TV" card first, with the reason in a sentence (what plays in
+  Dolby Vision, what reaches the receiver or is mixed down), then releases grouped by quality: mono
+  release name, fact chips, Instant or not cached, size, play. An add-on that did not answer gets a
+  row with Try again.
+- **Search:** people as well as titles; top result as a still with its logo; per-add-on "cannot
+  search" lines. TV: a letter grid beside the results.
+- **Library:** Watchlist / Continue / Watched pills with counts; a three-column poster grid (six on
+  TV) with New episode tags, progress and watched ticks.
+- **Settings:** grouped lists on cards: add-ons with their state, playback choices in plain words,
+  toggles for two-state options; on TV, categories on the left.
+- **Player:** controls on a shade over the picture: back, title and format, lock and cast; skip
+  back 10 / pause / skip forward 10 in dark circles; scrub bar with buffer; times played and left;
+  audio and subtitle chips named in full; Releases; "Ends at 22:56". TV: the same along the bottom.
+- **Kept from below:** the playback engine and picture-and-sound rules, the platform (no Stremio
+  account), D-pad behaviour, logos rule, Phosphor icons (outline at rest, fill when current), WCAG AA.
+
 ## Brief
 
 - **Platforms:** Android TV / Google TV / Fire TV at 1920x1080 (dp = px / 2), D-pad only; Android
@@ -210,6 +261,9 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   spring while the page underneath recedes 118 dp and dims, tabs fade, predictive back follows the
   finger, and covers and titles fly between screens as the tile's own pixels. Haze and NavDisplay's
   animations are not used. Reference: docs/reference/uta-frost-motion.md.
+- v0.19 (owner, on the device: "this design is insanely bad, scrap this and redesign"; then chose A of
+  four directions): **Marquee** replaces v0.14-v0.18. No glass, blur or cover tints; DM Sans; graphite
+  `#0E0E10` and white; solid bottom bar. See the Marquee section at the top and ADR 0013.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 

@@ -1,0 +1,21 @@
+
+  <footer>Next: your notes on any screen. Then I update the design spec and build it into the app, phone first.</footer>
+</div>
+
+<script>
+(function () {
+  var frames = document.querySelectorAll(".fr");
+  function fit(fr) {
+    var w = +fr.dataset.w, h = +fr.dataset.h, s = fr.clientWidth / w;
+    fr.style.height = Math.round(h * s) + "px";
+    fr.querySelector("iframe").style.transform = "scale(" + s + ")";
+  }
+  frames.forEach(fit);
+  if ("ResizeObserver" in window) {
+    var ro = new ResizeObserver(function (es) { es.forEach(function (e) { fit(e.target); }); });
+    frames.forEach(function (fr) { ro.observe(fr); });
+  } else {
+    window.addEventListener("resize", function () { frames.forEach(fit); });
+  }
+})();
+</script>
