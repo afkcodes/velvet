@@ -18,6 +18,9 @@ internal interface HomeActions {
     /** A poster of [row] has focus (TV): the hero is about it. */
     fun onTitleFocused(row: RowUi, title: MetaPreview)
 
+    /** The phone's hero pager has settled on the page of hero [key] (`type:id`, as `HeroUi.key`): show its badges. */
+    fun onHeroShown(key: String)
+
     /** The last title of row [rowKey] is on screen: fetch the next page. */
     fun onLoadMore(rowKey: String)
 

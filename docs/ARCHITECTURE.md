@@ -104,7 +104,11 @@ to `VelvetTheme`.
   `CatalogRepository.homeRows()`. `CatalogRepository` emits the cached rows first, then calls
   `AddonClient.catalog` for every catalog whose cache is stale (in parallel, a timeout each), writes the
   answers to Room and emits again as each lands; failures are part of the emitted state, so a slow or
-  broken add-on shows as a missing row plus a reason, never as an empty screen.
+  broken add-on shows as a missing row plus a reason, never as an empty screen. When the phone's hero
+  pager settles on a page it calls `onHeroShown`; the ViewModel then asks `QualityRepository` (once per hero, in the
+  background) about the video Play would start (the resumed video, a movie, a series' first episode) and the hero's
+  quality badges ("4K", "Dolby Vision", "Atmos", "CC") join it when the answer lands. A title that leaves the pager
+  stops being asked about, and the asking stops with the screen's state.
 - **Play**: `StreamsViewModel` gets `StreamRepository.streams(type, videoId)`, which collects
   `AddonClient.streamsFromAddons` (routed with `serving`, in parallel, a snapshot per answering
   add-on, AIOStreams first, other add-ons below; streams restricted to other countries than the device's

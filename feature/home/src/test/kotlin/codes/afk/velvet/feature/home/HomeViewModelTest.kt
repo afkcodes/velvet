@@ -7,6 +7,7 @@ import codes.afk.velvet.core.data.CatalogFailure
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
+import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
@@ -15,6 +16,7 @@ import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeQualityRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
@@ -53,7 +55,10 @@ class HomeViewModelTest {
             override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
         }
 
-    private val viewModel by lazy { HomeViewModel(addons, catalogs, progress, watchlist, TitleDetails(meta, analysis)) }
+    private val viewModel by lazy {
+        val badges = HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta))
+        HomeViewModel(addons, catalogs, progress, watchlist, TitleDetails(meta, analysis), badges)
+    }
 
     private fun source(id: String, name: String, type: ContentType = ContentType.Movie) =
         CatalogSource(CatalogKey(cinemeta.key, type, id), "Cinemeta", name)

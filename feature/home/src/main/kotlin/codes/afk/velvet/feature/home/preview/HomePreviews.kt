@@ -36,6 +36,8 @@ internal object NoActions : HomeActions {
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = Unit
 
+    override fun onHeroShown(key: String) = Unit
+
     override fun onLoadMore(rowKey: String) = Unit
 
     override fun onOpenTitle(type: ContentType, titleId: String) = Unit

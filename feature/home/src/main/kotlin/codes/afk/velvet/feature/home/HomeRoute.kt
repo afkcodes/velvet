@@ -18,11 +18,14 @@ private class RouteActions(
     private val continueFocused: (ContinueCardModel) -> Unit,
     private val titleFocused: (RowUi, MetaPreview) -> Unit,
     private val loadMore: (String) -> Unit,
+    private val heroShown: (String) -> Unit,
     private val navigation: HomeNavigation,
 ) : HomeActions {
     override fun onContinueFocused(card: ContinueCardModel) = continueFocused(card)
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = titleFocused(row, title)
+
+    override fun onHeroShown(key: String) = heroShown(key)
 
     override fun onLoadMore(rowKey: String) = loadMore(rowKey)
 
@@ -70,6 +73,7 @@ internal fun HomeTv(
                 viewModel::onContinueFocused,
                 viewModel::onTitleFocused,
                 viewModel::onLoadMore,
+                viewModel::onHeroShown,
                 navigation,
             )
         }
@@ -99,6 +103,7 @@ internal fun HomePhone(
                 viewModel::onContinueFocused,
                 viewModel::onTitleFocused,
                 viewModel::onLoadMore,
+                viewModel::onHeroShown,
                 navigation,
             )
         }

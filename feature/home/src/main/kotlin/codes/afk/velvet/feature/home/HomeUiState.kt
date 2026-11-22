@@ -112,6 +112,11 @@ internal data class HeroUi(
     val poster: String? = null,
     /** True when the title is on the watchlist: the "+" beside Details becomes a tick. */
     val onWatchlist: Boolean = false,
+    /**
+     * The phone's quality badges ("4K", "Dolby Vision", "Atmos", "CC"), in that order: the best the video Play starts
+     * is offered in. Empty until they are known, and for what nobody can say.
+     */
+    val badges: ImmutableList<String> = persistentListOf(),
 ) {
     /** The facts line, the same for every hero: year, runtime, genres, IMDb rating. */
     val facts: ImmutableList<String> =
