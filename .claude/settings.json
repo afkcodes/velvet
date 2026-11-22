@@ -21,16 +21,24 @@
       "Bash(design/prototype/tools/shot.sh *)",
       "Bash(node design/prototype/tools/motion.mjs *)",
       "Bash(python3 -I design/prototype/tools/build.py *)",
-      "Bash(python3 tools/agent-guard-test.py)"
-    ],
-    "ask": [
+      "Bash(python3 tools/agent-guard-test.py)",
+      "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git push *)",
-      "Bash(gh repo create *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Bash(git switch *)",
+      "Bash(git fetch *)",
+      "Bash(gh *)"
+    ],
+    "ask": [
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
       "Edit(**/infra/compose.yaml)",
       "Edit(**/gradle/wrapper/**)"
     ],
     "deny": [
+      "Bash(gh repo delete *)",
       "Read(**/infra/.env)",
       "Read(**/infra/proton.env)",
       "Read(**/local.properties)",

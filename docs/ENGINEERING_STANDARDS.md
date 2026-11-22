@@ -232,7 +232,9 @@ Release builds use R8 and baseline profiles. Never measure a debuggable build.
 - Trunk-based on `main`: short-lived branches named `feat/…`, `fix/…`, `chore/…`, `docs/…`.
 - Conventional Commits (`feat(streams): rank ready releases first`). One logical change per
   commit; squash-merge.
-- Agents never commit or push unless the owner asks.
+- Agents commit and push verified work without asking; delegated agents' branches reach `main` only
+  through a reviewed pull request (`gh pr create`, `gh pr merge --squash`). Force-pushes need the
+  owner.
 - Every PR states what changed, why, how it was verified (commands, screenshots, devices) and
   what was not verified.
 

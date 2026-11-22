@@ -113,8 +113,10 @@ deleting tests or docs.
 7. Finish with a short report: what changed, how you verified it (commands, screenshots, device),
    and what you did not verify.
 
-Agents never commit or push unless the owner asks. Commits use Conventional Commits
-(`feat(streams): …`), one logical change each. No AI attribution anywhere: no `Co-Authored-By`
+Commit and push verified work without asking the owner (standing instruction); use the `gh` CLI for
+GitHub. Work by a delegated agent stays on its branch until the architect reviews it, then lands on
+`main` through a pull request (`gh pr create`, squash-merged with `gh pr merge`). Force-pushes still
+need the owner. Commits use Conventional Commits (`feat(streams): …`), one logical change each. No AI attribution anywhere: no `Co-Authored-By`
 trailer, no "Generated with" line, no session links in commits or pull requests.
 
 ## Skills
