@@ -45,4 +45,8 @@ internal class RecordingActions : HomeActions {
     override fun onAddAddon() {
         calls += "addAddon"
     }
+
+    override fun onOpenSettings() {
+        calls += "settings"
+    }
 }

@@ -39,11 +39,15 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         compose.waitForIdle()
     }
 
+    /** What the viewer did, without the pages the pager reported as shown. */
+    private val taps: List<String>
+        get() = actions.calls.filterNot { it.startsWith("heroShown:") }
+
     @Test
     fun playResumesTheEpisodeTheHeroIsAbout() {
         show(HomeSamples.full)
         compose.onNodeWithTag("home:play").performClick()
-        assertEquals(listOf("resume:series:tt300:6:4"), actions.calls)
+        assertEquals(listOf("resume:series:tt300:6:4"), taps)
     }
 
     @Test
@@ -55,7 +59,7 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         compose.onNodeWithTag("home:watchlist").performClick()
         assertEquals(
             listOf("play:movie:tt100", "open:movie:tt100", "open:movie:tt100", "watchlist:movie:tt100"),
-            actions.calls,
+            taps,
         )
     }
 
@@ -64,8 +68,8 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         show(HomeSamples.full)
         compose.onNodeWithTag("home:list").performScrollToIndex(2)
         compose.onNode(hasContentDescription("Harbour Lights") and hasClickAction()).assertIsDisplayed().performClick()
-        compose.onNode(hasContentDescription("The Night Desk, S2 · E3 · 31 min left")).performClick()
-        assertEquals(listOf("open:movie:tt100", "resume:series:tt301:2:3"), actions.calls)
+        compose.onNode(hasContentDescription("The Night Desk, S2, E3 · 31 min left")).performClick()
+        assertEquals(listOf("open:movie:tt100", "resume:series:tt301:2:3"), taps)
     }
 
     @Test
@@ -77,7 +81,23 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         compose.onNodeWithTag("home:hero:tt100").assertExists()
         compose.onNodeWithTag("home:list").performScrollToNode(hasText("See all"))
         compose.onNodeWithText("See all").performClick()
-        assertEquals(listOf("seeAll:cinemeta/movie/top"), actions.calls)
+        assertEquals(listOf("seeAll:cinemeta/movie/top"), taps)
+    }
+
+    @Test
+    fun thePageThePagerRestsOnIsReportedOnceItSettles() {
+        show(HomeSamples.phone)
+        assertEquals(listOf("heroShown:movie:tt100"), actions.calls)
+        compose.onNodeWithTag("home:hero").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(listOf("heroShown:movie:tt100", "heroShown:series:tt200"), actions.calls)
+    }
+
+    @Test
+    fun theTopRowOpensSettings() {
+        show(HomeSamples.phone)
+        compose.onNodeWithTag("home:settings").assertHeightIsAtLeast(MIN_TARGET).performClick()
+        assertEquals(listOf("settings"), taps)
     }
 
     @Test
@@ -92,7 +112,7 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     fun withNoAddOnsThereIsAWayToAddOne() {
         show(HomeSamples.noAddons)
         compose.onNodeWithTag("home:add").assertHeightIsAtLeast(MIN_TARGET).performClick()
-        assertEquals(listOf("addAddon"), actions.calls)
+        assertEquals(listOf("addAddon"), taps)
     }
 
     private companion object {

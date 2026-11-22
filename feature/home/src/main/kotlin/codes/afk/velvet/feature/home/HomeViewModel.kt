@@ -39,9 +39,6 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 /** Focus moves fast; the add-on is asked about a title only once focus has rested on it this long. */
 internal const val FOCUS_REST_MILLIS = 150L
 
-/** How many titles the phone's hero pager holds: something to resume, then the first titles of the first row. */
-private const val PAGER_SIZE = 5
-
 private fun <T : Any> Flow<T>.startingWithNull(): Flow<T?> = flow {
     emit(null)
     emitAll(this@startingWithNull)
@@ -94,7 +91,7 @@ constructor(
             .distinctUntilChanged()
 
     private val hero: Flow<HeroUi?> =
-        combine(content, focus) { content, focused -> focused ?: pagerTargets(content).firstOrNull() }
+        combine(content, focus) { content, focused -> focused ?: restingTarget(content) }
             .distinctUntilChanged()
             .transformLatest { target ->
                 if (target == null) {
@@ -157,22 +154,6 @@ constructor(
             catalogs.loadMore(source)
             growing.remove(rowKey)
         }
-    }
-
-    /**
-     * What the phone's pager shows, and what the TV's hero is about when nothing has focus: the first thing to
-     * continue, then the first titles of the first row ("#2 in Popular movies"), [PAGER_SIZE] in all.
-     */
-    private fun pagerTargets(content: HomeContent): List<HeroTarget> {
-        val loaded = content as? HomeContent.Loaded ?: return emptyList()
-        val resume = loaded.continueWatching.firstOrNull()?.let { HeroTarget.Resume(it) }
-        val row = loaded.rows.firstOrNull()
-        val titles =
-            row?.titles.orEmpty().filter { it.id != resume?.id }.take(PAGER_SIZE - (if (resume != null) 1 else 0))
-        val ranked = titles.mapIndexed { index, title ->
-            HeroTarget.Title(title, eyebrow = "#${index + 1} in ${row?.heading}")
-        }
-        return listOfNotNull(resume) + ranked
     }
 
     /** Heroes at once from what the catalogs say, then again as each title's detail arrives. */

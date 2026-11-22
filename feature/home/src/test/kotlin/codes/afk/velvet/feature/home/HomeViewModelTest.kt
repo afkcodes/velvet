@@ -156,7 +156,7 @@ class HomeViewModelTest {
 
         viewModel.state.test {
             val card = expectMostRecentItem().loaded().continueWatching.single()
-            assertEquals("S2 · E5 · 31 min left", card.label)
+            assertEquals("S2, E5 · 31 min left", card.label)
             assertEquals("31 min left", card.timeLeft)
             assertEquals(14f / 45f, card.fraction, 0.001f)
             assertEquals("https://img.example.net/s2e5.jpg", card.artwork)
@@ -219,16 +219,20 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `the phone's pager starts with what is being resumed, then ranks the first row`() = runTest {
-        progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
-        catalogs.rows.value = home(movies("tt1", "tt2", "tt3", "tt4", "tt5", "tt6", "tt7"))
+    fun `the phone's pager ranks the first two rows in turn, five titles in all`() = runTest {
+        catalogs.rows.value = home(movies("tt1", "tt2", "tt3", "tt4"), series("tt5", "tt6", "tt7"))
         viewModel.state.test {
             val heroes = expectMostRecentItem().heroes
-            assertEquals(listOf("tt1", "tt2", "tt3", "tt4", "tt5"), heroes.map { it.titleId })
-            assertEquals("Resume", heroes.first().resumeLabel)
+            assertEquals(listOf("tt1", "tt5", "tt2", "tt6", "tt3"), heroes.map { it.titleId })
             assertEquals(
-                listOf("#1 in Popular movies", "#2 in Popular movies"),
-                heroes.drop(1).take(2).map { it.eyebrow },
+                listOf(
+                    "#1 in Popular movies",
+                    "#1 in Popular series",
+                    "#2 in Popular movies",
+                    "#2 in Popular series",
+                    "#3 in Popular movies",
+                ),
+                heroes.map { it.eyebrow },
             )
         }
     }
@@ -324,7 +328,7 @@ class HomeViewModelTest {
         catalogs.rows.value = home(movieCatalog, seriesCatalog)
         viewModel.state.test {
             assertEquals(
-                listOf("Popular movies", "Popular series"),
+                listOf("Popular Movies", "Popular Series"),
                 expectMostRecentItem().loaded().rows.map { it.heading },
             )
         }

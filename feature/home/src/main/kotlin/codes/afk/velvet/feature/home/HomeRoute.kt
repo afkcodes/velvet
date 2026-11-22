@@ -40,6 +40,8 @@ private class RouteActions(
     override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist
 
     override fun onAddAddon() = navigation.onAddAddon()
+
+    override fun onOpenSettings() = navigation.onSelectDestination(TopDestination.Settings)
 }
 
 /** Home on TV. [destinations] are the pages the top navigation offers: only those that exist. */
@@ -52,7 +54,7 @@ public fun HomeTvRoute(
     HomeTv(destinations, navigation, modifier)
 }
 
-/** Home on the phone. The bottom navigation belongs to the app, so there is nothing to navigate from here. */
+/** Home on the phone. The tab bar belongs to the app; Home's own top row opens Settings. */
 @Composable
 public fun HomePhoneRoute(navigation: HomeNavigation, modifier: Modifier = Modifier) {
     HomePhone(navigation, modifier)

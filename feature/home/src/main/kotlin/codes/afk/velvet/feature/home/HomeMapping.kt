@@ -14,15 +14,16 @@ internal val CatalogSource.rowKey: String
 
 /**
  * What a row is called. Add-ons name catalogs for what they rank ("Popular"), and one add-on often gives the same name
- * to a movie and a series catalog, so a name that does not already say its type gets the type's plural noun: "Popular
- * movies", "Popular series". Types other than movie and series are named by their protocol name.
+ * to a movie and a series catalog, so a name that does not already say its type gets the type's plural noun, as the
+ * Home mock writes it: "Popular Movies", "Popular Series". Types other than movie and series are named by their
+ * protocol name.
  */
 internal val CatalogSource.heading: String
     get() {
         val (noun, root) =
             when (val type = catalog.type) {
-                ContentType.Movie -> "movies" to "movie"
-                ContentType.Series -> "series" to "series"
+                ContentType.Movie -> "Movies" to "movie"
+                ContentType.Series -> "Series" to "series"
                 else -> type.value to type.value
             }
         return if (catalogName.contains(root, ignoreCase = true)) catalogName else "$catalogName $noun"

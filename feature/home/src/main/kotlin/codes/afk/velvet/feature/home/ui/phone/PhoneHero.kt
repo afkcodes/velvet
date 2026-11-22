@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.home.ui.phone
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,91 +14,126 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.ArtShades
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.component.HeroArt
-import codes.afk.velvet.core.designsystem.component.PageDots
-import codes.afk.velvet.core.designsystem.component.ShadeEdge
-import codes.afk.velvet.core.designsystem.component.artShade
+import codes.afk.velvet.core.designsystem.component.QualityBadge
+import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
-import codes.afk.velvet.core.designsystem.phone.PhoneButton
-import codes.afk.velvet.core.designsystem.phone.PhoneIconButton
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
+import codes.afk.velvet.core.designsystem.icon.VelvetMark
+import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
+import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
+import codes.afk.velvet.core.designsystem.phone.PlayPill
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.ui.ArtworkDecoding
-import codes.afk.velvet.core.ui.FactsLine
-import codes.afk.velvet.core.ui.LogoImage
-import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.HeroLogo
 import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
+import codes.afk.velvet.feature.home.ui.eyebrowOrResume
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.filterNotNull
 
-private val LogoBox = 236.dp to 92.dp
-private const val TITLE_LINES = 3
+// The copy, from `.copy` and its children in the mock: centred, 20 dp from the sides, its foot 66 dp above the hero's.
+private val CopySide = 20.dp
+private val CopyFoot = 66.dp
+private val LogoTop = 12.dp
+private val LogoMaxWidth = 240.dp
+private val LogoMaxHeight = 84.dp
+private val MetaTop = 12.dp
+private val BadgesTop = 9.dp
+private val BadgesHeight = 19.dp
+private val BadgeGap = 6.dp
+private val ActionsTop = 16.dp
+private val ActionGap = 14.dp
+private const val TITLE_LINES = 2
 
-// Where the picture is anchored: object-position 64% 28% of the mockup, as an alignment bias (-1 to 1).
-private val ArtAlignment = BiasAlignment(horizontalBias = 0.28f, verticalBias = -0.44f)
+// The top row (`.top`) is 46 dp tall, 4 dp under the status bar (the mock's 38 under its 34 dp bar), 16 dp in. It is
+// laid
+// out 1 dp taller each way, so Settings has its 48 dp target, about the same middle.
+private val TopRowGap = 3.dp
+private val TopRowHeight = 48.dp
+private val TopRowSide = 16.dp
 
-// The room under the actions that the page dots sit in (the mockup's 20 dp gap and 6 dp dots), 22 dp from the edge.
-private val DotsRoom = 26.dp
-
-// The brand sits in the middle of the mockup's 40 dp top bar, 6 dp under the status bar.
-private val BrandTop = 12.dp
-private val DotsBottom = 22.dp
+/** Settings is laid out 48 dp for the thumb, its 44 dp capsule centred: 2 dp less margin puts the capsule at 16. */
+private val TopRowEnd = 14.dp
 
 /**
- * The phone's hero: a pager of [heroes] over full-bleed key art (under the status bar), each with a shade, its eyebrow,
- * logo (or name), facts and the white Play button, and page dots under them. Swiping changes the title. [height] is the
- * mockup's 610 dp, less on a short screen.
+ * The hero as the list's first item: a pager of [heroes] whose pages hold the words and buttons (the art is the
+ * [stage]'s, drawn behind the list), with the top row over it. The item is as tall as the hero less the first section's
+ * pull, so that section starts in the fade; the hero itself draws its full 610 dp.
  */
 @Composable
 internal fun PhoneHero(
     heroes: ImmutableList<HeroUi>,
+    pager: PagerState,
     actions: HomeActions,
-    width: Dp,
-    height: Dp,
+    stage: Backdrop,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxWidth().height(height).background(VelvetColors.card).testTag("home:hero")) {
-        val pager = rememberPagerState { heroes.size }
-        HorizontalPager(pager, Modifier.fillMaxSize(), key = { heroes[it].key }) { page ->
-            HeroPage(heroes[page], actions, width, height)
+    // The page the pager rests on is shown: the ViewModel then learns what its releases carry, for the badges.
+    val shown = rememberUpdatedState(heroes)
+    LaunchedEffect(pager, actions) {
+        snapshotFlow { shown.value.getOrNull(pager.settledPage)?.key }.filterNotNull().collect(actions::onHeroShown)
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val hero = measurable.measure(constraints)
+                layout(hero.width, HeroItemHeight.roundToPx()) { hero.place(0, 0) }
+            }
+            .height(HeroHeight)
+            .testTag("home:hero")
+    ) {
+        // The pager can be a frame behind a list that just got shorter: a page past its end draws nothing.
+        HorizontalPager(pager, Modifier.fillMaxSize(), key = { heroes.getOrNull(it)?.key ?: it }) { page ->
+            heroes.getOrNull(page)?.let { HeroPage(it, actions, stage, tracks = { pager.currentPageOffsetFraction }) }
         }
-        if (heroes.size > 1) {
-            PageDots(
-                count = heroes.size,
-                position = { pager.currentPage + pager.currentPageOffsetFraction },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = DotsBottom).testTag("home:dots"),
-            )
-        }
-        BasicText(
-            stringResource(R.string.home_brand),
-            modifier =
-                Modifier.align(Alignment.TopStart)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = VelvetSpacing.xl, top = BrandTop),
-            style = VelvetTheme.typography.brand,
+        TopRow(actions, stage, Modifier.align(Alignment.TopStart))
+    }
+}
+
+/** The Velvet mark at the left and Settings, a small capsule of frost, at the right. */
+@Composable
+private fun TopRow(actions: HomeActions, stage: Backdrop, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(top = TopRowGap, start = TopRowSide, end = TopRowEnd)
+            .height(TopRowHeight),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        VelvetMark(stringResource(R.string.home_brand), Modifier.testTag("home:mark"))
+        GlassCapsuleButton(
+            RemixIcon.Settings,
+            stringResource(R.string.home_settings),
+            actions::onOpenSettings,
+            stage,
+            Modifier.testTag("home:settings"),
         )
     }
 }
 
+/** One page: a tap on the art opens the title, as in the Apple TV app; the words and buttons sit at the foot. */
 @Composable
-private fun HeroPage(hero: HeroUi, actions: HomeActions, width: Dp, height: Dp) {
-    // Tapping the picture opens the title's page, as in the Apple TV app; the buttons keep their own taps.
+private fun HeroPage(hero: HeroUi, actions: HomeActions, stage: Backdrop, tracks: () -> Unit) {
     val open = stringResource(R.string.home_details)
     Box(
         Modifier.fillMaxSize()
@@ -111,85 +145,109 @@ private fun HeroPage(hero: HeroUi, actions: HomeActions, width: Dp, height: Dp) 
             )
             .testTag("home:hero:${hero.titleId}")
     ) {
-        hero.backdrop?.let { url ->
-            HeroArt(
-                rememberArtwork(url, width, height, ArtworkDecoding.Backdrop),
-                soft = ArtShades.PhoneSoft,
-                modifier = Modifier.fillMaxSize(),
-                alignment = ArtAlignment,
-            )
-        }
-        Box(
-            Modifier.fillMaxSize()
-                .artShade(ShadeEdge.Top, ArtShades.PhoneTop)
-                .artShade(ShadeEdge.Bottom, ArtShades.PhoneBottom)
-        )
-        HeroText(hero, actions, Modifier.align(Alignment.BottomStart))
+        HeroCopy(hero, actions, stage, tracks, Modifier.align(Alignment.BottomCenter))
     }
 }
 
 @Composable
-private fun HeroText(hero: HeroUi, actions: HomeActions, modifier: Modifier = Modifier) {
+private fun HeroCopy(
+    hero: HeroUi,
+    actions: HomeActions,
+    stage: Backdrop,
+    tracks: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val typography = VelvetTheme.typography
     Column(
-        modifier
-            .fillMaxWidth()
-            .padding(start = VelvetSpacing.xl, end = VelvetSpacing.xl, bottom = DotsRoom + DotsBottom),
-        verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+        modifier.fillMaxWidth().padding(start = CopySide, end = CopySide, bottom = CopyFoot),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        hero.eyebrowOrResume()?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
+        hero.eyebrowOrResume()?.let {
+            BasicText(it.uppercase(), style = typography.eyebrow.copy(textAlign = TextAlign.Center))
+        }
         if (hero.logo != null) {
-            LogoImage(hero.logo, hero.logoIsDark, hero.name, LogoBox.first, LogoBox.second)
+            HeroLogo(
+                hero.logo,
+                hero.logoIsDark,
+                hero.name,
+                LogoMaxWidth,
+                LogoMaxHeight,
+                Modifier.padding(top = LogoTop).testTag("home:logo"),
+            )
         } else {
             BasicText(
                 hero.name,
-                style = typography.pageTitle,
+                Modifier.padding(top = LogoTop),
+                style = typography.heroTitle.copy(textAlign = TextAlign.Center),
                 maxLines = TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (hero.facts.isNotEmpty()) FactsLine(hero.facts)
-        Actions(hero, actions)
+        hero.meta?.let {
+            BasicText(
+                it,
+                Modifier.padding(top = MetaTop).testTag("home:meta"),
+                style = typography.heroMeta.copy(textAlign = TextAlign.Center),
+            )
+        }
+        Badges(hero.badges, Modifier.padding(top = BadgesTop))
+        Actions(hero, actions, stage, tracks, Modifier.padding(top = ActionsTop))
     }
 }
 
+/**
+ * What the best releases carry. The row keeps its height while they are not known yet, so the words above do not move
+ * when the badges arrive.
+ */
 @Composable
-private fun Actions(hero: HeroUi, actions: HomeActions) {
+private fun Badges(badges: ImmutableList<String>, modifier: Modifier = Modifier) {
+    Row(
+        modifier.height(BadgesHeight).testTag("home:badges"),
+        horizontalArrangement = Arrangement.spacedBy(BadgeGap),
+    ) {
+        badges.forEach { QualityBadge(it) }
+    }
+}
+
+/** Info, a circle of frost; Play (or Resume), the white pill; My List, a circle of frost that is on once saved. */
+@Composable
+private fun Actions(
+    hero: HeroUi,
+    actions: HomeActions,
+    stage: Backdrop,
+    tracks: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val play = {
         if (hero.resumeVideoId != null) actions.onResume(hero.type, hero.resumeVideoId)
         else actions.onPlayTitle(hero.type, hero.titleId)
     }
-    // Details on the left, Play (or Resume) in the middle, the watchlist on the right: all 52 dp squircles.
-    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PhoneIconButton(
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(ActionGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassCircleButton(
             RemixIcon.Info,
             stringResource(R.string.home_details),
             { actions.onOpenTitle(hero.type, hero.titleId) },
+            stage,
             Modifier.testTag("home:details"),
+            tracks = tracks,
         )
-        PhoneButton(
-            text = hero.resumeLabel ?: stringResource(R.string.home_play),
-            onClick = play,
-            modifier = Modifier.weight(1f).testTag("home:play"),
-            style = ButtonStyle.Primary,
-            icon = RemixIcon.Play,
-            detail = hero.timeLeft,
-        )
+        PlayPill(hero.resumeLabel ?: stringResource(R.string.home_play), play, Modifier.testTag("home:play"))
         actions.onToggleWatchlist?.let { toggle ->
-            PhoneIconButton(
+            GlassCircleButton(
                 if (hero.onWatchlist) RemixIcon.Check else RemixIcon.Plus,
                 stringResource(
                     if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist
                 ),
                 { toggle(hero.type, hero.titleId) },
-                Modifier.testTag("home:watchlist"),
+                stage,
+                Modifier.testTag("home:watchlist").semantics { toggleableState = ToggleableState(hero.onWatchlist) },
                 active = hero.onWatchlist,
+                tracks = tracks,
             )
         }
     }
 }
-
-/** The hero's eyebrow; a title you are resuming says so ("Continue watching") when it has none of its own. */
-@Composable
-internal fun HeroUi.eyebrowOrResume(): String? =
-    eyebrow ?: if (resumeVideoId != null) stringResource(R.string.home_continue_watching) else null

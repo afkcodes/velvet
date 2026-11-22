@@ -22,6 +22,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.R
 import kotlinx.collections.immutable.ImmutableList
 
@@ -85,3 +86,8 @@ internal fun EmptyMessage(
         action()
     }
 }
+
+/** The hero's eyebrow; a title you are resuming says so ("Continue watching") when it has none of its own. */
+@Composable
+internal fun HeroUi.eyebrowOrResume(): String? =
+    eyebrow ?: if (resumeVideoId != null) stringResource(R.string.home_continue_watching) else null

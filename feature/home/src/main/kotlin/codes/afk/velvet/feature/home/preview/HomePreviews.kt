@@ -22,12 +22,12 @@ import kotlinx.collections.immutable.persistentListOf
     heightDp = 540,
     uiMode = Configuration.UI_MODE_TYPE_TELEVISION,
     showBackground = true,
-    backgroundColor = 0xFF0E0E10,
+    backgroundColor = 0xFF0C0D0F,
 )
 private annotation class PreviewTv
 
-/** The phone canvas of the standards: 412 x 915 dp. */
-@Preview(name = "Phone", widthDp = 412, heightDp = 915, showBackground = true, backgroundColor = 0xFF0E0E10)
+/** The POCO, the phone the Home mock is drawn for: 393 x 873 dp. */
+@Preview(name = "Phone", widthDp = 393, heightDp = 873, showBackground = true, backgroundColor = 0xFF0C0D0F)
 private annotation class PreviewPhone
 
 /** Does nothing: a preview shows a screen, it does not use it. */
@@ -51,6 +51,8 @@ internal object NoActions : HomeActions {
     override val onToggleWatchlist: ((ContentType, String) -> Unit) = { _, _ -> }
 
     override fun onAddAddon() = Unit
+
+    override fun onOpenSettings() = Unit
 }
 
 @PreviewTv

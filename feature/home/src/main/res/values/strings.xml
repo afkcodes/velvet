@@ -13,4 +13,5 @@
     <string name="home_see_all">See all</string>
     <string name="home_brand">Velvet</string>
     <string name="home_remove_from_watchlist">Remove from watchlist</string>
+    <string name="home_settings">Settings</string>
 </resources>

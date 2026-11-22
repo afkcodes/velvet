@@ -43,4 +43,7 @@ internal interface HomeActions {
 
     /** Open the screen where add-ons are added. */
     fun onAddAddon()
+
+    /** Open Settings: on the phone it is the top row's button, no longer a tab. */
+    fun onOpenSettings()
 }

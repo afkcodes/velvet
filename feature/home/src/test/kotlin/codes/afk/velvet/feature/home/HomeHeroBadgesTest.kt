@@ -135,9 +135,9 @@ class HomeHeroBadgesTest {
     }
 
     @Test
-    fun `a title being resumed has the badges of the episode it resumes`() = runTest {
+    fun `a title in the pager that is being watched has the badges of the episode it resumes`() = runTest {
         progress.record("tt5:2:5", watchedTitle("tt5", ContentType.Series), 10.minutes, 45.minutes)
-        showing(row(ContentType.Movie, "tt1"))
+        showing(row(ContentType.Series, "tt5"))
         quality.respond("tt5:2:5", best)
         viewModel.state.test {
             expectMostRecentItem()

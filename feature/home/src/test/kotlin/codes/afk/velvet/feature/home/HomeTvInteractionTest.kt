@@ -33,9 +33,9 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     private val actions = RecordingActions()
     private val selected = mutableListOf<TopDestination>()
 
-    private val firstCard = "Slow Current, S6 · E4 · 3 min left"
-    private val secondCard = "The Night Desk, S2 · E3 · 31 min left"
-    private val thirdCard = "Salt & Ember, S1 · E1 · 38 min left"
+    private val firstCard = "Slow Current, S6, E4 · 3 min left"
+    private val secondCard = "The Night Desk, S2, E3 · 31 min left"
+    private val thirdCard = "Salt & Ember, S1, E1 · 38 min left"
     private val firstPoster = "Harbour Lights"
 
     @Before
@@ -161,7 +161,7 @@ class HomeTvInteractionTest : TvScreenshotTest() {
         repeat(10) { press(Key.DirectionRight) }
         card("Velvet Hour").assertIsFocused()
         press(Key.DirectionDown)
-        card("Slow Current, S6 · E4 · 3 min left").assertIsNotFocused()
+        card("Slow Current, S6, E4 · 3 min left").assertIsNotFocused()
     }
 
     @Test

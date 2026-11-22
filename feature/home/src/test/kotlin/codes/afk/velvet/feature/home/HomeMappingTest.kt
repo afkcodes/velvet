@@ -41,9 +41,9 @@ class HomeMappingTest {
 
     @Test
     fun `a catalog named only for its ranking gets its type's noun`() {
-        assertEquals("Popular movies", heading("Popular", ContentType.Movie))
-        assertEquals("Popular series", heading("Popular", ContentType.Series))
-        assertEquals("Featured movies", heading("Featured", ContentType.Movie))
+        assertEquals("Popular Movies", heading("Popular", ContentType.Movie))
+        assertEquals("Popular Series", heading("Popular", ContentType.Series))
+        assertEquals("Featured Movies", heading("Featured", ContentType.Movie))
     }
 
     @Test
@@ -64,7 +64,7 @@ class HomeMappingTest {
     @Test
     fun `two catalogs with one name become two different rows`() {
         assertEquals(
-            listOf("Popular movies", "Popular series"),
+            listOf("Popular Movies", "Popular Series"),
             listOf(heading("Popular", ContentType.Movie), heading("Popular", ContentType.Series)),
         )
     }

@@ -50,7 +50,7 @@ internal object HomeSamples {
     val movies =
         RowUi(
             key = "cinemeta/movie/top",
-            heading = "Popular movies",
+            heading = "Popular Movies",
             source = "Cinemeta",
             titles = movieNames.mapIndexed { i, name -> movie("tt10$i", name) }.toImmutableList(),
             canLoadMore = true,
@@ -59,7 +59,7 @@ internal object HomeSamples {
     val series =
         RowUi(
             key = "cinemeta/series/top",
-            heading = "Popular series",
+            heading = "Popular Series",
             source = "Cinemeta",
             titles =
                 seriesNames
@@ -82,10 +82,10 @@ internal object HomeSamples {
 
     val continueWatching =
         persistentListOf(
-            card("tt300:6:4", "Slow Current", "S6 · E4 · 3 min left", 0.9f),
-            card("tt301:2:3", "The Night Desk", "S2 · E3 · 31 min left", 0.35f),
-            card("tt302:1:1", "Salt & Ember", "S1 · E1 · 38 min left", 0.12f),
-            card("tt303:4:6", "Fallow", "S4 · E6 · 44 min left", 0.05f),
+            card("tt300:6:4", "Slow Current", "S6, E4 · 3 min left", 0.9f),
+            card("tt301:2:3", "The Night Desk", "S2, E3 · 31 min left", 0.35f),
+            card("tt302:1:1", "Salt & Ember", "S1, E1 · 38 min left", 0.12f),
+            card("tt303:4:6", "Fallow", "S4, E6 · 44 min left", 0.05f),
         )
 
     private val resumeHero =
@@ -108,6 +108,7 @@ internal object HomeSamples {
                 "Lamb tries to work out who Frank is working for. " +
                     "Sid, River and Coe do everything to evade the hit squad.",
             timeLeft = "3 min left",
+            meta = "Drama · Thriller · 2022 · 6 seasons",
         )
 
     private val titleHero =
@@ -117,7 +118,7 @@ internal object HomeSamples {
             titleId = "tt100",
             resumeVideoId = null,
             name = "Harbour Lights",
-            eyebrow = "#1 in Popular movies",
+            eyebrow = "#1 in Popular Movies",
             resumeLabel = null,
             rating = "8.4",
             year = "2026",
@@ -127,28 +128,45 @@ internal object HomeSamples {
                 "A lighthouse keeper's last winter turns into a race against the weather " +
                     "and the people who want the lamp dark.",
             timeLeft = null,
+            meta = "Sci-Fi · Adventure · 2024 · 2 h 46 min",
+            badges = persistentListOf("4K", "Dolby Vision", "Atmos", "CC"),
         )
 
+    /** The phone's pager takes the first two rows in turn: #1 of each, then #2 of each. */
     private val moreHeroes =
         persistentListOf(
+            resumeHero.copy(
+                key = "series:tt200",
+                titleId = "tt200",
+                resumeVideoId = null,
+                name = "Slow Current",
+                backdrop = "$IMG/hero2-bg.jpg",
+                logo = "$IMG/hero2-light-logo.png",
+                eyebrow = "#1 in Popular Series",
+                resumeLabel = null,
+                timeLeft = null,
+                meta = "Drama · History · 2024 · 1 season",
+                badges = persistentListOf("4K", "Dolby Vision", "5.1", "CC"),
+            ),
             titleHero.copy(
                 key = "movie:tt101",
                 titleId = "tt101",
                 name = "The Quiet Mile",
-                eyebrow = "#2 in Popular movies",
+                backdrop = "$IMG/hero3-bg.jpg",
+                eyebrow = "#2 in Popular Movies",
             ),
             titleHero.copy(
                 key = "movie:tt102",
                 titleId = "tt102",
                 name = "Northern Static",
-                eyebrow = "#3 in Popular movies",
+                eyebrow = "#3 in Popular Movies",
             ),
         )
 
     /** The phone's pager: [first] heroes, then the next titles of the first row. */
     private fun pagerOf(vararg first: HeroUi) = (first.toList() + moreHeroes).toImmutableList()
 
-    private val notices = persistentListOf("No answer from Cinemeta · Popular series")
+    private val notices = persistentListOf("No answer from Cinemeta · Popular Series")
 
     private fun loaded(
         hero: HeroUi?,
@@ -179,6 +197,12 @@ internal object HomeSamples {
     /** The hero of a title nobody is resuming, as the phone shows it first. */
     val fullWithTitleHero: HomeUiState =
         loaded(titleHero, pagerOf(titleHero), cards = false, rows = listOf(movies, series))
+
+    /** The phone as the Home mock draws it: a ranked pager, something to continue, two catalogs. */
+    val phone: HomeUiState = loaded(titleHero, pagerOf(titleHero), cards = true, rows = listOf(movies, series))
+
+    /** The same, with the front title on the watchlist. */
+    val phoneSaved: HomeUiState = phone.copy(heroes = pagerOf(titleHero.copy(onWatchlist = true)))
 
     /** One catalog answered, another did not: its row is missing and a line says so. */
     val partialFailure: HomeUiState =

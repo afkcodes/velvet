@@ -36,7 +36,7 @@ import codes.afk.velvet.core.ui.LogoImage
 import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
-import codes.afk.velvet.feature.home.ui.phone.eyebrowOrResume
+import codes.afk.velvet.feature.home.ui.eyebrowOrResume
 
 private val HeroWidth = 400.dp
 private val HeroTop = 84.dp
