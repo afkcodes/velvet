@@ -36,19 +36,13 @@ private fun card(id: String, fraction: Float) =
         titleId = id,
         type = ContentType.Series,
         name = "The Night Desk",
-        label = "S2 · E5 · 31 min left",
+        label = "S2, E5 · 31 min left",
         timeLeft = "31 min left",
         fraction = fraction,
         artwork = "$IMG/$id-still.jpg",
     )
 
-private val AllDestinations =
-    persistentListOf(
-        TopDestination.Home,
-        TopDestination.Search,
-        TopDestination.Library,
-        TopDestination.Settings,
-    )
+private val TabDestinations = persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library)
 
 @Composable
 private fun Frame(formFactor: FormFactor, content: @Composable () -> Unit) {
@@ -101,7 +95,7 @@ class TvComponentsScreenshotTest : TvScreenshotTest() {
     }
 }
 
-/** The same on the phone: posters, stills, the facts line and the bottom bar with four items. */
+/** The same on the phone: posters, stills, the facts line and the tab bar, its glass solid with no backdrop. */
 class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
     @Before
     fun fakeArtwork() {
@@ -109,7 +103,7 @@ class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun cardsAndBottomBar() {
+    fun cardsAndTabBar() {
         compose.setContent {
             Frame(FormFactor.Phone) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -118,7 +112,7 @@ class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
                 }
                 Row(Modifier.padding(top = 24.dp)) { PhoneContinueCard(card("tt3", 0.6f), onClick = {}) }
                 FactsLine(persistentListOf("2026", "Action, Adventure", "IMDb 8.4"), Modifier.padding(top = 24.dp))
-                PhoneBottomBar(AllDestinations, TopDestination.Home, {}, Modifier.padding(top = 24.dp))
+                PhoneTabBar(TabDestinations, TopDestination.Home, {}, backdrop = null, Modifier.padding(top = 24.dp))
             }
         }
         compose.waitForIdle()

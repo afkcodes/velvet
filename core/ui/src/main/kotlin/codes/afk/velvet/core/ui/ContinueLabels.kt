@@ -15,7 +15,7 @@ public fun episodeOf(videoId: String): Pair<Int, Int>? {
     return if (parts.size == VIDEO_ID_PARTS && season != null && episode != null) season to episode else null
 }
 
-/** "31 min left" or "1 h 04 min left", rounded up; null when the duration is unknown or the video is finished. */
+/** "31 min left" or "1 h 4 min left", rounded up; null when the duration is unknown or the video is finished. */
 public fun timeLeftLabel(position: Duration, duration: Duration): String? {
     if (duration <= Duration.ZERO) return null
     val minutes = ceil((duration - position).inWholeSeconds / SECONDS_PER_MINUTE).toInt()
@@ -23,12 +23,12 @@ public fun timeLeftLabel(position: Duration, duration: Duration): String? {
 }
 
 /**
- * What a continue-watching card says under the title, as the prototype does: "S2 · E5 · 31 min left" for an episode, "1
- * h 04 min left" for a movie. A part that is not known is left out, so an empty label means there is nothing to add.
+ * What a continue-watching card says under the title, as the Home mock does: "S2, E5 · 31 min left" for an episode, "1
+ * h 4 min left" for a movie. A part that is not known is left out, so an empty label means there is nothing to add.
  */
 public fun continueLabel(progress: WatchProgress): String =
     listOfNotNull(
-            episodeOf(progress.videoId)?.let { (season, episode) -> "S$season · E$episode" },
+            episodeOf(progress.videoId)?.let { (season, episode) -> "S$season, E$episode" },
             timeLeftLabel(progress.position, progress.duration),
         )
         .joinToString(" · ")

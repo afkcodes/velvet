@@ -10,8 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import codes.afk.velvet.core.designsystem.component.CardCaption
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.PhoneCard
+import codes.afk.velvet.core.designsystem.phone.phoneHeight
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -50,23 +52,33 @@ public fun TvPosterCard(
 }
 
 /**
- * A poster in a catalog row on the phone: tap calls [onClick]. A title without a picture, or whose picture fails, shows
- * its name on the card. At least 48 dp in both directions.
+ * A poster in a catalog row on the phone (128 x 192), its name and "2023 · Drama" under it: tap calls [onClick]. A
+ * title without a picture, or whose picture fails, shows its name on the card too.
  */
 @Composable
 public fun PhonePosterCard(title: MetaPreview, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val width: Dp = CardKind.Poster.phoneWidth
-    val artwork = rememberAsyncArtwork(title.poster, width, width / CardKind.Poster.aspectRatio)
+    val artwork = rememberAsyncArtwork(title.poster, width, CardKind.Poster.phoneHeight)
     PhoneCard(
         artwork = artwork,
         contentDescription = title.name,
         onClick = onClick,
         modifier = modifier,
         kind = CardKind.Poster,
+        label = { CardCaption(title.name, title.posterLine) },
     ) {
         if (artwork.isMissing()) NameInPlaceOfPicture(title.name)
     }
 }
+
+private val Year = Regex("""\d{4}""")
+
+/** What goes under a poster: its year and first genre ("2023 · Drama"), or as much as is known; null for neither. */
+public val MetaPreview.posterLine: String?
+    get() =
+        listOfNotNull(releaseInfo?.let { Year.find(it)?.value }, genres.firstOrNull()).joinToString(" · ").ifEmpty {
+            null
+        }
 
 @Composable
 private fun NameInPlaceOfPicture(name: String) {

@@ -12,13 +12,13 @@ class ContinueLabelsTest {
     @Test
     fun `an episode says its season and episode and what is left`() {
         val progress = watchProgress(videoId = "tt0903747:2:5", position = 14.minutes, duration = 45.minutes)
-        assertEquals("S2 · E5 · 31 min left", continueLabel(progress))
+        assertEquals("S2, E5 · 31 min left", continueLabel(progress))
     }
 
     @Test
     fun `a movie says only what is left, in hours past the first`() {
         val progress = watchProgress(videoId = "tt1", position = 54.minutes, duration = 2.hours)
-        assertEquals("1 h 06 min left", continueLabel(progress))
+        assertEquals("1 h 6 min left", continueLabel(progress))
     }
 
     @Test
@@ -29,7 +29,7 @@ class ContinueLabelsTest {
 
     @Test
     fun `an unknown duration leaves the time out and a finished video has nothing left`() {
-        assertEquals("S1 · E1", continueLabel(watchProgress("tt1:1:1", duration = 0.minutes, position = 3.minutes)))
+        assertEquals("S1, E1", continueLabel(watchProgress("tt1:1:1", duration = 0.minutes, position = 3.minutes)))
         assertNull(timeLeftLabel(45.minutes, 45.minutes))
     }
 
