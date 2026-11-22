@@ -2,17 +2,25 @@ package codes.afk.velvet.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonSearch
 import codes.afk.velvet.core.data.AddonSearchStatus
+import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
+import codes.afk.velvet.core.ui.ArtworkAnalysis
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -20,9 +28,19 @@ import kotlinx.coroutines.launch
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
+@OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a newer snapshot replaces the detail still loading
 @HiltViewModel
-internal class SearchViewModel @Inject constructor(private val search: SearchRepository) : ViewModel() {
+internal class SearchViewModel
+@Inject
+constructor(
+    private val search: SearchRepository,
+    private val meta: MetaRepository,
+    private val analysis: ArtworkAnalysis,
+) : ViewModel() {
     private val query = MutableStateFlow("")
+
+    /** The still and logo found for a top result, by title, so a snapshot of the same search does not ask again. */
+    private val details = mutableMapOf<String, TopResult>()
 
     // Idle until the repository has settled on a query that is worth searching: the field itself never waits.
     private val results = search.results(query).onStart { emit(SearchState.Idle) }
@@ -31,7 +49,29 @@ internal class SearchViewModel @Inject constructor(private val search: SearchRep
         combine(query, search.recent, results) { query, recent, results ->
                 SearchUiState(query, recent.toImmutableList(), results.toContent(query))
             }
+            .flatMapLatest(::withTopDetail)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SearchUiState())
+
+    /** [ui] at once, and again with the top result's still and logo when its detail has arrived. */
+    private fun withTopDetail(ui: SearchUiState): Flow<SearchUiState> = flow {
+        val found = ui.content as? SearchContent.Found
+        val top = found?.top
+        if (found == null || top == null) {
+            emit(ui)
+            return@flow
+        }
+        val known = details[top.title.id]
+        emit(if (known != null) ui.withTop(found, known) else ui)
+        if (known != null) return@flow
+        val detail = (meta.meta(top.title.type, top.title.id).first() as? Outcome.Success)?.value ?: return@flow
+        val logoIsDark = detail.logo?.let { analysis.isDarkLogo(it) } ?: false
+        val loaded = TopResult(top.title, detail.background ?: top.title.poster, detail.logo, logoIsDark)
+        details[top.title.id] = loaded
+        emit(ui.withTop(found, loaded))
+    }
+
+    private fun SearchUiState.withTop(found: SearchContent.Found, top: TopResult) =
+        copy(content = found.copy(top = top))
 
     /** The text of the field changed (typed, pasted, or built from the TV's letter grid). */
     fun onQueryChange(text: String) {
@@ -89,7 +129,7 @@ private fun SearchState.toContent(typed: String): SearchContent =
                 isSearching && movies.isEmpty() && series.isEmpty() -> SearchContent.Searching
                 else ->
                     SearchContent.Found(
-                        top = top,
+                        top = top?.let { TopResult(it, it.poster, null, false) },
                         movies = movies.toImmutableList(),
                         series = series.toImmutableList(),
                         lines = addons.map { it.toLine() }.toImmutableList(),

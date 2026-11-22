@@ -1,4 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Search</string>
+    <string name="search_brand">Velvet</string>
+    <string name="search_placeholder">Movies and series</string>
+    <string name="search_clear_field">Clear</string>
+    <string name="search_top_result">Top result</string>
+    <string name="search_movies">Movies</string>
+    <string name="search_series">Series</string>
+    <string name="search_kind_movie">Movie</string>
+    <string name="search_kind_series">Series</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_recent">Clear</string>
+    <string name="search_forget">Remove from recent searches</string>
+    <string name="search_hint_title">Search your add-ons</string>
+    <string name="search_hint_body">Type a title. Velvet asks every add-on that can search.</string>
+    <string name="search_empty_title">Nothing found</string>
+    <string name="search_empty_body">No add-on has a movie or a series called “%1$s”.</string>
+    <string name="search_none_movies">No movies match.</string>
+    <string name="search_none_series">No series match.</string>
+    <string name="search_cannot_search">%1$s has no search.</string>
+    <string name="search_did_not_answer">%1$s did not answer.</string>
+    <string name="search_still_searching">%1$s is still searching.</string>
+    <string name="search_space">space</string>
+    <string name="search_delete">Delete</string>
+    <string name="search_loading">Searching</string>
 </resources>

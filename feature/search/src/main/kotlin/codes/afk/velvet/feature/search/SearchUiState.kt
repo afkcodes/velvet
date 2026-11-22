@@ -22,6 +22,18 @@ internal enum class AddonLineStatus {
 
 @Immutable internal data class AddonLine(val addonName: String, val status: AddonLineStatus, val count: Int = 0)
 
+/**
+ * The best match, as the screen draws it: its still with the logo over it. [backdrop] and [logo] come from the title's
+ * detail and are null until it arrives (the poster stands in for the still meanwhile).
+ */
+@Immutable
+internal data class TopResult(
+    val title: MetaPreview,
+    val backdrop: String?,
+    val logo: String?,
+    val logoIsDark: Boolean,
+)
+
 @Immutable
 internal sealed interface SearchContent {
     /** Nothing is typed (or too little): the screen shows the recent searches. */
@@ -38,7 +50,7 @@ internal sealed interface SearchContent {
      * yet to answer. [lines] say, per add-on, what it did. Add-ons return titles only, so there is no person result.
      */
     data class Found(
-        val top: MetaPreview?,
+        val top: TopResult?,
         val movies: ImmutableList<MetaPreview>,
         val series: ImmutableList<MetaPreview>,
         val lines: ImmutableList<AddonLine>,

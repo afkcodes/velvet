@@ -1,14 +1,18 @@
 package codes.afk.velvet.feature.search
 
 import app.cash.turbine.test
+import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonSearch
 import codes.afk.velvet.core.data.AddonSearchStatus
 import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeSearchRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
+import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
+import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -21,7 +25,13 @@ class SearchViewModelTest {
     @get:Rule val main = MainDispatcherRule(UnconfinedTestDispatcher())
 
     private val repository = FakeSearchRepository()
-    private val viewModel by lazy { SearchViewModel(repository) }
+    private val meta = FakeMetaRepository()
+    private val darkLogos = mutableSetOf<String>()
+    private val analysis =
+        object : ArtworkAnalysis {
+            override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
+        }
+    private val viewModel by lazy { SearchViewModel(repository, meta, analysis) }
 
     private val dune = metaPreview("tt1", "Dune")
     private val severance = metaPreview("tt2", "Severance", ContentType.Series)
@@ -57,7 +67,7 @@ class SearchViewModelTest {
             assertEquals("dune", state.query)
             val content = state.content as SearchContent.Found
             assertEquals(listOf(dune), content.movies)
-            assertEquals(dune, content.top)
+            assertEquals(dune, content.top?.title)
         }
     }
 
@@ -191,6 +201,42 @@ class SearchViewModelTest {
             viewModel.onOpenResult()
 
             assertEquals(listOf("dune"), expectMostRecentItem().recent)
+        }
+    }
+
+    @Test
+    fun `the top result gets its still and logo when its detail arrives`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+        meta.respond(
+            ContentType.Movie,
+            "tt1",
+            Outcome.Success(
+                metaDetail("tt1", "Dune")
+                    .copy(background = "https://img.example.net/bg.jpg", logo = "https://img.example.net/dark-logo.png")
+            ),
+        )
+        darkLogos += "https://img.example.net/dark-logo.png"
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            val top = (expectMostRecentItem().content as SearchContent.Found).top!!
+
+            assertEquals("https://img.example.net/bg.jpg", top.backdrop)
+            assertEquals("https://img.example.net/dark-logo.png", top.logo)
+            assertEquals(true, top.logoIsDark)
+        }
+    }
+
+    @Test
+    fun `until the detail arrives, or when no add-on has one, the poster stands in and there is no logo`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            val top = (expectMostRecentItem().content as SearchContent.Found).top!!
+
+            assertEquals(dune.poster, top.backdrop)
+            assertEquals(null, top.logo)
         }
     }
 }

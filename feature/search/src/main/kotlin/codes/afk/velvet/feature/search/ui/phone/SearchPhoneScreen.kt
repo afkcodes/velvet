@@ -1,0 +1,329 @@
+package codes.afk.velvet.feature.search.ui.phone
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.PageTitle
+import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.designsystem.component.ShadeEdge
+import codes.afk.velvet.core.designsystem.component.ShadeStop
+import codes.afk.velvet.core.designsystem.component.StatusBarShade
+import codes.afk.velvet.core.designsystem.component.artShade
+import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.LogoImage
+import codes.afk.velvet.core.ui.PageMessage
+import codes.afk.velvet.core.ui.PhoneGridPoster
+import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.feature.search.R
+import codes.afk.velvet.feature.search.SearchActions
+import codes.afk.velvet.feature.search.SearchContent
+import codes.afk.velvet.feature.search.SearchUiState
+import codes.afk.velvet.feature.search.TopResult
+import codes.afk.velvet.feature.search.ui.AddonNotes
+import codes.afk.velvet.feature.search.ui.kindLine
+import kotlinx.collections.immutable.ImmutableList
+
+private val Gutter = VelvetSpacing.xl
+private val FieldHeight = 50.dp
+private val TopHeight = 196.dp
+private const val COLUMNS = 3
+private const val SKELETONS = 6
+
+/** Darkest at the bottom, where the logo sits: 85 % fading to clear by 60 % of the height (the mockup's gradient). */
+private val TopShade = listOf(ShadeStop(0f, 0.85f), ShadeStop(0.6f, 0f), ShadeStop(1f, 0f))
+
+/**
+ * Search on the phone (design/marquee/m-search-phone.html): the page title, the field on a card with its clear button,
+ * then the top result as a still with its logo, the movies and the series in three columns, and a line for each add-on
+ * that could not help. With nothing typed it shows the recent searches. People are not a result: add-ons return titles
+ * only.
+ */
+@Composable
+internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {
+    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+        Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:search")) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(COLUMNS),
+                modifier = Modifier.fillMaxSize().testTag("search:list"),
+                contentPadding = PaddingValues(horizontal = Gutter),
+                horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+            ) {
+                item(key = "title", span = full()) {
+                    PageTitle(
+                        stringResource(R.string.search_title),
+                        Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 14.dp),
+                    )
+                }
+                item(key = "field", span = full()) { Field(state.query, actions) }
+                content(state, actions)
+                item(key = "end", span = full()) { Box(Modifier.height(VelvetSpacing.lg)) }
+            }
+            StatusBarShade()
+        }
+    }
+}
+
+private fun full(): LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(COLUMNS) }
+
+@Composable
+private fun Field(query: String, actions: SearchActions) {
+    val field = rememberTextFieldState(query)
+    SyncField(field, query, actions)
+    Row(
+        Modifier.padding(top = VelvetSpacing.lg)
+            .fillMaxWidth()
+            .heightIn(min = FieldHeight)
+            .background(VelvetColors.card, VelvetShapes.button)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        VelvetIcon(PhosphorIcon.Search, null, Modifier.size(20.dp), tint = VelvetColors.fg3)
+        Box(Modifier.weight(1f)) {
+            if (field.text.isEmpty()) {
+                BasicText(
+                    stringResource(R.string.search_placeholder),
+                    style = VelvetTheme.typography.input.copy(color = VelvetColors.fg3),
+                )
+            }
+            BasicTextField(
+                state = field,
+                modifier = Modifier.fillMaxWidth().testTag("search:field"),
+                textStyle = VelvetTheme.typography.input,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                cursorBrush = SolidColor(VelvetColors.fg),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                onKeyboardAction = KeyboardActionHandler { actions.onSubmit() },
+            )
+        }
+        if (field.text.isNotEmpty()) {
+            VelvetIcon(
+                PhosphorIcon.Close,
+                stringResource(R.string.search_clear_field),
+                Modifier.size(24.dp)
+                    .clickable(role = Role.Button) {
+                        field.setTextAndPlaceCursorAtEnd("")
+                        actions.onClear()
+                    }
+                    .testTag("search:clear"),
+                tint = VelvetColors.fg2,
+            )
+        }
+    }
+}
+
+/** The field and the ViewModel say the same text: typing goes up, a recent search chosen elsewhere comes down. */
+@Composable
+private fun SyncField(field: TextFieldState, query: String, actions: SearchActions) {
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(actions::onQueryChange) }
+    LaunchedEffect(query) { if (field.text.toString() != query) field.setTextAndPlaceCursorAtEnd(query) }
+}
+
+private fun LazyGridScope.content(state: SearchUiState, actions: SearchActions) {
+    when (val content = state.content) {
+        SearchContent.Idle -> recents(state.recent, actions)
+        SearchContent.Searching -> skeleton()
+        is SearchContent.Empty ->
+            item(key = "empty", span = full()) {
+                Column(Modifier.padding(top = VelvetSpacing.xl).testTag("search:empty")) {
+                    PageMessage(
+                        stringResource(R.string.search_empty_title),
+                        stringResource(R.string.search_empty_body, state.query.trim()),
+                    )
+                    AddonNotes(content.lines, Modifier.padding(top = VelvetSpacing.lg))
+                }
+            }
+        is SearchContent.Found -> found(content, actions)
+    }
+}
+
+private fun LazyGridScope.skeleton() {
+    item(key = "top-skeleton", span = full()) {
+        Box(
+            Modifier.padding(top = VelvetSpacing.xl)
+                .fillMaxWidth()
+                .height(TopHeight)
+                .background(VelvetColors.card, VelvetShapes.group)
+        )
+    }
+    items(SKELETONS, key = { "skeleton$it" }) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(VelvetColors.card, VelvetShapes.art))
+    }
+}
+
+private fun LazyGridScope.found(content: SearchContent.Found, actions: SearchActions) {
+    content.top?.let { top ->
+        item(key = "top-header", span = full()) {
+            SectionHeader(stringResource(R.string.search_top_result), Modifier.padding(top = VelvetSpacing.xl))
+        }
+        item(key = "top", span = full()) { TopCard(top, actions) }
+    }
+    section("movies", R.string.search_movies, R.string.search_none_movies, content.movies, actions)
+    section("series", R.string.search_series, R.string.search_none_series, content.series, actions)
+    item(key = "notes", span = full()) { AddonNotes(content.lines, Modifier.padding(top = VelvetSpacing.md)) }
+}
+
+private fun LazyGridScope.section(
+    key: String,
+    heading: Int,
+    none: Int,
+    titles: ImmutableList<MetaPreview>,
+    actions: SearchActions,
+) {
+    item(key = "$key-header", span = full()) {
+        SectionHeader(stringResource(heading), Modifier.padding(top = VelvetSpacing.xl - VelvetSpacing.md))
+    }
+    if (titles.isEmpty()) {
+        item(key = "$key-none", span = full()) {
+            BasicText(stringResource(none), style = VelvetTheme.typography.meta.copy(color = VelvetColors.fg3))
+        }
+    }
+    items(titles, key = { "$key/${it.id}" }, contentType = { "poster" }) { title ->
+        PhoneGridPoster(
+            poster = title.poster,
+            name = title.name,
+            caption = title.releaseInfo,
+            onClick = { actions.onOpen(title) },
+            modifier = Modifier.testTag("search:result:${title.id}"),
+        )
+    }
+}
+
+/** The best match: its still, the logo at the bottom left and "Movie · 2024" at the right, over a dark shade. */
+@Composable
+private fun TopCard(top: TopResult, actions: SearchActions) {
+    Box(
+        Modifier.fillMaxWidth()
+            .height(TopHeight)
+            .clip(VelvetShapes.group)
+            .background(VelvetColors.card)
+            .clickable(role = Role.Button) { actions.onOpen(top.title) }
+            .testTag("search:top")
+    ) {
+        top.backdrop?.let { url ->
+            Image(
+                rememberArtwork(url, 360.dp, TopHeight),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alignment = BiasAlignment(0f, -0.5f),
+            )
+        }
+        Box(Modifier.fillMaxSize().artShade(ShadeEdge.Bottom, TopShade))
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            if (top.logo != null) LogoImage(top.logo, top.logoIsDark, top.title.name, 150.dp, 50.dp)
+            else BasicText(top.title.name, style = VelvetTheme.typography.cardTitle)
+            BasicText(top.title.kindLine(), style = VelvetTheme.typography.meta)
+        }
+    }
+}
+
+private fun LazyGridScope.recents(recent: ImmutableList<String>, actions: SearchActions) {
+    if (recent.isEmpty()) {
+        item(key = "hint", span = full()) {
+            PageMessage(
+                stringResource(R.string.search_hint_title),
+                stringResource(R.string.search_hint_body),
+                Modifier.padding(top = VelvetSpacing.xxl).testTag("search:hint"),
+            )
+        }
+        return
+    }
+    item(key = "recent-header", span = full()) {
+        Row(Modifier.padding(top = VelvetSpacing.xl).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText(stringResource(R.string.search_recent), style = VelvetTheme.typography.sectionTitle)
+            BasicText(
+                stringResource(R.string.search_clear_recent),
+                Modifier.clickable(role = Role.Button, onClick = actions::onClearRecent).testTag("search:clear-recent"),
+                style = VelvetTheme.typography.facts,
+            )
+        }
+    }
+    item(key = "recent", span = full()) {
+        Column(Modifier.fillMaxWidth().background(VelvetColors.card, VelvetShapes.group)) {
+            recent.forEach { text -> RecentRow(text, actions) }
+        }
+    }
+}
+
+@Composable
+private fun RecentRow(text: String, actions: SearchActions) {
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(role = Role.Button) { actions.onRecent(text) }
+            .padding(start = 16.dp)
+            .testTag("search:recent:$text"),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        VelvetIcon(PhosphorIcon.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
+        BasicText(text, Modifier.weight(1f), style = VelvetTheme.typography.cardTitle.copy(color = VelvetColors.fg))
+        Box(
+            Modifier.size(48.dp).clickable(role = Role.Button) { actions.onForgetRecent(text) },
+            contentAlignment = Alignment.Center,
+        ) {
+            VelvetIcon(
+                PhosphorIcon.Close,
+                stringResource(R.string.search_forget),
+                Modifier.size(18.dp),
+                tint = VelvetColors.fg3,
+            )
+        }
+    }
+}
