@@ -1,13 +1,14 @@
 package codes.afk.velvet.core.designsystem.focus
 
-import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /** The two card shapes of the design. [focusGain] is the `k` that scales how much a focused card grows. */
 public enum class CardKind(public val aspectRatio: Float, public val focusGain: Float) {
@@ -19,17 +20,18 @@ public enum class CardKind(public val aspectRatio: Float, public val focusGain: 
 }
 
 /** Where a focused card grows from: [Start] for the card pinned to a row's left edge, [Center] everywhere else. */
-public object CardPivot {
-    public val Center: TransformOrigin = TransformOrigin.Center
-    public val Start: TransformOrigin = TransformOrigin(pivotFractionX = 0f, pivotFractionY = 0.5f)
+internal object CardPivot {
+    val Center: TransformOrigin = TransformOrigin.Center
+    val Start: TransformOrigin = TransformOrigin(pivotFractionX = 0f, pivotFractionY = 0.5f)
 }
 
 /**
- * How focus looks on a card: scale and light, never a border. Projector ([ProjectorFocusStyle]) is the one in use;
- * Loupe and Depth are further implementations, and picking one is the single `focusStyle` argument of `VelvetTheme`.
+ * How focus looks on a card: scale and light, never a border. Projector ([ProjectorFocusStyle]), Loupe
+ * ([LoupeFocusStyle]) and Depth ([DepthFocusStyle]) are the three in the design; picking one is the single `focusStyle`
+ * argument of `VelvetTheme`, and features never know which is active. A new style is a new class of this interface.
  *
  * Every read of an animated value happens in a draw, layout or graphics-layer lambda, so moving focus never recomposes
- * a card.
+ * a card and nothing is allocated per frame.
  */
 @Stable
 public interface FocusStyle {
@@ -39,17 +41,18 @@ public interface FocusStyle {
      */
     public val reach: Dp
 
+    /** How much bigger, as a fraction of its size, a focused card with `focusGain` 1 is at its largest. */
+    public val peakGrowth: Float
+
     /**
-     * Creates, and remembers, the effect for one card. It follows [interactions] (focus) and the screen's spotlight
-     * (whether any card on screen is focused), and draws [artwork] as light. [pivot] is where the card grows from.
+     * How far a card is moved sideways from where a plain row puts it, because it sits [offset] places from the focused
+     * card (negative to its left, positive to its right, fractional while focus is moving). Loupe opens room around the
+     * focused card this way; the other styles leave the row alone.
      */
-    @Composable
-    public fun rememberCardEffect(
-        interactions: InteractionSource,
-        kind: CardKind,
-        artwork: Painter,
-        pivot: TransformOrigin,
-    ): CardFocusEffect
+    public fun displacement(offset: Float): Dp = 0.dp
+
+    /** Creates, and remembers, the effect for one card, which follows [slot] (its place in a row, and its focus). */
+    @Composable public fun rememberCardEffect(kind: CardKind, artwork: Painter, slot: CardSlot): CardFocusEffect
 }
 
 /**
@@ -69,6 +72,20 @@ public interface CardFocusEffect {
 
     /** On text that sits under the card: stays readable while the card dims. */
     public val label: Modifier
+
+    /** On the card's logo, inside the artwork's box: the layer that floats forward in styles that do that. */
+    public val logo: Modifier
+}
+
+/**
+ * Where a card is: its place in a row (so a style can tell how far it is from the focused card) and whether it has
+ * focus. `TvCard` makes one for every card; nothing else needs to.
+ */
+@Stable
+public class CardSlot internal constructor(internal val place: CardPlace?, internal val focused: State<Boolean>) {
+    /** Where a card that gains focus grows from: its left edge when the row pins it there, otherwise its middle. */
+    internal fun pivotOnFocus(): TransformOrigin =
+        if (place != null && place.row.pinnedAt(place.index)) CardPivot.Start else CardPivot.Center
 }
 
 /** The focus style of the current theme. */

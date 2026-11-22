@@ -1,7 +1,8 @@
 package codes.afk.velvet.core.designsystem.theme
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.State
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -18,5 +19,14 @@ public data class TitleTint(public val tint: Color, public val deep: Color) {
     }
 }
 
-/** The tint of the title the screen is about; set it with [VelvetTheme] and read it with `VelvetTheme.tint`. */
-internal val LocalTitleTint = compositionLocalOf { TitleTint.Default }
+/**
+ * The tint of the title the screen is about; set it with [VelvetTheme] and read it with `VelvetTheme.tint`. It is a
+ * [State] so that a card can read it while drawing: a new title then redraws the cards that glow in its tint, instead
+ * of recomposing every card on every focus move.
+ */
+internal val LocalTitleTint =
+    staticCompositionLocalOf<State<TitleTint>> {
+        object : State<TitleTint> {
+            override val value: TitleTint = TitleTint.Default
+        }
+    }

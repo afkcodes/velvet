@@ -79,26 +79,7 @@ internal class ProjectorHalo(private val artwork: State<Painter>, kind: CardKind
 }
 
 /** Dimmed siblings keep 42% of their brightness and 65% of their saturation. */
-private const val DIM_BRIGHTNESS = 0.42f
-private const val DIM_SATURATION = 0.65f
-private const val DIM_STEPS = 12
-
-/**
- * Colour filters for 0 to [DIM_STEPS] steps from lit to dimmed, built once so animating the dim allocates nothing. Step
- * 0 is null: a lit card has no filter at all.
- */
-private val DimFilters: Array<ColorFilter?> =
-    Array(DIM_STEPS + 1) { step ->
-        if (step == 0) return@Array null
-        val progress = step.toFloat() / DIM_STEPS
-        val brightness = 1f - (1f - DIM_BRIGHTNESS) * progress
-        val matrix = ColorMatrix().apply { setToSaturation(1f - (1f - DIM_SATURATION) * progress) }
-        matrix *= ColorMatrix().apply { setToScale(brightness, brightness, brightness, 1f) }
-        ColorFilter.colorMatrix(matrix)
-    }
-
-/** The filter for a card that is [dim] (0 lit, 1 fully dimmed) of the way to dimmed. */
-internal fun dimFilter(dim: Float): ColorFilter? = DimFilters[(dim * DIM_STEPS).roundToInt().coerceIn(0, DIM_STEPS)]
+internal val ProjectorDim = DimLevels(brightness = 0.42f, saturation = 0.65f)
 
 /** The glint: a skewed band of light, 42% of the card wide, that sweeps across once from left to right. */
 private const val GLINT_WIDTH = 0.42f

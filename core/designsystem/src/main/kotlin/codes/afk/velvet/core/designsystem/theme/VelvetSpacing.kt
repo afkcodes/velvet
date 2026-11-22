@@ -13,8 +13,11 @@ public object VelvetSpacing {
     public val xl: Dp = 24.dp
     public val xxl: Dp = 32.dp
 
+    /** Overscan-safe padding at the sides of every TV screen: where a row's first card starts. */
+    public val tvEdge: Dp = 48.dp
+
     /** Overscan-safe padding at the root of every TV screen: 48 dp on the sides, 24 dp top and bottom. */
-    public val tvOverscan: PaddingValues = PaddingValues(horizontal = 48.dp, vertical = 24.dp)
+    public val tvOverscan: PaddingValues = PaddingValues(horizontal = tvEdge, vertical = 24.dp)
 
     /** Distance from a row heading to the top of the scaled focused card. */
     public val tvRowHeadingGap: Dp = 20.dp

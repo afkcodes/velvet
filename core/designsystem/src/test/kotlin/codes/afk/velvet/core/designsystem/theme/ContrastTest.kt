@@ -86,6 +86,29 @@ class ContrastTest {
     }
 
     @Test
+    fun contentOnACardDimmedByLoupeAndDepthPassesAsLargeTextAndIcons() {
+        // Loupe keeps 62% of a card's brightness beyond the neighbours, Depth 70% on every other card.
+        for (brightness in listOf(LOUPE_DIMMED, DEPTH_DIMMED)) {
+            for ((surfaceName, surface) in surfaces) {
+                assertContrast(
+                    LARGE,
+                    VelvetColors.fg.dimmed(brightness),
+                    surface.dimmed(brightness),
+                    "fg on $surfaceName, both at ${(brightness * 100).toInt()}%",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun textUnderACardIsNotDimmedByLoupeOrDepth() {
+        // Their labels sit under the card and keep full opacity, so the plain body-text pairs apply.
+        for ((textName, text) in bodyText) {
+            for ((surfaceName, surface) in surfaces) assertContrast(BODY, text, surface, "$textName on $surfaceName")
+        }
+    }
+
+    @Test
     fun theFocusedSecondaryButtonIsInkOnWhite() {
         assertContrast(BODY, VelvetColors.ground, VelvetColors.fg, "ground on fg")
     }
@@ -130,7 +153,8 @@ class ContrastTest {
         }
     }
 
-    private fun Color.dimmed(): Color = Color(red * DIMMED, green * DIMMED, blue * DIMMED, alpha)
+    private fun Color.dimmed(brightness: Float = DIMMED): Color =
+        Color(red * brightness, green * brightness, blue * brightness, alpha)
 
     private companion object {
         const val BODY = 4.5
@@ -138,5 +162,7 @@ class ContrastTest {
         const val LABEL_ALPHA = 0.82f
         const val DETAIL_ALPHA = 0.8f
         const val DIMMED = 0.42f
+        const val LOUPE_DIMMED = 0.62f
+        const val DEPTH_DIMMED = 0.70f
     }
 }

@@ -30,6 +30,33 @@ internal class Pixels(image: ImageBitmap) {
         return right - left + 1
     }
 
+    /** The runs of pixels brighter than [minBrightness] along row [y], left to right: cards, with dark gaps between. */
+    fun runs(y: Int, minBrightness: Float = 0.2f): List<IntRange> {
+        val found = mutableListOf<IntRange>()
+        var start = -1
+        for (x in 0 until map.width) {
+            val lit = brightness(x, y) > minBrightness
+            if (lit && start < 0) start = x
+            if (!lit && start >= 0) {
+                found += start until x
+                start = -1
+            }
+        }
+        if (start >= 0) found += start until map.width
+        return found
+    }
+
+    /** How many pixels tall the run of pixels brighter than [minBrightness] is down column [x], through row [y]. */
+    fun columnHeight(x: Int, y: Int, minBrightness: Float = 0.3f): Int {
+        fun lit(py: Int) = py in 0 until map.height && brightness(x, py) > minBrightness
+        if (!lit(y)) return 0
+        var top = y
+        while (lit(top - 1)) top--
+        var bottom = y
+        while (lit(bottom + 1)) bottom++
+        return bottom - top + 1
+    }
+
     private fun Color.isCloseTo(other: Color, tolerance: Float) =
         abs(red - other.red) <= tolerance &&
             abs(green - other.green) <= tolerance &&

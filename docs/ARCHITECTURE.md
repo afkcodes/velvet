@@ -169,5 +169,7 @@ library. See the `navigation-3` and `navigation-event` skills.
 
 - The TV setup page (a small LAN HTTP server on the TV for pasting links from the phone): library
   choice pending, ADR required.
-- Focus style: Projector, Loupe or Depth (prototype); the design system implements the chosen one
-  behind one `FocusStyle` interface so switching is cheap.
+- Focus style: Projector, Loupe and Depth are all implemented in `:core:designsystem` behind one
+  `FocusStyle` interface and chosen with `VelvetTheme(focusStyle = …)` (a settings switch later); the
+  owner's pick is still pending. `TvCardRow` gives every card its place in the row, so features never
+  know which style is active.

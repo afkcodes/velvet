@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import codes.afk.velvet.core.designsystem.focus.FocusStyle
+import codes.afk.velvet.core.designsystem.focus.ProjectorFocusStyle
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -45,9 +47,10 @@ internal fun PreviewSurface(
     formFactor: FormFactor,
     modifier: Modifier = Modifier,
     tint: TitleTint = TitleTint.Default,
+    focusStyle: FocusStyle = ProjectorFocusStyle,
     content: @Composable () -> Unit,
 ) {
-    VelvetTheme(formFactor, titleTint = tint) {
+    VelvetTheme(formFactor, titleTint = tint, focusStyle = focusStyle) {
         Box(modifier.fillMaxSize().background(VelvetColors.ground)) { content() }
     }
 }

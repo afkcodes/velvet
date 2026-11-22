@@ -3,21 +3,18 @@ package codes.afk.velvet.core.designsystem.preview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.focus.CardPivot
 import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
+import codes.afk.velvet.core.designsystem.tv.TvCardRow
 import codes.afk.velvet.core.designsystem.tv.TvCircleIconButton
 import codes.afk.velvet.core.designsystem.tv.TvPillButton
 
@@ -46,54 +43,49 @@ internal fun TvButtonsSample(modifier: Modifier = Modifier) {
 }
 
 /**
- * Two rows of TV cards as a screen lays them out: posters, then wide cards with labels, each row with a heading and
- * room around it for the focus style's light. Tags are `poster:<n>` and `wide:<n>`; the first card of each row is
- * pinned to the left edge.
+ * Two rows of TV cards as a screen lays them out: posters, then wide cards with labels, each a `TvCardRow` with a
+ * heading. Tags are `poster:<n>` and `wide:<n>`; the row pins the focused card to its left edge.
  */
 @Composable
 internal fun TvCardsSample(modifier: Modifier = Modifier) {
-    val room = VelvetTheme.focusStyle.reach
-    Column(modifier.padding(horizontal = room, vertical = VelvetSpacing.xl)) {
-        RowHeading("Popular movies")
-        Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md + 2.dp)) {
-            repeat(POSTERS) { index ->
-                TvCard(
-                    artwork = rememberSampleArtwork(index),
-                    contentDescription = "Poster $index",
-                    onClick = {},
-                    modifier = Modifier.testTag("poster:$index"),
-                    pivot = if (index == 0) CardPivot.Start else CardPivot.Center,
-                )
-            }
+    Column(modifier.padding(vertical = VelvetSpacing.xl)) {
+        TvCardRow(count = POSTERS, key = { it }, heading = { RowHeading("Popular movies") }) { index ->
+            TvCard(
+                artwork = rememberSampleArtwork(index),
+                contentDescription = "Poster $index",
+                onClick = {},
+                modifier = Modifier.testTag("poster:$index"),
+            )
         }
-        Spacer(Modifier.height(room))
-        RowHeading("Continue watching")
-        Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md + 2.dp)) {
-            repeat(WIDES) { index ->
-                TvCard(
-                    artwork = rememberSampleArtwork(index, width = 480, height = 270),
-                    contentDescription = "Episode $index",
-                    onClick = {},
-                    modifier = Modifier.testTag("wide:$index"),
-                    kind = CardKind.Wide,
-                    pivot = if (index == 0) CardPivot.Start else CardPivot.Center,
-                    label = { CardLabel("Episode ${index + 1}", "31 min left") },
-                )
-            }
+        TvCardRow(
+            count = WIDES,
+            key = { it },
+            kind = CardKind.Wide,
+            heading = { RowHeading("Continue watching") },
+        ) { index ->
+            TvCard(
+                artwork = rememberSampleArtwork(index, width = 480, height = 270),
+                contentDescription = "Episode $index",
+                onClick = {},
+                modifier = Modifier.testTag("wide:$index"),
+                kind = CardKind.Wide,
+                label = { CardLabel("Episode ${index + 1}", "31 min left") },
+            )
         }
     }
 }
 
-private const val POSTERS = 5
-private const val WIDES = 3
+private const val POSTERS = 7
+private const val WIDES = 4
 
+/** A row's heading, aligned with its first card; the row itself keeps the gap below it. */
 @Composable
-private fun RowHeading(text: String) {
-    Column {
-        BasicText(text, style = VelvetTheme.typography.titleLarge)
-        // The gap to the scaled card's top is the standard 20 dp; the card grows by up to 10 dp above its own top.
-        Spacer(Modifier.height(VelvetSpacing.tvRowHeadingGap + VelvetSpacing.sm))
-    }
+internal fun RowHeading(text: String) {
+    BasicText(
+        text,
+        modifier = Modifier.padding(start = VelvetSpacing.tvEdge),
+        style = VelvetTheme.typography.titleLarge,
+    )
 }
 
 @Composable
