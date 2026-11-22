@@ -35,6 +35,15 @@ redacted stored secrets, and the build race fixed at its causes (spotless and KS
 `PlayerSurface` and the subtitle cue stream move to M6b. M4b done (PR #4, `54f4cde`), reviewed: no card crosses the
 48 dp edge; decisions in DESIGN.md v0.13. M5 runs as M5a (shell, setup, home) then M5b (detail, search,
 library, settings with the focus-style choice).
+M5a (shell, setup, first Home) done; its v0.14-v0.17 phone Home redesign and a port of Uta's frost were
+rejected by the owner on the device and not merged. The owner chose **Marquee** (DESIGN.md v0.19, ADR 0013;
+mockups in `design/marquee/`); the remaining UI is rebuilt to it as MQ1 (foundation and Home), then in
+parallel MQ2 (Detail and the Home to Detail to Streams to Player flow), MQ3 (Streams and Player restyled,
+best release for this screen) and MQ4 (Search, Library with a watchlist, Settings). M6b done (PR #6,
+`f6605cd`), reviewed and walked on the POCO: Sintel played from the samples add-on, seek, Back, Continue
+watching kept "15 min left"; HDR, Dolby Vision, frame-rate switching and MediaSession still need the TV.
+MQ1 done (PR #7, `ab382cf`): tertiary text raised to 48 % for AA, a status-bar shade for scrolled phone pages.
+The player's every state is designed (`design/marquee/p-*`).
 
 Decided in the M2 review, for later milestones:
 

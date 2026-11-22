@@ -1,0 +1,43 @@
+<title>Velvet Player</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+<style>
+/* Layout: every player state as a card (title, one line, the screen), two to a row on wide screens, one on a phone. */
+:root {
+  --bg: #0e0e10;
+  --card: #1b1b1e;
+  --fg: #f5f5f7;
+  --fg2: rgba(245, 245, 247, 0.68);
+  --fg3: rgba(245, 245, 247, 0.44);
+  --line: rgba(255, 255, 255, 0.08);
+  --font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 72px; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+header { display: flex; flex-direction: column; gap: 10px; max-width: 780px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg3); }
+h1 { font-size: clamp(30px, 4.4vw, 44px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; }
+header p { color: var(--fg2); max-width: 68ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 28px 20px; }
+.st { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.st-h { display: flex; flex-direction: column; gap: 4px; }
+.st h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.st p { color: var(--fg2); font-size: 14px; }
+.band { font-size: 26px; font-weight: 600; letter-spacing: -0.025em; padding-top: 24px; border-top: 1px solid var(--line); }
+.fr { position: relative; width: 100%; overflow: hidden; border-radius: 14px; background: #000; box-shadow: 0 0 0 1px var(--line); }
+.fr iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+footer { color: var(--fg2); border-top: 1px solid var(--line); padding-top: 24px; max-width: 72ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="kicker">Velvet · Marquee · player</span>
+    <h1>The player, every state</h1>
+    <p>Phone screens are landscape, as the player is. Controls and panels sit on dark fills over the film, never on glass. Every choice is named in words, and every state says what happens next.</p>
+  </header>
