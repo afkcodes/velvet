@@ -45,12 +45,12 @@ internal fun ReleaseText(row: StreamRowUi, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs)) {
         row.status?.let { StatusDot(it) }
-        BasicText(row.title, style = typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(row.title, style = typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         row.lines.forEach { line ->
-            BasicText(line, style = typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(line, style = typography.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (row.badges.isNotEmpty()) Badges(row.badges, Modifier.padding(top = VelvetSpacing.xs))
-        row.source?.let { BasicText(it, style = typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        row.source?.let { BasicText(it, style = typography.meta, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
@@ -59,7 +59,7 @@ internal fun ReleaseText(row: StreamRowUi, modifier: Modifier = Modifier) {
 private fun StatusDot(status: ReleaseStatus) {
     val (color, label) =
         when (status) {
-            ReleaseStatus.Ready -> VelvetColors.ready to stringResource(R.string.streams_ready)
+            ReleaseStatus.Ready -> VelvetColors.ok to stringResource(R.string.streams_ready)
             ReleaseStatus.NotCached -> VelvetColors.warn to stringResource(R.string.streams_not_cached)
         }
     Row(
@@ -67,7 +67,7 @@ private fun StatusDot(status: ReleaseStatus) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.size(StatusDotSize).background(color, VelvetShapes.circle))
-        BasicText(label, style = VelvetTheme.typography.label.copy(color = color))
+        BasicText(label, style = VelvetTheme.typography.eyebrow.copy(color = color))
     }
 }
 
@@ -84,7 +84,7 @@ private fun Badges(badges: ImmutableList<String>, modifier: Modifier = Modifier)
                 badge,
                 modifier =
                     Modifier.background(BadgeFill, VelvetShapes.badge).padding(horizontal = 6.dp, vertical = 3.dp),
-                style = VelvetTheme.typography.dataSmall,
+                style = VelvetTheme.typography.meta,
             )
         }
     }
@@ -100,7 +100,7 @@ internal fun SizeLabel(size: SizeUi, modifier: Modifier = Modifier) {
             withStyle(typography.unit) { append(" ${size.unit}") }
         },
         modifier,
-        style = typography.dataLarge,
+        style = typography.cardTitle,
         maxLines = 1,
     )
 }
@@ -114,7 +114,7 @@ internal fun SkeletonRows(count: Int, rowHeight: Dp, modifier: Modifier = Modifi
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
     ) {
         repeat(count) {
-            Spacer(Modifier.fillMaxWidth().height(rowHeight).background(VelvetColors.s2, VelvetShapes.card))
+            Spacer(Modifier.fillMaxWidth().height(rowHeight).background(VelvetColors.card, VelvetShapes.group))
         }
     }
 }
@@ -145,7 +145,7 @@ internal fun StateMessage(
 ) {
     val typography = VelvetTheme.typography
     Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-        BasicText(title, style = typography.displaySmall)
+        BasicText(title, style = typography.pageTitle)
         BasicText(body, style = typography.body)
         action()
     }

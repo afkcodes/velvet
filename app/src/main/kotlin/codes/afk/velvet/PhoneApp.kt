@@ -17,7 +17,7 @@ import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.navigation.Streams
-import codes.afk.velvet.core.ui.PhoneBottomNav
+import codes.afk.velvet.core.ui.PhoneBottomBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.HomePhoneRoute
 import codes.afk.velvet.feature.player.PlayerPhoneRoute
@@ -25,17 +25,17 @@ import codes.afk.velvet.feature.setup.SetupPhoneRoute
 import codes.afk.velvet.feature.streams.StreamsPhoneRoute
 
 /**
- * The phone app: its own navigation display over an app-owned back stack, with the bottom navigation under it on the
- * top-level screens (not on Setup, the stream list or the player, which are full screens). Edge to edge: the screens
- * draw under the status bar themselves and the bar keeps clear of the system navigation bar. Back goes through
- * Navigation 3's NavigationEvent handling, so the predictive back gesture works.
+ * The phone app: its own navigation display over an app-owned back stack, with the bottom bar under it on the top-level
+ * screens, once there is more than one to go to (not on Setup, the stream list or the player, which are full screens).
+ * Edge to edge: the screens draw under the status bar themselves and the bar keeps clear of the system navigation bar.
+ * Back goes through Navigation 3's NavigationEvent handling, so the predictive back gesture works.
  */
 @Composable
 internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
     val backStack = rememberAppBackStack(start)
     val navigation = rememberHomeNavigation(backStack, launcher)
     VelvetTheme(FormFactor.Phone) {
-        Column(Modifier.fillMaxSize().background(VelvetColors.ground)) {
+        Column(Modifier.fillMaxSize().background(VelvetColors.page)) {
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.weight(1f),
@@ -64,8 +64,8 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
                         }
                     },
             )
-            if (backStack.lastOrNull() is Home) {
-                PhoneBottomNav(PhoneDestinations, current = TopDestination.Home, onSelect = backStack::select)
+            if (showsBottomBar(PhoneDestinations, backStack.lastOrNull())) {
+                PhoneBottomBar(PhoneDestinations, current = TopDestination.Home, onSelect = backStack::select)
             }
         }
     }

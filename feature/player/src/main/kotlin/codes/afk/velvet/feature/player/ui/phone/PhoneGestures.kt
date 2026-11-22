@@ -151,7 +151,7 @@ private fun BoxScope.SeekRipple(hint: SeekHint, taps: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             VelvetIcon(if (left) PhosphorIcon.SeekBack else PhosphorIcon.SeekForward, null, Modifier.size(HudGlyph))
-            BasicText(description, style = VelvetTheme.typography.dataSmall)
+            BasicText(description, style = VelvetTheme.typography.meta)
         }
     }
 }
@@ -175,7 +175,7 @@ private fun BoxScope.LevelIndicator(hud: LevelHud) {
             Modifier.size(HudGlyph),
             active = true,
         )
-        BasicText("${hud.percent}%", style = VelvetTheme.typography.dataSmall)
+        BasicText("${hud.percent}%", style = VelvetTheme.typography.meta)
     }
 }
 

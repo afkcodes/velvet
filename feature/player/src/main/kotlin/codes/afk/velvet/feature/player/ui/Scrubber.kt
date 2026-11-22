@@ -83,13 +83,13 @@ private fun TimeText(reads: ScrubReads, remaining: Boolean) {
     BasicText(
         text,
         Modifier.width(TimeWidth).testTag(if (remaining) "player:remaining" else "player:elapsed"),
-        style = VelvetTheme.typography.dataSmall,
+        style = VelvetTheme.typography.meta,
     )
 }
 
 @Composable
 private fun ScrubTrack(reads: ScrubReads, touch: ScrubTouch?, modifier: Modifier = Modifier) {
-    val tint = VelvetTheme.tint.tint
+    val tint = VelvetColors.fg
     val gestures = if (touch != null) Modifier.scrubGestures(reads, touch) else Modifier
     Canvas(modifier.height(TouchHeight).then(gestures).testTag("player:scrub")) {
         val now = reads.progress()

@@ -28,8 +28,8 @@ import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvLinkField
-import codes.afk.velvet.core.designsystem.tv.TvPillButton
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupUiState
 
@@ -54,7 +54,7 @@ internal fun SetupTvScreen(
     val fieldFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { fieldFocus.requestFocus() }
     Row(
-        modifier.fillMaxSize().background(VelvetColors.ground).padding(VelvetSpacing.tvOverscan),
+        modifier.fillMaxSize().background(VelvetColors.page).padding(VelvetSpacing.tvOverscan),
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xxl),
     ) {
         Column(Modifier.width(FormWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
@@ -72,7 +72,7 @@ internal fun SetupTvScreen(
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
                 AiostreamsSwitch(state.markAiostreams, onToggleAiostreams)
-                TvPillButton(
+                TvButton(
                     text = stringResource(if (state.isAdding) R.string.setup_adding else R.string.setup_add),
                     onClick = { if (!state.isAdding) onAdd(link.text.toString()) },
                     modifier = Modifier.testTag("setup:add"),
@@ -86,7 +86,7 @@ internal fun SetupTvScreen(
                 verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xl, Alignment.CenterVertically),
             ) {
                 AddedList(state.added)
-                TvPillButton(
+                TvButton(
                     text = stringResource(R.string.setup_continue),
                     onClick = onContinue,
                     modifier = Modifier.testTag("setup:continue"),
@@ -101,7 +101,7 @@ internal fun SetupTvScreen(
 private fun Intro() {
     val typography = VelvetTheme.typography
     Column {
-        BasicText(stringResource(R.string.setup_title), style = typography.displayLarge)
+        BasicText(stringResource(R.string.setup_title), style = typography.pageTitle)
         BasicText(
             stringResource(R.string.setup_intro),
             modifier = Modifier.padding(top = VelvetSpacing.md),
@@ -113,7 +113,7 @@ private fun Intro() {
 /** A pill that is on (the tint, with a check) or off (plain): the add-on being added is, or is not, AIOStreams. */
 @Composable
 private fun AiostreamsSwitch(on: Boolean, onToggle: () -> Unit) {
-    TvPillButton(
+    TvButton(
         text = stringResource(R.string.setup_is_aiostreams),
         onClick = onToggle,
         modifier = Modifier.testTag("setup:aiostreams").semantics { toggleableState = ToggleableState(on) },

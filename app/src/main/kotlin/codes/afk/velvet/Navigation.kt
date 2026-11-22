@@ -40,6 +40,13 @@ internal fun NavBackStack<NavKey>.openHome() {
     add(Home)
 }
 
+/**
+ * Whether the phone shows its bottom bar over [top]: on a top-level screen (Home today), and only when there are at
+ * least two [destinations] to choose between. Until Search, Library and Settings exist the bar stays hidden.
+ */
+internal fun showsBottomBar(destinations: List<TopDestination>, top: NavKey?): Boolean =
+    destinations.size >= 2 && top is Home
+
 /** A page of the phone's bottom navigation was chosen. Only Home exists; the others are not in the bar until built. */
 internal fun NavBackStack<NavKey>.select(destination: TopDestination) {
     when (destination) {

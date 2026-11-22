@@ -5,7 +5,11 @@ import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Streams
+import codes.afk.velvet.core.ui.TopDestination
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavigationTest {
@@ -59,5 +63,21 @@ class NavigationTest {
         stack.push(streams)
 
         assertEquals(listOf(Home, streams), stack.toList())
+    }
+
+    @Test
+    fun `the bottom bar needs two places to go and a top-level screen under it`() {
+        val one = persistentListOf(TopDestination.Home)
+        val four =
+            persistentListOf(
+                TopDestination.Home,
+                TopDestination.Search,
+                TopDestination.Library,
+                TopDestination.Settings,
+            )
+        assertFalse("hidden until Search, Library and Settings exist", showsBottomBar(one, Home))
+        assertTrue(showsBottomBar(four, Home))
+        assertFalse("not over the player", showsBottomBar(four, player))
+        assertFalse(showsBottomBar(four, null))
     }
 }

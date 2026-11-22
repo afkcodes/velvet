@@ -31,8 +31,8 @@ import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvListRow
-import codes.afk.velvet.core.designsystem.tv.TvPillButton
 import codes.afk.velvet.feature.streams.R
 import codes.afk.velvet.feature.streams.StreamRowUi
 import codes.afk.velvet.feature.streams.StreamSection
@@ -60,7 +60,7 @@ internal fun StreamsTvScreen(state: StreamsUiState, actions: StreamsActions, mod
     Row(
         modifier
             .fillMaxSize()
-            .background(VelvetColors.ground)
+            .background(VelvetColors.page)
             .padding(horizontal = VelvetSpacing.tvEdge, vertical = 24.dp)
             .testTag("screen:streams"),
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xxl),
@@ -74,9 +74,9 @@ internal fun StreamsTvScreen(state: StreamsUiState, actions: StreamsActions, mod
 private fun TitlePanel(state: StreamsUiState, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     Column(modifier.padding(top = VelvetSpacing.xxl), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
-        BasicText(stringResource(R.string.streams_eyebrow).uppercase(), style = typography.label)
-        BasicText(state.title, style = typography.displaySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        state.episode?.let { BasicText(it, style = typography.titleMedium.copy(color = VelvetColors.fg2)) }
+        BasicText(stringResource(R.string.streams_eyebrow).uppercase(), style = typography.eyebrow)
+        BasicText(state.title, style = typography.pageTitle, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        state.episode?.let { BasicText(it, style = typography.cardTitle.copy(color = VelvetColors.fg2)) }
         Row(
             Modifier.padding(top = VelvetSpacing.xl),
             horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
@@ -95,8 +95,8 @@ private fun KeyHint(key: String, action: String?) {
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(key, style = typography.label)
-        action?.let { BasicText(it, style = typography.bodySmall) }
+        BasicText(key, style = typography.eyebrow)
+        action?.let { BasicText(it, style = typography.meta) }
     }
 }
 
@@ -129,7 +129,7 @@ private fun ReleaseList(content: StreamsContent.Loaded, actions: StreamsActions)
         sections(content.sections, first, actions)
         if (content.isSearching) {
             item(key = "searching", contentType = "searching") {
-                BasicText(stringResource(R.string.streams_still_asking), style = VelvetTheme.typography.bodySmall)
+                BasicText(stringResource(R.string.streams_still_asking), style = VelvetTheme.typography.meta)
             }
         }
     }
@@ -157,8 +157,8 @@ private fun SectionHeading(section: StreamSection) {
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
         verticalAlignment = Alignment.Bottom,
     ) {
-        BasicText(section.addonName, style = typography.titleLarge)
-        BasicText(section.rows.size.toString(), style = typography.label)
+        BasicText(section.addonName, style = typography.sectionTitle)
+        BasicText(section.rows.size.toString(), style = typography.eyebrow)
     }
 }
 
@@ -191,7 +191,7 @@ private fun Message(
         modifier = Modifier.padding(top = VelvetSpacing.xxl).width(VelvetSpacing.tvReadableWidth),
     ) {
         if (notices.isNotEmpty()) Notices(notices)
-        TvPillButton(
+        TvButton(
             text = stringResource(R.string.streams_retry),
             onClick = actions::onRetry,
             modifier = Modifier.focusRequester(retry).testTag("streams:retry"),

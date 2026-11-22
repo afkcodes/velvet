@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
     private val app: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The app is black in every theme, so the system bars always draw light icons over it.
+        // The app is dark in every theme, so the system bars always draw light icons over it.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         val formFactor = detectFormFactor()
         setContent {
             val start by app.start.collectAsStateWithLifecycle()
-            Box(Modifier.fillMaxSize().background(VelvetColors.ground)) {
+            Box(Modifier.fillMaxSize().background(VelvetColors.page)) {
                 start?.let { key ->
                     when (formFactor) {
                         FormFactor.Tv -> TvApp(key, app.launcher)

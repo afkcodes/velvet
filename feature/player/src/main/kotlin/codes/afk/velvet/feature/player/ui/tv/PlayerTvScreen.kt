@@ -45,8 +45,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvCircleIconButton
-import codes.afk.velvet.core.designsystem.tv.TvPillButton
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
@@ -263,8 +263,8 @@ private fun BoxScope.Scrim(top: Boolean) {
 private fun Title(state: PlayerUiState, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs)) {
-        BasicText(state.title, style = typography.displaySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        state.episode?.let { BasicText(it, style = typography.titleMedium.copy(color = VelvetColors.fg2)) }
+        BasicText(state.title, style = typography.pageTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        state.episode?.let { BasicText(it, style = typography.cardTitle.copy(color = VelvetColors.fg2)) }
     }
 }
 
@@ -296,25 +296,25 @@ private fun BottomRow(state: PlayerUiState, actions: PlayerActions, play: FocusR
             Modifier.testTag("player:seek-forward"),
         )
         Spacer(Modifier.weight(1f))
-        TvPillButton(
+        TvButton(
             state.subtitleLabel,
             { actions.controls.onOpenPanel(PlayerPanel.Subtitles) },
             Modifier.focusRequester(tracks).testTag("player:open-subtitles"),
             icon = PhosphorIcon.Captions,
         )
-        TvPillButton(
+        TvButton(
             state.audioLabel?.substringBefore(" · ") ?: stringResource(R.string.player_audio),
             { actions.controls.onOpenPanel(PlayerPanel.Audio) },
             Modifier.testTag("player:open-audio"),
             icon = PhosphorIcon.Audio,
         )
-        TvPillButton(
+        TvButton(
             stringResource(R.string.player_info),
             actions.controls::onToggleStats,
             Modifier.testTag("player:info"),
             icon = PhosphorIcon.Info,
         )
-        TvPillButton(
+        TvButton(
             stringResource(R.string.player_streams),
             actions.leave::onChooseAnother,
             Modifier.testTag("player:another"),
