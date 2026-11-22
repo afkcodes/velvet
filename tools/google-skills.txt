@@ -1,0 +1,17 @@
+# Google's official Android skills (github.com/android/skills, Apache-2.0) that Velvet relies on.
+# Installed globally on each machine (not in the repo) with: tools/sync-agent-skills.sh --google
+# Never edit them by hand; a Claude Code hook blocks edits.
+agp-9-upgrade
+android-cli
+adaptive
+jetpack-compose-performance
+navigation-3
+navigation-event
+anr-audit-and-fix
+r8-analyzer
+android-profiler
+android-intent-security
+android-permissions-security
+edge-to-edge
+testing-setup
+leanback-to-compose-tv-migration

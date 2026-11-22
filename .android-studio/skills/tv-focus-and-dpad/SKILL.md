@@ -1,0 +1,72 @@
+---
+name: tv-focus-and-dpad
+description: D-pad focus rules for Velvet's Compose for TV screens - initial focus, row and grid focus restore, long-press OK, Back behaviour, focus traps, top-nav entry and exit, and how to test focus journeys with key events on Robolectric and on a Fire TV with adb. Use whenever you build or change anything focusable on TV, fix a focus bug, or write a TV interaction test. Complements Google's leanback-to-compose-tv-migration skill.
+---
+
+# TV focus and D-pad
+
+Read Google's `leanback-to-compose-tv-migration` skill (sections "D-pad focus handling" and
+"Lazy containers") first; this skill adds Velvet's rules on top. Visuals of focus are in
+`velvet-design-system`.
+
+## Rules
+
+1. **Every action works with the remote**: four arrows, OK, long-press OK, Back. Nothing requires
+   touch, a pointer, or a keyboard shortcut.
+2. **Initial focus is explicit.** Each screen requests focus on its primary element once content is
+   ready (`LaunchedEffect(contentReady) { primary.requestFocus() }`), never on an item that may not
+   be composed yet. Home: the first continue-watching card, or the hero's Play when there is none.
+   Detail: Play / Resume. Stream picker: the recommended release. Player: nothing (controls hidden).
+3. **Rows and grids remember.** `Modifier.focusRestorer()` on every `LazyRow`, `LazyColumn` of
+   rows and grid, with no fallback lambda. Leaving a row and coming back lands on the last item.
+   Back from Detail lands on the card that opened it.
+4. **No traps, no dead ends.** From any element, the arrows reach every other region of the screen;
+   Up from the first content row reaches the top nav; Down from the top nav returns to where you
+   were (not to the first row). Use `focusProperties { up = …; down = … }` and `focusGroup()` only
+   where spatial search picks the wrong target; don't hand-wire whole screens.
+5. **Back is predictable.** Back closes the topmost layer: an open panel or sheet, then the
+   player's controls, then the screen. On Home, Back from a row returns focus to the first row; Back
+   again exits the app. Handle Back through NavigationEvent (`navigation-event` skill), never by
+   intercepting `KEYCODE_BACK` in a composable.
+6. **Long-press OK** is the secondary action and always has a visible hint in the focused state
+   (for example "Hold OK for details"). Implement with tv-material's `onLongClick`.
+7. **Focus survives data changes.** Lists use stable `key`s so a refresh doesn't move or drop focus.
+   Removing the focused item moves focus to its neighbour, never to nowhere.
+8. **Text input**: the on-screen keyboard is the system IME. Search fields chain focus to results
+   with `imeAction = ImeAction.Search` and `keyboardActions`; Down from the field enters results.
+9. **The player**: any key shows the controls; Left/Right seek 10 s when the controls are hidden;
+   OK toggles play/pause; Up opens info and audio/subtitles; Down opens up-next. Media keys
+   (play/pause, fast-forward, rewind) always work through MediaSession.
+
+## Testing focus
+
+Robolectric + Compose UI test, TV qualifier (`@Config(qualifiers = "television-w960dp-h540dp")`):
+
+```kotlin
+@Test
+fun backFromDetailRestoresFocusedCard() = runComposeUiTest {
+    setContent { VelvetTvTestHost(fakes) { HomeRoute() } }
+    onNodeWithTag("row:continue").performKeyInput { pressKey(Key.DirectionRight); pressKey(Key.DirectionRight) }
+    onNodeWithTag("card:tt0903747").assertIsFocused()
+    onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+    onNodeWithTag("screen:detail").assertExists()
+    onRoot().performKeyInput { pressKey(Key.Back) }
+    onNodeWithTag("card:tt0903747").assertIsFocused()
+}
+```
+
+- Give focusable elements stable test tags (`card:<id>`, `row:<id>`, `nav:<page>`, `btn:<action>`).
+- Every screen has tests for: initial focus, row restore, Up/Down to and from the nav, long-press,
+  Back, and the focus target after data refresh.
+- Long press in tests: `performKeyInput { keyDown(Key.DirectionCenter); advanceEventTime(700); keyUp(Key.DirectionCenter) }`.
+
+On a device or emulator (TV system image or the Fire TV over `adb connect <ip>:5555`):
+
+```sh
+adb shell input keyevent KEYCODE_DPAD_DOWN      # UP, LEFT, RIGHT, CENTER, BACK
+adb shell input keyevent --longpress KEYCODE_DPAD_CENTER
+adb exec-out screencap -p > focus.png
+```
+
+Walk the journey, screenshot each step, and check the focused element is visible, scaled, unclipped
+and where you expected. Report the journey and the screenshots (see `velvet-verify`).

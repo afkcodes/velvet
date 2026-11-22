@@ -1,0 +1,16 @@
+# Architecture decision records
+
+One file per decision: context, decision, consequences. Status is Accepted, Superseded by NNNN, or
+Proposed. To change a decision, write a new ADR that supersedes the old one; never edit history.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-native-android-one-apk.md) | Native Kotlin + Jetpack Compose, one APK for TV and phone | Accepted |
+| [0002](0002-aiostreams-home-backend.md) | AIOStreams on the home server is the only backend; ProtonVPN for blocked lookups | Accepted |
+| [0003](0003-stremio-addon-client.md) | The app speaks the Stremio add-on protocol itself | Accepted |
+| [0004](0004-reuse-aiostreams-playback.md) | Reuse AIOStreams' native playback modules (private AGPL fork) | Accepted |
+| [0005](0005-modules-and-build-logic.md) | Module structure and convention plugins | Accepted |
+| [0006](0006-di-navigation-persistence.md) | Hilt, Navigation 3, Room, DataStore and Tink | Accepted |
+| [0007](0007-testing-stack.md) | Testing stack: JUnit4, Turbine, Robolectric, Roborazzi, Macrobenchmark | Accepted |
+| [0008](0008-velvet-design-system.md) | Velvet design system rules | Accepted |
+| [0009](0009-agent-first-workflow.md) | Agent-first workflow: AGENTS.md, shared skills, guard hooks | Accepted |

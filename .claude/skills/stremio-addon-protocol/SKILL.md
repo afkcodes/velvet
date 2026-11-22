@@ -1,0 +1,111 @@
+---
+name: stremio-addon-protocol
+description: How Velvet talks to Stremio add-ons and AIOStreams - manifest fetch and routing (resources, types, idPrefixes), catalog/meta/stream/subtitles URLs and extra args, stream object fields and behaviorHints, ranking and grouping into quality tiers, the AIOStreams Search API, bingeGroup auto-next, secret handling for manifest URLs, and testing with recorded fixtures. Use when working in :core:addons, :core:network, StreamRepository/CatalogRepository, the stream picker, or anything that parses add-on responses.
+---
+
+# Stremio add-on protocol in Velvet
+
+Code lives in `:core:addons` (pure JVM, OkHttp + kotlinx.serialization) and is used by
+repositories in `:core:data`. Decision record: `docs/adr/0003-stremio-addon-client.md`.
+
+## Add-ons and manifests
+
+- An add-on is a base URL ending in `/manifest.json`. The base (everything before
+  `/manifest.json`) usually **embeds configuration and credentials** (AIOStreams encodes the user's
+  config in the path). Treat the whole URL as a secret: store encrypted, log only the host
+  (`redact(url)` in `:core:network`), never put it in screenshots, crash text or test fixtures.
+- Manifest fields used: `id`, `version`, `name`, `resources`, `types`, `idPrefixes`, `catalogs`
+  (`type`, `id`, `name`, `extra` with `name`, `isRequired`, `options`), `behaviorHints`
+  (`configurable`, `configurationRequired`).
+- `resources` items are either a string (`"stream"`) or an object
+  (`{ "name": "stream", "types": ["movie","series"], "idPrefixes": ["tt"] }`) that overrides the
+  manifest-level `types` and `idPrefixes`. Parse both shapes.
+- Cache manifests in Room; refresh on app start and when the user opens Add-ons.
+
+## Routing
+
+For a request `(resource, type, id)`, an add-on is eligible when it lists the resource, the type
+is in that resource's `types` (or the manifest's), and the id starts with one of its `idPrefixes`
+(or it declares none). User order decides priority.
+
+| Resource | Rule |
+| --- | --- |
+| catalog | Only the add-on and catalog id the row was configured with |
+| meta | First eligible add-on in order that returns a meta; Cinemeta for `tt` ids by default |
+| stream | All eligible add-ons in parallel; AIOStreams results first, others below |
+| subtitles | All eligible add-ons in parallel, merged by language |
+
+## URLs
+
+```
+{base}/catalog/{type}/{catalogId}.json
+{base}/catalog/{type}/{catalogId}/{extra}.json        extra = search=dune&skip=100 (URL-encoded values, joined by &)
+{base}/meta/{type}/{id}.json
+{base}/stream/{type}/{videoId}.json                     movie: tt1160419   episode: tt0903747:1:1
+{base}/subtitles/{type}/{videoId}/{extra}.json          extra = videoHash=…&videoSize=…&filename=…
+```
+
+Responses: `{ metas: [...] }`, `{ meta: {...} }`, `{ streams: [...] }`, `{ subtitles: [...] }`,
+optionally with `cacheMaxAge`, `staleRevalidate`, `staleError` (seconds) which set Room cache
+freshness.
+
+## Stream objects
+
+Exactly one source field: `url` (HTTP, playable), `infoHash` (+ `fileIdx`, `sources`: raw
+torrent), `ytId`, or `externalUrl` (opens elsewhere). Plus `name`, `title`/`description`,
+`subtitles`, and `behaviorHints`:
+
+| Hint | Use |
+| --- | --- |
+| `bingeGroup` | Same-release identity for auto-next |
+| `filename`, `videoSize`, `videoHash` | Display, subtitle matching, and size when the Search API is absent |
+| `proxyHeaders.request` / `.response` | Headers the player must send; pass to `PlaybackRequest` |
+| `notWebReady` | Ignore (we are native) |
+| `countryWhitelist` | Hide when the device country isn't listed |
+
+Velvet plays `url` streams only. Hide `infoHash` streams from add-ons outside AIOStreams (torrent
+add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open in…" only.
+
+## AIOStreams specifics
+
+- Its streams arrive already filtered, sorted and de-duplicated by the owner's AIOStreams config.
+  **Keep its order** within its section; don't re-sort by our own rules.
+- The **Search API** (`GET {aiostreamsBase}/api/v1/search?type=…&id=…`, Basic auth with the user
+  UUID and password) returns structured fields: resolution, quality, encode, visual tags (DV, HDR10,
+  HDR10+), audio tags (Atmos, TrueHD, DTS-HD), size, bitrate, seeders, service, cached, indexer,
+  release group. Prefer it; fall back to parsing `name`/`description` text with tested regexes only
+  when it fails.
+- Progress sync uses AIOStreams' Jellyfin-compatible media server (watch state both ways), which can
+  forward plays to Trakt.
+
+## Ranking, tiers and device fit
+
+- Group into tiers in the ViewModel's mapper, not in the UI: Reference (2160p remux / DV / lossless
+  audio), 4K, 1080p, Smaller. Within a tier keep the add-on order.
+- Annotate each release with `DeviceCapabilities` from `:core:playback`: will this device play DV
+  P7 (converted), passthrough TrueHD Atmos, or fall back to DTS core / HDR10? Show it on the row.
+- Uncached debrid results are `warn` ("Download first"); bitrate over the measured connection gets
+  the hatch.
+
+## Auto-next
+
+Before the credits, resolve the next episode's streams and pick the one whose
+`behaviorHints.bingeGroup` equals the current stream's. No match: open the picker at the end
+instead of guessing. Never auto-play a different release silently.
+
+## Requests
+
+- One OkHttp client; per-add-on timeout (default 8 s for streams, 5 s for catalogs and meta).
+- Parallel with `coroutineScope { addons.map { async { withTimeoutOrNull(…) { fetch(it) } } } }`;
+  emit partial results as they arrive; an add-on that fails shows as "No answer from X" without
+  blocking others.
+- Errors map to `DomainError` (`Timeout`, `Network`, `Http(code)`, `Parse`, `Unauthorized`).
+
+## Tests
+
+- Recorded, **scrubbed** JSON fixtures in `core/addons/src/test/resources/fixtures/` (manifest
+  variants, catalog page, meta with episodes, streams from AIOStreams and Torrentio-style text,
+  Search API response). Scrub every config path, token and hash before committing.
+- MockWebServer for URL building, timeouts, partial failure and header handling.
+- Required cases: both `resources` shapes; idPrefix routing; extra-args encoding; episode ids;
+  bingeGroup match and no-match; `infoHash` filtering; Search API failure fallback; redaction.

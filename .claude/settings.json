@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew *)",
+      "Bash(adb devices *)",
+      "Bash(adb connect *)",
+      "Bash(adb shell input *)",
+      "Bash(adb exec-out screencap *)",
+      "Bash(adb logcat *)",
+      "Bash(adb install *)",
+      "Bash(android *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch *)",
+      "Bash(tools/sync-agent-skills.sh *)",
+      "Bash(python3 infra/netcheck.py *)",
+      "Bash(design/prototype/tools/verify.sh *)",
+      "Bash(design/prototype/tools/shot.sh *)",
+      "Bash(node design/prototype/tools/motion.mjs *)",
+      "Bash(python3 -I design/prototype/tools/build.py *)",
+      "Bash(python3 tools/agent-guard-test.py)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(gh repo create *)",
+      "Edit(**/infra/compose.yaml)",
+      "Edit(**/gradle/wrapper/**)"
+    ],
+    "deny": [
+      "Read(**/infra/.env)",
+      "Read(**/infra/proton.env)",
+      "Read(**/local.properties)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/infra/data/**)",
+      "Edit(**/infra/.env)",
+      "Edit(**/infra/proton.env)",
+      "Edit(**/local.properties)",
+      "Edit(**/*.jks)",
+      "Edit(**/*.keystore)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/agent-guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
