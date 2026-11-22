@@ -158,6 +158,12 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   1080p, and the prototype's verifier counts 24 px and up as large). To keep the detail beside it
   ("1 h 38 min") large too, it now uses the label size instead of 22 px. Focused TV primaries and all
   phone primaries meet 4.5:1.
+- v0.13 (phase 2 M4b): all three focus styles are built (Projector, Loupe, Depth), switchable in one place.
+  Decisions from the review: Depth's sheen stays at 25% after its sweep (as the prototype's `forwards`);
+  the floating logo gets a soft plate shadow, since a silhouette shadow needs RenderEffect (not on Fire OS);
+  Loupe dims unfocused rows to 62% only while a card in another row is focused; rows are full-bleed with
+  the 48 dp edge as padding, and no card is ever displaced left of it (Loupe opens to the right at a row's
+  start).
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 
