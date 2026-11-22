@@ -26,12 +26,12 @@ private const val REGULAR = 400
 private const val MEDIUM = 500
 private const val SEMI_BOLD = 600
 
-/** DM Sans (SIL OFL 1.1, bundled variable font) at the three weights Velvet uses. */
-private val DmSans: FontFamily =
+/** Figtree (SIL OFL 1.1, bundled variable font): a rounded geometric sans, at the three weights Velvet uses. */
+private val Figtree: FontFamily =
     FontFamily(
         listOf(REGULAR, MEDIUM, SEMI_BOLD).map { weight ->
             Font(
-                resId = R.font.dm_sans_vf,
+                resId = R.font.figtree_vf,
                 weight = FontWeight(weight),
                 variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
             )
@@ -47,7 +47,7 @@ private fun cut(
     color: Color,
     spacing: Float = 0f,
     lineHeight: Float = 1.2f,
-    family: FontFamily = DmSans,
+    family: FontFamily = Figtree,
 ): TextStyle =
     TextStyle(
         color = color,
@@ -79,11 +79,11 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
 
     /** A section heading ("Continue Watching"). */
     public val sectionTitle: TextStyle =
-        cut(SEMI_BOLD, pick(15f, 20f), VelvetColors.fg, spacing = -0.02f, lineHeight = 1.15f)
+        cut(SEMI_BOLD, pick(15f, 20f), VelvetColors.fg, spacing = -0.02f, lineHeight = 1.3f)
 
     /** The title under a card, and titles inside lists. */
     public val cardTitle: TextStyle =
-        cut(SEMI_BOLD, pick(14f, 15f), VelvetColors.fg, spacing = -0.01f, lineHeight = 1.2f)
+        cut(SEMI_BOLD, pick(14f, 15f), VelvetColors.fg, spacing = -0.01f, lineHeight = 1.33f)
 
     /** Running text such as plot summaries. */
     public val body: TextStyle = cut(REGULAR, pick(14.5f, 15f), VelvetColors.fg2, lineHeight = 1.5f)

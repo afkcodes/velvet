@@ -22,7 +22,7 @@ public enum class ShadeEdge {
 /**
  * The dark shade over key art (design/DESIGN.md: "over a picture, a dark shade (gradient of the page colour)"): a
  * linear gradient in [VelvetColors.page] from [edge], through [stops] in order of position. Text sits only where the
- * shade is darkest. It is drawn, never blurred, and the gradient is built once per size.
+ * shade is darkest. The gradient is built once per size; the soft focus under it is [HeroArt]'s.
  */
 public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier = drawWithCache {
     val colors = stops.map { VelvetColors.page.copy(alpha = it.alpha) }
@@ -59,8 +59,19 @@ public object ArtShades {
     public val TvBottom: List<ShadeStop> =
         listOf(ShadeStop(0f, 1f), ShadeStop(0.24f, 0.6f), ShadeStop(0.46f, 0f), ShadeStop(1f, 0f))
 
-    /** Behind the phone's status bar over scrolling content: nearly opaque under the icons, clear below them. */
-    public val StatusBar: List<ShadeStop> = listOf(ShadeStop(0f, 0.92f), ShadeStop(0.55f, 0.78f), ShadeStop(1f, 0f))
+    /** Where a phone hero's picture goes out of focus behind its text: soft at the bottom, sharp by 55 % up. */
+    public val PhoneSoft: SoftFocus =
+        SoftFocus(
+            ShadeEdge.Bottom,
+            listOf(ShadeStop(0f, 1f), ShadeStop(0.3f, 1f), ShadeStop(0.55f, 0f), ShadeStop(1f, 0f)),
+        )
+
+    /** Where a TV hero's picture goes out of focus behind its text: soft on the left, sharp by 55 % across. */
+    public val TvSoft: SoftFocus =
+        SoftFocus(
+            ShadeEdge.Left,
+            listOf(ShadeStop(0f, 1f), ShadeStop(0.3f, 0.9f), ShadeStop(0.55f, 0f), ShadeStop(1f, 0f)),
+        )
 
     /** Under the TV's top bar. */
     public val TvTop: List<ShadeStop> = listOf(ShadeStop(0f, 0.6f), ShadeStop(0.2f, 0f), ShadeStop(1f, 0f))

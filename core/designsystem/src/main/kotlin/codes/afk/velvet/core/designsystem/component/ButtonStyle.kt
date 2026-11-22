@@ -63,29 +63,32 @@ internal fun ButtonLabel(
     active: Boolean = style == ButtonStyle.Primary,
 ) {
     val color = style.content()
-    Row(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(IconGap, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            VelvetIcon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(iconSize),
-                active = active,
-                tint = color,
-            )
-        }
-        Column(horizontalAlignment = if (icon != null) Alignment.Start else Alignment.CenterHorizontally) {
-            BasicText(text, style = style.labelStyle(), color = { color })
-            if (detail != null) {
-                BasicText(
-                    detail,
-                    style = VelvetTheme.typography.buttonDetail,
-                    color = { color.copy(alpha = DETAIL_ALPHA) },
+    val line: @Composable () -> Unit = {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(IconGap, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                VelvetIcon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(iconSize),
+                    active = active,
+                    tint = color,
                 )
             }
+            BasicText(text, style = style.labelStyle(), color = { color })
+        }
+    }
+    // The action and its icon on one centred line; the detail ("14 min left") centred under it.
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        line()
+        if (detail != null) {
+            BasicText(
+                detail,
+                style = VelvetTheme.typography.buttonDetail,
+                color = { color.copy(alpha = DETAIL_ALPHA) },
+            )
         }
     }
 }
