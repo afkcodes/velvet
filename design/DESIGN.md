@@ -173,6 +173,12 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   above the system bar: the selected item is an inner pill with the filled icon and its label, the others
   are outline icons; content scrolls under it. Live blur uses Haze on Android 12+, a darker translucent fill
   below. The TV layout is unchanged.
+- v0.15 (owner, same review): the whole app's ground takes the cover's tint instead of true black: a deep
+  version of the title tint (its hue, low saturation, value about 0.11) behind every screen, gliding to the
+  next title's tint when the hero changes; black when no title is on screen. Surfaces become translucent
+  white layers over that ground so they carry the tint too. Phone posters are about 20 % wider (136 dp). A
+  row's source label sits on the heading's baseline. The rating is the word IMDb in the label style followed
+  by the number in tabular figures, with no badge.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 
