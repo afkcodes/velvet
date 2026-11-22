@@ -19,6 +19,17 @@ was and wasn't verified.
 | M6 | Player | `:core:playback`, `:feature:streams`, `:feature:player` | Media3 engine, device capabilities, passthrough, frame-rate matching, MediaSession; a basic stream list; **the gate above on the Fire TV** |
 | M7 | Baseline | `:benchmark` | Macrobenchmarks for cold start, row scroll and focus moves; baseline profile; numbers recorded against the budgets |
 
+Progress: M1 done (`f635d71`). M2 done (`0354eac`), reviewed: two log-redaction fixes (proxy header values,
+Tailscale hosts) made before merge.
+
+Decided in the M2 review, for later milestones:
+
+- M3 repositories: meta from the first eligible add-on that answers; subtitles from all eligible add-ons, merged
+  by language; cache freshness from `cacheMaxAge`/`staleRevalidate`/`staleError`; `countryWhitelist` applied
+  with the device country.
+- Phase 3 (stream picker): the text-parsing fallback when the AIOStreams Search API fails; how AIOStreams
+  torrent results are shown.
+
 Open points carried into the phase:
 
 - App name and application ID: `codes.afk.velvet` until the name is final.
