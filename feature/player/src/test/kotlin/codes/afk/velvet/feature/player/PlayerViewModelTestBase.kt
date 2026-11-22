@@ -17,9 +17,9 @@ import codes.afk.velvet.core.playback.SubtitleTrackOption
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.playback.VideoDiagnostics
 import codes.afk.velvet.core.testing.FakeMetaRepository
-import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakePlayerController
 import codes.afk.velvet.core.testing.FakePlayerControllerFactory
+import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
