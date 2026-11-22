@@ -11,7 +11,7 @@ was and wasn't verified.
 
 | # | Milestone | Modules | Done when |
 | --- | --- | --- | --- |
-| M1 | Build foundation | `build-logic`, `:app`, `:core:common` | Wrapper and version catalog; convention plugins; every quality gate from ADR 0010 runs in `check` (ktfmt, detekt + Compose rules, Lint and Kotlin warnings as errors, explicit API, module-graph and file-size checks, StrictMode in debug); the app installs and opens on a TV emulator and a phone emulator |
+| M1 | Build foundation | `build-logic`, `:app`, `:core:common` | Wrapper and version catalog; convention plugins; every quality gate from ADR 0010 runs in `check` (ktfmt, detekt + Compose rules, Lint and Kotlin warnings as errors, explicit API, module-graph and file-size checks, StrictMode in debug); the app installs and opens on the POCO phone (wireless adb) and the Fire TV |
 | M2 | Add-on client | `:core:model`, `:core:network`, `:core:addons` | Manifest parsing and routing, catalog/meta/stream/subtitles calls, AIOStreams Search API, URL redaction; recorded fixtures and MockWebServer tests for every case in the `stremio-addon-protocol` skill |
 | M3 | Data | `:core:database`, `:core:datastore`, `:core:data`, `:core:testing` | Hilt; Room cache for manifests, catalogs, library and progress; DataStore preferences; Tink-encrypted secrets; repositories with fakes and tests |
 | M4 | Design system | `:core:designsystem` | Tokens, Mona Sans, Phosphor outline/fill icons, Projector focus style behind `FocusStyle`, pills, cards, fog glass with the Fire OS fallback; Roborazzi screenshots for TV and phone |

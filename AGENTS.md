@@ -36,8 +36,9 @@ python3 infra/netcheck.py               # network block check (run on the home s
 ```
 
 The Gradle project is created in phase 2; until then `docs/`, `design/`, `infra/` and the skills
-are the whole repo. Use the `android` CLI (see the `android-cli` skill) for SDK, emulator, install
-and screenshot tasks.
+are the whole repo. Use the `android` CLI (see the `android-cli` skill) for SDK, install and
+screenshot tasks. Test on the real devices only, never emulators: the POCO phone over wireless adb
+and the Fire TV over `adb connect <ip>:5555`.
 
 ## Project map
 
@@ -105,8 +106,8 @@ deleting tests or docs.
 3. Logic: write the failing test, then the code. UI: build previews and screenshot tests for TV and
    phone states.
 4. Run `./gradlew spotlessApply check`. Fix causes, not symptoms.
-5. UI: run it on a TV emulator or the Fire TV and walk the journey with D-pad key events; follow
-   the `velvet-verify` skill.
+5. UI: run it on the real devices (Fire TV and the POCO phone, no emulators) and walk the journey
+   with D-pad key events; follow the `velvet-verify` skill.
 6. Update `docs/ARCHITECTURE.md`, `DESIGN.md` or an ADR in the same change if structure or a
    decision changed.
 7. Finish with a short report: what changed, how you verified it (commands, screenshots, device),
@@ -137,7 +138,7 @@ and follow `docs/ENGINEERING_STANDARDS.md` instead:
 
 | Skill | Use for |
 | --- | --- |
-| `android-cli` | SDK, emulators, installing and running the app, screenshots, docs lookup |
+| `android-cli` | SDK, installing and running the app on devices, screenshots, docs lookup |
 | `agp-9-upgrade` | Gradle and AGP 9 build setup |
 | `navigation-3`, `navigation-event` | Navigation, back stack, scenes, back handling |
 | `jetpack-compose-performance` | Any list, animation or focus effect; performance reviews |

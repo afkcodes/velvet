@@ -26,3 +26,6 @@ keystore.properties
 # Personal agent overrides
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Agent worktrees (each is its own checkout)
+.claude/worktrees/

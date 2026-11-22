@@ -60,7 +60,7 @@ fun backFromDetailRestoresFocusedCard() = runComposeUiTest {
   Back, and the focus target after data refresh.
 - Long press in tests: `performKeyInput { keyDown(Key.DirectionCenter); advanceEventTime(700); keyUp(Key.DirectionCenter) }`.
 
-On a device or emulator (TV system image or the Fire TV over `adb connect <ip>:5555`):
+On the Fire TV over `adb connect <ip>:5555` (real devices only, never an emulator):
 
 ```sh
 adb shell input keyevent KEYCODE_DPAD_DOWN      # UP, LEFT, RIGHT, CENTER, BACK

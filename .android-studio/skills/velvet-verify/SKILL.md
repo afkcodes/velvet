@@ -1,6 +1,6 @@
 ---
 name: velvet-verify
-description: The verification loop every Velvet change must pass before it is reported done - format, static checks, unit and screenshot tests, a TV D-pad walk on an emulator or the Fire TV, a phone check, performance checks for list or focus work, and the final report format (what changed, how it was verified, what was not). Use at the end of every task, and whenever you are about to say a change works.
+description: The verification loop every Velvet change must pass before it is reported done - format, static checks, unit and screenshot tests, a D-pad walk on the Fire TV and a check on the POCO phone (real devices, never emulators), a phone check, performance checks for list or focus work, and the final report format (what changed, how it was verified, what was not). Use at the end of every task, and whenever you are about to say a change works.
 ---
 
 # Verify a Velvet change
@@ -48,10 +48,12 @@ Fix what fails before reporting; mention any trade-off you made in the report.
 2. Compare with the prototype at the same state (`design/prototype/tools/shot.sh`), using the
    `velvet-design-system` checklist: tokens, type, pill/circle shapes, outline/fill icons, no
    focus borders, nothing overlapping or clipped when focused, contrast.
-3. Run it. TV: emulator with a TV system image or the Fire TV over `adb connect`; build and
+3. Run it on the real devices, never an emulator. TV: the Fire TV over `adb connect <ip>:5555`; build and
    install with the `android-cli` skill or `./gradlew :app:installDebug`. Walk the journey with
    key events (`tv-focus-and-dpad`), screenshot each step with `adb exec-out screencap -p`.
-   Phone: emulator or device, portrait and landscape, check insets.
+   Phone: the POCO over wireless debugging (`adb pair`, then `adb connect`), portrait and
+   landscape, check insets. If a device isn't reachable, say so in the report; don't substitute
+   an emulator.
 
 ## 5. Performance-sensitive changes
 
@@ -78,5 +80,5 @@ Not verified: <what you could not check and why (no device, no Fire TV, needs ho
 Follow-ups: <only real ones, each with an issue link or a clear next step>
 ```
 
-Be literal: "check passed (312 tests)", "walked Home → Detail → Back on the Android TV emulator,
+Be literal: "check passed (312 tests)", "walked Home → Detail → Back on the Fire TV,
 focus restored", "did not test on Fire TV". Never imply a check you didn't run.

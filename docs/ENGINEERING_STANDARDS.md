@@ -84,7 +84,7 @@ each other, choose the simpler design that keeps the module seams intact.
 | Kotlin | 2.4.21 (K2), KSP 2.3.14 | Latest stable |
 | compileSdk / targetSdk / minSdk | 37.2 / 37 / 28 | Latest platform (Compose needs 37.1+ to compile); min 28 = Fire OS 7 |
 | NDK | latest stable, added with the first native module | Only needed for phase 4's native modules |
-| ABIs | `armeabi-v7a` (Fire TV sticks), `arm64-v8a` (phones, Shield), `x86_64` (emulator) | One APK per ABI |
+| ABIs | `armeabi-v7a` (Fire TV sticks), `arm64-v8a` (phones, Shield) | One APK per ABI; testing is on real devices only |
 
 Library versions live only in `gradle/libs.versions.toml`. Bumping AGP, Kotlin or the SDK levels is
 a change of its own, verified on the Fire TV.
