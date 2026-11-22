@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -29,9 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageTitle
-import codes.afk.velvet.core.designsystem.component.StatusBarBlur
-import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
-import codes.afk.velvet.core.designsystem.component.scrollBackdrop
+import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -67,16 +68,16 @@ private val PhoneGroups =
 
 /**
  * Settings on the phone: the page title, then grouped lists on cards (add-ons, playback, about), each row a tap away
- * from its choice. The bottom bar is the app's.
+ * from its choice. It opens from Home's top row, with no tab bar over it.
  */
 @Composable
 internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         var choice by remember { mutableStateOf<Choice?>(null) }
         val texts = rememberSettingsTexts()
-        val backdrop = rememberScrollBackdrop()
+        val backdrop = rememberBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:settings")) {
-            LazyColumn(Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("settings:list")) {
+            LazyColumn(Modifier.fillMaxSize().backdropSource(backdrop).testTag("settings:list")) {
                 item(key = "title") {
                     PageTitle(
                         stringResource(R.string.settings_title),
@@ -89,10 +90,11 @@ internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsAction
                         Group(stringResource(title), rows.toImmutableList())
                     }
                 }
-                item(key = "end") { Spacer(Modifier.height(VelvetSpacing.xl)) }
+                // Settings opens from Home's top row, with no tab bar: the end clears the system navigation.
+                item(key = "end") { Spacer(Modifier.navigationBarsPadding().height(VelvetSpacing.xl)) }
             }
-            StatusBarBlur(backdrop)
-            Problem(state.problem, actions, Modifier.align(Alignment.BottomCenter))
+            StatusBarStrip(backdrop)
+            Problem(state.problem, actions, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
             choice?.let { open ->
                 ChoiceDialog(open.content(state, actions, texts) { choice = null }, tv = false) { choice = null }
             }

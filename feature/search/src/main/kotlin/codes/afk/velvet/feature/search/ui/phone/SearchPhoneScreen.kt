@@ -49,10 +49,10 @@ import codes.afk.velvet.core.designsystem.component.PageTitle
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
 import codes.afk.velvet.core.designsystem.component.ShadeStop
-import codes.afk.velvet.core.designsystem.component.StatusBarBlur
 import codes.afk.velvet.core.designsystem.component.artShade
-import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
-import codes.afk.velvet.core.designsystem.component.scrollBackdrop
+import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -66,6 +66,7 @@ import codes.afk.velvet.core.ui.PageMessage
 import codes.afk.velvet.core.ui.PhoneGridPoster
 import codes.afk.velvet.core.ui.PosterSkeleton
 import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
 import codes.afk.velvet.feature.search.SearchContent
@@ -103,12 +104,13 @@ private val TopShade = listOf(ShadeStop(0f, 0.85f), ShadeStop(0.6f, 0f), ShadeSt
 @Composable
 internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
-        val backdrop = rememberScrollBackdrop()
+        val backdrop = rememberBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:search")) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(COLUMNS),
-                modifier = Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("search:list"),
-                contentPadding = PaddingValues(horizontal = Gutter),
+                modifier = Modifier.fillMaxSize().backdropSource(backdrop).testTag("search:list"),
+                // The end scrolls clear of the app's floating tab bar.
+                contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = tabBarClearance()),
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
                 item(key = "title", span = full()) {
@@ -121,7 +123,7 @@ internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, mod
                 content(state, actions)
                 item(key = "end", span = full()) { Box(Modifier.height(VelvetSpacing.lg)) }
             }
-            StatusBarBlur(backdrop)
+            StatusBarStrip(backdrop)
         }
     }
 }

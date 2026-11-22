@@ -30,9 +30,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageTitle
 import codes.afk.velvet.core.designsystem.component.PhonePill
-import codes.afk.velvet.core.designsystem.component.StatusBarBlur
-import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
-import codes.afk.velvet.core.designsystem.component.scrollBackdrop
+import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -42,6 +42,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.PageMessage
 import codes.afk.velvet.core.ui.PhoneGridPoster
 import codes.afk.velvet.core.ui.PosterSkeleton
+import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.library.LibraryActions
 import codes.afk.velvet.feature.library.LibraryContent
 import codes.afk.velvet.feature.library.LibraryList
@@ -67,25 +68,26 @@ private const val SKELETONS = 9
 
 /**
  * The Library on the phone: the page title, the three lists as pills with their counts, the filter and the order, then
- * the posters in three columns, each with its tag, its progress or its tick. The bottom bar is the app's. The grid
- * scrolls under the status bar, so the shade sits over it.
+ * the posters in three columns, each with its tag, its progress or its tick. The tab bar is the app's, floating over
+ * the grid's end. The grid scrolls under the status bar, so the shade sits over it.
  */
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
-        val backdrop = rememberScrollBackdrop()
+        val backdrop = rememberBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:library")) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(COLUMNS),
-                modifier = Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("library:grid"),
-                contentPadding = PaddingValues(horizontal = Gutter, vertical = 0.dp),
+                modifier = Modifier.fillMaxSize().backdropSource(backdrop).testTag("library:grid"),
+                // The end scrolls clear of the app's floating tab bar.
+                contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = tabBarClearance()),
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
                 header(state, actions)
                 body(state, actions)
                 item(key = "end", span = { GridItemSpan(COLUMNS) }) { Spacer(Modifier.padding(VelvetSpacing.sm)) }
             }
-            StatusBarBlur(backdrop)
+            StatusBarStrip(backdrop)
         }
     }
 }
