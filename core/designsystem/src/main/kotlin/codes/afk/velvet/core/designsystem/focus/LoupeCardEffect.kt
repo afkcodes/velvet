@@ -3,7 +3,6 @@ package codes.afk.velvet.core.designsystem.focus
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -12,16 +11,14 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import kotlin.math.abs
 
-/** The tinted shadow under the focused card: `0 44px 80px -30px`, the title tint mixed 55% with black. */
+/** The shadow under the focused card: `0 44px 80px -30px`, black. */
 private val LoupeShadow = SoftShadow(offsetX = 0.dp, offsetY = 22.dp, blur = 40.dp, spread = (-15).dp)
-private const val SHADOW_TINT_SHARE = 0.55f
 private val LoupeDim = DimLevels(brightness = LoupeProfile.BEYOND_BRIGHTNESS)
-private val CardRadius = 12.dp
+private val CardRadius = 10.dp
 
 /**
  * Loupe for one card. In a row, everything it draws is a function of the row's [RowFocus] (where the loupe is and how
@@ -33,7 +30,6 @@ private val CardRadius = 12.dp
 internal class LoupeCardEffect(
     private val kind: CardKind,
     private val slot: CardSlot,
-    private val tint: State<TitleTint>,
 ) : CardFocusEffect {
     private val row = slot.place?.row
     private val index = slot.place?.index ?: 0
@@ -87,12 +83,12 @@ internal class LoupeCardEffect(
             .drawBehind {
                 val strength = focusness() * weight()
                 if (strength > 0f) {
-                    with(LoupeShadow) { drawShadow(tint.value.tint, SHADOW_TINT_SHARE, strength, CardRadius) }
+                    with(LoupeShadow) { drawShadow(strength, CardRadius) }
                 }
             }
 
     override val surface: Modifier = Modifier.graphicsLayer {
-        shape = VelvetShapes.card
+        shape = VelvetShapes.art
         clip = true
         colorFilter = LoupeDim.filter(dimLevel())
     }

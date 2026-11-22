@@ -24,7 +24,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 public fun PhonePressable(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = VelvetShapes.card,
+    shape: Shape = VelvetShapes.group,
     color: Color = Color.Transparent,
     content: @Composable BoxScope.() -> Unit,
 ) {

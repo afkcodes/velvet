@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -39,6 +40,9 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 private val FieldHeight = 44.dp
 private val FieldPadding = 18.dp
+
+/** A focused field is lighter, never outlined: the card colour with white at 10 % over it. */
+private val FocusedFill = Color.White.copy(alpha = 0.10f).compositeOver(VelvetColors.card)
 
 /**
  * A one-line field for a link on TV, held in [state]. The D-pad moves through it like any control: focus alone shows no
@@ -56,13 +60,13 @@ public fun TvLinkField(state: TextFieldState, placeholder: String, onGo: () -> U
     EditingFocus(editing, editor, field)
     val fill =
         animateColorAsState(
-            if (focused || editing) VelvetColors.s3 else VelvetColors.s2,
+            if (focused || editing) FocusedFill else VelvetColors.card,
             tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing),
         )
     Surface(
         onClick = { editing = true },
         modifier = modifier.fillMaxWidth().focusRequester(field),
-        shape = ClickableSurfaceDefaults.shape(VelvetShapes.card),
+        shape = ClickableSurfaceDefaults.shape(VelvetShapes.group),
         colors = fieldColors(fill.value),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
         border = noBorder(),
@@ -78,7 +82,7 @@ public fun TvLinkField(state: TextFieldState, placeholder: String, onGo: () -> U
                     .onFocusChanged { if (!it.isFocused && editing) editing = false },
             textStyle = typography.input,
             lineLimits = TextFieldLineLimits.SingleLine,
-            cursorBrush = SolidColor(VelvetTheme.tint.tint),
+            cursorBrush = SolidColor(VelvetColors.fg),
             keyboardOptions = LinkKeyboard,
             onKeyboardAction =
                 KeyboardActionHandler {

@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Velvet's spacing: a 4 dp scale, plus the TV layout constants from the standards. */
+/** Velvet's spacing: a 4 dp scale, plus the layout constants of Marquee. */
 public object VelvetSpacing {
     public val xs: Dp = 4.dp
     public val sm: Dp = 8.dp

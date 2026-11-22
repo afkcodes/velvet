@@ -1,0 +1,64 @@
+package codes.afk.velvet.core.designsystem.component
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
+
+/** The edge of a picture a shade grows from; stop positions count from that edge. */
+public enum class ShadeEdge {
+    Top,
+    Bottom,
+    Left,
+}
+
+/**
+ * One stop of a shade: [position] is a share (0 to 1) of the picture's height or width from the edge, [alpha] how dark.
+ */
+@Immutable public data class ShadeStop(val position: Float, val alpha: Float)
+
+/**
+ * The dark shade over key art (design/DESIGN.md: "over a picture, a dark shade (gradient of the page colour)"): a
+ * linear gradient in [VelvetColors.page] from [edge], through [stops] in order of position. Text sits only where the
+ * shade is darkest. It is drawn, never blurred, and the gradient is built once per size.
+ */
+public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier = drawWithCache {
+    val colors = stops.map { VelvetColors.page.copy(alpha = it.alpha) }
+    val positions = stops.map { it.position }
+    val (start, end) =
+        when (edge) {
+            ShadeEdge.Top -> Offset.Zero to Offset(0f, size.height)
+            ShadeEdge.Bottom -> Offset(0f, size.height) to Offset.Zero
+            ShadeEdge.Left -> Offset.Zero to Offset(size.width, 0f)
+        }
+    val brush =
+        Brush.linearGradient(
+            colorStops = positions.zip(colors).toTypedArray(),
+            start = start,
+            end = end,
+        )
+    onDrawBehind { drawRect(brush) }
+}
+
+/** The shades of the Home mockups. */
+public object ArtShades {
+    /** Under the status bar on a phone hero: 62 % fading to clear by 15 % of the height. */
+    public val PhoneTop: List<ShadeStop> = listOf(ShadeStop(0f, 0.62f), ShadeStop(0.15f, 0f), ShadeStop(1f, 0f))
+
+    /** Behind the phone hero's text: clear by 60 % up, 70 % at 32 %, opaque at the bottom edge. */
+    public val PhoneBottom: List<ShadeStop> =
+        listOf(ShadeStop(0f, 1f), ShadeStop(0.02f, 1f), ShadeStop(0.32f, 0.7f), ShadeStop(0.6f, 0f), ShadeStop(1f, 0f))
+
+    /** Behind the TV hero's text, on the left: opaque at the edge, 82 % at 30 %, clear by 62 % across. */
+    public val TvLeft: List<ShadeStop> =
+        listOf(ShadeStop(0f, 1f), ShadeStop(0.3f, 0.82f), ShadeStop(0.62f, 0f), ShadeStop(1f, 0f))
+
+    /** Under the TV's peeking row: opaque at the bottom edge, 60 % at 24 %, clear by 46 %. */
+    public val TvBottom: List<ShadeStop> =
+        listOf(ShadeStop(0f, 1f), ShadeStop(0.24f, 0.6f), ShadeStop(0.46f, 0f), ShadeStop(1f, 0f))
+
+    /** Under the TV's top bar. */
+    public val TvTop: List<ShadeStop> = listOf(ShadeStop(0f, 0.6f), ShadeStop(0.2f, 0f), ShadeStop(1f, 0f))
+}

@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
@@ -18,8 +17,8 @@ private const val SIGMA_BIAS = 0.5f
 
 /**
  * A soft shadow with the parameters of a CSS `box-shadow` (offset, blur radius, spread), drawn behind a rounded card in
- * a tint mixed with black. One paint with one blur is made when the card is measured, and drawing only moves it, so
- * nothing is allocated per frame.
+ * black. One paint with one blur is made when the card is measured, and drawing only moves it, so nothing is allocated
+ * per frame.
  *
  * It is a blurred shape and not an elevation shadow, because those come from the light source of the window and cannot
  * be offset, spread or tinted to the design.
@@ -34,12 +33,12 @@ internal class SoftShadow(
     private var blurPx = -1f
 
     /**
-     * Draws the shadow of a card as big as this scope, in [tint] mixed [tintShare] with black, at [strength] (0 to 1)
-     * of its full opacity. [travel] is how far, as a fraction of [offsetX], the shadow is thrown sideways.
+     * Draws the shadow of a card as big as this scope, in black at [strength] (0 to 1) of its full opacity. [travel] is
+     * how far, as a fraction of [offsetX], the shadow is thrown sideways.
      */
-    fun DrawScope.drawShadow(tint: Color, tintShare: Float, strength: Float, cornerRadius: Dp, travel: Float = 1f) {
+    fun DrawScope.drawShadow(strength: Float, cornerRadius: Dp, travel: Float = 1f) {
         useBlur(blur.toPx())
-        paint.color = lerp(Color.Black, tint, tintShare).copy(alpha = strength).toArgb()
+        paint.color = Color.Black.copy(alpha = strength).toArgb()
         val spreadPx = spread.toPx()
         val shift = Offset(offsetX.toPx() * travel, offsetY.toPx())
         val corner = max(0f, cornerRadius.toPx() + spreadPx)

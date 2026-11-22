@@ -12,7 +12,6 @@ import codes.afk.velvet.core.designsystem.focus.FocusStyle
 import codes.afk.velvet.core.designsystem.focus.LoupeFocusStyle
 import codes.afk.velvet.core.designsystem.focus.ProjectorFocusStyle
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
-import codes.afk.velvet.core.designsystem.preview.SampleTints
 import codes.afk.velvet.core.designsystem.preview.TvCardsSample
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.testing.TvScreenshotTest
@@ -23,7 +22,7 @@ import org.junit.Test
 abstract class TvRowScreenshotTest(private val style: FocusStyle, private val name: String) : TvScreenshotTest() {
     protected fun show() {
         compose.setContent {
-            PreviewSurface(FormFactor.Tv, tint = SampleTints[0], focusStyle = style) { TvCardsSample() }
+            PreviewSurface(FormFactor.Tv, focusStyle = style) { TvCardsSample() }
         }
         compose.waitForIdle()
     }

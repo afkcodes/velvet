@@ -102,7 +102,7 @@ class DepthFocusTest : RowHarness(DepthFocusStyle) {
         val box = bounds(1)
         val y = box.center.y.toInt()
         val width = pixels().runs(y).first { box.center.x.toInt() in it }.let { it.last - it.first + 1 }
-        assertEquals("settled width", 400f * 1.05f, width.toFloat(), 4f)
+        assertEquals("settled width", 440f * 1.05f, width.toFloat(), 4f)
     }
 
     @Test
@@ -134,11 +134,14 @@ class DepthFocusTest : RowHarness(DepthFocusStyle) {
     @Test
     fun theShadowFallsAwayFromTheDirectionOfTravel() {
         val (fromLeft, fromRight) = arrivingFromBothSides { shadowBalance() }
-        assertTrue("moving right throws the shadow left ($fromLeft)", fromLeft > SHADOW_LEAN)
-        assertTrue("moving left throws the shadow right ($fromRight)", fromRight < -SHADOW_LEAN)
+        assertTrue("moving right throws the shadow left ($fromLeft)", fromLeft < -SHADOW_LEAN)
+        assertTrue("moving left throws the shadow right ($fromRight)", fromRight > SHADOW_LEAN)
     }
 
-    /** Brightness of the shadow under the card's left quarter minus under its right quarter. */
+    /**
+     * Brightness under the card's left quarter minus under its right quarter: negative where the black shadow is on the
+     * left.
+     */
     private fun shadowBalance(): Float {
         val box = bounds(4)
         val screen = pixels()

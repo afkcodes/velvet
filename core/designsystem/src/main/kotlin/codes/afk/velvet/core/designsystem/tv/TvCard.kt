@@ -27,20 +27,20 @@ import codes.afk.velvet.core.designsystem.focus.ReportFocus
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
-/** The card's width on TV: from the prototype (px at 1080p divided by two). */
+/** The card's width on TV: from the Marquee mockups. */
 public val CardKind.tvWidth: Dp
     get() =
         when (this) {
             CardKind.Poster -> 106.dp
-            CardKind.Wide -> 200.dp
+            CardKind.Wide -> 220.dp
         }
 
 /**
- * The base focusable card on TV: [artwork] in a 12 dp card of a [kind] (2:3 poster or 16:9), with [content] drawn over
- * it (progress, a badge), an optional [logo] over that and an optional [label] below. A [logo] applies the modifier it
- * is given to the logo itself; in styles that float the logo (Depth) that is what lifts it off the artwork. Focus,
- * click and [onLongClick] come from tv-material; how focus looks comes from the theme's `FocusStyle` (Projector, Loupe
- * or Depth), and nothing is drawn as a border.
+ * The base focusable card on TV: [artwork] in a radius-10 card of a [kind] (2:3 poster or 16:9), with [content] drawn
+ * over it (progress, a badge), an optional [logo] over that and an optional [label] below. A [logo] applies the
+ * modifier it is given to the logo itself; in styles that float the logo (Depth) that is what lifts it off the artwork.
+ * Focus, click and [onLongClick] come from tv-material; how focus looks comes from the theme's `FocusStyle` (Projector,
+ * Loupe or Depth), and nothing is drawn as a border.
  *
  * Inside a `TvCardRow` the card knows its place in the row and so how far it is from the focused card, and where it
  * grows from; the caller says nothing about it. Rows leave `FocusStyle.reach` of unclipped room around their cards.
@@ -71,7 +71,7 @@ public fun TvCard(
                     .aspectRatio(kind.aspectRatio)
                     .then(effect.frame)
                     .then(effect.surface)
-                    .background(VelvetColors.s2)
+                    .background(VelvetColors.card)
             ) {
                 Image(
                     artwork,

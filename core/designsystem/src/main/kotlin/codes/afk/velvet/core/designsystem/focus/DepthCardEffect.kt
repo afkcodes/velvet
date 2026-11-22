@@ -6,7 +6,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +24,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import kotlin.math.abs
@@ -64,7 +62,6 @@ private const val LOGO_LIFT_DP = -4f
 private const val LOGO_GROWTH = 0.08f
 private const val LOGO_SHADOW_ALPHA = 0.5f
 private const val RELEASE_MILLIS = 500
-private const val SHADOW_TINT_SHARE = 0.5f
 
 /** Other cards, while one is focused, keep 70% of their brightness. */
 private val DepthDim = DimLevels(brightness = 0.7f)
@@ -74,7 +71,7 @@ private val DepthShadow = SoftShadow(offsetX = 15.dp, offsetY = 23.dp, blur = 40
 
 /** `drop-shadow(0 10px 18px)` under the floating logo. */
 private val LogoShadow = SoftShadow(offsetX = 0.dp, offsetY = 5.dp, blur = 9.dp, spread = 0.dp)
-private val CardRadius = 12.dp
+private val CardRadius = 10.dp
 
 /**
  * Depth for one card: when it gains focus it swings in from the direction of the last D-pad move, its logo floats
@@ -86,7 +83,6 @@ internal class DepthCardEffect(
     private val kind: CardKind,
     private val slot: CardSlot,
     private val travel: Travel,
-    private val tint: State<TitleTint>,
     spotlight: Spotlight,
 ) : CardFocusEffect {
     /** 0 as the swing starts, 1 when it is over. */
@@ -134,7 +130,7 @@ internal class DepthCardEffect(
                 canvas.save()
                 canvas.nativeCanvas.concat(tilt(here))
                 with(DepthShadow) {
-                    drawShadow(tint.value.tint, SHADOW_TINT_SHARE, here, CardRadius, travel = -dx.toFloat())
+                    drawShadow(here, CardRadius, travel = -dx.toFloat())
                 }
                 drawContent()
                 canvas.restore()
@@ -155,7 +151,7 @@ internal class DepthCardEffect(
 
     override val surface: Modifier =
         Modifier.graphicsLayer {
-                shape = VelvetShapes.card
+                shape = VelvetShapes.art
                 clip = true
                 colorFilter = DepthDim.filter(dimmer.level)
             }
@@ -181,7 +177,7 @@ internal class DepthCardEffect(
             .drawBehind {
                 val floating = logoFloat.value
                 if (floating > 0f) {
-                    with(LogoShadow) { drawShadow(Color.Black, 0f, LOGO_SHADOW_ALPHA * floating, 0.dp) }
+                    with(LogoShadow) { drawShadow(LOGO_SHADOW_ALPHA * floating, 0.dp) }
                 }
             }
 

@@ -53,10 +53,10 @@ public fun PhoneLinkField(
     val typography = VelvetTheme.typography
     BasicTextField(
         state = state,
-        modifier = modifier.fillMaxWidth().clip(VelvetShapes.card).background(VelvetColors.s2),
+        modifier = modifier.fillMaxWidth().clip(VelvetShapes.group).background(VelvetColors.card),
         textStyle = typography.input,
         lineLimits = TextFieldLineLimits.SingleLine,
-        cursorBrush = SolidColor(VelvetTheme.tint.tint),
+        cursorBrush = SolidColor(VelvetColors.fg),
         keyboardOptions = LinkKeyboard,
         onKeyboardAction = KeyboardActionHandler { onGo() },
         decorator =

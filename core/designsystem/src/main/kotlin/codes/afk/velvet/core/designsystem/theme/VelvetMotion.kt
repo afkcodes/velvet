@@ -19,8 +19,8 @@ public object VelvetMotion {
     /** Dimming and lighting of cards when focus moves. */
     public const val DimMillis: Int = 450
 
-    /** Cross-fade when the title tint changes. */
-    public const val TintMillis: Int = 800
+    /** Cross-fade of key art when the title it shows changes. */
+    public const val ArtMillis: Int = 600
 
     /**
      * Focus scale of Projector: a slight overshoot (about 3%) that settles in roughly a third of a second. Scrolling

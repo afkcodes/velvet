@@ -3,57 +3,60 @@ package codes.afk.velvet.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Velvet's colour tokens (design/DESIGN.md, "Visual system"): a projection room. True black ground, near-white text,
- * and one accent per title that comes from [TitleTint] rather than from here.
+ * Velvet's colour tokens (design/DESIGN.md, "Marquee"): a graphite [page], cards and fields on [card], near-white text
+ * in three strengths, and one white action. Nothing here comes from a title's artwork.
  *
- * Surfaces step from [ground] up through [s1]..[s4]. Text roles are [fg] (primary), [fg2] and [fg3] (secondary, never
- * below this for small text); [fg4] is decoration only and never carries text.
+ * Text roles are [fg] (primary), [fg2] (secondary) and [fg3] (tertiary: inactive navigation, hints, icons; it passes
+ * 3:1 on the page, so never use it for running text).
  */
 public object VelvetColors {
-    /** Every screen background. */
-    public val ground: Color = Color(0xFF000000)
+    /** Every screen background, and the colour of every shade over artwork. */
+    public val page: Color = Color(0xFF0E0E10)
 
-    /** Sheets. */
-    public val s1: Color = Color(0xFF0C0C0E)
+    /** Cards, fields, grouped lists and skeletons. */
+    public val card: Color = Color(0xFF1B1B1E)
 
-    /** Focused rows and card placeholders. */
-    public val s2: Color = Color(0xFF161619)
+    private val foreground = Color(0xFFF5F5F7)
 
-    /** Tracks. */
-    public val s3: Color = Color(0xFF212125)
-
-    /** Chips. */
-    public val s4: Color = Color(0xFF2E2E33)
-
-    /** Hairlines between rows. */
-    public val line: Color = Color.White.copy(alpha = 0.09f)
-
-    private val foreground = Color(0xFFF2F2F3)
-
-    /** Primary text and the focused button fill. */
+    /** Primary text, and the fill of the one primary button. */
     public val fg: Color = foreground
 
     /** Secondary text. */
-    public val fg2: Color = foreground.copy(alpha = 0.78f)
+    public val fg2: Color = foreground.copy(alpha = 0.68f)
 
-    /** Tertiary text: the dimmest a small text may be. */
-    public val fg3: Color = foreground.copy(alpha = 0.64f)
+    /** Tertiary text and icons. */
+    public val fg3: Color = foreground.copy(alpha = 0.44f)
 
-    /** Decoration (separators between meta items); never text. */
-    public val fg4: Color = foreground.copy(alpha = 0.2f)
+    /** Hairlines between rows and over the phone's bottom bar. */
+    public val line: Color = Color.White.copy(alpha = 0.08f)
 
-    /** Cached, ready to play. */
-    public val ready: Color = Color(0xFF5EE08F)
+    /** The primary button: white, with page-coloured text ([onAction]). */
+    public val action: Color = foreground
 
-    /** Not cached, or may buffer. */
-    public val warn: Color = Color(0xFFF3B450)
+    /** Text and icons on [action] and on any other white fill. */
+    public val onAction: Color = page
 
-    /** Failed. */
-    public val bad: Color = Color(0xFFFF7A7A)
+    /** Secondary buttons and square icon buttons. */
+    public val secondary: Color = foreground.copy(alpha = 0.14f)
 
-    /** Stripes for not aired, credits and bitrate over the connection. */
-    public val hatch: Color = Color.White.copy(alpha = 0.17f)
+    /** Pills and fact chips at rest. */
+    public val pill: Color = foreground.copy(alpha = 0.10f)
 
-    /** Text and icons on a tinted or white fill, such as the primary button. */
-    public val ink: Color = Color(0xFF0A0A0B)
+    /** The outline of a quality badge. */
+    public val badgeLine: Color = foreground.copy(alpha = 0.38f)
+
+    /** The track of a progress bar over artwork. */
+    public val track: Color = Color.White.copy(alpha = 0.28f)
+
+    /** Round icon buttons over artwork. */
+    public val overArt: Color = page.copy(alpha = 0.6f)
+
+    /** Instant, or connected. */
+    public val ok: Color = Color(0xFF6FD39A)
+
+    /** Not cached. */
+    public val warn: Color = Color(0xFFF2BF5E)
+
+    /** The shadow under a focused TV control: black at 55 %. */
+    public val shadow: Color = Color.Black.copy(alpha = 0.55f)
 }

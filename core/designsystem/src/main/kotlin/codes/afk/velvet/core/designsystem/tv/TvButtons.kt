@@ -1,53 +1,48 @@
 package codes.afk.velvet.core.designsystem.tv
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Glow
-import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
-import codes.afk.velvet.core.designsystem.component.ButtonColors
+import codes.afk.velvet.core.designsystem.component.ButtonLabel
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.component.tvButtonColors
+import codes.afk.velvet.core.designsystem.component.container
+import codes.afk.velvet.core.designsystem.component.content
+import codes.afk.velvet.core.designsystem.focus.tvFocusLift
 import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
-import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
-private val ButtonHeight = 38.dp
-private val ButtonPadding = 18.dp
-private val ButtonGap = 7.dp
-private val ButtonIconSize = 15.dp
-private val IconButtonGlyphSize = 16.dp
-private const val SECONDARY_FOCUS_SCALE = 1.05f
-private const val PRIMARY_FOCUS_SCALE = 1.08f
-private val PrimaryGlowElevation = 20.dp
+private val ButtonHeight = 46.dp
+private val TwoLineHeight = 52.dp
+private val ButtonPadding = 24.dp
+private val ButtonIconSize = 17.dp
+private val RoundSize = 40.dp
+private val RoundGlyph = 20.dp
 
 /**
- * A pill button for TV: a [text] label with an optional [icon] before it and a [detail] after it ("1 h 38 min").
- *
- * [ButtonStyle.Primary] is the title's tint (dimmed until focused, glowing when focused); [ButtonStyle.Secondary] is
- * translucent white that fills solid when focused. The icon is filled while focused, and always on a primary button.
- * Focus, click and long-press come from tv-material's `Surface`; its border and default glow are switched off.
+ * A button for TV: [text] with an optional [icon] before it and an optional [detail] line under it ("31 min left").
+ * [ButtonStyle.Primary] is the one white button; [ButtonStyle.Secondary] is white at 14 %. Radius 12, 46 dp tall (52
+ * with a detail). Focus grows it to 1.07 with a soft shadow, never a border; click and long-press come from
+ * tv-material's `Surface`.
  */
 @Composable
-public fun TvPillButton(
+public fun TvButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,42 +50,52 @@ public fun TvPillButton(
     icon: PhosphorIcon? = null,
     detail: String? = null,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val focused = interactions.collectIsFocusedAsState().value
     TvButtonSurface(
         onClick = onClick,
-        style = style,
-        shape = VelvetShapes.pill,
-        interactions = interactions,
-        modifier = modifier.height(ButtonHeight),
+        fill = style.container(),
+        shape = VelvetShapes.button,
+        modifier = modifier.height(if (detail != null) TwoLineHeight else ButtonHeight),
     ) {
-        Row(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = ButtonPadding),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGap, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val content = LocalContentColor.current
-            if (icon != null) {
-                VelvetIcon(
-                    icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonIconSize),
-                    active = focused || style == ButtonStyle.Primary,
-                    tint = content,
-                )
-            }
-            BasicText(text, style = VelvetTheme.typography.button, color = { content })
-            if (detail != null) {
-                BasicText(detail, style = VelvetTheme.typography.buttonDetail, color = { content.copy(alpha = 0.8f) })
-            }
+        Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+            ButtonLabel(
+                text = text,
+                style = style,
+                iconSize = ButtonIconSize,
+                modifier = Modifier.padding(horizontal = ButtonPadding),
+                icon = icon,
+                detail = detail,
+            )
         }
     }
 }
 
-/**
- * A circle button for TV with only an [icon]. [contentDescription] says what it does, for screen readers: there is no
- * visible label. The icon is filled while focused.
- */
+/** A square icon button for TV (46 dp, radius 12). [contentDescription] says what it does: there is no label. */
+@Composable
+public fun TvIconButton(
+    icon: PhosphorIcon,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: ButtonStyle = ButtonStyle.Secondary,
+) {
+    TvButtonSurface(
+        onClick = onClick,
+        fill = style.container(),
+        shape = VelvetShapes.button,
+        modifier = modifier.size(ButtonHeight),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            VelvetIcon(
+                icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(ButtonIconSize + 1.dp),
+                tint = style.content(),
+            )
+        }
+    }
+}
+
+/** A 46 dp circle button for TV with only an [icon], for controls over video, in the fill of [style]. */
 @Composable
 public fun TvCircleIconButton(
     icon: PhosphorIcon,
@@ -99,66 +104,74 @@ public fun TvCircleIconButton(
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Secondary,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val focused = interactions.collectIsFocusedAsState().value
     TvButtonSurface(
         onClick = onClick,
-        style = style,
+        fill = style.container(),
         shape = VelvetShapes.circle,
-        interactions = interactions,
         modifier = modifier.size(ButtonHeight),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             VelvetIcon(
                 icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(IconButtonGlyphSize),
-                active = focused || style == ButtonStyle.Primary,
-                tint = LocalContentColor.current,
+                modifier = Modifier.size(ButtonIconSize + 1.dp),
+                active = style == ButtonStyle.Primary,
+                tint = style.content(),
             )
         }
     }
 }
 
-/** The tv-material `Surface` both buttons share, with Velvet's colours, scale and glow and no border. */
+/** A round icon button for TV, 40 dp over artwork by default. The icon is filled while focused. */
 @Composable
-private fun TvButtonSurface(
+public fun TvRoundButton(
+    icon: PhosphorIcon,
+    contentDescription: String,
     onClick: () -> Unit,
-    style: ButtonStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = RoundSize,
+) {
+    TvButtonSurface(
+        onClick = onClick,
+        fill = VelvetColors.overArt,
+        shape = VelvetShapes.circle,
+        modifier = modifier.size(size),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            VelvetIcon(icon, contentDescription = contentDescription, modifier = Modifier.size(RoundGlyph))
+        }
+    }
+}
+
+/** The tv-material `Surface` every TV button shares: Velvet's fill, Marquee's focus lift, no border, no glow. */
+@Composable
+internal fun TvButtonSurface(
+    onClick: () -> Unit,
+    fill: Color,
     shape: Shape,
-    interactions: MutableInteractionSource,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val tint = VelvetTheme.tint.tint
-    val colors = remember(style, tint) { tvButtonColors(style, tint) }
-    val primary = style == ButtonStyle.Primary
+    val interactions = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.tvFocusLift(interactions, shape),
         shape = ClickableSurfaceDefaults.shape(shape),
-        colors = surfaceColors(colors),
-        scale =
-            ClickableSurfaceDefaults.scale(
-                focusedScale = if (primary) PRIMARY_FOCUS_SCALE else SECONDARY_FOCUS_SCALE,
-                pressedScale = 1f,
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = fill,
+                contentColor = Color.Unspecified,
+                focusedContainerColor = fill,
+                focusedContentColor = Color.Unspecified,
+                pressedContainerColor = fill,
+                pressedContentColor = Color.Unspecified,
+                disabledContainerColor = fill,
+                disabledContentColor = Color.Unspecified,
             ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
         border = noBorder(),
-        glow = if (primary) ClickableSurfaceDefaults.glow(focusedGlow = Glow(tint, PrimaryGlowElevation)) else noGlow(),
+        glow = noGlow(),
         interactionSource = interactions,
         content = content,
     )
 }
-
-@Composable
-private fun surfaceColors(colors: ButtonColors) =
-    ClickableSurfaceDefaults.colors(
-        containerColor = colors.container,
-        contentColor = colors.content,
-        focusedContainerColor = colors.focusedContainer,
-        focusedContentColor = colors.focusedContent,
-        pressedContainerColor = colors.focusedContainer,
-        pressedContentColor = colors.focusedContent,
-        disabledContainerColor = colors.container,
-        disabledContentColor = colors.content,
-    )
