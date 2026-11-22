@@ -14,13 +14,14 @@ https://claude.ai/artifact/ARXkBAvTMzVjdqZprv3uPc); its CSS is the source of eve
 are dp. Supersedes v0.14-v0.18 and ADR 0012's frost material and Room (ADR 0013).
 
 - **Stance:** the artwork carries the screen, the chrome stays quiet, one white button says what to do
-  next. Cinematic, quiet, premium; dark but never gloomy. **No glass and no blur anywhere**: over a
-  picture, a dark shade (gradient of the page colour or black). No colour tinted from covers.
+  next. Cinematic, quiet, premium; dark but never gloomy. No glass panels: over a picture, a dark shade
+  (gradient of the page colour or black), and (v0.20, owner) the hero's picture goes softly out of focus
+  behind its text and buttons, as in the Apple TV app (`HeroArt`, Android 12+). No colour tinted from covers.
 - **Colour:** page graphite `#0E0E10`; card and field `#1B1B1E`; text `#F5F5F7` at 100 %, 68 %
   (secondary) and 48 % (tertiary, so it passes AA on page and cards); lines white 8 %; the one action is `#F5F5F7` with page-colour
   text; secondary buttons white 14 %; pills white 10 %; Instant / connected `#6FD39A`; not cached
   `#F2BF5E`.
-- **Type:** DM Sans (OFL) 400 / 500 / 600, DM Mono 400 for release names only. Phone: page title
+- **Type:** Figtree (OFL; rounded geometric, owner's choice over DM Sans) 400 / 500 / 600, DM Mono 400 for release names only. Phone: page title
   34/600 (-0.035em), section 20/600 (-0.02em), body and titles 15, facts 13.5, eyebrow 11/600 caps
   +0.1em, nav labels 11/500. TV: the same roles one step larger (see the TV files). Tabular figures.
 - **Shape:** buttons 52 dp tall (TV 46), radius 12; pills 34 tall, fully rounded; icon buttons are
@@ -262,8 +263,12 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   finger, and covers and titles fly between screens as the tile's own pixels. Haze and NavDisplay's
   animations are not used. Reference: docs/reference/uta-frost-motion.md.
 - v0.19 (owner, on the device: "this design is insanely bad, scrap this and redesign"; then chose A of
-  four directions): **Marquee** replaces v0.14-v0.18. No glass, blur or cover tints; DM Sans; graphite
+  four directions): **Marquee** replaces v0.14-v0.18. No glass, blur or cover tints; DM Sans (now Figtree, v0.20); graphite
   `#0E0E10` and white; solid bottom bar. See the Marquee section at the top and ADR 0013.
+- v0.20 (owner, comparing the app with the mockups on the POCO: "the font is so bad", "the blur behind the
+  buttons and text is missing", "the status bar shade is too strong"): Figtree replaces DM Sans; the hero
+  gets Apple TV-style soft focus behind its text (`HeroArt`); buttons centre their action with the detail
+  line under it; the status-bar shade stays within the bar.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 

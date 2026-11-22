@@ -1,10 +1,10 @@
 """Style A, Marquee: Apple TV-like. Full-bleed key art, title logo, solid white Play, landscape stills."""
 from common import *
 
-FONTS = "family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600"
+FONTS = "family=Figtree:wght@400;500;600"
 TOKENS = """
 :root{--bg:#0e0e10;--fg:#f5f5f7;--fg2:rgba(245,245,247,.68);--fg3:rgba(245,245,247,.48);--line:rgba(255,255,255,.08);--card:#1b1b1e}
-body{background:var(--bg);color:var(--fg);font-family:'DM Sans',system-ui,sans-serif}
+body{background:var(--bg);color:var(--fg);font-family:'Figtree',system-ui,sans-serif}
 .badges{display:flex;gap:6px}
 .badges b{font-size:10px;font-weight:600;letter-spacing:.06em;padding:3px 6px;border-radius:4px;border:1px solid rgba(245,245,247,.38);color:var(--fg2)}
 .prog{position:absolute;left:10px;right:10px;bottom:10px;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
@@ -13,7 +13,7 @@ body{background:var(--bg);color:var(--fg);font-family:'DM Sans',system-ui,sans-s
 
 PHONE_CSS = TOKENS + """
 body{padding-bottom:110px}
-.hero{position:relative;height:610px;overflow:hidden}
+.hero{position:relative;height:560px;overflow:hidden}
 .hero .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:64% 28%}
 .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,14,16,.62) 0,rgba(14,14,16,0) 15%,rgba(14,14,16,0) 40%,rgba(14,14,16,.7) 68%,var(--bg) 98%)}
 .top{position:absolute;top:0;left:0;right:0;z-index:2}

@@ -149,7 +149,7 @@ Private, for personal use only; not licensed for redistribution.
 
 - Velvet's code is its own. Native libraries added for playback keep their licenses (libdovi MIT,
   libass ISC, FFmpeg and libmpv as LGPL builds).
-- [Phosphor icons](https://phosphoricons.com) (MIT) and [DM Sans and DM Mono](https://github.com/google/fonts/tree/main/ofl/dmsans)
+- [Phosphor icons](https://phosphoricons.com) (MIT) and [Figtree](https://github.com/google/fonts/tree/main/ofl/figtree) and [DM Mono](https://github.com/google/fonts/tree/main/ofl/dmmono)
   (SIL OFL 1.1).
 - Titles and artwork in the prototype and these screenshots come from Cinemeta and are used only as
   private design reference.

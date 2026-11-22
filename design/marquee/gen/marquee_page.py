@@ -29,5 +29,5 @@ head = io.open(os.path.join(os.path.dirname(__file__), "marquee_head.html")).rea
 tail = io.open(os.path.join(os.path.dirname(__file__), "marquee_tail.html")).read()
 io.open(D + "/marquee.html", "w").write(head + "".join(secs) + tail)
 files = [f for f in sorted(os.listdir(D)) if f.startswith("m-") and f.endswith(".html")]
-imgs = ["img/" + f for f in sorted(os.listdir(D + "/img"))]
+imgs = ["img/" + f for f in sorted(os.listdir(D + "/img"))] if os.path.isdir(D + "/img") else []
 print(json.dumps([{"path": p} for p in files + imgs]))

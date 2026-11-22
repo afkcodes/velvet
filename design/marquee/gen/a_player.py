@@ -253,7 +253,7 @@ def upnext_phone():
     r = 26; c = 2 * 3.14159 * r
     ring = (f'<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="{r}" fill="rgba(0,0,0,.45)" stroke="rgba(245,245,247,.25)" stroke-width="3"/>'
             f'<circle cx="32" cy="32" r="{r}" fill="none" stroke="#f5f5f7" stroke-width="3" stroke-linecap="round" stroke-dasharray="{c*0.65:.1f} {c:.1f}" transform="rotate(-90 32 32)"/>'
-            f'<text x="32" y="38" text-anchor="middle" font-family="DM Sans" font-size="17" font-weight="600" fill="#f5f5f7">8</text></svg>')
+            f'<text x="32" y="38" text-anchor="middle" font-family="Figtree" font-size="17" font-weight="600" fill="#f5f5f7">8</text></svg>')
     body = f"""<img class="v" src="{ep(3)}" alt=""><div class="sc"></div>
 <div class="credits">Credits · Severance S2 · E3</div>
 <div class="up"><div class="im"><img src="{ep(4)}" alt=""><div class="cd">{ring}</div></div>

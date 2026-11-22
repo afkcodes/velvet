@@ -1,6 +1,6 @@
 ---
 name: velvet-design-system
-description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, DM Sans and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos and dark shades (no glass, no blur), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), Phosphor outline/fill icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI against design/DESIGN.md and the Marquee mockups.
+description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, Figtree and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos, dark shades and Apple TV-style soft focus behind hero text (no glass panels), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), Phosphor outline/fill icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI against design/DESIGN.md and the Marquee mockups.
 ---
 
 # Velvet design system: Marquee
@@ -43,7 +43,7 @@ superseded wherever the Marquee section says otherwise. The old prototype
 
 ## Type
 
-DM Sans (OFL, bundled as font resources) at 400, 500 and 600 only; DM Mono 400 for release names
+Figtree (OFL, rounded geometric, bundled as a variable font resource) at 400, 500 and 600 only; DM Mono 400 for release names
 only. Tabular figures for all numbers.
 
 | Role | Phone (sp) | TV (sp) |
@@ -73,8 +73,9 @@ only. Tabular figures for all numbers.
 
 - Heroes are full-bleed key art with a dark shade in the page colour: top for the status bar, bottom
   (and left on TV) behind the text. Text sits only where the shade is darkest.
-- **No glass, blur or backdrop effects anywhere**, on any Android version. Over video, controls sit
-  on a black gradient and in black 50 % circles.
+- No glass panels and no backdrop blur behind controls. The one blur is `HeroArt`'s soft focus: the hero's own
+  picture goes out of focus where its text and buttons sit (Apple TV style, Android 12+; Fire OS keeps the
+  shade only). Over video, controls sit on a black gradient and in black 50 % circles.
 - Title logos from Cinemeta; a logo whose mean luminance is under 0.33 is drawn as a light
   silhouette. Missing art uses a card-coloured fallback, never an empty box.
 - Progress: a 3 dp white bar on white 28 % inside the still; a watched tick is a filled white
