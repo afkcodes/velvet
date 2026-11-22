@@ -25,10 +25,10 @@ private val RowFill = Color.White.copy(alpha = 0.10f)
 private val LiftElevation = 18.dp
 
 /**
- * The TV focus of buttons, pills and rows (design/DESIGN.md, "TV focus"): scale 1.07 and a soft shadow, plus a white 10
- * % fill when [rowFill] is set (list rows). [interactions] is the source the focusable (a tv-material `Surface`)
- * reports focus through. The animated value is read in the graphics layer and draw lambdas only, so a focus move
- * recomposes nothing but this call's own caller.
+ * The TV focus of buttons, pills and rows: scale 1.07 and a soft shadow, plus a white 10 % fill when [rowFill] is set
+ * (list rows). [interactions] is the source the focusable (a tv-material `Surface`) reports focus through. The animated
+ * value is read in the graphics layer and draw lambdas only, so a focus move recomposes nothing but this call's own
+ * caller.
  */
 @Composable
 public fun Modifier.tvFocusLift(

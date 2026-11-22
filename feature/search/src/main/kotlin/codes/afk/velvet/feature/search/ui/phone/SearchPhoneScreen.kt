@@ -96,10 +96,9 @@ private const val TOP_ART_BIAS = 0.5f
 private val TopShade = listOf(ShadeStop(0f, 0.85f), ShadeStop(0.6f, 0f), ShadeStop(1f, 0f))
 
 /**
- * Search on the phone (design/marquee/m-search-phone.html): the page title, the field on a card with its clear button,
- * then the top result as a still with its logo, the movies and the series in three columns, and a line for each add-on
- * that could not help. With nothing typed it shows the recent searches. People are not a result: add-ons return titles
- * only.
+ * Search on the phone: the page title, the field on a card with its clear button, then the top result as a still with
+ * its logo, the movies and the series in three columns, and a line for each add-on that could not help. With nothing
+ * typed it shows the recent searches. People are not a result: add-ons return titles only.
  */
 @Composable
 internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {

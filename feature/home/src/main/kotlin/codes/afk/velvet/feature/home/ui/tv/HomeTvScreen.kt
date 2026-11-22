@@ -49,11 +49,10 @@ private val NavTop = 19.dp
 private val NoticesTop = 72.dp
 
 /**
- * Home on TV (design/marquee/m-home-tv.html): the art of the title in focus fills the screen under a left and a bottom
- * shade, its text and the white Play button at the left, the top bar, and a row of 16:9 cards peeking at the bottom.
- * Focus starts on Play (or where it was when the user last left); Down goes to the row, Up from the row to Play, Up
- * from Play to the top bar, and Down from the top bar back to Play. Back first returns to the Home tab, then to the
- * first row, and only then leaves.
+ * Home on TV: the art of the title in focus fills the screen under a left and a bottom shade, its text and the white
+ * Play button at the left, the top bar, and a row of 16:9 cards peeking at the bottom. Focus starts on Play (or where
+ * it was when the user last left); Down goes to the row, Up from the row to Play, Up from Play to the top bar, and Down
+ * from the top bar back to Play. Back first returns to the Home tab, then to the first row, and only then leaves.
  */
 @Composable
 internal fun HomeTvScreen(

@@ -6,7 +6,7 @@ to any other Stremio add-on by HTTP. Playback is Velvet's own engine on Media3, 
 libraries where Media3 stops (ADR 0011).
 
 Read this before adding a module, a class that crosses layers, or a dependency. Decisions and their
-reasons are in `docs/adr/`; the visual spec is `design/DESIGN.md`.
+reasons are in `docs/adr/`. The visual spec is being redone (ADR 0014).
 
 ## System context
 

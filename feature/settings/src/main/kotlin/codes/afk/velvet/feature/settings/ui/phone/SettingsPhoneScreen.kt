@@ -66,8 +66,8 @@ private val PhoneGroups =
     )
 
 /**
- * Settings on the phone (design/marquee/m-settings-phone.html): the page title, then grouped lists on cards (add-ons,
- * playback, about), each row a tap away from its choice. The bottom bar is the app's.
+ * Settings on the phone: the page title, then grouped lists on cards (add-ons, playback, about), each row a tap away
+ * from its choice. The bottom bar is the app's.
  */
 @Composable
 internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {

@@ -65,7 +65,7 @@ a module-graph check, Compose stability reports, benchmarks on the Fire TV); the
 
 | Phase | What | State |
 | --- | --- | --- |
-| Design | Visual system and interactive TV + phone prototype | Done |
+| Design | Being redone by the owner (earlier spec and mockups removed, ADR 0014) | In progress |
 | Engineering setup | Architecture, standards, decision records, agent rules and skills | Done |
 | 0 · Home stack | AIOStreams + ProtonVPN proxy + Tailscale on the home server; network block check | Config ready, to run at home |
 | 1 · Benchmark | Use AIOStreams' own Android app for a week; build only if it falls short on interface or feel | Not started |
@@ -80,7 +80,6 @@ The full plan, with each phase's gate, is the
 
 ```
 AGENTS.md        rules for every coding agent (CLAUDE.md and GEMINI.md import it)
-design/          DESIGN.md spec and the HTML prototype with its verification tools
 docs/            ARCHITECTURE.md, ENGINEERING_STANDARDS.md, adr/ (decision records), images/
 infra/           home server: Docker Compose, env examples, setup guide, netcheck.py
 tools/           agent skill sync, the agent guard hook and its tests
@@ -93,21 +92,12 @@ its layout is already defined in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Getting started
 
 **Prerequisites (macOS):** JDK 17, the Android SDK with command-line tools (the `android` CLI),
-Python 3.8+, Google Chrome (prototype screenshots and checks) and Node.js (motion check).
+and Python 3.8+.
 
 **Once per machine**, install Google's Android skills globally so every coding agent can use them:
 
 ```sh
 tools/sync-agent-skills.sh --google
-```
-
-**Prototype:** open `design/prototype/index.html` in a browser. Click the TV and drive it with the
-arrow keys, Enter (hold for the second action) and Esc.
-
-```sh
-python3 -I design/prototype/tools/build.py   # rebuild after editing src.html
-design/prototype/tools/verify.sh             # overlap, clipping and contrast for every focusable
-node design/prototype/tools/motion.mjs lens  # frame-by-frame motion check (lens | light | depth)
 ```
 
 **Home server:** follow [infra/README.md](infra/README.md). Run `python3 infra/netcheck.py` on the
@@ -137,7 +127,6 @@ Most code is written with AI coding agents, so the rules are written down for th
 
 | Document | What's in it |
 | --- | --- |
-| [design/DESIGN.md](design/DESIGN.md) | Visual system, focus styles, motion, picture and sound, feedback log |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, modules, navigation, data flows, cross-cutting decisions |
 | [docs/ENGINEERING_STANDARDS.md](docs/ENGINEERING_STANDARDS.md) | Kotlin, Compose and TV rules, testing, performance budgets, definition of done |
 | [docs/adr/](docs/adr/README.md) | Decision records: why things are the way they are |
@@ -151,5 +140,5 @@ Private, for personal use only; not licensed for redistribution.
   libass ISC, FFmpeg and libmpv as LGPL builds).
 - [Phosphor icons](https://phosphoricons.com) (MIT) and [Figtree](https://github.com/google/fonts/tree/main/ofl/figtree) and [DM Mono](https://github.com/google/fonts/tree/main/ofl/dmmono)
   (SIL OFL 1.1).
-- Titles and artwork in the prototype and these screenshots come from Cinemeta and are used only as
+- Titles and artwork in these screenshots come from Cinemeta and are used only as
   private design reference.

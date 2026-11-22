@@ -44,6 +44,9 @@ best release for this screen) and MQ4 (Search, Library with a watchlist, Setting
 watching kept "15 min left"; HDR, Dolby Vision, frame-rate switching and MediaSession still need the TV.
 MQ1 done (PR #7, `ab382cf`): tertiary text raised to 48 % for AA, a status-bar shade for scrolled phone pages.
 The player's every state is designed (`design/marquee/p-*`).
+MQ4 done (PR #8, `8ad7ec5`). On 2026-11-22 the owner had `design/` (DESIGN.md, the Marquee mockups, the old
+prototype, the brand sources) and every design artifact deleted (ADR 0014); the design is being redone, and the
+references above to `design/` are history.
 
 Decided in the M2 review, for later milestones:
 

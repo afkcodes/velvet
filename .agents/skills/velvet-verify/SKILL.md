@@ -45,9 +45,9 @@ Fix what fails before reporting; mention any trade-off you made in the report.
    (960x540 dp) and phone (412x915 dp). If the change is intended, record with
    `./gradlew recordRoborazziDebug`, then **open and look at** every changed image
    (`build/outputs/roborazzi/` diff images) before accepting.
-2. Compare with the prototype at the same state (`design/prototype/tools/shot.sh`), using the
-   `velvet-design-system` checklist: tokens, type, pill/circle shapes, outline/fill icons, no
-   focus borders, nothing overlapping or clipped when focused, contrast.
+2. Check against the `velvet-design-system` checklist: tokens, type, button shapes, solid icons, no
+   focus borders, nothing overlapping or clipped when focused, contrast. (There is no design spec
+   or mockup right now, ADR 0014: the look changes only on the owner's direction.)
 3. Run it on the real devices, never an emulator. TV: the Fire TV over `adb connect <ip>:5555`; build and
    install with the `android-cli` skill or `./gradlew :app:installDebug`. Walk the journey with
    key events (`tv-focus-and-dpad`), screenshot each step with `adb exec-out screencap -p`.

@@ -69,10 +69,9 @@ private val CategoryShape = RoundedCornerShape(10.dp)
 private const val PROBLEM_MILLIS = 4_000L
 
 /**
- * Settings on TV (design/marquee/m-settings-tv.html): the categories at the left, the rows of the one in focus on a
- * card at the right. Moving down the categories shows each one's rows; Right enters them, OK changes a value (a choice
- * opens a list) or flips a switch. Up from the first category goes to the top bar and Down from the top bar returns
- * here.
+ * Settings on TV: the categories at the left, the rows of the one in focus on a card at the right. Moving down the
+ * categories shows each one's rows; Right enters them, OK changes a value (a choice opens a list) or flips a switch. Up
+ * from the first category goes to the top bar and Down from the top bar returns here.
  */
 @Composable
 internal fun SettingsTvScreen(

@@ -75,10 +75,10 @@ private const val SKELETONS = 6
 private val Letters: List<String> = ('a'..'z').map { it.toString() } + "1234567890".map { it.toString() }
 
 /**
- * Search on TV (design/marquee/m-search-tv.html): the field and a letter grid at the left, the results at the right. A
- * letter adds to the query, space and delete are the last two keys. Focus starts on the first letter; Right goes to the
- * results, Left comes back, Up from the letters goes to the top bar and Down from the top bar returns to the letters.
- * With nothing typed the right side lists the recent searches.
+ * Search on TV: the field and a letter grid at the left, the results at the right. A letter adds to the query, space
+ * and delete are the last two keys. Focus starts on the first letter; Right goes to the results, Left comes back, Up
+ * from the letters goes to the top bar and Down from the top bar returns to the letters. With nothing typed the right
+ * side lists the recent searches.
  */
 @Composable
 internal fun SearchTvScreen(

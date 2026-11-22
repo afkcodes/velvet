@@ -66,9 +66,9 @@ private val ControlsTop = 6.dp
 private const val SKELETONS = 9
 
 /**
- * The Library on the phone (design/marquee/m-library-phone.html): the page title, the three lists as pills with their
- * counts, the filter and the order, then the posters in three columns, each with its tag, its progress or its tick. The
- * bottom bar is the app's. The grid scrolls under the status bar, so the shade sits over it.
+ * The Library on the phone: the page title, the three lists as pills with their counts, the filter and the order, then
+ * the posters in three columns, each with its tag, its progress or its tick. The bottom bar is the app's. The grid
+ * scrolls under the status bar, so the shade sits over it.
  */
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {

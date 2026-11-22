@@ -4,7 +4,7 @@ The owner's bar: the player is as feature-rich as the best players there are, wi
 picture and sound on the Fire TV and the phone. This is the complete list. Each feature says how
 Velvet does it and when: **P2** = phase 2 M6 (needed for the gates; the phone is tested first, then the Fire TV), **P3** = phase 3 (everyday use),
 **P4** = phase 4 (polish and advanced playback). Decisions: ADR 0011 (our own engine on Media3;
-native modules where Media3 stops). Controls and visuals follow `design/DESIGN.md` ("Player").
+native modules where Media3 stops). The player's look follows the design system in `:core:designsystem`.
 
 ## Engine
 

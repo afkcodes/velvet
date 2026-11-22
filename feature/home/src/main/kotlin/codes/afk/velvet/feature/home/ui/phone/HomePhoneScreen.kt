@@ -49,10 +49,9 @@ private val SectionGap = 30.dp
 private val AfterHeroGap = 6.dp
 
 /**
- * Home on the phone (design/marquee/m-home-phone.html): the hero pager under the status bar, then Continue Watching and
- * the catalog rows, each a row that scrolls sideways, in one list that scrolls down. The bottom bar is the app's and
- * sits below this screen, so the list needs no inset at the bottom. Rows and cards have stable keys and content types,
- * so scrolling reuses what it can.
+ * Home on the phone: the hero pager under the status bar, then Continue Watching and the catalog rows, each a row that
+ * scrolls sideways, in one list that scrolls down. The bottom bar is the app's and sits below this screen, so the list
+ * needs no inset at the bottom. Rows and cards have stable keys and content types, so scrolling reuses what it can.
  */
 @Composable
 internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {

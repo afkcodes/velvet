@@ -59,10 +59,9 @@ private const val COLUMNS = 6
 private const val SKELETONS = 12
 
 /**
- * The Library on TV (design/marquee/m-library-tv.html): the top bar, the three lists as pills with their counts (and
- * the filter and the order at the right), then six columns of posters, focused by size and shadow. Focus starts on the
- * first poster; Up from the first row goes to the pills and from there to the top bar; Down from the top bar returns to
- * the pills.
+ * The Library on TV: the top bar, the three lists as pills with their counts (and the filter and the order at the
+ * right), then six columns of posters, focused by size and shadow. Focus starts on the first poster; Up from the first
+ * row goes to the pills and from there to the top bar; Down from the top bar returns to the pills.
  */
 @Composable
 internal fun LibraryTvScreen(

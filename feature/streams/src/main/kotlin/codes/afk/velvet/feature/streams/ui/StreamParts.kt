@@ -90,7 +90,7 @@ private fun Badges(badges: ImmutableList<String>, modifier: Modifier = Modifier)
     }
 }
 
-/** "9.8 GB": the number leads, the unit is smaller and dimmer (DESIGN.md, "Type"). */
+/** "9.8 GB": the number leads, the unit is smaller and dimmer. */
 @Composable
 internal fun SizeLabel(size: SizeUi, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography

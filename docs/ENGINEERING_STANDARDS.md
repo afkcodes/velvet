@@ -160,8 +160,7 @@ a change of its own, verified on the Fire TV.
 
 ## Motion and navigation transitions
 
-- Follow DESIGN.md v0.16: shared-element transitions (`SharedTransitionLayout` around the `NavDisplay`)
-  wherever an element persists between screens; enter and exit curves and durations from `VelvetMotion`;
+- Shared-element transitions wherever an element persists between screens; enter and exit curves and durations from `VelvetMotion`;
   predictive back on the phone scrubs the transition.
 - No frame dropped at 120 Hz on the POCO during a transition: destination data comes from the cache before
   navigating, images reuse their memory-cache key, animated values are read only in layout, draw or
@@ -177,15 +176,13 @@ a change of its own, verified on the Fire TV.
 
 - Colours, type, shapes, spacing, motion and icons come only from `:core:designsystem`. No raw
   hex colours, `dp` literals for spacing, font files or icon imports in feature modules.
-- Icons: Phosphor, outline at rest and fill when the element is focused, selected, current or on;
-  transport and status icons are always fill.
+- Icons: Phosphor, always the solid (Fill) weight; state shows in colour, never in weight.
 - Buttons are pills; icon-only buttons are circles. Cards and rows use the 12 dp radius.
 - Fog glass only where text or controls sit on artwork or video. On API 30 and below (Fire OS),
   use the pre-blurred artwork fallback, never a live blur.
 - Text contrast: at least 4.5:1 for body text and 3:1 for large text and icons, in every state,
   including dimmed ones.
-- `design/DESIGN.md` and the prototype are the source of truth for layout; deviations need the
-  owner's approval and a note in `DESIGN.md`.
+- The design is being redone (ADR 0014): change the look only on the owner's direction.
 
 ## Testing
 
@@ -270,8 +267,8 @@ Release builds use R8 and baseline profiles. Never measure a debuggable build.
 2. The change meets the quality bar above; performance-sensitive changes are measured against the
    budgets.
 3. New logic has tests; a fixed bug has the test that would have caught it.
-4. UI changes: screenshots for TV and phone states reviewed; D-pad journey tested; matches
-   `design/DESIGN.md`.
+4. UI changes: screenshots for TV and phone states reviewed; D-pad journey tested; checked on the
+   POCO.
 5. No suppressed lint or detekt rule without a comment saying why.
 6. Docs and ADRs updated if a decision or structure changed.
 7. The change summary lists what was verified and what was not.

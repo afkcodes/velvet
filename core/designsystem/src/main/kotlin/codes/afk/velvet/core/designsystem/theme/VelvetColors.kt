@@ -3,8 +3,8 @@ package codes.afk.velvet.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Velvet's colour tokens (design/DESIGN.md, "Marquee"): a graphite [page], cards and fields on [card], near-white text
- * in three strengths, and one white action. Nothing here comes from a title's artwork.
+ * Velvet's colour tokens: a graphite [page], cards and fields on [card], near-white text in three strengths, and one
+ * white action. Nothing here comes from a title's artwork.
  *
  * Text roles are [fg] (primary), [fg2] (secondary) and [fg3] (tertiary: eyebrows, inactive navigation, hints). All
  * three pass 4.5:1 on the page and on cards, so small text never falls below AA.

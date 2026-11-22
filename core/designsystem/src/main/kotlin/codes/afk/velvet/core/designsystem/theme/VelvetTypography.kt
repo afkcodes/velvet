@@ -60,9 +60,9 @@ private fun cut(
     )
 
 /**
- * DM Sans in the roles of the Marquee mockups (design/marquee): sizes are the mockup's CSS px, which are dp, so a role
- * that differs between phone and TV is chosen once, here. Every style uses tabular figures. Eyebrows are set uppercase
- * by the caller (`text.uppercase()`), because a text style cannot do it.
+ * Figtree in Velvet's type roles: sizes are in dp (sp), so a role that differs between phone and TV is chosen once,
+ * here. Every style uses tabular figures. Eyebrows are set uppercase by the caller (`text.uppercase()`), because a text
+ * style cannot do it.
  */
 @Immutable
 public class VelvetTypography internal constructor(formFactor: FormFactor) {

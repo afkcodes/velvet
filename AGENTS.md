@@ -13,7 +13,7 @@ Cursor, Copilot, Android Studio). `CLAUDE.md` and `GEMINI.md` only import it.
 | --- | --- |
 | `docs/ARCHITECTURE.md` | Before adding a class that crosses layers, a module or a dependency |
 | `docs/ENGINEERING_STANDARDS.md` | Before writing code: Kotlin, Compose, TV, testing, budgets, definition of done |
-| `design/DESIGN.md` (the Marquee section first) + `design/marquee/` ([published](https://claude.ai/artifact/ARXkBAvTMzVjdqZprv3uPc)) | Before any UI work; the UI must match the mockups |
+| `docs/adr/0014-design-removed.md` | Before any UI work: the design spec was removed and is being redone; change the look only on the owner's direction |
 | `docs/adr/` | Decisions already made. Don't relitigate them; propose a new ADR instead |
 | `docs/specs/` | Feature specs (`player.md`: every player feature and its phase) before building that feature |
 | [Velvet Build Plan](https://claude.ai/artifact/XgoxstMsuCCPCbj2dNzFt6) | Product plan, phases and gates |
@@ -31,13 +31,11 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT   # drive the TV UI (DPAD_UP/DOWN/LE
 tools/sync-agent-skills.sh [--check]    # mirror Velvet skills to every agent; --check fails on drift
 tools/sync-agent-skills.sh --google     # install or refresh Google's Android skills globally (once per machine)
 python3 tools/agent-guard-test.py       # tests for the agent guard hook
-python3 -I design/prototype/tools/build.py   # rebuild the prototype after editing src.html
-design/prototype/tools/verify.sh        # prototype focus, clipping and contrast checks
 python3 infra/netcheck.py               # network block check (run on the home server)
 ```
 
-The Gradle project is created in phase 2; until then `docs/`, `design/`, `infra/` and the skills
-are the whole repo. Use the `android` CLI (see the `android-cli` skill) for SDK, install and
+The Android project lives in `app/`, `feature/` and `core/`; `docs/`, `infra/` and the skills hold
+the rest. Use the `android` CLI (see the `android-cli` skill) for SDK, install and
 screenshot tasks. Test on the real devices only, never emulators: the POCO phone over wireless adb
 and the Fire TV over `adb connect <ip>:5555`.
 
@@ -51,7 +49,6 @@ core/                     model, common, network, addons, database, datastore, d
 third_party/              vendored native library sources, if any (phase 4): never edit by hand
 benchmark/                macrobenchmarks, baseline profile
 build-logic/              convention plugins; versions only in gradle/libs.versions.toml
-design/                   DESIGN.md spec, marquee/ mockups (the current design), the old prototype
 docs/                     ARCHITECTURE, ENGINEERING_STANDARDS, adr/
 infra/                    home server: compose, env examples, netcheck.py
 .agents/skills/           Velvet's skills (mirrored to .claude/skills, .android-studio/skills)
@@ -92,7 +89,7 @@ choose the simpler design that keeps the module seams intact.
 8. **Tests.** New logic ships with tests; a bug fix starts with a failing test. Never delete,
    skip or weaken a test, lint or detekt rule to get green.
 9. **No speculation.** No abstractions for imagined needs, no dead code, no `TODO` without an issue.
-10. **Decisions.** Don't silently change anything decided in `docs/adr/` or `design/DESIGN.md`.
+10. **Decisions.** Don't silently change anything decided in `docs/adr/`.
 
 ## Ask the owner first
 
@@ -109,7 +106,7 @@ deleting tests or docs.
 4. Run `./gradlew spotlessApply check`. Fix causes, not symptoms.
 5. UI: run it on the real devices (Fire TV and the POCO phone, no emulators) and walk the journey
    with D-pad key events; follow the `velvet-verify` skill.
-6. Update `docs/ARCHITECTURE.md`, `DESIGN.md` or an ADR in the same change if structure or a
+6. Update `docs/ARCHITECTURE.md` or an ADR in the same change if structure or a
    decision changed.
 7. Finish with a short report: what changed, how you verified it (commands, screenshots, device),
    and what you did not verify.

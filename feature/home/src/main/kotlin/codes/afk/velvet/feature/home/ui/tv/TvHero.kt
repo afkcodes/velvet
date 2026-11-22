@@ -48,10 +48,9 @@ private const val OVERVIEW_LINES = 3
 private const val TITLE_LINES = 2
 
 /**
- * The hero of the TV's Home (design/marquee/m-home-tv.html): the text of the title in focus at the left over the shade,
- * and Play and Details under it. The text cross-fades as focus moves; the buttons stay put (they take focus through
- * [play]: it is where focus starts, where Up from the first row goes, and where Down from the top bar goes). [hero]
- * null leaves the space empty.
+ * The hero of the TV's Home: the text of the title in focus at the left over the shade, and Play and Details under it.
+ * The text cross-fades as focus moves; the buttons stay put (they take focus through [play]: it is where focus starts,
+ * where Up from the first row goes, and where Down from the top bar goes). [hero] null leaves the space empty.
  */
 @Composable
 internal fun TvHero(

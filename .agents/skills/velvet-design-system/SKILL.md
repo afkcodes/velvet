@@ -1,28 +1,19 @@
 ---
 name: velvet-design-system
-description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, Figtree and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos, dark shades and Apple TV-style soft focus behind hero text (no glass panels), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), solid Phosphor icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI against design/DESIGN.md and the Marquee mockups.
+description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, Figtree and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos, dark shades and Apple TV-style soft focus behind hero text (no glass panels), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), solid Phosphor icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. There is no separate design spec right now (ADR 0014).
 ---
 
 # Velvet design system: Marquee
 
-The source of truth is the **Marquee** section at the top of `design/DESIGN.md` (v0.19, ADR 0013)
-and the mockups in `design/marquee/` (every screen on phone and TV; published at
-https://claude.ai/artifact/ARXkBAvTMzVjdqZprv3uPc). The CSS in `design/marquee/gen/` is the source of
-every value; when this skill and the mockups disagree, the mockups win, and you fix this skill.
-Everything visual lives in `:core:designsystem`; feature modules never declare colours, sizes,
-fonts or icons themselves.
-
-Older parts of DESIGN.md (true black, cover tints, Mona Sans, fog glass, Haze, pills everywhere) are
-superseded wherever the Marquee section says otherwise. The old prototype
-(`design/prototype/`) is history for TV focus motion only.
+The design spec, mockups and prototype were removed on 2026-11-22 (ADR 0014) while the owner redoes
+the design. Until a new spec lands, the code in `:core:designsystem` is the reference and this skill
+describes it; change the look only on the owner's direction. Everything visual lives in
+`:core:designsystem`; feature modules never declare colours, sizes, fonts or icons themselves.
 
 ## Units
 
-- Mockup CSS px are dp. Phone screens are 412 dp wide; TV screens are 960 x 540 dp (1080p / 2).
-  The phone player is landscape, 915 x 412 dp.
-- Open `design/marquee/m-<screen>-phone.html` or `-tv.html` (after `design/marquee/fetch-art.sh`)
-  to see a screen at its true size; render it with headless Chrome to compare with a Roborazzi
-  screenshot of the same state.
+- Phone screens are 412 dp wide (the POCO is about 393 dp); TV screens are 960 x 540 dp (1080p / 2).
+  The phone player is landscape.
 
 ## Colour
 
@@ -48,7 +39,7 @@ only. Tabular figures for all numbers.
 
 | Role | Phone (sp) | TV (sp) |
 | --- | --- | --- |
-| Page title | 34 / 600, -0.035em | see TV mockups |
+| Page title | 34 / 600, -0.035em | 28 / 600 |
 | Section heading | 20 / 600, -0.02em | 15 / 600 |
 | Title in a row | 15 / 600 | 13.5-14.5 / 600 |
 | Body | 14.5-15 / 400, line 1.5-1.55 | 14 / 400, line 1.5 |
@@ -111,6 +102,5 @@ Never Material Symbols.
 
 ## Checking your work
 
-- Roborazzi screenshots for every state of a screen on phone (412 x 915 dp) and TV (960 x 540 dp),
-  compared side by side with the mockup of the same screen.
-- Then the POCO (the `velvet-verify` skill): the screen must match the mockup on the device.
+- Roborazzi screenshots for every state of a screen on phone (412 x 915 dp) and TV (960 x 540 dp).
+- Then the POCO (the `velvet-verify` skill).

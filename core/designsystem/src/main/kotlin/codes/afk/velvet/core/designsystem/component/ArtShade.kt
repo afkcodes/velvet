@@ -20,9 +20,9 @@ public enum class ShadeEdge {
 @Immutable public data class ShadeStop(val position: Float, val alpha: Float)
 
 /**
- * The dark shade over key art (design/DESIGN.md: "over a picture, a dark shade (gradient of the page colour)"): a
- * linear gradient in [VelvetColors.page] from [edge], through [stops] in order of position. Text sits only where the
- * shade is darkest. The gradient is built once per size; the soft focus under it is [HeroArt]'s.
+ * The dark shade over key art (over a picture, a gradient of the page colour, never glass): a linear gradient in
+ * [VelvetColors.page] from [edge], through [stops] in order of position. Text sits only where the shade is darkest. The
+ * gradient is built once per size; the soft focus under it is [HeroArt]'s.
  */
 public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier = drawWithCache {
     val colors = stops.map { VelvetColors.page.copy(alpha = it.alpha) }
