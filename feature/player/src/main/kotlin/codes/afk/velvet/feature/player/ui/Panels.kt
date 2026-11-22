@@ -146,7 +146,6 @@ private fun RowContent(row: PanelRow) {
                 PhosphorIcon.Check,
                 contentDescription = null,
                 Modifier.size(CheckSize),
-                active = true,
                 tint = VelvetColors.fg,
             )
         } else {

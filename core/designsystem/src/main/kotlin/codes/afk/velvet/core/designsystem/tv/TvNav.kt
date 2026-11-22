@@ -67,7 +67,6 @@ public fun TvNavIcon(
             icon,
             contentDescription = contentDescription,
             modifier = Modifier.padding(horizontal = NavIconPadding).size(NavIconSize),
-            active = current || focused,
             tint = navColor(current),
         )
     }

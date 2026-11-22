@@ -55,7 +55,7 @@ are dp. Supersedes v0.14-v0.18 and ADR 0012's frost material and Room (ADR 0013)
   back 10 / pause / skip forward 10 in dark circles; scrub bar with buffer; times played and left;
   audio and subtitle chips named in full; Releases; "Ends at 22:56". TV: the same along the bottom.
 - **Kept from below:** the playback engine and picture-and-sound rules, the platform (no Stremio
-  account), D-pad behaviour, logos rule, Phosphor icons (outline at rest, fill when current), WCAG AA.
+  account), D-pad behaviour, logos rule, Phosphor icons, always solid (Fill), WCAG AA.
 
 ## Brief
 
@@ -271,6 +271,8 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   line under it; the status-bar shade stays within the bar.
 - v0.21 (owner): the phone hero's buttons are Details (left), Play or Resume (middle, with time left under it)
   and Add to watchlist (right), all 52 dp squircles; the hero is 560 dp and the first section sits 6 dp under it.
+- v0.21 (owner, again: "use solid icons, I have explicitly asked"): every icon is Phosphor Fill, in every state.
+  State shows in colour (white current, fg3 others), never in weight. The outline set is removed.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 

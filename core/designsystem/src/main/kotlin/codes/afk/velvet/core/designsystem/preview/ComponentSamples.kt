@@ -74,7 +74,7 @@ internal fun PhoneControlsSample(modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xl)) {
             PhoneRoundAction(PhosphorIcon.Plus, "Watchlist", {}, Modifier.testTag("button:action"))
             PhoneRoundAction(PhosphorIcon.Trailer, "Trailer", {})
-            PhoneRoundAction(PhosphorIcon.Layers, "Releases", {}, active = true)
+            PhoneRoundAction(PhosphorIcon.Layers, "Releases", {})
         }
         Box(
             Modifier.fillMaxWidth().height(96.dp).background(VelvetColors.card, VelvetShapes.art),
@@ -273,22 +273,19 @@ internal fun RowHeading(text: String) {
 
 private const val ICONS_PER_ROW = 12
 
-/** Every icon in both weights: outline above, fill below. Tags are `icon:<name>:outline` and `icon:<name>:fill`. */
+/** Every icon, solid, as Velvet draws it. Tags are `icon:<name>`. */
 @Composable
 internal fun IconSheetSample(modifier: Modifier = Modifier) {
     Column(modifier.padding(VelvetSpacing.lg), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
         PhosphorIcon.entries.chunked(ICONS_PER_ROW).forEach { icons ->
             Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-                icons.forEach { icon -> Glyph(icon, active = false, tag = "icon:${icon.name}:outline") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-                icons.forEach { icon -> Glyph(icon, active = true, tag = "icon:${icon.name}:fill") }
+                icons.forEach { icon -> Glyph(icon, tag = "icon:${icon.name}") }
             }
         }
     }
 }
 
 @Composable
-private fun Glyph(icon: PhosphorIcon, active: Boolean, tag: String) {
-    VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp).testTag(tag), active = active)
+private fun Glyph(icon: PhosphorIcon, tag: String) {
+    VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp).testTag(tag))
 }

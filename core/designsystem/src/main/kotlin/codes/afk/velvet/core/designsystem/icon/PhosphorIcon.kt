@@ -3,28 +3,25 @@ package codes.afk.velvet.core.designsystem.icon
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
- * Every icon Velvet draws: the Phosphor (MIT) glyphs the prototype uses, each in a Regular (outline) and a Fill weight.
+ * Every icon Velvet draws: the Phosphor (MIT) glyphs, all in the Fill (solid) weight (the owner's rule: solid icons).
  *
  * Show one with [VelvetIcon]. The set is closed on purpose: a new icon is a new entry here plus a run of
  * `tools/generate-phosphor-icons.py`, which reads the Phosphor names from this list.
- *
- * Transport and status icons ([alwaysFill]) are solid in every state; all others are outlined at rest and filled when
- * the element they sit on is focused, selected, current or on.
  */
-public enum class PhosphorIcon(internal val phosphorName: String, public val alwaysFill: Boolean = false) {
+public enum class PhosphorIcon(internal val phosphorName: String) {
     Search("magnifying-glass"),
     Home("house"),
     Movies("film-strip"),
     Series("television-simple"),
     Library("bookmark-simple"),
     Settings("gear-six"),
-    Play("play", alwaysFill = true),
-    Pause("pause", alwaysFill = true),
-    Next("skip-forward", alwaysFill = true),
-    SeekBack("rewind", alwaysFill = true),
-    SeekForward("fast-forward", alwaysFill = true),
-    Wifi("wifi-high", alwaysFill = true),
-    Battery("battery-full", alwaysFill = true),
+    Play("play"),
+    Pause("pause"),
+    Next("skip-forward"),
+    SeekBack("rewind"),
+    SeekForward("fast-forward"),
+    Wifi("wifi-high"),
+    Battery("battery-full"),
     Captions("closed-captioning"),
     Audio("speaker-high"),
     Check("check-fat"),
@@ -55,15 +52,6 @@ public enum class PhosphorIcon(internal val phosphorName: String, public val alw
     Stats("chart-bar"),
     Warning("warning");
 
-    /** The Regular weight, built on first use and cached for the life of the process. */
-    public val outline: ImageVector by
-        lazy(LazyThreadSafetyMode.PUBLICATION) {
-            phosphorVector(this, PhosphorRegularPaths)
-        }
-
-    /** The Fill weight, built on first use and cached for the life of the process. */
-    public val fill: ImageVector by lazy(LazyThreadSafetyMode.PUBLICATION) { phosphorVector(this, PhosphorFillPaths) }
-
-    /** The weight to draw: always [fill] for transport and status icons, otherwise [fill] only when [active]. */
-    public fun vector(active: Boolean): ImageVector = if (alwaysFill || active) fill else outline
+    /** The solid drawing, built on first use and cached for the life of the process. */
+    public val vector: ImageVector by lazy(LazyThreadSafetyMode.PUBLICATION) { phosphorVector(this, PhosphorFillPaths) }
 }

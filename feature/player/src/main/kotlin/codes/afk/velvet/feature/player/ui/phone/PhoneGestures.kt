@@ -173,7 +173,6 @@ private fun BoxScope.LevelIndicator(hud: LevelHud) {
             if (hud.brightness) PhosphorIcon.Brightness else PhosphorIcon.Audio,
             null,
             Modifier.size(HudGlyph),
-            active = true,
         )
         BasicText("${hud.percent}%", style = VelvetTheme.typography.meta)
     }

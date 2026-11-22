@@ -86,7 +86,7 @@ private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions
                     )
                 }
             }
-            itemsIndexed(content.items, key = { _, it -> it.key }, contentType = { _, it -> it.contentType() }) {
+            itemsIndexed(content.items, key = { _, row -> row.key }, contentType = { _, row -> row.contentType() }) {
                 index,
                 item ->
                 val first = index == 0 && content.notices.isEmpty()

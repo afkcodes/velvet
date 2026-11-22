@@ -115,7 +115,6 @@ public fun TvCircleIconButton(
                 icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(ButtonIconSize + 1.dp),
-                active = style == ButtonStyle.Primary,
                 tint = style.content(),
             )
         }

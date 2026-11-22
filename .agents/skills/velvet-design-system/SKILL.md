@@ -1,6 +1,6 @@
 ---
 name: velvet-design-system
-description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, Figtree and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos, dark shades and Apple TV-style soft focus behind hero text (no glass panels), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), Phosphor outline/fill icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI against design/DESIGN.md and the Marquee mockups.
+description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, Figtree and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos, dark shades and Apple TV-style soft focus behind hero text (no glass panels), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), solid Phosphor icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI against design/DESIGN.md and the Marquee mockups.
 ---
 
 # Velvet design system: Marquee
@@ -99,8 +99,9 @@ only. Tabular figures for all numbers.
 
 ## Icons
 
-Phosphor (MIT), Regular at rest and Fill when current, selected or on; transport icons always Fill.
-One API: `VelvetIcon(icon, active = ...)`. Never Material Symbols.
+Phosphor (MIT), **always the solid Fill weight**, in every state (the owner's explicit rule). State shows in
+colour (current white, others fg3), never in weight; there is no outline set. One API: `VelvetIcon(icon, ...)`.
+Never Material Symbols.
 
 ## Motion
 

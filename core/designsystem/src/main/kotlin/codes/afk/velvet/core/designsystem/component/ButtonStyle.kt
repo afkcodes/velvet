@@ -60,7 +60,6 @@ internal fun ButtonLabel(
     modifier: Modifier = Modifier,
     icon: PhosphorIcon? = null,
     detail: String? = null,
-    active: Boolean = style == ButtonStyle.Primary,
 ) {
     val color = style.content()
     val line: @Composable () -> Unit = {
@@ -73,7 +72,6 @@ internal fun ButtonLabel(
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(iconSize),
-                    active = active,
                     tint = color,
                 )
             }

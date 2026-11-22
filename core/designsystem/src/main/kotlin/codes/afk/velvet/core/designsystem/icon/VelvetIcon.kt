@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 
 /**
- * Draws [icon]: outlined at rest, filled when the element it sits on is focused, selected, current or on ([active]).
- * Transport and status icons ([PhosphorIcon.alwaysFill]) are always filled and ignore [active].
+ * Draws [icon], solid (Phosphor Fill), in [tint]. State shows in the colour of the icon and its label, never its
+ * weight.
  *
  * An icon is 24 dp unless the caller sizes it with [modifier]. [contentDescription] is null for an icon that only
  * decorates a labelled element, which is most of them.
@@ -20,12 +20,11 @@ public fun VelvetIcon(
     icon: PhosphorIcon,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    active: Boolean = false,
     tint: Color = VelvetColors.fg,
 ) {
     val colorFilter = remember(tint) { ColorFilter.tint(tint) }
     Image(
-        imageVector = icon.vector(active),
+        imageVector = icon.vector,
         contentDescription = contentDescription,
         modifier = modifier,
         colorFilter = colorFilter,

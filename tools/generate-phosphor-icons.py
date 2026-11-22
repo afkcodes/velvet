@@ -2,8 +2,8 @@
 """Generates the Phosphor path data that :core:designsystem turns into ImageVectors.
 
 Reads the Phosphor icon names from PhosphorIcon.kt (the single list of icons Velvet uses), downloads the pinned
-@phosphor-icons/core release from the npm registry, checks its integrity hash, and writes PhosphorRegularPaths.kt and
-PhosphorFillPaths.kt next to PhosphorIcon.kt. The output is deterministic: running it twice changes nothing.
+@phosphor-icons/core release from the npm registry, checks its integrity hash, and writes PhosphorFillPaths.kt next
+to PhosphorIcon.kt. The output is deterministic: running it twice changes nothing.
 
     python3 -I tools/generate-phosphor-icons.py
     ./gradlew spotlessApply          # the generated files follow the project's ktfmt layout
@@ -88,10 +88,8 @@ def kotlin(name: str, weight: str, icons: dict[str, list[str]]) -> str:
 def main() -> None:
     names = icon_names()
     archive = download()
-    for weight, symbol, file in (
-        ("regular", "PhosphorRegularPaths", "PhosphorRegularPaths.kt"),
-        ("fill", "PhosphorFillPaths", "PhosphorFillPaths.kt"),
-    ):
+    # Velvet draws every icon solid, so only the Fill weight is generated.
+    for weight, symbol, file in (("fill", "PhosphorFillPaths", "PhosphorFillPaths.kt"),):
         icons = {n: path_data(archive, weight, n) for n in names}
         (ICON_DIR / file).write_text(kotlin(symbol, weight, icons))
         print(f"wrote {file}: {len(icons)} icons")

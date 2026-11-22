@@ -140,7 +140,6 @@ public fun PhoneCircleIconButton(
             icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(SquareGlyph),
-            active = style == ButtonStyle.Primary,
             tint = style.content(),
         )
     }
@@ -148,7 +147,7 @@ public fun PhoneCircleIconButton(
 
 /**
  * A round action of a detail screen's action row: a 48 dp circle on white 14 % with its [label] under it (watchlist,
- * trailer, releases). The icon is filled while [active].
+ * trailer, releases).
  */
 @Composable
 public fun PhoneRoundAction(
@@ -156,7 +155,6 @@ public fun PhoneRoundAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    active: Boolean = false,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val scale = rememberPressScale(interactions)
@@ -169,7 +167,7 @@ public fun PhoneRoundAction(
             Modifier.size(ActionCircle).background(VelvetColors.secondary, VelvetShapes.circle),
             contentAlignment = Alignment.Center,
         ) {
-            VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(SquareGlyph), active = active)
+            VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(SquareGlyph))
         }
         BasicText(label, modifier = Modifier.clearAndSetSemantics {}, style = VelvetTheme.typography.caption)
     }
