@@ -59,6 +59,9 @@ public object ArtShades {
     public val TvBottom: List<ShadeStop> =
         listOf(ShadeStop(0f, 1f), ShadeStop(0.24f, 0.6f), ShadeStop(0.46f, 0f), ShadeStop(1f, 0f))
 
+    /** Behind the phone's status bar over scrolling content: nearly opaque under the icons, clear below them. */
+    public val StatusBar: List<ShadeStop> = listOf(ShadeStop(0f, 0.92f), ShadeStop(0.55f, 0.78f), ShadeStop(1f, 0f))
+
     /** Under the TV's top bar. */
     public val TvTop: List<ShadeStop> = listOf(ShadeStop(0f, 0.6f), ShadeStop(0.2f, 0f), ShadeStop(1f, 0f))
 }

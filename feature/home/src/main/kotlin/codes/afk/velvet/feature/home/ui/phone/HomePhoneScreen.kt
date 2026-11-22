@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.component.StatusBarShade
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
@@ -83,6 +84,8 @@ private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions
             }
             item(key = "end", contentType = "end") { Box(Modifier.height(VelvetSpacing.lg)) }
         }
+        // Rows scroll under the status bar; the hero has its own shade there, the rows need this one.
+        StatusBarShade()
     }
 }
 

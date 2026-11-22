@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -55,6 +57,14 @@ class HomePhoneScreenshotTest : PhoneScreenshotTest() {
     fun fullWithTitleHero() {
         show(HomeSamples.fullWithTitleHero)
         capture("phone-home-full")
+    }
+
+    @Test
+    fun scrolledUnderTheStatusBar() {
+        show(HomeSamples.fullWithTitleHero)
+        compose.onNodeWithTag("home:list").performScrollToIndex(2)
+        compose.waitForIdle()
+        capture("phone-home-scrolled")
     }
 
     @Test
