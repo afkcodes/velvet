@@ -25,7 +25,9 @@ Tailscale hosts) made before merge. M4 done, reviewed: no code changes required;
 DESIGN.md v0.12 and below. M3 done (PR #2, `1465395`), reviewed: logged store resets,
 redacted stored secrets, and the build race fixed at its causes (spotless and KSP ordering). M6a done
 (PR #3, `8a562ff`), reviewed: near-rate frame-rate fallback and honest unsupported-format errors added;
-`PlayerSurface` and the subtitle cue stream move to M6b.
+`PlayerSurface` and the subtitle cue stream move to M6b. M4b done (PR #4, `54f4cde`), reviewed: no card crosses the
+48 dp edge; decisions in DESIGN.md v0.13. M5 runs as M5a (shell, setup, home) then M5b (detail, search,
+library, settings with the focus-style choice).
 
 Decided in the M2 review, for later milestones:
 
