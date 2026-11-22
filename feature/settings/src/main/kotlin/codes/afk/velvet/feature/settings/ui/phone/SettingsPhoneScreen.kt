@@ -27,7 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageTitle
-import codes.afk.velvet.core.designsystem.component.StatusBarShade
+import codes.afk.velvet.core.designsystem.component.StatusBarBlur
+import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
+import codes.afk.velvet.core.designsystem.component.scrollBackdrop
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -65,8 +67,9 @@ private val PhoneGroups =
 internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         var choice by remember { mutableStateOf<Choice?>(null) }
+        val backdrop = rememberScrollBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:settings")) {
-            LazyColumn(Modifier.fillMaxSize().testTag("settings:list")) {
+            LazyColumn(Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("settings:list")) {
                 item(key = "title") {
                     PageTitle(
                         stringResource(R.string.settings_title),
@@ -81,7 +84,7 @@ internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsAction
                 }
                 item(key = "end") { Spacer(Modifier.height(VelvetSpacing.xl)) }
             }
-            StatusBarShade()
+            StatusBarBlur(backdrop)
             Problem(state.problem, actions, Modifier.align(Alignment.BottomCenter))
             choice?.let { open ->
                 ChoiceDialog(open.content(state, actions) { choice = null }, tv = false) { choice = null }

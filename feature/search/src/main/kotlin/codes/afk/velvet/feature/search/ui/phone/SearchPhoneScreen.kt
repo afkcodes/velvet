@@ -50,8 +50,10 @@ import codes.afk.velvet.core.designsystem.component.PageTitle
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
 import codes.afk.velvet.core.designsystem.component.ShadeStop
-import codes.afk.velvet.core.designsystem.component.StatusBarShade
+import codes.afk.velvet.core.designsystem.component.StatusBarBlur
 import codes.afk.velvet.core.designsystem.component.artShade
+import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
+import codes.afk.velvet.core.designsystem.component.scrollBackdrop
 import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -91,10 +93,11 @@ private val TopShade = listOf(ShadeStop(0f, 0.85f), ShadeStop(0.6f, 0f), ShadeSt
 @Composable
 internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+        val backdrop = rememberScrollBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:search")) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(COLUMNS),
-                modifier = Modifier.fillMaxSize().testTag("search:list"),
+                modifier = Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("search:list"),
                 contentPadding = PaddingValues(horizontal = Gutter),
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
@@ -109,7 +112,7 @@ internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, mod
                 content(state, actions)
                 item(key = "end", span = full()) { Box(Modifier.height(VelvetSpacing.lg)) }
             }
-            StatusBarShade()
+            StatusBarBlur(backdrop)
         }
     }
 }

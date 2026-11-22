@@ -343,12 +343,12 @@ class HomeViewModelTest {
             val before = expectMostRecentItem().heroes.first()
             assertFalse(before.onWatchlist)
 
-            viewModel.onToggleWatchlist(before)
+            viewModel.onToggleWatchlist(before.type, before.titleId)
             val listed = expectMostRecentItem().heroes.first()
             assertTrue(listed.onWatchlist)
             assertEquals(listOf("tt1"), watchlist.items.first().map { it.id })
 
-            viewModel.onToggleWatchlist(listed)
+            viewModel.onToggleWatchlist(listed.type, listed.titleId)
             assertFalse(expectMostRecentItem().heroes.first().onWatchlist)
             assertTrue(watchlist.items.first().isEmpty())
         }

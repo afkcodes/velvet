@@ -178,7 +178,9 @@ private fun Actions(hero: HeroUi, actions: HomeActions) {
         actions.onToggleWatchlist?.let { toggle ->
             PhoneIconButton(
                 if (hero.onWatchlist) PhosphorIcon.Check else PhosphorIcon.Plus,
-                stringResource(if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist),
+                stringResource(
+                    if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist
+                ),
                 { toggle(hero.type, hero.titleId) },
                 Modifier.testTag("home:watchlist"),
             )

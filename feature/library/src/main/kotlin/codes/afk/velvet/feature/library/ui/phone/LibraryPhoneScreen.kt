@@ -30,7 +30,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageTitle
 import codes.afk.velvet.core.designsystem.component.PhonePill
-import codes.afk.velvet.core.designsystem.component.StatusBarShade
+import codes.afk.velvet.core.designsystem.component.StatusBarBlur
+import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
+import codes.afk.velvet.core.designsystem.component.scrollBackdrop
 import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -64,10 +66,11 @@ private const val SKELETONS = 9
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+        val backdrop = rememberScrollBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:library")) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(COLUMNS),
-                modifier = Modifier.fillMaxSize().testTag("library:grid"),
+                modifier = Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("library:grid"),
                 contentPadding = PaddingValues(horizontal = Gutter, vertical = 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -76,7 +79,7 @@ internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, 
                 body(state, actions)
                 item(key = "end", span = { GridItemSpan(COLUMNS) }) { Spacer(Modifier.padding(VelvetSpacing.sm)) }
             }
-            StatusBarShade()
+            StatusBarBlur(backdrop)
         }
     }
 }
