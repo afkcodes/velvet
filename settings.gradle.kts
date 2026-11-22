@@ -64,3 +64,9 @@ include(":feature:home")
 include(":feature:streams")
 
 include(":feature:player")
+
+include(":feature:search")
+
+include(":feature:library")
+
+include(":feature:settings")
