@@ -1,6 +1,6 @@
 # 0013 Marquee visual direction
 
-Status: Accepted (2026-11-22). Supersedes ADR 0012's frost material and Room, and DESIGN.md
+Status: Superseded by 0015 (2026-11-23). Originally accepted 2026-11-22. Supersedes ADR 0012's frost material and Room, and DESIGN.md
 v0.14-v0.18. ADR 0012's page stage and flight transitions are not adopted now; they return as a
 proposal when navigation motion is built.
 

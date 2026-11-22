@@ -176,13 +176,16 @@ a change of its own, verified on the Fire TV.
 
 - Colours, type, shapes, spacing, motion and icons come only from `:core:designsystem`. No raw
   hex colours, `dp` literals for spacing, font files or icon imports in feature modules.
-- Icons: Phosphor, always the solid (Fill) weight; state shows in colour, never in weight.
-- Buttons are pills; icon-only buttons are circles. Cards and rows use the 12 dp radius.
-- Fog glass only where text or controls sit on artwork or video. On API 30 and below (Fire OS),
-  use the pre-blurred artwork fallback, never a live blur.
+- Icons: Remix Icon through `VelvetIcon`, the line glyph at rest and the fill glyph when active (current,
+  saved, pressed, focused); transport glyphs always fill (ADR 0015).
+- Buttons are pills; icon-only buttons are circles. Art uses the 8 dp radius.
+- Frost (live blur through a `Backdrop`) only on chrome and buttons: the tab bar, top-row buttons, the
+  hero's round buttons, and the status bar and bottom strips. One mechanism (`frost/`). A backdrop never
+  contains the glass that reads it. Below Android 12 (Fire OS) or with window blurs off, glass is solid.
 - Text contrast: at least 4.5:1 for body text and 3:1 for large text and icons, in every state,
   including dimmed ones.
-- The design is being redone (ADR 0014): change the look only on the owner's direction.
+- Velvet is Uta's video sibling (ADR 0015): build to the owner's approved mock and measure the result on
+  the POCO (within 1 dp); change the look only on the owner's direction.
 
 ## Testing
 
