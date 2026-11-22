@@ -22,7 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.component.StatusBarShade
+import codes.afk.velvet.core.designsystem.component.StatusBarBlur
+import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
+import codes.afk.velvet.core.designsystem.component.scrollBackdrop
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
@@ -39,8 +41,8 @@ import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 
 /** The hero is the mockup's 610 dp, and never more than this share of a short screen. */
-private val HeroHeight = 610.dp
-private const val HERO_MAX_SHARE = 0.7f
+private val HeroHeight = 560.dp
+private const val HERO_MAX_SHARE = 0.64f
 private val SectionGap = 30.dp
 
 /**
@@ -67,10 +69,11 @@ private fun Dp.heroHeight(screen: Dp): Dp = minOf(this, screen * HERO_MAX_SHARE)
 
 @Composable
 private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions: HomeActions) {
+    val backdrop = rememberScrollBackdrop()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val heroHeight = HeroHeight.heroHeight(maxHeight)
         LazyColumn(
-            Modifier.fillMaxSize().testTag("home:list"),
+            Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("home:list"),
             verticalArrangement = Arrangement.spacedBy(SectionGap),
         ) {
             item(key = "hero", contentType = "hero") { PhoneHero(state.heroes, actions, maxWidth, heroHeight) }
@@ -84,8 +87,8 @@ private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions
             }
             item(key = "end", contentType = "end") { Box(Modifier.height(VelvetSpacing.lg)) }
         }
-        // Rows scroll under the status bar; the hero has its own shade there, the rows need this one.
-        StatusBarShade()
+        // Rows scroll under the status bar, which blurs them (the hero has its own shade there).
+        StatusBarBlur(backdrop)
     }
 }
 

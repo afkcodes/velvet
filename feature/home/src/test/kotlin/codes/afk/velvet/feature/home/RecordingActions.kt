@@ -34,6 +34,10 @@ internal class RecordingActions : HomeActions {
 
     override val onSeeAll: ((RowUi) -> Unit) = { row -> calls += "seeAll:${row.key}" }
 
+    override val onToggleWatchlist: ((ContentType, String) -> Unit) = { type, id ->
+        calls += "watchlist:${type.value}:$id"
+    }
+
     override fun onAddAddon() {
         calls += "addAddon"
     }

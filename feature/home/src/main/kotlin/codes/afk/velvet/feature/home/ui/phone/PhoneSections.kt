@@ -45,9 +45,17 @@ private val SideGutter = PaddingValues(horizontal = VelvetSpacing.xl)
 private val CardGap = Arrangement.spacedBy(12.dp)
 private val HeadingGutter = Modifier.padding(horizontal = VelvetSpacing.xl)
 
+/**
+ * The mockup leaves 16 dp more after Continue Watching, whose cards end in two lines of text, than after a poster row.
+ */
+private val ContinueTail = 16.dp
+
 @Composable
 private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, modifier: Modifier = Modifier) {
-    Column(modifier.testTag("row:continue"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
+    Column(
+        modifier.padding(bottom = ContinueTail).testTag("row:continue"),
+        verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+    ) {
         SectionHeader(stringResource(R.string.home_continue_watching), HeadingGutter)
         LazyRow(contentPadding = SideGutter, horizontalArrangement = CardGap) {
             items(item.cards, key = { it.videoId }, contentType = { CONTINUE_TYPE }) { card ->

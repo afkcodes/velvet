@@ -46,6 +46,8 @@ internal object NoActions : HomeActions {
 
     override val onSeeAll: ((RowUi) -> Unit) = {}
 
+    override val onToggleWatchlist: ((ContentType, String) -> Unit) = { _, _ -> }
+
     override fun onAddAddon() = Unit
 }
 

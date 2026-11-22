@@ -47,11 +47,12 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun playPlaysATitleFromACatalogAndDetailsOpensIt() {
+    fun playPlaysATitleTheArtOpensItAndPlusAddsItToTheWatchlist() {
         show(HomeSamples.fullWithTitleHero)
         compose.onNodeWithTag("home:play").performClick()
-        compose.onNodeWithTag("home:details").performClick()
-        assertEquals(listOf("play:movie:tt100", "open:movie:tt100"), actions.calls)
+        compose.onNodeWithTag("home:hero:tt100").performClick()
+        compose.onNodeWithTag("home:watchlist").performClick()
+        assertEquals(listOf("play:movie:tt100", "open:movie:tt100", "watchlist:movie:tt100"), actions.calls)
     }
 
     @Test
@@ -79,7 +80,7 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     fun theHeroButtonsAreAtLeast48DpTall() {
         show(HomeSamples.fullWithTitleHero)
         compose.onNodeWithTag("home:play").assertHeightIsAtLeast(MIN_TARGET)
-        compose.onNodeWithTag("home:details").assertHeightIsAtLeast(MIN_TARGET).assertWidthIsAtLeast(MIN_TARGET)
+        compose.onNodeWithTag("home:watchlist").assertHeightIsAtLeast(MIN_TARGET).assertWidthIsAtLeast(MIN_TARGET)
     }
 
     @Test

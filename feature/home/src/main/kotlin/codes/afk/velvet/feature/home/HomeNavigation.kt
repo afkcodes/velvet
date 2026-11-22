@@ -14,4 +14,6 @@ public class HomeNavigation(
     public val onAddAddon: () -> Unit,
     /** Opens the full list of a catalog row ([rowKey]), or null while the app has no such screen. */
     public val onSeeAll: ((rowKey: String) -> Unit)? = null,
+    /** Adds a title to the watchlist or takes it off, or null while the app has no watchlist: Home then shows no +. */
+    public val onToggleWatchlist: ((type: ContentType, titleId: String) -> Unit)? = null,
 )

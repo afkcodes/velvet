@@ -9,6 +9,7 @@
     <string name="home_empty_body">Your add-ons did not return any titles. Check that they are online, then open Home again.</string>
     <string name="home_play">Play</string>
     <string name="home_details">Details</string>
+    <string name="home_add_to_watchlist">Add to watchlist</string>
     <string name="home_see_all">See all</string>
     <string name="home_brand">Velvet</string>
 </resources>

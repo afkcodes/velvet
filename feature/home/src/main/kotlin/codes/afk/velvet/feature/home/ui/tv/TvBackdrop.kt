@@ -2,15 +2,14 @@ package codes.afk.velvet.feature.home.ui.tv
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import codes.afk.velvet.core.designsystem.component.ArtShades
+import codes.afk.velvet.core.designsystem.component.HeroArt
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
 import codes.afk.velvet.core.designsystem.component.artShade
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
@@ -34,12 +33,11 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier) {
             label = "backdrop",
         ) { current ->
             if (current != null) {
-                Image(
+                HeroArt(
                     rememberArtwork(current, maxWidth, maxHeight, ArtworkDecoding.Backdrop),
-                    contentDescription = null,
+                    soft = ArtShades.TvSoft,
                     modifier = Modifier.fillMaxSize(),
                     alignment = ArtAlignment,
-                    contentScale = ContentScale.Crop,
                 )
             }
         }

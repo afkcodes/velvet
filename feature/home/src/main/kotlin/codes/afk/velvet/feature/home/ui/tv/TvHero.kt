@@ -35,6 +35,7 @@ import codes.afk.velvet.core.ui.LogoImage
 import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
+import codes.afk.velvet.feature.home.ui.phone.eyebrowOrResume
 
 private val HeroWidth = 400.dp
 private val HeroTop = 84.dp
@@ -78,7 +79,7 @@ internal fun TvHero(
 private fun HeroText(hero: HeroUi) {
     val typography = VelvetTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-        hero.eyebrow?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
+        hero.eyebrowOrResume()?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
         if (hero.logo != null) {
             LogoImage(hero.logo, hero.logoIsDark, hero.name, LogoBox.first, LogoBox.second)
         } else {

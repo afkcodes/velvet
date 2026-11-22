@@ -35,6 +35,9 @@ internal interface HomeActions {
      */
     val onSeeAll: ((RowUi) -> Unit)?
 
+    /** Add the hero's title to the watchlist or take it off, or null while there is no watchlist (no + then). */
+    val onToggleWatchlist: ((ContentType, String) -> Unit)?
+
     /** Open the screen where add-ons are added. */
     fun onAddAddon()
 }

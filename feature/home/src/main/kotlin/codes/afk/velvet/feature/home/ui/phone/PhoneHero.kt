@@ -1,12 +1,16 @@
 package codes.afk.velvet.feature.home.ui.phone
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,10 +21,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ArtShades
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.component.HeroArt
 import codes.afk.velvet.core.designsystem.component.PageDots
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
 import codes.afk.velvet.core.designsystem.component.artShade
@@ -52,8 +57,11 @@ private const val TITLE_LINES = 3
 // Where the picture is anchored: object-position 64% 28% of the mockup, as an alignment bias (-1 to 1).
 private val ArtAlignment = BiasAlignment(horizontalBias = 0.28f, verticalBias = -0.44f)
 
-// The room under the actions that the page dots sit in: 8 dp gap, 6 dp dots, 22 dp from the edge.
-private val DotsRoom = 36.dp
+// The room under the actions that the page dots sit in (the mockup's 20 dp gap and 6 dp dots), 22 dp from the edge.
+private val DotsRoom = 26.dp
+
+// The brand sits in the middle of the mockup's 40 dp top bar, 6 dp under the status bar.
+private val BrandTop = 12.dp
 private val DotsBottom = 22.dp
 
 /**
@@ -86,7 +94,7 @@ internal fun PhoneHero(
             modifier =
                 Modifier.align(Alignment.TopStart)
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = VelvetSpacing.xl, top = 6.dp),
+                    .padding(start = VelvetSpacing.xl, top = BrandTop),
             style = VelvetTheme.typography.brand,
         )
     }
@@ -94,14 +102,24 @@ internal fun PhoneHero(
 
 @Composable
 private fun HeroPage(hero: HeroUi, actions: HomeActions, width: Dp, height: Dp) {
-    Box(Modifier.fillMaxSize().testTag("home:hero:${hero.titleId}")) {
+    // Tapping the picture opens the title's page, as in the Apple TV app; the buttons keep their own taps.
+    val open = stringResource(R.string.home_details)
+    Box(
+        Modifier.fillMaxSize()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = open,
+                onClick = { actions.onOpenTitle(hero.type, hero.titleId) },
+            )
+            .testTag("home:hero:${hero.titleId}")
+    ) {
         hero.backdrop?.let { url ->
-            Image(
+            HeroArt(
                 rememberArtwork(url, width, height, ArtworkDecoding.Backdrop),
-                contentDescription = null,
+                soft = ArtShades.PhoneSoft,
                 modifier = Modifier.fillMaxSize(),
                 alignment = ArtAlignment,
-                contentScale = ContentScale.Crop,
             )
         }
         Box(
@@ -122,7 +140,7 @@ private fun HeroText(hero: HeroUi, actions: HomeActions, modifier: Modifier = Mo
             .padding(start = VelvetSpacing.xl, end = VelvetSpacing.xl, bottom = DotsRoom + DotsBottom),
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
     ) {
-        hero.eyebrow?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
+        hero.eyebrowOrResume()?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
         if (hero.logo != null) {
             LogoImage(hero.logo, hero.logoIsDark, hero.name, LogoBox.first, LogoBox.second)
         } else {
@@ -144,7 +162,11 @@ private fun Actions(hero: HeroUi, actions: HomeActions) {
         if (hero.resumeVideoId != null) actions.onResume(hero.type, hero.resumeVideoId)
         else actions.onPlayTitle(hero.type, hero.titleId)
     }
-    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // The square takes Play's height (52, or 58 with the time-left line), so the two always line up.
+    Row(
+        Modifier.padding(top = 6.dp).height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         PhoneButton(
             text = hero.resumeLabel ?: stringResource(R.string.home_play),
             onClick = play,
@@ -153,11 +175,18 @@ private fun Actions(hero: HeroUi, actions: HomeActions) {
             icon = PhosphorIcon.Play,
             detail = hero.timeLeft,
         )
-        PhoneIconButton(
-            PhosphorIcon.Info,
-            stringResource(R.string.home_details),
-            { actions.onOpenTitle(hero.type, hero.titleId) },
-            Modifier.testTag("home:details"),
-        )
+        actions.onToggleWatchlist?.let { toggle ->
+            PhoneIconButton(
+                PhosphorIcon.Plus,
+                stringResource(R.string.home_add_to_watchlist),
+                { toggle(hero.type, hero.titleId) },
+                Modifier.fillMaxHeight().aspectRatio(1f).testTag("home:watchlist"),
+            )
+        }
     }
 }
+
+/** The hero's eyebrow; a title you are resuming says so ("Continue watching") when it has none of its own. */
+@Composable
+internal fun HeroUi.eyebrowOrResume(): String? =
+    eyebrow ?: if (resumeVideoId != null) stringResource(R.string.home_continue_watching) else null

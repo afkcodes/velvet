@@ -34,6 +34,8 @@ private class RouteActions(
 
     override val onSeeAll: ((RowUi) -> Unit)? = navigation.onSeeAll?.let { seeAll -> { row: RowUi -> seeAll(row.key) } }
 
+    override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist
+
     override fun onAddAddon() = navigation.onAddAddon()
 }
 
