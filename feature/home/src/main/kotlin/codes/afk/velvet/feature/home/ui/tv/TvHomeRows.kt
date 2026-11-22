@@ -1,12 +1,8 @@
 package codes.afk.velvet.feature.home.ui.tv
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -14,9 +10,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
-import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
 import codes.afk.velvet.core.ui.TvContinueCard
 import codes.afk.velvet.core.ui.TvPosterCard
@@ -45,7 +41,7 @@ internal fun TvHomeRows(
         rowKey = { items[it].key },
         state = state,
         topInset = topInset,
-        navRequester = targets.nav,
+        navRequester = targets.play,
         contentRequester = targets.content,
         modifier = modifier.testTag("home:rows"),
     ) { index ->
@@ -72,7 +68,7 @@ private fun ContinueRow(
         modifier = Modifier.testTag("row:continue"),
         kind = CardKind.Wide,
         focusRequester = first,
-        heading = { Heading(stringResource(R.string.home_continue_watching), cards.size.toString()) },
+        heading = { Heading(stringResource(R.string.home_continue_watching)) },
     ) { index ->
         val card = cards[index]
         TvContinueCard(
@@ -101,7 +97,7 @@ private fun CatalogRow(
         key = { titles[it].id },
         modifier = Modifier.testTag("row:${row.key}"),
         focusRequester = first,
-        heading = { Heading(row.heading, row.source) },
+        heading = { Heading(row.heading) },
     ) { index ->
         val title = titles[index]
         // The last title coming into view is the signal to fetch the page after it.
@@ -125,14 +121,6 @@ private fun Modifier.restoreTarget(key: String, restoreKey: String?, requester: 
     if (key == restoreKey) focusRequester(requester) else this
 
 @Composable
-private fun Heading(text: String, small: String) {
-    val typography = VelvetTheme.typography
-    Row(
-        Modifier.padding(horizontal = VelvetSpacing.tvEdge),
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        BasicText(text, style = typography.titleLarge)
-        BasicText(small.uppercase(), style = typography.label)
-    }
+private fun Heading(text: String) {
+    SectionHeader(text, Modifier.padding(horizontal = VelvetSpacing.tvEdge))
 }

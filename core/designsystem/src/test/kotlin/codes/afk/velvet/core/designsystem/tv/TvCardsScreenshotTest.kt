@@ -8,7 +8,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
-import codes.afk.velvet.core.designsystem.preview.SampleTints
 import codes.afk.velvet.core.designsystem.preview.TvCardsSample
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.testing.TvScreenshotTest
@@ -17,7 +16,7 @@ import org.junit.Test
 @OptIn(ExperimentalTestApi::class)
 class TvCardsScreenshotTest : TvScreenshotTest() {
     private fun show() {
-        compose.setContent { PreviewSurface(FormFactor.Tv, tint = SampleTints[0]) { TvCardsSample() } }
+        compose.setContent { PreviewSurface(FormFactor.Tv) { TvCardsSample() } }
     }
 
     private fun focus(description: String) {

@@ -22,14 +22,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.component.StatusBarShade
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.phone.PhonePillButton
+import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.theme.animateTitleTint
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.HomeUiState
@@ -38,21 +38,21 @@ import codes.afk.velvet.feature.home.ui.EmptyMessage
 import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 
-/** The hero is this share of the screen's height (580 of 915 dp in the prototype), and never taller than this. */
-private const val HERO_SHARE = 0.63f
-private val HeroMax = 640.dp
-private val SectionGap = VelvetSpacing.xl
+/** The hero is the mockup's 610 dp, and never more than this share of a short screen. */
+private val HeroHeight = 610.dp
+private const val HERO_MAX_SHARE = 0.7f
+private val SectionGap = 30.dp
 
 /**
- * Home on the phone: the hero under the status bar, then continue watching and the catalog rows, each a row that
- * scrolls sideways, in one list that scrolls down. The bottom navigation is the app's and sits below this screen, so
- * the list needs no inset at the bottom; the top is the hero's own picture, full-bleed. Rows and cards have stable keys
- * and content types, so scrolling reuses what it can.
+ * Home on the phone (design/marquee/m-home-phone.html): the hero pager under the status bar, then Continue Watching and
+ * the catalog rows, each a row that scrolls sideways, in one list that scrolls down. The bottom bar is the app's and
+ * sits below this screen, so the list needs no inset at the bottom. Rows and cards have stable keys and content types,
+ * so scrolling reuses what it can.
  */
 @Composable
 internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
-    VelvetTheme(FormFactor.Phone, animateTitleTint(state.tint), VelvetTheme.focusStyle) {
-        Box(modifier.fillMaxSize().background(VelvetColors.ground).testTag("screen:home")) {
+    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+        Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
             when (val content = state.content) {
                 is HomeContent.Loaded -> PhoneLoaded(state, content, actions)
                 HomeContent.Loading -> PhoneLoading()
@@ -63,15 +63,17 @@ internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier:
     }
 }
 
+private fun Dp.heroHeight(screen: Dp): Dp = minOf(this, screen * HERO_MAX_SHARE)
+
 @Composable
 private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions: HomeActions) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val heroHeight = (maxHeight * HERO_SHARE).coerceAtMost(HeroMax)
+        val heroHeight = HeroHeight.heroHeight(maxHeight)
         LazyColumn(
             Modifier.fillMaxSize().testTag("home:list"),
             verticalArrangement = Arrangement.spacedBy(SectionGap),
         ) {
-            item(key = "hero", contentType = "hero") { PhoneHero(state.hero, actions, maxWidth, heroHeight) }
+            item(key = "hero", contentType = "hero") { PhoneHero(state.heroes, actions, maxWidth, heroHeight) }
             if (content.notices.isNotEmpty()) {
                 item(key = "notices", contentType = "notices") {
                     Notices(content.notices, Modifier.padding(horizontal = VelvetSpacing.xl))
@@ -82,6 +84,8 @@ private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions
             }
             item(key = "end", contentType = "end") { Box(Modifier.height(VelvetSpacing.lg)) }
         }
+        // Rows scroll under the status bar; the hero has its own shade there, the rows need this one.
+        StatusBarShade()
     }
 }
 
@@ -89,20 +93,18 @@ private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions
 @Composable
 private fun PhoneLoading() {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height((maxHeight * HERO_SHARE).coerceAtMost(HeroMax)).background(VelvetColors.s1))
-        Box(
-            Modifier.fillMaxSize().padding(top = (maxHeight * HERO_SHARE).coerceAtMost(HeroMax) + SectionGap),
-            contentAlignment = Alignment.TopStart,
-        ) {
-            Skeletons(CardKind.Wide.phoneWidth)
+        val heroHeight = HeroHeight.heroHeight(maxHeight)
+        Box(Modifier.fillMaxWidth().height(heroHeight).background(VelvetColors.card))
+        Box(Modifier.fillMaxSize().padding(top = heroHeight + SectionGap), contentAlignment = Alignment.TopStart) {
+            SkeletonRows()
         }
     }
 }
 
 @Composable
-private fun Skeletons(width: Dp) {
+private fun SkeletonRows() {
     Column(verticalArrangement = Arrangement.spacedBy(SectionGap)) {
-        SkeletonRow(CardKind.Wide, width, VelvetSpacing.xl)
+        SkeletonRow(CardKind.Wide, CardKind.Wide.phoneWidth, VelvetSpacing.xl)
         SkeletonRow(CardKind.Poster, CardKind.Poster.phoneWidth, VelvetSpacing.xl)
     }
 }
@@ -120,7 +122,7 @@ private fun PhoneMessage(actions: HomeActions, content: HomeContent) {
             }
         } else {
             EmptyMessage(stringResource(R.string.home_no_addons_title), stringResource(R.string.home_no_addons_body)) {
-                PhonePillButton(
+                PhoneButton(
                     text = stringResource(R.string.home_add_addon),
                     onClick = actions::onAddAddon,
                     modifier = Modifier.fillMaxWidth().testTag("home:add"),

@@ -32,6 +32,8 @@ internal class RecordingActions : HomeActions {
         calls += "resume:${type.value}:$videoId"
     }
 
+    override val onSeeAll: ((RowUi) -> Unit) = { row -> calls += "seeAll:${row.key}" }
+
     override fun onAddAddon() {
         calls += "addAddon"
     }

@@ -40,7 +40,7 @@ internal fun TvFocusTarget(
         onClick = onClick,
         modifier = modifier,
         onLongClick = onLongClick,
-        shape = ClickableSurfaceDefaults.shape(VelvetShapes.card),
+        shape = ClickableSurfaceDefaults.shape(VelvetShapes.art),
         colors =
             ClickableSurfaceDefaults.colors(
                 containerColor = Color.Transparent,

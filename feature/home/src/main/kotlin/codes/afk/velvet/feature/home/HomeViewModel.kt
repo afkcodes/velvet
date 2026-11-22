@@ -6,12 +6,13 @@ import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.ProgressRepository
-import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -36,8 +37,8 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 /** Focus moves fast; the add-on is asked about a title only once focus has rested on it this long. */
 internal const val FOCUS_REST_MILLIS = 150L
 
-/** The hero and the tint that goes with it. */
-private data class HeroState(val hero: HeroUi?, val tint: TitleTint)
+/** How many titles the phone's hero pager holds: something to resume, then the first titles of the first row. */
+private const val PAGER_SIZE = 5
 
 private fun <T : Any> Flow<T>.startingWithNull(): Flow<T?> = flow {
     emit(null)
@@ -58,7 +59,6 @@ constructor(
     private val focus = MutableStateFlow<HeroTarget?>(null)
     private var sources: Map<String, CatalogSource> = emptyMap()
     private val growing = mutableSetOf<String>()
-    private var lastTint = TitleTint.Default
 
     /**
      * The card that had focus last, so a screen that comes back (from a title's page) can put focus where it was. It is
@@ -85,24 +85,26 @@ constructor(
             }
             .distinctUntilChanged()
 
-    private val heroState: Flow<HeroState> =
-        combine(content, focus) { content, focused -> focused ?: defaultTarget(content) }
+    private val hero: Flow<HeroUi?> =
+        combine(content, focus) { content, focused -> focused ?: pagerTargets(content).firstOrNull() }
             .distinctUntilChanged()
             .transformLatest { target ->
                 if (target == null) {
-                    emit(HeroState(null, lastTint))
+                    emit(null)
                     return@transformLatest
                 }
-                emit(HeroState(heroOf(target, null), lastTint))
+                emit(heroOf(target, null))
                 delay(FOCUS_REST_MILLIS)
-                val hero = heroOf(target, titles.info(target.type, target.id))
-                emit(HeroState(hero, lastTint))
-                lastTint = titles.tintOf(hero.backdrop)
-                emit(HeroState(hero, lastTint))
+                emit(heroOf(target, titles.info(target.type, target.id)))
             }
 
+    private val heroes: Flow<ImmutableList<HeroUi>> =
+        content.map(::pagerTargets).distinctUntilChanged().flatMapLatest(::heroesOf)
+
     val state: StateFlow<HomeUiState> =
-        combine(tab, content, heroState) { tab, content, hero -> HomeUiState(tab, content, hero.hero, hero.tint) }
+        combine(tab, content, hero, heroes) { tab, content, hero, heroes ->
+                HomeUiState(tab, content, hero, heroes)
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState())
 
     fun onTabSelected(selected: HomeTab) {
@@ -134,17 +136,28 @@ constructor(
     }
 
     /**
-     * What the hero is about when nothing has focus: the first thing to continue, or the first title of the first row.
+     * What the phone's pager shows, and what the TV's hero is about when nothing has focus: the first thing to
+     * continue, then the first titles of the first row ("#2 in Popular movies"), [PAGER_SIZE] in all.
      */
-    private fun defaultTarget(content: HomeContent): HeroTarget? {
-        val loaded = content as? HomeContent.Loaded
-        val card = loaded?.continueWatching?.firstOrNull()
-        val row = loaded?.rows?.firstOrNull()
-        return when {
-            card != null -> HeroTarget.Resume(card)
-            row != null -> row.titles.firstOrNull()?.let { HeroTarget.Title(it, eyebrow = "#1 in ${row.heading}") }
-            else -> null
+    private fun pagerTargets(content: HomeContent): List<HeroTarget> {
+        val loaded = content as? HomeContent.Loaded ?: return emptyList()
+        val resume = loaded.continueWatching.firstOrNull()?.let { HeroTarget.Resume(it) }
+        val row = loaded.rows.firstOrNull()
+        val titles =
+            row?.titles.orEmpty().filter { it.id != resume?.id }.take(PAGER_SIZE - (if (resume != null) 1 else 0))
+        val ranked = titles.mapIndexed { index, title ->
+            HeroTarget.Title(title, eyebrow = "#${index + 1} in ${row?.heading}")
         }
+        return listOfNotNull(resume) + ranked
+    }
+
+    /** Heroes at once from what the catalogs say, then again as each title's detail arrives. */
+    private fun heroesOf(targets: List<HeroTarget>): Flow<ImmutableList<HeroUi>> = channelFlow {
+        val known = MutableStateFlow<Map<String, TitleInfo>>(emptyMap())
+        targets.forEach { target ->
+            launch { titles.info(target.type, target.id)?.let { info -> known.update { it + (target.id to info) } } }
+        }
+        known.collect { infos -> send(targets.map { heroOf(it, infos[it.id]) }.toImmutableList()) }
     }
 
     /** Cards at once from what was remembered, then again as each title's detail arrives. */

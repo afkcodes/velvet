@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- True black from the first frame, so the launch is seamless (design/DESIGN.md, "ground"). -->
+    <!-- The page colour from the first frame, so the launch is seamless (design/DESIGN.md, Marquee). -->
     <style name="Theme.Velvet" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/page</item>
     </style>
 </resources>

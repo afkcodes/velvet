@@ -22,7 +22,7 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvPillButton
+import codes.afk.velvet.core.designsystem.tv.TvButton
 
 /**
  * The card rows of [TvCardsSample] under three buttons that switch the focus style while it runs, to compare Projector,
@@ -32,7 +32,7 @@ import codes.afk.velvet.core.designsystem.tv.TvPillButton
 internal fun FocusStyleSwitcherSample(modifier: Modifier = Modifier) {
     var style: FocusStyle by remember { mutableStateOf(ProjectorFocusStyle) }
     VelvetTheme(FormFactor.Tv, focusStyle = style) {
-        Column(modifier.fillMaxSize().background(VelvetColors.ground).padding(top = VelvetSpacing.xl)) {
+        Column(modifier.fillMaxSize().background(VelvetColors.page).padding(top = VelvetSpacing.xl)) {
             Row(
                 Modifier.padding(start = VelvetSpacing.tvEdge),
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
@@ -48,7 +48,7 @@ internal fun FocusStyleSwitcherSample(modifier: Modifier = Modifier) {
 
 @Composable
 private fun StyleButton(name: String, style: FocusStyle, current: FocusStyle, onChoose: (FocusStyle) -> Unit) {
-    TvPillButton(
+    TvButton(
         name,
         onClick = { onChoose(style) },
         modifier = Modifier.testTag("style:$name"),

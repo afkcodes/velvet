@@ -104,7 +104,7 @@ private fun PanelList(
         BasicText(
             title.uppercase(),
             Modifier.padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.xs),
-            style = VelvetTheme.typography.label,
+            style = VelvetTheme.typography.eyebrow,
         )
         LazyColumn(Modifier.heightIn(max = PanelMaxHeight).focusRestorer(), listState) {
             items(rows.size, key = { rows[it].key }, contentType = { "row" }) { index ->
@@ -136,18 +136,18 @@ private fun RowContent(row: PanelRow) {
         BasicText(
             row.label,
             Modifier.weight(1f),
-            style = typography.titleMedium.copy(color = if (row.selected) VelvetColors.fg else VelvetColors.fg2),
+            style = typography.cardTitle.copy(color = if (row.selected) VelvetColors.fg else VelvetColors.fg2),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        row.value?.let { BasicText(it, style = typography.dataSmall) }
+        row.value?.let { BasicText(it, style = typography.meta) }
         if (row.selected) {
             VelvetIcon(
                 PhosphorIcon.Check,
                 contentDescription = null,
                 Modifier.size(CheckSize),
                 active = true,
-                tint = VelvetTheme.tint.tint,
+                tint = VelvetColors.fg,
             )
         } else {
             Box(Modifier.size(CheckSize))

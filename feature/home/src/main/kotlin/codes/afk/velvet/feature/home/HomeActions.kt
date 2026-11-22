@@ -30,6 +30,11 @@ internal interface HomeActions {
     /** Resume [videoId], the movie or episode the user was in. */
     fun onResume(type: ContentType, videoId: String)
 
+    /**
+     * Open the full list of [RowUi]'s catalog, or null while the app has no such screen: Home then shows no "See all".
+     */
+    val onSeeAll: ((RowUi) -> Unit)?
+
     /** Open the screen where add-ons are added. */
     fun onAddAddon()
 }

@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.home
 
-import androidx.compose.ui.graphics.Color
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
@@ -8,7 +7,6 @@ import codes.afk.velvet.core.data.CatalogFailure
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
-import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
@@ -45,14 +43,10 @@ class HomeViewModelTest {
     private val catalogs = FakeCatalogRepository()
     private val progress = FakeProgressRepository()
     private val meta = FakeMetaRepository()
-    private val blue = TitleTint(Color(0xFF5BACF6), Color(0xFF173A5C))
-    private val tints = mutableMapOf<String, TitleTint>()
     private val darkLogos = mutableSetOf<String>()
 
     private val analysis =
         object : ArtworkAnalysis {
-            override suspend fun tintOf(url: String): TitleTint = tints[url] ?: TitleTint.Default
-
             override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
         }
 
@@ -123,7 +117,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `continue watching shows what was remembered, then the episode's still and logo`() = runTest {
+    fun `continue watching shows what was remembered, then the episode's still`() = runTest {
         progress.record(
             "tt5:2:5",
             watchedTitle("tt5", ContentType.Series),
@@ -158,8 +152,6 @@ class HomeViewModelTest {
             assertEquals("31 min left", card.timeLeft)
             assertEquals(14f / 45f, card.fraction, 0.001f)
             assertEquals("https://img.example.net/s2e5.jpg", card.artwork)
-            assertEquals("https://img.example.net/tt5-logo.png", card.logo)
-            assertTrue(card.logoIsDark)
         }
     }
 
@@ -170,28 +162,77 @@ class HomeViewModelTest {
         viewModel.state.test {
             val card = expectMostRecentItem().loaded().continueWatching.single()
             assertEquals("https://img.example.net/tt1.jpg", card.artwork)
-            assertNull(card.logo)
         }
     }
 
     @Test
-    fun `the hero is the first thing to continue, with its tint, once the detail has arrived`() = runTest {
+    fun `the hero is the first thing to continue, once the detail has arrived`() = runTest {
         progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
         catalogs.rows.value = home(movies("tt2"))
         val background = "https://img.example.net/tt1-bg.jpg"
         meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1").copy(background = background)))
-        tints[background] = blue
 
         viewModel.state.test {
             val first = expectMostRecentItem()
             assertEquals("Title tt1", first.hero?.name)
-            assertEquals("Resume", first.hero?.okHint)
-            assertEquals(TitleTint.Default, first.tint)
+            assertEquals("Resume", first.hero?.resumeLabel)
 
             testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
-            val settled = expectMostRecentItem()
-            assertEquals(background, settled.hero?.backdrop)
-            assertEquals(blue, settled.tint)
+            assertEquals(background, expectMostRecentItem().hero?.backdrop)
+        }
+    }
+
+    @Test
+    fun `a resumed film keeps the facts of any other hero, and the Play button says what is left`() = runTest {
+        progress.record("tt1", watchedTitle("tt1"), position = 86.minutes, duration = 100.minutes)
+        catalogs.rows.value = home(movies("tt2"))
+        meta.respond(
+            ContentType.Movie,
+            "tt1",
+            Outcome.Success(
+                metaDetail("tt1")
+                    .copy(
+                        releaseInfo = "2010",
+                        imdbRating = 7.6,
+                        genres = listOf("Animation", "Short"),
+                        runtime = "100 min",
+                    )
+            ),
+        )
+
+        viewModel.state.test {
+            expectMostRecentItem()
+            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
+            val hero = checkNotNull(expectMostRecentItem().hero)
+            assertEquals(listOf("2010", "1 h 40 min", "Animation, Short", "IMDb 7.6"), hero.facts.toList())
+            assertEquals("Resume", hero.resumeLabel)
+            assertEquals("14 min left", hero.timeLeft)
+        }
+    }
+
+    @Test
+    fun `the phone's pager starts with what is being resumed, then ranks the first row`() = runTest {
+        progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
+        catalogs.rows.value = home(movies("tt1", "tt2", "tt3", "tt4", "tt5", "tt6", "tt7"))
+        viewModel.state.test {
+            val heroes = expectMostRecentItem().heroes
+            assertEquals(listOf("tt1", "tt2", "tt3", "tt4", "tt5"), heroes.map { it.titleId })
+            assertEquals("Resume", heroes.first().resumeLabel)
+            assertEquals(
+                listOf("#1 in Popular movies", "#2 in Popular movies"),
+                heroes.drop(1).take(2).map { it.eyebrow },
+            )
+        }
+    }
+
+    @Test
+    fun `the pager has the first titles when nothing is being watched, and nothing while loading`() = runTest {
+        catalogs.rows.value = home(refreshing = true)
+        viewModel.state.test {
+            assertTrue(expectMostRecentItem().heroes.isEmpty())
+
+            catalogs.rows.value = home(movies("tt1", "tt2"), refreshing = false)
+            assertEquals(listOf("tt1", "tt2"), expectMostRecentItem().heroes.map { it.titleId })
         }
     }
 

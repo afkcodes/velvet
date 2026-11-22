@@ -2,32 +2,18 @@ package codes.afk.velvet.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.component.phoneButtonColors
-import codes.afk.velvet.core.designsystem.component.tvButtonColors
-import codes.afk.velvet.core.designsystem.preview.SampleTints
+import codes.afk.velvet.core.designsystem.component.ArtShades
+import codes.afk.velvet.core.designsystem.component.ShadeStop
 import kotlin.math.pow
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * WCAG 2 contrast for every text-on-surface pair the design uses, the dimmed states included: 4.5:1 for body text, 3:1
- * for large text and icons.
+ * WCAG 2 contrast for every text-on-surface pair Marquee uses: 4.5:1 for body text, 3:1 for large text and icons. Text
+ * over artwork is checked at the darkest point of the shade it sits on, over the lightest possible picture (white).
  */
 class ContrastTest {
-    private val surfaces =
-        mapOf(
-            "ground" to VelvetColors.ground,
-            "s1" to VelvetColors.s1,
-            "s2" to VelvetColors.s2,
-            "s3" to VelvetColors.s3,
-            "s4" to VelvetColors.s4,
-        )
-
-    private val bodyText = mapOf("fg" to VelvetColors.fg, "fg2" to VelvetColors.fg2, "fg3" to VelvetColors.fg3)
-
-    private val statusText =
-        mapOf("ready" to VelvetColors.ready, "warn" to VelvetColors.warn, "bad" to VelvetColors.bad)
+    private val surfaces = mapOf("page" to VelvetColors.page, "card" to VelvetColors.card)
 
     /** Relative luminance (WCAG 2.x) of an opaque colour. */
     private fun luminance(color: Color): Double {
@@ -49,31 +35,76 @@ class ContrastTest {
     }
 
     @Test
-    fun bodyTextPassesOnEverySurface() {
-        for ((textName, text) in bodyText) {
-            for ((surfaceName, surface) in surfaces) assertContrast(BODY, text, surface, "$textName on $surfaceName")
+    fun bodyTextPassesOnThePageAndOnCards() {
+        for ((surfaceName, surface) in surfaces) {
+            assertContrast(BODY, VelvetColors.fg, surface, "fg on $surfaceName")
+            assertContrast(BODY, VelvetColors.fg2, surface, "fg2 on $surfaceName")
         }
     }
 
     @Test
-    fun statusColoursPassAsTextOnEverySurface() {
-        for ((textName, text) in statusText) {
-            for ((surfaceName, surface) in surfaces) assertContrast(BODY, text, surface, "$textName on $surfaceName")
+    fun tertiaryTextPassesAsBodyTextOnThePageAndOnCards() {
+        // fg3 carries small text (eyebrows, hints, inactive navigation labels), so it is held to the body-text bar.
+        for ((surfaceName, surface) in surfaces) {
+            assertContrast(BODY, VelvetColors.fg3, surface, "fg3 on $surfaceName")
         }
     }
 
     @Test
-    fun textUnderADimmedCardPassesAtEightyTwoPercent() {
-        // Labels sit under the card, not on it: they are never dimmed to 42%, only to 82% opacity.
-        for ((textName, text) in bodyText) {
-            for ((surfaceName, surface) in surfaces) {
-                assertContrast(
-                    BODY,
-                    text.copy(alpha = text.alpha * LABEL_ALPHA),
-                    surface,
-                    "$textName at 82% on $surfaceName",
-                )
-            }
+    fun statusColoursPassAsTextOnThePageAndOnCards() {
+        for ((surfaceName, surface) in surfaces) {
+            assertContrast(BODY, VelvetColors.ok, surface, "ok on $surfaceName")
+            assertContrast(BODY, VelvetColors.warn, surface, "warn on $surfaceName")
+        }
+    }
+
+    @Test
+    fun thePrimaryButtonIsPageColourOnWhiteWithItsSecondLine() {
+        assertContrast(BODY, VelvetColors.onAction, VelvetColors.action, "label on the primary button")
+        assertContrast(BODY, VelvetColors.onAction.copy(alpha = DETAIL_ALPHA), VelvetColors.action, "its second line")
+    }
+
+    @Test
+    fun secondaryButtonsAndPillsPassOnThePageAndOnCards() {
+        for ((surfaceName, surface) in surfaces) {
+            val secondary = VelvetColors.secondary.compositeOver(surface)
+            assertContrast(BODY, VelvetColors.fg, secondary, "secondary button on $surfaceName")
+            assertContrast(
+                BODY,
+                VelvetColors.fg.copy(alpha = DETAIL_ALPHA),
+                secondary,
+                "its second line on $surfaceName",
+            )
+            assertContrast(BODY, VelvetColors.fg2, VelvetColors.pill.compositeOver(surface), "pill on $surfaceName")
+            assertContrast(BODY, VelvetColors.fg2, VelvetColors.pill.compositeOver(surface), "chip on $surfaceName")
+        }
+        assertContrast(BODY, VelvetColors.onAction, VelvetColors.action, "selected pill and decisive chip")
+    }
+
+    @Test
+    fun qualityBadgesPassOnThePage() {
+        assertContrast(BODY, VelvetColors.fg2, VelvetColors.page, "badge text on the page")
+        assertContrast(LARGE, VelvetColors.badgeLine, VelvetColors.page, "badge outline on the page")
+    }
+
+    @Test
+    fun textOverTheDarkestPointOfEveryShadeIsReadableOverWhiteArt() {
+        val shades =
+            mapOf(
+                "phone top" to ArtShades.PhoneTop,
+                "phone bottom" to ArtShades.PhoneBottom,
+                "TV left" to ArtShades.TvLeft,
+                "TV bottom" to ArtShades.TvBottom,
+                "TV top" to ArtShades.TvTop,
+            )
+        for ((name, stops) in shades) {
+            val darkest: ShadeStop = stops.maxBy { it.alpha }
+            val under = VelvetColors.page.copy(alpha = darkest.alpha).compositeOver(Color.White)
+            // The top shades only reach 60 %: status-bar icons and the brand are large, so 3:1 is their bar.
+            val bar = if (darkest.alpha >= TEXT_SHADE_ALPHA) BODY else LARGE
+            assertContrast(bar, VelvetColors.fg, under, "fg at the darkest point of the $name shade")
+            if (bar == BODY)
+                assertContrast(BODY, VelvetColors.fg2, under, "fg2 at the darkest point of the $name shade")
         }
     }
 
@@ -100,67 +131,14 @@ class ContrastTest {
         }
     }
 
-    @Test
-    fun textUnderACardIsNotDimmedByLoupeOrDepth() {
-        // Their labels sit under the card and keep full opacity, so the plain body-text pairs apply.
-        for ((textName, text) in bodyText) {
-            for ((surfaceName, surface) in surfaces) assertContrast(BODY, text, surface, "$textName on $surfaceName")
-        }
-    }
-
-    @Test
-    fun theFocusedSecondaryButtonIsInkOnWhite() {
-        assertContrast(BODY, VelvetColors.ground, VelvetColors.fg, "ground on fg")
-    }
-
-    @Test
-    fun secondaryButtonsPassAtRestAndFocusedOnTvAndPhone() {
-        for (colors in
-            listOf(
-                tvButtonColors(ButtonStyle.Secondary, Color.Black),
-                phoneButtonColors(ButtonStyle.Secondary, Color.Black),
-            )) {
-            assertContrast(
-                BODY,
-                colors.content,
-                colors.container.compositeOver(VelvetColors.ground),
-                "secondary at rest",
-            )
-            assertContrast(BODY, colors.focusedContent, colors.focusedContainer, "secondary focused")
-        }
-    }
-
-    /**
-     * On TV a button label is 25 px at 1080p, which is large text by the rule the prototype's verifier uses (24 px or
-     * more), so the dimmed resting primary only has to keep 3:1; the focused one and the phone's keep 4.5:1.
-     */
-    @Test
-    fun primaryButtonsPassForEveryTitleTintAtRestAndFocused() {
-        for (tint in SampleTints.map { it.tint } + TitleTint.Default.tint) {
-            val tv = tvButtonColors(ButtonStyle.Primary, tint)
-            val tvDetail = tv.content.copy(alpha = DETAIL_ALPHA)
-            assertContrast(LARGE, tv.content, tv.container, "ink on the resting TV tint $tint")
-            assertContrast(LARGE, tvDetail, tv.container, "button detail on the resting TV tint $tint")
-            assertContrast(BODY, tv.focusedContent, tv.focusedContainer, "ink on the focused TV tint $tint")
-            val phone = phoneButtonColors(ButtonStyle.Primary, tint)
-            assertContrast(BODY, phone.content, phone.container, "ink on the phone tint $tint")
-            assertContrast(
-                BODY,
-                phone.content.copy(alpha = DETAIL_ALPHA),
-                phone.container,
-                "detail on the phone tint $tint",
-            )
-        }
-    }
-
     private fun Color.dimmed(brightness: Float = DIMMED): Color =
         Color(red * brightness, green * brightness, blue * brightness, alpha)
 
     private companion object {
         const val BODY = 4.5
         const val LARGE = 3.0
-        const val LABEL_ALPHA = 0.82f
-        const val DETAIL_ALPHA = 0.8f
+        const val DETAIL_ALPHA = 0.7f
+        const val TEXT_SHADE_ALPHA = 0.9f
         const val DIMMED = 0.42f
         const val LOUPE_DIMMED = 0.62f
         const val DEPTH_DIMMED = 0.70f

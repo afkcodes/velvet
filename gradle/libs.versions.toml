@@ -25,7 +25,6 @@ androidx-navigationevent = "1.2.0"
 androidx-hilt = "1.4.0"
 # Artwork: Coil 3 loads and caches it, Palette samples each title's accent (ADR 0006).
 coil = "3.6.3"
-androidx-palette = "1.1.0"
 kotlinx-collections-immutable = "0.5.2"
 roborazzi = "1.79.0"
 robolectric = "4.18.1"
@@ -63,7 +62,6 @@ androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecy
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "androidx-navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "androidx-navigation3" }
 androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "androidx-navigationevent" }
-androidx-palette = { module = "androidx.palette:palette", version.ref = "androidx-palette" }
 androidx-tv-material = { module = "androidx.tv:tv-material", version.ref = "androidx-tv-material" }
 androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "datastore" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }

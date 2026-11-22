@@ -23,8 +23,8 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneLinkField
-import codes.afk.velvet.core.designsystem.phone.PhonePillButton
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -53,7 +53,7 @@ internal fun SetupPhoneScreen(
         focus.clearFocus()
         if (!state.isAdding) onAdd(link.text.toString())
     }
-    Column(modifier.fillMaxSize().background(VelvetColors.ground).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(modifier.fillMaxSize().background(VelvetColors.page).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VelvetSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(VelvetSpacing.lg),
@@ -70,7 +70,7 @@ internal fun SetupPhoneScreen(
             if (state.added.isNotEmpty()) AddedList(state.added)
         }
         if (state.canContinue) {
-            PhonePillButton(
+            PhoneButton(
                 text = stringResource(R.string.setup_continue),
                 onClick = onContinue,
                 modifier =
@@ -87,7 +87,7 @@ internal fun SetupPhoneScreen(
 private fun Header() {
     val typography = VelvetTheme.typography
     Column(Modifier.padding(top = VelvetSpacing.xxl), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-        BasicText(stringResource(R.string.setup_title), style = typography.displayLarge)
+        BasicText(stringResource(R.string.setup_title), style = typography.pageTitle)
         BasicText(stringResource(R.string.setup_intro), style = typography.body)
     }
 }
@@ -96,19 +96,19 @@ private fun Header() {
 private fun Actions(state: SetupUiState, paste: () -> Unit, submit: () -> Unit, onToggleAiostreams: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-            PhonePillButton(
+            PhoneButton(
                 text = stringResource(R.string.setup_paste),
                 onClick = paste,
                 modifier = Modifier.testTag("setup:paste"),
             )
-            PhonePillButton(
+            PhoneButton(
                 text = stringResource(if (state.isAdding) R.string.setup_adding else R.string.setup_add),
                 onClick = submit,
                 modifier = Modifier.weight(1f).testTag("setup:add"),
                 style = ButtonStyle.Primary,
             )
         }
-        PhonePillButton(
+        PhoneButton(
             text = stringResource(R.string.setup_is_aiostreams),
             onClick = onToggleAiostreams,
             modifier =

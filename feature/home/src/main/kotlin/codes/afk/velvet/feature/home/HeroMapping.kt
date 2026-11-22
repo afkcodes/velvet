@@ -23,7 +23,7 @@ private fun episodeIn(progress: WatchProgress, info: TitleInfo?): Video? {
 
 /**
  * The card for something being watched. Before the add-on's detail arrives it shows the poster the progress remembers;
- * with it, the episode's still (or the title's backdrop) and the logo.
+ * with it, the episode's still (or the title's backdrop).
  */
 internal fun cardOf(progress: WatchProgress, info: TitleInfo?): ContinueCardModel {
     val title = progress.title
@@ -36,10 +36,10 @@ internal fun cardOf(progress: WatchProgress, info: TitleInfo?): ContinueCardMode
         timeLeft = timeLeftLabel(progress.position, progress.duration),
         fraction = continueFraction(progress),
         artwork = episodeIn(progress, info)?.thumbnail ?: info?.detail?.background ?: title.poster,
-        logo = info?.detail?.logo,
-        logoIsDark = info?.logoIsDark ?: false,
     )
 }
+
+private fun List<String>.genreLine(): String? = take(GENRES_SHOWN).joinToString(", ").ifEmpty { null }
 
 private fun Double.asRating(): String = String.format(Locale.US, "%.1f", this)
 
@@ -54,6 +54,7 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
     val detail = info?.detail
     val episode = episodeOf(card.videoId)
     val video = detail?.videos?.firstOrNull { it.id == card.videoId }
+    val code = episode?.let { (season, number) -> "S$season · E$number" }
     return HeroUi(
         key = "${card.type.value}:${card.titleId}",
         type = card.type,
@@ -64,17 +65,14 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
         logo = detail?.logo,
         logoIsDark = info?.logoIsDark ?: false,
         eyebrow = null,
-        episode =
-            episode?.let { (season, number) -> listOfNotNull("S$season · E$number", video?.title).joinToString("  ") },
-        rating = null,
-        year = if (episode == null) detail?.releaseInfo else null,
+        resumeLabel = listOfNotNull("Resume", code).joinToString(" "),
+        rating = detail?.imdbRating?.asRating(),
+        year = detail?.releaseInfo,
+        // An episode's runtime is the episode's, which the time left already says.
         runtime = if (episode == null) detail?.runtime?.let(::formatRuntime) else null,
-        genres = null,
+        genres = detail?.genres?.genreLine(),
         overview = video?.overview ?: detail?.description,
-        progress = card.fraction.takeIf { it > 0f },
         timeLeft = card.timeLeft,
-        okHint = if (card.fraction > 0f) "Resume" else "Play",
-        holdHint = if (episode != null) "Episodes and info" else "Details",
     )
 }
 
@@ -91,15 +89,12 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
         logo = detail?.logo,
         logoIsDark = info?.logoIsDark ?: false,
         eyebrow = target.eyebrow,
-        episode = null,
+        resumeLabel = null,
         rating = (detail?.imdbRating ?: title.imdbRating)?.asRating(),
         year = detail?.releaseInfo ?: title.releaseInfo,
         runtime = detail?.runtime?.let(::formatRuntime),
-        genres = (detail?.genres ?: title.genres).take(GENRES_SHOWN).joinToString(", ").ifEmpty { null },
+        genres = (detail?.genres ?: title.genres).genreLine(),
         overview = detail?.description,
-        progress = null,
         timeLeft = null,
-        okHint = "Details",
-        holdHint = "Choose a stream",
     )
 }

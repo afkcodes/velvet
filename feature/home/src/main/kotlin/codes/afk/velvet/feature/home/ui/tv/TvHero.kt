@@ -5,99 +5,129 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.ui.KeyHint
+import codes.afk.velvet.core.designsystem.tv.TvButton
+import codes.afk.velvet.core.ui.FactsLine
 import codes.afk.velvet.core.ui.LogoImage
-import codes.afk.velvet.core.ui.MetaLine
-import codes.afk.velvet.core.ui.ProgressTrack
 import codes.afk.velvet.feature.home.HeroUi
+import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
 
-private val HeroWidth = 430.dp
-private val LogoBox = 300.dp to 75.dp
-private val ProgressWidth = 150.dp
-private val ProgressThickness = 3.dp
-private val HeroTop = 70.dp
+private val HeroWidth = 400.dp
+private val HeroTop = 84.dp
+private val LogoBox = 300.dp to 96.dp
+
+// Eyebrow, logo, facts and three lines of plot with their gaps: a fixed height, so the buttons below never move.
+private val TextHeight = 232.dp
 private const val OVERVIEW_LINES = 3
 private const val TITLE_LINES = 2
 
-/** Text that sits on artwork gets the prototype's soft shadow, on top of the fog behind it. */
-private val OnArtwork = Shadow(color = VelvetColors.ground.copy(alpha = 0.55f), blurRadius = 16f)
-
 /**
- * The hero of the title that has focus: its logo (or its name), what it is, a few lines of plot and what OK and hold OK
- * do. It changes as focus moves, cross-fading, and takes no focus itself. [hero] null leaves the space empty.
+ * The hero of the TV's Home (design/marquee/m-home-tv.html): the text of the title in focus at the left over the shade,
+ * and Play and Details under it. The text cross-fades as focus moves; the buttons stay put (they take focus through
+ * [play]: it is where focus starts, where Up from the first row goes, and where Down from the top bar goes). [hero]
+ * null leaves the space empty.
  */
 @Composable
-internal fun TvHero(hero: HeroUi?, modifier: Modifier = Modifier) {
-    Crossfade(
-        hero,
-        modifier = modifier.padding(start = VelvetSpacing.tvEdge, top = HeroTop).width(HeroWidth),
-        animationSpec = tween(VelvetMotion.TintMillis, easing = VelvetMotion.standardEasing),
-        label = "hero",
-    ) { shown ->
-        if (shown != null) HeroText(shown)
+internal fun TvHero(
+    hero: HeroUi?,
+    actions: HomeActions,
+    play: FocusRequester,
+    rows: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.padding(start = VelvetSpacing.tvEdge, top = HeroTop).width(HeroWidth)) {
+        Crossfade(
+            hero,
+            modifier = Modifier.height(TextHeight),
+            animationSpec = tween(VelvetMotion.ArtMillis, easing = VelvetMotion.standardEasing),
+            label = "hero",
+        ) { shown ->
+            if (shown != null) HeroText(shown)
+        }
+        if (hero != null) {
+            Actions(hero, actions, play, rows, Modifier.padding(top = VelvetSpacing.lg))
+        }
     }
 }
 
 @Composable
 private fun HeroText(hero: HeroUi) {
     val typography = VelvetTheme.typography
-    Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
-        Title(hero)
-        hero.episode?.let { BasicText(it, style = typography.titleLarge.copy(shadow = OnArtwork)) }
-        hero.progress?.let { Progress(it, hero.timeLeft) }
-        if (hero.episode == null) MetaLine(hero.rating, hero.tvFacts)
-        hero.overview?.let {
+    Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
+        hero.eyebrow?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
+        if (hero.logo != null) {
+            LogoImage(hero.logo, hero.logoIsDark, hero.name, LogoBox.first, LogoBox.second)
+        } else {
             BasicText(
-                it,
-                style = typography.body.copy(shadow = OnArtwork),
-                maxLines = OVERVIEW_LINES,
+                hero.name,
+                modifier = Modifier.height(LogoBox.second),
+                style = typography.pageTitle,
+                maxLines = TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Row(Modifier.padding(top = VelvetSpacing.xs), horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xl)) {
-            KeyHint(stringResource(R.string.home_key_ok), hero.okHint)
-            KeyHint(stringResource(R.string.home_key_hold_ok), hero.holdHint)
+        if (hero.facts.isNotEmpty()) FactsLine(hero.facts)
+        hero.overview?.let {
+            BasicText(it, style = typography.body, maxLines = OVERVIEW_LINES, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-/** The logo when the add-on has one (a dark one as a white silhouette), the name in display type when it has not. */
 @Composable
-private fun Title(hero: HeroUi) {
-    if (hero.logo != null) {
-        LogoImage(hero.logo, hero.logoIsDark, hero.name, LogoBox.first, LogoBox.second)
-    } else {
-        BasicText(
-            hero.name,
-            style = VelvetTheme.typography.displayLarge.copy(shadow = OnArtwork),
-            maxLines = TITLE_LINES,
-            overflow = TextOverflow.Ellipsis,
+private fun Actions(
+    hero: HeroUi,
+    actions: HomeActions,
+    play: FocusRequester,
+    rows: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.onPreviewKeyEvent { event -> event.isDown() && rows.requestFocus() },
+        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TvButton(
+            text = hero.resumeLabel ?: stringResource(R.string.home_play),
+            onClick = {
+                if (hero.resumeVideoId != null) actions.onResume(hero.type, hero.resumeVideoId)
+                else actions.onPlayTitle(hero.type, hero.titleId)
+            },
+            modifier = Modifier.focusRequester(play).testTag("home:play"),
+            style = ButtonStyle.Primary,
+            icon = PhosphorIcon.Play,
+            detail = hero.timeLeft,
+        )
+        TvButton(
+            text = stringResource(R.string.home_details),
+            onClick = { actions.onOpenTitle(hero.type, hero.titleId) },
+            modifier = Modifier.testTag("home:details"),
+            icon = PhosphorIcon.Info,
         )
     }
 }
 
-@Composable
-private fun Progress(fraction: Float, timeLeft: String?) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ProgressTrack(fraction, ProgressThickness, Modifier.width(ProgressWidth), fill = VelvetTheme.tint.tint)
-        timeLeft?.let { BasicText(it, style = VelvetTheme.typography.bodySmall.copy(color = VelvetColors.fg2)) }
-    }
-}
+private fun KeyEvent.isDown(): Boolean = type == KeyEventType.KeyDown && key == Key.DirectionDown

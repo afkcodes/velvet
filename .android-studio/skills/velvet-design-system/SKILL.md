@@ -30,7 +30,7 @@ superseded wherever the Marquee section says otherwise. The old prototype
 | --- | --- | --- |
 | page | `#0E0E10` | Every screen background, and the colour of every shade over art |
 | card | `#1B1B1E` | Cards, fields, grouped lists, skeletons |
-| fg / fg2 / fg3 | `#F5F5F7` at 100 / 68 / 44 % | Text roles; never text below fg3 |
+| fg / fg2 / fg3 | `#F5F5F7` at 100 / 68 / 48 % | Text roles; never text below fg3 |
 | line | white 8 % | Hairlines between rows, the bottom bar's top edge |
 | action | `#F5F5F7` with page-colour text | The one primary button per screen |
 | secondary | white 14 % | Secondary buttons and square icon buttons |

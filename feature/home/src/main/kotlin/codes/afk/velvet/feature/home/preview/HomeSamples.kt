@@ -1,7 +1,5 @@
 package codes.afk.velvet.feature.home.preview
 
-import androidx.compose.ui.graphics.Color
-import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -22,9 +20,6 @@ import kotlinx.collections.immutable.toImmutableList
 internal object HomeSamples {
     private const val IMG = "https://img.example.net"
     private const val RATING = 7.4
-
-    /** The accent of the sample hero's artwork (a cool blue, like Dexter's in design/DESIGN.md). */
-    val Blue = TitleTint(Color(0xFF5BACF6), Color(0xFF173A5C))
 
     private fun movie(id: String, name: String) =
         MetaPreview(id, ContentType.Movie, name, "$IMG/$id.jpg", "2025", RATING, listOf("Drama"))
@@ -73,7 +68,7 @@ internal object HomeSamples {
             canLoadMore = false,
         )
 
-    private fun card(id: String, name: String, label: String, fraction: Float, darkLogo: Boolean) =
+    private fun card(id: String, name: String, label: String, fraction: Float) =
         ContinueCardModel(
             videoId = id,
             titleId = id.substringBefore(':'),
@@ -83,16 +78,14 @@ internal object HomeSamples {
             timeLeft = label.substringAfterLast(" · "),
             fraction = fraction,
             artwork = "$IMG/$id-still.jpg",
-            logo = "$IMG/$id-${if (darkLogo) "dark" else "light"}-logo.png",
-            logoIsDark = darkLogo,
         )
 
     val continueWatching =
         persistentListOf(
-            card("tt300:6:4", "Slow Current", "S6 · E4 · 3 min left", 0.9f, darkLogo = false),
-            card("tt301:2:3", "The Night Desk", "S2 · E3 · 31 min left", 0.35f, darkLogo = true),
-            card("tt302:1:1", "Salt & Ember", "S1 · E1 · 38 min left", 0.12f, darkLogo = false),
-            card("tt303:4:6", "Fallow", "S4 · E6 · 44 min left", 0.05f, darkLogo = false),
+            card("tt300:6:4", "Slow Current", "S6 · E4 · 3 min left", 0.9f),
+            card("tt301:2:3", "The Night Desk", "S2 · E3 · 31 min left", 0.35f),
+            card("tt302:1:1", "Salt & Ember", "S1 · E1 · 38 min left", 0.12f),
+            card("tt303:4:6", "Fallow", "S4 · E6 · 44 min left", 0.05f),
         )
 
     private val resumeHero =
@@ -106,18 +99,15 @@ internal object HomeSamples {
             logo = "$IMG/hero-light-logo.png",
             logoIsDark = false,
             eyebrow = null,
-            episode = "S6 · E4  Lost & Found",
-            rating = null,
-            year = null,
+            resumeLabel = "Resume S6 · E4",
+            rating = "7.6",
+            year = "2022",
             runtime = null,
-            genres = null,
+            genres = "Drama, Thriller",
             overview =
                 "Lamb tries to work out who Frank is working for. " +
                     "Sid, River and Coe do everything to evade the hit squad.",
-            progress = 0.9f,
             timeLeft = "3 min left",
-            okHint = "Resume",
-            holdHint = "Episodes and info",
         )
 
     private val titleHero =
@@ -128,7 +118,7 @@ internal object HomeSamples {
             resumeVideoId = null,
             name = "Harbour Lights",
             eyebrow = "#1 in Popular movies",
-            episode = null,
+            resumeLabel = null,
             rating = "8.4",
             year = "2026",
             runtime = "2 h 53 min",
@@ -136,16 +126,33 @@ internal object HomeSamples {
             overview =
                 "A lighthouse keeper's last winter turns into a race against the weather " +
                     "and the people who want the lamp dark.",
-            progress = null,
             timeLeft = null,
-            okHint = "Details",
-            holdHint = "Choose a stream",
         )
+
+    private val moreHeroes =
+        persistentListOf(
+            titleHero.copy(
+                key = "movie:tt101",
+                titleId = "tt101",
+                name = "The Quiet Mile",
+                eyebrow = "#2 in Popular movies",
+            ),
+            titleHero.copy(
+                key = "movie:tt102",
+                titleId = "tt102",
+                name = "Northern Static",
+                eyebrow = "#3 in Popular movies",
+            ),
+        )
+
+    /** The phone's pager: [first] heroes, then the next titles of the first row. */
+    private fun pagerOf(vararg first: HeroUi) = (first.toList() + moreHeroes).toImmutableList()
 
     private val notices = persistentListOf("No answer from Cinemeta · Popular series")
 
     private fun loaded(
         hero: HeroUi?,
+        heroes: ImmutableList<HeroUi>,
         cards: Boolean,
         rows: List<RowUi>,
         notices: ImmutableList<String> = persistentListOf(),
@@ -162,17 +169,20 @@ internal object HomeSamples {
                     isRefreshing = refreshing,
                 ),
             hero = hero,
-            tint = Blue,
+            heroes = heroes,
         )
 
     /** Everything arrived: something to continue, two catalogs. */
-    val full: HomeUiState = loaded(resumeHero, cards = true, rows = listOf(movies, series))
+    val full: HomeUiState =
+        loaded(resumeHero, pagerOf(resumeHero, titleHero), cards = true, rows = listOf(movies, series))
 
     /** The hero of a title nobody is resuming, as the phone shows it first. */
-    val fullWithTitleHero: HomeUiState = loaded(titleHero, cards = false, rows = listOf(movies, series))
+    val fullWithTitleHero: HomeUiState =
+        loaded(titleHero, pagerOf(titleHero), cards = false, rows = listOf(movies, series))
 
     /** One catalog answered, another did not: its row is missing and a line says so. */
-    val partialFailure: HomeUiState = loaded(titleHero, cards = false, rows = listOf(movies), notices = notices)
+    val partialFailure: HomeUiState =
+        loaded(titleHero, pagerOf(titleHero), cards = false, rows = listOf(movies), notices = notices)
 
     val loading: HomeUiState = HomeUiState(content = HomeContent.Loading)
 

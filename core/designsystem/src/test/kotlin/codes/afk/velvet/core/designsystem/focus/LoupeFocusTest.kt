@@ -115,7 +115,7 @@ class LoupeFocusTest : RowHarness(LoupeFocusStyle) {
     }
 
     @Test
-    fun theFocusedCardCastsATintedShadowBelowItAndNoOtherCardDoes() {
+    fun theFocusedCardCastsASoftShadowBelowItAndNoOtherCardDoes() {
         show()
         focus(3)
         val (x, bottom) =
@@ -123,16 +123,19 @@ class LoupeFocusTest : RowHarness(LoupeFocusStyle) {
         // The card grows 8% of its height beyond its bottom; the shadow falls below that.
         val below = bottom + SHADOW_PROBE_PX
         val shadow = pixels().brightness(x, below)
-        assertTrue("a soft shadow below the focused card ($shadow)", shadow in 0.05f..0.45f)
         val otherX = node("card:6").fetchSemanticsNode().boundsInRoot.center.x.toInt()
-        assertEquals("none below a far card", 0f, pixels().brightness(otherX, below), 0.01f)
+        val page = pixels().brightness(otherX, below)
+        assertTrue(
+            "a soft shadow darkens the page below the focused card ($shadow against $page)",
+            shadow < page - 0.005f,
+        )
         pressAndSettle(Key.DirectionDown)
-        assertEquals("none once focus has left", 0f, pixels().brightness(x, below), 0.01f)
+        assertEquals("none once focus has left", page, pixels().brightness(x, below), 0.005f)
     }
 
     private companion object {
         const val POSTER_PX = 212f
-        const val WIDE_PX = 400f
+        const val WIDE_PX = 440f
         const val SLACK_PX = 4f
         const val GAP_SLACK_PX = 3f
         const val BRIGHTNESS_SLACK = 0.03f

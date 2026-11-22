@@ -30,9 +30,9 @@ private val HeadingBar = VelvetSpacing.xl * 5
 private val NoticeDot = VelvetSpacing.sm - VelvetSpacing.xs / 2
 
 /**
- * Placeholders where a row will be while nothing has arrived: a heading bar and cards of [kind] in the card colour. It
- * says "loading" to a screen reader once, and shows nothing that moves (a shimmer would redraw the screen all the time
- * on a Fire TV Stick).
+ * Placeholders where a row will be while nothing has arrived: a heading bar and cards of [kind] in the card colour,
+ * starting [edge] from the left. It says "loading" to a screen reader once, and shows nothing that moves (a shimmer
+ * would redraw the screen all the time on a Fire TV Stick).
  */
 @Composable
 internal fun SkeletonRow(kind: CardKind, cardWidth: Dp, edge: Dp, modifier: Modifier = Modifier) {
@@ -41,13 +41,13 @@ internal fun SkeletonRow(kind: CardKind, cardWidth: Dp, edge: Dp, modifier: Modi
         modifier.padding(start = edge).semantics { contentDescription = loading },
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.lg),
     ) {
-        Spacer(Modifier.size(HeadingBar, VelvetSpacing.lg).background(VelvetColors.s2, VelvetShapes.pill))
+        Spacer(Modifier.size(HeadingBar, VelvetSpacing.lg).background(VelvetColors.card, VelvetShapes.pill))
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
             repeat(SKELETON_CARDS) {
                 Spacer(
                     Modifier.width(cardWidth)
                         .height(cardWidth / kind.aspectRatio)
-                        .background(VelvetColors.s2, VelvetShapes.card)
+                        .background(VelvetColors.card, VelvetShapes.art)
                 )
             }
         }
@@ -64,7 +64,7 @@ internal fun Notices(lines: ImmutableList<String>, modifier: Modifier = Modifier
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Spacer(Modifier.size(NoticeDot).background(VelvetColors.warn, VelvetShapes.circle))
-                BasicText(line, style = VelvetTheme.typography.body.copy(color = VelvetColors.fg2))
+                BasicText(line, style = VelvetTheme.typography.facts)
             }
         }
     }
@@ -80,7 +80,7 @@ internal fun EmptyMessage(
 ) {
     val typography = VelvetTheme.typography
     Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-        BasicText(title, style = typography.displaySmall)
+        BasicText(title, style = typography.pageTitle)
         BasicText(body, style = typography.body)
         action()
     }

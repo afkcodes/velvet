@@ -25,8 +25,8 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvCard
-import codes.afk.velvet.core.designsystem.tv.TvPillButton
 import codes.afk.velvet.core.testing.Pixels
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.centerPx
@@ -63,7 +63,7 @@ class ProjectorFocusTest : TvScreenshotTest() {
                     }
                 }
             }
-            TvPillButton("Streams", onClick = {}, modifier = Modifier.testTag("button"))
+            TvButton("Streams", onClick = {}, modifier = Modifier.testTag("button"))
         }
     }
 
@@ -185,9 +185,9 @@ class ProjectorFocusTest : TvScreenshotTest() {
     private companion object {
         val CARD_GREY = Color(0xFFC0C0C0)
 
-        /** 106 dp and 200 dp cards at 2x. */
+        /** 106 dp and 220 dp cards at 2x. */
         const val POSTER_WIDTH_PX = 212f
-        const val WIDE_WIDTH_PX = 400f
+        const val WIDE_WIDTH_PX = 440f
         const val WIDTH_SLACK_PX = 6f
         const val BRIGHTNESS_SLACK = 0.03f
         val HEADROOM = 48.dp

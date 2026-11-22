@@ -16,6 +16,14 @@ public class TvRowsState internal constructor(internal val list: LazyListState) 
     public var focusedRow: Int by mutableIntStateOf(0)
         internal set
 
+    /**
+     * Brings row [index] into view without animation, so focus can be restored to a card in a row not yet on screen.
+     */
+    public suspend fun scrollToRow(index: Int) {
+        list.scrollToItem(index)
+        focusedRow = index
+    }
+
     /** Whether focus is anywhere below the first row, where Back should first return to the top. */
     public val isBelowFirstRow: Boolean
         get() = focusedRow > 0

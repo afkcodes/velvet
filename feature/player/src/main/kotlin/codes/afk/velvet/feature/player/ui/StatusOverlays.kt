@@ -27,13 +27,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
-import codes.afk.velvet.core.designsystem.phone.PhonePillButton
+import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvPillButton
+import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.feature.player.FailureKind
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.StatRow
@@ -50,7 +50,7 @@ private const val PERCENT = 100f
 /** "Buffering 42%": a ring that fills with the percentage, and the number. It does not spin: it shows progress. */
 @Composable
 internal fun BufferingIndicator(percent: Int, modifier: Modifier = Modifier) {
-    val tint = VelvetTheme.tint.tint
+    val tint = VelvetColors.fg
     Column(
         modifier
             .glassOverVideo()
@@ -66,7 +66,7 @@ internal fun BufferingIndicator(percent: Int, modifier: Modifier = Modifier) {
             drawArc(Color.White.copy(alpha = 0.2f), 0f, FULL_CIRCLE, false, Offset(inset, inset), arc, style = stroke)
             drawArc(tint, TOP, FULL_CIRCLE * percent / PERCENT, false, Offset(inset, inset), arc, style = stroke)
         }
-        BasicText(stringResource(R.string.player_buffering, percent), style = VelvetTheme.typography.titleMedium)
+        BasicText(stringResource(R.string.player_buffering, percent), style = VelvetTheme.typography.cardTitle)
     }
 }
 
@@ -109,7 +109,7 @@ internal fun ErrorPanel(
         modifier.width(PanelWidth).glassOverVideo().padding(VelvetSpacing.xl).testTag("player:error"),
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
     ) {
-        BasicText(stringResource(kind.title()), style = VelvetTheme.typography.titleLarge)
+        BasicText(stringResource(kind.title()), style = VelvetTheme.typography.sectionTitle)
         BasicText(stringResource(kind.body()), style = VelvetTheme.typography.body.copy(color = VelvetColors.fg))
         ErrorButtons(kind, formFactor, onRetry, onChooseAnother)
     }
@@ -125,22 +125,22 @@ private fun ErrorButtons(kind: FailureKind, formFactor: FormFactor, onRetry: () 
         val firstModifier = Modifier.focusRequester(first)
         if (formFactor == FormFactor.Tv) {
             if (kind.canRetry) {
-                TvPillButton(retry, onRetry, firstModifier.testTag("player:retry"), ButtonStyle.Primary)
-                TvPillButton(another, onChooseAnother, Modifier.testTag("player:another"))
+                TvButton(retry, onRetry, firstModifier.testTag("player:retry"), ButtonStyle.Primary)
+                TvButton(another, onChooseAnother, Modifier.testTag("player:another"))
             } else {
-                TvPillButton(another, onChooseAnother, firstModifier.testTag("player:another"), ButtonStyle.Primary)
+                TvButton(another, onChooseAnother, firstModifier.testTag("player:another"), ButtonStyle.Primary)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
                 if (kind.canRetry) {
-                    PhonePillButton(
+                    PhoneButton(
                         retry,
                         onRetry,
                         Modifier.width(PanelWidth - VelvetSpacing.xl * 2).testTag("player:retry"),
                         ButtonStyle.Primary,
                     )
                 }
-                PhonePillButton(
+                PhoneButton(
                     another,
                     onChooseAnother,
                     Modifier.width(PanelWidth - VelvetSpacing.xl * 2).testTag("player:another"),
@@ -166,11 +166,11 @@ internal fun ResumePill(
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(label, style = VelvetTheme.typography.titleMedium)
+        BasicText(label, style = VelvetTheme.typography.cardTitle)
         if (formFactor == FormFactor.Tv) {
-            TvPillButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
+            TvButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
         } else {
-            PhonePillButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
+            PhoneButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
         }
     }
 }
@@ -190,11 +190,11 @@ internal fun StatsOverlay(
             .testTag("player:stats"),
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs),
     ) {
-        BasicText(stringResource(R.string.player_info).uppercase(), style = typography.label)
+        BasicText(stringResource(R.string.player_info).uppercase(), style = typography.eyebrow)
         rows.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-                BasicText(row.label, Modifier.width(StatLabelWidth), style = typography.bodySmall)
-                BasicText(row.value, style = typography.dataSmall)
+                BasicText(row.label, Modifier.width(StatLabelWidth), style = typography.meta)
+                BasicText(row.value, style = typography.meta)
             }
         }
     }
@@ -206,6 +206,6 @@ internal fun PreparingNote(modifier: Modifier = Modifier) {
     Box(
         modifier.glassOverVideo(VelvetShapes.pill).padding(horizontal = VelvetSpacing.xl, vertical = VelvetSpacing.md)
     ) {
-        BasicText(stringResource(R.string.player_preparing), style = VelvetTheme.typography.titleMedium)
+        BasicText(stringResource(R.string.player_preparing), style = VelvetTheme.typography.cardTitle)
     }
 }

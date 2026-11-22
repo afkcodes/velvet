@@ -118,11 +118,11 @@ private fun TopBar(state: PlayerUiState, actions: PlayerActions) {
             Modifier.testTag("player:back"),
         )
         Column(Modifier.weight(1f)) {
-            BasicText(state.title, style = typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(state.title, style = typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             state.episode?.let {
                 BasicText(
                     it,
-                    style = typography.bodySmall.copy(color = VelvetColors.fg2),
+                    style = typography.meta.copy(color = VelvetColors.fg2),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -194,7 +194,7 @@ private fun Transport(playing: Boolean, actions: PlayerActions) {
                     if (playing) PhosphorIcon.Pause else PhosphorIcon.Play,
                     null,
                     Modifier.size(PlayGlyph),
-                    tint = VelvetColors.ground,
+                    tint = VelvetColors.page,
                 )
             }
         }

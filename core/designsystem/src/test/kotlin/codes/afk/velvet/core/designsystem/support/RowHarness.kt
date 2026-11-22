@@ -31,9 +31,9 @@ import codes.afk.velvet.core.designsystem.focus.FocusStyle
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
-import codes.afk.velvet.core.designsystem.tv.TvPillButton
 import codes.afk.velvet.core.testing.Track
 import codes.afk.velvet.core.testing.TvScreenshotTest
 
@@ -53,7 +53,7 @@ abstract class RowHarness(private val style: FocusStyle) : TvScreenshotTest() {
     protected fun show(count: Int = 12, kind: CardKind = CardKind.Poster, withLogo: Boolean = false) {
         compose.setContent {
             VelvetTheme(FormFactor.Tv, focusStyle = style) {
-                Column(Modifier.fillMaxSize().background(VelvetColors.ground).padding(top = 40.dp)) {
+                Column(Modifier.fillMaxSize().background(VelvetColors.page).padding(top = 40.dp)) {
                     TvCardRow(
                         count,
                         key = { it },
@@ -63,7 +63,7 @@ abstract class RowHarness(private val style: FocusStyle) : TvScreenshotTest() {
                     ) { index ->
                         Card(index, kind, withLogo)
                     }
-                    TvPillButton("Streams", onClick = {}, modifier = Modifier.testTag("button"))
+                    TvButton("Streams", onClick = {}, modifier = Modifier.testTag("button"))
                 }
             }
         }

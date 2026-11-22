@@ -17,7 +17,7 @@ are dp. Supersedes v0.14-v0.18 and ADR 0012's frost material and Room (ADR 0013)
   next. Cinematic, quiet, premium; dark but never gloomy. **No glass and no blur anywhere**: over a
   picture, a dark shade (gradient of the page colour or black). No colour tinted from covers.
 - **Colour:** page graphite `#0E0E10`; card and field `#1B1B1E`; text `#F5F5F7` at 100 %, 68 %
-  (secondary) and 44 % (tertiary); lines white 8 %; the one action is `#F5F5F7` with page-colour
+  (secondary) and 48 % (tertiary, so it passes AA on page and cards); lines white 8 %; the one action is `#F5F5F7` with page-colour
   text; secondary buttons white 14 %; pills white 10 %; Instant / connected `#6FD39A`; not cached
   `#F2BF5E`.
 - **Type:** DM Sans (OFL) 400 / 500 / 600, DM Mono 400 for release names only. Phone: page title
@@ -33,7 +33,7 @@ are dp. Supersedes v0.14-v0.18 and ADR 0012's frost material and Room (ADR 0013)
   128x192 posters. TV: the art fills the screen, text and buttons on the left over a left and bottom
   shade, top bar of text tabs centred, a row of 16:9 cards peeking at the bottom.
 - **Navigation:** phone: a solid bottom bar (page colour at 98 %, top hairline), four items with
-  icon and label, the current one white, others at 44 %. TV: a top bar (brand left, Home, Movies,
+  icon and label, the current one white, others at 48 %. TV: a top bar (brand left, Home, Movies,
   Series, Library centred, search and settings icons right), current in white.
 - **TV focus:** size (x1.07) and a soft shadow; never a border. Cards keep the focus style setting.
 - **Detail:** the same art; one dominant action that says what it plays ("Resume S2 · E3", "31 min

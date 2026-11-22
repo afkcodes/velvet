@@ -6,7 +6,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.theme.LocalTitleTint
 
 /**
  * Depth: the focused card swings in from the direction you moved (rotateY and rotateX with perspective, 800 ms,
@@ -23,9 +22,7 @@ public object DepthFocusStyle : FocusStyle {
     override fun rememberCardEffect(kind: CardKind, artwork: Painter, slot: CardSlot): CardFocusEffect {
         val spotlight = LocalSpotlight.current
         val travel = LocalTravel.current
-        val tint = LocalTitleTint.current
-        val effect =
-            remember(kind, slot, spotlight, travel, tint) { DepthCardEffect(kind, slot, travel, tint, spotlight) }
+        val effect = remember(kind, slot, spotlight, travel) { DepthCardEffect(kind, slot, travel, spotlight) }
         LaunchedEffect(effect) { effect.follow() }
         return effect
     }

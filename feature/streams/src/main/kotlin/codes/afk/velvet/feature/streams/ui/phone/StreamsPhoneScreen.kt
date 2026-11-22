@@ -35,8 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneCircleIconButton
-import codes.afk.velvet.core.designsystem.phone.PhonePillButton
 import codes.afk.velvet.core.designsystem.phone.PhonePressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -68,7 +68,7 @@ private const val BACKDROP_ALPHA = 0.34f
  */
 @Composable
 internal fun StreamsPhoneScreen(state: StreamsUiState, actions: StreamsActions, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().background(VelvetColors.ground).testTag("screen:streams")) {
+    Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:streams")) {
         Backdrop(state.backdrop)
         LazyColumn(
             Modifier.fillMaxSize().testTag("streams:list"),
@@ -123,9 +123,9 @@ private fun Header(state: StreamsUiState) {
         Modifier.padding(horizontal = Gutter).padding(top = BackButtonClearance, bottom = VelvetSpacing.md),
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs),
     ) {
-        BasicText(stringResource(R.string.streams_eyebrow).uppercase(), style = typography.label)
-        BasicText(state.title, style = typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        state.episode?.let { BasicText(it, style = typography.titleMedium.copy(color = VelvetColors.fg2)) }
+        BasicText(stringResource(R.string.streams_eyebrow).uppercase(), style = typography.eyebrow)
+        BasicText(state.title, style = typography.pageTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        state.episode?.let { BasicText(it, style = typography.cardTitle.copy(color = VelvetColors.fg2)) }
     }
 }
 
@@ -167,7 +167,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             BasicText(
                 stringResource(R.string.streams_still_asking),
                 Modifier.padding(horizontal = Gutter),
-                style = VelvetTheme.typography.bodySmall,
+                style = VelvetTheme.typography.meta,
             )
         }
     }
@@ -181,8 +181,8 @@ private fun SectionHeading(section: StreamSection) {
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
         verticalAlignment = Alignment.Bottom,
     ) {
-        BasicText(section.addonName, style = typography.titleLarge)
-        BasicText(section.rows.size.toString(), style = typography.label)
+        BasicText(section.addonName, style = typography.sectionTitle)
+        BasicText(section.rows.size.toString(), style = typography.eyebrow)
     }
 }
 
@@ -214,7 +214,7 @@ private fun Message(
         modifier = Modifier.padding(horizontal = Gutter).padding(top = VelvetSpacing.xl),
     ) {
         if (notices.isNotEmpty()) Notices(notices)
-        PhonePillButton(
+        PhoneButton(
             text = stringResource(R.string.streams_retry),
             onClick = actions::onRetry,
             modifier = Modifier.fillMaxWidth().testTag("streams:retry"),

@@ -77,7 +77,7 @@ internal class ProjectorCardEffect(
 
     override val surface: Modifier =
         Modifier.graphicsLayer {
-                shape = VelvetShapes.card
+                shape = VelvetShapes.art
                 clip = true
                 colorFilter = ProjectorDim.filter(dimmer.level)
             }

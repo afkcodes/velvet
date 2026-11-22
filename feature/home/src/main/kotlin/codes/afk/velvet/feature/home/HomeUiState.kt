@@ -1,12 +1,12 @@
 package codes.afk.velvet.feature.home
 
 import androidx.compose.runtime.Immutable
-import codes.afk.velvet.core.designsystem.theme.TitleTint
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
 import codes.afk.velvet.core.ui.TopDestination
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** Which titles Home shows: everything, or only movies or only series (the TV's Movies and Series pages). */
@@ -83,8 +83,8 @@ internal sealed interface HomeContent {
 }
 
 /**
- * The title the hero is about: the one with focus on TV, the first one on the phone. [backdrop] and [logo] are null
- * until the add-on's detail arrives; the hero then shows the title's name and its poster.
+ * The title a hero is about: the one with focus on TV, the first few on the phone. [backdrop] and [logo] are null until
+ * the add-on's detail arrives; the hero then shows the title's name and its poster.
  */
 @Immutable
 internal data class HeroUi(
@@ -97,33 +97,29 @@ internal data class HeroUi(
     val backdrop: String?,
     val logo: String?,
     val logoIsDark: Boolean,
-    /** "#1 in Popular movies": where the title is, for the phone's hero. */
+    /** "#1 in Popular movies": where the title is. */
     val eyebrow: String?,
-    /** "S6 · E4 Lost & Found" for an episode being resumed. */
-    val episode: String?,
+    /** "Resume" or "Resume S2 · E3" for something being watched; null for a title from a catalog. */
+    val resumeLabel: String?,
     val rating: String?,
     val year: String?,
     val runtime: String?,
     val genres: String?,
     val overview: String?,
-    /** How far into the video the user is (0 to 1) and what is left, when they are resuming it. */
-    val progress: Float?,
+    /** What is left of what is being resumed ("14 min left"); the second line of the Play button. */
     val timeLeft: String?,
-    /** What OK does and what holding OK does, said as the TV hero's key hints. */
-    val okHint: String,
-    val holdHint: String,
 ) {
-    /** The facts of the TV's meta line: year, runtime, genres. */
-    val tvFacts: ImmutableList<String> = listOfNotNull(year, runtime, genres).toImmutableList()
-
-    /** The facts of the phone's meta line: the runtime is on the Play button instead. */
-    val phoneFacts: ImmutableList<String> = listOfNotNull(year, genres).toImmutableList()
+    /** The facts line, the same for every hero: year, runtime, genres, IMDb rating. */
+    val facts: ImmutableList<String> =
+        listOfNotNull(year, runtime, genres, rating?.let { "IMDb $it" }).toImmutableList()
 }
 
 @Immutable
 internal data class HomeUiState(
     val tab: HomeTab = HomeTab.All,
     val content: HomeContent = HomeContent.Loading,
+    /** The hero of the TV: the title with focus. */
     val hero: HeroUi? = null,
-    val tint: TitleTint = TitleTint.Default,
+    /** The pager of the phone's hero: something to resume first, then the first titles of the first row. */
+    val heroes: ImmutableList<HeroUi> = persistentListOf(),
 )

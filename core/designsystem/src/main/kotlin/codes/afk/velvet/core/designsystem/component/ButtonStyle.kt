@@ -1,0 +1,94 @@
+package codes.afk.velvet.core.designsystem.component
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+
+/** Which of the two button looks to use. */
+public enum class ButtonStyle {
+    /** The one action a screen is about: white, with page-coloured text. */
+    Primary,
+
+    /** Everything else: white at 14 %. */
+    Secondary,
+}
+
+/** The fill of a button of [style]. */
+internal fun ButtonStyle.container(): Color =
+    when (this) {
+        ButtonStyle.Primary -> VelvetColors.action
+        ButtonStyle.Secondary -> VelvetColors.secondary
+    }
+
+/** The text and icon colour of a button of [style]. */
+internal fun ButtonStyle.content(): Color =
+    when (this) {
+        ButtonStyle.Primary -> VelvetColors.onAction
+        ButtonStyle.Secondary -> VelvetColors.fg
+    }
+
+/** The label style of a button of [style]: 600 on the primary, 500 on secondaries. */
+@Composable
+internal fun ButtonStyle.labelStyle(): TextStyle =
+    when (this) {
+        ButtonStyle.Primary -> VelvetTheme.typography.button
+        ButtonStyle.Secondary -> VelvetTheme.typography.buttonSecondary
+    }
+
+/**
+ * What is inside a button: an optional filled [icon], then [text] with an optional [detail] under it ("31 min left").
+ * Shared by the phone and TV buttons, which differ only in size and in how they react to touch and focus.
+ */
+@Composable
+internal fun ButtonLabel(
+    text: String,
+    style: ButtonStyle,
+    iconSize: Dp,
+    modifier: Modifier = Modifier,
+    icon: PhosphorIcon? = null,
+    detail: String? = null,
+    active: Boolean = style == ButtonStyle.Primary,
+) {
+    val color = style.content()
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(IconGap, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            VelvetIcon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(iconSize),
+                active = active,
+                tint = color,
+            )
+        }
+        Column(horizontalAlignment = if (icon != null) Alignment.Start else Alignment.CenterHorizontally) {
+            BasicText(text, style = style.labelStyle(), color = { color })
+            if (detail != null) {
+                BasicText(
+                    detail,
+                    style = VelvetTheme.typography.buttonDetail,
+                    color = { color.copy(alpha = DETAIL_ALPHA) },
+                )
+            }
+        }
+    }
+}
+
+private const val DETAIL_ALPHA = 0.7f
+private val IconGap = 9.dp

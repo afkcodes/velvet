@@ -22,32 +22,37 @@ public enum class FormFactor {
     Phone,
 }
 
-private const val NORMAL = 100f
-private const val SEMI_WIDE = 112.5f
-private const val WIDE = 120f
+private const val REGULAR = 400
+private const val MEDIUM = 500
+private const val SEMI_BOLD = 600
 
-/** One cut of the Mona Sans variable font: [weight] and [width] drive its `wght` and `wdth` axes. */
-private fun monaSans(weight: Int, width: Float): FontFamily =
+/** DM Sans (SIL OFL 1.1, bundled variable font) at the three weights Velvet uses. */
+private val DmSans: FontFamily =
     FontFamily(
-        Font(
-            resId = R.font.mona_sans_vf,
-            weight = FontWeight(weight),
-            variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.width(width)),
-        )
+        listOf(REGULAR, MEDIUM, SEMI_BOLD).map { weight ->
+            Font(
+                resId = R.font.dm_sans_vf,
+                weight = FontWeight(weight),
+                variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+            )
+        }
     )
+
+/** DM Mono (SIL OFL 1.1) Regular: release names only. */
+private val DmMono: FontFamily = FontFamily(Font(R.font.dm_mono_regular, FontWeight.Normal))
 
 private fun cut(
     weight: Int,
-    width: Float,
     size: Float,
     color: Color,
     spacing: Float = 0f,
     lineHeight: Float = 1.2f,
+    family: FontFamily = DmSans,
 ): TextStyle =
     TextStyle(
         color = color,
         fontSize = size.sp,
-        fontFamily = monaSans(weight, width),
+        fontFamily = family,
         fontWeight = FontWeight(weight),
         letterSpacing = spacing.em,
         lineHeight = lineHeight.em,
@@ -55,11 +60,9 @@ private fun cut(
     )
 
 /**
- * Mona Sans (SIL OFL 1.1, bundled variable font) in Velvet's two cuts: wide for display, titles and labels, normal for
- * text. Every style uses tabular figures.
- *
- * Sizes come from the prototype: TV px at 1080p divided by two, phone px as dp. Eyebrow labels are set uppercase by the
- * caller (`text.uppercase()`), because a text style cannot do it.
+ * DM Sans in the roles of the Marquee mockups (design/marquee): sizes are the mockup's CSS px, which are dp, so a role
+ * that differs between phone and TV is chosen once, here. Every style uses tabular figures. Eyebrows are set uppercase
+ * by the caller (`text.uppercase()`), because a text style cannot do it.
  */
 @Immutable
 public class VelvetTypography internal constructor(formFactor: FormFactor) {
@@ -67,57 +70,65 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
 
     private fun pick(tv: Float, phone: Float): Float = if (this.tv) tv else phone
 
-    /** Codes, tiers and page titles: wide, bold. */
-    public val displayLarge: TextStyle =
-        cut(700, WIDE, pick(52f, 40f), VelvetColors.fg, spacing = -0.025f, lineHeight = 1.0f)
+    /** The title of a page ("Library", "Settings"). */
+    public val pageTitle: TextStyle =
+        cut(SEMI_BOLD, pick(28f, 34f), VelvetColors.fg, spacing = -0.035f, lineHeight = 1.1f)
 
-    /** Smaller display text such as a tier. */
-    public val displaySmall: TextStyle =
-        cut(700, WIDE, pick(24f, 34f), VelvetColors.fg, spacing = -0.02f, lineHeight = 1.05f)
+    /** The brand in the top bar. */
+    public val brand: TextStyle = cut(SEMI_BOLD, pick(20f, 21f), VelvetColors.fg, spacing = -0.03f, lineHeight = 1.0f)
 
-    /** Row headings and card titles. */
-    public val titleLarge: TextStyle = cut(600, SEMI_WIDE, pick(17f, 20f), VelvetColors.fg, spacing = -0.005f)
+    /** A section heading ("Continue Watching"). */
+    public val sectionTitle: TextStyle =
+        cut(SEMI_BOLD, pick(15f, 20f), VelvetColors.fg, spacing = -0.02f, lineHeight = 1.15f)
 
-    /** Secondary titles. */
-    public val titleMedium: TextStyle = cut(600, SEMI_WIDE, pick(14f, 18f), VelvetColors.fg, spacing = -0.005f)
+    /** The title under a card, and titles inside lists. */
+    public val cardTitle: TextStyle =
+        cut(SEMI_BOLD, pick(14f, 15f), VelvetColors.fg, spacing = -0.01f, lineHeight = 1.2f)
 
     /** Running text such as plot summaries. */
-    public val body: TextStyle = cut(400, NORMAL, pick(13f, 15f), VelvetColors.fg2, lineHeight = 1.45f)
+    public val body: TextStyle = cut(REGULAR, pick(14.5f, 15f), VelvetColors.fg2, lineHeight = 1.5f)
 
-    /** Captions and card subtitles. */
-    public val bodySmall: TextStyle = cut(400, NORMAL, pick(10f, 12.5f), VelvetColors.fg3, lineHeight = 1.3f)
+    /** Meta under a card ("S3 · E4 · 18 min left") and captions. */
+    public val meta: TextStyle = cut(REGULAR, 12.5f, VelvetColors.fg2, lineHeight = 1.3f)
 
-    /** Eyebrows over rows and sections: wide, spaced, set uppercase by the caller. */
-    public val label: TextStyle = cut(600, WIDE, pick(8.5f, 11f), VelvetColors.fg3, spacing = 0.1f, lineHeight = 1.0f)
+    /** The facts line of a hero ("2024 · 2 h 46 min · Sci-fi"). */
+    public val facts: TextStyle = cut(REGULAR, pick(14f, 13.5f), VelvetColors.fg2, lineHeight = 1.3f)
 
-    /** Numbers that lead: sizes, bitrates, timecodes. */
-    public val dataLarge: TextStyle = cut(500, NORMAL, pick(15f, 18f), VelvetColors.fg, lineHeight = 1.1f)
+    /** Eyebrows over titles and sections: small, spaced, set uppercase by the caller. */
+    public val eyebrow: TextStyle = cut(SEMI_BOLD, 11f, VelvetColors.fg2, spacing = 0.1f, lineHeight = 1.0f)
 
-    /** Numbers in dense lists. */
-    public val dataSmall: TextStyle = cut(500, NORMAL, pick(11f, 13f), VelvetColors.fg, lineHeight = 1.1f)
+    /** Labels on the primary button. The colour comes from the button. */
+    public val button: TextStyle = cut(SEMI_BOLD, pick(15f, 16f), VelvetColors.fg, lineHeight = 1.0f)
 
-    /** Labels on buttons; the colour comes from the button. */
-    public val button: TextStyle =
-        cut(if (tv) 650 else 600, NORMAL, pick(12.5f, 16f), VelvetColors.fg, lineHeight = 1.0f)
+    /** Labels on secondary buttons. */
+    public val buttonSecondary: TextStyle = cut(MEDIUM, 15f, VelvetColors.fg, lineHeight = 1.0f)
 
-    /**
-     * The detail after a button label ("1 h 38 min"). On TV it is the label's size, because an unfocused primary button
-     * is a dimmed tint that only keeps 3:1 for large text; on the phone the tint is never dimmed.
-     */
-    public val buttonDetail: TextStyle = cut(500, NORMAL, pick(12.5f, 13f), VelvetColors.fg, lineHeight = 1.0f)
+    /** The second line of a two-line button ("31 min left"). */
+    public val buttonDetail: TextStyle = cut(MEDIUM, 12f, VelvetColors.fg, lineHeight = 1.0f)
 
-    /** The title under a wide card (continue watching, episodes). */
-    public val cardTitle: TextStyle =
-        cut(if (tv) 500 else 600, NORMAL, pick(11f, 14f), VelvetColors.fg, lineHeight = 1.2f)
+    /** Labels of pills. */
+    public val pill: TextStyle = cut(MEDIUM, 14f, VelvetColors.fg2, lineHeight = 1.0f)
 
-    /** Navigation: the TV's top bar and the phone's bottom bar. The colour comes from the item (current or not). */
-    public val navLabel: TextStyle = cut(500, SEMI_WIDE, pick(12.5f, 11.5f), VelvetColors.fg, lineHeight = 1.0f)
+    /** Labels under round icon buttons. */
+    public val caption: TextStyle = cut(MEDIUM, 12f, VelvetColors.fg2, lineHeight = 1.0f)
+
+    /** Navigation: the TV's top bar tabs and the phone's bottom bar labels. The colour comes from the item. */
+    public val navLabel: TextStyle = cut(MEDIUM, pick(15f, 11f), VelvetColors.fg, lineHeight = 1.0f)
+
+    /** Quality badges (4K, DOLBY VISION): set uppercase by the caller. */
+    public val badge: TextStyle = cut(SEMI_BOLD, 10f, VelvetColors.fg2, spacing = 0.06f, lineHeight = 1.0f)
+
+    /** Release-fact chips. */
+    public val chip: TextStyle = cut(SEMI_BOLD, 11f, VelvetColors.fg2, spacing = 0.02f, lineHeight = 1.0f)
 
     /** Text typed into a field. */
-    public val input: TextStyle = cut(500, NORMAL, pick(14f, 16f), VelvetColors.fg, lineHeight = 1.2f)
+    public val input: TextStyle = cut(MEDIUM, pick(14f, 16f), VelvetColors.fg, lineHeight = 1.2f)
 
-    /** The unit after a number ("9.8 GB"): 60% of the number's size, in fg3. */
+    /** The unit after a number ("9.8 GB"): 60 % of the number's size, in tertiary text. */
     public val unit: SpanStyle = SpanStyle(fontSize = 0.6.em, color = VelvetColors.fg3)
+
+    /** Release names, and nothing else. */
+    public val mono: TextStyle = cut(REGULAR, 12.5f, VelvetColors.fg, lineHeight = 1.3f, family = DmMono)
 }
 
 /** The typography of the current form factor, provided by [VelvetTheme]. */

@@ -32,6 +32,8 @@ private class RouteActions(
 
     override fun onResume(type: ContentType, videoId: String) = navigation.onResume(type, videoId)
 
+    override val onSeeAll: ((RowUi) -> Unit)? = navigation.onSeeAll?.let { seeAll -> { row: RowUi -> seeAll(row.key) } }
+
     override fun onAddAddon() = navigation.onAddAddon()
 }
 

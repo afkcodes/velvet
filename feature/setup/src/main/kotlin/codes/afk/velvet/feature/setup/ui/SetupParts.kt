@@ -79,7 +79,7 @@ internal fun ProblemText(problem: SetupProblem, modifier: Modifier = Modifier) {
     BasicText(
         text,
         modifier = modifier.testTag("setup:problem"),
-        style = VelvetTheme.typography.body.copy(color = VelvetColors.bad),
+        style = VelvetTheme.typography.body.copy(color = VelvetColors.warn),
     )
 }
 
@@ -88,7 +88,7 @@ internal fun ProblemText(problem: SetupProblem, modifier: Modifier = Modifier) {
 internal fun AddedList(added: ImmutableList<AddedAddon>, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
-        BasicText(stringResource(R.string.setup_added_heading).uppercase(), style = typography.label)
+        BasicText(stringResource(R.string.setup_added_heading).uppercase(), style = typography.eyebrow)
         added.forEach { addon -> AddedRow(addon) }
     }
 }
@@ -99,7 +99,7 @@ private fun AddedRow(addon: AddedAddon) {
     val badge = stringResource(R.string.setup_aiostreams_badge)
     Row(
         Modifier.fillMaxWidth()
-            .background(VelvetColors.s2, VelvetShapes.card)
+            .background(VelvetColors.card, VelvetShapes.group)
             .padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.md)
             .semantics(mergeDescendants = true) {
                 contentDescription = if (addon.isAiostreams) "${addon.name}, $badge" else addon.name
@@ -111,16 +111,16 @@ private fun AddedRow(addon: AddedAddon) {
             PhosphorIcon.Check,
             contentDescription = null,
             modifier = Modifier.size(VelvetSpacing.lg),
-            tint = VelvetColors.ready,
+            tint = VelvetColors.ok,
         )
         BasicText(
             addon.name,
             modifier = Modifier.weight(1f),
-            style = typography.titleMedium,
+            style = typography.cardTitle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (addon.isAiostreams) BasicText(badge.uppercase(), style = typography.label)
+        if (addon.isAiostreams) BasicText(badge.uppercase(), style = typography.eyebrow)
     }
 }
 

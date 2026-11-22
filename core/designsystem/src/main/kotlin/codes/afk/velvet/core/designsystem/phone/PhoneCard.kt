@@ -28,14 +28,14 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 public val CardKind.phoneWidth: Dp
     get() =
         when (this) {
-            CardKind.Poster -> 112.dp
+            CardKind.Poster -> 128.dp
             CardKind.Wide -> 256.dp
         }
 
 /**
- * The base tappable card on the phone: [artwork] in a 12 dp card of a [kind] (2:3 poster or 16:9), with [content] drawn
- * over it (progress, a logo, a badge) and an optional [label] below. It sinks a little while pressed. There is no focus
- * effect: that is the TV's language. [contentDescription] is what a screen reader says.
+ * The base tappable card on the phone: [artwork] in a radius-10 card of a [kind] (2:3 poster or 16:9), with [content]
+ * drawn over it (progress, a logo, a badge) and an optional [label] below. It sinks a little while pressed. There is no
+ * focus effect: that is the TV's language. [contentDescription] is what a screen reader says.
  */
 @Composable
 public fun PhoneCard(
@@ -54,7 +54,9 @@ public fun PhoneCard(
             this.contentDescription = contentDescription
         }
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(kind.aspectRatio).clip(VelvetShapes.card).background(VelvetColors.s2)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(kind.aspectRatio).clip(VelvetShapes.art).background(VelvetColors.card)
+        ) {
             Image(
                 artwork,
                 contentDescription = null,

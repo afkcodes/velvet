@@ -10,9 +10,4 @@ https://claude.ai/artifact/ARXkBAvTMzVjdqZprv3uPc.
   Settings, Player) is the source of every value: sizes, colours, radii, spacing. Rebuild with
   `python3 -I gen/build_a.py .` and `python3 -I gen/marquee_page.py .`.
 
-The player in every state (controls, audio and subtitles, more, releases, playback info, resume,
-buffering, error, locked, up next; phone landscape 915 x 412 and TV) is `player.html` and `p-*.html`,
-published at https://claude.ai/artifact/H5W2xt3uup7MyxuA6hnVoP; values in `gen/a_player.py`. Rebuild
-with `python3 -I gen/build_player.py .` and `python3 -I gen/player_page.py .`.
-
 CSS px here are dp in the app (phone 412 dp wide; TV 960 x 540 dp).

@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
-import codes.afk.velvet.core.ui.PhoneBottomNav
+import codes.afk.velvet.core.ui.PhoneBottomBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
@@ -29,7 +31,16 @@ class HomePhoneScreenshotTest : PhoneScreenshotTest() {
             VelvetTheme(FormFactor.Phone) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) { HomePhoneScreen(state, RecordingActions()) }
-                    PhoneBottomNav(persistentListOf(TopDestination.Home), TopDestination.Home, {})
+                    PhoneBottomBar(
+                        persistentListOf(
+                            TopDestination.Home,
+                            TopDestination.Search,
+                            TopDestination.Library,
+                            TopDestination.Settings,
+                        ),
+                        TopDestination.Home,
+                        {},
+                    )
                 }
             }
         }
@@ -46,6 +57,14 @@ class HomePhoneScreenshotTest : PhoneScreenshotTest() {
     fun fullWithTitleHero() {
         show(HomeSamples.fullWithTitleHero)
         capture("phone-home-full")
+    }
+
+    @Test
+    fun scrolledUnderTheStatusBar() {
+        show(HomeSamples.fullWithTitleHero)
+        compose.onNodeWithTag("home:list").performScrollToIndex(2)
+        compose.waitForIdle()
+        capture("phone-home-scrolled")
     }
 
     @Test

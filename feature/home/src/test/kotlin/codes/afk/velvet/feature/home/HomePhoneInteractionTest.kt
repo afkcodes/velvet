@@ -1,11 +1,18 @@
 package codes.afk.velvet.feature.home
 
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -50,9 +57,22 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     @Test
     fun aTappedCardOpensItsTitleAndAContinueCardResumes() {
         show(HomeSamples.full)
-        compose.onNode(hasContentDescription("Harbour Lights") and hasClickAction()).performClick()
+        compose.onNodeWithTag("home:list").performScrollToIndex(2)
+        compose.onNode(hasContentDescription("Harbour Lights") and hasClickAction()).assertIsDisplayed().performClick()
         compose.onNode(hasContentDescription("The Night Desk, S2 · E3 · 31 min left")).performClick()
         assertEquals(listOf("open:movie:tt100", "resume:series:tt301:2:3"), actions.calls)
+    }
+
+    @Test
+    fun swipingTheHeroShowsTheNextTitleAndSeeAllOpensARow() {
+        show(HomeSamples.full)
+        compose.onNodeWithTag("home:hero:tt300").assertExists()
+        compose.onNodeWithTag("home:hero").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("home:hero:tt100").assertExists()
+        compose.onNodeWithTag("home:list").performScrollToNode(hasText("See all"))
+        compose.onNodeWithText("See all").performClick()
+        assertEquals(listOf("seeAll:cinemeta/movie/top"), actions.calls)
     }
 
     @Test
