@@ -38,6 +38,11 @@ public class FakeStreamRepository : StreamRepository {
         responses[videoId] = flowOf(*snapshots)
     }
 
+    /** Makes [streams] emit what [snapshots] emits for [videoId]: for answers that take time, or never finish. */
+    public fun respond(videoId: String, snapshots: Flow<StreamResults>) {
+        responses[videoId] = snapshots
+    }
+
     override fun streams(type: ContentType, videoId: String): Flow<StreamResults> {
         requests += type to videoId
         return responses[videoId] ?: emptyFlow()
