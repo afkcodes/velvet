@@ -1,86 +1,80 @@
 package codes.afk.velvet.feature.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
+import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
+import kotlinx.collections.immutable.ImmutableList
 
-/** Settings on the phone. */
+/** Hands the choices to the ViewModel, and the way to the setup screen to the app. */
+private class RouteActions(private val model: SettingsViewModel, private val navigation: SettingsNavigation) :
+    SettingsActions {
+    override fun onAddAddon() = navigation.onAddAddon()
+
+    override fun onRemoveAddon(key: String) = model.onRemoveAddon(key)
+
+    override fun onMoveAddon(key: String, up: Boolean) = model.onMoveAddon(key, up)
+
+    override fun onQuality(quality: PreferredQuality) = model.onPlayback { it.copy(quality = quality) }
+
+    override fun onAudioLanguage(tag: String?) = model.onPlayback { it.copy(audioLanguage = tag) }
+
+    override fun onSubtitleLanguage(tag: String?) = model.onPlayback { it.copy(subtitleLanguage = tag) }
+
+    override fun onSubtitles(mode: SubtitleMode) = model.onPlayback { it.copy(subtitles = mode) }
+
+    override fun onMatchFrameRate(on: Boolean) = model.onPlayback { it.copy(matchFrameRate = on) }
+
+    override fun onResume(on: Boolean) = model.onPlayback { it.copy(resume = on) }
+
+    override fun onFocusStyle(style: TvFocusStyle) = model.onFocusStyle(style)
+
+    override fun onProblemShown() = model.onProblemShown()
+}
+
+/** Settings on the phone. The bottom navigation belongs to the app. */
 @Composable
 public fun SettingsPhoneRoute(navigation: SettingsNavigation, modifier: Modifier = Modifier) {
-    SettingsScreenHost(navigation, modifier)
+    SettingsPhone(navigation, modifier)
 }
 
-/** Settings on TV. */
+/** Settings on TV. [destinations] are the pages of the top bar. */
 @Composable
-public fun SettingsTvRoute(navigation: SettingsNavigation, modifier: Modifier = Modifier) {
-    SettingsScreenHost(navigation, modifier)
+public fun SettingsTvRoute(
+    destinations: ImmutableList<TopDestination>,
+    navigation: SettingsNavigation,
+    modifier: Modifier = Modifier,
+) {
+    SettingsTv(destinations, navigation, modifier)
 }
 
-// The ViewModel is internal, so the public routes above hand it over as a default argument of this.
-/**
- * Plain rows that change each choice when pressed, so settings can be used and checked on a device before the Marquee
- * screens (MQ4 phase 2) replace them.
- */
+// The ViewModel is internal, so the public routes above hand it over as a default argument of these.
 @Composable
-internal fun SettingsScreenHost(
+internal fun SettingsPhone(
     navigation: SettingsNavigation,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val playback = state.playback
-    Column(
-        modifier.fillMaxSize().background(VelvetColors.ground).verticalScroll(rememberScrollState()).padding(24.dp)
-    ) {
-        BasicText(stringResource(R.string.settings_title), color = { VelvetColors.fg })
-        state.addons.forEach { addon ->
-            PlainRow("${addon.name} - ${addon.status.name}", "settings:addon") { viewModel.onRemoveAddon(addon.key) }
-        }
-        PlainRow("Add an add-on", "settings:add", navigation.onAddAddon)
-        PlainRow("Quality: ${playback.quality}", "settings:quality") {
-            viewModel.onPlayback { it.copy(quality = it.quality.next()) }
-        }
-        PlainRow("Audio: ${playback.audioLanguage ?: "device"}", "settings:audio") {
-            viewModel.onPlayback { it.copy(audioLanguage = it.audioLanguage.nextLanguage()) }
-        }
-        PlainRow("Subtitles: ${playback.subtitles} in ${playback.subtitleLanguage ?: "device"}", "settings:subtitles") {
-            viewModel.onPlayback { it.copy(subtitles = it.subtitles.next()) }
-        }
-        PlainRow("Match frame rate: ${playback.matchFrameRate}", "settings:framerate") {
-            viewModel.onPlayback { it.copy(matchFrameRate = !it.matchFrameRate) }
-        }
-        PlainRow("Resume: ${playback.resume}", "settings:resume") {
-            viewModel.onPlayback { it.copy(resume = !it.resume) }
-        }
-        PlainRow("Focus: ${state.focusStyle}", "settings:focus") { viewModel.onFocusStyle(state.focusStyle.next()) }
-        PlainRow("Version ${state.version}", "settings:version") {}
-    }
+    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
+    SettingsPhoneScreen(state, actions, modifier)
 }
 
 @Composable
-private fun PlainRow(text: String, tag: String, onClick: () -> Unit) {
-    BasicText(
-        text,
-        Modifier.padding(vertical = 10.dp).testTag(tag).clickable(onClick = onClick),
-        color = { VelvetColors.fg },
-    )
+internal fun SettingsTv(
+    destinations: ImmutableList<TopDestination>,
+    navigation: SettingsNavigation,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val state = viewModel.state.collectAsStateWithLifecycle().value
+    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
+    SettingsTvScreen(state, destinations, actions, navigation.onSelectDestination, modifier)
 }
-
-private inline fun <reified E : Enum<E>> E.next(): E = enumValues<E>().let { it[(ordinal + 1) % it.size] }
-
-/** The language after [this] in the picker's order; after the last one, the device's language (null). */
-private fun String?.nextLanguage(): String? =
-    if (this == null) LanguageTags.first() else LanguageTags.getOrNull(LanguageTags.indexOf(this) + 1)

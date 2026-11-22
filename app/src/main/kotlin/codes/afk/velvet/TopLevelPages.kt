@@ -78,7 +78,8 @@ internal fun rememberSearchNavigation(backStack: NavBackStack<NavKey>, launcher:
         SearchNavigation(
             onOpenTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(backStack::push) }
-            }
+            },
+            onSelectDestination = backStack::select,
         )
     }
 }
@@ -95,6 +96,7 @@ internal fun rememberLibraryNavigation(backStack: NavBackStack<NavKey>, launcher
             onResume = { type: ContentType, videoId: String ->
                 scope.launch { backStack.push(launcher.forResume(type, videoId)) }
             },
+            onSelectDestination = backStack::select,
         )
     }
 }
@@ -102,4 +104,6 @@ internal fun rememberLibraryNavigation(backStack: NavBackStack<NavKey>, launcher
 /** What Settings does: adding an add-on goes through the same Setup screen as the first one. */
 @Composable
 internal fun rememberSettingsNavigation(backStack: NavBackStack<NavKey>): SettingsNavigation =
-    remember(backStack) { SettingsNavigation(onAddAddon = backStack::openSetup) }
+    remember(backStack) {
+        SettingsNavigation(onAddAddon = backStack::openSetup, onSelectDestination = backStack::select)
+    }

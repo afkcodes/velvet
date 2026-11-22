@@ -50,9 +50,9 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
                 entryProvider {
                     entry<Setup> { SetupTvRoute(onContinue = backStack::openHome) }
                     entry<Home> { HomeTvRoute(TvDestinations, navigation) }
-                    entry<Search> { SearchTvRoute(searchNavigation) }
-                    entry<Library> { LibraryTvRoute(libraryNavigation) }
-                    entry<Settings> { SettingsTvRoute(settingsNavigation) }
+                    entry<Search> { SearchTvRoute(TvDestinations, searchNavigation) }
+                    entry<Library> { LibraryTvRoute(TvDestinations, libraryNavigation) }
+                    entry<Settings> { SettingsTvRoute(TvDestinations, settingsNavigation) }
                     entry<Streams> { key ->
                         StreamsTvRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(backStack, key))
                     }
