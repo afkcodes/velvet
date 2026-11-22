@@ -34,7 +34,7 @@ internal object DatastoreModule {
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         logger: Logger,
     ): InstalledAddonsStore =
-        installedAddonsStore(context.dataStoreFile("installed_addons.enc"), key.aead, ioDispatcher, logger)
+        installedAddonsStore({ context.dataStoreFile(INSTALLED_ADDONS_FILE) }, key.aead, ioDispatcher, logger)
 
     @Provides
     @Singleton
@@ -44,5 +44,5 @@ internal object DatastoreModule {
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         logger: Logger,
     ): AiostreamsAccountStore =
-        aiostreamsAccountStore(context.dataStoreFile("aiostreams_account.enc"), key.aead, ioDispatcher, logger)
+        aiostreamsAccountStore({ context.dataStoreFile(AIOSTREAMS_ACCOUNT_FILE) }, key.aead, ioDispatcher, logger)
 }

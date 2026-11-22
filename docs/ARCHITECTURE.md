@@ -46,11 +46,11 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 
 | Module | Kind | Owns | May depend on |
 | --- | --- | --- | --- |
-| `:app` | Android app | `Application`, `MainActivity`, Hilt root, form-factor switch, Nav3 hosts, baseline profile consumer | everything below |
-| `:feature:home` `:feature:detail` `:feature:streams` `:feature:player` `:feature:search` `:feature:library` `:feature:settings` `:feature:setup` | Android library | One screen family each: ViewModel, `ui/tv/`, `ui/phone/`, previews, screenshot tests | `:core:*` (never another feature) |
-| `:core:navigation` | Android library | `@Serializable` Nav3 keys for every destination, shared nav helpers | `:core:model` |
+| `:app` | Android app | `Application` (the graph, StrictMode and Coil's image loader, nothing else), `MainActivity`, Hilt root, the `Logger` and image-loader bindings, form-factor switch, the `TvApp` and `PhoneApp` Nav3 hosts and the one place that says which destinations exist (`TvDestinations`, `PhoneDestinations`), baseline profile consumer | everything below |
+| `:feature:home` `:feature:detail` `:feature:streams` `:feature:player` `:feature:search` `:feature:library` `:feature:settings` `:feature:setup` | Android library | One screen family each: ViewModel, `ui/tv/`, `ui/phone/`, previews, screenshot tests | `:core:*` (never another feature); ViewModels are `internal`, a feature's public API is its route composables and the callbacks they take |
+| `:core:navigation` | Android library | `@Serializable` Nav3 keys for every destination (strings only: a stream link never rides in a key) and `NavKeysConfiguration`, the explicit list of keys the back stack is saved with (no reflection, so R8 can't break it) | `:core:model` |
 | `:core:designsystem` | Android library | Velvet tokens (colour, type, shape, motion), Phosphor icons (outline + fill), focus styles, fog glass, base components for TV and phone | nothing app-specific |
-| `:core:ui` | Android library | Components that know domain models: poster and episode cards, release rows, quality tiers, bitrate bar | `:core:designsystem`, `:core:model` |
+| `:core:ui` | Android library | Components that know domain models: poster and continue-watching cards, the logo (a white silhouette when dark), meta line, key hints, the TV top navigation and the phone bottom navigation, `TvRows` (a screen's stack of `TvCardRow`s: pinned scroll, fade, Up to the nav); how artwork is decoded (`rememberArtwork`) and what is learned from it (`ArtworkAnalysis`: tint by Palette, dark logos). Release rows, quality tiers and the bitrate bar arrive with the stream picker | `:core:designsystem`, `:core:model` |
 | `:core:data` | Android library | Repositories (add-ons, catalogs, meta, streams, subtitles, library, progress): public interfaces with `internal` default implementations bound by Hilt; cache freshness rules. Sync, connectivity and home-network detection arrive with the features that need them | `:core:addons`, `:core:database`, `:core:datastore`, `:core:network`, `:core:model`, `:core:common` |
 | `:core:addons` | JVM library | `AddonClient` (manifest, catalog, meta, streams, subtitles; parallel stream fan-out), manifest routing (`serving`), stream filtering, `AiostreamsSearchClient`; protocol DTOs are internal | `:core:network`, `:core:model`, `:core:common` |
 | `:core:network` | JVM library | `createHttpClient` (the one OkHttp client), `HttpFetcher` (JSON GET, every failure mapped to `DomainError` in one place), `velvetJson`, URL redaction (Tailscale hosts print as `tailnet`) | `:core:common` |
@@ -59,7 +59,7 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 | `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine (see "Playback" below): device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, track labels and defaults, MediaSession, diagnostics; the `PlayerSurface` composable arrives with the player screen | Media3 (exoplayer, session), `:core:model`, `:core:common` |
 | `:core:model` | JVM library | Plain data types shared everywhere: add-on manifest, meta, streams, Search API results, and the secret-carrying `AddonUrl` and `AiostreamsAccount` (their `toString` prints nothing; hosts can identify the owner's network) | nothing |
 | `:core:common` | JVM library | `Outcome` and `DomainError`, the `Logger` facade, dispatcher qualifiers (`@IoDispatcher`, `@DefaultDispatcher`) and the Hilt module that provides them and the `Clock` | nothing |
-| `:core:testing` | Android library | A fake for every repository interface and store, `FakeLogger`, `FixedClock`, `MainDispatcherRule`, model builders (fixtures of recorded add-on responses stay with `:core:addons`) | the modules it fakes |
+| `:core:testing` | Android library | A fake for every repository interface and store, `FakeLogger`, `FixedClock`, `MainDispatcherRule`, model builders (fixtures of recorded add-on responses stay with `:core:addons`); the Roborazzi/Robolectric base classes (`TvScreenshotTest`, `PhoneScreenshotTest`), `Pixels` and `Track`; `installFakeArtwork`, which makes every Coil image a made-up picture | the modules it fakes |
 | `:benchmark` | test | Macrobenchmarks and the baseline profile generator | `:app` |
 | `build-logic/` | included build | Convention plugins: `velvet.android.application`, `velvet.android.library`, `velvet.android.feature`, `velvet.compose`, `velvet.jvm.library`, `velvet.serialization`, `velvet.hilt`, `velvet.room`, `velvet.quality` | — |
 
@@ -83,10 +83,15 @@ classes.
 
 ## Navigation
 
-Jetpack Navigation 3. Destinations are `@Serializable` keys in `:core:navigation`; the back stack is
-app-owned state. TV and phone have their own `NavDisplay` with their own scenes (the phone stream
-picker is a bottom sheet scene; on TV it is a full screen). Back is handled with the NavigationEvent
-library. See the `navigation-3` and `navigation-event` skills.
+Jetpack Navigation 3. Destinations are `@Serializable` keys in `:core:navigation`; the back stack is app-owned state
+(`rememberNavBackStack` with `NavKeysConfiguration`). The app starts it at `Setup` when no add-on is installed and at `Home`
+otherwise. TV and phone have their own `NavDisplay` with their own scenes (the phone stream picker is a bottom sheet scene; on TV
+it is a full screen). Features do not know the keys: a route composable takes the callbacks it needs (`HomeNavigation`) and the app
+maps them to keys, registers an entry only once its screen exists, and lists only built pages in the navigation (a page that is not
+built is hidden, not dead). The TV's top navigation is drawn by each screen over its own artwork, so it takes the title's tint; the
+phone's bottom navigation belongs to `PhoneApp`. Back is handled with the NavigationEvent library: a screen with something to undo
+(Home: the Movies or Series tab, then focus below the first row) handles it first, and the app leaves when one screen is left. See
+the `navigation-3` and `navigation-event` skills.
 
 ## Data flow examples
 
@@ -158,9 +163,10 @@ library. See the `navigation-3` and `navigation-event` skills.
 | DI | Hilt, with KSP. Constructor injection everywhere; one Hilt module per core library that has bindings (`velvet.hilt` convention; pure JVM modules use `hilt-core`). The application provides only the `Logger` and the `@AppVersion` string; `:core:data`'s graph test builds a whole component and fails the build on a missing binding |
 | Concurrency | Coroutines and Flow. Dispatchers are injected (`@IoDispatcher`, `@DefaultDispatcher`); no `GlobalScope`; every network call has a timeout |
 | Errors | Data sources throw at the edges; repositories map to `Outcome<T>` with typed `DomainError`; ViewModels turn errors into explicit `UiState` states. `CancellationException` is always rethrown |
-| Networking | OkHttp 5 + kotlinx.serialization. One client, per-host timeouts, a redacting logger (manifest URLs carry configuration secrets) |
+| Networking | OkHttp 5 + kotlinx.serialization. One client, per-host timeouts, a redacting logger (manifest URLs carry configuration secrets). The client loads the TLS stack when built, so consumers take it lazily (`HttpFetcher` reads it on its IO dispatcher, Coil on its own) and Hilt never builds it on the main thread; likewise the DataStore files are located by DataStore on its IO scope, never while a store is injected |
+| Compose stability | The compiler writes a report for each feature's debug build; `checkScreenStability` (in `check`) fails a composable that takes a `...UiState` and is not skippable or has an unstable parameter. `config/compose/stability.conf` declares our immutable model types stable |
 | Persistence | Room (non-secret only) for the manifest, catalog and meta caches, the library and watch progress; add-ons are keyed there by `AddonKey` (SHA-256 of the URL), never by URL. Secrets (add-on URLs, AIOStreams login) live only in `:core:datastore`, encrypted with Tink. A plain DataStore for preferences arrives with the first setting |
-| Images | Coil 3 with explicit sizes; artwork accent colours from androidx.palette, cached per title |
+| Images | Coil 3: one `ImageLoader` on the app's one OkHttp client, memory and disk caches, every request sized to its display size. Artwork given to `TvCard` and `FogGlass` is decoded in software (the focus halo and the Fire OS fog draw it into a bitmap, which a hardware bitmap would crash); the hero backdrop alone stays a hardware bitmap on Android 12+ and is software below it. Accent colours come from androidx.palette (the most vivid swatch that is not skin, brought into a range dark ink reads on), off the main thread, cached per picture |
 | Playback | `PlayerController` interface in `:core:playback`; Velvet's own Media3 ExoPlayer engine (hardware Dolby Vision and HDR, passthrough, frame-rate matching, MediaSession; tunneling in phase 3); profile 7 conversion, libass and an mpv fallback as our own native modules in phase 4 |
 | Logging | `Logger` facade in `:core:common`; no third-party crash or analytics services; secrets never logged |
 | Security | Minimal exported components; validated intents; no cleartext traffic except hosts the owner adds; see the security skills |

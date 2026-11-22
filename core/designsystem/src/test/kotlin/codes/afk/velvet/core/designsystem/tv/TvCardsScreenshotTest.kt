@@ -10,8 +10,8 @@ import androidx.compose.ui.test.requestFocus
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.preview.SampleTints
 import codes.afk.velvet.core.designsystem.preview.TvCardsSample
-import codes.afk.velvet.core.designsystem.support.TvScreenshotTest
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.testing.TvScreenshotTest
 import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)

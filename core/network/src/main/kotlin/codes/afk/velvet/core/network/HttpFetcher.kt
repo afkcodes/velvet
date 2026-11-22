@@ -15,9 +15,16 @@ import okhttp3.coroutines.executeAsync
 /**
  * Fetches JSON over HTTP and reports every expected failure as an [Outcome.Failure] with a [DomainError]; it never
  * throws except to propagate cancellation. Cancelling the caller cancels the request. Main-safe: reading and parsing
- * run on [ioDispatcher].
+ * run on [ioDispatcher], and so does the first call of [client], which may build the HTTP client (that loads the TLS
+ * stack, which is slow): a fetcher can be created on the main thread without paying for it there.
  */
-public class HttpFetcher(private val client: OkHttpClient, private val ioDispatcher: CoroutineDispatcher) {
+public class HttpFetcher(
+    private val client: () -> OkHttpClient,
+    private val ioDispatcher: CoroutineDispatcher,
+) {
+    /** A fetcher over a client that already exists. */
+    public constructor(client: OkHttpClient, ioDispatcher: CoroutineDispatcher) : this({ client }, ioDispatcher)
+
     /** GETs [url] with [headers] and decodes the body with [serializer]. Callers set their own timeout around it. */
     public suspend fun <T> getJson(
         url: String,
@@ -32,7 +39,7 @@ public class HttpFetcher(private val client: OkHttpClient, private val ioDispatc
 
     private suspend fun <T> execute(request: Request, serializer: DeserializationStrategy<T>): Outcome<T> =
         try {
-            client.newCall(request).executeAsync().use { response ->
+            client().newCall(request).executeAsync().use { response ->
                 val failure = httpFailure(response.code)
                 if (failure != null) Outcome.Failure(failure) else decode(response.body.string(), serializer)
             }

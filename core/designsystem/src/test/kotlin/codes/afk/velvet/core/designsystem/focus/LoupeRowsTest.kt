@@ -5,10 +5,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.requestFocus
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.preview.TvCardsSample
-import codes.afk.velvet.core.designsystem.support.TvScreenshotTest
-import codes.afk.velvet.core.designsystem.support.centerPx
-import codes.afk.velvet.core.designsystem.support.pixels
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.testing.TvScreenshotTest
+import codes.afk.velvet.core.testing.centerPx
+import codes.afk.velvet.core.testing.pixels
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

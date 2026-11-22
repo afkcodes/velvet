@@ -1,0 +1,72 @@
+package codes.afk.velvet.feature.home
+
+import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.testing.TvScreenshotTest
+import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.feature.home.preview.HomeSamples
+import codes.afk.velvet.feature.home.ui.tv.HomeTvScreen
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Before
+import org.junit.Test
+
+/** Every state of Home on TV (960 x 540 dp), with made-up artwork and the real focus effects. */
+class HomeTvScreenshotTest : TvScreenshotTest() {
+    @Before
+    fun fakeArtwork() {
+        installFakeArtwork(ApplicationProvider.getApplicationContext())
+    }
+
+    private fun show(state: HomeUiState) {
+        compose.setContent {
+            VelvetTheme(FormFactor.Tv) {
+                HomeTvScreen(
+                    state,
+                    persistentListOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series),
+                    RecordingActions(),
+                    {},
+                    null,
+                )
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun loading() {
+        show(HomeSamples.loading)
+        capture("tv-home-loading")
+    }
+
+    @Test
+    fun fullWithSomethingToContinue() {
+        show(HomeSamples.full)
+        capture("tv-home-full")
+    }
+
+    @Test
+    fun fullWithoutContinueWatching() {
+        show(HomeSamples.fullWithTitleHero)
+        capture("tv-home-title-hero")
+    }
+
+    @Test
+    fun partialFailure() {
+        show(HomeSamples.partialFailure)
+        capture("tv-home-partial-failure")
+    }
+
+    @Test
+    fun emptyBecauseNothingAnswered() {
+        show(HomeSamples.empty)
+        capture("tv-home-empty")
+    }
+
+    @Test
+    fun noAddons() {
+        show(HomeSamples.noAddons)
+        capture("tv-home-no-addons")
+    }
+}

@@ -3,9 +3,9 @@ package codes.afk.velvet.core.designsystem.focus
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
-import codes.afk.velvet.core.designsystem.support.Pixels
 import codes.afk.velvet.core.designsystem.support.RowHarness
-import codes.afk.velvet.core.designsystem.support.pixels
+import codes.afk.velvet.core.testing.Pixels
+import codes.afk.velvet.core.testing.pixels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

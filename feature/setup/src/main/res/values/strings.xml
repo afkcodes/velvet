@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Add your add-ons</string>
+    <string name="setup_intro">Paste the link to your AIOStreams add-on. It ends in /manifest.json, and a stremio:// link works too. You can add other add-ons after it.</string>
+    <string name="setup_link_placeholder">Add-on link</string>
+    <string name="setup_paste">Paste</string>
+    <string name="setup_is_aiostreams">This is my AIOStreams add-on</string>
+    <string name="setup_add">Add add-on</string>
+    <string name="setup_adding">Adding…</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_added_heading">Added</string>
+    <string name="setup_aiostreams_badge">AIOStreams</string>
+
+    <string name="setup_problem_empty">Paste or type an add-on link first.</string>
+    <string name="setup_problem_not_an_addon">That link isn\'t an add-on. Open the add-on\'s page, copy its install link (it ends in /manifest.json) and paste it here.</string>
+    <string name="setup_problem_unreachable">Velvet couldn\'t reach the add-on. Check that this device is online. For an add-on that runs on your home server, check that Tailscale is connected, then try again.</string>
+    <string name="setup_problem_unauthorized">The add-on refused the link. Open its configuration page, copy a fresh install link and paste it here.</string>
+    <string name="setup_problem_server_error">The add-on answered with an error (%1$d). Try again in a moment.</string>
+    <string name="setup_problem_unreadable">The add-on answered with something Velvet can\'t read. Check that the link is the add-on\'s manifest.</string>
+    <string name="setup_problem_storage">Velvet couldn\'t save the add-on to this device. Free some space and try again.</string>
+</resources>

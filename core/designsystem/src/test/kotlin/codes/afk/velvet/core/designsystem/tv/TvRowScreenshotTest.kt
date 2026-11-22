@@ -14,8 +14,8 @@ import codes.afk.velvet.core.designsystem.focus.ProjectorFocusStyle
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.preview.SampleTints
 import codes.afk.velvet.core.designsystem.preview.TvCardsSample
-import codes.afk.velvet.core.designsystem.support.TvScreenshotTest
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.testing.TvScreenshotTest
 import org.junit.Test
 
 /** The two sample rows in one focus style, at rest, focused mid-row, after a press to the right, and on a wide card. */

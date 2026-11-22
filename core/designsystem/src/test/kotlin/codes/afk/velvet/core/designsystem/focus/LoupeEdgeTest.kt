@@ -3,8 +3,8 @@ package codes.afk.velvet.core.designsystem.focus
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import codes.afk.velvet.core.designsystem.support.RowHarness
-import codes.afk.velvet.core.designsystem.support.centerPx
-import codes.afk.velvet.core.designsystem.support.pixels
+import codes.afk.velvet.core.testing.centerPx
+import codes.afk.velvet.core.testing.pixels
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

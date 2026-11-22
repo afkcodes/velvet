@@ -106,6 +106,16 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
      */
     public val buttonDetail: TextStyle = cut(500, NORMAL, pick(12.5f, 13f), VelvetColors.fg, lineHeight = 1.0f)
 
+    /** The title under a wide card (continue watching, episodes). */
+    public val cardTitle: TextStyle =
+        cut(if (tv) 500 else 600, NORMAL, pick(11f, 14f), VelvetColors.fg, lineHeight = 1.2f)
+
+    /** Navigation: the TV's top bar and the phone's bottom bar. The colour comes from the item (current or not). */
+    public val navLabel: TextStyle = cut(500, SEMI_WIDE, pick(12.5f, 11.5f), VelvetColors.fg, lineHeight = 1.0f)
+
+    /** Text typed into a field. */
+    public val input: TextStyle = cut(500, NORMAL, pick(14f, 16f), VelvetColors.fg, lineHeight = 1.2f)
+
     /** The unit after a number ("9.8 GB"): 60% of the number's size, in fg3. */
     public val unit: SpanStyle = SpanStyle(fontSize = 0.6.em, color = VelvetColors.fg3)
 }

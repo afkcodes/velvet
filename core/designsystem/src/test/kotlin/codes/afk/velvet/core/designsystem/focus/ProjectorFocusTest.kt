@@ -24,13 +24,13 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
-import codes.afk.velvet.core.designsystem.support.Pixels
-import codes.afk.velvet.core.designsystem.support.TvScreenshotTest
-import codes.afk.velvet.core.designsystem.support.centerPx
-import codes.afk.velvet.core.designsystem.support.pixels
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.TvPillButton
+import codes.afk.velvet.core.testing.Pixels
+import codes.afk.velvet.core.testing.TvScreenshotTest
+import codes.afk.velvet.core.testing.centerPx
+import codes.afk.velvet.core.testing.pixels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

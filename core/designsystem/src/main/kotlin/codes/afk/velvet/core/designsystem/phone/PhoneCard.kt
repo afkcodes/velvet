@@ -24,8 +24,8 @@ import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 
-/** Default widths from the prototype. */
-private val CardKind.phoneWidth: Dp
+/** The card's width on the phone: from the prototype. */
+public val CardKind.phoneWidth: Dp
     get() =
         when (this) {
             CardKind.Poster -> 112.dp

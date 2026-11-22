@@ -9,6 +9,10 @@ import kotlinx.coroutines.SupervisorJob
 
 private const val TAG = "Secrets"
 
+/** The names of the files; each is also bound into what is encrypted in it, so a file renamed is unreadable. */
+internal const val INSTALLED_ADDONS_FILE = "installed_addons.enc"
+internal const val AIOSTREAMS_ACCOUNT_FILE = "aiostreams_account.enc"
+
 /** DataStore does all its reading and writing on this scope, on the app's injected IO dispatcher. */
 private fun scopeOn(ioDispatcher: CoroutineDispatcher) = CoroutineScope(SupervisorJob() + ioDispatcher)
 
@@ -16,14 +20,15 @@ private fun scopeOn(ioDispatcher: CoroutineDispatcher) = CoroutineScope(Supervis
 private fun Logger.reset(store: String) = warn(TAG, "The $store store was unreadable and was reset")
 
 internal fun installedAddonsStore(
-    file: File,
+    produceFile: () -> File,
     aead: Lazy<Aead>,
     ioDispatcher: CoroutineDispatcher,
     logger: Logger,
 ): InstalledAddonsStore =
     DataStoreInstalledAddonsStore(
         encryptedDataStore(
-            file = file,
+            fileName = INSTALLED_ADDONS_FILE,
+            produceFile = produceFile,
             serializer = StoredAddons.serializer(),
             defaultValue = StoredAddons(),
             aead = aead,
@@ -33,14 +38,15 @@ internal fun installedAddonsStore(
     )
 
 internal fun aiostreamsAccountStore(
-    file: File,
+    produceFile: () -> File,
     aead: Lazy<Aead>,
     ioDispatcher: CoroutineDispatcher,
     logger: Logger,
 ): AiostreamsAccountStore =
     DataStoreAiostreamsAccountStore(
         encryptedDataStore(
-            file = file,
+            fileName = AIOSTREAMS_ACCOUNT_FILE,
+            produceFile = produceFile,
             serializer = StoredAccountFile.serializer(),
             defaultValue = StoredAccountFile(),
             aead = aead,

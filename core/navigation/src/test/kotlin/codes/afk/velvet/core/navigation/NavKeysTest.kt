@@ -1,0 +1,36 @@
+package codes.afk.velvet.core.navigation
+
+import androidx.navigation3.runtime.NavKey
+import androidx.savedstate.serialization.decodeFromSavedState
+import androidx.savedstate.serialization.encodeToSavedState
+import kotlinx.serialization.PolymorphicSerializer
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Saves and restores keys the way the back stack does: through a `Bundle`, with [NavKeysConfiguration]. */
+@RunWith(RobolectricTestRunner::class)
+class NavKeysTest {
+    private val serializer = PolymorphicSerializer(NavKey::class)
+
+    private val everyKey: List<NavKey> =
+        listOf(
+            Setup,
+            Home,
+            Detail(type = "series", id = "tt0903747"),
+            Search,
+            Library,
+            Settings,
+            Streams(type = "series", videoId = "tt0903747:1:1", title = "Breaking Bad"),
+            Player(type = "movie", videoId = "tt0111161", title = "The Shawshank Redemption"),
+        )
+
+    @Test
+    fun everyKeyIsSavedAndRestoredAsItself() {
+        everyKey.forEach { key ->
+            val saved = encodeToSavedState(serializer, key, NavKeysConfiguration)
+            assertEquals(key, decodeFromSavedState(serializer, saved, NavKeysConfiguration))
+        }
+    }
+}
