@@ -1,7 +1,7 @@
 package codes.afk.velvet.core.playback
 
-import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -37,12 +37,12 @@ internal object MediaItems {
      * extension, so SubRip is the default.
      */
     fun subtitleMimeType(url: String): String {
-        val extension = Uri.parse(url).path.orEmpty().substringAfterLast('.', "").lowercase()
+        val extension = url.toUri().path.orEmpty().substringAfterLast('.', "").lowercase()
         return subtitleMimeTypesByExtension[extension] ?: MimeTypes.APPLICATION_SUBRIP
     }
 
     private fun subtitleConfiguration(subtitle: Subtitle): MediaItem.SubtitleConfiguration =
-        MediaItem.SubtitleConfiguration.Builder(Uri.parse(subtitle.url))
+        MediaItem.SubtitleConfiguration.Builder(subtitle.url.toUri())
             .setId(subtitle.id)
             .setMimeType(subtitleMimeType(subtitle.url))
             .setLanguage(LanguageCodes.normalize(subtitle.language))

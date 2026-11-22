@@ -121,6 +121,16 @@ class ControllerFlowsTest {
     }
 
     @Test
+    fun `the controller shows no cues before anything plays and none after release`() = runTest {
+        val h = ControllerHarness(backgroundScope)
+        assertEquals(SubtitleCues.None, h.controller.cues.value)
+
+        h.controller.release()
+
+        assertEquals(SubtitleCues.None, h.controller.cues.value)
+    }
+
+    @Test
     fun `preparing new media clears the diagnostics of the old`() = runTest {
         val h = playing()
         h.controller.prepare(request.copy(url = "https://cdn.example/next.mkv"))

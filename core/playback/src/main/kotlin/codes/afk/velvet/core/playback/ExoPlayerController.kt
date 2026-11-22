@@ -42,6 +42,7 @@ internal class ExoPlayerController(
     private val collector = DiagnosticsCollector().also { it.listeners.forEach(player::addAnalyticsListener) }
     private val tracks = TrackSelection(player)
     private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
+    private val cueTracker = CueTracker().also(player::addListener)
     private var released = false
     private var positionAtRelease = 0L
 
@@ -55,6 +56,12 @@ internal class ExoPlayerController(
         every(DIAGNOSTICS_PERIOD_MS) { collector.snapshot(player.totalBufferedDuration, currentDisplayMode(context)) }
             .stateIn(ownScope, SharingStarted.WhileSubscribed(), PlaybackDiagnostics.Empty)
 
+    override val cues: StateFlow<SubtitleCues> = cueTracker.state
+
+    /** The player a [PlayerSurface] draws; only this module sees it. */
+    internal val mediaPlayer: ExoPlayer
+        get() = player
+
     override fun currentPositionMs(): Long = if (released) positionAtRelease else player.currentPosition
 
     override fun prepare(request: PlaybackRequest) {
@@ -65,6 +72,7 @@ internal class ExoPlayerController(
         streamHeaders.use(request)
         tracks.reset(request)
         collector.reset()
+        cueTracker.reset()
         player.setMediaItem(MediaItems.of(request), request.startPositionMs)
         player.prepare()
         machine.onNewMedia()
@@ -96,6 +104,8 @@ internal class ExoPlayerController(
         positionAtRelease = player.currentPosition
         released = true
         machine.detach()
+        player.removeListener(cueTracker)
+        cueTracker.reset()
         collector.listeners.forEach(player::removeAnalyticsListener)
         job.cancel()
         // The session goes first: it holds the player until it is released.

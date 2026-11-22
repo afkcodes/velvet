@@ -1,0 +1,177 @@
+package codes.afk.velvet.feature.player.preview
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import codes.afk.velvet.core.playback.PlaybackProgress
+import codes.afk.velvet.core.playback.StyledRun
+import codes.afk.velvet.core.playback.SubtitleCue
+import codes.afk.velvet.core.playback.SubtitleCues
+import codes.afk.velvet.core.playback.TrackId
+import codes.afk.velvet.feature.player.ControlsActions
+import codes.afk.velvet.feature.player.FailureKind
+import codes.afk.velvet.feature.player.LeaveActions
+import codes.afk.velvet.feature.player.PlaybackUi
+import codes.afk.velvet.feature.player.PlayerActions
+import codes.afk.velvet.feature.player.PlayerLive
+import codes.afk.velvet.feature.player.PlayerPanel
+import codes.afk.velvet.feature.player.PlayerUiState
+import codes.afk.velvet.feature.player.ResumeOffer
+import codes.afk.velvet.feature.player.StatRow
+import codes.afk.velvet.feature.player.TrackRowUi
+import codes.afk.velvet.feature.player.TransportActions
+import codes.afk.velvet.feature.player.ui.phone.Level
+import codes.afk.velvet.feature.player.ui.phone.LevelControls
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+private const val SECOND = 1_000L
+private val FRAME_COLOURS = listOf(Color(0xFF1B3B4B), Color(0xFF2F5560), Color(0xFF0F1D26))
+private const val MINUTE = 60 * SECOND
+private const val SAMPLE_POSITION_MS = 43 * MINUTE + 22 * SECOND
+private const val SAMPLE_BUFFERED_MS = 45 * MINUTE
+private const val SAMPLE_DURATION_MS = 46 * MINUTE + 12 * SECOND
+private const val SAMPLE_BUFFERING_PERCENT = 42
+private const val SAMPLE_BRIGHTNESS = 0.6f
+private const val SAMPLE_VOLUME = 0.4f
+
+/** A player with nothing behind it: a fixed position and a made-up frame where the video would be. */
+internal class PreviewLive(
+    positionMs: Long = SAMPLE_POSITION_MS,
+    bufferedMs: Long = SAMPLE_BUFFERED_MS,
+    durationMs: Long = SAMPLE_DURATION_MS,
+    cue: SubtitleCue.Text? = null,
+) : PlayerLive {
+    override val progress: StateFlow<PlaybackProgress> =
+        MutableStateFlow(PlaybackProgress(positionMs, bufferedMs, durationMs))
+
+    override val cues: StateFlow<SubtitleCues> =
+        MutableStateFlow(SubtitleCues(listOfNotNull(cue), videoAspectRatio = SAMPLE_ASPECT))
+
+    @Composable
+    override fun Video(modifier: Modifier) {
+        Box(modifier.background(Brush.linearGradient(FRAME_COLOURS)))
+    }
+
+    private companion object {
+        const val SAMPLE_ASPECT = 16f / 9f
+    }
+}
+
+private object NoControls : ControlsActions {
+    override fun onToggleControls() = Unit
+
+    override fun onInteraction() = Unit
+
+    override fun onOpenPanel(panel: PlayerPanel) = Unit
+
+    override fun onClosePanel() = Unit
+
+    override fun onToggleStats() = Unit
+
+    override fun onLock() = Unit
+
+    override fun onUnlock() = Unit
+}
+
+private object NoTransport : TransportActions {
+    override fun onTogglePlayPause() = Unit
+
+    override fun onSeekBy(deltaMs: Long) = Unit
+
+    override fun onScrubStart() = Unit
+
+    override fun onScrubEnd(positionMs: Long) = Unit
+
+    override fun onStartOver() = Unit
+
+    override fun onRetry() = Unit
+
+    override fun onSelectAudio(id: TrackId) = Unit
+
+    override fun onSelectSubtitle(id: TrackId?) = Unit
+}
+
+private object NoLeave : LeaveActions {
+    override fun onChooseAnother() = Unit
+
+    override fun onBack() = Unit
+}
+
+/** Does nothing: a preview shows a screen, it does not use it. */
+internal val NoActions = PlayerActions(NoControls, NoTransport, NoLeave)
+
+/** The swipe gestures' levels in a preview: a brightness and a volume that stay where they are. */
+internal val SampleLevels = LevelControls(Level({ SAMPLE_BRIGHTNESS }, {}), Level({ SAMPLE_VOLUME }, {}))
+
+/** Invented titles, tracks and numbers for previews and screenshot tests; nothing here is a real link. */
+internal object PlayerSamples {
+    private val audio =
+        persistentListOf(
+            TrackRowUi(TrackId(1, 0), "English · Dolby Digital Plus 5.1 · Atmos", selected = true),
+            TrackRowUi(TrackId(1, 1), "English · AC-3 5.1", selected = false),
+            TrackRowUi(TrackId(1, 2), "French · AC-3 5.1", selected = false),
+        )
+
+    private val subtitlesOff =
+        persistentListOf(
+            TrackRowUi(null, "Off", selected = true),
+            TrackRowUi(TrackId(2, 0), "English", selected = false),
+            TrackRowUi(TrackId(2, 1), "English · SDH", selected = false),
+            TrackRowUi(TrackId(2, 2), "French · Forced", selected = false),
+        )
+
+    private val subtitlesEnglish =
+        persistentListOf(
+            TrackRowUi(null, "Off", selected = false),
+            TrackRowUi(TrackId(2, 0), "English", selected = true),
+            TrackRowUi(TrackId(2, 1), "English · SDH", selected = false),
+            TrackRowUi(TrackId(2, 2), "French · Forced", selected = false),
+        )
+
+    private val stats =
+        persistentListOf(
+            StatRow("Video", "HEVC · 3840 × 2160 · 23.976 fps"),
+            StatRow("HDR", "HDR10"),
+            StatRow("Audio", "Dolby Digital Plus · 6 channels · decoded to PCM 16-bit"),
+            StatRow("Video decoder", "c2.qti.hevc.decoder"),
+            StatRow("Bitrate", "37 Mb/s now · 25 Mb/s average"),
+            StatRow("Buffer", "48 s ahead"),
+            StatRow("Dropped frames", "0"),
+            StatRow("Display", "2400 × 1080 at 120 Hz"),
+        )
+
+    val playing =
+        PlayerUiState(
+            title = "Slow Current",
+            episode = "S6 · E4 · Lost & Found",
+            playback = PlaybackUi.Playing,
+            durationMs = SAMPLE_DURATION_MS,
+            audioTracks = audio,
+            subtitleTracks = subtitlesOff,
+            audioLabel = audio.first().label,
+        )
+
+    val withSubtitles =
+        playing.copy(controlsVisible = false, subtitleTracks = subtitlesEnglish, subtitleLabel = "English")
+
+    val buffering = playing.copy(playback = PlaybackUi.Buffering(SAMPLE_BUFFERING_PERCENT))
+    val bufferingHidden = buffering.copy(controlsVisible = false)
+    val paused = playing.copy(playback = PlaybackUi.Paused)
+    val preparing = playing.copy(playback = PlaybackUi.Preparing, controlsVisible = false)
+    val network = playing.copy(playback = PlaybackUi.Failed(FailureKind.Network))
+    val sourceGone = playing.copy(playback = PlaybackUi.Failed(FailureKind.SourceUnavailable))
+    val audioPanel = playing.copy(panel = PlayerPanel.Audio)
+    val subtitlesPanel = playing.copy(panel = PlayerPanel.Subtitles)
+    val menuPanel = playing.copy(panel = PlayerPanel.Menu)
+    val statsOverlay = playing.copy(stats = stats, controlsVisible = false)
+    val locked = playing.copy(locked = true, controlsVisible = false)
+    val resumed = playing.copy(controlsVisible = false, resume = ResumeOffer("43:22"))
+
+    /** One line of subtitle, with the emphasis of the file: the name in italics. */
+    val cue = SubtitleCue.Text(listOf(StyledRun("Lamb, you were told to wait for "), StyledRun("Coe", italic = true)))
+}

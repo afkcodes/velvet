@@ -1,0 +1,89 @@
+package codes.afk.velvet.feature.player
+
+import codes.afk.velvet.core.playback.PlaybackError
+import codes.afk.velvet.core.playback.PlaybackStatus
+import codes.afk.velvet.core.testing.report
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher: every emission is seen
+internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
+    // --- errors ---------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `a dropped connection offers to try again, and trying again resumes where it stopped`() = runPlayerTest {
+        choose()
+        val model = viewModel()
+        model.state.observe {
+            expectMostRecentItem()
+            controller.report(PlaybackStatus.Error(PlaybackError.Network))
+            val failed = expectMostRecentItem().playback
+            assertEquals(PlaybackUi.Failed(FailureKind.Network), failed)
+
+            model.transport.onRetry()
+
+            assertEquals(listOf("retry", "play"), controller.commands.takeLast(2))
+            assertEquals(PlaybackUi.Buffering(0), expectMostRecentItem().playback)
+        }
+    }
+
+    @Test
+    fun `a link that is gone cannot be retried, only replaced`() = runPlayerTest {
+        choose()
+        viewModel().state.observe {
+            expectMostRecentItem()
+            controller.report(PlaybackStatus.Error(PlaybackError.SourceUnavailable(404)))
+
+            val failed = expectMostRecentItem().playback as PlaybackUi.Failed
+            assertFalse(failed.kind.canRetry)
+        }
+    }
+
+    @Test
+    fun `an error saves where the viewer was`() = runPlayerTest {
+        choose()
+        viewModel().state.observe {
+            expectMostRecentItem()
+            playing(positionMs = 17_000)
+            controller.report(PlaybackStatus.Error(PlaybackError.Network))
+
+            assertEquals(17.seconds, saved()?.position)
+        }
+    }
+
+    @Test
+    fun `the stats overlay is off until it is switched on from the menu, and then shows the diagnostics`() =
+        runPlayerTest {
+            choose()
+            val model = viewModel()
+            model.state.observe {
+                assertNull(expectMostRecentItem().stats)
+                controller.report(diagnostics)
+
+                model.controls.onToggleStats()
+
+                val rows = expectMostRecentItem().stats!!.associate { it.label to it.value }
+                assertEquals("HEVC · 3840 × 2160 · 23.976 fps", rows["Video"])
+                assertEquals("12 s ahead", rows["Buffer"])
+
+                model.controls.onToggleStats()
+                assertNull(expectMostRecentItem().stats)
+            }
+        }
+
+    @Test
+    fun `the video's frame rate and size are offered once known, for the display to match`() = runPlayerTest {
+        choose()
+        viewModel().state.observe {
+            assertNull(expectMostRecentItem().videoFrame)
+
+            controller.report(diagnostics)
+
+            assertEquals(VideoFrame(23.976f, 3840, 2160), expectMostRecentItem().videoFrame)
+        }
+    }
+}

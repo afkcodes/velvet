@@ -47,7 +47,13 @@ public enum class PhosphorIcon(internal val phosphorName: String, public val alw
     Backspace("backspace"),
     Speed("gauge"),
     More("dots-three"),
-    Sync("arrows-clockwise");
+    Sync("arrows-clockwise"),
+    Lock("lock-simple"),
+    LockOpen("lock-simple-open"),
+    Brightness("sun"),
+    Restart("arrow-counter-clockwise"),
+    Stats("chart-bar"),
+    Warning("warning");
 
     /** The Regular weight, built on first use and cached for the life of the process. */
     public val outline: ImageVector by

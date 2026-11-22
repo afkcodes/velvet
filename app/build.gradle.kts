@@ -25,9 +25,12 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.navigation)
     implementation(projects.core.network)
+    implementation(projects.core.playback)
     implementation(projects.core.ui)
     implementation(projects.feature.home)
+    implementation(projects.feature.player)
     implementation(projects.feature.setup)
+    implementation(projects.feature.streams)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
