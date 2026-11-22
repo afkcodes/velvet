@@ -179,6 +179,18 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   white layers over that ground so they carry the tint too. Phone posters are about 20 % wider (136 dp). A
   row's source label sits on the heading's baseline. The rating is the word IMDb in the label style followed
   by the number in tabular figures, with no badge.
+- v0.16 (owner: "all navigation buttery smooth, shared element animations"; measured frame by frame from
+  the owner's Uta app on the POCO: about 300 ms of main motion settling by 380 ms, the cover flying from the
+  mini-player into the full artwork while the sheet rises in the cover's colour, controls a beat later).
+  Every navigation where an element persists uses a shared-element transition: poster or backdrop to Detail
+  (artwork morphs position, size and corner radius into the Detail hero; logo and title travel with it),
+  Detail to Streams (the hero stays), Streams or a continue-watching card to Player (the backdrop expands to
+  full screen, then hands over to video). Enter 350-400 ms, emphasized decelerate (cubic-bezier(.05,.7,.1,1));
+  exit about 250 ms, emphasized accelerate (cubic-bezier(.3,0,.8,.15)); destination content follows 40-60 ms
+  later with a fade and a 16 dp rise. The destination starts on the title's tinted ground and reuses the
+  loaded image (no flash, no reload). Phone back is predictive: the gesture scrubs the transition. The nav
+  pill's selection slides and resizes between items; tab content crossfades; the nav hides on full-screen
+  screens. The bar: no dropped frames at 120 Hz on the POCO during any transition.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 

@@ -158,6 +158,15 @@ a change of its own, verified on the Fire TV.
 - Interactions are tested with key events (`performKeyInput { pressKey(Key.DirectionRight) }`),
   not touch.
 
+## Motion and navigation transitions
+
+- Follow DESIGN.md v0.16: shared-element transitions (`SharedTransitionLayout` around the `NavDisplay`)
+  wherever an element persists between screens; enter and exit curves and durations from `VelvetMotion`;
+  predictive back on the phone scrubs the transition.
+- No frame dropped at 120 Hz on the POCO during a transition: destination data comes from the cache before
+  navigating, images reuse their memory-cache key, animated values are read only in layout, draw or
+  graphics-layer lambdas. Verify with `adb shell dumpsys gfxinfo` on the device and report the numbers.
+
 ## Phone
 
 - Edge-to-edge with correct insets (`edge-to-edge` skill). Touch targets at least 48 dp.
