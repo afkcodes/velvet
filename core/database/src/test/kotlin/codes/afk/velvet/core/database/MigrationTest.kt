@@ -23,8 +23,8 @@ class MigrationTest {
         helper.createDatabase(DATABASE, 1).use { db ->
             db.execSQL("INSERT INTO library (type, id, json, savedAt) VALUES ('movie', 'tt1', '{}', 5)")
             db.execSQL(
-                "INSERT INTO watch_progress (videoId, titleId, type, title, poster, positionMs, durationMs, updatedAt) " +
-                    "VALUES ('tt2', 'tt2', 'movie', 'Two', NULL, 10, 100, 7)"
+                "INSERT INTO watch_progress " +
+                    "(videoId, titleId, type, title, poster, positionMs, durationMs, updatedAt) VALUES ('tt2', 'tt2', 'movie', 'Two', NULL, 10, 100, 7)"
             )
             db.execSQL("INSERT INTO manifests (addonKey, json, fetchedAt) VALUES ('k', '{}', 1)")
         }

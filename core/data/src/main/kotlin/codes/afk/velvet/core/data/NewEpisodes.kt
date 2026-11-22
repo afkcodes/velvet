@@ -35,9 +35,9 @@ private operator fun Pair<Int, Int>.compareTo(other: Pair<Int, Int>): Int =
 /** `(season, episode)` of an episode id `tt:S:E`; null for a movie id or anything else. */
 private fun episodePosition(videoId: String): Pair<Int, Int>? {
     val parts = videoId.split(':')
-    val season = parts.getOrNull(1)?.toIntOrNull() ?: return null
-    val episode = parts.getOrNull(2)?.toIntOrNull() ?: return null
-    return season to episode
+    val season = parts.getOrNull(1)?.toIntOrNull()
+    val episode = parts.getOrNull(2)?.toIntOrNull()
+    return if (season != null && episode != null) season to episode else null
 }
 
 /**
@@ -48,9 +48,8 @@ public class NewEpisodeChecker @Inject constructor(private val meta: MetaReposit
     /** True when [progress] is a series and a released episode follows its latest watched video. */
     public suspend fun hasNewEpisode(progress: WatchProgress): Boolean {
         if (progress.title.type != ContentType.Series) return false
-        val detail =
-            (meta.meta(progress.title.type, progress.title.id).first() as? Outcome.Success)?.value ?: return false
-        return detail.hasNewEpisodeAfter(progress.videoId)
+        val detail = (meta.meta(progress.title.type, progress.title.id).first() as? Outcome.Success)?.value
+        return detail != null && detail.hasNewEpisodeAfter(progress.videoId)
     }
 
     private fun MetaDetail.hasNewEpisodeAfter(videoId: String): Boolean =
