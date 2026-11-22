@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +45,9 @@ private val HeroHeight = 560.dp
 private const val HERO_MAX_SHARE = 0.64f
 private val SectionGap = 30.dp
 
+/** The hero's page dots already leave room under it, so the first section follows closer (mockup: 6 dp). */
+private val AfterHeroGap = 6.dp
+
 /**
  * Home on the phone (design/marquee/m-home-phone.html): the hero pager under the status bar, then Continue Watching and
  * the catalog rows, each a row that scrolls sideways, in one list that scrolls down. The bottom bar is the app's and
@@ -72,18 +75,22 @@ private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions
     val backdrop = rememberScrollBackdrop()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val heroHeight = HeroHeight.heroHeight(maxHeight)
-        LazyColumn(
-            Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("home:list"),
-            verticalArrangement = Arrangement.spacedBy(SectionGap),
-        ) {
+        // Each section brings its own space above it: the first one sits closer under the hero, whose dots leave room.
+        LazyColumn(Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("home:list")) {
             item(key = "hero", contentType = "hero") { PhoneHero(state.heroes, actions, maxWidth, heroHeight) }
             if (content.notices.isNotEmpty()) {
                 item(key = "notices", contentType = "notices") {
-                    Notices(content.notices, Modifier.padding(horizontal = VelvetSpacing.xl))
+                    Notices(
+                        content.notices,
+                        Modifier.padding(top = AfterHeroGap).padding(horizontal = VelvetSpacing.xl),
+                    )
                 }
             }
-            items(content.items, key = { it.key }, contentType = { it.contentType() }) { item ->
-                PhoneSection(item, actions)
+            itemsIndexed(content.items, key = { _, it -> it.key }, contentType = { _, it -> it.contentType() }) {
+                index,
+                item ->
+                val first = index == 0 && content.notices.isEmpty()
+                PhoneSection(item, actions, Modifier.padding(top = if (first) AfterHeroGap else SectionGap))
             }
             item(key = "end", contentType = "end") { Box(Modifier.height(VelvetSpacing.lg)) }
         }
@@ -98,7 +105,7 @@ private fun PhoneLoading() {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val heroHeight = HeroHeight.heroHeight(maxHeight)
         Box(Modifier.fillMaxWidth().height(heroHeight).background(VelvetColors.card))
-        Box(Modifier.fillMaxSize().padding(top = heroHeight + SectionGap), contentAlignment = Alignment.TopStart) {
+        Box(Modifier.fillMaxSize().padding(top = heroHeight + AfterHeroGap), contentAlignment = Alignment.TopStart) {
             SkeletonRows()
         }
     }

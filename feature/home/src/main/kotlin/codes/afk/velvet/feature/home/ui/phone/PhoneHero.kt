@@ -6,11 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -162,11 +159,14 @@ private fun Actions(hero: HeroUi, actions: HomeActions) {
         if (hero.resumeVideoId != null) actions.onResume(hero.type, hero.resumeVideoId)
         else actions.onPlayTitle(hero.type, hero.titleId)
     }
-    // The square takes Play's height (52, or 58 with the time-left line), so the two always line up.
-    Row(
-        Modifier.padding(top = 6.dp).height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    // Details on the left, Play (or Resume) in the middle, the watchlist on the right: all 52 dp squircles.
+    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PhoneIconButton(
+            PhosphorIcon.Info,
+            stringResource(R.string.home_details),
+            { actions.onOpenTitle(hero.type, hero.titleId) },
+            Modifier.testTag("home:details"),
+        )
         PhoneButton(
             text = hero.resumeLabel ?: stringResource(R.string.home_play),
             onClick = play,
@@ -180,7 +180,7 @@ private fun Actions(hero: HeroUi, actions: HomeActions) {
                 PhosphorIcon.Plus,
                 stringResource(R.string.home_add_to_watchlist),
                 { toggle(hero.type, hero.titleId) },
-                Modifier.fillMaxHeight().aspectRatio(1f).testTag("home:watchlist"),
+                Modifier.testTag("home:watchlist"),
             )
         }
     }

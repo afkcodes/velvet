@@ -32,6 +32,7 @@ body{padding-bottom:110px}
 .pages i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.28)}
 .pages i.on{width:22px;background:rgba(255,255,255,.9)}
 section{padding-top:30px}
+.hero + section{padding-top:6px}
 .sh{display:flex;align-items:baseline;justify-content:space-between;padding:0 24px 12px}
 .sh h2{font-size:20px;font-weight:600;letter-spacing:-.02em}
 .sh a{font-size:13.5px;color:var(--fg2);display:flex;align-items:center;gap:2px}
@@ -62,7 +63,7 @@ def phone():
   <img class="logo" src="{logo('dune')}" alt="Dune: Part Two">
   <div class="facts"><span>2024</span><span class="sep">·</span><span>2 h 46 min</span><span class="sep">·</span><span>Sci-fi</span><span class="sep">·</span><span>IMDb 8.5</span></div>
   <div class="badges"><b>4K</b><b>DOLBY VISION</b><b>ATMOS</b></div>
-  <div class="actions"><a class="play">{icon('play',18)}Play</a><a class="sq">{icon('plus',22,2)}</a></div>
+  <div class="actions"><a class="sq">{icon('info',22)}</a><a class="play">{icon('play',18)}Play</a><a class="sq">{icon('plus',22,2)}</a></div>
   <div class="pages"><i class="on"></i><i></i><i></i><i></i><i></i></div>
  </div>
 </div>

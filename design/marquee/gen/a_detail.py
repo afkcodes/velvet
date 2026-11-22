@@ -24,7 +24,7 @@ DETAIL_PHONE_CSS = PHONE_KIT + """
 .hc{position:absolute;left:24px;right:24px;bottom:18px;z-index:2;display:flex;flex-direction:column;gap:12px}
 .logo{width:236px;height:80px;object-fit:contain;object-position:left bottom}
 .main{padding:0 24px;display:flex;flex-direction:column;gap:14px}
-.play{width:100%;flex-direction:column;gap:0;height:58px}
+.play{width:100%;flex-direction:column;gap:0;height:52px}
 .play .l{display:flex;gap:9px;align-items:center}
 .play small{font-size:12px;font-weight:500;opacity:.6;margin-top:1px}
 .acts{display:flex;justify-content:space-around;padding:4px 8px}

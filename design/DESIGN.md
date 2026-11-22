@@ -269,6 +269,8 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   buttons and text is missing", "the status bar shade is too strong"): Figtree replaces DM Sans; the hero
   gets Apple TV-style soft focus behind its text (`HeroArt`); buttons centre their action with the detail
   line under it; the status-bar shade stays within the bar.
+- v0.21 (owner): the phone hero's buttons are Details (left), Play or Resume (middle, with time left under it)
+  and Add to watchlist (right), all 52 dp squircles; the hero is 560 dp and the first section sits 6 dp under it.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 

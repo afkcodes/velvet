@@ -29,9 +29,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
-// 52 dp is above the 48 dp minimum touch target; a button with a second line is 58.
+// 52 dp is above the 48 dp minimum touch target. Every button is this tall, with or without its detail line.
 private val ButtonHeight = 52.dp
-private val TwoLineHeight = 58.dp
 private val ButtonPadding = 20.dp
 private val ButtonIconSize = 18.dp
 private val SquareGlyph = 22.dp
@@ -40,8 +39,8 @@ private val ActionCircle = 48.dp
 
 /**
  * A button for the phone: [text] with an optional [icon] before it and an optional [detail] line under it ("31 min
- * left"). [ButtonStyle.Primary] is the one white button; [ButtonStyle.Secondary] is white at 14 %. Radius 12, 52 dp
- * tall (58 with a detail). It sinks a little while pressed. Make it fill a row with `Modifier.weight` or
+ * left"). [ButtonStyle.Primary] is the one white button; [ButtonStyle.Secondary] is white at 14 %. A squircle 52 dp
+ * tall, with or without the detail. It sinks a little while pressed. Make it fill a row with `Modifier.weight` or
  * `fillMaxWidth`.
  */
 @Composable
@@ -57,7 +56,7 @@ public fun PhoneButton(
         onClick = onClick,
         fill = style.container(),
         shape = VelvetShapes.button,
-        modifier = modifier.height(if (detail != null) TwoLineHeight else ButtonHeight),
+        modifier = modifier.height(ButtonHeight),
     ) {
         ButtonLabel(
             text = text,
