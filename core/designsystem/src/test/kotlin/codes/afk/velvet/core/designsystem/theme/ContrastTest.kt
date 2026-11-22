@@ -43,10 +43,10 @@ class ContrastTest {
     }
 
     @Test
-    fun tertiaryTextAndIconsPassAsLargeTextOnThePageAndOnCards() {
-        // fg3 is for inactive navigation and icons; it is not body text.
+    fun tertiaryTextPassesAsBodyTextOnThePageAndOnCards() {
+        // fg3 carries small text (eyebrows, hints, inactive navigation labels), so it is held to the body-text bar.
         for ((surfaceName, surface) in surfaces) {
-            assertContrast(LARGE, VelvetColors.fg3, surface, "fg3 on $surfaceName")
+            assertContrast(BODY, VelvetColors.fg3, surface, "fg3 on $surfaceName")
         }
     }
 

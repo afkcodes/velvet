@@ -3,7 +3,7 @@ from common import *
 
 FONTS = "family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600"
 TOKENS = """
-:root{--bg:#0e0e10;--fg:#f5f5f7;--fg2:rgba(245,245,247,.68);--fg3:rgba(245,245,247,.44);--line:rgba(255,255,255,.08);--card:#1b1b1e}
+:root{--bg:#0e0e10;--fg:#f5f5f7;--fg2:rgba(245,245,247,.68);--fg3:rgba(245,245,247,.48);--line:rgba(255,255,255,.08);--card:#1b1b1e}
 body{background:var(--bg);color:var(--fg);font-family:'DM Sans',system-ui,sans-serif}
 .badges{display:flex;gap:6px}
 .badges b{font-size:10px;font-weight:600;letter-spacing:.06em;padding:3px 6px;border-radius:4px;border:1px solid rgba(245,245,247,.38);color:var(--fg2)}
