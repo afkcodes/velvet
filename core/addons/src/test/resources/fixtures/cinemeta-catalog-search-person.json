@@ -1,0 +1,77 @@
+{
+ "metas": [
+  {
+   "id": "tt15239678",
+   "imdb_id": "tt15239678",
+   "type": "movie",
+   "name": "Dune: Part Two",
+   "releaseInfo": "2024",
+   "poster": "https://images.metahub.space/poster/small/tt15239678/img",
+   "background": "https://images.metahub.space/background/medium/tt15239678/img",
+   "links": [],
+   "behaviorHints": {
+    "defaultVideoId": "tt15239678",
+    "hasScheduledVideos": false
+   }
+  },
+  {
+   "id": "tt1160419",
+   "imdb_id": "tt1160419",
+   "type": "movie",
+   "name": "Dune",
+   "releaseInfo": "2021",
+   "poster": "https://images.metahub.space/poster/small/tt1160419/img",
+   "background": "https://images.metahub.space/background/medium/tt1160419/img",
+   "links": [],
+   "behaviorHints": {
+    "defaultVideoId": "tt1160419",
+    "hasScheduledVideos": false
+   }
+  },
+  {
+   "id": "tt1392214",
+   "imdb_id": "tt1392214",
+   "type": "movie",
+   "name": "Prisoners",
+   "releaseInfo": "2013",
+   "poster": "https://images.metahub.space/poster/small/tt1392214/img",
+   "background": "https://images.metahub.space/background/medium/tt1392214/img",
+   "links": [],
+   "behaviorHints": {
+    "defaultVideoId": "tt1392214",
+    "hasScheduledVideos": false
+   }
+  },
+  {
+   "id": "tt2543164",
+   "imdb_id": "tt2543164",
+   "type": "movie",
+   "name": "Arrival",
+   "releaseInfo": "2016",
+   "poster": "https://images.metahub.space/poster/small/tt2543164/img",
+   "background": "https://images.metahub.space/background/medium/tt2543164/img",
+   "links": [],
+   "behaviorHints": {
+    "defaultVideoId": "tt2543164",
+    "hasScheduledVideos": false
+   }
+  },
+  {
+   "id": "tt1856101",
+   "imdb_id": "tt1856101",
+   "type": "movie",
+   "name": "Blade Runner 2049",
+   "releaseInfo": "2017",
+   "poster": "https://images.metahub.space/poster/small/tt1856101/img",
+   "background": "https://images.metahub.space/background/medium/tt1856101/img",
+   "links": [],
+   "behaviorHints": {
+    "defaultVideoId": "tt1856101",
+    "hasScheduledVideos": false
+   }
+  }
+ ],
+ "cacheMaxAge": 86400,
+ "staleRevalidate": 3600,
+ "staleError": 604800
+}
