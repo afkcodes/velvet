@@ -45,7 +45,7 @@ class AppStartTest {
             TvDestinations.toList(),
         )
         assertEquals(
-            listOf(TopDestination.Home, TopDestination.Search, TopDestination.Library, TopDestination.Settings),
+            listOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
             PhoneDestinations.toList(),
         )
     }
