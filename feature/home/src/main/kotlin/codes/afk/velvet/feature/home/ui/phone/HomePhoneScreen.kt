@@ -1,10 +1,12 @@
 package codes.afk.velvet.feature.home.ui.phone
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,25 +15,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.component.StatusBarBlur
-import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
-import codes.afk.velvet.core.designsystem.component.scrollBackdrop
 import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.HomeUiState
@@ -40,18 +48,17 @@ import codes.afk.velvet.feature.home.ui.EmptyMessage
 import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 
-/** The hero is the mockup's 610 dp, and never more than this share of a short screen. */
-private val HeroHeight = 560.dp
-private const val HERO_MAX_SHARE = 0.64f
-private val SectionGap = 30.dp
+private const val HERO_KEY = "hero"
 
-/** The hero's page dots already leave room under it, so the first section follows closer (mockup: 6 dp). */
-private val AfterHeroGap = 6.dp
+/** Once the page has moved this far, the status bar's strip fades in (`scrollTop > 40` in the mock), over 250 ms. */
+private val StripAfter = 40.dp
+private const val STRIP_FADE_MILLIS = 250
 
 /**
- * Home on the phone: the hero pager under the status bar, then Continue Watching and the catalog rows, each a row that
- * scrolls sideways, in one list that scrolls down. The bottom bar is the app's and sits below this screen, so the list
- * needs no inset at the bottom. Rows and cards have stable keys and content types, so scrolling reuses what it can.
+ * Home on the phone, the mock's `home-phone.html`: the hero pager full bleed from the top of the screen, standing on
+ * its stage (the room and the art), with the Velvet mark and Settings over it; then Continue Watching and the catalog
+ * rows, each a row that scrolls sideways, in one list that scrolls down under the app's floating tab bar. Rows and
+ * cards have stable keys and content types, so scrolling reuses what it can.
  */
 @Composable
 internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
@@ -67,54 +74,53 @@ internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier:
     }
 }
 
-private fun Dp.heroHeight(screen: Dp): Dp = minOf(this, screen * HERO_MAX_SHARE)
-
 @Composable
 private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions: HomeActions) {
-    val backdrop = rememberScrollBackdrop()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val heroHeight = HeroHeight.heroHeight(maxHeight)
-        // Each section brings its own space above it: the first one sits closer under the hero, whose dots leave room.
-        LazyColumn(Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("home:list")) {
-            item(key = "hero", contentType = "hero") { PhoneHero(state.heroes, actions, maxWidth, heroHeight) }
+    val list = rememberLazyListState()
+    val pager = rememberPagerState { state.heroes.size }
+    // The page, which the status bar's strip blurs; and the stage, which the hero's glass blurs.
+    val page = rememberBackdrop()
+    val stage = rememberBackdrop()
+    val end = tabBarClearance()
+    Box(Modifier.fillMaxSize().backdropSource(page)) {
+        HeroStage(state.heroes, pager, Modifier.followHero(list, HERO_KEY).backdropSource(stage))
+        LazyColumn(Modifier.fillMaxSize().testTag("home:list"), list, PaddingValues(bottom = end)) {
+            item(key = HERO_KEY, contentType = HERO_KEY) { PhoneHero(state.heroes, pager, actions, stage) }
+            items(content.items, key = { it.key }, contentType = { it.contentType() }) { PhoneSection(it, actions) }
             if (content.notices.isNotEmpty()) {
                 item(key = "notices", contentType = "notices") {
-                    Notices(
-                        content.notices,
-                        Modifier.padding(top = AfterHeroGap).padding(horizontal = VelvetSpacing.xl),
-                    )
+                    Notices(content.notices, Modifier.padding(top = SectionTop).padding(horizontal = VelvetSpacing.lg))
                 }
             }
-            itemsIndexed(content.items, key = { _, row -> row.key }, contentType = { _, row -> row.contentType() }) {
-                index,
-                item ->
-                val first = index == 0 && content.notices.isEmpty()
-                PhoneSection(item, actions, Modifier.padding(top = if (first) AfterHeroGap else SectionGap))
-            }
-            item(key = "end", contentType = "end") { Box(Modifier.height(VelvetSpacing.lg)) }
         }
-        // Rows scroll under the status bar, which blurs them (the hero has its own shade there).
-        StatusBarBlur(backdrop)
     }
+    StatusBarStrip(page, shown = rememberStripShown(list))
+}
+
+/** How much of the status bar's strip shows: none at the top, all once the page has moved, faded between. */
+@Composable
+private fun rememberStripShown(list: LazyListState): () -> Float {
+    val after = with(LocalDensity.current) { StripAfter.roundToPx() }
+    val moved =
+        remember(list, after) {
+            derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > after }
+        }
+    val shown = animateFloatAsState(if (moved.value) 1f else 0f, tween(STRIP_FADE_MILLIS), label = "statusStrip")
+    return remember(shown) { { shown.value } }
 }
 
 /** Placeholders for the hero and two rows until the first rows arrive. */
 @Composable
 private fun PhoneLoading() {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val heroHeight = HeroHeight.heroHeight(maxHeight)
-        Box(Modifier.fillMaxWidth().height(heroHeight).background(VelvetColors.card))
-        Box(Modifier.fillMaxSize().padding(top = heroHeight + AfterHeroGap), contentAlignment = Alignment.TopStart) {
-            SkeletonRows()
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(HeroItemHeight).background(VelvetColors.card))
+        Column(
+            Modifier.padding(top = SectionTop),
+            verticalArrangement = Arrangement.spacedBy(SectionTop),
+        ) {
+            SkeletonRow(CardKind.Wide, CardKind.Wide.phoneWidth, VelvetSpacing.lg)
+            SkeletonRow(CardKind.Poster, CardKind.Poster.phoneWidth, VelvetSpacing.lg)
         }
-    }
-}
-
-@Composable
-private fun SkeletonRows() {
-    Column(verticalArrangement = Arrangement.spacedBy(SectionGap)) {
-        SkeletonRow(CardKind.Wide, CardKind.Wide.phoneWidth, VelvetSpacing.xl)
-        SkeletonRow(CardKind.Poster, CardKind.Poster.phoneWidth, VelvetSpacing.xl)
     }
 }
 

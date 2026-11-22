@@ -23,6 +23,6 @@ internal val Licences: List<Licence> =
         Licence("Kotlin, kotlinx.coroutines, kotlinx.serialization and kotlinx.collections.immutable", "Apache-2.0"),
         Licence("Media3 (ExoPlayer)", "Apache-2.0"),
         Licence("OkHttp and Okio", "Apache-2.0"),
-        Licence("Phosphor Icons", "MIT"),
+        Licence("Remix Icon", "Apache-2.0"),
         Licence("Tink", "Apache-2.0"),
     )

@@ -1,106 +1,95 @@
 ---
 name: velvet-design-system
-description: Velvet's Marquee visual system for Jetpack Compose on TV and phone - graphite and white colour tokens, Figtree and DM Mono type scale, shapes (52 dp buttons at radius 12, pills, circles, radius 10 art), full-bleed key art with title logos, dark shades and Apple TV-style soft focus behind hero text (no glass panels), the phone bottom bar and TV top bar, TV focus by size and shadow (and the card focus styles), solid Phosphor icons, logo and contrast rules. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. There is no separate design spec right now (ADR 0014).
+description: Velvet's visual system, the video sibling of Uta (ADR 0015), for Jetpack Compose on TV and phone - Uta's Ink, Bone and chrome colour tokens, Figtree type laid out as CSS lays lines, Remix icons (line at rest, fill when active), frost glass on chrome and buttons (Backdrop, frostGlass, the status bar and bottom strips, the solid fallback below Android 12), the Home room, the floating phone tab bar and the TV top bar, TV focus by size and shadow (and the card focus styles), shapes, logos and contrast. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. The approved reference is the phone Home mock; measure against it, never eyeball.
 ---
 
-# Velvet design system: Marquee
+# Velvet design system: Uta's video sibling
 
-The design spec, mockups and prototype were removed on 2026-11-22 (ADR 0014) while the owner redoes
-the design. Until a new spec lands, the code in `:core:designsystem` is the reference and this skill
-describes it; change the look only on the owner's direction. Everything visual lives in
-`:core:designsystem`; feature modules never declare colours, sizes, fonts or icons themselves.
+Velvet looks like the owner's music app Uta (ADR 0015). The approved reference is the phone Home mock
+(`home3/home-phone.html`, 393 x 873 dp = the POCO F4); other screens are being redesigned to it and change only on the
+owner's direction. Everything visual lives in `:core:designsystem`; feature modules never declare colours, fonts or
+icons themselves. Build from the mock's CSS values and **measure** (mock: headless Chrome `getBoundingClientRect`, 1
+CSS px = 1 dp; device: uiautomator bounds px / 2.75): within 1 dp, or say why.
 
 ## Units
 
-- Phone screens are 412 dp wide (the POCO is about 393 dp); TV screens are 960 x 540 dp (1080p / 2).
-  The phone player is landscape.
+- Phone: the POCO is 393 x 873 dp at 2.75x, status bar 28 dp, gesture navigation 24 dp. The mock's fake status bar is
+  34 dp: place the top row relative to the real status bar (mock 38 = bar + 4). TV: 960 x 540 dp.
 
-## Colour
+## Colour (`VelvetColors`)
 
 | Token | Value | Use |
 | --- | --- | --- |
-| page | `#0E0E10` | Every screen background, and the colour of every shade over art |
-| card | `#1B1B1E` | Cards, fields, grouped lists, skeletons |
-| fg / fg2 / fg3 | `#F5F5F7` at 100 / 68 / 48 % | Text roles; never text below fg3 |
-| line | white 8 % | Hairlines between rows, the bottom bar's top edge |
-| action | `#F5F5F7` with page-colour text | The one primary button per screen |
-| secondary | white 14 % | Secondary buttons and square icon buttons |
-| pill | white 10 % (selected: `#F5F5F7` with page text) | Filters, seasons, library tabs |
-| ok / warn | `#6FD39A` / `#F2BF5E` | Instant or connected / not cached |
+| page | Ink `#0C0D0F` | Every ground, every shade over art, the room's veil |
+| card | `#1C1D20` | Cards and art that has not loaded, skeletons, glass's solid stand-in |
+| fg / fg2 / fg3 / fg4 | Bone `#F5F3EE` at 1 / .72 / .55 / .25 | Titles / kicker, meta, badges / card subtitles, "See all" / rules, never text |
+| chrome / chrome2 / chromeOn | `#F3EEE5` at 1 / .52 / .10 | The tab bar and glass buttons: current tab, other tabs, the current tab's pill and a pressed glass button |
+| action / onAction | Bone / `#141414` | The one white button (Play) and its label |
+| badgeLine / track | Bone .36 / .30 | Quality badge outline / progress track |
 
-- No colour comes from covers. No tinted grounds, glows or washes.
-- Contrast: body text at least 4.5:1, large text and icons 3:1, on the page, on cards and on the
-  darkest point of a shade where text sits over art.
+## Type (`VelvetTypography`)
 
-## Type
-
-Figtree (OFL, rounded geometric, bundled as a variable font resource) at 400, 500 and 600 only; DM Mono 400 for release names
-only. Tabular figures for all numbers.
-
-| Role | Phone (sp) | TV (sp) |
-| --- | --- | --- |
-| Page title | 34 / 600, -0.035em | 28 / 600 |
-| Section heading | 20 / 600, -0.02em | 15 / 600 |
-| Title in a row | 15 / 600 | 13.5-14.5 / 600 |
-| Body | 14.5-15 / 400, line 1.5-1.55 | 14 / 400, line 1.5 |
-| Facts and meta | 13.5 / 400, fg2 | 14 / 400 |
-| Eyebrow | 11 / 600, uppercase, +0.1em, fg3 or fg2 | 11 / 600 |
-| Button | 16 / 600 | 15 / 600 |
-| Nav label | 11 / 500 | 15 / 500 tabs |
-| Release name | DM Mono 12.5 | DM Mono 12.5 |
-
-## Shape
-
-- Buttons: 52 dp tall on phone (46 on TV), radius 12. The primary is white; secondaries are white
-  14 %. A two-line primary (action plus "31 min left") is 58 tall.
-- Pills: 34 tall, fully rounded. Icon-only buttons: circles (40 over art, 48 in action rows with a
-  label under them).
-- Art: posters and stills radius 10; Home posters have no captions; episode stills 138 x 78 on phone.
-- Grouped lists: cards radius 14, rows at least 56 tall with hairlines between them.
-- Badges (4K, DOLBY VISION, ATMOS): 10 sp 600 caps, 1 dp outline at 38 %, radius 4. Chips (release
-  facts): 11 sp 600 on white 10 %, radius 5; the decisive one inverted.
-
-## Art, shades and logos
-
-- Heroes are full-bleed key art with a dark shade in the page colour: top for the status bar, bottom
-  (and left on TV) behind the text. Text sits only where the shade is darkest.
-- No glass panels and no backdrop blur behind controls. The one blur is `HeroArt`'s soft focus: the hero's own
-  picture goes out of focus where its text and buttons sit (Apple TV style, Android 12+; Fire OS keeps the
-  shade only). Over video, controls sit on a black gradient and in black 50 % circles.
-- Title logos from Cinemeta; a logo whose mean luminance is under 0.33 is drawn as a light
-  silhouette. Missing art uses a card-coloured fallback, never an empty box.
-- Progress: a 3 dp white bar on white 28 % inside the still; a watched tick is a filled white
-  circle with a page-coloured check.
-
-## Navigation
-
-- Phone: a solid bottom bar, page colour at 98 % with a top hairline; Home, Search, Library,
-  Settings with icon (24 dp) and label; current white, others fg3. No floating pill.
-- TV: a top bar over the art: brand left, Home, Movies, Series, Library centred, search and settings
-  icons right; current in white, others fg2. No sidebar, no panel.
-- OK is the primary action; long-press OK is the second. Back is always the system Back.
-
-## TV focus
-
-- Buttons, pills, rows and keys: scale 1.07 and a soft shadow (`0 14 34 black 55 %`), never a
-  border or ring. A focused list row also gets a white 10 % fill.
-- Cards keep the `FocusStyle` setting (Projector, Loupe, Depth): no borders, nothing overlaps or
-  clips when focused, rows keep the focused card pinned and remember their position.
-- Overscan-safe padding: 48 dp at the sides.
+Figtree (OFL, bundled variable font) at 400, 500, 600 and 700, tabular figures. Lines are laid out as CSS does
+(`LineHeightStyle` centred, nothing trimmed), so a 22/26 heading is 26 dp tall with its glyphs centred. Phone roles from
+the mock: section title 22/26 bold -0.3 dp; card title 14/18 medium; meta 12.5/17 fg3; kicker (`eyebrow`) 11/13
+semibold +0.1 em fg2, set uppercase by the caller; hero meta 14/18 medium fg2; badge 10.5/19 bold +0.03 em fg2;
+button 16 bold -0.01 em; tab label 13 medium; "See all" 14 medium fg3.
 
 ## Icons
 
-Phosphor (MIT), **always the solid Fill weight**, in every state (the owner's explicit rule). State shows in
-colour (current white, others fg3), never in weight; there is no outline set. One API: `VelvetIcon(icon, ...)`.
-Never Material Symbols.
+Remix Icon (Apache-2.0), one API: `VelvetIcon(icon: RemixIcon, contentDescription, modifier, active = false, tint)`.
+The **line** glyph at rest, the **fill** glyph when `active`: the current tab, a saved title, a control under the
+finger, TV focus. Transport glyphs (Play, Pause, seek) are always the fill. Search's fill is a blob, so active Search is
+`search-2-line`. A new icon is a new `RemixIcon` entry plus a run of `tools/generate-remix-icons.py`. Never Material
+Symbols, never Phosphor.
+
+## Frost (`frost/`)
+
+One blur mechanism for the whole app:
+- `rememberBackdrop()` + `Modifier.backdropSource(backdrop)` record part of the screen as it draws (a render node).
+  **A backdrop never contains the glass that reads it.**
+- `Modifier.frostGlass(backdrop, radius = GlassPill, tracks)`: Uta's "nav" glass (blur 26 dp, saturation 1.5, tint
+  `#1C1A18` .32, sheen white .06 to .02, rim white .045 + .07 top edge). Only on chrome and buttons: the tab capsule,
+  Home's Settings capsule, the hero's round buttons. Pass `tracks` for glass that moves across its backdrop.
+- `StatusBarStrip(backdrop, shown)`: under the clock, blur 14, ink .62 to clear, bar + 24 dp; fades in once the page
+  has moved 40 dp. `ChromeFade(backdrop)`: 120 dp under the tab bar, blur 8, ink .82 at the foot.
+- `rememberGlassLive()`: false below Android 12 (Fire OS) or with window blurs off; glass is then solid `#1C1D20` with
+  the same tint and rim, and strips are their ink alone.
+- Costs: everything runs on the render thread from recorded nodes; nothing recomposes while content moves under glass.
+
+## The Home room
+
+`Room(picture)`: the front hero's art blurred into light (`bakeRoomPicture`, the mock's `blur(60px) saturate(1.25)
+brightness(.72)`, baked off the main thread by the image loader and cached there: `rememberRoomPictures`), under a 6 %
+grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the foot), 760 dp tall, crossfading in 1.1 s.
+
+## Components and shapes
+
+- Buttons are pills, icon-only buttons circles. `PlayPill` (48 tall, min 156, Bone, play fill 22 + label, soft shadow,
+  95 % when pressed); `GlassCircleButton` (48, icon 22 in chrome, 92 % when pressed); `GlassCapsuleButton` (a 44
+  capsule, 40 circle, laid out 48 for the thumb). Touch targets are at least 48 dp even where the drawing is smaller.
+- Art radius 8: stills 236 x 133, posters 128 x 192, the title and a "2023 · Drama" line under each (`CardCaption`).
+- `QualityBadge`: 19 tall, padding 6, radius 4, 1 dp Bone .36 line, the release's own words ("Dolby Vision").
+- `SectionHeader`: title and "See all ›" on one baseline.
+- Logos: `HeroLogo` fits 240 x 84 at the logo's own shape with a soft shadow; a dark logo is a white silhouette.
+
+## Navigation
+
+- Phone: `PhoneTabBar`, a frost capsule (48 tall, padding 4) of Home, Search and Library, 22 dp above the bottom
+  (higher by tappable system buttons); the current tab is a pill with its fill icon and label, the others their line
+  icon at 52 %. Settings opens from Home's top row. Pages under it end with `tabBarClearance()` of space.
+- TV: a top bar over the art (`TvTopBar`); focus is scale 1.07 and a soft shadow, never a border; cards keep the
+  `FocusStyle` setting (Projector, Loupe, Depth). Overscan-safe padding 48 dp.
 
 ## Motion
 
-- Standard curve `CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)`, no overshoot on scrolling.
+- Standard curve `CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)`; the room's crossfade uses CSS `ease`.
 - Animate in `graphicsLayer {}` and lambda modifiers so nothing recomposes per frame (see
   `jetpack-compose-performance`).
 
 ## Checking your work
 
-- Roborazzi screenshots for every state of a screen on phone (412 x 915 dp) and TV (960 x 540 dp).
-- Then the POCO (the `velvet-verify` skill).
+- Roborazzi at the POCO's size (`w393dp-h873dp-440dpi`, the POCO's insets, `allowWindowBlurs()` so glass is live) for
+  every state of a screen; TV at 960 x 540 dp.
+- Then the POCO: install over the existing app (never uninstall), screenshot, dump bounds, side by side with the mock,
+  a measurement table (the `velvet-verify` skill).

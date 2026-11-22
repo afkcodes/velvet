@@ -11,7 +11,7 @@ import codes.afk.velvet.feature.search.ui.phone.SearchPhoneScreen
 import codes.afk.velvet.feature.search.ui.tv.SearchTvScreen
 import kotlinx.collections.immutable.ImmutableList
 
-/** Search on the phone. The bottom navigation belongs to the app. */
+/** Search on the phone. The tab bar belongs to the app. */
 @Composable
 public fun SearchPhoneRoute(navigation: SearchNavigation, modifier: Modifier = Modifier) {
     SearchHost(navigation, modifier) { state, actions, screenModifier ->

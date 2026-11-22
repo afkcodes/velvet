@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -60,7 +60,7 @@ public fun BoxScope.WatchedTick(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         VelvetIcon(
-            PhosphorIcon.Check,
+            RemixIcon.Check,
             contentDescription = null,
             modifier = Modifier.size(TickGlyph),
             tint = VelvetColors.onAction,
@@ -68,7 +68,7 @@ public fun BoxScope.WatchedTick(modifier: Modifier = Modifier) {
     }
 }
 
-/** What goes under a still: the [title] (600) and a [meta] line ("S3 · E4 · 18 min left") in secondary text. */
+/** What goes under a still: the [title] and a [meta] line ("S3, E4 · 18 min left"), 10 dp under it. */
 @Composable
 public fun CardCaption(title: String, meta: String?, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
@@ -77,7 +77,7 @@ public fun CardCaption(title: String, meta: String?, modifier: Modifier = Modifi
         if (!meta.isNullOrEmpty()) {
             BasicText(
                 meta,
-                modifier = Modifier.padding(top = 3.dp),
+                modifier = Modifier.padding(top = 2.dp),
                 style = typography.meta,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

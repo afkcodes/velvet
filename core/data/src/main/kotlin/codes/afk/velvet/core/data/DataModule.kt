@@ -20,6 +20,8 @@ internal abstract class DataBindings {
 
     @Binds abstract fun subtitleRepository(repository: DefaultSubtitleRepository): SubtitleRepository
 
+    @Binds abstract fun qualityRepository(repository: DefaultQualityRepository): QualityRepository
+
     @Binds abstract fun watchlistRepository(repository: DefaultWatchlistRepository): WatchlistRepository
 
     @Binds abstract fun progressRepository(repository: DefaultProgressRepository): ProgressRepository

@@ -65,7 +65,7 @@ a module-graph check, Compose stability reports, benchmarks on the Fire TV); the
 
 | Phase | What | State |
 | --- | --- | --- |
-| Design | Being redone by the owner (earlier spec and mockups removed, ADR 0014) | In progress |
+| Design | Velvet as Uta's video sibling (ADR 0015): phone Home built to the owner's mock; other screens next | In progress |
 | Engineering setup | Architecture, standards, decision records, agent rules and skills | Done |
 | 0 · Home stack | AIOStreams + ProtonVPN proxy + Tailscale on the home server; network block check | Config ready, to run at home |
 | 1 · Benchmark | Use AIOStreams' own Android app for a week; build only if it falls short on interface or feel | Not started |
@@ -138,7 +138,7 @@ Private, for personal use only; not licensed for redistribution.
 
 - Velvet's code is its own. Native libraries added for playback keep their licenses (libdovi MIT,
   libass ISC, FFmpeg and libmpv as LGPL builds).
-- [Phosphor icons](https://phosphoricons.com) (MIT) and [Figtree](https://github.com/google/fonts/tree/main/ofl/figtree) and [DM Mono](https://github.com/google/fonts/tree/main/ofl/dmmono)
+- [Remix Icon](https://remixicon.com) (Apache-2.0) and [Figtree](https://github.com/google/fonts/tree/main/ofl/figtree) and [DM Mono](https://github.com/google/fonts/tree/main/ofl/dmmono)
   (SIL OFL 1.1).
 - Titles and artwork in these screenshots come from Cinemeta and are used only as
   private design reference.

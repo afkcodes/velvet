@@ -33,7 +33,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -93,7 +93,7 @@ internal fun RowContent(row: SettingsRow, modifier: Modifier = Modifier) {
                 SettingsSwitch(row.on)
             }
             is SettingsRow.Add -> {
-                VelvetIcon(PhosphorIcon.Plus, null, Modifier.size(20.dp))
+                VelvetIcon(RemixIcon.Plus, null, Modifier.size(20.dp))
                 BasicText(row.title, style = typography.cardTitle.copy(fontSize = 15.sp))
             }
         }
@@ -127,7 +127,7 @@ private fun ValueEnd(row: SettingsRow.Value) {
             )
         }
         if (row.value.isNotEmpty()) BasicText(row.value, style = VelvetTheme.typography.facts.copy(fontSize = 14.sp))
-        if (row.chevron) VelvetIcon(PhosphorIcon.ChevronRight, null, Modifier.size(16.dp), tint = VelvetColors.fg2)
+        if (row.chevron) VelvetIcon(RemixIcon.ChevronRight, null, Modifier.size(16.dp), tint = VelvetColors.fg2)
     }
 }
 
@@ -177,7 +177,7 @@ private fun OptionRow(option: Option, tv: Boolean, modifier: Modifier = Modifier
                 BasicText(option.label, style = VelvetTheme.typography.cardTitle.copy(fontSize = 15.sp))
                 option.detail?.let { BasicText(it, style = VelvetTheme.typography.meta) }
             }
-            if (option.selected) VelvetIcon(PhosphorIcon.Check, null, Modifier.size(18.dp))
+            if (option.selected) VelvetIcon(RemixIcon.Check, null, Modifier.size(18.dp), active = true)
         }
     }
     val tag = Modifier.testTag("option:${option.label}")

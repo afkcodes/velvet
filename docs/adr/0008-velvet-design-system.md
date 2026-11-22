@@ -1,6 +1,6 @@
 # 0008 Velvet design system rules
 
-Status: Accepted (2026-11-22)
+Status: Accepted (2026-11-22); its look (colours, type, Phosphor icons, fog glass) superseded by 0015 (2026-11-23)
 
 ## Decision
 The design in `design/DESIGN.md` and the prototype is binding:

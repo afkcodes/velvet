@@ -30,18 +30,17 @@ internal val TvDestinations =
         TopDestination.Settings,
     )
 
-/** The pages of the phone's bottom navigation: the four top-level screens. */
-internal val PhoneDestinations =
-    persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library, TopDestination.Settings)
+/** The tabs of the phone's navigation. Settings is not one: Home's top row opens it. */
+internal val PhoneDestinations = persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library)
 
 /**
- * Whether the phone shows its bottom bar over [top]: on a top-level screen, and only when there are at least two
- * [destinations] to choose between.
+ * Whether the phone shows its tab bar over [top]: on a tab, and only when there are at least two [destinations] to
+ * choose between.
  */
-internal fun showsBottomBar(destinations: List<TopDestination>, top: NavKey?): Boolean =
+internal fun showsTabBar(destinations: List<TopDestination>, top: NavKey?): Boolean =
     destinations.size >= 2 && destinations.any { it.key() == top }
 
-/** The screen a page of the bottom navigation leads to; null for the pages that are only tabs of Home. */
+/** The screen a top-level page leads to; null for the pages that are only tabs of Home on TV. */
 internal fun TopDestination.key(): NavKey? =
     when (this) {
         TopDestination.Home -> Home
@@ -52,12 +51,12 @@ internal fun TopDestination.key(): NavKey? =
         TopDestination.Series -> null
     }
 
-/** The page of the bottom navigation this screen belongs to; null for full screens (Setup, the list, the player). */
+/** The tab this screen belongs to; null for the others (Setup, Settings, the stream list, the player). */
 internal fun NavKey.topDestination(): TopDestination? = PhoneDestinations.firstOrNull { it.key() == this }
 
 /**
- * A page of the phone's bottom navigation was chosen. The pages are top level: choosing one replaces the stack, with
- * Home under every other page, so Back from Library, Search or Settings goes to Home and Back from Home leaves.
+ * A top-level page was chosen: a tab, or Settings from Home's top row. Choosing one replaces the stack, with Home under
+ * every other page, so Back from Library, Search or Settings goes to Home and Back from Home leaves.
  */
 internal fun NavBackStack<NavKey>.select(destination: TopDestination) {
     val target = destination.key() ?: return

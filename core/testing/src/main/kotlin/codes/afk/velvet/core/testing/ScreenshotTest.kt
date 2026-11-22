@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.testing
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -20,7 +21,15 @@ public abstract class ScreenshotTest {
 
     /** Records, compares or verifies (depending on the Gradle task) the whole screen as `<name>.png`. */
     protected fun capture(name: String) {
-        compose.onRoot().captureRoboImage("$OUTPUT_DIR/$name.png")
+        capture(name, compose.onRoot())
+    }
+
+    /**
+     * The same for [node]: the outermost root, for a screen under a `DeviceConfigurationOverride` (which composes a
+     * second root inside the first).
+     */
+    protected fun capture(name: String, node: SemanticsNodeInteraction) {
+        node.captureRoboImage("$OUTPUT_DIR/$name.png")
     }
 }
 

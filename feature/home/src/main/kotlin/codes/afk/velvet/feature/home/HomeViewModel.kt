@@ -15,6 +15,7 @@ import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,9 +39,6 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 /** Focus moves fast; the add-on is asked about a title only once focus has rested on it this long. */
 internal const val FOCUS_REST_MILLIS = 150L
 
-/** How many titles the phone's hero pager holds: something to resume, then the first titles of the first row. */
-private const val PAGER_SIZE = 5
-
 private fun <T : Any> Flow<T>.startingWithNull(): Flow<T?> = flow {
     emit(null)
     emitAll(this@startingWithNull)
@@ -56,9 +54,14 @@ constructor(
     progress: ProgressRepository,
     private val watchlist: WatchlistRepository,
     private val titles: TitleDetails,
+    private val badges: HeroBadges,
 ) : ViewModel() {
     private val tab = MutableStateFlow(HomeTab.All)
     private val focus = MutableStateFlow<HeroTarget?>(null)
+
+    /** The heroes (`type:id`) whose page the phone has shown, so their badges are asked for. */
+    private val shown = MutableStateFlow<Set<String>>(emptySet())
+
     private var sources: Map<String, CatalogSource> = emptyMap()
     private val growing = mutableSetOf<String>()
 
@@ -88,7 +91,7 @@ constructor(
             .distinctUntilChanged()
 
     private val hero: Flow<HeroUi?> =
-        combine(content, focus) { content, focused -> focused ?: pagerTargets(content).firstOrNull() }
+        combine(content, focus) { content, focused -> focused ?: restingTarget(content) }
             .distinctUntilChanged()
             .transformLatest { target ->
                 if (target == null) {
@@ -101,7 +104,7 @@ constructor(
             }
 
     private val heroes: Flow<ImmutableList<HeroUi>> =
-        content.map(::pagerTargets).distinctUntilChanged().flatMapLatest(::heroesOf)
+        content.map(::pagerTargets).distinctUntilChanged().flatMapLatest(::heroesOf).let(::withBadges)
 
     /** The titles on the watchlist, as hero keys (`type:id`), so a hero can say whether it is on it. */
     private val listed: Flow<Set<String>> =
@@ -138,6 +141,11 @@ constructor(
         focus.value = HeroTarget.Title(title)
     }
 
+    /** The phone's hero pager has settled on the page of hero [key] (`type:id`): its badges are asked for, once. */
+    fun onHeroShown(key: String) {
+        shown.update { it + key }
+    }
+
     /** The row [rowKey] has shown its last title: fetch the page after it, once at a time. */
     fun onLoadMore(rowKey: String) {
         val source = sources[rowKey] ?: return
@@ -148,22 +156,6 @@ constructor(
         }
     }
 
-    /**
-     * What the phone's pager shows, and what the TV's hero is about when nothing has focus: the first thing to
-     * continue, then the first titles of the first row ("#2 in Popular movies"), [PAGER_SIZE] in all.
-     */
-    private fun pagerTargets(content: HomeContent): List<HeroTarget> {
-        val loaded = content as? HomeContent.Loaded ?: return emptyList()
-        val resume = loaded.continueWatching.firstOrNull()?.let { HeroTarget.Resume(it) }
-        val row = loaded.rows.firstOrNull()
-        val titles =
-            row?.titles.orEmpty().filter { it.id != resume?.id }.take(PAGER_SIZE - (if (resume != null) 1 else 0))
-        val ranked = titles.mapIndexed { index, title ->
-            HeroTarget.Title(title, eyebrow = "#${index + 1} in ${row?.heading}")
-        }
-        return listOfNotNull(resume) + ranked
-    }
-
     /** Heroes at once from what the catalogs say, then again as each title's detail arrives. */
     private fun heroesOf(targets: List<HeroTarget>): Flow<ImmutableList<HeroUi>> = channelFlow {
         val known = MutableStateFlow<Map<String, TitleInfo>>(emptyMap())
@@ -171,6 +163,28 @@ constructor(
             launch { titles.info(target.type, target.id)?.let { info -> known.update { it + (target.id to info) } } }
         }
         known.collect { infos -> send(targets.map { heroOf(it, infos[it.id]) }.toImmutableList()) }
+    }
+
+    /**
+     * [pages] with their quality badges, which join a hero when they arrive, so the hero itself never waits. A hero's
+     * badges are asked for once the phone has shown its page ([onHeroShown]), once while it stays in the pager; a title
+     * that leaves the pager stops being asked about, and everything stops with the screen's state.
+     */
+    private fun withBadges(pages: Flow<ImmutableList<HeroUi>>): Flow<ImmutableList<HeroUi>> = channelFlow {
+        val answers = MutableStateFlow<Map<String, ImmutableList<String>>>(emptyMap())
+        val asking = mutableMapOf<String, Job>()
+        combine(pages, shown, answers) { pager, shownKeys, known -> Triple(pager, shownKeys, known) }
+            .collect { (pager, shownKeys, known) ->
+                val wanted = pager.filter { it.key in shownKeys }.associateBy { it.key }
+                (asking.keys - wanted.keys).forEach { key -> asking.remove(key)?.cancel() }
+                (wanted - asking.keys).forEach { (key, hero) ->
+                    asking[key] = launch {
+                        val found = badges.of(hero)
+                        answers.update { it + (key to found) }
+                    }
+                }
+                send(pager.map { hero -> known[hero.key]?.let { hero.copy(badges = it) } ?: hero }.toImmutableList())
+            }
     }
 
     /** Cards at once from what was remembered, then again as each title's detail arrives. */

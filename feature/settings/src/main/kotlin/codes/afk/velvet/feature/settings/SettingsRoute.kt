@@ -13,7 +13,7 @@ import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
 import kotlinx.collections.immutable.ImmutableList
 
-/** Settings on the phone. The bottom navigation belongs to the app. */
+/** Settings on the phone, opened from Home's top row. */
 @Composable
 public fun SettingsPhoneRoute(navigation: SettingsNavigation, modifier: Modifier = Modifier) {
     SettingsHost(navigation, modifier) { state, actions, screenModifier ->

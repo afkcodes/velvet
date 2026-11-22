@@ -3,53 +3,69 @@ package codes.afk.velvet.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Velvet's colour tokens: a graphite [page], cards and fields on [card], near-white text in three strengths, and one
- * white action. Nothing here comes from a title's artwork.
+ * Velvet's colour tokens, Uta's (ADR 0015): the [page] is Ink, text is Bone in four strengths, the navigation chrome
+ * keeps its own warmer [chrome] text, and the one action is Bone with near-black text. The only colour that comes from
+ * a title's artwork is the light of the Home room (`Room`), never a token.
  *
- * Text roles are [fg] (primary), [fg2] (secondary) and [fg3] (tertiary: eyebrows, inactive navigation, hints). All
- * three pass 4.5:1 on the page and on cards, so small text never falls below AA.
+ * Text roles are [fg] (primary), [fg2] (secondary), [fg3] (tertiary: meta, "See all", hints) and [fg4] (rules and
+ * tracks, never text). [fg], [fg2] and [fg3] pass 4.5:1 on the page and on cards.
  */
 public object VelvetColors {
-    /** Every screen background, and the colour of every shade over artwork. */
-    public val page: Color = Color(0xFF0E0E10)
+    /** Ink: every screen background, and the colour of every shade over artwork. */
+    public val page: Color = Color(0xFF0C0D0F)
 
-    /** Cards, fields, grouped lists and skeletons. */
-    public val card: Color = Color(0xFF1B1B1E)
+    /** Cards, fields, grouped lists, skeletons, and art that has not loaded. */
+    public val card: Color = Color(0xFF1C1D20)
 
-    private val foreground = Color(0xFFF5F5F7)
+    private val bone = Color(0xFFF5F3EE)
 
     /** Primary text, and the fill of the one primary button. */
-    public val fg: Color = foreground
+    public val fg: Color = bone
 
-    /** Secondary text. */
-    public val fg2: Color = foreground.copy(alpha = 0.68f)
+    /** Secondary text: a hero's kicker and meta line, badges. */
+    public val fg2: Color = bone.copy(alpha = 0.72f)
 
-    /** Tertiary text and icons. */
-    public val fg3: Color = foreground.copy(alpha = 0.48f)
+    /** Tertiary text: what is under a card, "See all". */
+    public val fg3: Color = bone.copy(alpha = 0.55f)
 
-    /** Hairlines between rows and over the phone's bottom bar. */
+    /** Faint Bone for rules, never for text. */
+    public val fg4: Color = bone.copy(alpha = 0.25f)
+
+    /** Text and icons of the floating navigation (the tab bar and the glass buttons): a warmer Bone. */
+    public val chrome: Color = Color(0xFFF3EEE5)
+
+    /** Inactive tabs. */
+    public val chrome2: Color = chrome.copy(alpha = 0.52f)
+
+    /** The pill behind the current tab, and a glass button while it is pressed. */
+    public val chromeOn: Color = chrome.copy(alpha = 0.10f)
+
+    /** Hairlines between rows, and the edge of a card's picture. */
     public val line: Color = Color.White.copy(alpha = 0.08f)
 
-    /** The primary button: white, with page-coloured text ([onAction]). */
-    public val action: Color = foreground
+    /** The primary button: Bone, with near-black text ([onAction]). */
+    public val action: Color = bone
 
-    /** Text and icons on [action] and on any other white fill. */
-    public val onAction: Color = page
+    /** Text and icons on [action] and on any other light fill. */
+    public val onAction: Color = Color(0xFF141414)
 
     /** Secondary buttons and square icon buttons. */
-    public val secondary: Color = foreground.copy(alpha = 0.14f)
+    public val secondary: Color = bone.copy(alpha = 0.14f)
 
     /** Pills and fact chips at rest. */
-    public val pill: Color = foreground.copy(alpha = 0.10f)
+    public val pill: Color = bone.copy(alpha = 0.10f)
 
-    /** The outline of a quality badge. */
-    public val badgeLine: Color = foreground.copy(alpha = 0.38f)
+    /** The inner outline of a quality badge. */
+    public val badgeLine: Color = bone.copy(alpha = 0.36f)
 
     /** The track of a progress bar over artwork. */
-    public val track: Color = Color.White.copy(alpha = 0.28f)
+    public val track: Color = bone.copy(alpha = 0.30f)
 
-    /** Round icon buttons over artwork. */
+    /** Round icon buttons over video. */
     public val overArt: Color = page.copy(alpha = 0.6f)
+
+    /** A dark title logo drawn as a light silhouette, as the mock's `brightness(0) invert(1)` does. */
+    public val silhouette: Color = Color.White
 
     /** Instant, or connected. */
     public val ok: Color = Color(0xFF6FD39A)

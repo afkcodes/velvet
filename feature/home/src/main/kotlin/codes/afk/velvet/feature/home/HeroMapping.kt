@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.home
 
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -11,6 +13,7 @@ import codes.afk.velvet.core.ui.timeLeftLabel
 import java.util.Locale
 
 private const val GENRES_SHOWN = 2
+private val Year = Regex("""\d{4}""")
 
 /** The episode of [progress] in [info], when the add-on lists it. */
 private fun episodeIn(progress: WatchProgress, info: TitleInfo?): Video? {
@@ -74,6 +77,7 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
         overview = video?.overview ?: detail?.description,
         timeLeft = card.timeLeft,
         poster = detail?.poster,
+        meta = metaLine(card.type, detail?.genres.orEmpty(), detail?.releaseInfo, detail),
     )
 }
 
@@ -84,19 +88,41 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
         key = "${title.type.value}:${title.id}",
         type = title.type,
         titleId = title.id,
-        resumeVideoId = null,
+        resumeVideoId = target.resume?.videoId,
         name = title.name,
         backdrop = detail?.background ?: title.poster,
         logo = detail?.logo,
         logoIsDark = info?.logoIsDark ?: false,
         eyebrow = target.eyebrow,
-        resumeLabel = null,
+        resumeLabel = target.resume?.let { "Resume" },
         rating = (detail?.imdbRating ?: title.imdbRating)?.asRating(),
         year = detail?.releaseInfo ?: title.releaseInfo,
         runtime = detail?.runtime?.let(::formatRuntime),
         genres = (detail?.genres ?: title.genres).genreLine(),
         overview = detail?.description,
-        timeLeft = null,
+        timeLeft = target.resume?.timeLeft,
         poster = detail?.poster ?: title.poster,
+        meta = metaLine(title.type, detail?.genres ?: title.genres, detail?.releaseInfo ?: title.releaseInfo, detail),
     )
 }
+
+/**
+ * The phone hero's meta line, as the Home mock writes it: up to two genres, the year, then a movie's runtime or a
+ * series' number of seasons, joined by " · ". Null when none of them is known.
+ */
+internal fun metaLine(type: ContentType, genres: List<String>, releaseInfo: String?, detail: MetaDetail?): String? {
+    val length =
+        if (type == ContentType.Series) detail?.seasonCount()?.let { if (it == 1) "1 season" else "$it seasons" }
+        else detail?.runtime?.let(::formatRuntime)
+    return listOfNotNull(
+            genres.take(GENRES_SHOWN).joinToString(" · ").ifEmpty { null },
+            releaseInfo?.let { Year.find(it)?.value },
+            length,
+        )
+        .joinToString(" · ")
+        .ifEmpty { null }
+}
+
+/** How many seasons a series has: its numbered seasons (specials, season 0, are not one); null when none are listed. */
+private fun MetaDetail.seasonCount(): Int? =
+    videos.mapNotNull { it.season }.filter { it > 0 }.distinct().size.takeIf { it > 0 }

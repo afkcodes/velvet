@@ -5,11 +5,11 @@ import org.junit.Test
 
 class RuntimeLabelTest {
     @Test
-    fun `an hour or more is hours and two-digit minutes`() {
+    fun `an hour or more is hours and minutes, and whole hours are hours alone`() {
         assertEquals("2 h 53 min", formatRuntime("173 min"))
-        assertEquals("1 h 04 min", formatRuntime("64 min"))
-        assertEquals("2 h 00 min", formatRuntime("120 min"))
-        assertEquals("1 h 00 min", formatRuntime("60 min"))
+        assertEquals("1 h 4 min", formatRuntime("64 min"))
+        assertEquals("2 h", formatRuntime("120 min"))
+        assertEquals("1 h", formatRuntime("60 min"))
     }
 
     @Test
@@ -21,7 +21,7 @@ class RuntimeLabelTest {
 
     @Test
     fun `other spellings of minutes are read`() {
-        assertEquals("2 h 05 min", formatRuntime("125 minutes"))
+        assertEquals("2 h 5 min", formatRuntime("125 minutes"))
         assertEquals("1 h 30 min", formatRuntime(" 90 MIN "))
         assertEquals("1 h 30 min", formatRuntime("90min"))
     }

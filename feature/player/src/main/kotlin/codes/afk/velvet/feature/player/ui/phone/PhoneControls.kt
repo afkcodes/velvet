@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PhoneCircleIconButton
 import codes.afk.velvet.core.designsystem.phone.PhonePressable
@@ -112,7 +112,7 @@ private fun TopBar(state: PlayerUiState, actions: PlayerActions) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PhoneCircleIconButton(
-            PhosphorIcon.ChevronLeft,
+            RemixIcon.ChevronLeft,
             stringResource(R.string.player_back),
             actions.leave::onBack,
             Modifier.testTag("player:back"),
@@ -129,26 +129,26 @@ private fun TopBar(state: PlayerUiState, actions: PlayerActions) {
             }
         }
         PhoneCircleIconButton(
-            PhosphorIcon.Lock,
+            RemixIcon.Lock,
             stringResource(R.string.player_lock),
             actions.controls::onLock,
             Modifier.testTag("player:lock"),
         )
         PanelButton(
-            PhosphorIcon.Captions,
+            RemixIcon.Captions,
             R.string.player_subtitles,
             PlayerPanel.Subtitles,
             on = state.subtitleLabel != PlayerUiState.SUBTITLES_OFF,
             actions,
         )
-        PanelButton(PhosphorIcon.Audio, R.string.player_audio, PlayerPanel.Audio, on = false, actions)
-        PanelButton(PhosphorIcon.More, R.string.player_more, PlayerPanel.Menu, on = state.stats != null, actions)
+        PanelButton(RemixIcon.Audio, R.string.player_audio, PlayerPanel.Audio, on = false, actions)
+        PanelButton(RemixIcon.More, R.string.player_more, PlayerPanel.Menu, on = state.stats != null, actions)
     }
 }
 
 @Composable
 private fun PanelButton(
-    icon: PhosphorIcon,
+    icon: RemixIcon,
     @StringRes description: Int,
     panel: PlayerPanel,
     on: Boolean,
@@ -160,6 +160,7 @@ private fun PanelButton(
         { actions.controls.onOpenPanel(panel) },
         Modifier.testTag("player:open-${panel.name.lowercase()}"),
         style = if (on) ButtonStyle.Primary else ButtonStyle.Secondary,
+        active = on,
     )
 }
 
@@ -177,7 +178,7 @@ private fun Centre(state: PlayerUiState, actions: PlayerActions) {
 private fun Transport(playing: Boolean, actions: PlayerActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(TransportGap), verticalAlignment = Alignment.CenterVertically) {
         PhoneCircleIconButton(
-            PhosphorIcon.SeekBack,
+            RemixIcon.SeekBack,
             stringResource(R.string.player_seek_back),
             { actions.transport.onSeekBy(-SEEK_STEP_MS) },
             Modifier.testTag("player:seek-back"),
@@ -191,7 +192,7 @@ private fun Transport(playing: Boolean, actions: PlayerActions) {
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 VelvetIcon(
-                    if (playing) PhosphorIcon.Pause else PhosphorIcon.Play,
+                    if (playing) RemixIcon.Pause else RemixIcon.Play,
                     null,
                     Modifier.size(PlayGlyph),
                     tint = VelvetColors.page,
@@ -199,7 +200,7 @@ private fun Transport(playing: Boolean, actions: PlayerActions) {
             }
         }
         PhoneCircleIconButton(
-            PhosphorIcon.SeekForward,
+            RemixIcon.SeekForward,
             stringResource(R.string.player_seek_forward),
             { actions.transport.onSeekBy(SEEK_STEP_MS) },
             Modifier.testTag("player:seek-forward"),

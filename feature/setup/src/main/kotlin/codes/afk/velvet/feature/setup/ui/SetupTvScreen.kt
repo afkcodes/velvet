@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -118,6 +118,7 @@ private fun AiostreamsSwitch(on: Boolean, onToggle: () -> Unit) {
         onClick = onToggle,
         modifier = Modifier.testTag("setup:aiostreams").semantics { toggleableState = ToggleableState(on) },
         style = if (on) ButtonStyle.Primary else ButtonStyle.Secondary,
-        icon = if (on) PhosphorIcon.Check else null,
+        icon = if (on) RemixIcon.Check else null,
+        active = on,
     )
 }

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import codes.afk.velvet.core.designsystem.focus.tvFocusLift
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -50,11 +50,11 @@ public fun TvNavLabel(text: String, current: Boolean, onClick: () -> Unit, modif
 
 /**
  * An icon-only page of the TV's top bar (Search and Settings). [contentDescription] names it for screen readers. The
- * icon is filled while the page is current or focused.
+ * icon is the active glyph (the fill) while the page is current or focused, the line otherwise.
  */
 @Composable
 public fun TvNavIcon(
-    icon: PhosphorIcon,
+    icon: RemixIcon,
     contentDescription: String,
     current: Boolean,
     onClick: () -> Unit,
@@ -67,6 +67,7 @@ public fun TvNavIcon(
             icon,
             contentDescription = contentDescription,
             modifier = Modifier.padding(horizontal = NavIconPadding).size(NavIconSize),
+            active = current || focused,
             tint = navColor(current),
         )
     }

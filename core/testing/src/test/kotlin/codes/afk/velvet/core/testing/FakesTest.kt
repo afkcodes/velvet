@@ -11,10 +11,16 @@ import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.QualitySummary
+import codes.afk.velvet.core.model.Resolution
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -167,6 +173,45 @@ class FakesTest {
         assertEquals(listOf(snapshot), repository.streams(ContentType.Movie, "tt1").toList())
         assertEquals(emptyList<StreamResults>(), repository.streams(ContentType.Movie, "tt9").toList())
         assertEquals(listOf(ContentType.Movie to "tt1", ContentType.Movie to "tt9"), repository.requests)
+    }
+
+    @Test
+    fun `the stream repository can answer with a flow of its own`() = runTest {
+        val repository = FakeStreamRepository()
+        val snapshot = StreamResults(AddonResponses(emptyList(), emptyList()), SearchDetails.NotConfigured)
+        repository.respond("tt1", flowOf(snapshot, snapshot))
+
+        assertEquals(listOf(snapshot, snapshot), repository.streams(ContentType.Movie, "tt1").toList())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // runCurrent: lets both requests start before the gate opens
+    @Test
+    fun `the quality repository answers what it was told, waits while told to, and records cancellations`() = runTest {
+        val repository = FakeQualityRepository()
+        val summary = QualitySummary(Resolution.Uhd, null, null, captions = true)
+        repository.respond("tt1", summary)
+
+        assertEquals(summary, repository.quality(ContentType.Movie, "tt1"))
+        assertEquals(null, repository.quality(ContentType.Movie, "tt9"))
+
+        repository.answering.value = false
+        val waiting = async { repository.quality(ContentType.Movie, "tt1") }
+        val abandoned = async { repository.quality(ContentType.Series, "tt2:1:1") }
+        runCurrent()
+        abandoned.cancel()
+        repository.answering.value = true
+
+        assertEquals(summary, waiting.await())
+        assertEquals(listOf("tt2:1:1"), repository.cancelled)
+        assertEquals(
+            listOf(
+                ContentType.Movie to "tt1",
+                ContentType.Movie to "tt9",
+                ContentType.Movie to "tt1",
+                ContentType.Series to "tt2:1:1",
+            ),
+            repository.requests,
+        )
     }
 
     @Test

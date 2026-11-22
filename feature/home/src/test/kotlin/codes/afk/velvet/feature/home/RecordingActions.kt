@@ -16,6 +16,10 @@ internal class RecordingActions : HomeActions {
         calls += "titleFocused:${row.key}/${title.id}"
     }
 
+    override fun onHeroShown(key: String) {
+        calls += "heroShown:$key"
+    }
+
     override fun onLoadMore(rowKey: String) {
         calls += "loadMore:$rowKey"
     }
@@ -40,5 +44,9 @@ internal class RecordingActions : HomeActions {
 
     override fun onAddAddon() {
         calls += "addAddon"
+    }
+
+    override fun onOpenSettings() {
+        calls += "settings"
     }
 }

@@ -9,22 +9,24 @@ import androidx.compose.ui.graphics.ColorFilter
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 
 /**
- * Draws [icon], solid (Phosphor Fill), in [tint]. State shows in the colour of the icon and its label, never its
- * weight.
+ * Draws [icon] in [tint]: the line style at rest, the fill style when the element it sits on is [active] (the current
+ * page, an on or selected toggle, a pressed button, a focused TV control). Transport glyphs ([RemixIcon.solid]) are
+ * always the fill.
  *
  * An icon is 24 dp unless the caller sizes it with [modifier]. [contentDescription] is null for an icon that only
  * decorates a labelled element, which is most of them.
  */
 @Composable
 public fun VelvetIcon(
-    icon: PhosphorIcon,
+    icon: RemixIcon,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    active: Boolean = false,
     tint: Color = VelvetColors.fg,
 ) {
     val colorFilter = remember(tint) { ColorFilter.tint(tint) }
     Image(
-        imageVector = icon.vector,
+        imageVector = icon.vector(active),
         contentDescription = contentDescription,
         modifier = modifier,
         colorFilter = colorFilter,

@@ -18,11 +18,14 @@ private class RouteActions(
     private val continueFocused: (ContinueCardModel) -> Unit,
     private val titleFocused: (RowUi, MetaPreview) -> Unit,
     private val loadMore: (String) -> Unit,
+    private val heroShown: (String) -> Unit,
     private val navigation: HomeNavigation,
 ) : HomeActions {
     override fun onContinueFocused(card: ContinueCardModel) = continueFocused(card)
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = titleFocused(row, title)
+
+    override fun onHeroShown(key: String) = heroShown(key)
 
     override fun onLoadMore(rowKey: String) = loadMore(rowKey)
 
@@ -37,6 +40,8 @@ private class RouteActions(
     override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist
 
     override fun onAddAddon() = navigation.onAddAddon()
+
+    override fun onOpenSettings() = navigation.onSelectDestination(TopDestination.Settings)
 }
 
 /** Home on TV. [destinations] are the pages the top navigation offers: only those that exist. */
@@ -49,7 +54,7 @@ public fun HomeTvRoute(
     HomeTv(destinations, navigation, modifier)
 }
 
-/** Home on the phone. The bottom navigation belongs to the app, so there is nothing to navigate from here. */
+/** Home on the phone. The tab bar belongs to the app; Home's own top row opens Settings. */
 @Composable
 public fun HomePhoneRoute(navigation: HomeNavigation, modifier: Modifier = Modifier) {
     HomePhone(navigation, modifier)
@@ -70,6 +75,7 @@ internal fun HomeTv(
                 viewModel::onContinueFocused,
                 viewModel::onTitleFocused,
                 viewModel::onLoadMore,
+                viewModel::onHeroShown,
                 navigation,
             )
         }
@@ -99,6 +105,7 @@ internal fun HomePhone(
                 viewModel::onContinueFocused,
                 viewModel::onTitleFocused,
                 viewModel::onLoadMore,
+                viewModel::onHeroShown,
                 navigation,
             )
         }

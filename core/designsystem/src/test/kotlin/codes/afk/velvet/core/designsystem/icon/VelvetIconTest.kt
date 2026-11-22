@@ -1,7 +1,7 @@
 package codes.afk.velvet.core.designsystem.icon
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -11,34 +11,50 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.testing.TvScreenshotTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [VelvetIcon] draws every icon solid (the owner's rule): what is measured is what is drawn. */
+/** [VelvetIcon] draws the line at rest and the fill when active: what is measured is what is drawn. */
 class VelvetIconTest : TvScreenshotTest() {
-    /** The share of [icon]'s box that is lit (near-white on black). */
-    private fun coverage(icon: PhosphorIcon): Float {
+    /** The red channel of [icon] (near-white on black) at rest and active, side by side on one screen. */
+    private fun drawnAtRestAndActive(icon: RemixIcon): Pair<List<Int>, List<Int>> {
         compose.setContent {
-            Box(Modifier.background(Color.Black)) {
-                VelvetIcon(icon, null, Modifier.size(ICON_SIZE).testTag("icon"))
+            Row(Modifier.background(Color.Black)) {
+                VelvetIcon(icon, null, Modifier.size(ICON_SIZE).testTag("rest"), active = false)
+                VelvetIcon(icon, null, Modifier.size(ICON_SIZE).testTag("active"), active = true)
             }
         }
         compose.waitForIdle()
-        val pixels = compose.onNodeWithTag("icon").captureToImage().toPixelMap()
-        val lit =
-            (0 until pixels.width * pixels.height).count { (pixels.buffer[it] ushr RED_SHIFT and CHANNEL_MASK) > LIT }
-        return lit.toFloat() / (pixels.width * pixels.height)
+        return redOf("rest") to redOf("active")
+    }
+
+    private fun redOf(tag: String): List<Int> {
+        val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        return List(pixels.width * pixels.height) { (pixels.buffer[it] ushr RED_SHIFT) and CHANNEL_MASK }
     }
 
     @Test
-    fun aNavigationIconIsSolid() {
-        // An outlined house lights about a tenth of its box; the solid one well over a third.
-        assertTrue(coverage(PhosphorIcon.Home) > SOLID_SHARE)
+    fun anIconAtRestIsTheLineAndAnActiveOneIsTheFill() {
+        val (rest, active) = drawnAtRestAndActive(RemixIcon.Home)
+        assertTrue("something is drawn", rest.any { it > 0 })
+        assertNotEquals("the line and the fill look different", rest, active)
+        assertTrue("the fill covers more than the line", active.sum() > rest.sum())
     }
 
     @Test
-    fun anActionIconIsSolid() {
-        assertTrue(coverage(PhosphorIcon.Info) > SOLID_SHARE)
+    fun aTransportIconIsTheFillWhetherOrNotItIsActive() {
+        val (rest, active) = drawnAtRestAndActive(RemixIcon.Play)
+        assertEquals(rest, active)
+    }
+
+    @Test
+    fun anActiveSearchIsAnotherOutlineNotASolidLens() {
+        val (rest, active) = drawnAtRestAndActive(RemixIcon.Search)
+        assertNotEquals("the active glyph is not the rest one", rest, active)
+        // search-fill lights well over a third of its box; the search-2 outline stays under a quarter.
+        assertTrue("an outline", active.count { it > LIT } < active.size * OUTLINE_SHARE)
     }
 
     private companion object {
@@ -46,6 +62,6 @@ class VelvetIconTest : TvScreenshotTest() {
         const val RED_SHIFT = 16
         const val CHANNEL_MASK = 0xFF
         const val LIT = 128
-        const val SOLID_SHARE = 0.3f
+        const val OUTLINE_SHARE = 0.25f
     }
 }

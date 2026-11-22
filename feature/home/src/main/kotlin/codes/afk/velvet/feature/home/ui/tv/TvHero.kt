@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -36,7 +36,7 @@ import codes.afk.velvet.core.ui.LogoImage
 import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
-import codes.afk.velvet.feature.home.ui.phone.eyebrowOrResume
+import codes.afk.velvet.feature.home.ui.eyebrowOrResume
 
 private val HeroWidth = 400.dp
 private val HeroTop = 84.dp
@@ -119,23 +119,24 @@ private fun Actions(
             },
             modifier = Modifier.focusRequester(play).testTag("home:play"),
             style = ButtonStyle.Primary,
-            icon = PhosphorIcon.Play,
+            icon = RemixIcon.Play,
             detail = hero.timeLeft,
         )
         TvButton(
             text = stringResource(R.string.home_details),
             onClick = { actions.onOpenTitle(hero.type, hero.titleId) },
             modifier = Modifier.testTag("home:details"),
-            icon = PhosphorIcon.Info,
+            icon = RemixIcon.Info,
         )
         actions.onToggleWatchlist?.let { toggle ->
             TvIconButton(
-                if (hero.onWatchlist) PhosphorIcon.Check else PhosphorIcon.Plus,
+                if (hero.onWatchlist) RemixIcon.Check else RemixIcon.Plus,
                 stringResource(
                     if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist
                 ),
                 { toggle(hero.type, hero.titleId) },
                 Modifier.testTag("home:watchlist"),
+                active = hero.onWatchlist,
             )
         }
     }

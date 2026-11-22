@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -24,8 +24,9 @@ public fun PageTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * A section's heading with, on the phone, "See all ›" at the right when [onSeeAll] and [seeAllLabel] are given. On TV
- * pass no [onSeeAll]: a heading is not focusable there. [modifier] sets the gutter.
+ * A section's heading with, on the phone, "See all ›" at the right when [onSeeAll] and [seeAllLabel] are given, on the
+ * heading's baseline (14 medium, tertiary, a 14 dp arrow 2 dp after it). On TV pass no [onSeeAll]: a heading is not
+ * focusable there. [modifier] sets the gutter.
  */
 @Composable
 public fun SectionHeader(
@@ -35,23 +36,20 @@ public fun SectionHeader(
     onSeeAll: (() -> Unit)? = null,
 ) {
     val typography = VelvetTheme.typography
-    Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        BasicText(title, style = typography.sectionTitle)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        BasicText(title, Modifier.alignByBaseline(), style = typography.sectionTitle)
         if (onSeeAll != null && seeAllLabel != null) {
             Row(
-                Modifier.clickable(role = Role.Button, onClick = onSeeAll).padding(start = 12.dp),
+                Modifier.alignByBaseline().padding(start = 12.dp).clickable(role = Role.Button, onClick = onSeeAll),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(seeAllLabel, style = typography.facts)
+                BasicText(seeAllLabel, style = typography.seeAll)
                 VelvetIcon(
-                    PhosphorIcon.ChevronRight,
+                    RemixIcon.ChevronRight,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = VelvetColors.fg2,
+                    modifier = Modifier.size(14.dp),
+                    tint = VelvetColors.fg3,
                 )
             }
         }

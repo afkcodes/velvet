@@ -10,7 +10,7 @@ import codes.afk.velvet.feature.library.ui.phone.LibraryPhoneScreen
 import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
 import kotlinx.collections.immutable.ImmutableList
 
-/** The Library on the phone. The bottom navigation belongs to the app. */
+/** The Library on the phone. The tab bar belongs to the app. */
 @Composable
 public fun LibraryPhoneRoute(navigation: LibraryNavigation, modifier: Modifier = Modifier) {
     LibraryHost(navigation, modifier) { state, actions, screenModifier ->

@@ -1,0 +1,138 @@
+package codes.afk.velvet.core.addons
+
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.AudioFormat
+import codes.afk.velvet.core.model.DynamicRange
+import codes.afk.velvet.core.model.QualitySummary
+import codes.afk.velvet.core.model.Resolution
+import codes.afk.velvet.core.model.SearchResult
+import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.StreamSource
+
+// Release names follow loose conventions ("Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos.7.1-GRP"), and
+// add-ons repeat them in a stream's name and description ("Torrentio\n4k DV | HDR"). A tag counts only as a whole word:
+// a letter or digit beside it makes it part of another ("HDRip" is a source, not HDR), while dots, dashes, spaces and
+// underscores separate words.
+private const val BEFORE = """(?<![\p{L}\p{N}])"""
+private const val AFTER = """(?![\p{L}\p{N}])"""
+
+private fun word(pattern: String) = Regex("$BEFORE(?:$pattern)$AFTER", RegexOption.IGNORE_CASE)
+
+/** A height in pixels; it says more than "4K" or "UHD", which also tag 1080p encodes of a UHD source. */
+private val PixelHeights = word("2160p|1080p|720p|480p")
+private val UhdWords = word("4k|uhd")
+
+private val DolbyVisionWords = word("""DV|DoVi|Dolby[ ._-]?Vision""")
+private val Hdr10PlusWords = Regex("""$BEFORE(?:HDR10\+|HDR10Plus$AFTER)""", RegexOption.IGNORE_CASE)
+
+/**
+ * A bare "HDR" counts as HDR10: release names use it for HDR10, the format every HDR video carries at least, and name
+ * HDR10+ and Dolby Vision outright. "HLG" and "SDR" are not counted.
+ */
+private val Hdr10Words = word("HDR10|HDR")
+
+private val AtmosWords = word("Atmos")
+
+/**
+ * Channel layouts, each capturing its first digit: "7.1" and "5.1" alone or glued to a codec ("DDP5.1", "TrueHD.7.1",
+ * "DTS-HD MA 5.1"), but never a number in a size or a bitrate ("5.1 GB"); "DDP5 1" and "DD+ 7 1", where an indexer
+ * turned the name's dots into spaces, only after a codec; and "6CH" (5.1) and "8CH" (7.1).
+ */
+private val ChannelLayouts =
+    listOf(
+        Regex("""(?<!\p{N})([57])\.1(?!\p{N})(?!\s*(?:[KMGT]i?B|[KMG]bps|Mb/s))""", RegexOption.IGNORE_CASE),
+        Regex(
+            """$BEFORE(?:DDP|DD\+?|E?AC3|AAC|TrueHD|DTS(?:-HD)?(?: MA)?|FLAC|L?PCM|Opus|Atmos) ?([57]) 1(?!\p{N})""",
+            RegexOption.IGNORE_CASE,
+        ),
+        word("""([68]) ?CH"""),
+    )
+
+/** What a stream says about itself: its name, its description and its file name. */
+private val Stream.text: String
+    get() = listOfNotNull(name, description, hints.filename).joinToString("\n")
+
+private fun resolutionIn(text: String): Resolution? =
+    PixelHeights.find(text)?.let { match -> Resolution.entries.first { "${it.height}p".equals(match.value, true) } }
+        ?: Resolution.Uhd.takeIf { UhdWords.containsMatchIn(text) }
+
+private fun dynamicRangeIn(text: String): DynamicRange? =
+    when {
+        DolbyVisionWords.containsMatchIn(text) -> DynamicRange.DolbyVision
+        Hdr10PlusWords.containsMatchIn(text) -> DynamicRange.Hdr10Plus
+        Hdr10Words.containsMatchIn(text) -> DynamicRange.Hdr10
+        else -> null
+    }
+
+private fun layoutOf(firstDigit: String): AudioFormat =
+    if (firstDigit == "7" || firstDigit == "8") AudioFormat.Surround71 else AudioFormat.Surround51
+
+private fun audioIn(text: String): AudioFormat? =
+    if (AtmosWords.containsMatchIn(text)) {
+        AudioFormat.Atmos
+    } else {
+        ChannelLayouts.asSequence()
+            .flatMap { it.findAll(text) }
+            .map { layoutOf(firstDigit = it.groupValues[1]) }
+            .minOrNull()
+    }
+
+private fun resolutionOf(text: String, detail: SearchResult?): Resolution? =
+    detail?.resolution?.let(::resolutionIn) ?: resolutionIn(text)
+
+/**
+ * The resolution [stream] says it has: the one AIOStreams' [detail] names, or else the one its own text (name,
+ * description, file name) names; null when neither does. A height in pixels ("1080p") wins over "4K" or "UHD".
+ */
+public fun resolutionOf(stream: Stream, detail: SearchResult?): Resolution? = resolutionOf(stream.text, detail)
+
+/**
+ * The Search API's details of [stream]: the result with the same link, or else the one with the same file name; null
+ * when AIOStreams described no such release.
+ */
+public fun List<SearchResult>.detailsOf(stream: Stream): SearchResult? =
+    firstOrNull { it.source != null && it.source == stream.source }
+        ?: stream.hints.filename?.let { name -> firstOrNull { it.filename == name } }
+
+/** What one release offers. */
+private class ReleaseQuality(val resolution: Resolution?, val dynamicRange: DynamicRange?, val audio: AudioFormat?)
+
+/** Each part from AIOStreams' [detail] when it names one, else from the stream's own text. */
+private fun qualityOf(stream: Stream, detail: SearchResult?): ReleaseQuality {
+    val text = stream.text
+    return ReleaseQuality(
+        resolution = resolutionOf(text, detail),
+        dynamicRange = detail?.visualTags?.let { dynamicRangeIn(it.joinToString(" ")) } ?: dynamicRangeIn(text),
+        audio = detail?.audioTags?.let { audioIn(it.joinToString(" ")) } ?: audioIn(text),
+    )
+}
+
+/**
+ * The best quality one video is offered in, from what the add-ons answered for it ([answers]): for each of resolution,
+ * dynamic range and audio, the best any playable release (a link, as the stream list shows) says it has, chosen on its
+ * own. AIOStreams' releases are described by its Search API [details] where they name a part, every release otherwise
+ * by its own text (see [resolutionOf]; a bare "HDR" counts as HDR10). Nothing is guessed: a part no release names is
+ * null. Whether subtitles exist is not in the streams, so the caller passes [captions]. Null when no add-on offered a
+ * playable release.
+ */
+public fun summarizeQuality(
+    answers: List<AddonResponse<List<Stream>>>,
+    details: List<SearchResult>,
+    captions: Boolean,
+): QualitySummary? {
+    val releases = answers.flatMap { response ->
+        val known = if (response.addon.isAiostreams) details else emptyList()
+        (response.outcome as? Outcome.Success)
+            ?.value
+            .orEmpty()
+            .filter { it.source is StreamSource.Url }
+            .map { qualityOf(it, known.detailsOf(it)) }
+    }
+    if (releases.isEmpty()) return null
+    return QualitySummary(
+        resolution = releases.mapNotNull { it.resolution }.minOrNull(),
+        dynamicRange = releases.mapNotNull { it.dynamicRange }.minOrNull(),
+        audio = releases.mapNotNull { it.audio }.minOrNull(),
+        captions = captions,
+    )
+}

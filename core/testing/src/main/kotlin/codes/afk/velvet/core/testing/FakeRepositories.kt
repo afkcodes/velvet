@@ -7,6 +7,7 @@ import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.MetaRepository
+import codes.afk.velvet.core.data.QualityRepository
 import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.data.SubtitleRepository
@@ -14,12 +15,14 @@ import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.Subtitle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -124,6 +127,41 @@ public class FakeSubtitleRepository : SubtitleRepository {
     ): Outcome<Map<String, List<Subtitle>>> {
         requests += videoId
         return outcome
+    }
+}
+
+/**
+ * A [QualityRepository] that answers what the test registers with [respond] (anything else: nothing known) and records
+ * what it was asked. Set [answering] to false to make requests wait until it is true again; [cancelled] lists the
+ * videos whose caller gave up while waiting.
+ */
+public class FakeQualityRepository : QualityRepository {
+    private val answers = mutableMapOf<String, QualitySummary?>()
+
+    /** The `(type, videoId)` pairs [quality] was asked for. */
+    public val requests: MutableList<Pair<ContentType, String>> = mutableListOf()
+
+    /** The video ids whose request was cancelled before it answered. */
+    public val cancelled: MutableList<String> = mutableListOf()
+
+    /** While false, every request waits. */
+    public val answering: MutableStateFlow<Boolean> = MutableStateFlow(true)
+
+    /** Makes [quality] answer [summary] for [videoId]. */
+    public fun respond(videoId: String, summary: QualitySummary?) {
+        answers[videoId] = summary
+    }
+
+    override suspend fun quality(type: ContentType, videoId: String): QualitySummary? {
+        requests += type to videoId
+        var answered = false
+        try {
+            answering.first { it }
+            answered = true
+        } finally {
+            if (!answered) cancelled += videoId
+        }
+        return answers[videoId]
     }
 }
 

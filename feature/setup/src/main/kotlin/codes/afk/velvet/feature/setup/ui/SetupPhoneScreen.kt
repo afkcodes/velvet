@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneLinkField
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -116,7 +116,8 @@ private fun Actions(state: SetupUiState, paste: () -> Unit, submit: () -> Unit, 
                     toggleableState = ToggleableState(state.markAiostreams)
                 },
             style = if (state.markAiostreams) ButtonStyle.Primary else ButtonStyle.Secondary,
-            icon = if (state.markAiostreams) PhosphorIcon.Check else null,
+            icon = if (state.markAiostreams) RemixIcon.Check else null,
+            active = state.markAiostreams,
         )
     }
 }

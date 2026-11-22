@@ -34,7 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneCircleIconButton
 import codes.afk.velvet.core.designsystem.phone.PhonePressable
@@ -79,7 +79,7 @@ internal fun StreamsPhoneScreen(state: StreamsUiState, actions: StreamsActions, 
             content(state.content, actions)
         }
         PhoneCircleIconButton(
-            icon = PhosphorIcon.ChevronLeft,
+            icon = RemixIcon.ChevronLeft,
             contentDescription = stringResource(R.string.streams_back),
             onClick = actions::onBack,
             modifier =

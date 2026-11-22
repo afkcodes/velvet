@@ -48,6 +48,7 @@ class DependencyGraphTest {
     @Inject lateinit var metaRepository: MetaRepository
     @Inject lateinit var streamRepository: StreamRepository
     @Inject lateinit var subtitleRepository: SubtitleRepository
+    @Inject lateinit var qualityRepository: QualityRepository
     @Inject lateinit var watchlistRepository: WatchlistRepository
     @Inject lateinit var progressRepository: ProgressRepository
     @Inject lateinit var searchRepository: SearchRepository
@@ -67,6 +68,7 @@ class DependencyGraphTest {
                 metaRepository,
                 streamRepository,
                 subtitleRepository,
+                qualityRepository,
                 watchlistRepository,
                 progressRepository,
                 searchRepository,

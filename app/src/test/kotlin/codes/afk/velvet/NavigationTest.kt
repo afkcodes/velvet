@@ -69,23 +69,18 @@ class NavigationTest {
     }
 
     @Test
-    fun `the bottom bar needs two places to go and a top-level screen under it`() {
+    fun `the tab bar needs two places to go and a tab under it`() {
         val one = persistentListOf(TopDestination.Home)
-        val four =
-            persistentListOf(
-                TopDestination.Home,
-                TopDestination.Search,
-                TopDestination.Library,
-                TopDestination.Settings,
-            )
-        assertFalse("hidden until Search, Library and Settings exist", showsBottomBar(one, Home))
-        assertTrue(showsBottomBar(four, Home))
-        assertFalse("not over the player", showsBottomBar(four, player))
-        assertFalse(showsBottomBar(four, null))
+        val three = persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library)
+        assertFalse("hidden until Search and Library exist", showsTabBar(one, Home))
+        assertTrue(showsTabBar(three, Home))
+        assertFalse("not over the player", showsTabBar(three, player))
+        assertFalse("not over Settings, which Home's top row opens", showsTabBar(three, Settings))
+        assertFalse(showsTabBar(three, null))
     }
 
     @Test
-    fun `choosing a page of the bottom bar puts it over Home`() {
+    fun `choosing a tab puts it over Home`() {
         val stack = stack(Home)
 
         stack.select(TopDestination.Library)
@@ -132,9 +127,11 @@ class NavigationTest {
     }
 
     @Test
-    fun `only the four top-level screens show the bottom bar`() {
+    fun `only the three tabs show the tab bar`() {
         assertEquals(TopDestination.Search, Search.topDestination())
         assertEquals(TopDestination.Home, Home.topDestination())
+        assertEquals(TopDestination.Library, Library.topDestination())
+        assertEquals(null, Settings.topDestination())
         assertEquals(null, streams.topDestination())
         assertEquals(null, player.topDestination())
     }

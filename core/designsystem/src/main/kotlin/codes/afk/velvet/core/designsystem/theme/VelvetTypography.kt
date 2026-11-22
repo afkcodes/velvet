@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import codes.afk.velvet.core.designsystem.R
@@ -25,11 +26,12 @@ public enum class FormFactor {
 private const val REGULAR = 400
 private const val MEDIUM = 500
 private const val SEMI_BOLD = 600
+private const val BOLD = 700
 
-/** Figtree (SIL OFL 1.1, bundled variable font): a rounded geometric sans, at the three weights Velvet uses. */
+/** Figtree (SIL OFL 1.1, bundled variable font): a rounded geometric sans, at the four weights Velvet uses. */
 private val Figtree: FontFamily =
     FontFamily(
-        listOf(REGULAR, MEDIUM, SEMI_BOLD).map { weight ->
+        listOf(REGULAR, MEDIUM, SEMI_BOLD, BOLD).map { weight ->
             Font(
                 resId = R.font.figtree_vf,
                 weight = FontWeight(weight),
@@ -56,8 +58,15 @@ private fun cut(
         fontWeight = FontWeight(weight),
         letterSpacing = spacing.em,
         lineHeight = lineHeight.em,
+        // As CSS lays a line out: the line is its full height, the glyphs centred in it (half-leading above and below).
+        lineHeightStyle = CssLines,
         fontFeatureSettings = "tnum",
     )
+
+private val CssLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+/** CSS's `line-height: normal` for Figtree: its ascent and descent, 0.95 + 0.25 em. */
+private const val NORMAL_LINE = 1.2f
 
 /**
  * Figtree in Velvet's type roles: sizes are in dp (sp), so a role that differs between phone and TV is chosen once,
@@ -77,28 +86,43 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
     /** The brand in the top bar. */
     public val brand: TextStyle = cut(SEMI_BOLD, pick(20f, 21f), VelvetColors.fg, spacing = -0.03f, lineHeight = 1.0f)
 
-    /** A section heading ("Continue Watching"). */
+    /** A section heading ("Continue Watching"): on the phone 22/26 bold, -0.3 dp. */
     public val sectionTitle: TextStyle =
-        cut(SEMI_BOLD, pick(15f, 20f), VelvetColors.fg, spacing = -0.02f, lineHeight = 1.3f)
+        if (tv) cut(SEMI_BOLD, 15f, VelvetColors.fg, spacing = -0.02f, lineHeight = 1.3f)
+        else cut(BOLD, 22f, VelvetColors.fg, spacing = -0.3f / 22f, lineHeight = 26f / 22f)
 
-    /** The title under a card, and titles inside lists. */
+    /** "See all" beside a section heading: 14 medium, tertiary. */
+    public val seeAll: TextStyle = cut(MEDIUM, 14f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
+
+    /** The title under a card, and titles inside lists: on the phone 14/18 medium. */
     public val cardTitle: TextStyle =
-        cut(SEMI_BOLD, pick(14f, 15f), VelvetColors.fg, spacing = -0.01f, lineHeight = 1.33f)
+        if (tv) cut(SEMI_BOLD, 14f, VelvetColors.fg, spacing = -0.01f, lineHeight = 1.33f)
+        else cut(MEDIUM, 14f, VelvetColors.fg, spacing = -0.01f, lineHeight = 18f / 14f)
 
     /** Running text such as plot summaries. */
     public val body: TextStyle = cut(REGULAR, pick(14.5f, 15f), VelvetColors.fg2, lineHeight = 1.5f)
 
-    /** Meta under a card ("S3 · E4 · 18 min left") and captions. */
-    public val meta: TextStyle = cut(REGULAR, 12.5f, VelvetColors.fg2, lineHeight = 1.3f)
+    /** Meta under a card ("S3, E4 · 18 min left") and captions: on the phone 12.5/17, tertiary. */
+    public val meta: TextStyle =
+        if (tv) cut(REGULAR, 12.5f, VelvetColors.fg2, lineHeight = 1.3f)
+        else cut(REGULAR, 12.5f, VelvetColors.fg3, lineHeight = 17f / 12.5f)
 
     /** The facts line of a hero ("2024 · 2 h 46 min · Sci-fi"). */
     public val facts: TextStyle = cut(REGULAR, pick(14f, 13.5f), VelvetColors.fg2, lineHeight = 1.3f)
 
-    /** Eyebrows over titles and sections: small, spaced, set uppercase by the caller. */
-    public val eyebrow: TextStyle = cut(SEMI_BOLD, 11f, VelvetColors.fg2, spacing = 0.1f, lineHeight = 1.0f)
+    /** Eyebrows over titles and sections, the hero's kicker: 11/13 semibold, +0.1 em, set uppercase by the caller. */
+    public val eyebrow: TextStyle = cut(SEMI_BOLD, 11f, VelvetColors.fg2, spacing = 0.1f, lineHeight = 13f / 11f)
 
-    /** Labels on the primary button. The colour comes from the button. */
-    public val button: TextStyle = cut(SEMI_BOLD, pick(15f, 16f), VelvetColors.fg, lineHeight = 1.0f)
+    /** The title of a hero that has no logo. */
+    public val heroTitle: TextStyle = cut(BOLD, 30f, VelvetColors.fg, spacing = -0.02f, lineHeight = 1.1f)
+
+    /** A hero's meta line ("Sci-Fi · Adventure · 2024 · 2 h 46 min"): 14/18 medium, secondary. */
+    public val heroMeta: TextStyle = cut(MEDIUM, 14f, VelvetColors.fg2, lineHeight = 18f / 14f)
+
+    /** Labels on the primary button: on the phone 16 bold, -0.01 em. The colour comes from the button. */
+    public val button: TextStyle =
+        if (tv) cut(SEMI_BOLD, 15f, VelvetColors.fg, lineHeight = 1.0f)
+        else cut(BOLD, 16f, VelvetColors.fg, spacing = -0.01f, lineHeight = NORMAL_LINE)
 
     /** Labels on secondary buttons. */
     public val buttonSecondary: TextStyle = cut(MEDIUM, 15f, VelvetColors.fg, lineHeight = 1.0f)
@@ -112,11 +136,11 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
     /** Labels under round icon buttons. */
     public val caption: TextStyle = cut(MEDIUM, 12f, VelvetColors.fg2, lineHeight = 1.0f)
 
-    /** Navigation: the TV's top bar tabs and the phone's bottom bar labels. The colour comes from the item. */
-    public val navLabel: TextStyle = cut(MEDIUM, pick(15f, 11f), VelvetColors.fg, lineHeight = 1.0f)
+    /** Navigation: the TV's top bar tabs and the label of the phone's current tab. The colour comes from the item. */
+    public val navLabel: TextStyle = cut(MEDIUM, pick(15f, 13f), VelvetColors.fg, lineHeight = pick(1.0f, NORMAL_LINE))
 
-    /** Quality badges (4K, DOLBY VISION): set uppercase by the caller. */
-    public val badge: TextStyle = cut(SEMI_BOLD, 10f, VelvetColors.fg2, spacing = 0.06f, lineHeight = 1.0f)
+    /** Quality badges ("4K", "Dolby Vision"), as the release names them: 10.5/19 bold, +0.03 em. */
+    public val badge: TextStyle = cut(BOLD, 10.5f, VelvetColors.fg2, spacing = 0.03f, lineHeight = 19f / 10.5f)
 
     /** Release-fact chips. */
     public val chip: TextStyle = cut(SEMI_BOLD, 11f, VelvetColors.fg2, spacing = 0.02f, lineHeight = 1.0f)
