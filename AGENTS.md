@@ -56,6 +56,15 @@ infra/                    home server: compose, env examples, netcheck.py
 tools/                    skill sync, agent guard hook and its tests, google-skills.txt
 ```
 
+## The quality bar
+
+Every change must be highly performant, clean, scalable, modular, extendable and maintainable for
+the long run. These are not adjectives: each has concrete rules and build gates in
+`docs/ENGINEERING_STANDARDS.md` ("Quality bar"). Read it before writing code. In short: the main
+thread only renders; one way to do each thing; small units; dependencies point inward; seams only
+at real boundaries; tests that make refactoring safe. When qualities pull against each other,
+choose the simpler design that keeps the module seams intact.
+
 ## Rules that are never broken
 
 1. **Layers.** Composable → ViewModel → Repository → data source. Composables never touch

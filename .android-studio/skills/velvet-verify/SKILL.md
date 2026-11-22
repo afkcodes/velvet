@@ -20,13 +20,26 @@ Fix causes. Never suppress a lint/detekt finding, skip a test, or re-record a sc
 just to get green. If a suppression is truly right, add it with a comment saying why and mention it
 in the report.
 
-## 2. Logic changes
+## 2. Quality pass
+
+Read your diff against the quality bar in `docs/ENGINEERING_STANDARDS.md`:
+- Performant: nothing new on the main thread; no unstable parameters on screen composables; lazy
+  items keyed.
+- Clean: follows the existing pattern; small units; no dead code; names and comments say why.
+- Modular: no new cross-module dependency the architecture doesn't allow; new public API is
+  deliberate and minimal.
+- Extendable without speculation: any new interface has a second implementation or a test fake
+  today.
+- Maintainable: tests pin the behaviour; docs and ADRs changed with the code.
+Fix what fails before reporting; mention any trade-off you made in the report.
+
+## 3. Logic changes
 
 - A failing test existed before the fix (for bugs) or before the code (for features); it passes
   now. Name the test(s) in the report.
 - ViewModels: every new event has a Turbine test of the state sequence.
 
-## 3. UI changes
+## 4. UI changes
 
 1. Screenshot tests for each state you touched (loading, empty, error, partial, full) on TV
    (960x540 dp) and phone (412x915 dp). If the change is intended, record with
@@ -40,21 +53,21 @@ in the report.
    key events (`tv-focus-and-dpad`), screenshot each step with `adb exec-out screencap -p`.
    Phone: emulator or device, portrait and landscape, check insets.
 
-## 4. Performance-sensitive changes
+## 5. Performance-sensitive changes
 
 Lists, focus effects, animations, image loading, startup or playback start:
 - Review against `jetpack-compose-performance` (keys, contentType, deferred reads, stability).
 - Run the relevant macrobenchmark on a release build (`./gradlew :benchmark:connectedCheck`) when
   a device is available and compare with the budgets in `docs/ENGINEERING_STANDARDS.md`.
 
-## 5. Playback changes
+## 6. Playback changes
 
 On the Fire TV (or the device that has the capability): play one DV P7 remux, one TrueHD Atmos
 and one DD+ Atmos file, check the receiver or TV shows the right format, check frame-rate switching
 on a 23.976 file, and check subtitles (SRT, PGS, ASS). Note anything not testable without the
 hardware.
 
-## 6. Report
+## 7. Report
 
 End every task with:
 

@@ -14,3 +14,4 @@ Proposed. To change a decision, write a new ADR that supersedes the old one; nev
 | [0007](0007-testing-stack.md) | Testing stack: JUnit4, Turbine, Robolectric, Roborazzi, Macrobenchmark | Accepted |
 | [0008](0008-velvet-design-system.md) | Velvet design system rules | Accepted |
 | [0009](0009-agent-first-workflow.md) | Agent-first workflow: AGENTS.md, shared skills, guard hooks | Accepted |
+| [0010](0010-quality-gates.md) | Quality gates in the build: thresholds, warnings as errors, module graph, stability | Accepted |

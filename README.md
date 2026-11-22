@@ -56,6 +56,11 @@ Jellyfin-compatible media server. The app itself is Kotlin and Jetpack Compose (
 the big screen), in modules with a strict layer order: screen → ViewModel → repository → data
 source. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+The code is held to one bar: highly performant, clean, scalable, modular, extendable and
+maintainable for years. The build enforces it where it can (complexity limits, warnings as errors,
+a module-graph check, Compose stability reports, benchmarks on the Fire TV); the rest is in the
+[quality bar](docs/ENGINEERING_STANDARDS.md#quality-bar).
+
 ## Status
 
 | Phase | What | State |

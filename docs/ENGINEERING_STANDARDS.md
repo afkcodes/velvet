@@ -5,6 +5,76 @@ them; the rest are checked in review against the checklist at the end. When a ru
 Google's Android skills (installed globally, listed in `tools/google-skills.txt`) disagree, this
 file wins only where it says so explicitly (see "Deliberate departures").
 
+## Quality bar
+
+Velvet's code must be highly performant, clean, scalable, modular, extendable and maintainable for
+years. Each of these has a concrete meaning here and a gate that checks it. When two pull against
+each other, choose the simpler design that keeps the module seams intact.
+
+### Performant
+
+- The main thread only renders. No disk, network, JSON parsing, image decoding, palette extraction
+  or sorting on it; StrictMode catches violations in debug builds.
+- `Application.onCreate` builds the DI graph and nothing else; everything else starts lazily.
+- Compose: screen-level composables are skippable (no unstable parameters), lazy items have keys
+  and content types, fast-changing values are read in layout or draw lambdas, and nothing allocates
+  inside animation or draw code.
+- Images are decoded at display size; one OkHttp client with caching and connection reuse.
+- *Gates:* Compose compiler stability reports in `check`; the budgets below, measured with
+  macrobenchmarks on the Fire TV Stick for every performance-sensitive change; a regression of
+  more than 10% against the last recorded run needs a fix or the owner's sign-off.
+
+### Clean
+
+- One way to do each thing: one state pattern, one error model, one navigation pattern, one way to
+  load data. Copy the closest existing pattern; if a new one is needed, change this document first.
+- Small units with one job: functions at most 40 lines (composables 80), cyclomatic complexity at
+  most 10, nesting at most 4, at most 6 parameters (optional composable parameters excluded),
+  files at most 400 lines.
+- Names say what and why; comments say why; no dead code, commented-out code or untracked `TODO`.
+- *Gates:* ktfmt; detekt with these thresholds and the Compose rules; Kotlin and Lint warnings are
+  errors; no lint or detekt baseline files to hide existing problems.
+
+### Scalable
+
+- Data: catalogs and the library load incrementally (the add-on `skip` paging), never whole into
+  memory; Room queries are indexed and run off the main thread; lists of hundreds of releases stay
+  smooth.
+- Sources: any number of add-ons run in parallel with a concurrency limit and a timeout each; one
+  slow or broken add-on never blocks or breaks the others.
+- Code: a new screen is a new feature module from the convention plugin, touching only its own
+  module, `:core:navigation` and the nav hosts in `:app`. The build stays fast as modules grow
+  (configuration cache, build cache, `implementation` over `api`).
+
+### Modular
+
+- Dependencies point inward: features → core → model. Core never knows a feature; features never
+  know each other; only `:core:playback` sees the fork.
+- Each module exposes a small, deliberate API; everything else is `internal`.
+- *Gates:* Kotlin explicit API mode in core modules; a module-graph check in `build-logic` (run by
+  `check`) fails the build on a forbidden dependency.
+
+### Extendable
+
+- Extension comes from seams at real boundaries, not speculative abstraction (AGENTS.md rule 9).
+  The planned seams: add-on sources (any manifest), `PlayerController` engines (ExoPlayer, mpv),
+  `FocusStyle` (Projector, Loupe, Depth), and repositories (swapped for fakes in tests).
+- Closed sets are sealed types (UI states, errors, tiers); open sets are interfaces. A new interface
+  needs a second implementation or a test fake that exists today.
+- Adding a variant means adding a class, not editing a `when` scattered across modules.
+
+### Maintainable for the long run
+
+- Tests pin behaviour, so refactoring is safe: a refactor that isn't a behaviour change doesn't
+  change tests.
+- Dependencies are kept current: a monthly update pass through `gradle/libs.versions.toml`, with
+  AGP, Kotlin, the SDK and the NDK moving in step with the fork. No abandoned libraries.
+- The fork stays unpatched; adaptation lives in `:core:playback`, so upstream updates stay a script
+  run.
+- Deprecations are fixed when they appear (warnings are errors). Docs and ADRs change in the same
+  commit as the code they describe.
+- A change that makes code harder to understand simplifies it in the same change.
+
 ## Toolchain (pinned to match the forked playback modules)
 
 | Item | Version | Why |
@@ -183,14 +253,16 @@ Release builds use R8 and baseline profiles. Never measure a debuggable build.
 
 ## Definition of done
 
-1. `./gradlew spotlessApply check` passes (format, Android Lint, detekt with Compose rules, unit and
-   screenshot tests).
-2. New logic has tests; a fixed bug has the test that would have caught it.
-3. UI changes: screenshots for TV and phone states reviewed; D-pad journey tested; matches
+1. `./gradlew spotlessApply check` passes (format, Android Lint, detekt with Compose rules, the
+   module-graph check, Compose stability reports, unit and screenshot tests), with no warnings.
+2. The change meets the quality bar above; performance-sensitive changes are measured against the
+   budgets.
+3. New logic has tests; a fixed bug has the test that would have caught it.
+4. UI changes: screenshots for TV and phone states reviewed; D-pad journey tested; matches
    `design/DESIGN.md`.
-4. No new warnings; no suppressed lint or detekt rule without a comment saying why.
-5. Docs and ADRs updated if a decision or structure changed.
-6. The change summary lists what was verified and what was not.
+5. No suppressed lint or detekt rule without a comment saying why.
+6. Docs and ADRs updated if a decision or structure changed.
+7. The change summary lists what was verified and what was not.
 
 ## Review checklist
 
@@ -202,3 +274,6 @@ Release builds use R8 and baseline profiles. Never measure a debuggable build.
 - Performance: any work in composition, unkeyed lazy item, or recomposition from fast-changing
   state?
 - Tests: meaningful assertions, deterministic, fakes over mocks?
+- Is this the simplest design that works, and does it follow the existing pattern?
+- Would someone new understand and safely change this in two years?
+- Does it add a seam only where a second implementation or a test fake exists today?
