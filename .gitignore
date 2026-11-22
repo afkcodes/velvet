@@ -1,0 +1,28 @@
+# OS and editors
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Gradle, Kotlin, Android
+.gradle/
+.kotlin/
+build/
+captures/
+.cxx/
+.externalNativeBuild/
+local.properties
+
+# Native builds of the vendored playback modules
+third_party/**/target/
+
+# Secrets and signing: never committed
+.env
+proton.env
+*.jks
+*.keystore
+keystore.properties
+
+# Personal agent overrides
+.claude/settings.local.json
+CLAUDE.local.md
