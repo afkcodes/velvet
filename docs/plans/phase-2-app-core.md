@@ -23,7 +23,9 @@ was and wasn't verified.
 Progress: M1 done (`f635d71`). M2 done (`0354eac`), reviewed: two log-redaction fixes (proxy header values,
 Tailscale hosts) made before merge. M4 done, reviewed: no code changes required; decisions logged in
 DESIGN.md v0.12 and below. M3 done (PR #2, `1465395`), reviewed: logged store resets,
-redacted stored secrets, and the build race fixed at its causes (spotless and KSP ordering).
+redacted stored secrets, and the build race fixed at its causes (spotless and KSP ordering). M6a done
+(PR #3, `8a562ff`), reviewed: near-rate frame-rate fallback and honest unsupported-format errors added;
+`PlayerSurface` and the subtitle cue stream move to M6b.
 
 Decided in the M2 review, for later milestones:
 
