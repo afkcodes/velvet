@@ -62,7 +62,8 @@ internal fun moduleGraphViolations(
             .filter { it.startsWith(":third_party") }
             .forEach { add("$module depends on $it; only $PLAYBACK may use third_party modules") }
     }
-    val all = productionDependencies + (testDependencies - TESTING)
+    // A module's own test configurations may point back at the module itself (Roborazzi does); that is no dependency.
+    val all = (productionDependencies + (testDependencies - TESTING)) - module
     when {
         module.startsWith(":feature:") ->
             all.filter { it.startsWith(":feature:") || it == ":app" }

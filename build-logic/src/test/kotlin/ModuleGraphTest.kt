@@ -17,6 +17,11 @@ class ModuleGraphTest {
     }
 
     @Test
+    fun `a module pointing at itself is not a dependency`() {
+        assertEquals(emptyList<String>(), violations(":core:model", test = setOf(":core:model")))
+    }
+
+    @Test
     fun `a core module depending on something the architecture does not allow fails`() {
         assertEquals(1, violations(":core:model", setOf(":core:common")).size)
     }
