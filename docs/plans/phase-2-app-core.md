@@ -20,13 +20,18 @@ was and wasn't verified.
 | M7 | Baseline | `:benchmark` | Macrobenchmarks for cold start, row scroll and focus moves; baseline profile; numbers recorded against the budgets |
 
 Progress: M1 done (`f635d71`). M2 done (`0354eac`), reviewed: two log-redaction fixes (proxy header values,
-Tailscale hosts) made before merge.
+Tailscale hosts) made before merge. M4 done, reviewed: no code changes required; decisions logged in
+DESIGN.md v0.12 and below.
 
 Decided in the M2 review, for later milestones:
 
 - M3 repositories: meta from the first eligible add-on that answers; subtitles from all eligible add-ons, merged
   by language; cache freshness from `cacheMaxAge`/`staleRevalidate`/`staleError`; `countryWhitelist` applied
   with the device country.
+- M5 screens (from the M4 review): images passed to `TvCard` and `FogGlass` must be drawable in software (the
+  halo and the Fire OS fog fallback draw them into a small software bitmap), so Coil requests for them use
+  `allowHardware(false)` or a separate small software thumbnail; rows leave `FocusStyle.reach` of unclipped
+  padding around cards (LazyRow clips the cross axis); the design system's test helpers move to `:core:testing`.
 - Phase 3 (stream picker): the text-parsing fallback when the AIOStreams Search API fails; how AIOStreams
   torrent results are shown.
 
