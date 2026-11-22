@@ -4,7 +4,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import codes.afk.velvet.core.designsystem.support.RowHarness
-import codes.afk.velvet.core.designsystem.support.Track
+import codes.afk.velvet.core.testing.Track
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

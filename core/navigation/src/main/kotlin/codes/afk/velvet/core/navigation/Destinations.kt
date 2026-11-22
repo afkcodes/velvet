@@ -1,0 +1,32 @@
+package codes.afk.velvet.core.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+// Every destination of phase 2. The app registers a destination's entry only once its screen exists. Keys carry plain
+// strings (a content type is its protocol name), so they stay valid when the back stack is saved and restored. A
+// stream's link is a secret and never rides in a key: the back stack is written to saved state.
+
+/** First run: the user has no add-on yet and adds one. */
+@Serializable public data object Setup : NavKey
+
+/** Home: the hero, continue watching and the catalog rows. */
+@Serializable public data object Home : NavKey
+
+/** One title: [type] is the add-on protocol's name (`movie`, `series`), [id] the title's id. */
+@Serializable public data class Detail(val type: String, val id: String) : NavKey
+
+/** Search across the add-ons. */
+@Serializable public data object Search : NavKey
+
+/** The titles the user saved. */
+@Serializable public data object Library : NavKey
+
+/** Add-ons, playback and about. */
+@Serializable public data object Settings : NavKey
+
+/** The releases of one video: [videoId] is a movie id or an episode id such as `tt0903747:1:1`. */
+@Serializable public data class Streams(val type: String, val videoId: String, val title: String) : NavKey
+
+/** Playing one video. The release chosen in [Streams] is handed over in memory, not through this key. */
+@Serializable public data class Player(val type: String, val videoId: String, val title: String) : NavKey

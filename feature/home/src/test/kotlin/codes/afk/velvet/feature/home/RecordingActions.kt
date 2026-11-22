@@ -1,0 +1,38 @@
+package codes.afk.velvet.feature.home
+
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.ContinueCardModel
+
+/** A [HomeActions] that writes down what the screen asked for, in order. */
+internal class RecordingActions : HomeActions {
+    val calls = mutableListOf<String>()
+
+    override fun onContinueFocused(card: ContinueCardModel) {
+        calls += "continueFocused:${card.videoId}"
+    }
+
+    override fun onTitleFocused(row: RowUi, title: MetaPreview) {
+        calls += "titleFocused:${row.key}/${title.id}"
+    }
+
+    override fun onLoadMore(rowKey: String) {
+        calls += "loadMore:$rowKey"
+    }
+
+    override fun onOpenTitle(type: ContentType, titleId: String) {
+        calls += "open:${type.value}:$titleId"
+    }
+
+    override fun onPlayTitle(type: ContentType, titleId: String) {
+        calls += "play:${type.value}:$titleId"
+    }
+
+    override fun onResume(type: ContentType, videoId: String) {
+        calls += "resume:${type.value}:$videoId"
+    }
+
+    override fun onAddAddon() {
+        calls += "addAddon"
+    }
+}

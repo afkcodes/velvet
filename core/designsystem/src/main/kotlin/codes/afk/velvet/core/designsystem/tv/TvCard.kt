@@ -27,8 +27,8 @@ import codes.afk.velvet.core.designsystem.focus.ReportFocus
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
-/** Default widths from the prototype (px at 1080p divided by two). */
-internal val CardKind.tvWidth: Dp
+/** The card's width on TV: from the prototype (px at 1080p divided by two). */
+public val CardKind.tvWidth: Dp
     get() =
         when (this) {
             CardKind.Poster -> 106.dp

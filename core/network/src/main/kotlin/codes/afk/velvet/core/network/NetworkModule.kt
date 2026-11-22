@@ -2,6 +2,7 @@ package codes.afk.velvet.core.network
 
 import codes.afk.velvet.core.common.IoDispatcher
 import codes.afk.velvet.core.common.Logger
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,7 +18,10 @@ import okhttp3.OkHttpClient
 @Module
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
-    /** One client for the whole app, so connections are shared. */
+    /**
+     * One client for the whole app, so connections are shared. Building it loads the TLS stack, so nothing injects it
+     * eagerly: consumers take a `Lazy<OkHttpClient>` and first call `get()` off the main thread.
+     */
     @Provides
     @Singleton
     fun okHttpClient(@AppVersion appVersion: String, logger: Logger): OkHttpClient =
@@ -25,6 +29,6 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
-    fun httpFetcher(client: OkHttpClient, @IoDispatcher ioDispatcher: CoroutineDispatcher): HttpFetcher =
-        HttpFetcher(client, ioDispatcher)
+    fun httpFetcher(client: Lazy<OkHttpClient>, @IoDispatcher ioDispatcher: CoroutineDispatcher): HttpFetcher =
+        HttpFetcher({ client.get() }, ioDispatcher)
 }

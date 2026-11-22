@@ -52,3 +52,11 @@ include(":core:data")
 include(":core:testing")
 
 include(":core:playback")
+
+include(":core:navigation")
+
+include(":core:ui")
+
+include(":feature:setup")
+
+include(":feature:home")

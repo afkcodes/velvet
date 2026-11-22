@@ -34,6 +34,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
 import codes.afk.velvet.core.designsystem.tv.TvPillButton
+import codes.afk.velvet.core.testing.Track
+import codes.afk.velvet.core.testing.TvScreenshotTest
 
 /**
  * A screen with one row of flat grey cards and a button under it, in whichever focus style a test asks for, and the

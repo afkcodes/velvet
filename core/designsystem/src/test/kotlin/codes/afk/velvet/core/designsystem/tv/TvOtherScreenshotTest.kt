@@ -10,9 +10,9 @@ import codes.afk.velvet.core.designsystem.preview.FogSample
 import codes.afk.velvet.core.designsystem.preview.IconSheetSample
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.preview.rememberSampleArtwork
-import codes.afk.velvet.core.designsystem.support.TvScreenshotTest
 import codes.afk.velvet.core.designsystem.support.TypeSpecimen
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.testing.TvScreenshotTest
 import org.junit.Test
 import org.robolectric.annotation.Config
 

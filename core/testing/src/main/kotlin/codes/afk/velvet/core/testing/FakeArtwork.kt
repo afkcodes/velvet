@@ -1,0 +1,137 @@
+package codes.afk.velvet.core.testing
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import androidx.core.graphics.createBitmap
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.Uri
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.fetch.FetchResult
+import coil3.fetch.Fetcher
+import coil3.fetch.ImageFetchResult
+import coil3.request.Options
+import kotlinx.coroutines.Dispatchers
+
+/** Where the fake artwork lives: no real server answers on this host, so a test never needs the network. */
+public const val FAKE_ARTWORK_HOST: String = "img.example.net"
+
+private const val POSTER_WIDTH = 212
+private const val POSTER_HEIGHT = 318
+private const val WIDE_WIDTH = 480
+private const val WIDE_HEIGHT = 270
+private const val BACKDROP_WIDTH = 960
+private const val BACKDROP_HEIGHT = 540
+private const val LOGO_WIDTH = 360
+private const val LOGO_HEIGHT = 90
+private const val HUES = 360
+private const val BAND_TOP = 0.62f
+private const val BAND_HEIGHT = 0.12f
+private const val BAND_ALPHA = 120
+private const val TOP_SATURATION = 0.65f
+private const val TOP_VALUE = 0.95f
+private const val MID_SATURATION = 0.7f
+private const val MID_VALUE = 0.45f
+private const val LIGHT_X = 0.7f
+private const val LIGHT_Y = 0.28f
+private const val LIGHT_RADIUS = 0.28f
+private const val FIRST_BAR_TOP = 0.1f
+private const val FIRST_BAR_BOTTOM = 0.45f
+private const val FIRST_BAR_WIDTH = 0.9f
+private const val SECOND_BAR_TOP = 0.58f
+private const val SECOND_BAR_BOTTOM = 0.9f
+private const val SECOND_BAR_WIDTH = 0.6f
+
+/** Near-black lettering, as on the logos that vanish on the black ground. */
+private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
+
+/**
+ * Makes every image Coil loads in this test a made-up picture, the same one every time: a gradient in a colour taken
+ * from the address, with a light source and a dark band so a halo has something to spill. Addresses ending in
+ * `logo.png` are lettering on a clear background, white unless the name contains `dark`. Loading is immediate (no
+ * dispatcher hop), so a screenshot taken after the first frame shows the pictures.
+ */
+@OptIn(DelicateCoilApi::class) // setUnsafe: a test swaps the singleton loader on purpose
+public fun installFakeArtwork(context: Context) {
+    val loader =
+        ImageLoader.Builder(context)
+            .components { add(FakeArtworkFetcher.Factory) }
+            .coroutineContext(Dispatchers.Unconfined)
+            .fetcherCoroutineContext(Dispatchers.Unconfined)
+            .decoderCoroutineContext(Dispatchers.Unconfined)
+            .interceptorCoroutineContext(Dispatchers.Unconfined)
+            .build()
+    SingletonImageLoader.setUnsafe(loader)
+}
+
+private class FakeArtworkFetcher(private val url: String) : Fetcher {
+    override suspend fun fetch(): FetchResult =
+        ImageFetchResult(image = artwork(url).asImage(), isSampled = false, dataSource = DataSource.MEMORY)
+
+    object Factory : Fetcher.Factory<Uri> {
+        override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? =
+            data.toString().takeIf { data.authority == FAKE_ARTWORK_HOST }?.let(::FakeArtworkFetcher)
+    }
+}
+
+private fun artwork(url: String): Bitmap {
+    val name = url.substringAfterLast('/')
+    return when {
+        name.endsWith("logo.png") -> logo(dark = "dark" in name)
+        "still" in name || name.startsWith("hero") ->
+            picture(
+                url,
+                if ("still" in name) WIDE_WIDTH else BACKDROP_WIDTH,
+                if ("still" in name) WIDE_HEIGHT else BACKDROP_HEIGHT,
+            )
+        else -> picture(url, POSTER_WIDTH, POSTER_HEIGHT)
+    }
+}
+
+private fun picture(seed: String, width: Int, height: Int): Bitmap {
+    val hue = ((seed.hashCode() and Int.MAX_VALUE) % HUES).toFloat()
+    val top = AndroidColor.HSVToColor(floatArrayOf(hue, TOP_SATURATION, TOP_VALUE))
+    val mid = AndroidColor.HSVToColor(floatArrayOf(hue, MID_SATURATION, MID_VALUE))
+    val w = width.toFloat()
+    val h = height.toFloat()
+    val bitmap = createBitmap(width, height)
+    val canvas = Canvas(bitmap)
+    val paint = Paint()
+    paint.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(top, mid, AndroidColor.BLACK), null, Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, w, h, paint)
+    paint.shader =
+        RadialGradient(
+            w * LIGHT_X,
+            h * LIGHT_Y,
+            w * LIGHT_RADIUS,
+            AndroidColor.WHITE,
+            AndroidColor.TRANSPARENT,
+            Shader.TileMode.CLAMP,
+        )
+    canvas.drawRect(0f, 0f, w, h, paint)
+    paint.shader = null
+    paint.color = AndroidColor.argb(BAND_ALPHA, 0, 0, 0)
+    canvas.drawRect(0f, h * BAND_TOP, w, h * (BAND_TOP + BAND_HEIGHT), paint)
+    return bitmap
+}
+
+private fun logo(dark: Boolean): Bitmap {
+    val w = LOGO_WIDTH.toFloat()
+    val h = LOGO_HEIGHT.toFloat()
+    val bitmap = createBitmap(LOGO_WIDTH, LOGO_HEIGHT)
+    val canvas = Canvas(bitmap)
+    val paint = Paint()
+    paint.color = if (dark) DARK_LETTERING else AndroidColor.WHITE
+    // Two bars of "lettering": enough shape to see whether the logo is drawn as a silhouette.
+    canvas.drawRect(0f, h * FIRST_BAR_TOP, w * FIRST_BAR_WIDTH, h * FIRST_BAR_BOTTOM, paint)
+    canvas.drawRect(0f, h * SECOND_BAR_TOP, w * SECOND_BAR_WIDTH, h * SECOND_BAR_BOTTOM, paint)
+    return bitmap
+}

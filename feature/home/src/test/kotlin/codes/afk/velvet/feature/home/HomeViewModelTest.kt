@@ -1,0 +1,294 @@
+package codes.afk.velvet.feature.home
+
+import androidx.compose.ui.graphics.Color
+import app.cash.turbine.test
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CatalogFailure
+import codes.afk.velvet.core.data.CatalogRow
+import codes.afk.velvet.core.data.CatalogSource
+import codes.afk.velvet.core.data.HomeRows
+import codes.afk.velvet.core.designsystem.theme.TitleTint
+import codes.afk.velvet.core.model.CatalogKey
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.Video
+import codes.afk.velvet.core.model.key
+import codes.afk.velvet.core.testing.FakeAddonRepository
+import codes.afk.velvet.core.testing.FakeCatalogRepository
+import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.MainDispatcherRule
+import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.metaDetail
+import codes.afk.velvet.core.testing.metaPreview
+import codes.afk.velvet.core.testing.watchedTitle
+import codes.afk.velvet.core.ui.ArtworkAnalysis
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher: every emission is seen, none is conflated away
+class HomeViewModelTest {
+    @get:Rule val main = MainDispatcherRule(UnconfinedTestDispatcher())
+
+    private val cinemeta = addon("Cinemeta")
+    private val addons = FakeAddonRepository(listOf(cinemeta))
+    private val catalogs = FakeCatalogRepository()
+    private val progress = FakeProgressRepository()
+    private val meta = FakeMetaRepository()
+    private val blue = TitleTint(Color(0xFF5BACF6), Color(0xFF173A5C))
+    private val tints = mutableMapOf<String, TitleTint>()
+    private val darkLogos = mutableSetOf<String>()
+
+    private val analysis =
+        object : ArtworkAnalysis {
+            override suspend fun tintOf(url: String): TitleTint = tints[url] ?: TitleTint.Default
+
+            override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
+        }
+
+    private val viewModel by lazy { HomeViewModel(addons, catalogs, progress, TitleDetails(meta, analysis)) }
+
+    private fun source(id: String, name: String, type: ContentType = ContentType.Movie) =
+        CatalogSource(CatalogKey(cinemeta.key, type, id), "Cinemeta", name)
+
+    private val popularMovies = source("top", "Popular movies")
+    private val popularSeries = source("top", "Popular series", ContentType.Series)
+
+    private fun movies(vararg ids: String) = CatalogRow(popularMovies, ids.map { metaPreview(it) }, canLoadMore = true)
+
+    private fun series(vararg ids: String) =
+        CatalogRow(popularSeries, ids.map { metaPreview(it, type = ContentType.Series) }, canLoadMore = false)
+
+    private fun home(
+        vararg rows: CatalogRow,
+        failures: List<CatalogFailure> = emptyList(),
+        refreshing: Boolean = false,
+    ) = HomeRows(rows.toList(), failures, refreshing)
+
+    private fun HomeUiState.loaded() = content as HomeContent.Loaded
+
+    @Test
+    fun `without an add-on there is nothing to show but the way to add one`() = runTest {
+        addons.remove(cinemeta.url)
+        viewModel.state.test { assertEquals(HomeContent.NoAddons, expectMostRecentItem().content) }
+    }
+
+    @Test
+    fun `rows still being asked for show as loading, then cached rows, then the refreshed ones`() = runTest {
+        catalogs.rows.value = home(refreshing = true)
+        viewModel.state.test {
+            assertEquals(HomeContent.Loading, expectMostRecentItem().content)
+
+            catalogs.rows.value = home(movies("tt1", "tt2"), refreshing = true)
+            val cached = expectMostRecentItem().loaded()
+            assertEquals(listOf("tt1", "tt2"), cached.rows.single().titles.map { it.id })
+            assertTrue(cached.isRefreshing)
+
+            catalogs.rows.value = home(movies("tt1", "tt2", "tt3"), series("tt9"), refreshing = false)
+            val refreshed = expectMostRecentItem().loaded()
+            assertEquals(listOf("Popular movies", "Popular series"), refreshed.rows.map { it.heading })
+            assertEquals(listOf("tt1", "tt2", "tt3"), refreshed.rows.first().titles.map { it.id })
+            assertFalse(refreshed.isRefreshing)
+            assertTrue(refreshed.notices.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a catalog that did not answer is a notice and the other rows stay`() = runTest {
+        catalogs.rows.value = home(movies("tt1"), failures = listOf(CatalogFailure(popularSeries, DomainError.Timeout)))
+        viewModel.state.test {
+            val loaded = expectMostRecentItem().loaded()
+            assertEquals(listOf("tt1"), loaded.rows.single().titles.map { it.id })
+            assertEquals(listOf("No answer from Cinemeta · Popular series"), loaded.notices.toList())
+        }
+    }
+
+    @Test
+    fun `add-ons that give nothing are an empty screen that says who did not answer`() = runTest {
+        catalogs.rows.value = home(failures = listOf(CatalogFailure(popularMovies, DomainError.Network)))
+        viewModel.state.test {
+            val content = expectMostRecentItem().content
+            assertEquals(HomeContent.Empty(persistentListOf("No answer from Cinemeta · Popular movies")), content)
+        }
+    }
+
+    @Test
+    fun `continue watching shows what was remembered, then the episode's still and logo`() = runTest {
+        progress.record(
+            "tt5:2:5",
+            watchedTitle("tt5", ContentType.Series),
+            position = 14.minutes,
+            duration = 45.minutes,
+        )
+        catalogs.rows.value = home(movies("tt1"))
+        val detail =
+            metaDetail("tt5", "Severance", ContentType.Series)
+                .copy(
+                    background = "https://img.example.net/tt5-bg.jpg",
+                    logo = "https://img.example.net/tt5-logo.png",
+                    videos =
+                        listOf(
+                            Video(
+                                "tt5:2:5",
+                                "Trojan's Horse",
+                                2,
+                                5,
+                                null,
+                                "https://img.example.net/s2e5.jpg",
+                                "An episode.",
+                            )
+                        ),
+                )
+        meta.respond(ContentType.Series, "tt5", Outcome.Success(detail))
+        darkLogos += "https://img.example.net/tt5-logo.png"
+
+        viewModel.state.test {
+            val card = expectMostRecentItem().loaded().continueWatching.single()
+            assertEquals("S2 · E5 · 31 min left", card.label)
+            assertEquals("31 min left", card.timeLeft)
+            assertEquals(14f / 45f, card.fraction, 0.001f)
+            assertEquals("https://img.example.net/s2e5.jpg", card.artwork)
+            assertEquals("https://img.example.net/tt5-logo.png", card.logo)
+            assertTrue(card.logoIsDark)
+        }
+    }
+
+    @Test
+    fun `a title with no detail yet shows its poster on the card`() = runTest {
+        progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
+        catalogs.rows.value = home(movies("tt2"))
+        viewModel.state.test {
+            val card = expectMostRecentItem().loaded().continueWatching.single()
+            assertEquals("https://img.example.net/tt1.jpg", card.artwork)
+            assertNull(card.logo)
+        }
+    }
+
+    @Test
+    fun `the hero is the first thing to continue, with its tint, once the detail has arrived`() = runTest {
+        progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
+        catalogs.rows.value = home(movies("tt2"))
+        val background = "https://img.example.net/tt1-bg.jpg"
+        meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1").copy(background = background)))
+        tints[background] = blue
+
+        viewModel.state.test {
+            val first = expectMostRecentItem()
+            assertEquals("Title tt1", first.hero?.name)
+            assertEquals("Resume", first.hero?.okHint)
+            assertEquals(TitleTint.Default, first.tint)
+
+            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
+            val settled = expectMostRecentItem()
+            assertEquals(background, settled.hero?.backdrop)
+            assertEquals(blue, settled.tint)
+        }
+    }
+
+    @Test
+    fun `without anything to continue the hero is the first title of the first row`() = runTest {
+        catalogs.rows.value = home(movies("tt1", "tt2"))
+        viewModel.state.test {
+            val hero = expectMostRecentItem().hero
+            assertEquals("Title tt1", hero?.name)
+            assertEquals("#1 in Popular movies", hero?.eyebrow)
+        }
+    }
+
+    @Test
+    fun `the hero follows focus, and asks the add-on only once focus has rested`() = runTest {
+        catalogs.rows.value = home(movies("tt1", "tt2", "tt3"))
+        meta.respond(ContentType.Movie, "tt3", Outcome.Success(metaDetail("tt3").copy(description = "Third plot")))
+        viewModel.state.test {
+            expectMostRecentItem()
+            val row = awaitRow()
+            viewModel.onTitleFocused(row, row.titles[1])
+            assertEquals("Title tt2", expectMostRecentItem().hero?.name)
+            viewModel.onTitleFocused(row, row.titles[2])
+            val resting = expectMostRecentItem()
+            assertEquals("Title tt3", resting.hero?.name)
+            assertNull(resting.hero?.overview)
+
+            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
+            assertEquals("Third plot", expectMostRecentItem().hero?.overview)
+            assertEquals("${row.key}/tt3", viewModel.lastFocusedKey)
+        }
+    }
+
+    private fun awaitRow(): RowUi = viewModel.state.value.loaded().rows.first()
+
+    @Test
+    fun `the movies and series pages show only their own titles`() = runTest {
+        progress.record("tt1", watchedTitle("tt1"), 10.minutes, 100.minutes)
+        progress.record("tt5:1:1", watchedTitle("tt5", ContentType.Series), 10.minutes, 40.minutes)
+        catalogs.rows.value = home(movies("tt2"), series("tt6"))
+        viewModel.state.test {
+            val all = expectMostRecentItem().loaded()
+            assertEquals(2, all.rows.size)
+            assertEquals(2, all.continueWatching.size)
+
+            viewModel.onTabSelected(HomeTab.Series)
+            val seriesOnly = expectMostRecentItem()
+            assertEquals(HomeTab.Series, seriesOnly.tab)
+            assertEquals(listOf("Popular series"), seriesOnly.loaded().rows.map { it.heading })
+            assertEquals(listOf("tt5"), seriesOnly.loaded().continueWatching.map { it.titleId })
+
+            viewModel.onTabSelected(HomeTab.Movies)
+            val moviesOnly = expectMostRecentItem().loaded()
+            assertEquals(listOf("Popular movies"), moviesOnly.rows.map { it.heading })
+            assertEquals(listOf("tt1"), moviesOnly.continueWatching.map { it.titleId })
+        }
+    }
+
+    @Test
+    fun `reaching the end of a row asks for its next page`() = runTest {
+        catalogs.rows.value = home(movies("tt1"), series("tt9"))
+        viewModel.state.test {
+            val row = expectMostRecentItem().loaded().rows.first()
+            viewModel.onLoadMore(row.key)
+            assertEquals(listOf(popularMovies), catalogs.loadMoreRequests)
+            viewModel.onLoadMore("unknown/row")
+            assertEquals(1, catalogs.loadMoreRequests.size)
+            assertNotNull(viewModel.state.value.hero)
+        }
+    }
+
+    @Test
+    fun `two catalogs both called Popular become two rows that say what they are`() = runTest {
+        val movieCatalog = CatalogRow(source("top", "Popular"), listOf(metaPreview("tt1")), canLoadMore = false)
+        val seriesCatalog =
+            CatalogRow(
+                source("top", "Popular", ContentType.Series),
+                listOf(metaPreview("tt2", type = ContentType.Series)),
+                canLoadMore = false,
+            )
+        catalogs.rows.value = home(movieCatalog, seriesCatalog)
+        viewModel.state.test {
+            assertEquals(
+                listOf("Popular movies", "Popular series"),
+                expectMostRecentItem().loaded().rows.map { it.heading },
+            )
+        }
+    }
+
+    @Test
+    fun `the hero shows the runtime as hours and minutes`() = runTest {
+        catalogs.rows.value = home(movies("tt1"))
+        meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1").copy(runtime = "173 min")))
+        viewModel.state.test {
+            expectMostRecentItem()
+            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
+            assertEquals("2 h 53 min", expectMostRecentItem().hero?.runtime)
+        }
+    }
+}

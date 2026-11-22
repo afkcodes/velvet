@@ -1,5 +1,8 @@
 package codes.afk.velvet.core.designsystem.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -17,6 +20,18 @@ public data class TitleTint(public val tint: Color, public val deep: Color) {
         /** Used until a title's own tint is known, and on screens that have no title. */
         public val Default: TitleTint = TitleTint(tint = Color(0xFFE8E8EA), deep = Color(0xFF2A2A2E))
     }
+}
+
+/**
+ * [target] as a tint that cross-fades over [VelvetMotion.TintMillis] when it changes, like the prototype's `--tint`
+ * transition. Pass the result to [VelvetTheme]; only the theme's call site recomposes while it fades.
+ */
+@Composable
+public fun animateTitleTint(target: TitleTint): TitleTint {
+    val spec = tween<Color>(VelvetMotion.TintMillis, easing = VelvetMotion.standardEasing)
+    val tint = animateColorAsState(target.tint, spec, label = "tint").value
+    val deep = animateColorAsState(target.deep, spec, label = "tintDeep").value
+    return TitleTint(tint, deep)
 }
 
 /**

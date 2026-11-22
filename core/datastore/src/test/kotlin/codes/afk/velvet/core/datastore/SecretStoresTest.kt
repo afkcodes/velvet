@@ -65,12 +65,12 @@ class SecretStoresTest {
 
     private fun addonsStore(file: File = addonsFile(), key: Lazy<Aead> = aead, scope: CoroutineScope = scope()) =
         DataStoreInstalledAddonsStore(
-            encryptedDataStore(file, StoredAddons.serializer(), StoredAddons(), key, scope) {}
+            encryptedDataStore(file.name, { file }, StoredAddons.serializer(), StoredAddons(), key, scope) {}
         )
 
     private fun accountStore(file: File = accountFile(), key: Lazy<Aead> = aead, scope: CoroutineScope = scope()) =
         DataStoreAiostreamsAccountStore(
-            encryptedDataStore(file, StoredAccountFile.serializer(), StoredAccountFile(), key, scope) {}
+            encryptedDataStore(file.name, { file }, StoredAccountFile.serializer(), StoredAccountFile(), key, scope) {}
         )
 
     private fun url(name: String) = checkNotNull(AddonUrl.parse("https://$secretHost/$name/$secretToken/manifest.json"))

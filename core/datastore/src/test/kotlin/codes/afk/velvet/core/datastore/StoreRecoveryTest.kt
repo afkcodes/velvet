@@ -56,7 +56,7 @@ class StoreRecoveryTest {
 
     @Test
     fun `an unreadable add-on store is reset and logs one warning without a secret`() = runBlocking {
-        val store = installedAddonsStore(garbage("installed_addons.enc"), aead, Dispatchers.IO, logger)
+        val store = installedAddonsStore({ garbage("installed_addons.enc") }, aead, Dispatchers.IO, logger)
 
         assertEquals(emptyList<Any>(), store.addons.first())
 
@@ -66,7 +66,7 @@ class StoreRecoveryTest {
 
     @Test
     fun `an unreadable account store is reset and logs one warning without a secret`() = runBlocking {
-        val store = aiostreamsAccountStore(garbage("aiostreams_account.enc"), aead, Dispatchers.IO, logger)
+        val store = aiostreamsAccountStore({ garbage("aiostreams_account.enc") }, aead, Dispatchers.IO, logger)
 
         assertNull(store.account.first())
 
@@ -76,7 +76,8 @@ class StoreRecoveryTest {
 
     @Test
     fun `a healthy store logs nothing`() = runBlocking {
-        val store = aiostreamsAccountStore(File(folder.root, "aiostreams_account.enc"), aead, Dispatchers.IO, logger)
+        val store =
+            aiostreamsAccountStore({ File(folder.root, "aiostreams_account.enc") }, aead, Dispatchers.IO, logger)
         store.set(AiostreamsAccount("https://$secretHost", secretUuid, secretPassword))
 
         assertEquals(secretUuid, store.account.first()?.uuid)
@@ -94,7 +95,7 @@ class StoreRecoveryTest {
                     Dispatchers.IO.dispatch(context, block)
                 }
             }
-        val store = installedAddonsStore(File(folder.root, "installed_addons.enc"), aead, counting, logger)
+        val store = installedAddonsStore({ File(folder.root, "installed_addons.enc") }, aead, counting, logger)
 
         store.update { it }
         store.addons.first()

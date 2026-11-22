@@ -11,9 +11,9 @@ import codes.afk.velvet.core.designsystem.preview.PhoneButtonsSample
 import codes.afk.velvet.core.designsystem.preview.PhoneCardsSample
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.preview.SampleTints
-import codes.afk.velvet.core.designsystem.support.PhoneScreenshotTest
 import codes.afk.velvet.core.designsystem.support.TypeSpecimen
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import org.junit.Test
 
 /** Every phone component at rest and while pressed, plus fog glass, the icon sheet and the type scale. */

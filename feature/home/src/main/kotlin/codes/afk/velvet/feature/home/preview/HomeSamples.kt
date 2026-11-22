@@ -1,0 +1,183 @@
+package codes.afk.velvet.feature.home.preview
+
+import androidx.compose.ui.graphics.Color
+import codes.afk.velvet.core.designsystem.theme.TitleTint
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.ContinueCardModel
+import codes.afk.velvet.feature.home.HeroUi
+import codes.afk.velvet.feature.home.HomeContent
+import codes.afk.velvet.feature.home.HomeTab
+import codes.afk.velvet.feature.home.HomeUiState
+import codes.afk.velvet.feature.home.RowUi
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+
+/**
+ * Made-up screens for previews and screenshot tests: invented titles on `img.example.net`, which no real artwork
+ * answers, so a screenshot never depends on the network or on somebody's poster. States are built the way the ViewModel
+ * builds them.
+ */
+internal object HomeSamples {
+    private const val IMG = "https://img.example.net"
+    private const val RATING = 7.4
+
+    /** The accent of the sample hero's artwork (a cool blue, like Dexter's in design/DESIGN.md). */
+    val Blue = TitleTint(Color(0xFF5BACF6), Color(0xFF173A5C))
+
+    private fun movie(id: String, name: String) =
+        MetaPreview(id, ContentType.Movie, name, "$IMG/$id.jpg", "2025", RATING, listOf("Drama"))
+
+    private val movieNames =
+        listOf(
+            "Harbour Lights",
+            "The Quiet Mile",
+            "Northern Static",
+            "Paper Moons",
+            "Glass Orchard",
+            "Low Tide",
+            "Iron Meadow",
+            "Velvet Hour",
+        )
+    private val seriesNames =
+        listOf(
+            "Slow Current",
+            "The Night Desk",
+            "Salt & Ember",
+            "Fallow",
+            "Midwinter",
+            "Copper Lane",
+            "Open Water",
+            "Stillwater",
+        )
+
+    val movies =
+        RowUi(
+            key = "cinemeta/movie/top",
+            heading = "Popular movies",
+            source = "Cinemeta",
+            titles = movieNames.mapIndexed { i, name -> movie("tt10$i", name) }.toImmutableList(),
+            canLoadMore = true,
+        )
+
+    val series =
+        RowUi(
+            key = "cinemeta/series/top",
+            heading = "Popular series",
+            source = "Cinemeta",
+            titles =
+                seriesNames
+                    .mapIndexed { i, name -> movie("tt20$i", name).copy(type = ContentType.Series) }
+                    .toImmutableList(),
+            canLoadMore = false,
+        )
+
+    private fun card(id: String, name: String, label: String, fraction: Float, darkLogo: Boolean) =
+        ContinueCardModel(
+            videoId = id,
+            titleId = id.substringBefore(':'),
+            type = ContentType.Series,
+            name = name,
+            label = label,
+            timeLeft = label.substringAfterLast(" · "),
+            fraction = fraction,
+            artwork = "$IMG/$id-still.jpg",
+            logo = "$IMG/$id-${if (darkLogo) "dark" else "light"}-logo.png",
+            logoIsDark = darkLogo,
+        )
+
+    val continueWatching =
+        persistentListOf(
+            card("tt300:6:4", "Slow Current", "S6 · E4 · 3 min left", 0.9f, darkLogo = false),
+            card("tt301:2:3", "The Night Desk", "S2 · E3 · 31 min left", 0.35f, darkLogo = true),
+            card("tt302:1:1", "Salt & Ember", "S1 · E1 · 38 min left", 0.12f, darkLogo = false),
+            card("tt303:4:6", "Fallow", "S4 · E6 · 44 min left", 0.05f, darkLogo = false),
+        )
+
+    private val resumeHero =
+        HeroUi(
+            key = "series:tt300",
+            type = ContentType.Series,
+            titleId = "tt300",
+            resumeVideoId = "tt300:6:4",
+            name = "Slow Current",
+            backdrop = "$IMG/hero-bg.jpg",
+            logo = "$IMG/hero-light-logo.png",
+            logoIsDark = false,
+            eyebrow = null,
+            episode = "S6 · E4  Lost & Found",
+            rating = null,
+            year = null,
+            runtime = null,
+            genres = null,
+            overview =
+                "Lamb tries to work out who Frank is working for. " +
+                    "Sid, River and Coe do everything to evade the hit squad.",
+            progress = 0.9f,
+            timeLeft = "3 min left",
+            okHint = "Resume",
+            holdHint = "Episodes and info",
+        )
+
+    private val titleHero =
+        resumeHero.copy(
+            key = "movie:tt100",
+            type = ContentType.Movie,
+            titleId = "tt100",
+            resumeVideoId = null,
+            name = "Harbour Lights",
+            eyebrow = "#1 in Popular movies",
+            episode = null,
+            rating = "8.4",
+            year = "2026",
+            runtime = "2 h 53 min",
+            genres = "Action, Adventure",
+            overview =
+                "A lighthouse keeper's last winter turns into a race against the weather " +
+                    "and the people who want the lamp dark.",
+            progress = null,
+            timeLeft = null,
+            okHint = "Details",
+            holdHint = "Choose a stream",
+        )
+
+    private val notices = persistentListOf("No answer from Cinemeta · Popular series")
+
+    private fun loaded(
+        hero: HeroUi?,
+        cards: Boolean,
+        rows: List<RowUi>,
+        notices: ImmutableList<String> = persistentListOf(),
+        refreshing: Boolean = false,
+        tab: HomeTab = HomeTab.All,
+    ) =
+        HomeUiState(
+            tab = tab,
+            content =
+                HomeContent.Loaded(
+                    continueWatching = if (cards) continueWatching else persistentListOf(),
+                    rows = rows.toImmutableList(),
+                    notices = notices,
+                    isRefreshing = refreshing,
+                ),
+            hero = hero,
+            tint = Blue,
+        )
+
+    /** Everything arrived: something to continue, two catalogs. */
+    val full: HomeUiState = loaded(resumeHero, cards = true, rows = listOf(movies, series))
+
+    /** The hero of a title nobody is resuming, as the phone shows it first. */
+    val fullWithTitleHero: HomeUiState = loaded(titleHero, cards = false, rows = listOf(movies, series))
+
+    /** One catalog answered, another did not: its row is missing and a line says so. */
+    val partialFailure: HomeUiState = loaded(titleHero, cards = false, rows = listOf(movies), notices = notices)
+
+    val loading: HomeUiState = HomeUiState(content = HomeContent.Loading)
+
+    val noAddons: HomeUiState = HomeUiState(content = HomeContent.NoAddons)
+
+    /** Add-ons are installed but gave nothing to show. */
+    val empty: HomeUiState = HomeUiState(content = HomeContent.Empty(notices))
+}

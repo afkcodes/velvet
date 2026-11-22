@@ -1,0 +1,52 @@
+package codes.afk.velvet
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.navigation.Home
+import codes.afk.velvet.core.navigation.Setup
+import codes.afk.velvet.core.ui.PhoneBottomNav
+import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.feature.home.HomePhoneRoute
+import codes.afk.velvet.feature.setup.SetupPhoneRoute
+
+/**
+ * The phone app: its own navigation display over an app-owned back stack, with the bottom navigation under it on the
+ * top-level screens (not on Setup). Edge to edge: the screens draw under the status bar themselves and the bar keeps
+ * clear of the system navigation bar. Back goes through Navigation 3's NavigationEvent handling, so the predictive back
+ * gesture works.
+ */
+@Composable
+internal fun PhoneApp(start: NavKey) {
+    val backStack = rememberAppBackStack(start)
+    val navigation = rememberHomeNavigation(backStack)
+    VelvetTheme(FormFactor.Phone) {
+        Column(Modifier.fillMaxSize().background(VelvetColors.ground)) {
+            NavDisplay(
+                backStack = backStack,
+                modifier = Modifier.weight(1f),
+                onBack = { backStack.removeLastOrNull() },
+                entryDecorators =
+                    listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+                entryProvider =
+                    entryProvider {
+                        entry<Setup> { SetupPhoneRoute(onContinue = backStack::openHome) }
+                        entry<Home> { HomePhoneRoute(navigation) }
+                    },
+            )
+            if (backStack.lastOrNull() is Home) {
+                PhoneBottomNav(PhoneDestinations, current = TopDestination.Home, onSelect = backStack::select)
+            }
+        }
+    }
+}

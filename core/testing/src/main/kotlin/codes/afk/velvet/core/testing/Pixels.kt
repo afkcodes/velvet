@@ -1,4 +1,4 @@
-package codes.afk.velvet.core.designsystem.support
+package codes.afk.velvet.core.testing
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -9,18 +9,21 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import kotlin.math.abs
 
+/** Red, green and blue: the channels a brightness is the mean of. */
+private const val CHANNELS = 3f
+
 /** What a rendered screen looks like to a test: how bright a spot is and how wide a flat patch of colour is. */
-internal class Pixels(image: ImageBitmap) {
+public class Pixels(image: ImageBitmap) {
     private val map: PixelMap = image.toPixelMap()
 
     /** Mean of the red, green and blue channels (0 to 1) at [x], [y]. */
-    fun brightness(x: Int, y: Int): Float = map[x, y].let { (it.red + it.green + it.blue) / 3f }
+    public fun brightness(x: Int, y: Int): Float = map[x, y].let { (it.red + it.green + it.blue) / CHANNELS }
 
     /**
      * How many pixels wide the run of [color] (within [tolerance] per channel) is along row [y], through [x]. This is
      * the on-screen width of a card of that colour, after any scaling.
      */
-    fun runWidth(x: Int, y: Int, color: Color, tolerance: Float = 0.04f): Int {
+    public fun runWidth(x: Int, y: Int, color: Color, tolerance: Float = 0.04f): Int {
         fun matches(px: Int) = px in 0 until map.width && map[px, y].isCloseTo(color, tolerance)
         if (!matches(x)) return 0
         var left = x
@@ -31,7 +34,7 @@ internal class Pixels(image: ImageBitmap) {
     }
 
     /** The runs of pixels brighter than [minBrightness] along row [y], left to right: cards, with dark gaps between. */
-    fun runs(y: Int, minBrightness: Float = 0.2f): List<IntRange> {
+    public fun runs(y: Int, minBrightness: Float = 0.2f): List<IntRange> {
         val found = mutableListOf<IntRange>()
         var start = -1
         for (x in 0 until map.width) {
@@ -47,7 +50,7 @@ internal class Pixels(image: ImageBitmap) {
     }
 
     /** How many pixels tall the run of pixels brighter than [minBrightness] is down column [x], through row [y]. */
-    fun columnHeight(x: Int, y: Int, minBrightness: Float = 0.3f): Int {
+    public fun columnHeight(x: Int, y: Int, minBrightness: Float = 0.3f): Int {
         fun lit(py: Int) = py in 0 until map.height && brightness(x, py) > minBrightness
         if (!lit(y)) return 0
         var top = y
@@ -64,8 +67,8 @@ internal class Pixels(image: ImageBitmap) {
 }
 
 /** The pixels of the whole screen right now. */
-internal fun ScreenshotTest.pixels(): Pixels = Pixels(compose.onRoot().captureToImage())
+public fun ScreenshotTest.pixels(): Pixels = Pixels(compose.onRoot().captureToImage())
 
 /** The centre of this node's layout bounds, in pixels of the root. */
-internal fun SemanticsNodeInteraction.centerPx(): Pair<Int, Int> =
+public fun SemanticsNodeInteraction.centerPx(): Pair<Int, Int> =
     fetchSemanticsNode().boundsInRoot.center.let { it.x.toInt() to it.y.toInt() }
