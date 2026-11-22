@@ -41,7 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -136,21 +136,24 @@ private fun Keyboard(
                         Key(
                             { actions.onQueryChange(query + letter) },
                             Modifier.weight(1f).then(target).testTag("key:$letter"),
-                        ) {
-                            BasicText(letter, style = it)
+                        ) { style, _ ->
+                            BasicText(letter, style = style)
                         }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Key({ actions.onQueryChange("$query ") }, Modifier.weight(1f).testTag("key:space")) {
-                    BasicText(stringResource(R.string.search_space), style = it)
+                Key({ actions.onQueryChange("$query ") }, Modifier.weight(1f).testTag("key:space")) { style, _ ->
+                    BasicText(stringResource(R.string.search_space), style = style)
                 }
                 Key({ actions.onQueryChange(query.dropLast(1)) }, Modifier.weight(1f).testTag("key:delete")) {
+                    _,
+                    focused ->
                     VelvetIcon(
-                        PhosphorIcon.Backspace,
+                        RemixIcon.Backspace,
                         stringResource(R.string.search_delete),
                         Modifier.size(18.dp),
+                        active = focused,
                         tint = VelvetColors.fg2,
                     )
                 }
@@ -171,7 +174,7 @@ private fun QueryBar(query: String) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(PhosphorIcon.Search, null, Modifier.size(19.dp), tint = VelvetColors.fg3)
+        VelvetIcon(RemixIcon.Search, null, Modifier.size(19.dp), tint = VelvetColors.fg3)
         BasicText(
             query.ifEmpty { stringResource(R.string.search_placeholder) },
             Modifier.testTag("search:query"),
@@ -182,9 +185,16 @@ private fun QueryBar(query: String) {
     }
 }
 
-/** One key: transparent at rest, white with page-coloured text while it has focus, lifted like every TV control. */
+/**
+ * One key: transparent at rest, white with page-coloured text while it has focus, lifted like every TV control.
+ * [content] gets the text style for the key's state and whether it has focus (an icon key draws its active glyph).
+ */
 @Composable
-private fun Key(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable (TextStyle) -> Unit) {
+private fun Key(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (style: TextStyle, focused: Boolean) -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
     val style = VelvetTheme.typography.pill.copy(color = if (focused) VelvetColors.onAction else VelvetColors.fg2)
     TvLiftSurface(
@@ -196,7 +206,7 @@ private fun Key(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Co
             Modifier.fillMaxSize().background(if (focused) VelvetColors.action else Color.Transparent, KeyShape),
             contentAlignment = Alignment.Center,
         ) {
-            content(style)
+            content(style, focused)
         }
     }
 }
@@ -298,7 +308,7 @@ private fun LazyListScope.recents(recent: ImmutableList<String>, actions: Search
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                VelvetIcon(PhosphorIcon.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
+                VelvetIcon(RemixIcon.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
                 BasicText(text, style = VelvetTheme.typography.cardTitle)
             }
         }

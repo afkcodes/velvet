@@ -33,7 +33,7 @@ import codes.afk.velvet.core.designsystem.component.PhonePill
 import codes.afk.velvet.core.designsystem.component.StatusBarBlur
 import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
 import codes.afk.velvet.core.designsystem.component.scrollBackdrop
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -124,12 +124,12 @@ private fun Controls(state: LibraryUiState, actions: LibraryActions) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         ControlLabel(state.filter.label(), null, actions::onNextFilter, "library:filter")
-        ControlLabel(state.sort.label(state.list), PhosphorIcon.Sort, actions::onNextSort, "library:sort")
+        ControlLabel(state.sort.label(state.list), RemixIcon.Sort, actions::onNextSort, "library:sort")
     }
 }
 
 @Composable
-private fun ControlLabel(text: String, icon: PhosphorIcon?, onClick: () -> Unit, tag: String) {
+private fun ControlLabel(text: String, icon: RemixIcon?, onClick: () -> Unit, tag: String) {
     Row(
         Modifier.testTag(tag).heightIn(min = ControlHeight).clickable(role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(6.dp),

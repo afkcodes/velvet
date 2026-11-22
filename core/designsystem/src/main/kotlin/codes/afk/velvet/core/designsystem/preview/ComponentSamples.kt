@@ -34,7 +34,7 @@ import codes.afk.velvet.core.designsystem.component.TvPill
 import codes.afk.velvet.core.designsystem.component.WatchedTick
 import codes.afk.velvet.core.designsystem.component.artShade
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneCard
@@ -62,25 +62,25 @@ internal fun PhoneControlsSample(modifier: Modifier = Modifier) {
                 onClick = {},
                 modifier = Modifier.weight(1f).testTag("button:play"),
                 style = ButtonStyle.Primary,
-                icon = PhosphorIcon.Play,
+                icon = RemixIcon.Play,
                 detail = "31 min left",
             )
-            PhoneIconButton(PhosphorIcon.Plus, "Add to watchlist", {}, Modifier.testTag("button:add"))
+            PhoneIconButton(RemixIcon.Plus, "Add to watchlist", {}, Modifier.testTag("button:add"))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PhoneButton("Play", onClick = {}, modifier = Modifier.weight(1f), style = ButtonStyle.Primary)
             PhoneButton("Releases", onClick = {}, modifier = Modifier.weight(1f).testTag("button:releases"))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xl)) {
-            PhoneRoundAction(PhosphorIcon.Plus, "Watchlist", {}, Modifier.testTag("button:action"))
-            PhoneRoundAction(PhosphorIcon.Trailer, "Trailer", {})
-            PhoneRoundAction(PhosphorIcon.Layers, "Releases", {})
+            PhoneRoundAction(RemixIcon.Plus, "Watchlist", {}, Modifier.testTag("button:action"))
+            PhoneRoundAction(RemixIcon.Trailer, "Trailer", {})
+            PhoneRoundAction(RemixIcon.Layers, "Releases", {})
         }
         Box(
             Modifier.fillMaxWidth().height(96.dp).background(VelvetColors.card, VelvetShapes.art),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            PhoneRoundButton(PhosphorIcon.Info, "Details", {}, Modifier.padding(end = VelvetSpacing.lg))
+            PhoneRoundButton(RemixIcon.Info, "Details", {}, Modifier.padding(end = VelvetSpacing.lg))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
             PhonePill("Watchlist", selected = true, onClick = {}, count = "12", modifier = Modifier.testTag("pill:on"))
@@ -185,28 +185,28 @@ internal fun TvControlsSample(modifier: Modifier = Modifier) {
                 onClick = {},
                 modifier = Modifier.testTag("button:play"),
                 style = ButtonStyle.Primary,
-                icon = PhosphorIcon.Play,
+                icon = RemixIcon.Play,
             )
             TvButton(
                 "Watchlist",
                 onClick = {},
                 modifier = Modifier.testTag("button:watchlist"),
-                icon = PhosphorIcon.Plus,
+                icon = RemixIcon.Plus,
             )
             TvButton(
                 "Resume S2 · E3",
                 onClick = {},
                 modifier = Modifier.testTag("button:resume"),
                 style = ButtonStyle.Primary,
-                icon = PhosphorIcon.Play,
+                icon = RemixIcon.Play,
                 detail = "31 min left",
             )
-            TvIconButton(PhosphorIcon.Info, "Details", {}, Modifier.testTag("button:icon"))
+            TvIconButton(RemixIcon.Info, "Details", {}, Modifier.testTag("button:icon"))
             Box(
                 Modifier.size(80.dp).background(VelvetColors.card, VelvetShapes.art),
                 contentAlignment = Alignment.Center,
             ) {
-                TvRoundButton(PhosphorIcon.Settings, "Settings", {}, Modifier.testTag("button:round"))
+                TvRoundButton(RemixIcon.Settings, "Settings", {}, Modifier.testTag("button:round"))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
@@ -273,19 +273,22 @@ internal fun RowHeading(text: String) {
 
 private const val ICONS_PER_ROW = 12
 
-/** Every icon, solid, as Velvet draws it. Tags are `icon:<name>`. */
+/** Every icon as Velvet draws it: at rest above, active below. Tags are `icon:<name>:rest` and `icon:<name>:active`. */
 @Composable
 internal fun IconSheetSample(modifier: Modifier = Modifier) {
     Column(modifier.padding(VelvetSpacing.lg), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-        PhosphorIcon.entries.chunked(ICONS_PER_ROW).forEach { icons ->
+        RemixIcon.entries.chunked(ICONS_PER_ROW).forEach { icons ->
             Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-                icons.forEach { icon -> Glyph(icon, tag = "icon:${icon.name}") }
+                icons.forEach { icon -> Glyph(icon, active = false, tag = "icon:${icon.name}:rest") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
+                icons.forEach { icon -> Glyph(icon, active = true, tag = "icon:${icon.name}:active") }
             }
         }
     }
 }
 
 @Composable
-private fun Glyph(icon: PhosphorIcon, tag: String) {
-    VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp).testTag(tag))
+private fun Glyph(icon: RemixIcon, active: Boolean, tag: String) {
+    VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp).testTag(tag), active = active)
 }

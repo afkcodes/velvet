@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -60,7 +60,7 @@ public fun BoxScope.WatchedTick(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         VelvetIcon(
-            PhosphorIcon.Check,
+            RemixIcon.Check,
             contentDescription = null,
             modifier = Modifier.size(TickGlyph),
             tint = VelvetColors.onAction,

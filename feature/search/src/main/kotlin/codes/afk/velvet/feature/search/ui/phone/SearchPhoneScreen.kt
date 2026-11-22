@@ -53,7 +53,7 @@ import codes.afk.velvet.core.designsystem.component.StatusBarBlur
 import codes.afk.velvet.core.designsystem.component.artShade
 import codes.afk.velvet.core.designsystem.component.rememberScrollBackdrop
 import codes.afk.velvet.core.designsystem.component.scrollBackdrop
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -141,7 +141,7 @@ private fun Field(query: String, actions: SearchActions) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(PhosphorIcon.Search, null, Modifier.size(20.dp), tint = VelvetColors.fg3)
+        VelvetIcon(RemixIcon.Search, null, Modifier.size(20.dp), tint = VelvetColors.fg3)
         Box(Modifier.weight(1f)) {
             if (field.text.isEmpty()) {
                 BasicText(
@@ -161,7 +161,7 @@ private fun Field(query: String, actions: SearchActions) {
         }
         if (field.text.isNotEmpty()) {
             VelvetIcon(
-                PhosphorIcon.Close,
+                RemixIcon.Close,
                 stringResource(R.string.search_clear_field),
                 Modifier.size(24.dp)
                     .clickable(role = Role.Button) {
@@ -327,14 +327,14 @@ private fun RecentRow(text: String, actions: SearchActions) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(PhosphorIcon.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
+        VelvetIcon(RemixIcon.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
         BasicText(text, Modifier.weight(1f), style = VelvetTheme.typography.cardTitle.copy(color = VelvetColors.fg))
         Box(
             Modifier.size(48.dp).clickable(role = Role.Button) { actions.onForgetRecent(text) },
             contentAlignment = Alignment.Center,
         ) {
             VelvetIcon(
-                PhosphorIcon.Close,
+                RemixIcon.Close,
                 stringResource(R.string.search_forget),
                 Modifier.size(18.dp),
                 tint = VelvetColors.fg3,

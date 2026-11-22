@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -49,8 +49,9 @@ internal fun ButtonStyle.labelStyle(): TextStyle =
     }
 
 /**
- * What is inside a button: an optional filled [icon], then [text] with an optional [detail] under it ("31 min left").
- * Shared by the phone and TV buttons, which differ only in size and in how they react to touch and focus.
+ * What is inside a button: an optional [icon], then [text] with an optional [detail] under it ("31 min left"). The icon
+ * is the fill while the button is [active] (on, pressed or focused), the line otherwise. Shared by the phone and TV
+ * buttons, which differ only in size and in how they react to touch and focus.
  */
 @Composable
 internal fun ButtonLabel(
@@ -58,8 +59,9 @@ internal fun ButtonLabel(
     style: ButtonStyle,
     iconSize: Dp,
     modifier: Modifier = Modifier,
-    icon: PhosphorIcon? = null,
+    icon: RemixIcon? = null,
     detail: String? = null,
+    active: Boolean = false,
 ) {
     val color = style.content()
     val line: @Composable () -> Unit = {
@@ -72,6 +74,7 @@ internal fun ButtonLabel(
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(iconSize),
+                    active = active,
                     tint = color,
                 )
             }

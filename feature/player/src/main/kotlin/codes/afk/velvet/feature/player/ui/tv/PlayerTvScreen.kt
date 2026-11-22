@@ -39,7 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
@@ -276,21 +276,21 @@ private fun BottomRow(state: PlayerUiState, actions: PlayerActions, play: FocusR
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TvCircleIconButton(
-            PhosphorIcon.SeekBack,
+            RemixIcon.SeekBack,
             stringResource(R.string.player_seek_back),
             { actions.transport.onSeekBy(-SEEK_STEP_MS) },
             Modifier.testTag("player:seek-back"),
         )
         val label = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play)
         TvCircleIconButton(
-            if (state.isPlaying) PhosphorIcon.Pause else PhosphorIcon.Play,
+            if (state.isPlaying) RemixIcon.Pause else RemixIcon.Play,
             label,
             actions.transport::onTogglePlayPause,
             Modifier.focusRequester(play).testTag("player:play-pause"),
             ButtonStyle.Primary,
         )
         TvCircleIconButton(
-            PhosphorIcon.SeekForward,
+            RemixIcon.SeekForward,
             stringResource(R.string.player_seek_forward),
             { actions.transport.onSeekBy(SEEK_STEP_MS) },
             Modifier.testTag("player:seek-forward"),
@@ -300,25 +300,25 @@ private fun BottomRow(state: PlayerUiState, actions: PlayerActions, play: FocusR
             state.subtitleLabel,
             { actions.controls.onOpenPanel(PlayerPanel.Subtitles) },
             Modifier.focusRequester(tracks).testTag("player:open-subtitles"),
-            icon = PhosphorIcon.Captions,
+            icon = RemixIcon.Captions,
         )
         TvButton(
             state.audioLabel?.substringBefore(" · ") ?: stringResource(R.string.player_audio),
             { actions.controls.onOpenPanel(PlayerPanel.Audio) },
             Modifier.testTag("player:open-audio"),
-            icon = PhosphorIcon.Audio,
+            icon = RemixIcon.Audio,
         )
         TvButton(
             stringResource(R.string.player_info),
             actions.controls::onToggleStats,
             Modifier.testTag("player:info"),
-            icon = PhosphorIcon.Info,
+            icon = RemixIcon.Info,
         )
         TvButton(
             stringResource(R.string.player_streams),
             actions.leave::onChooseAnother,
             Modifier.testTag("player:another"),
-            icon = PhosphorIcon.Layers,
+            icon = RemixIcon.Layers,
         )
     }
 }

@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PhoneCircleIconButton
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -150,7 +150,7 @@ private fun BoxScope.SeekRipple(hint: SeekHint, taps: Int) {
                 .padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            VelvetIcon(if (left) PhosphorIcon.SeekBack else PhosphorIcon.SeekForward, null, Modifier.size(HudGlyph))
+            VelvetIcon(if (left) RemixIcon.SeekBack else RemixIcon.SeekForward, null, Modifier.size(HudGlyph))
             BasicText(description, style = VelvetTheme.typography.meta)
         }
     }
@@ -169,10 +169,12 @@ private fun BoxScope.LevelIndicator(hud: LevelHud) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs),
     ) {
+        // The indicator shows only while a finger drags the level, so the control it names is active.
         VelvetIcon(
-            if (hud.brightness) PhosphorIcon.Brightness else PhosphorIcon.Audio,
+            if (hud.brightness) RemixIcon.Brightness else RemixIcon.Audio,
             null,
             Modifier.size(HudGlyph),
+            active = true,
         )
         BasicText("${hud.percent}%", style = VelvetTheme.typography.meta)
     }
@@ -192,7 +194,7 @@ internal fun LockedLayer(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         if (showUnlock) {
             PhoneCircleIconButton(
-                PhosphorIcon.LockOpen,
+                RemixIcon.LockOpen,
                 stringResource(R.string.player_unlock),
                 onUnlock,
                 Modifier.align(Alignment.CenterStart).padding(horizontal = HudMargin).testTag("player:unlock"),

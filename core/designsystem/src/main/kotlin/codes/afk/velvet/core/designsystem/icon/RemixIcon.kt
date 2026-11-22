@@ -1,0 +1,80 @@
+package codes.afk.velvet.core.designsystem.icon
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/**
+ * Every icon Velvet draws: Remix Icon (Apache-2.0) glyphs. An icon is drawn in Remix's line style at rest ([restName],
+ * `<remixName>-line`) and as its [activeName] glyph, the fill style by default, when the element it sits on is active:
+ * the current page, an on or selected toggle, a pressed button, a focused TV control. [solid] icons (the transport
+ * glyphs) are always the active glyph. [Search] is the one exception to line and fill: Remix's search fills are a solid
+ * blob, so the active Search is the `search-2` outline (the lens with a detached handle).
+ *
+ * Show one with [VelvetIcon]. The set is closed on purpose: a new icon is a new entry here plus a run of
+ * `tools/generate-remix-icons.py`, which reads the Remix names (and any `activeName`) from this list.
+ */
+public enum class RemixIcon(
+    internal val remixName: String,
+    internal val solid: Boolean = false,
+    internal val activeName: String = "$remixName-fill",
+) {
+    Search("search", activeName = "search-2-line"),
+    Home("home-5"),
+    Movies("film"),
+    Series("tv-2"),
+    Library("bookmark"),
+    Settings("settings-3"),
+    Play("play", solid = true),
+    Pause("pause", solid = true),
+    SeekBack("rewind", solid = true),
+    SeekForward("speed", solid = true),
+    Captions("closed-captioning"),
+    Audio("volume-up"),
+    Check("check"),
+    Plus("add"),
+    ChevronRight("arrow-right-s"),
+    ChevronLeft("arrow-left-s"),
+    Close("close"),
+    Layers("stack"),
+    Trailer("movie"),
+    Info("information"),
+    Clock("time"),
+    Sort("arrow-up-down"),
+    Backspace("delete-back-2"),
+    More("more"),
+    Lock("lock"),
+    LockOpen("lock-unlock"),
+    Brightness("sun");
+
+    /** The Remix symbol drawn at rest: always the line style. */
+    internal val restName: String = "$remixName-line"
+
+    /** The glyph at rest, built on first use and cached for the life of the process. */
+    public val restVector: ImageVector by lazy(LazyThreadSafetyMode.PUBLICATION) { remixVector(restName) }
+
+    /** The glyph when active, built on first use and cached for the life of the process. */
+    public val activeVector: ImageVector by lazy(LazyThreadSafetyMode.PUBLICATION) { remixVector(activeName) }
+
+    /** The glyph to draw: [activeVector] when [active] or for a [solid] icon, otherwise [restVector]. */
+    public fun vector(active: Boolean): ImageVector = if (active || solid) activeVector else restVector
+}
+
+/** Remix draws on a 24 x 24 grid, which is also an icon's intrinsic size; callers size it with a modifier. */
+private const val GRID = 24f
+
+/** Builds the vector of the generated Remix [symbol] (`home-5-line`); the colour is applied at draw time. */
+private fun remixVector(symbol: String): ImageVector {
+    val path = checkNotNull(RemixPaths[symbol]) { "No path data for $symbol" }
+    return ImageVector.Builder(
+            name = symbol,
+            defaultWidth = GRID.dp,
+            defaultHeight = GRID.dp,
+            viewportWidth = GRID,
+            viewportHeight = GRID,
+        )
+        .addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))
+        .build()
+}

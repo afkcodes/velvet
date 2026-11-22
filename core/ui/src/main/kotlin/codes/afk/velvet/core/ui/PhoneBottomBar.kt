@@ -76,6 +76,7 @@ private fun RowScope.BarItem(destination: TopDestination, selected: Boolean, onC
             destination.icon,
             contentDescription = null,
             modifier = Modifier.size(IconSize),
+            active = selected,
             tint = color,
         )
         BasicText(destination.label, style = VelvetTheme.typography.navLabel, color = { color })

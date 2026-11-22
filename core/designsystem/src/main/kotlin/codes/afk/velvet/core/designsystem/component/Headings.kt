@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -48,7 +48,7 @@ public fun SectionHeader(
             ) {
                 BasicText(seeAllLabel, style = typography.facts)
                 VelvetIcon(
-                    PhosphorIcon.ChevronRight,
+                    RemixIcon.ChevronRight,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = VelvetColors.fg2,

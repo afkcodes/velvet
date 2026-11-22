@@ -33,7 +33,7 @@ import codes.afk.velvet.core.designsystem.component.HeroArt
 import codes.afk.velvet.core.designsystem.component.PageDots
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
 import codes.afk.velvet.core.designsystem.component.artShade
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneIconButton
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -162,7 +162,7 @@ private fun Actions(hero: HeroUi, actions: HomeActions) {
     // Details on the left, Play (or Resume) in the middle, the watchlist on the right: all 52 dp squircles.
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PhoneIconButton(
-            PhosphorIcon.Info,
+            RemixIcon.Info,
             stringResource(R.string.home_details),
             { actions.onOpenTitle(hero.type, hero.titleId) },
             Modifier.testTag("home:details"),
@@ -172,17 +172,18 @@ private fun Actions(hero: HeroUi, actions: HomeActions) {
             onClick = play,
             modifier = Modifier.weight(1f).testTag("home:play"),
             style = ButtonStyle.Primary,
-            icon = PhosphorIcon.Play,
+            icon = RemixIcon.Play,
             detail = hero.timeLeft,
         )
         actions.onToggleWatchlist?.let { toggle ->
             PhoneIconButton(
-                if (hero.onWatchlist) PhosphorIcon.Check else PhosphorIcon.Plus,
+                if (hero.onWatchlist) RemixIcon.Check else RemixIcon.Plus,
                 stringResource(
                     if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist
                 ),
                 { toggle(hero.type, hero.titleId) },
                 Modifier.testTag("home:watchlist"),
+                active = hero.onWatchlist,
             )
         }
     }

@@ -30,7 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -108,7 +108,7 @@ private fun AddedRow(addon: AddedAddon) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         VelvetIcon(
-            PhosphorIcon.Check,
+            RemixIcon.Check,
             contentDescription = null,
             modifier = Modifier.size(VelvetSpacing.lg),
             tint = VelvetColors.ok,

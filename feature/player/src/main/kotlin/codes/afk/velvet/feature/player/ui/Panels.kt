@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
-import codes.afk.velvet.core.designsystem.icon.PhosphorIcon
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PhonePressable
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -143,9 +143,10 @@ private fun RowContent(row: PanelRow) {
         row.value?.let { BasicText(it, style = typography.meta) }
         if (row.selected) {
             VelvetIcon(
-                PhosphorIcon.Check,
+                RemixIcon.Check,
                 contentDescription = null,
                 Modifier.size(CheckSize),
+                active = true,
                 tint = VelvetColors.fg,
             )
         } else {
