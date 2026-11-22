@@ -29,7 +29,7 @@ each other, choose the simpler design that keeps the module seams intact.
 - One way to do each thing: one state pattern, one error model, one navigation pattern, one way to
   load data. Copy the closest existing pattern; if a new one is needed, change this document first.
 - Small units with one job: functions at most 40 lines (composables 80), cyclomatic complexity at
-  most 10, nesting at most 4, at most 6 parameters (optional composable parameters excluded),
+  most 10, nesting at most 4, at most 6 parameters (parameters with defaults excluded),
   files at most 400 lines.
 - Names say what and why; comments say why; no dead code, commented-out code or untracked `TODO`.
 - *Gates:* ktfmt; detekt with these thresholds and the Compose rules; Kotlin and Lint warnings are
@@ -82,7 +82,7 @@ each other, choose the simpler design that keeps the module seams intact.
 | JDK | 17 | AGP 9 minimum; the owner's machine has 17 |
 | Gradle / AGP | 9.9.2 (wrapper) / 9.5.2 | Latest stable |
 | Kotlin | 2.4.21 (K2), KSP 2.3.14 | Latest stable |
-| compileSdk / targetSdk / minSdk | 37 / 37 / 28 | Latest platform; min 28 = Fire OS 7 |
+| compileSdk / targetSdk / minSdk | 37.2 / 37 / 28 | Latest platform (Compose needs 37.1+ to compile); min 28 = Fire OS 7 |
 | NDK | latest stable, added with the first native module | Only needed for phase 4's native modules |
 | ABIs | `armeabi-v7a` (Fire TV sticks), `arm64-v8a` (phones, Shield), `x86_64` (emulator) | One APK per ABI |
 

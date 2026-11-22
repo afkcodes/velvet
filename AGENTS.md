@@ -54,6 +54,7 @@ docs/                     ARCHITECTURE, ENGINEERING_STANDARDS, adr/
 infra/                    home server: compose, env examples, netcheck.py
 .agents/skills/           Velvet's skills (mirrored to .claude/skills, .android-studio/skills)
 tools/                    skill sync, agent guard hook and its tests, google-skills.txt
+config/detekt/            detekt rules (thresholds change only through an ADR)
 ```
 
 ## The quality bar

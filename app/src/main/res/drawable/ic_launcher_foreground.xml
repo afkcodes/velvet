@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Velvet's mark: a rounded square with a play triangle cut out, as in the prototype's brand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F2F2F3"
+        android:fillType="evenOdd"
+        android:pathData="M46,34h16a12,12 0,0 1,12 12v16a12,12 0,0 1,-12 12h-16a12,12 0,0 1,-12 -12v-16a12,12 0,0 1,12 -12z M49.4,44.8 L63.2,54 L49.4,63.2z" />
+</vector>

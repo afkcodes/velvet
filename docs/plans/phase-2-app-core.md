@@ -1,0 +1,28 @@
+# Phase 2 plan: app core
+
+Goal: the app runs on the Fire TV and the phone, browses catalogs from the owner's add-ons, and
+plays a 4K Dolby Vision release with Atmos through Velvet's own Media3 engine.
+
+**Gate:** a 4K Dolby Vision (profile 5 or 8.1) file with DD+ Atmos or TrueHD Atmos plays on the
+Fire TV Stick 4K Max, the TV shows Dolby Vision and the receiver shows Atmos.
+
+Each milestone ends green on `./gradlew check`, is committed on its own, and is reported with what
+was and wasn't verified.
+
+| # | Milestone | Modules | Done when |
+| --- | --- | --- | --- |
+| M1 | Build foundation | `build-logic`, `:app`, `:core:common` | Wrapper and version catalog; convention plugins; every quality gate from ADR 0010 runs in `check` (ktfmt, detekt + Compose rules, Lint and Kotlin warnings as errors, explicit API, module-graph and file-size checks, StrictMode in debug); the app installs and opens on a TV emulator and a phone emulator |
+| M2 | Add-on client | `:core:model`, `:core:network`, `:core:addons` | Manifest parsing and routing, catalog/meta/stream/subtitles calls, AIOStreams Search API, URL redaction; recorded fixtures and MockWebServer tests for every case in the `stremio-addon-protocol` skill |
+| M3 | Data | `:core:database`, `:core:datastore`, `:core:data`, `:core:testing` | Hilt; Room cache for manifests, catalogs, library and progress; DataStore preferences; Tink-encrypted secrets; repositories with fakes and tests |
+| M4 | Design system | `:core:designsystem` | Tokens, Mona Sans, Phosphor outline/fill icons, Projector focus style behind `FocusStyle`, pills, cards, fog glass with the Fire OS fallback; Roborazzi screenshots for TV and phone |
+| M5 | Screens | `:core:navigation`, `:core:ui`, `:feature:setup`, `:feature:home`, `:feature:detail`, `:feature:search`, `:feature:library` | Navigation 3 on TV and phone; add the AIOStreams link; home rows, detail with seasons, search, library; D-pad journeys tested; stability gate on screen composables |
+| M6 | Player | `:core:playback`, `:feature:streams`, `:feature:player` | Media3 engine, device capabilities, passthrough, frame-rate matching, MediaSession; a basic stream list; **the gate above on the Fire TV** |
+| M7 | Baseline | `:benchmark` | Macrobenchmarks for cold start, row scroll and focus moves; baseline profile; numbers recorded against the budgets |
+
+Open points carried into the phase:
+
+- App name and application ID: `codes.afk.velvet` until the name is final.
+- The full stream picker (tiers, sources, device fit) is phase 3; M6 ships the simplest list that
+  can play the gate file.
+- detekt 2 is in alpha; it is the version built for Kotlin 2.4 (ADR 0010 update). Move to the
+  stable 2.0 release when it ships.
