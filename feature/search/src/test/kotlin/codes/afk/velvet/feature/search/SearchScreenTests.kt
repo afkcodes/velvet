@@ -1,8 +1,11 @@
 package codes.afk.velvet.feature.search
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -20,10 +23,14 @@ import codes.afk.velvet.feature.search.ui.tv.SearchTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 private const val IMG = "https://img.example.net"
+
+/** A pixel this dark is ink on a white key (the page colour), not the key or a near-white icon. */
+private const val DARK = 0.2f
 
 /** Made-up results in every state the screens draw. */
 internal object SearchSamples {
@@ -273,6 +280,25 @@ class SearchTvTest : TvScreenshotTest() {
         key(Key.DirectionRight, Key.DirectionCenter)
 
         assertEquals(listOf("query:slow current ", "query:slow curren"), actions.calls)
+    }
+
+    @Test
+    fun `the focused delete key shows its icon on the white key`() {
+        show(SearchSamples.found)
+        repeat(6) { key(Key.DirectionDown) }
+        key(Key.DirectionRight)
+        focusable("key:delete").assertIsFocused()
+
+        // The icon sits in the middle of the key; the key's rounded corners (where the page shows) are left out.
+        val pixels = focusable("key:delete").captureToImage().toPixelMap()
+        val half = pixels.height / 4
+        val centreX = pixels.width / 2
+        val centreY = pixels.height / 2
+        val dark =
+            (centreX - half until centreX + half).sumOf { x ->
+                (centreY - half until centreY + half).count { y -> pixels[x, y].luminance() < DARK }
+            }
+        assertTrue("the icon is drawn in a colour that shows on the white key", dark > 0)
     }
 
     @Test

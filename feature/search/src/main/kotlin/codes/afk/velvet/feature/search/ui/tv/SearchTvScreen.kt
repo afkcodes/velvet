@@ -147,14 +147,14 @@ private fun Keyboard(
                     BasicText(stringResource(R.string.search_space), style = style)
                 }
                 Key({ actions.onQueryChange(query.dropLast(1)) }, Modifier.weight(1f).testTag("key:delete")) {
-                    _,
+                    style,
                     focused ->
                     VelvetIcon(
                         RemixIcon.Backspace,
                         stringResource(R.string.search_delete),
                         Modifier.size(18.dp),
                         active = focused,
-                        tint = VelvetColors.fg2,
+                        tint = style.color,
                     )
                 }
             }
