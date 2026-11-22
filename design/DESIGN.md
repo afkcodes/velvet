@@ -201,6 +201,15 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   Settings) open with a large wide-cut title; filters are pills (selected solid fg, others fog glass); the
   search field is a fog-glass pill; a featured title is artwork with a tinted glass panel holding eyebrow,
   title, credits and actions.
+- v0.18 (owner: "reference Uta's design, fog effect, animations and transitions"; ADR 0012): Velvet uses
+  Uta's material and motion. Fog glass is light (nav tint about 32 %, mini 38 %, frost 56 %) over a live
+  blur of what is behind it (saturation x1.5, sigma 26 dp), with a sheen and a hairline rim; readability
+  comes from the ground, which is a Room: the cover baked small, blurred and exposure-corrected, under a
+  veil and fine grain, lighting the top of the screen and gone by the middle, crossfading over 1.1 s
+  between titles. Navigation runs on a page stage: pages push in from the right on a critically damped
+  spring while the page underneath recedes 118 dp and dims, tabs fade, predictive back follows the
+  finger, and covers and titles fly between screens as the tile's own pixels. Haze and NavDisplay's
+  animations are not used. Reference: docs/reference/uta-frost-motion.md.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 
