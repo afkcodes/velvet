@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.streams
 
 import codes.afk.velvet.core.addons.AddonResponse
+import codes.afk.velvet.core.addons.detailsOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
@@ -62,7 +63,7 @@ private fun sectionOf(
             ?.value
             .orEmpty()
             .filter { it.source is StreamSource.Url }
-            .preferring(quality) { known.detailsOf(it)?.resolution }
+            .preferring(quality) { known.detailsOf(it) }
     if (streams.isEmpty()) return null
     val rows = streams.mapIndexed { index, stream ->
         val rowKey = rowKey(key, index)
@@ -73,10 +74,6 @@ private fun sectionOf(
 }
 
 private fun rowKey(addon: AddonKey, index: Int) = "${addon.value}/$index"
-
-private fun List<SearchResult>.detailsOf(stream: Stream): SearchResult? =
-    firstOrNull { it.source != null && it.source == stream.source }
-        ?: stream.hints.filename?.let { name -> firstOrNull { it.filename == name } }
 
 private fun rowOf(key: String, stream: Stream, detail: SearchResult?): StreamRowUi {
     val title = stream.name.trimmedLines().firstOrNull { it.isNotBlank() } ?: stream.hints.filename ?: "Stream"
