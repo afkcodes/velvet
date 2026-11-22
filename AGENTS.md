@@ -15,6 +15,7 @@ Cursor, Copilot, Android Studio). `CLAUDE.md` and `GEMINI.md` only import it.
 | `docs/ENGINEERING_STANDARDS.md` | Before writing code: Kotlin, Compose, TV, testing, budgets, definition of done |
 | `design/DESIGN.md` + [prototype](https://claude.ai/artifact/Fh9mCaK8ZkpCVFgr7ycETT) | Before any UI work; the UI must match it |
 | `docs/adr/` | Decisions already made. Don't relitigate them; propose a new ADR instead |
+| `docs/specs/` | Feature specs (`player.md`: every player feature and its phase) before building that feature |
 | [Velvet Build Plan](https://claude.ai/artifact/XgoxstMsuCCPCbj2dNzFt6) | Product plan, phases and gates |
 | `infra/README.md` | Anything about the home server, AIOStreams, ProtonVPN or Tailscale |
 

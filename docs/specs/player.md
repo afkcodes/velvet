@@ -1,0 +1,107 @@
+# Player spec
+
+The owner's bar: the player is as feature-rich as the best players there are, with the best possible
+picture and sound on the Fire TV and the phone. This is the complete list. Each feature says how
+Velvet does it and when: **P2** = phase 2 M6 (needed for the gate), **P3** = phase 3 (everyday use),
+**P4** = phase 4 (polish and advanced playback). Decisions: ADR 0011 (our own engine on Media3;
+native modules where Media3 stops). Controls and visuals follow `design/DESIGN.md` ("Player").
+
+## Engine
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| `PlayerController` API: the only way features talk to playback (state as a `StateFlow`, commands as functions) | `:core:playback` | P2 |
+| Media3 ExoPlayer engine with hardware decoders, renderers chosen per device capability | Media3 | P2 |
+| Containers: MKV, MP4/MOV, TS/M2TS, WebM, AVI, FLV | Media3 extractors | P2 |
+| Video codecs: H.264, HEVC 8/10-bit, VP9, AV1 (hardware where present), MPEG-2, VC-1 where the device decodes it | Media3 + device decoders | P2 |
+| Software AV1 when the device has no hardware decoder | Media3 AV1 extension (libgav1/dav1d), built from source | P4 |
+| mpv fallback engine for files ExoPlayer can't play (odd codecs, anime typesetting), behind the same `PlayerController` | Own JNI module over libmpv (LGPL build) | P4 |
+| Hand off to an external player as the last resort | Intent with the stream URL and headers | P4 |
+
+## Picture
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| HDR10, HDR10+, HLG passed to the display | Media3 + `Display.HdrCapabilities` | P2 |
+| Dolby Vision profiles 5 and 8.1 in hardware; 8.1 falls back to HDR10 on non-DV screens | Media3 `MediaCodecSelector` per device | P2 |
+| Dolby Vision profile 7 (UHD Blu-ray remux): RPU converted to 8.1 while playing, enhancement layer dropped | Own native module over libdovi | P4 |
+| Frame-rate matching: switch the display to the content's rate (23.976/24/25/29.97/30/50/59.94/60) and back on exit; optional resolution matching | `Surface.setFrameRate` (Android 11+), preferred display mode on Fire OS 7 | P2 |
+| Tunneled playback where it improves A/V sync on the TV, with a setting to turn it off | Media3 tunneling | P3 |
+| Zoom and aspect modes: fit, fill, crop to 2.39:1, 16:9 stretch, original; remembered per title | `PlayerSurface` + content scale | P3 |
+| HDR-to-SDR tone mapping on screens without HDR (phone) | Platform/codec tone mapping; Media3 effects if needed | P3 |
+
+## Sound
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| Bitstream passthrough to the receiver: AC-3, E-AC-3 and E-AC-3 JOC (Atmos), TrueHD (incl. Atmos), DTS, DTS-HD, DTS:X | Media3 `AudioCapabilities`; per-format support from the device | P2 |
+| Passthrough setting: auto (default) or off (decode to PCM) | `PlayerController` option | P3 |
+| Decode formats the device can't pass through or decode (e.g. DTS-HD on a TV without it) to multichannel PCM | Media3 FFmpeg audio extension, built from source | P4 |
+| Audio track choice with clear labels: language, codec, channels, Atmos badge, commentary detected and listed last | Media3 tracks + label rules | P2 |
+| Audio delay (A/V sync) adjustment in 10 ms steps, remembered per device | Audio sink offset | P3 |
+| Night mode: compressed dynamics for quiet listening (PCM paths) | `DynamicsProcessing` | P4 |
+| Stereo downmix for phone speakers and headphones | Media3 / platform | P2 |
+
+## Subtitles
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| Embedded text and image subtitles: SRT/SubRip, WebVTT, TTML, SSA/ASS (basic), PGS, VobSub, DVB, CEA-608/708 | Media3 text renderers | P2 |
+| External subtitles from add-ons (OpenSubtitles and others), merged by language | `SubtitleRepository` + side-loaded tracks | P2 |
+| Fully styled ASS/SSA (karaoke, typesetting, fonts in MKV attachments) | Own native module over libass | P4 |
+| Subtitle style: size, colour, background, edge, vertical position; Mona Sans by default | Velvet subtitle view | P3 |
+| Subtitle delay adjustment, remembered per title | Track offset | P3 |
+| Defaults: preferred languages, forced subtitles shown automatically, remembered choice per title | Track selection rules | P3 |
+| Dual subtitles (two languages at once) | Second text track view | P4 |
+
+## Transport and navigation
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| Play/pause, seek ±10 s (configurable), long-press to scan faster, scrub bar with time | Velvet controls (TV: D-pad; phone: touch) | P2 |
+| Resume from the saved position, with "Start over" | `ProgressRepository` | P2 |
+| Progress saved every 10 s and on pause/stop; marked watched at 90 % | `ProgressRepository` | P2 |
+| Playback speed 0.5×–2× | Media3 `PlaybackParameters` | P3 |
+| Auto-next with the same release (`bingeGroup`), up-next card at the credits, "Still watching?" after a few episodes | `StreamRepository` + player | P3 |
+| Preload the next episode's stream before the credits | Media3 preload | P3 |
+| Skip intro and skip credits, where the timings are known | Chapter names and a timing source (decided in phase 3) | P3 |
+| Chapters list and chapter skip | Container chapters (Media3 where exposed; mpv engine otherwise) | P4 |
+| Seek preview thumbnails on the scrub bar | Generated on device at low resolution while playing | P4 |
+| Frame step while paused | Seek by one frame | P4 |
+| Sleep timer (end of episode, 15/30/60 min) | Player + timer | P3 |
+
+## Streaming and resilience
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| Request headers from the add-on (`proxyHeaders`) sent with every request | Media3 `DataSource` headers | P2 |
+| Buffering tuned for 4K remuxes (large forward buffer within Fire TV memory limits) and a clear buffering indicator with percentage | `LoadControl` | P2 |
+| Retry and reconnect on network drops without losing position | Media3 error handling + retry policy | P2 |
+| Expired debrid link: re-resolve the stream and continue at the same position | `StreamRepository` + player | P3 |
+| Clear error states with what to do next (try another release, open the picker) | Player UI + `DomainError` | P2 |
+
+## System integration
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| MediaSession: Fire TV remote and media keys, Bluetooth controls, "Now playing" on Android TV | Media3 session | P2 |
+| Audio focus and becoming-noisy handling (pause when headphones unplug) | Media3 | P2 |
+| Keep the screen on while playing | Window flag | P2 |
+| Phone: Picture-in-Picture, rotation to landscape, lock controls | Platform PiP + activity setup | P3 |
+| Phone gestures: double-tap seek, swipe for brightness and volume, pinch to zoom | Velvet controls | P3 |
+| Cast to a Chromecast | Media3 Cast | P4 (optional) |
+
+## Information
+
+| Feature | How | Phase |
+| --- | --- | --- |
+| Stats overlay ("stats for nerds"): video codec and resolution, HDR format and Dolby Vision profile, frame rate and display mode, audio format and whether it is passed through, decoder names, bitrate (now and average), buffer health, dropped frames | `PlayerController` diagnostics | P2 (needed to verify the gate) |
+| Media info panel: file name, size, release, source, add-on | Stream metadata | P3 |
+
+## Testing the player
+
+- Unit tests for track labelling, selection rules, capability detection, frame-rate choice and
+  progress rules on the JVM (fakes for the engine).
+- On the Fire TV (the gate): a Dolby Vision profile 8.1 or 5 file, an E-AC-3 JOC Atmos and a TrueHD
+  Atmos file, a 23.976 fps file (display switches and back), SRT, PGS and ASS subtitles; the stats
+  overlay shows what actually happened. On the POCO: HDR on the phone screen, PiP from phase 3.

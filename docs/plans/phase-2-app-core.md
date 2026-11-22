@@ -16,7 +16,7 @@ was and wasn't verified.
 | M3 | Data | `:core:database`, `:core:datastore`, `:core:data`, `:core:testing` | Hilt; Room cache for manifests, catalogs, library and progress; DataStore preferences; Tink-encrypted secrets; repositories with fakes and tests |
 | M4 | Design system | `:core:designsystem` | Tokens, Mona Sans, Phosphor outline/fill icons, Projector focus style behind `FocusStyle`, pills, cards, fog glass with the Fire OS fallback; Roborazzi screenshots for TV and phone |
 | M5 | Screens | `:core:navigation`, `:core:ui`, `:feature:setup`, `:feature:home`, `:feature:detail`, `:feature:search`, `:feature:library` | Navigation 3 on TV and phone; add the AIOStreams link; home rows, detail with seasons, search, library; D-pad journeys tested; stability gate on screen composables |
-| M6 | Player | `:core:playback`, `:feature:streams`, `:feature:player` | Media3 engine, device capabilities, passthrough, frame-rate matching, MediaSession; a basic stream list; **the gate above on the Fire TV** |
+| M6 | Player | `:core:playback`, `:feature:streams`, `:feature:player` | Every **P2** feature in `docs/specs/player.md` (Media3 engine, capabilities, passthrough, frame-rate matching, track choice, subtitles, resume and progress, MediaSession, stats overlay); a basic stream list; **the gate above on the Fire TV** |
 | M7 | Baseline | `:benchmark` | Macrobenchmarks for cold start, row scroll and focus moves; baseline profile; numbers recorded against the budgets |
 
 Progress: M1 done (`f635d71`). M2 done (`0354eac`), reviewed: two log-redaction fixes (proxy header values,
