@@ -164,6 +164,15 @@ Usenet payment failed, sign-in waiting and approved, keep-one-source guard.
   Loupe dims unfocused rows to 62% only while a card in another row is focused; rows are full-bleed with
   the 48 dp edge as padding, and no card is ever displaced left of it (Loupe opens to the right at a row's
   start).
+- v0.14 (owner, on the phone build, reference: the owner's Uta app): the phone Home becomes more immersive.
+  The hero is about 74 % of the screen, full-bleed under the status bar, with 0.5x parallax; below it a
+  heavily blurred, darkened copy of the hero artwork continues behind the first rows and fades to true black,
+  so rows sit in the film's light. The hero's Play and info buttons are fog glass (blurred artwork behind,
+  white 16 % fill with a 22 % title-tint wash, a hairline highlight on the top edge, white text at AA)
+  instead of a solid tint fill. The phone bottom navigation is a detached fog-glass pill, centred, 16 dp
+  above the system bar: the selected item is an inner pill with the filled icon and its label, the others
+  are outline icons; content scrolls under it. Live blur uses Haze on Android 12+, a darker translucent fill
+  below. The TV layout is unchanged.
 
 ## Compare score (references 145 Android cover-tinted player, 010 F1 full-bleed photo, 149 photo detail with pinned primary)
 
