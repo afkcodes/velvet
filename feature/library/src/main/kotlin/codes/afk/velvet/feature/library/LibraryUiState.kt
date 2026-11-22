@@ -74,3 +74,11 @@ internal data class LibraryUiState(
     val counts: LibraryCounts = LibraryCounts(),
     val content: LibraryContent = LibraryContent.Loading,
 )
+
+/** How many titles [list] holds. */
+internal fun LibraryCounts.of(list: LibraryList): Int =
+    when (list) {
+        LibraryList.Watchlist -> watchlist
+        LibraryList.Continue -> continueWatching
+        LibraryList.Watched -> watched
+    }

@@ -77,6 +77,12 @@ constructor(
 
     fun onSelectSort(sort: LibrarySort) = selection.update { it.copy(sort = sort) }
 
+    /** The filter after the current one: all, movies, series, and round again. */
+    fun onNextFilter() = selection.update { it.copy(filter = it.filter.next()) }
+
+    /** The order after the current one. */
+    fun onNextSort() = selection.update { it.copy(sort = it.sort.next()) }
+
     /** Takes [poster] off the watchlist (a long press on TV, a swipe or menu on the phone). */
     fun onRemoveFromWatchlist(poster: LibraryPoster) {
         viewModelScope.launch { watchlist.remove(poster.type, poster.id) }
@@ -114,3 +120,5 @@ constructor(
 }
 
 private fun WatchedTitle.key() = titleKey(type, id)
+
+private inline fun <reified E : Enum<E>> E.next(): E = enumValues<E>().let { it[(ordinal + 1) % it.size] }

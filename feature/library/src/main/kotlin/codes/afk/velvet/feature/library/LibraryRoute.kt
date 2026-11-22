@@ -1,75 +1,69 @@
 package codes.afk.velvet.feature.library
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.feature.library.ui.phone.LibraryPhoneScreen
+import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
+import kotlinx.collections.immutable.ImmutableList
 
-/** The Library on the phone. */
+/** Hands the calls that change the Library to the ViewModel, and those that leave it to the app. */
+private class RouteActions(private val model: LibraryViewModel, private val navigation: LibraryNavigation) :
+    LibraryActions {
+    override fun onSelectList(list: LibraryList) = model.onSelectList(list)
+
+    override fun onNextFilter() = model.onNextFilter()
+
+    override fun onNextSort() = model.onNextSort()
+
+    override fun onOpen(poster: LibraryPoster) {
+        // What the viewer was in is resumed; anything else opens the title.
+        if (poster.videoId != null) navigation.onResume(poster.type, poster.videoId)
+        else navigation.onOpenTitle(poster.type, poster.id)
+    }
+
+    override fun onRemoveFromWatchlist(poster: LibraryPoster) = model.onRemoveFromWatchlist(poster)
+}
+
+/** The Library on the phone. The bottom navigation belongs to the app. */
 @Composable
 public fun LibraryPhoneRoute(navigation: LibraryNavigation, modifier: Modifier = Modifier) {
-    LibraryScreenHost(navigation, modifier)
+    LibraryPhone(navigation, modifier)
 }
 
-/** The Library on TV. */
+/** The Library on TV. [destinations] are the pages of the top bar. */
 @Composable
-public fun LibraryTvRoute(navigation: LibraryNavigation, modifier: Modifier = Modifier) {
-    LibraryScreenHost(navigation, modifier)
+public fun LibraryTvRoute(
+    destinations: ImmutableList<TopDestination>,
+    navigation: LibraryNavigation,
+    modifier: Modifier = Modifier,
+) {
+    LibraryTv(destinations, navigation, modifier)
 }
 
-// The ViewModel is internal, so the public routes above hand it over as a default argument of this.
-/**
- * Plain rows of the Library's lists and titles, so the data can be used on a device before the Marquee screens (phase 2
- * of MQ4) replace them.
- */
+// The ViewModel is internal, so the public routes above hand it over as a default argument of these.
 @Composable
-internal fun LibraryScreenHost(
+internal fun LibraryPhone(
     navigation: LibraryNavigation,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    Column(modifier.fillMaxSize().background(VelvetColors.ground).padding(24.dp)) {
-        BasicText(stringResource(R.string.library_title), color = { VelvetColors.fg })
-        LibraryList.entries.forEach { list ->
-            BasicText(
-                "${list.name} ${state.counts.of(list)}",
-                Modifier.padding(vertical = 8.dp).testTag("library:${list.name}").clickable {
-                    viewModel.onSelectList(list)
-                },
-                color = { VelvetColors.fg },
-            )
-        }
-        val content = state.content
-        if (content is LibraryContent.Loaded) {
-            LazyColumn {
-                items(content.posters, key = { it.key }) { poster ->
-                    BasicText(
-                        poster.name,
-                        Modifier.padding(vertical = 8.dp).clickable { navigation.onOpenTitle(poster.type, poster.id) },
-                        color = { VelvetColors.fg },
-                    )
-                }
-            }
-        }
-    }
+    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
+    LibraryPhoneScreen(state, actions, modifier)
 }
 
-private fun LibraryCounts.of(list: LibraryList): Int =
-    when (list) {
-        LibraryList.Watchlist -> watchlist
-        LibraryList.Continue -> continueWatching
-        LibraryList.Watched -> watched
-    }
+@Composable
+internal fun LibraryTv(
+    destinations: ImmutableList<TopDestination>,
+    navigation: LibraryNavigation,
+    modifier: Modifier = Modifier,
+    viewModel: LibraryViewModel = hiltViewModel(),
+) {
+    val state = viewModel.state.collectAsStateWithLifecycle().value
+    val actions = remember(viewModel, navigation) { RouteActions(viewModel, navigation) }
+    LibraryTvScreen(state, destinations, actions, navigation.onSelectDestination, modifier)
+}
