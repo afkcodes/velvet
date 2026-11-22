@@ -21,7 +21,7 @@ internal fun TypeSpecimen(modifier: Modifier = Modifier) {
             "sectionTitle Continue Watching" to type.sectionTitle,
             "cardTitle Severance" to type.cardTitle,
             "body Nora and Hae Sung are wrested apart." to type.body,
-            "meta S3 · E4 · 18 min left" to type.meta,
+            "meta S3, E4 · 18 min left" to type.meta,
             "facts 2024 · 2 h 46 min · Sci-fi" to type.facts,
             "EYEBROW MOST POPULAR" to type.eyebrow,
             "button Play 0123456789" to type.button,
