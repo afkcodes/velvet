@@ -1,0 +1,8 @@
+{
+  "subtitles": [
+    { "id": "1001", "url": "https://subs.example.org/1001.srt", "lang": "eng" },
+    { "id": "1002", "url": "https://subs.example.org/1002.srt", "lang": "spa", "g": "extra" },
+    { "id": "1003", "url": "https://subs.example.org/1003.srt" }
+  ],
+  "cacheMaxAge": 14400
+}

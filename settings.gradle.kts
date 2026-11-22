@@ -34,3 +34,9 @@ rootProject.name = "velvet"
 include(":app")
 
 include(":core:common")
+
+include(":core:model")
+
+include(":core:network")
+
+include(":core:addons")

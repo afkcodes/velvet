@@ -1,0 +1,39 @@
+{
+  "streams": [
+    {
+      "name": "[TB+] AIOStreams 4K",
+      "description": "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos.7.1-GRP\n💾 78.4 GB 📺 DV | HDR10 🔊 TrueHD Atmos",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-aaaa/Dune.Part.Two.2160p.mkv",
+      "subtitles": [{ "id": "s1", "url": "https://subs.example.org/dune-eng.srt", "lang": "eng" }],
+      "behaviorHints": {
+        "bingeGroup": "aiostreams|torbox|2160p|remux|GRP",
+        "filename": "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos.7.1-GRP.mkv",
+        "videoSize": 84183982080,
+        "videoHash": "8465d5a8c8b3d6d0",
+        "notWebReady": true,
+        "countryWhitelist": ["us", "gb"],
+        "proxyHeaders": {
+          "request": { "User-Agent": "Velvet-Test", "Referer": "https://aio.example.net/" },
+          "response": { "Content-Type": "video/x-matroska" }
+        }
+      },
+      "somethingNew": { "nested": true }
+    },
+    {
+      "name": "[TB+] AIOStreams 1080p",
+      "description": "Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H.264-GRP",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-bbbb/Dune.Part.Two.1080p.mkv",
+      "behaviorHints": { "bingeGroup": "aiostreams|torbox|1080p|web|GRP", "videoSize": 9126805504 }
+    },
+    {
+      "name": "[P2P] AIOStreams",
+      "title": "Dune.Part.Two.2024.1080p.BluRay.x265-GRP\n👤 120",
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "fileIdx": 2,
+      "sources": ["tracker:udp://tracker.example.org:1337/announce", "dht:0123456789abcdef0123456789abcdef01234567"]
+    },
+    { "name": "Open in browser", "externalUrl": "https://www.example.org/watch/dune-part-two" },
+    { "name": "Trailer", "ytId": "Way9Dexny3w" },
+    { "name": "Broken entry without any source" }
+  ]
+}

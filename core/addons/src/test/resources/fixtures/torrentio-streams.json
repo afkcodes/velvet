@@ -1,0 +1,26 @@
+{
+  "streams": [
+    {
+      "name": "Torrentio\n4k DV | HDR",
+      "title": "Dune.Part.Two.2024.2160p.WEB-DL.DV.HDR.mkv\n👤 214 💾 24.6 GB ⚙️ ThePirateBay",
+      "infoHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fileIdx": 0,
+      "behaviorHints": {
+        "bingeGroup": "torrentio|4k|dv",
+        "filename": "Dune.Part.Two.2024.2160p.WEB-DL.DV.HDR.mkv"
+      }
+    },
+    {
+      "name": "Torrentio\n1080p",
+      "title": "Dune.Part.Two.2024.1080p.BluRay.x264.mkv\n👤 88 💾 11.2 GB ⚙️ 1337x",
+      "infoHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "behaviorHints": { "bingeGroup": "torrentio|1080p" }
+    },
+    {
+      "name": "[RD+] Torrentio\n1080p",
+      "title": "Dune.Part.Two.2024.1080p.BluRay.x264.mkv\n💾 11.2 GB",
+      "url": "https://torrentio.example.org/resolve/realdebrid/fake-key-cccc/bbbbbbbb/null/0/Dune.mkv",
+      "behaviorHints": { "bingeGroup": "torrentio|1080p" }
+    }
+  ]
+}

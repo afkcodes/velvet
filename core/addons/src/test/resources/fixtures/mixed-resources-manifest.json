@@ -1,0 +1,16 @@
+{
+  "id": "mixed.example.test",
+  "name": "Mixed shapes",
+  "version": "1.0.0",
+  "types": ["movie", "series"],
+  "idPrefixes": ["tt"],
+  "resources": [
+    "catalog",
+    "stream",
+    { "name": "subtitles", "types": ["movie"], "idPrefixes": ["tt", "kitsu:"] },
+    { "name": "meta", "types": ["series"] },
+    "addon_catalog",
+    "some_future_resource"
+  ],
+  "catalogs": [{ "type": "movie", "id": "plain", "name": "Plain" }]
+}

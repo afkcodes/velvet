@@ -5,6 +5,7 @@ dependencies {
     // AGP's built-in Kotlin compiles with this version.
     implementation(libs.kotlin.gradle)
     implementation(libs.compose.compiler.gradle)
+    implementation(libs.kotlin.serialization.gradle)
     implementation(libs.spotless.gradle)
     implementation(libs.detekt.gradle)
     testImplementation(libs.junit)

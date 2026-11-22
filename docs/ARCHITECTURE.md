@@ -52,16 +52,16 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 | `:core:designsystem` | Android library | Velvet tokens (colour, type, shape, motion), Phosphor icons (outline + fill), focus styles, fog glass, base components for TV and phone | nothing app-specific |
 | `:core:ui` | Android library | Components that know domain models: poster and episode cards, release rows, quality tiers, bitrate bar | `:core:designsystem`, `:core:model` |
 | `:core:data` | Android library | Repositories (catalogs, meta, streams, library, progress, add-ons, settings), sync, connectivity and home-network detection | `:core:addons`, `:core:database`, `:core:datastore`, `:core:network`, `:core:model`, `:core:common` |
-| `:core:addons` | JVM library | Stremio add-on protocol client, manifest routing, stream parsing, AIOStreams Search API client | `:core:network`, `:core:model`, `:core:common` |
-| `:core:network` | JVM library | OkHttp client factory, JSON (kotlinx.serialization), timeouts, URL redaction | `:core:common` |
+| `:core:addons` | JVM library | `AddonClient` (manifest, catalog, meta, streams, subtitles; parallel stream fan-out), manifest routing (`serving`), stream filtering, `AiostreamsSearchClient`; protocol DTOs are internal | `:core:network`, `:core:model`, `:core:common` |
+| `:core:network` | JVM library | `createHttpClient` (the one OkHttp client), `HttpFetcher` (JSON GET, every failure mapped to `DomainError` in one place), `velvetJson`, URL redaction (Tailscale hosts print as `tailnet`) | `:core:common` |
 | `:core:database` | Android library | Room database, DAOs, entities, migrations | `:core:model` |
 | `:core:datastore` | Android library | Preferences and encrypted secrets (DataStore + Tink) | `:core:model` |
 | `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine: device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, MediaSession, `PlayerSurface` | Media3, `:core:model`, `:core:common` |
-| `:core:model` | JVM library | Plain data types shared everywhere | nothing |
-| `:core:common` | JVM library | `Outcome` type, dispatcher qualifiers, logging facade | nothing |
+| `:core:model` | JVM library | Plain data types shared everywhere: add-on manifest, meta, streams, Search API results, and the secret-carrying `AddonUrl` and `AiostreamsAccount` (their `toString` prints nothing; hosts can identify the owner's network) | nothing |
+| `:core:common` | JVM library | `Outcome` and `DomainError`, the `Logger` facade, dispatcher qualifiers | nothing |
 | `:core:testing` | Android library | Fakes, fixtures (recorded add-on responses), test dispatchers and rules | the modules it fakes |
 | `:benchmark` | test | Macrobenchmarks and the baseline profile generator | `:app` |
-| `build-logic/` | included build | Convention plugins: `velvet.android.application`, `velvet.android.library`, `velvet.android.feature`, `velvet.compose`, `velvet.jvm.library`, `velvet.hilt`, `velvet.room`, `velvet.quality` | — |
+| `build-logic/` | included build | Convention plugins: `velvet.android.application`, `velvet.android.library`, `velvet.android.feature`, `velvet.compose`, `velvet.jvm.library`, `velvet.serialization`, `velvet.hilt`, `velvet.room`, `velvet.quality` | — |
 
 Rules:
 
@@ -91,14 +91,16 @@ library. See the `navigation-3` and `navigation-event` skills.
 ## Data flow examples
 
 - **Home**: `HomeViewModel` combines `LibraryRepository.continueWatching()` and
-  `CatalogRepository.rows(homeConfig)`. `CatalogRepository` asks `AddonRouter` which add-ons serve
-  each catalog, fetches in parallel with per-add-on timeouts, caches in Room, and emits rows as they
-  arrive.
-- **Play**: `StreamsViewModel` gets `StreamRepository.streams(videoId)` (AIOStreams first, other
-  add-ons below, Search API details merged in), groups them into quality tiers, and annotates each
-  release with `DeviceCapabilities` (what this TV will do with it). Choosing a release hands a
-  `PlaybackRequest` to `PlayerController`; progress is written locally and synced to AIOStreams'
-  Jellyfin-compatible server.
+  `CatalogRepository.rows(homeConfig)`. `CatalogRepository` calls `AddonClient.catalog` for the add-on
+  and catalog each row was configured with, in parallel with per-add-on timeouts, caches in Room, and
+  emits rows as they arrive.
+- **Play**: `StreamsViewModel` gets `StreamRepository.streams(videoId)`, which collects
+  `AddonClient.streamsFromAddons` (routed with `serving`, in parallel, a snapshot per answering
+  add-on, AIOStreams first, other add-ons below) and merges in `AiostreamsSearchClient` details. The
+  ViewModel groups the releases into quality tiers and annotates each with `DeviceCapabilities`
+  (what this TV will do with it). Choosing a release hands a `PlaybackRequest` to
+  `PlayerController`; progress is written locally and synced to AIOStreams' Jellyfin-compatible
+  server.
 - **Auto-next**: the next episode's stream with the same `behaviorHints.bingeGroup` is resolved
   before the credits; without a match the picker opens instead.
 

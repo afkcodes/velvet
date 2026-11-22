@@ -1,0 +1,33 @@
+{
+  "name": "AIOStreams",
+  "id": "aiostreams.example.test.fake0000",
+  "version": "2.38.1",
+  "description": "All your streams in one addon (test fixture: hand-written, fake ids).",
+  "logo": "https://aio.example.net/logo.png",
+  "types": ["movie", "series", "anime"],
+  "resources": [
+    { "name": "stream", "types": ["movie", "series"], "idPrefixes": ["tt", "tmdb:", "kitsu:"] },
+    { "name": "catalog", "types": ["movie", "series"] },
+    "subtitles"
+  ],
+  "catalogs": [
+    {
+      "type": "movie",
+      "id": "aio.trending",
+      "name": "Trending",
+      "extra": [{ "name": "skip" }, { "name": "search", "isRequired": false }]
+    },
+    {
+      "type": "series",
+      "id": "aio.search",
+      "name": "Search",
+      "extra": [
+        { "name": "search", "isRequired": true },
+        { "name": "genre", "options": ["Drama", "Comedy"], "isRequired": false }
+      ]
+    }
+  ],
+  "addonCatalogs": [],
+  "behaviorHints": { "configurable": true, "configurationRequired": false },
+  "stremioAddonsConfig": { "issuer": "https://stremio-addons.net", "signature": "fake" }
+}

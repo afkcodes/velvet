@@ -1,0 +1,50 @@
+package codes.afk.velvet.core.network
+
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import java.io.IOException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.SerializationException
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.coroutines.executeAsync
+
+/**
+ * Fetches JSON over HTTP and reports every expected failure as an [Outcome.Failure] with a [DomainError]; it never
+ * throws except to propagate cancellation. Cancelling the caller cancels the request. Main-safe: reading and parsing
+ * run on [ioDispatcher].
+ */
+public class HttpFetcher(private val client: OkHttpClient, private val ioDispatcher: CoroutineDispatcher) {
+    /** GETs [url] with [headers] and decodes the body with [serializer]. Callers set their own timeout around it. */
+    public suspend fun <T> getJson(
+        url: String,
+        serializer: DeserializationStrategy<T>,
+        headers: Map<String, String> = emptyMap(),
+    ): Outcome<T> {
+        val httpUrl = url.toHttpUrlOrNull() ?: return Outcome.Failure(DomainError.Parse("The request URL is invalid"))
+        val request =
+            Request.Builder().url(httpUrl).apply { headers.forEach { (name, value) -> header(name, value) } }.build()
+        return withContext(ioDispatcher) { execute(request, serializer) }
+    }
+
+    private suspend fun <T> execute(request: Request, serializer: DeserializationStrategy<T>): Outcome<T> =
+        try {
+            client.newCall(request).executeAsync().use { response ->
+                val failure = httpFailure(response.code)
+                if (failure != null) Outcome.Failure(failure) else decode(response.body.string(), serializer)
+            }
+        } catch (e: IOException) {
+            Outcome.Failure(e.toDomainError())
+        }
+
+    private fun <T> decode(body: String, serializer: DeserializationStrategy<T>): Outcome<T> =
+        try {
+            Outcome.Success(velvetJson.decodeFromString(serializer, body))
+        } catch (e: SerializationException) {
+            // The message quotes the input, which may hold stream links or tokens, so only the exception type is kept.
+            Outcome.Failure(DomainError.Parse("Could not read the response (${e.javaClass.simpleName})"))
+        }
+}

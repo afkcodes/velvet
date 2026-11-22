@@ -1,0 +1,44 @@
+package codes.afk.velvet.core.model
+
+import java.time.Instant
+
+/** A title as a catalog lists it: enough for a poster card. */
+public data class MetaPreview(
+    val id: String,
+    val type: ContentType,
+    val name: String,
+    val poster: String?,
+    val releaseInfo: String?,
+    val imdbRating: Double?,
+    val genres: List<String>,
+)
+
+/** A title as the detail screen shows it, with its episodes when it is a series. */
+public data class MetaDetail(
+    val id: String,
+    val type: ContentType,
+    val name: String,
+    val poster: String?,
+    val background: String?,
+    val logo: String?,
+    val description: String?,
+    val releaseInfo: String?,
+    val runtime: String?,
+    val released: Instant?,
+    val imdbRating: Double?,
+    val genres: List<String>,
+    val cast: List<String>,
+    val directors: List<String>,
+    val videos: List<Video>,
+)
+
+/** An episode of a series (or a playable entry of another type). Its [id] is what the stream request uses. */
+public data class Video(
+    val id: String,
+    val title: String,
+    val season: Int?,
+    val episode: Int?,
+    val released: Instant?,
+    val thumbnail: String?,
+    val overview: String?,
+)

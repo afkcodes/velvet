@@ -1,0 +1,105 @@
+package codes.afk.velvet.core.addons
+
+import codes.afk.velvet.core.addons.protocol.CatalogResponseDto
+import codes.afk.velvet.core.addons.protocol.ManifestDto
+import codes.afk.velvet.core.addons.protocol.MetaResponseDto
+import codes.afk.velvet.core.addons.protocol.StreamsResponseDto
+import codes.afk.velvet.core.addons.protocol.SubtitlesResponseDto
+import codes.afk.velvet.core.addons.protocol.toModel
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.flatMap
+import codes.afk.velvet.core.common.map
+import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonManifest
+import codes.afk.velvet.core.model.AddonUrl
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.network.HttpFetcher
+import kotlinx.coroutines.flow.Flow
+
+private const val DEFAULT_MAX_CONCURRENT_REQUESTS = 8
+
+/**
+ * Speaks the Stremio add-on protocol: fetches manifests, catalogs, meta, streams and subtitles from one add-on, and
+ * asks many add-ons for streams at once. Every call is main-safe, has its own timeout from [timeouts], and returns an
+ * [Outcome] instead of throwing; callers see only [DomainError]s, never URLs.
+ */
+public class AddonClient(
+    private val fetcher: HttpFetcher,
+    private val timeouts: AddonTimeouts = AddonTimeouts(),
+    private val maxConcurrentRequests: Int = DEFAULT_MAX_CONCURRENT_REQUESTS,
+) {
+    init {
+        require(maxConcurrentRequests > 0) { "maxConcurrentRequests must be positive" }
+    }
+
+    /** Fetches the manifest at [url], which is how an add-on is added and later refreshed. */
+    public suspend fun manifest(url: AddonUrl): Outcome<AddonManifest> =
+        withDeadline(timeouts.manifest) {
+            fetcher.getJson(manifestUrl(url), ManifestDto.serializer()).map { it.toModel() }
+        }
+
+    /** One page of a catalog; [extras] are the catalog's extra arguments, such as `search`, `genre` and `skip`. */
+    public suspend fun catalog(
+        addon: Addon,
+        type: ContentType,
+        catalogId: String,
+        extras: Map<String, String> = emptyMap(),
+    ): Outcome<List<MetaPreview>> =
+        withDeadline(timeouts.catalog) {
+            fetcher.getJson(catalogUrl(addon.url, type, catalogId, extras), CatalogResponseDto.serializer()).map {
+                it.toModel()
+            }
+        }
+
+    /** The detail of a title; [DomainError.NotFound] when the add-on answers without one. */
+    public suspend fun meta(addon: Addon, type: ContentType, id: String): Outcome<MetaDetail> =
+        withDeadline(timeouts.meta) {
+            fetcher.getJson(metaUrl(addon.url, type, id), MetaResponseDto.serializer()).flatMap {
+                it.toModel()?.let { meta -> Outcome.Success(meta) } ?: Outcome.Failure(DomainError.NotFound)
+            }
+        }
+
+    /**
+     * The streams [addon] offers for [videoId] (a movie id or an episode id such as `tt0903747:1:1`), already filtered
+     * to what Velvet shows (see [shownFrom]), in the add-on's own order.
+     */
+    public suspend fun streams(addon: Addon, type: ContentType, videoId: String): Outcome<List<Stream>> =
+        withDeadline(timeouts.streams) { fetchStreams(addon, type, videoId) }
+
+    /**
+     * Streams from every add-on in [addons] that serves [type] and [videoId], asked in parallel. Emits a snapshot each
+     * time an add-on answers (see [AddonResponses]); an add-on that fails or times out is an answer, not an error.
+     */
+    public fun streamsFromAddons(
+        addons: List<Addon>,
+        type: ContentType,
+        videoId: String,
+    ): Flow<AddonResponses<List<Stream>>> =
+        fanOut(addons.serving(ResourceKind.Stream, type, videoId), timeouts.streams, maxConcurrentRequests) {
+            fetchStreams(it, type, videoId)
+        }
+
+    /** Subtitles [addon] offers; [extras] describe the file (`videoHash`, `videoSize`, `filename`). */
+    public suspend fun subtitles(
+        addon: Addon,
+        type: ContentType,
+        videoId: String,
+        extras: Map<String, String> = emptyMap(),
+    ): Outcome<List<Subtitle>> =
+        withDeadline(timeouts.subtitles) {
+            fetcher.getJson(subtitlesUrl(addon.url, type, videoId, extras), SubtitlesResponseDto.serializer()).map {
+                it.toModel()
+            }
+        }
+
+    private suspend fun fetchStreams(addon: Addon, type: ContentType, videoId: String): Outcome<List<Stream>> =
+        fetcher.getJson(streamUrl(addon.url, type, videoId), StreamsResponseDto.serializer()).map {
+            it.toModel().shownFrom(addon)
+        }
+}
