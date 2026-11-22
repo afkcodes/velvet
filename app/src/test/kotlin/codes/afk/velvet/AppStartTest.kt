@@ -35,7 +35,10 @@ class AppStartTest {
     @Test
     fun `the navigation offers only pages that have a screen`() {
         assertEquals(listOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series), TvDestinations.toList())
-        assertEquals(listOf(TopDestination.Home), PhoneDestinations.toList())
-        assertTrue(TopDestination.Search !in TvDestinations && TopDestination.Settings !in PhoneDestinations)
+        assertEquals(
+            listOf(TopDestination.Home, TopDestination.Search, TopDestination.Library, TopDestination.Settings),
+            PhoneDestinations.toList(),
+        )
+        assertTrue(TopDestination.Search !in TvDestinations && TopDestination.Settings !in TvDestinations)
     }
 }

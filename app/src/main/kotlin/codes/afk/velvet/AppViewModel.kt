@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.PreferencesRepository
+import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Setup
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -19,13 +22,24 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 /** Decides where the app starts, and keeps the add-ons' manifests fresh behind it. */
 @HiltViewModel
-internal class AppViewModel @Inject constructor(private val addons: AddonRepository, val launcher: PlayLauncher) :
-    ViewModel() {
+internal class AppViewModel
+@Inject
+constructor(
+    private val addons: AddonRepository,
+    preferences: PreferencesRepository,
+    val launcher: PlayLauncher,
+) : ViewModel() {
     /** Setup when no add-on is installed, Home otherwise; null until the installed list has been read. */
     val start: StateFlow<NavKey?> = flow {
         emit(startFor(noAddons = addons.addons.first().isEmpty()))
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    /** How a focused card looks on TV, as the viewer chose it in Settings. */
+    val focusStyle: StateFlow<TvFocusStyle> =
+        preferences.preferences
+            .map { it.focusStyle }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, TvFocusStyle.Projector)
 
     init {
         // Not forced: manifests fetched within the last hour are left alone, so starting the app often costs nothing.

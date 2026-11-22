@@ -28,7 +28,10 @@ dependencies {
     implementation(projects.core.playback)
     implementation(projects.core.ui)
     implementation(projects.feature.home)
+    implementation(projects.feature.library)
     implementation(projects.feature.player)
+    implementation(projects.feature.search)
+    implementation(projects.feature.settings)
     implementation(projects.feature.setup)
     implementation(projects.feature.streams)
 
