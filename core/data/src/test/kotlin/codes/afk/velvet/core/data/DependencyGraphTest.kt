@@ -48,8 +48,10 @@ class DependencyGraphTest {
     @Inject lateinit var metaRepository: MetaRepository
     @Inject lateinit var streamRepository: StreamRepository
     @Inject lateinit var subtitleRepository: SubtitleRepository
-    @Inject lateinit var libraryRepository: LibraryRepository
+    @Inject lateinit var watchlistRepository: WatchlistRepository
     @Inject lateinit var progressRepository: ProgressRepository
+    @Inject lateinit var searchRepository: SearchRepository
+    @Inject lateinit var preferencesRepository: PreferencesRepository
     @Inject lateinit var addonClient: AddonClient
     @Inject lateinit var searchClient: AiostreamsSearchClient
     @Inject lateinit var installedAddons: InstalledAddonsStore
@@ -65,8 +67,10 @@ class DependencyGraphTest {
                 metaRepository,
                 streamRepository,
                 subtitleRepository,
-                libraryRepository,
+                watchlistRepository,
                 progressRepository,
+                searchRepository,
+                preferencesRepository,
                 addonClient,
                 searchClient,
                 installedAddons,

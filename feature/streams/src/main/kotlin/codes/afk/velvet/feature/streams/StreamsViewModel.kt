@@ -4,11 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.VideoInfoLoader
+import codes.afk.velvet.core.data.audioLanguageCodes
 import codes.afk.velvet.core.data.label
-import codes.afk.velvet.core.data.preferredLanguageCodes
+import codes.afk.velvet.core.data.subtitleLanguageCodes
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.Stream
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -41,6 +44,7 @@ constructor(
     private val streams: StreamRepository,
     videoInfo: VideoInfoLoader,
     private val chosen: ChosenStreamHolder,
+    preferences: PreferencesRepository,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -48,6 +52,12 @@ constructor(
     }
 
     private val attempt = MutableStateFlow(0)
+
+    /** The viewer's playback choices (Settings), kept current so a tap never waits for the file. */
+    private val playback: StateFlow<PlaybackPreferences> =
+        preferences.preferences
+            .map { it.playback }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, PlaybackPreferences())
 
     /** The streams the rows stand for. They stay here: a link is a secret and the state is drawn, logged and saved. */
     @Volatile private var playable: Map<String, Stream> = emptyMap()
@@ -84,15 +94,15 @@ constructor(
      */
     fun choose(key: String): Boolean {
         val stream = playable[key] ?: return false
-        val languages = preferredLanguageCodes()
+        val choices = playback.value
         chosen.set(
             ChosenStream(
                 videoId = request.videoId,
                 title = request.title,
                 stream = stream,
                 subtitles = stream.subtitles,
-                preferredAudioLanguages = languages,
-                preferredSubtitleLanguages = languages,
+                preferredAudioLanguages = choices.audioLanguageCodes(),
+                preferredSubtitleLanguages = choices.subtitleLanguageCodes(),
             )
         )
         return true

@@ -9,9 +9,12 @@ import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
@@ -39,7 +42,9 @@ class StreamsViewModelTest {
     private val aio = addon("AIOStreams", isAiostreams = true)
     private val request = StreamsRequest(ContentType.Series, "tt5:2:3", "Severance")
 
-    private fun viewModel() = StreamsViewModel(request, repository, VideoInfoLoader(meta), holder)
+    private val preferences = FakePreferencesRepository()
+
+    private fun viewModel() = StreamsViewModel(request, repository, VideoInfoLoader(meta), holder, preferences)
 
     private fun answer(vararg streams: Stream) =
         StreamResults(
@@ -106,6 +111,38 @@ class StreamsViewModelTest {
             assertFalse(chosen.preferredAudioLanguages.isEmpty())
             assertEquals(chosen.preferredAudioLanguages, chosen.preferredSubtitleLanguages)
         }
+
+    @Test
+    fun `the languages chosen in Settings go to the player instead of the device's`() = runTest {
+        preferences.update {
+            it.copy(playback = PlaybackPreferences(audioLanguage = "ja", subtitleLanguage = "en"))
+        }
+        repository.respond("tt5:2:3", answer(stream("4K")))
+        val model = viewModel()
+
+        model.state.test {
+            val row = (expectMostRecentItem().content as StreamsContent.Loaded).sections.single().rows.single()
+            assertTrue(model.choose(row.key))
+        }
+
+        val chosen = holder.get("tt5:2:3")!!
+        assertEquals(listOf("jpn", "ja"), chosen.preferredAudioLanguages)
+        assertEquals(listOf("eng", "en"), chosen.preferredSubtitleLanguages)
+    }
+
+    @Test
+    fun `subtitles switched off in Settings prefer no subtitle language`() = runTest {
+        preferences.update { it.copy(playback = PlaybackPreferences(subtitles = SubtitleMode.Off)) }
+        repository.respond("tt5:2:3", answer(stream("4K")))
+        val model = viewModel()
+
+        model.state.test {
+            val row = (expectMostRecentItem().content as StreamsContent.Loaded).sections.single().rows.single()
+            assertTrue(model.choose(row.key))
+        }
+
+        assertEquals(emptyList<String>(), holder.get("tt5:2:3")!!.preferredSubtitleLanguages)
+    }
 
     @Test
     fun `a row that is not in the list chooses nothing`() = runTest {

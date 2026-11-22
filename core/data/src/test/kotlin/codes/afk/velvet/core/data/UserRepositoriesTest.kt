@@ -2,11 +2,9 @@ package codes.afk.velvet.core.data
 
 import app.cash.turbine.test
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -16,16 +14,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Real in-memory Room, a fixed clock. The library and progress never touch the network. */
+/** Real in-memory Room, a fixed clock. The watchlist and progress never touch the network. */
 @RunWith(RobolectricTestRunner::class)
 class UserRepositoriesTest {
     private val harness = Harness()
-    private lateinit var library: DefaultLibraryRepository
+    private lateinit var watchlist: DefaultWatchlistRepository
     private lateinit var progress: DefaultProgressRepository
 
     @Before
     fun setUp() {
-        library = DefaultLibraryRepository(harness.database.library, harness.clock, Dispatchers.Unconfined)
+        watchlist = DefaultWatchlistRepository(harness.database.watchlist, harness.clock)
         progress = DefaultProgressRepository(harness.database.progress, harness.clock)
     }
 
@@ -34,43 +32,53 @@ class UserRepositoriesTest {
     private fun series(id: String) = watchedTitle(id, ContentType.Series)
 
     @Test
-    fun `saving stamps the title with the clock and lists it`() = runBlocking {
-        assertSuccess(library.save(metaPreview("tt1")))
+    fun `adding stamps the title with the clock and lists it with its card data`() = runBlocking {
+        assertSuccess(watchlist.add(watchedTitle("tt1")))
 
-        library.titles.test {
-            val entry = awaitItem().single()
-            assertEquals("tt1", entry.title.id)
-            assertEquals(harness.clock.instant(), entry.savedAt)
+        watchlist.items.test {
+            val item = awaitItem().single()
+            assertEquals(watchedTitle("tt1").name, item.name)
+            assertEquals(watchedTitle("tt1").poster, item.poster)
+            assertEquals(harness.clock.instant(), item.addedAt)
         }
     }
 
     @Test
-    fun `the library lists the most recently saved title first, and saving again moves it up`() = runBlocking {
-        library.save(metaPreview("tt1"))
+    fun `the watchlist lists the most recently added first, and adding again moves it up`() = runBlocking {
+        watchlist.add(watchedTitle("tt1"))
         harness.clock.advanceBy(1.minutes)
-        library.save(metaPreview("tt2"))
+        watchlist.add(watchedTitle("tt2"))
         harness.clock.advanceBy(1.minutes)
-        library.save(metaPreview("tt1"))
+        watchlist.add(watchedTitle("tt1"))
 
-        library.titles.test { assertEquals(listOf("tt1", "tt2"), awaitItem().map { it.title.id }) }
+        watchlist.items.test { assertEquals(listOf("tt1", "tt2"), awaitItem().map { it.id }) }
     }
 
     @Test
-    fun `whether a title is saved follows saving and removing it`() = runBlocking {
-        library.isSaved(ContentType.Movie, "tt1").test {
+    fun `whether a title is on the watchlist follows adding and removing it`() = runBlocking {
+        watchlist.isOnWatchlist(ContentType.Movie, "tt1").test {
             assertEquals(false, awaitItem())
 
-            library.save(metaPreview("tt1"))
+            watchlist.add(watchedTitle("tt1"))
             assertEquals(true, awaitItem())
 
-            assertSuccess(library.remove(ContentType.Movie, "tt1"))
+            assertSuccess(watchlist.remove(ContentType.Movie, "tt1"))
             assertEquals(false, awaitItem())
         }
     }
 
     @Test
-    fun `removing a title that is not saved succeeds`() = runBlocking {
-        assertSuccess(library.remove(ContentType.Movie, "nope"))
+    fun `removing a title that is not on the watchlist succeeds`() = runBlocking {
+        assertSuccess(watchlist.remove(ContentType.Movie, "nope"))
+    }
+
+    @Test
+    fun `watched lists the titles finished, and continue watching leaves exactly those out`() = runBlocking {
+        progress.record("tt1", watchedTitle("tt1"), 95.minutes, 100.minutes)
+        progress.record("tt2", watchedTitle("tt2"), 50.minutes, 100.minutes)
+
+        progress.watched().test { assertEquals(listOf("tt1"), awaitItem().map { it.videoId }) }
+        progress.continueWatching().test { assertEquals(listOf("tt2"), awaitItem().map { it.videoId }) }
     }
 
     @Test

@@ -14,6 +14,12 @@ public interface ProgressRepository {
      */
     public fun continueWatching(limit: Int = DEFAULT_CONTINUE_WATCHING_LIMIT): Flow<List<WatchProgress>>
 
+    /**
+     * The titles watched to the end, most recently watched first, one per title: exactly the ones [continueWatching]
+     * leaves out. A series is watched when its latest episode is.
+     */
+    public fun watched(): Flow<List<WatchProgress>>
+
     /** Where the user stopped in [videoId], following changes; null when they never played it. */
     public fun progress(videoId: String): Flow<WatchProgress?>
 
@@ -31,5 +37,8 @@ public interface ProgressRepository {
     public companion object {
         /** How many titles "continue watching" shows unless asked for another number. */
         public const val DEFAULT_CONTINUE_WATCHING_LIMIT: Int = 20
+
+        /** The Library lists every title, so it asks for more than Home's row ever shows. */
+        public const val ALL: Int = Int.MAX_VALUE
     }
 }
