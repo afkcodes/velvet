@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -55,6 +56,13 @@ import codes.afk.velvet.feature.library.ui.title
 
 private val Gutter = VelvetSpacing.xl
 private const val COLUMNS = 3
+
+/** The space under each poster row, caption included: the mockup's 18 dp row gap. */
+private val RowGap = 18.dp
+
+// The labels are 16 dp text 20 dp under the pills; their tap target is 44 dp tall around them: 6 dp above, none below.
+private val ControlHeight = 44.dp
+private val ControlsTop = 6.dp
 private const val SKELETONS = 9
 
 /**
@@ -72,7 +80,6 @@ internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, 
                 modifier = Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("library:grid"),
                 contentPadding = PaddingValues(horizontal = Gutter, vertical = 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 header(state, actions)
                 body(state, actions)
@@ -113,7 +120,7 @@ private fun Lists(state: LibraryUiState, actions: LibraryActions) {
 @Composable
 private fun Controls(state: LibraryUiState, actions: LibraryActions) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 20.dp, bottom = VelvetSpacing.xs),
+        Modifier.fillMaxWidth().padding(top = ControlsTop),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         ControlLabel(state.filter.label(), null, actions::onNextFilter, "library:filter")
@@ -124,7 +131,7 @@ private fun Controls(state: LibraryUiState, actions: LibraryActions) {
 @Composable
 private fun ControlLabel(text: String, icon: PhosphorIcon?, onClick: () -> Unit, tag: String) {
     Row(
-        Modifier.testTag(tag).clickable(role = Role.Button, onClick = onClick).padding(vertical = VelvetSpacing.sm),
+        Modifier.testTag(tag).heightIn(min = ControlHeight).clickable(role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -137,7 +144,7 @@ private fun LazyGridScope.body(state: LibraryUiState, actions: LibraryActions) {
     when (val content = state.content) {
         LibraryContent.Loading ->
             items(SKELETONS, key = { "skeleton$it" }) {
-                PosterSkeleton()
+                PosterSkeleton(Modifier.padding(bottom = RowGap))
             }
         is LibraryContent.Empty ->
             item(key = "empty", span = { GridItemSpan(COLUMNS) }) {
@@ -161,7 +168,7 @@ private fun Poster(poster: LibraryPoster, list: LibraryList, actions: LibraryAct
         name = poster.name,
         caption = poster.name,
         onClick = { actions.onOpen(poster) },
-        modifier = Modifier.testTag("library:poster:${poster.id}"),
+        modifier = Modifier.padding(bottom = RowGap).testTag("library:poster:${poster.id}"),
         onLongClick = if (list == LibraryList.Watchlist) ({ actions.onRemoveFromWatchlist(poster) }) else null,
     ) {
         PosterTagsOverlay(poster.tags)

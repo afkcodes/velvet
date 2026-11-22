@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,6 +54,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
 private val Gutter = VelvetSpacing.xl
+private val Hairline = VelvetColors.line
 private const val PROBLEM_MILLIS = 4_000L
 
 /** The groups of the phone's one page: the subtitle rows belong to Playback, and Appearance is for TV. */
@@ -107,15 +110,14 @@ private fun Group(title: String, rows: ImmutableList<SettingsRow>) {
         )
         Column(Modifier.fillMaxWidth().background(VelvetColors.card, VelvetShapes.group)) {
             rows.forEachIndexed { index, row ->
-                if (index > 0) Spacer(Modifier.fillMaxWidth().height(1.dp).background(VelvetColors.line))
-                ListRow(row)
+                ListRow(row, divider = index > 0)
             }
         }
     }
 }
 
 @Composable
-private fun ListRow(row: SettingsRow) {
+private fun ListRow(row: SettingsRow, divider: Boolean) {
     val click: (() -> Unit)? =
         when (row) {
             is SettingsRow.Value -> if (row.chevron) row.onClick else null
@@ -123,7 +125,10 @@ private fun ListRow(row: SettingsRow) {
             is SettingsRow.Add -> row.onClick
         }
     val tap = if (click != null) Modifier.clickable(role = Role.Button, onClick = click) else Modifier
-    RowContent(row, Modifier.testTag("settings:${row.key}").then(tap))
+    // The hairline is drawn inside the row's 56 dp, as the mockup's border-top is, so rows keep a 56 dp pitch.
+    val line =
+        if (divider) Modifier.drawBehind { drawRect(Hairline, size = Size(size.width, 1.dp.toPx())) } else Modifier
+    RowContent(row, Modifier.testTag("settings:${row.key}").then(line).then(tap))
 }
 
 /** A line at the bottom when something could not be saved; it goes by itself after a few seconds. */

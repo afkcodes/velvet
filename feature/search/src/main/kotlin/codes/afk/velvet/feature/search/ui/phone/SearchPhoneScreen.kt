@@ -80,6 +80,13 @@ private val FieldHeight = 50.dp
 private val TopHeight = 196.dp
 private const val COLUMNS = 3
 
+/** A section starts 30 dp under the one before it, and its heading is 12 dp over what it heads (the mockup's). */
+private val SectionTop = 30.dp
+private val HeaderBottom = 12.dp
+
+/** The space under each poster row, caption included. */
+private val RowGap = 12.dp
+
 /** The still of the top result keeps its upper part, where faces usually are: 50 % toward the top. */
 private val TopArtAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -TOP_ART_BIAS)
 private const val SKELETONS = 6
@@ -104,7 +111,6 @@ internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, mod
                 modifier = Modifier.fillMaxSize().scrollBackdrop(backdrop).testTag("search:list"),
                 contentPadding = PaddingValues(horizontal = Gutter),
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
                 item(key = "title", span = full()) {
                     PageTitle(
@@ -205,14 +211,17 @@ private fun LazyGridScope.skeleton() {
         )
     }
     items(SKELETONS, key = { "skeleton$it" }) {
-        PosterSkeleton()
+        PosterSkeleton(Modifier.padding(bottom = RowGap))
     }
 }
 
 private fun LazyGridScope.found(content: SearchContent.Found, actions: SearchActions) {
     content.top?.let { top ->
         item(key = "top-header", span = full()) {
-            SectionHeader(stringResource(R.string.search_top_result), Modifier.padding(top = VelvetSpacing.xl))
+            SectionHeader(
+                stringResource(R.string.search_top_result),
+                Modifier.padding(top = SectionTop, bottom = HeaderBottom),
+            )
         }
         item(key = "top", span = full()) { TopCard(top, actions) }
     }
@@ -229,7 +238,7 @@ private fun LazyGridScope.section(
     actions: SearchActions,
 ) {
     item(key = "$key-header", span = full()) {
-        SectionHeader(stringResource(heading), Modifier.padding(top = VelvetSpacing.xl - VelvetSpacing.md))
+        SectionHeader(stringResource(heading), Modifier.padding(top = SectionTop, bottom = HeaderBottom))
     }
     if (titles.isEmpty()) {
         item(key = "$key-none", span = full()) {
@@ -242,7 +251,7 @@ private fun LazyGridScope.section(
             name = title.name,
             caption = title.releaseInfo,
             onClick = { actions.onOpen(title) },
-            modifier = Modifier.testTag("search:result:${title.id}"),
+            modifier = Modifier.padding(bottom = RowGap).testTag("search:result:${title.id}"),
         )
     }
 }
