@@ -18,7 +18,6 @@ private class RouteActions(
     private val continueFocused: (ContinueCardModel) -> Unit,
     private val titleFocused: (RowUi, MetaPreview) -> Unit,
     private val loadMore: (String) -> Unit,
-    private val toggleWatchlist: (ContentType, String) -> Unit,
     private val navigation: HomeNavigation,
 ) : HomeActions {
     override fun onContinueFocused(card: ContinueCardModel) = continueFocused(card)
@@ -35,8 +34,7 @@ private class RouteActions(
 
     override val onSeeAll: ((RowUi) -> Unit)? = navigation.onSeeAll?.let { seeAll -> { row: RowUi -> seeAll(row.key) } }
 
-    // The watchlist is kept by Home itself, so the plus is always there; the app need not supply the hook.
-    override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist ?: toggleWatchlist
+    override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist
 
     override fun onAddAddon() = navigation.onAddAddon()
 }
@@ -72,7 +70,6 @@ internal fun HomeTv(
                 viewModel::onContinueFocused,
                 viewModel::onTitleFocused,
                 viewModel::onLoadMore,
-                viewModel::onToggleWatchlist,
                 navigation,
             )
         }
@@ -102,7 +99,6 @@ internal fun HomePhone(
                 viewModel::onContinueFocused,
                 viewModel::onTitleFocused,
                 viewModel::onLoadMore,
-                viewModel::onToggleWatchlist,
                 navigation,
             )
         }

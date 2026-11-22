@@ -85,6 +85,9 @@ internal fun rememberHomeNavigation(backStack: NavBackStack<NavKey>, launcher: P
             },
             onAddAddon = backStack::openSetup,
             onSelectDestination = backStack::select,
+            onToggleWatchlist = { type: ContentType, titleId: String ->
+                scope.launch { launcher.toggleWatchlist(type, titleId) }
+            },
         )
     }
 }

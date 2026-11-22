@@ -337,20 +337,18 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `the hero's plus puts its title on the watchlist and a tick takes it off`() = runTest {
+    fun `a hero knows whether its title is on the watchlist, and follows the list`() = runTest {
         catalogs.rows.value = home(movies("tt1", "tt2"))
         viewModel.state.test {
-            val before = expectMostRecentItem().heroes.first()
-            assertFalse(before.onWatchlist)
-
-            viewModel.onToggleWatchlist(before.type, before.titleId)
-            val listed = expectMostRecentItem().heroes.first()
-            assertTrue(listed.onWatchlist)
-            assertEquals(listOf("tt1"), watchlist.items.first().map { it.id })
-
-            viewModel.onToggleWatchlist(listed.type, listed.titleId)
             assertFalse(expectMostRecentItem().heroes.first().onWatchlist)
-            assertTrue(watchlist.items.first().isEmpty())
+
+            watchlist.add(watchedTitle("tt1"))
+            val listed = expectMostRecentItem().heroes
+            assertTrue(listed.first { it.titleId == "tt1" }.onWatchlist)
+            assertFalse(listed.first { it.titleId == "tt2" }.onWatchlist)
+
+            watchlist.remove(ContentType.Movie, "tt1")
+            assertFalse(expectMostRecentItem().heroes.first().onWatchlist)
         }
     }
 }

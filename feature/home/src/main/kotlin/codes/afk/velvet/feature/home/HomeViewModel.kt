@@ -7,10 +7,8 @@ import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.WatchlistRepository
-import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
-import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.ui.ContinueCardModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -138,16 +136,6 @@ constructor(
     fun onTitleFocused(row: RowUi, title: MetaPreview) {
         lastFocusedKey = "${row.key}/${title.id}"
         focus.value = HeroTarget.Title(title)
-    }
-
-    /** Puts the hero's title on the watchlist, or takes it off when it is already there. */
-    fun onToggleWatchlist(type: ContentType, titleId: String) {
-        val shown = state.value.let { listOfNotNull(it.hero) + it.heroes }
-        val hero = shown.firstOrNull { it.type == type && it.titleId == titleId } ?: return
-        viewModelScope.launch {
-            if (hero.onWatchlist) watchlist.remove(hero.type, hero.titleId)
-            else watchlist.add(WatchedTitle(hero.titleId, hero.type, hero.name, hero.poster))
-        }
     }
 
     /** The row [rowKey] has shown its last title: fetch the page after it, once at a time. */
