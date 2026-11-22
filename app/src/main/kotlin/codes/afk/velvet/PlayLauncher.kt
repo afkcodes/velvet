@@ -3,10 +3,13 @@ package codes.afk.velvet
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.data.ChosenStreamHolder
 import codes.afk.velvet.core.data.VideoInfoLoader
+import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Streams
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 /**
  * Works out where Home's play buttons lead. A catalog title has no video yet (a movie is its own video, a series starts
@@ -16,7 +19,23 @@ import javax.inject.Inject
  */
 internal class PlayLauncher
 @Inject
-constructor(private val videoInfo: VideoInfoLoader, private val chosen: ChosenStreamHolder) {
+constructor(
+    private val videoInfo: VideoInfoLoader,
+    private val chosen: ChosenStreamHolder,
+    private val watchlist: WatchlistRepository,
+) {
+    /**
+     * Puts title [titleId] on the watchlist, or takes it off when it is there. Adding needs the title's name and
+     * poster, which the cached meta has; a title no add-on knows is not added.
+     */
+    suspend fun toggleWatchlist(type: ContentType, titleId: String) {
+        if (watchlist.isOnWatchlist(type, titleId).first()) {
+            watchlist.remove(type, titleId)
+        } else {
+            videoInfo.info(type, titleId)?.let { watchlist.add(WatchedTitle(titleId, type, it.name, it.poster)) }
+        }
+    }
+
     /** The stream list for what plays when [titleId] is played; null when no add-on knows the title. */
     suspend fun forTitle(type: ContentType, titleId: String): NavKey? =
         videoInfo.defaultVideo(type, titleId)?.let { Streams(type.value, it.videoId, it.name) }

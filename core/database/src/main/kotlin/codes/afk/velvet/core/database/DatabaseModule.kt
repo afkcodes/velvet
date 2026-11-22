@@ -21,7 +21,7 @@ internal object DatabaseModule {
 
     @Provides fun metas(database: VelvetDatabase): MetaStore = database.metas
 
-    @Provides fun library(database: VelvetDatabase): LibraryStore = database.library
+    @Provides fun watchlist(database: VelvetDatabase): WatchlistStore = database.watchlist
 
     @Provides fun progress(database: VelvetDatabase): ProgressStore = database.progress
 }

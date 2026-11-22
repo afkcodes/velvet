@@ -14,13 +14,18 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.navigation.Home
+import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
+import codes.afk.velvet.core.navigation.Search
+import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.ui.PhoneBottomBar
-import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.HomePhoneRoute
+import codes.afk.velvet.feature.library.LibraryPhoneRoute
 import codes.afk.velvet.feature.player.PlayerPhoneRoute
+import codes.afk.velvet.feature.search.SearchPhoneRoute
+import codes.afk.velvet.feature.settings.SettingsPhoneRoute
 import codes.afk.velvet.feature.setup.SetupPhoneRoute
 import codes.afk.velvet.feature.streams.StreamsPhoneRoute
 
@@ -34,6 +39,9 @@ import codes.afk.velvet.feature.streams.StreamsPhoneRoute
 internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
     val backStack = rememberAppBackStack(start)
     val navigation = rememberHomeNavigation(backStack, launcher)
+    val searchNavigation = rememberSearchNavigation(backStack, launcher)
+    val libraryNavigation = rememberLibraryNavigation(backStack, launcher)
+    val settingsNavigation = rememberSettingsNavigation(backStack)
     VelvetTheme(FormFactor.Phone) {
         Column(Modifier.fillMaxSize().background(VelvetColors.page)) {
             NavDisplay(
@@ -46,6 +54,9 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
                     entryProvider {
                         entry<Setup> { SetupPhoneRoute(onContinue = backStack::openHome) }
                         entry<Home> { HomePhoneRoute(navigation) }
+                        entry<Search> { SearchPhoneRoute(searchNavigation) }
+                        entry<Library> { LibraryPhoneRoute(libraryNavigation) }
+                        entry<Settings> { SettingsPhoneRoute(settingsNavigation) }
                         entry<Streams> { key ->
                             StreamsPhoneRoute(
                                 key.type,
@@ -64,8 +75,9 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
                         }
                     },
             )
-            if (showsBottomBar(PhoneDestinations, backStack.lastOrNull())) {
-                PhoneBottomBar(PhoneDestinations, current = TopDestination.Home, onSelect = backStack::select)
+            val current = backStack.lastOrNull()?.topDestination()
+            if (current != null && showsBottomBar(PhoneDestinations, backStack.lastOrNull())) {
+                PhoneBottomBar(PhoneDestinations, current = current, onSelect = backStack::select)
             }
         }
     }

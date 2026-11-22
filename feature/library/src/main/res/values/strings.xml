@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Library</string>
+    <string name="library_brand">Velvet</string>
+    <string name="library_watchlist">Watchlist</string>
+    <string name="library_continue">Continue</string>
+    <string name="library_watched">Watched</string>
+    <string name="library_filter_all">Movies and series</string>
+    <string name="library_filter_movies">Movies</string>
+    <string name="library_filter_series">Series</string>
+    <string name="library_sort_added">Recently added</string>
+    <string name="library_sort_watched">Recently watched</string>
+    <string name="library_sort_title">Title</string>
+    <string name="library_new_episode">New episode</string>
+    <string name="library_loading">Loading your library</string>
+    <string name="library_empty_watchlist_title">Your watchlist is empty</string>
+    <string name="library_empty_watchlist_body">Add a title with the plus on Home and it waits for you here.</string>
+    <string name="library_empty_continue_title">Nothing in progress</string>
+    <string name="library_empty_continue_body">Start a film or an episode and it shows up here, where you left off.</string>
+    <string name="library_empty_watched_title">Nothing watched yet</string>
+    <string name="library_empty_watched_body">Titles you watch to the end are kept here.</string>
+    <string name="library_empty_filtered_title">Nothing matches</string>
+    <string name="library_empty_filtered_body">Change the filter to see the other titles of this list.</string>
+    <string name="library_remove">Remove from watchlist</string>
+</resources>

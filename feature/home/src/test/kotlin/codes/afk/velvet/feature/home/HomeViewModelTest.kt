@@ -15,6 +15,7 @@ import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
@@ -24,6 +25,7 @@ import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -42,6 +44,7 @@ class HomeViewModelTest {
     private val addons = FakeAddonRepository(listOf(cinemeta))
     private val catalogs = FakeCatalogRepository()
     private val progress = FakeProgressRepository()
+    private val watchlist = FakeWatchlistRepository()
     private val meta = FakeMetaRepository()
     private val darkLogos = mutableSetOf<String>()
 
@@ -50,7 +53,7 @@ class HomeViewModelTest {
             override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
         }
 
-    private val viewModel by lazy { HomeViewModel(addons, catalogs, progress, TitleDetails(meta, analysis)) }
+    private val viewModel by lazy { HomeViewModel(addons, catalogs, progress, watchlist, TitleDetails(meta, analysis)) }
 
     private fun source(id: String, name: String, type: ContentType = ContentType.Movie) =
         CatalogSource(CatalogKey(cinemeta.key, type, id), "Cinemeta", name)
@@ -330,6 +333,22 @@ class HomeViewModelTest {
             expectMostRecentItem()
             testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
             assertEquals("2 h 53 min", expectMostRecentItem().hero?.runtime)
+        }
+    }
+
+    @Test
+    fun `a hero knows whether its title is on the watchlist, and follows the list`() = runTest {
+        catalogs.rows.value = home(movies("tt1", "tt2"))
+        viewModel.state.test {
+            assertFalse(expectMostRecentItem().heroes.first().onWatchlist)
+
+            watchlist.add(watchedTitle("tt1"))
+            val listed = expectMostRecentItem().heroes
+            assertTrue(listed.first { it.titleId == "tt1" }.onWatchlist)
+            assertFalse(listed.first { it.titleId == "tt2" }.onWatchlist)
+
+            watchlist.remove(ContentType.Movie, "tt1")
+            assertFalse(expectMostRecentItem().heroes.first().onWatchlist)
         }
     }
 }

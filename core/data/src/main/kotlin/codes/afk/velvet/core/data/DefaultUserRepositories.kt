@@ -1,35 +1,26 @@
 package codes.afk.velvet.core.data
 
-import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.database.LibraryStore
 import codes.afk.velvet.core.database.ProgressStore
+import codes.afk.velvet.core.database.WatchlistStore
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.LibraryEntry
-import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.WatchlistItem
 import java.time.Clock
 import javax.inject.Inject
 import kotlin.time.Duration
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOn
 
-internal class DefaultLibraryRepository
+internal class DefaultWatchlistRepository
 @Inject
-constructor(
-    private val store: LibraryStore,
-    private val clock: Clock,
-    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
-) : LibraryRepository {
-    // Decoding the saved cards is CPU work, so it runs on the default dispatcher, never the collector's.
-    override val titles: Flow<List<LibraryEntry>> = store.observeAll().flowOn(defaultDispatcher)
+constructor(private val store: WatchlistStore, private val clock: Clock) : WatchlistRepository {
+    override val items: Flow<List<WatchlistItem>> = store.observeAll()
 
-    override fun isSaved(type: ContentType, id: String): Flow<Boolean> = store.observeIsSaved(type, id)
+    override fun isOnWatchlist(type: ContentType, id: String): Flow<Boolean> = store.observeIsOnWatchlist(type, id)
 
-    override suspend fun save(title: MetaPreview): Outcome<Unit> = storage {
-        store.put(LibraryEntry(title, clock.instant()))
+    override suspend fun add(title: WatchedTitle): Outcome<Unit> = storage {
+        store.put(WatchlistItem(title.type, title.id, title.name, title.poster, clock.instant()))
     }
 
     override suspend fun remove(type: ContentType, id: String): Outcome<Unit> = storage { store.remove(type, id) }
@@ -39,6 +30,8 @@ internal class DefaultProgressRepository
 @Inject
 constructor(private val store: ProgressStore, private val clock: Clock) : ProgressRepository {
     override fun continueWatching(limit: Int): Flow<List<WatchProgress>> = store.observeContinueWatching(limit)
+
+    override fun watched(): Flow<List<WatchProgress>> = store.observeWatched()
 
     override fun progress(videoId: String): Flow<WatchProgress?> = store.observe(videoId)
 

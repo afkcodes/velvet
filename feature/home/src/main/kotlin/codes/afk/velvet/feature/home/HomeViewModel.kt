@@ -6,6 +6,7 @@ import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.ProgressRepository
+import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -53,6 +54,7 @@ constructor(
     addons: AddonRepository,
     private val catalogs: CatalogRepository,
     progress: ProgressRepository,
+    private val watchlist: WatchlistRepository,
     private val titles: TitleDetails,
 ) : ViewModel() {
     private val tab = MutableStateFlow(HomeTab.All)
@@ -101,9 +103,20 @@ constructor(
     private val heroes: Flow<ImmutableList<HeroUi>> =
         content.map(::pagerTargets).distinctUntilChanged().flatMapLatest(::heroesOf)
 
+    /** The titles on the watchlist, as hero keys (`type:id`), so a hero can say whether it is on it. */
+    private val listed: Flow<Set<String>> =
+        watchlist.items
+            .map { items -> items.mapTo(mutableSetOf()) { "${it.type.value}:${it.id}" } }
+            .distinctUntilChanged()
+
     val state: StateFlow<HomeUiState> =
-        combine(tab, content, hero, heroes) { tab, content, hero, heroes ->
-                HomeUiState(tab, content, hero, heroes)
+        combine(tab, content, hero, heroes, listed) { tab, content, hero, heroes, listed ->
+                HomeUiState(
+                    tab,
+                    content,
+                    hero?.copy(onWatchlist = hero.key in listed),
+                    heroes.map { it.copy(onWatchlist = it.key in listed) }.toImmutableList(),
+                )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState())
 

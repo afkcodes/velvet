@@ -73,6 +73,7 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
         genres = detail?.genres?.genreLine(),
         overview = video?.overview ?: detail?.description,
         timeLeft = card.timeLeft,
+        poster = detail?.poster,
     )
 }
 
@@ -96,5 +97,6 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
         genres = (detail?.genres ?: title.genres).genreLine(),
         overview = detail?.description,
         timeLeft = null,
+        poster = detail?.poster ?: title.poster,
     )
 }

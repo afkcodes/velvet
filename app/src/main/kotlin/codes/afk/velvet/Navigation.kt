@@ -12,22 +12,10 @@ import codes.afk.velvet.core.navigation.NavKeysConfiguration
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.navigation.Streams
-import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.HomeNavigation
 import codes.afk.velvet.feature.player.PlayerNavigation
 import codes.afk.velvet.feature.streams.StreamsNavigation
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
-
-/**
- * The pages of the TV's top navigation that have a screen. Home, Movies and Series are tabs of the Home screen. Search,
- * Library and Settings are added here, with their entries in the nav hosts, by the milestones that build them: a page
- * that is not built is not in the bar, so the bar has no dead entry.
- */
-internal val TvDestinations = persistentListOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series)
-
-/** The pages of the phone's bottom navigation that have a screen; Search, Library and Settings follow, as above. */
-internal val PhoneDestinations = persistentListOf(TopDestination.Home)
 
 /** The app's back stack, saved and restored with the activity. Back leaves the app when one key is left. */
 @Composable
@@ -38,21 +26,6 @@ internal fun rememberAppBackStack(start: NavKey): NavBackStack<NavKey> =
 internal fun NavBackStack<NavKey>.openHome() {
     clear()
     add(Home)
-}
-
-/**
- * Whether the phone shows its bottom bar over [top]: on a top-level screen (Home today), and only when there are at
- * least two [destinations] to choose between. Until Search, Library and Settings exist the bar stays hidden.
- */
-internal fun showsBottomBar(destinations: List<TopDestination>, top: NavKey?): Boolean =
-    destinations.size >= 2 && top is Home
-
-/** A page of the phone's bottom navigation was chosen. Only Home exists; the others are not in the bar until built. */
-internal fun NavBackStack<NavKey>.select(destination: TopDestination) {
-    when (destination) {
-        TopDestination.Home -> if (lastOrNull() != Home) openHome()
-        else -> Unit
-    }
 }
 
 /** Adding another add-on from Home: Setup goes on top, and Back returns to Home. */
@@ -111,6 +84,10 @@ internal fun rememberHomeNavigation(backStack: NavBackStack<NavKey>, launcher: P
                 scope.launch { backStack.push(launcher.forResume(type, videoId)) }
             },
             onAddAddon = backStack::openSetup,
+            onSelectDestination = backStack::select,
+            onToggleWatchlist = { type: ContentType, titleId: String ->
+                scope.launch { launcher.toggleWatchlist(type, titleId) }
+            },
         )
     }
 }

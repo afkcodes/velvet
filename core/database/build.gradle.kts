@@ -5,7 +5,11 @@ plugins {
     id("velvet.hilt")
 }
 
-android { namespace = "codes.afk.velvet.core.database" }
+android {
+    namespace = "codes.afk.velvet.core.database"
+    // The migration test opens the database at an older version from its exported schema.
+    sourceSets.getByName("test").assets.directories += "$projectDir/schemas"
+}
 
 // The stores speak in model types and Flow, so consumers see both.
 dependencies {
@@ -17,5 +21,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.turbine)
 }

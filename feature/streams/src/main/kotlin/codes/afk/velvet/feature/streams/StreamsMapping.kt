@@ -5,6 +5,7 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamSource
@@ -25,10 +26,10 @@ internal data class StreamsView(val content: StreamsContent, val playable: Map<S
  * as soon as it answers; one that failed is a notice, not a hole. Only links the player can open are listed: raw
  * torrents and links to other apps arrive with the full picker (phase 3).
  */
-internal fun streamsView(results: StreamResults?): StreamsView {
+internal fun streamsView(results: StreamResults?, quality: PreferredQuality = PreferredQuality.Best): StreamsView {
     val sources = results?.sources
     val playable = mutableMapOf<String, Stream>()
-    val sections = sources?.answered?.mapNotNull { sectionOf(it, results.details, playable) }.orEmpty()
+    val sections = sources?.answered?.mapNotNull { sectionOf(it, results.details, quality, playable) }.orEmpty()
     val notices =
         sources
             ?.answered
@@ -51,12 +52,18 @@ internal fun streamsView(results: StreamResults?): StreamsView {
 private fun sectionOf(
     response: AddonResponse<List<Stream>>,
     details: SearchDetails,
+    quality: PreferredQuality,
     playable: MutableMap<String, Stream>,
 ): StreamSection? {
-    val streams = (response.outcome as? Outcome.Success)?.value.orEmpty().filter { it.source is StreamSource.Url }
-    if (streams.isEmpty()) return null
     val key = response.addon.key
     val known = (details as? SearchDetails.Loaded)?.results.takeIf { response.addon.isAiostreams }.orEmpty()
+    val streams =
+        (response.outcome as? Outcome.Success)
+            ?.value
+            .orEmpty()
+            .filter { it.source is StreamSource.Url }
+            .preferring(quality) { known.detailsOf(it)?.resolution }
+    if (streams.isEmpty()) return null
     val rows = streams.mapIndexed { index, stream ->
         val rowKey = rowKey(key, index)
         playable[rowKey] = stream

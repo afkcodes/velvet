@@ -1,0 +1,37 @@
+package codes.afk.velvet.feature.settings
+
+import androidx.compose.runtime.Stable
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TvFocusStyle
+
+/**
+ * Everything the user can do in Settings, as the screens call it. The route implements it with the ViewModel and the
+ * app's navigation; a test implements it by recording.
+ */
+@Stable
+internal interface SettingsActions {
+    fun onAddAddon()
+
+    fun onRemoveAddon(key: String)
+
+    fun onMoveAddon(key: String, up: Boolean)
+
+    fun onQuality(quality: PreferredQuality)
+
+    /** [tag] is a BCP 47 language such as `en`; null follows the device's language. */
+    fun onAudioLanguage(tag: String?)
+
+    fun onSubtitleLanguage(tag: String?)
+
+    fun onSubtitles(mode: SubtitleMode)
+
+    fun onMatchFrameRate(on: Boolean)
+
+    fun onResume(on: Boolean)
+
+    fun onFocusStyle(style: TvFocusStyle)
+
+    /** The screen has told the viewer about a problem. */
+    fun onProblemShown()
+}

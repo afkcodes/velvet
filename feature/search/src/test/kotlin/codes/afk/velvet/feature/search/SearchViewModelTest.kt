@@ -1,0 +1,242 @@
+package codes.afk.velvet.feature.search
+
+import app.cash.turbine.test
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.AddonSearch
+import codes.afk.velvet.core.data.AddonSearchStatus
+import codes.afk.velvet.core.data.SearchState
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakeSearchRepository
+import codes.afk.velvet.core.testing.MainDispatcherRule
+import codes.afk.velvet.core.testing.metaDetail
+import codes.afk.velvet.core.testing.metaPreview
+import codes.afk.velvet.core.ui.ArtworkAnalysis
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher: every emission is seen, none is conflated away
+class SearchViewModelTest {
+    @get:Rule val main = MainDispatcherRule(UnconfinedTestDispatcher())
+
+    private val repository = FakeSearchRepository()
+    private val meta = FakeMetaRepository()
+    private val darkLogos = mutableSetOf<String>()
+    private val analysis =
+        object : ArtworkAnalysis {
+            override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
+        }
+    private val viewModel by lazy { SearchViewModel(repository, meta, analysis) }
+
+    private val dune = metaPreview("tt1", "Dune")
+    private val severance = metaPreview("tt2", "Severance", ContentType.Series)
+
+    private fun found(
+        query: String,
+        movies: List<MetaPreview> = emptyList(),
+        series: List<MetaPreview> = emptyList(),
+        addons: List<AddonSearch> = emptyList(),
+        isSearching: Boolean = false,
+    ) = SearchState.Results(query, movies, series, (movies + series).firstOrNull(), addons, isSearching)
+
+    @Test
+    fun `an empty field shows the recent searches and no results`() = runTest {
+        repository.remember("arrival")
+
+        viewModel.state.test {
+            val state = expectMostRecentItem()
+
+            assertEquals(SearchContent.Idle, state.content)
+            assertEquals(listOf("arrival"), state.recent)
+        }
+    }
+
+    @Test
+    fun `typing a query shows it in the field at once and searches it`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            val state = expectMostRecentItem()
+
+            assertEquals("dune", state.query)
+            val content = state.content as SearchContent.Found
+            assertEquals(listOf(dune), content.movies)
+            assertEquals(dune, content.top?.title)
+        }
+    }
+
+    @Test
+    fun `movies and series arrive in their own lists`() = runTest {
+        repository.respond("sev", found("sev", movies = listOf(dune), series = listOf(severance)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("sev")
+            val content = expectMostRecentItem().content as SearchContent.Found
+
+            assertEquals(listOf(severance), content.series)
+            assertEquals(listOf(dune), content.movies)
+        }
+    }
+
+    @Test
+    fun `while the first add-on has not answered the screen says it is searching`() = runTest {
+        repository.respond("dune", found("dune", isSearching = true))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+
+            assertEquals(SearchContent.Searching, expectMostRecentItem().content)
+        }
+    }
+
+    @Test
+    fun `an add-on that is still working is a line, and the others' titles are already shown`() = runTest {
+        val lines =
+            listOf(
+                AddonSearch("Cinemeta", AddonSearchStatus.Found(1)),
+                AddonSearch("Slow", AddonSearchStatus.Searching),
+            )
+        repository.respond("dune", found("dune", movies = listOf(dune), addons = lines, isSearching = true))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            val content = expectMostRecentItem().content as SearchContent.Found
+
+            assertEquals(true, content.isSearching)
+            assertEquals(
+                listOf(AddonLine("Cinemeta", AddonLineStatus.Found, 1), AddonLine("Slow", AddonLineStatus.Searching)),
+                content.lines,
+            )
+        }
+    }
+
+    @Test
+    fun `nothing found says which add-ons could not search or did not answer`() = runTest {
+        val lines =
+            listOf(
+                AddonSearch("Cinemeta", AddonSearchStatus.Found(0)),
+                AddonSearch("Samples", AddonSearchStatus.CannotSearch),
+                AddonSearch("Down", AddonSearchStatus.DidNotAnswer),
+            )
+        repository.respond("zzz", found("zzz", addons = lines))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("zzz")
+            val content = expectMostRecentItem().content as SearchContent.Empty
+
+            assertEquals(
+                listOf(AddonLineStatus.Found, AddonLineStatus.CannotSearch, AddonLineStatus.DidNotAnswer),
+                content.lines.map { it.status },
+            )
+        }
+    }
+
+    @Test
+    fun `clearing the field goes back to the recent searches`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            viewModel.onClear()
+            val state = expectMostRecentItem()
+
+            assertEquals("", state.query)
+            assertEquals(SearchContent.Idle, state.content)
+        }
+    }
+
+    @Test
+    fun `a result of an older query is not shown as the answer to the new one`() = runTest {
+        repository.respond("dun", found("dun", movies = listOf(dune)))
+        repository.respond("dune", found("dune", isSearching = true))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dun")
+            viewModel.onQueryChange("dune")
+
+            assertEquals(SearchContent.Searching, expectMostRecentItem().content)
+        }
+    }
+
+    @Test
+    fun `submitting a query remembers it, newest first, once`() = runTest {
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            viewModel.onSubmit()
+            viewModel.onQueryChange("arrival")
+            viewModel.onSubmit()
+            viewModel.onRecent("dune")
+
+            assertEquals(listOf("dune", "arrival"), expectMostRecentItem().recent)
+        }
+    }
+
+    @Test
+    fun `a recent search fills the field and can be forgotten or all cleared`() = runTest {
+        repository.remember("dune")
+        repository.remember("arrival")
+
+        viewModel.state.test {
+            viewModel.onRecent("dune")
+            assertEquals("dune", expectMostRecentItem().query)
+
+            viewModel.onForgetRecent("arrival")
+            assertEquals(listOf("dune"), expectMostRecentItem().recent)
+
+            viewModel.onClearRecent()
+            assertEquals(emptyList<String>(), expectMostRecentItem().recent)
+        }
+    }
+
+    @Test
+    fun `opening a result remembers the query that found it`() = runTest {
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            viewModel.onOpenResult()
+
+            assertEquals(listOf("dune"), expectMostRecentItem().recent)
+        }
+    }
+
+    @Test
+    fun `the top result gets its still and logo when its detail arrives`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+        meta.respond(
+            ContentType.Movie,
+            "tt1",
+            Outcome.Success(
+                metaDetail("tt1", "Dune")
+                    .copy(background = "https://img.example.net/bg.jpg", logo = "https://img.example.net/dark-logo.png")
+            ),
+        )
+        darkLogos += "https://img.example.net/dark-logo.png"
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            val top = (expectMostRecentItem().content as SearchContent.Found).top!!
+
+            assertEquals("https://img.example.net/bg.jpg", top.backdrop)
+            assertEquals("https://img.example.net/dark-logo.png", top.logo)
+            assertEquals(true, top.logoIsDark)
+        }
+    }
+
+    @Test
+    fun `until the detail arrives, or when no add-on has one, the poster stands in and there is no logo`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            val top = (expectMostRecentItem().content as SearchContent.Found).top!!
+
+            assertEquals(dune.poster, top.backdrop)
+            assertEquals(null, top.logo)
+        }
+    }
+}

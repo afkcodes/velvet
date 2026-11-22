@@ -3,7 +3,10 @@ package codes.afk.velvet
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.navigation.Home
+import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
+import codes.afk.velvet.core.navigation.Search
+import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.ui.TopDestination
 import kotlinx.collections.immutable.persistentListOf
@@ -79,5 +82,60 @@ class NavigationTest {
         assertTrue(showsBottomBar(four, Home))
         assertFalse("not over the player", showsBottomBar(four, player))
         assertFalse(showsBottomBar(four, null))
+    }
+
+    @Test
+    fun `choosing a page of the bottom bar puts it over Home`() {
+        val stack = stack(Home)
+
+        stack.select(TopDestination.Library)
+
+        assertEquals(listOf(Home, Library), stack.toList())
+    }
+
+    @Test
+    fun `choosing another page replaces the page, so Back always reaches Home`() {
+        val stack = stack(Home, Library)
+
+        stack.select(TopDestination.Settings)
+        assertEquals(listOf(Home, Settings), stack.toList())
+
+        stack.select(TopDestination.Search)
+        assertEquals(listOf(Home, Search), stack.toList())
+    }
+
+    @Test
+    fun `choosing Home from another page leaves Home alone in the stack`() {
+        val stack = stack(Home, Settings)
+
+        stack.select(TopDestination.Home)
+
+        assertEquals(listOf(Home), stack.toList())
+    }
+
+    @Test
+    fun `choosing the page already shown does nothing`() {
+        val stack = stack(Home, Library)
+
+        stack.select(TopDestination.Library)
+
+        assertEquals(listOf(Home, Library), stack.toList())
+    }
+
+    @Test
+    fun `a page that is only a tab of Home leads nowhere on the phone`() {
+        val stack = stack(Home, Library)
+
+        stack.select(TopDestination.Movies)
+
+        assertEquals(listOf(Home, Library), stack.toList())
+    }
+
+    @Test
+    fun `only the four top-level screens show the bottom bar`() {
+        assertEquals(TopDestination.Search, Search.topDestination())
+        assertEquals(TopDestination.Home, Home.topDestination())
+        assertEquals(null, streams.topDestination())
+        assertEquals(null, player.topDestination())
     }
 }

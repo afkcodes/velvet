@@ -1,0 +1,267 @@
+package codes.afk.velvet.core.data
+
+import app.cash.turbine.test
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.CatalogDefinition
+import codes.afk.velvet.core.model.CatalogExtra
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.testing.FakeAddonRepository
+import codes.afk.velvet.core.testing.FakeRecentSearchesStore
+import codes.afk.velvet.core.testing.catalogDefinition
+import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalCoroutinesApi::class) // advanceTimeBy and runCurrent drive the debounce
+@RunWith(RobolectricTestRunner::class)
+class SearchRepositoryTest {
+    private val harness = Harness()
+    private val addons = FakeAddonRepository()
+    private val recents = FakeRecentSearchesStore()
+    private lateinit var repository: DefaultSearchRepository
+
+    @Before
+    fun setUp() {
+        harness.start()
+        repository = DefaultSearchRepository(addons, harness.client, recents)
+    }
+
+    @After fun tearDown() = harness.stop()
+
+    private fun searchable(type: ContentType) =
+        CatalogDefinition(type, "top", "Popular", listOf(CatalogExtra("search", false, emptyList())))
+
+    /** An add-on with a search catalog for movies and series, installed. */
+    private fun searchableAddon(name: String): Addon =
+        harness.addon(name, catalogs = listOf(searchable(ContentType.Movie), searchable(ContentType.Series))).also {
+            addons.install(it)
+        }
+
+    private fun titles(name: String, type: String, vararg ids: String, path: String = "dune") {
+        val body =
+            """{"metas":[${ids.joinToString(",") { """{"id":"$it","type":"$type","name":"${nameOf(it)}"}""" }}]}"""
+        harness.route("/$name/catalog/$type/top/search=$path.json", body)
+    }
+
+    private fun nameOf(id: String) = id.replace('_', ' ')
+
+    private suspend fun resultsFor(query: String): SearchState =
+        repository.results(flowOf(query)).first { it !is SearchState.Results || !it.isSearching }
+
+    private fun SearchState.results() = this as SearchState.Results
+
+    @Test
+    fun `an empty or one-letter query is idle at once and asks nobody`() = runBlocking {
+        searchableAddon("cinemeta")
+
+        assertEquals(SearchState.Idle, resultsFor(""))
+        assertEquals(SearchState.Idle, resultsFor("  d "))
+        assertEquals(0, harness.requested.size)
+    }
+
+    @Test
+    fun `titles of both types are merged, with the best match on top`() = runBlocking {
+        searchableAddon("cinemeta")
+        titles("cinemeta", "movie", "Dune", "Dune_Part_Two")
+        titles("cinemeta", "series", "Dune_Prophecy")
+
+        val results = resultsFor("dune").results()
+
+        assertEquals(listOf("Dune", "Dune_Part_Two"), results.movies.map { it.id })
+        assertEquals(listOf("Dune_Prophecy"), results.series.map { it.id })
+        assertEquals("Dune", results.top?.id)
+        assertEquals(false, results.isSearching)
+    }
+
+    @Test
+    fun `an exact name beats the first result as the top result`() = runBlocking {
+        searchableAddon("cinemeta")
+        titles("cinemeta", "movie", "Dune_Part_Two", "Dune")
+        titles("cinemeta", "series", "Other")
+
+        assertEquals("Dune", resultsFor("dune").results().top?.id)
+    }
+
+    @Test
+    fun `with no exact match the first movie is on top, else the first series`() = runBlocking {
+        searchableAddon("cinemeta")
+        titles("cinemeta", "movie", "Dune_Part_Two")
+        titles("cinemeta", "series", "Dune_Prophecy")
+        assertEquals("Dune_Part_Two", resultsFor("dune").results().top?.id)
+
+        harness.route("/cinemeta/catalog/movie/top/search=dune.json", """{"metas":[]}""")
+        assertEquals("Dune_Prophecy", resultsFor("dune").results().top?.id)
+    }
+
+    @Test
+    fun `two add-ons are merged by rank and a title both list appears once`() = runBlocking {
+        searchableAddon("a")
+        searchableAddon("b")
+        titles("a", "movie", "A1", "A2", "Shared")
+        titles("b", "movie", "B1", "Shared", "B3")
+        titles("a", "series")
+        titles("b", "series")
+
+        val movies = resultsFor("dune").results().movies.map { it.id }
+
+        assertEquals(listOf("A1", "B1", "A2", "Shared", "B3"), movies)
+    }
+
+    @Test
+    fun `each add-on is reported as found, unable to search, or not answering`() = runBlocking {
+        searchableAddon("cinemeta")
+        titles("cinemeta", "movie", "Dune")
+        titles("cinemeta", "series")
+        addons.install(harness.addon("samples", catalogs = listOf(catalogDefinition())))
+        searchableAddon("broken") // answers 404 to everything
+        addons.install(harness.addon("streams-only", resources = listOf(ResourceKind.Stream)))
+
+        val lines = resultsFor("dune").results().addons
+
+        assertEquals(
+            listOf(
+                AddonSearch("cinemeta", AddonSearchStatus.Found(1)),
+                AddonSearch("samples", AddonSearchStatus.CannotSearch),
+                AddonSearch("broken", AddonSearchStatus.DidNotAnswer),
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun `an add-on that is slow is still searching while the others are shown`() = runBlocking {
+        searchableAddon("fast")
+        searchableAddon("slow")
+        titles("fast", "movie", "Dune")
+        titles("fast", "series")
+        harness.route("/slow/catalog/movie/top/search=dune.json", """{"metas":[]}""", delayMillis = 800)
+        harness.route("/slow/catalog/series/top/search=dune.json", """{"metas":[]}""", delayMillis = 800)
+
+        repository.results(flowOf("dune")).test {
+            val partial = awaitItem().results()
+            assertEquals(true, partial.isSearching)
+            assertEquals(AddonSearchStatus.Searching, partial.addons.first { it.addonName == "slow" }.status)
+            val done = awaitMatching { !(it as SearchState.Results).isSearching }.results()
+            assertEquals(AddonSearchStatus.Found(0), done.addons.first { it.addonName == "slow" }.status)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `nothing found anywhere is an empty result, not a failure`() = runBlocking {
+        searchableAddon("cinemeta")
+        titles("cinemeta", "movie", path = "zzz")
+        titles("cinemeta", "series", path = "zzz")
+
+        val results = resultsFor("zzz").results()
+
+        assertTrue(results.isEmpty)
+        assertNull(results.top)
+    }
+
+    @Test
+    fun `typing quickly searches only the settled query`() = runTest {
+        searchableAddon("cinemeta")
+        titles("cinemeta", "movie", "Dune")
+        titles("cinemeta", "series")
+        val typed = MutableSharedFlow<String>()
+
+        repository.results(typed).test {
+            typed.emit("du")
+            advanceTimeBy(100)
+            typed.emit("dun")
+            advanceTimeBy(100)
+            typed.emit("dune")
+            advanceTimeBy(SearchRepository.DEBOUNCE_MILLIS + 1)
+            runCurrent()
+            awaitMatching { it is SearchState.Results && !it.isSearching }
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertEquals(0, harness.requestsTo("/cinemeta/catalog/movie/top/search=du.json"))
+        assertEquals(0, harness.requestsTo("/cinemeta/catalog/movie/top/search=dun.json"))
+        assertEquals(1, harness.requestsTo("/cinemeta/catalog/movie/top/search=dune.json"))
+    }
+
+    @Test
+    fun `a new query cancels the old search and clearing the field goes back to idle`() = runBlocking {
+        searchableAddon("cinemeta")
+        harness.route(
+            "/cinemeta/catalog/movie/top/search=slow.json",
+            """{"metas":[{"id":"S","type":"movie","name":"S"}]}""",
+            delayMillis = 1_500,
+        )
+        harness.route("/cinemeta/catalog/series/top/search=slow.json", """{"metas":[]}""", delayMillis = 1_500)
+        titles("cinemeta", "movie", "Dune")
+        titles("cinemeta", "series")
+        val typed = MutableSharedFlow<String>()
+        val settle = SearchRepository.DEBOUNCE_MILLIS + 100
+
+        repository.results(typed).test {
+            typed.emit("slow")
+            delay(settle)
+            typed.emit("dune")
+            val shown = awaitMatching { it is SearchState.Results && it.query == "dune" && !it.isSearching }.results()
+            assertEquals(listOf("Dune"), shown.movies.map { it.id })
+
+            typed.emit("")
+            assertEquals(SearchState.Idle, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `recent searches keep the newest first, without repeats, up to the cap`() = runBlocking {
+        repeat(12) { repository.remember("query $it") }
+        repository.remember("QUERY 5")
+
+        val recent = repository.recent.first()
+
+        assertEquals("QUERY 5", recent.first())
+        assertEquals(SearchRepository.MAX_RECENT, recent.size)
+        assertEquals(1, recent.count { it.equals("query 5", ignoreCase = true) })
+    }
+
+    @Test
+    fun `a query that is too short is not remembered`() = runBlocking {
+        repository.remember(" d ")
+
+        assertEquals(emptyList<String>(), repository.recent.first())
+    }
+
+    @Test
+    fun `one recent search can be forgotten and all of them cleared`() = runBlocking {
+        repository.remember("dune")
+        repository.remember("arrival")
+
+        repository.forget("DUNE")
+        assertEquals(listOf("arrival"), repository.recent.first())
+
+        assertSuccess(repository.clearRecent())
+        assertEquals(emptyList<String>(), repository.recent.first())
+    }
+
+    @Test
+    fun `a recent search that can't be written is a storage error`() = runBlocking {
+        recents.failWith = IOException("disk full")
+
+        assertEquals(DomainError.Storage, repository.remember("dune").error())
+    }
+}

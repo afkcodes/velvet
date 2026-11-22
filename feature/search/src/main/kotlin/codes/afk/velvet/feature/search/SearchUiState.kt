@@ -1,0 +1,66 @@
+package codes.afk.velvet.feature.search
+
+import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.MetaPreview
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+/** What an add-on said about the search, as one line under the results. */
+internal enum class AddonLineStatus {
+    /** Still working on it. */
+    Searching,
+
+    /** Answered, with [AddonLine.count] titles. */
+    Found,
+
+    /** Has no catalog that can be searched. */
+    CannotSearch,
+
+    /** Was asked and did not answer in time, or failed. */
+    DidNotAnswer,
+}
+
+@Immutable internal data class AddonLine(val addonName: String, val status: AddonLineStatus, val count: Int = 0)
+
+/**
+ * The best match, as the screen draws it: its still with the logo over it. [backdrop] and [logo] come from the title's
+ * detail and are null until it arrives (the poster stands in for the still meanwhile).
+ */
+@Immutable
+internal data class TopResult(
+    val title: MetaPreview,
+    val backdrop: String?,
+    val logo: String?,
+    val logoIsDark: Boolean,
+)
+
+@Immutable
+internal sealed interface SearchContent {
+    /** Nothing is typed (or too little): the screen shows the recent searches. */
+    data object Idle : SearchContent
+
+    /** The query is out and nothing has come back yet. */
+    data object Searching : SearchContent
+
+    /** Every add-on that could answer did, and nothing matched. [lines] say who was asked. */
+    data class Empty(val lines: ImmutableList<AddonLine>) : SearchContent
+
+    /**
+     * Titles found so far. [top] is the best match and is also in its list; [isSearching] is true while an add-on has
+     * yet to answer. [lines] say, per add-on, what it did. Add-ons return titles only, so there is no person result.
+     */
+    data class Found(
+        val top: TopResult?,
+        val movies: ImmutableList<MetaPreview>,
+        val series: ImmutableList<MetaPreview>,
+        val lines: ImmutableList<AddonLine>,
+        val isSearching: Boolean,
+    ) : SearchContent
+}
+
+@Immutable
+internal data class SearchUiState(
+    val query: String = "",
+    val recent: ImmutableList<String> = persistentListOf(),
+    val content: SearchContent = SearchContent.Idle,
+)

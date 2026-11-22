@@ -19,6 +19,7 @@ import codes.afk.velvet.core.playback.VideoDiagnostics
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlayerController
 import codes.afk.velvet.core.testing.FakePlayerControllerFactory
+import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
@@ -42,6 +43,7 @@ internal abstract class PlayerViewModelTestBase {
     val progress = FakeProgressRepository()
     val subtitles = FakeSubtitleRepository()
     val meta = FakeMetaRepository()
+    val preferences = FakePreferencesRepository()
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
 
     fun choose(videoId: String = "tt1", subtitles: List<codes.afk.velvet.core.model.Subtitle> = emptyList()) {
@@ -67,7 +69,7 @@ internal abstract class PlayerViewModelTestBase {
     var created = 0
 
     fun viewModel(request: PlayerRequest = this.request) =
-        PlayerViewModel(request, factory, holder, progress, subtitles, VideoInfoLoader(meta)).also {
+        PlayerViewModel(request, factory, holder, progress, subtitles, VideoInfoLoader(meta), preferences).also {
             store.put("player-${created++}", it)
         }
 

@@ -21,6 +21,9 @@ import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.Subtitle
 import codes.afk.velvet.core.network.HttpFetcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 
 private const val DEFAULT_MAX_CONCURRENT_REQUESTS = 8
@@ -89,6 +92,17 @@ public class AddonClient(
             fetchStreams(it, type, videoId)
         }
 
+    /**
+     * The titles matching [query] from every add-on in [addons] that has a search catalog (see [searchCatalogs]); the
+     * others are not asked. Emits a snapshot each time an add-on answers (see [AddonResponses]). An add-on's answer is
+     * the titles of all its search catalogs, in the catalog order; it fails only when every one of its catalogs failed,
+     * and a catalog that has no match is an empty answer, not a failure.
+     */
+    public fun searchAddons(addons: List<Addon>, query: String): Flow<AddonResponses<List<MetaPreview>>> =
+        fanOut(addons.filter { it.searchCatalogs().isNotEmpty() }, timeouts.search, maxConcurrentRequests) {
+            searchOne(it, query)
+        }
+
     /** Subtitles [addon] offers; [extras] describe the file (`videoHash`, `videoSize`, `filename`). */
     public suspend fun subtitles(
         addon: Addon,
@@ -106,4 +120,18 @@ public class AddonClient(
         fetcher.getJson(streamUrl(addon.url, type, videoId), StreamsResponseDto.serializer()).map {
             it.toModel().shownFrom(addon)
         }
+}
+
+/** Asks every search catalog of [addon] at once and puts their titles together. */
+private suspend fun AddonClient.searchOne(addon: Addon, query: String): Outcome<List<MetaPreview>> {
+    val outcomes = coroutineScope {
+        addon
+            .searchCatalogs()
+            .map { catalog ->
+                async { catalog(addon, catalog.type, catalog.id, mapOf("search" to query)).map { it.value } }
+            }
+            .awaitAll()
+    }
+    val answers = outcomes.filterIsInstance<Outcome.Success<List<MetaPreview>>>()
+    return if (answers.isEmpty()) outcomes.first() else Outcome.Success(answers.flatMap { it.value })
 }

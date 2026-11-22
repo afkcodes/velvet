@@ -9,8 +9,10 @@ import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.stream
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,7 +21,8 @@ import org.junit.Test
 class PlayLauncherTest {
     private val meta = FakeMetaRepository()
     private val holder = ChosenStreamHolder()
-    private val launcher = PlayLauncher(VideoInfoLoader(meta), holder)
+    private val watchlist = FakeWatchlistRepository()
+    private val launcher = PlayLauncher(VideoInfoLoader(meta), holder, watchlist)
 
     private fun remember(videoId: String, title: String) =
         holder.set(ChosenStream(videoId, title, stream(), emptyList(), emptyList(), emptyList()))
@@ -66,5 +69,25 @@ class PlayLauncherTest {
     @Test
     fun `resuming something whose detail is not known still opens the list`() = runTest {
         assertEquals(Streams("movie", "tt404", "tt404"), launcher.forResume(ContentType.Movie, "tt404"))
+    }
+
+    @Test
+    fun `the watchlist toggle adds a known title with its name and poster, then removes it`() = runTest {
+        meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1", "Dune")))
+
+        launcher.toggleWatchlist(ContentType.Movie, "tt1")
+        val added = watchlist.items.first().single()
+        assertEquals("Dune", added.name)
+        assertEquals(metaDetail("tt1", "Dune").poster, added.poster)
+
+        launcher.toggleWatchlist(ContentType.Movie, "tt1")
+        assertEquals(emptyList<Any>(), watchlist.items.first())
+    }
+
+    @Test
+    fun `a title nobody knows is not added to the watchlist`() = runTest {
+        launcher.toggleWatchlist(ContentType.Movie, "tt404")
+
+        assertEquals(emptyList<Any>(), watchlist.items.first())
     }
 }

@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.home
 
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.ui.TopDestination
 
 /** Where the user can go from Home, supplied by the app: it knows which screens exist and owns the back stack. */
 public class HomeNavigation(
@@ -12,6 +13,8 @@ public class HomeNavigation(
     public val onResume: (type: ContentType, videoId: String) -> Unit,
     /** Opens the screen where add-ons are added. */
     public val onAddAddon: () -> Unit,
+    /** Goes to another page of the top navigation (Search, Library, Settings): Home's own tabs stay in Home. */
+    public val onSelectDestination: (TopDestination) -> Unit,
     /** Opens the full list of a catalog row ([rowKey]), or null while the app has no such screen. */
     public val onSeeAll: ((rowKey: String) -> Unit)? = null,
     /** Adds a title to the watchlist or takes it off, or null while the app has no watchlist: Home then shows no +. */

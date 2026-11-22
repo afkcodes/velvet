@@ -7,15 +7,22 @@ import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.MetaRepository
+import codes.afk.velvet.core.data.SearchRepository
+import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.Subtitle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** An in-memory [AddonRepository]: [addons] is what the test sets; the operations edit it as the real one does. */
@@ -117,5 +124,55 @@ public class FakeSubtitleRepository : SubtitleRepository {
     ): Outcome<Map<String, List<Subtitle>>> {
         requests += videoId
         return outcome
+    }
+}
+
+/**
+ * A [SearchRepository] that answers each query with what the test registers through [respond]; any other query that is
+ * long enough finds nothing. Recent searches behave as in the real one.
+ */
+public class FakeSearchRepository : SearchRepository {
+    private val answers = mutableMapOf<String, List<SearchState>>()
+    private val recents = MutableStateFlow<List<String>>(emptyList())
+
+    /** Every query [results] was asked for, trimmed. */
+    public val queries: MutableList<String> = mutableListOf()
+
+    /** Makes the search for [query] emit [states] in order. */
+    public fun respond(query: String, vararg states: SearchState) {
+        answers[query] = states.toList()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun results(queries: Flow<String>): Flow<SearchState> =
+        queries
+            .map { it.trim() }
+            .distinctUntilChanged()
+            .flatMapLatest { query ->
+                this.queries += query
+                if (query.length < SearchRepository.MIN_QUERY_LENGTH) flowOf(SearchState.Idle)
+                else
+                    (answers[query]
+                            ?: listOf(SearchState.Results(query, emptyList(), emptyList(), null, emptyList(), false)))
+                        .asFlow()
+            }
+
+    override val recent: Flow<List<String>> = recents
+
+    override suspend fun remember(query: String): Outcome<Unit> {
+        recents.update { list ->
+            (listOf(query.trim()) + list.filterNot { it.equals(query.trim(), true) }).take(SearchRepository.MAX_RECENT)
+        }
+        return Outcome.Success(Unit)
+    }
+
+    override suspend fun forget(query: String): Outcome<Unit> {
+        recents.update { list -> list.filterNot { it.equals(query.trim(), true) } }
+        return Outcome.Success(Unit)
+    }
+
+    override suspend fun clearRecent(): Outcome<Unit> {
+        recents.value = emptyList()
+        return Outcome.Success(Unit)
     }
 }

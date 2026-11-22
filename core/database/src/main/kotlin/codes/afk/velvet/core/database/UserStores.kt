@@ -1,9 +1,9 @@
 package codes.afk.velvet.core.database
 
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.LibraryEntry
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.WatchlistItem
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.Flow
@@ -12,37 +12,27 @@ import kotlinx.coroutines.flow.map
 /** A video counts as watched to the end at this share of its duration, and leaves "continue watching". */
 private const val FINISHED_PERCENT = 90
 
-/** The titles the user saved. */
-public class LibraryStore internal constructor(private val dao: LibraryDao) {
-    /** Saved titles, most recently saved first. */
-    public fun observeAll(): Flow<List<LibraryEntry>> =
-        dao.observeAll().map { rows -> rows.mapNotNull { it.toEntry() } }
+/** The titles the user put on their watchlist. */
+public class WatchlistStore internal constructor(private val dao: WatchlistDao) {
+    /** The watchlist, most recently added first. */
+    public fun observeAll(): Flow<List<WatchlistItem>> = dao.observeAll().map { rows -> rows.map { it.toModel() } }
 
-    /** Whether title [id] is in the library. */
-    public fun observeIsSaved(type: ContentType, id: String): Flow<Boolean> = dao.observeIsSaved(type.value, id)
+    /** Whether title [id] is on the watchlist. */
+    public fun observeIsOnWatchlist(type: ContentType, id: String): Flow<Boolean> =
+        dao.observeIsOnWatchlist(type.value, id)
 
-    /** Saves [entry], replacing an earlier save of the same title. */
-    public suspend fun put(entry: LibraryEntry) {
-        val title = entry.title
-        dao.upsert(
-            LibraryRow(
-                type = title.type.value,
-                id = title.id,
-                json = encode(PreviewPayload.serializer(), title.toPayload()),
-                savedAt = entry.savedAt.toEpochMilli(),
-            )
-        )
+    /** Adds [item], replacing an earlier entry of the same title (which moves it to the front). */
+    public suspend fun put(item: WatchlistItem) {
+        dao.upsert(WatchlistRow(item.type.value, item.id, item.name, item.poster, item.addedAt.toEpochMilli()))
     }
 
-    /** Removes title [id] from the library. */
+    /** Removes title [id] from the watchlist. */
     public suspend fun remove(type: ContentType, id: String) {
         dao.delete(type.value, id)
     }
 
-    private fun LibraryRow.toEntry(): LibraryEntry? =
-        decodeOrNull(PreviewPayload.serializer(), json)?.let {
-            LibraryEntry(it.toModel(), Instant.ofEpochMilli(savedAt))
-        }
+    private fun WatchlistRow.toModel() =
+        WatchlistItem(ContentType(type), id, name, poster, Instant.ofEpochMilli(addedAt))
 }
 
 /** Where the user stopped in each video. */
@@ -56,6 +46,13 @@ public class ProgressStore internal constructor(private val dao: ProgressDao) {
      */
     public fun observeContinueWatching(limit: Int): Flow<List<WatchProgress>> =
         dao.observeContinueWatching(limit, FINISHED_PERCENT).map { rows -> rows.map { it.toModel() } }
+
+    /**
+     * The titles whose latest video was watched to the end (90%), most recently watched first, one per title: what
+     * "continue watching" leaves out.
+     */
+    public fun observeWatched(): Flow<List<WatchProgress>> =
+        dao.observeWatched(FINISHED_PERCENT).map { rows -> rows.map { it.toModel() } }
 
     /** Stores [progress], replacing the earlier position in the same video. */
     public suspend fun put(progress: WatchProgress) {

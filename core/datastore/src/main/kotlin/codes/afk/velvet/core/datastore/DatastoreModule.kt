@@ -45,4 +45,26 @@ internal object DatastoreModule {
         logger: Logger,
     ): AiostreamsAccountStore =
         aiostreamsAccountStore({ context.dataStoreFile(AIOSTREAMS_ACCOUNT_FILE) }, key.aead, ioDispatcher, logger)
+
+    @Provides
+    @Singleton
+    fun preferencesStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): PreferencesStore =
+        preferencesStore({ context.dataStoreFile(PREFERENCES_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("preferences")
+        }
+
+    @Provides
+    @Singleton
+    fun recentSearchesStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): RecentSearchesStore =
+        recentSearchesStore({ context.dataStoreFile(RECENT_SEARCHES_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("recent searches")
+        }
 }

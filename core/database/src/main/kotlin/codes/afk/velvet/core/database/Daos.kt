@@ -52,15 +52,15 @@ internal interface MetaDao {
 }
 
 @Dao
-internal interface LibraryDao {
-    @Query("SELECT * FROM library ORDER BY savedAt DESC") fun observeAll(): Flow<List<LibraryRow>>
+internal interface WatchlistDao {
+    @Query("SELECT * FROM watchlist ORDER BY addedAt DESC, id") fun observeAll(): Flow<List<WatchlistRow>>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM library WHERE type = :type AND id = :id)")
-    fun observeIsSaved(type: String, id: String): Flow<Boolean>
+    @Query("SELECT EXISTS(SELECT 1 FROM watchlist WHERE type = :type AND id = :id)")
+    fun observeIsOnWatchlist(type: String, id: String): Flow<Boolean>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: LibraryRow)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: WatchlistRow)
 
-    @Query("DELETE FROM library WHERE type = :type AND id = :id") suspend fun delete(type: String, id: String)
+    @Query("DELETE FROM watchlist WHERE type = :type AND id = :id") suspend fun delete(type: String, id: String)
 }
 
 @Dao
@@ -75,12 +75,18 @@ internal interface ProgressDao {
      * time are broken by video id so the answer is stable. SQLite on Android 9 has no window functions, hence the
      * anti-join.
      */
-    @Query(
-        "SELECT * FROM watch_progress AS p WHERE NOT EXISTS (" +
-            "SELECT 1 FROM watch_progress AS q WHERE q.titleId = p.titleId AND q.type = p.type AND " +
-            "(q.updatedAt > p.updatedAt OR (q.updatedAt = p.updatedAt AND q.videoId > p.videoId))) " +
-            "AND (p.durationMs <= 0 OR p.positionMs * 100 < p.durationMs * :finishedPercent) " +
-            "ORDER BY p.updatedAt DESC LIMIT :limit"
-    )
+    @Query("SELECT * FROM watch_progress AS p WHERE $LATEST AND $UNFINISHED ORDER BY p.updatedAt DESC LIMIT :limit")
     fun observeContinueWatching(limit: Int, finishedPercent: Int): Flow<List<ProgressRow>>
+
+    /** The titles whose latest video was watched to the end, newest first: the other half of the split above. */
+    @Query("SELECT * FROM watch_progress AS p WHERE $LATEST AND NOT $UNFINISHED ORDER BY p.updatedAt DESC")
+    fun observeWatched(finishedPercent: Int): Flow<List<ProgressRow>>
 }
+
+/** Row `p` is the latest video of its title: no other video of the title is newer (ties broken by video id). */
+private const val LATEST =
+    "NOT EXISTS (SELECT 1 FROM watch_progress AS q WHERE q.titleId = p.titleId AND q.type = p.type AND " +
+        "(q.updatedAt > p.updatedAt OR (q.updatedAt = p.updatedAt AND q.videoId > p.videoId)))"
+
+/** Row `p` was not watched to the end; a video of unknown length counts as not finished. */
+private const val UNFINISHED = "(p.durationMs <= 0 OR p.positionMs * 100 < p.durationMs * :finishedPercent)"

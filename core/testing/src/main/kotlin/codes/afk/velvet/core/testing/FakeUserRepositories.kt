@@ -2,15 +2,18 @@ package codes.afk.velvet.core.testing
 
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.data.LibraryRepository
+import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.StreamResults
+import codes.afk.velvet.core.data.WatchlistRepository
+import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.LibraryEntry
-import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.WatchlistItem
 import java.time.Clock
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
@@ -41,26 +44,27 @@ public class FakeStreamRepository : StreamRepository {
     }
 }
 
-/** An in-memory [LibraryRepository]. Set [failWith] to make writes fail. */
-public class FakeLibraryRepository(private val clock: Clock = FixedClock()) : LibraryRepository {
-    private val state = MutableStateFlow<List<LibraryEntry>>(emptyList())
+/** An in-memory [WatchlistRepository]. Set [failWith] to make writes fail. */
+public class FakeWatchlistRepository(private val clock: Clock = FixedClock()) : WatchlistRepository {
+    private val state = MutableStateFlow<List<WatchlistItem>>(emptyList())
 
-    /** When set, [save] and [remove] answer it as a failure. */
+    /** When set, [add] and [remove] answer it as a failure. */
     public var failWith: DomainError? = null
 
-    override val titles: Flow<List<LibraryEntry>> = state.map { list ->
-        list.asReversed().sortedByDescending { it.savedAt }
+    override val items: Flow<List<WatchlistItem>> = state.map { list ->
+        list.asReversed().sortedByDescending { it.addedAt }
     }
 
-    override fun isSaved(type: ContentType, id: String): Flow<Boolean> = state.map { list ->
-        list.any { it.title.type == type && it.title.id == id }
+    override fun isOnWatchlist(type: ContentType, id: String): Flow<Boolean> = state.map { list ->
+        list.any { it.matches(type, id) }
     }
 
-    override suspend fun save(title: MetaPreview): Outcome<Unit> =
+    override suspend fun add(title: WatchedTitle): Outcome<Unit> =
         failWith?.let { Outcome.Failure(it) }
             ?: run {
                 state.update { list ->
-                    list.filterNot { it.matches(title.type, title.id) } + LibraryEntry(title, clock.instant())
+                    list.filterNot { it.matches(title.type, title.id) } +
+                        WatchlistItem(title.type, title.id, title.name, title.poster, clock.instant())
                 }
                 Outcome.Success(Unit)
             }
@@ -72,7 +76,7 @@ public class FakeLibraryRepository(private val clock: Clock = FixedClock()) : Li
                 Outcome.Success(Unit)
             }
 
-    private fun LibraryEntry.matches(type: ContentType, id: String) = title.type == type && title.id == id
+    private fun WatchlistItem.matches(type: ContentType, id: String) = this.type == type && this.id == id
 }
 
 /** An in-memory [ProgressRepository] with the same "continue watching" rules as the real one. */
@@ -92,6 +96,15 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
             .take(limit)
     }
 
+    override fun watched(): Flow<List<WatchProgress>> = state.map { byVideo ->
+        byVideo.values
+            .groupBy { it.title.type to it.title.id }
+            .values
+            .map { episodes -> episodes.maxWith(compareBy({ it.updatedAt }, { it.videoId })) }
+            .filter { it.isFinished() }
+            .sortedByDescending { it.updatedAt }
+    }
+
     override fun progress(videoId: String): Flow<WatchProgress?> = state.map { it[videoId] }
 
     override suspend fun record(
@@ -109,4 +122,33 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
     private fun WatchProgress.isFinished() =
         duration > Duration.ZERO &&
             position.inWholeMilliseconds * PERCENT >= duration.inWholeMilliseconds * FINISHED_PERCENT
+}
+
+/** An in-memory [PreferencesRepository]; [update] sets the choices directly, as if the viewer had made them. */
+public class FakePreferencesRepository(initial: AppPreferences = AppPreferences()) : PreferencesRepository {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, [updatePlayback] and [setFocusStyle] answer it as a failure. */
+    public var failWith: DomainError? = null
+
+    override val preferences: Flow<AppPreferences> = state
+
+    /** Changes the choices without going through the repository's own API. */
+    public fun update(change: (AppPreferences) -> AppPreferences) {
+        state.update(change)
+    }
+
+    override suspend fun updatePlayback(change: (PlaybackPreferences) -> PlaybackPreferences): Outcome<Unit> =
+        failWith?.let { Outcome.Failure(it) }
+            ?: run {
+                state.update { it.copy(playback = change(it.playback)) }
+                Outcome.Success(Unit)
+            }
+
+    override suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit> =
+        failWith?.let { Outcome.Failure(it) }
+            ?: run {
+                state.update { it.copy(focusStyle = style) }
+                Outcome.Success(Unit)
+            }
 }

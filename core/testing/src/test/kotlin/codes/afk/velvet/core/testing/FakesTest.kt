@@ -73,26 +73,26 @@ class FakesTest {
     }
 
     @Test
-    fun `the library lists the latest save first and saving again moves it up`() = runTest {
+    fun `the watchlist lists the latest add first and adding again moves it up`() = runTest {
         val clock = FixedClock()
-        val library = FakeLibraryRepository(clock)
+        val watchlist = FakeWatchlistRepository(clock)
 
-        library.save(metaPreview("tt1"))
+        watchlist.add(watchedTitle("tt1"))
         clock.advanceBy(1.minutes)
-        library.save(metaPreview("tt2"))
+        watchlist.add(watchedTitle("tt2"))
         clock.advanceBy(1.minutes)
-        library.save(metaPreview("tt1"))
+        watchlist.add(watchedTitle("tt1"))
 
-        assertEquals(listOf("tt1", "tt2"), library.titles.first().map { it.title.id })
-        library.isSaved(ContentType.Movie, "tt2").test { assertEquals(true, awaitItem()) }
+        assertEquals(listOf("tt1", "tt2"), watchlist.items.first().map { it.id })
+        watchlist.isOnWatchlist(ContentType.Movie, "tt2").test { assertEquals(true, awaitItem()) }
     }
 
     @Test
-    fun `saving fails when told to`() = runTest {
-        val library = FakeLibraryRepository().apply { failWith = DomainError.Storage }
+    fun `adding fails when told to`() = runTest {
+        val watchlist = FakeWatchlistRepository().apply { failWith = DomainError.Storage }
 
-        assertEquals(Outcome.Failure(DomainError.Storage), library.save(metaPreview()))
-        assertEquals(emptyList<Any>(), library.titles.first())
+        assertEquals(Outcome.Failure(DomainError.Storage), watchlist.add(watchedTitle()))
+        assertEquals(emptyList<Any>(), watchlist.items.first())
     }
 
     @Test

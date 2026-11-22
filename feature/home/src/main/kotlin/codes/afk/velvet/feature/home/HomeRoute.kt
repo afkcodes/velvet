@@ -66,14 +66,19 @@ internal fun HomeTv(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions =
         remember(viewModel, navigation) {
-            RouteActions(viewModel::onContinueFocused, viewModel::onTitleFocused, viewModel::onLoadMore, navigation)
+            RouteActions(
+                viewModel::onContinueFocused,
+                viewModel::onTitleFocused,
+                viewModel::onLoadMore,
+                navigation,
+            )
         }
-    // Home, Movies and Series are the tabs of this screen. Search, Library and Settings arrive with their screens.
+    // Home, Movies and Series are the tabs of this screen; every other page is the app's to open.
     val onSelect =
-        remember(viewModel) {
+        remember(viewModel, navigation) {
             { destination: TopDestination ->
-                HomeTab.entries.firstOrNull { it.destination == destination }?.let(viewModel::onTabSelected)
-                Unit
+                val tab = HomeTab.entries.firstOrNull { it.destination == destination }
+                if (tab != null) viewModel.onTabSelected(tab) else navigation.onSelectDestination(destination)
             }
         }
     // Read once, when the screen comes (back) into being: where focus was the last time it was here.
@@ -90,7 +95,12 @@ internal fun HomePhone(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions =
         remember(viewModel, navigation) {
-            RouteActions(viewModel::onContinueFocused, viewModel::onTitleFocused, viewModel::onLoadMore, navigation)
+            RouteActions(
+                viewModel::onContinueFocused,
+                viewModel::onTitleFocused,
+                viewModel::onLoadMore,
+                navigation,
+            )
         }
     HomePhoneScreen(state, actions, modifier)
 }

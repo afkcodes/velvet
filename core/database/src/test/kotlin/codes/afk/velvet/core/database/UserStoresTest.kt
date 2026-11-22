@@ -3,9 +3,9 @@ package codes.afk.velvet.core.database
 import android.database.SQLException
 import app.cash.turbine.test
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.LibraryEntry
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.WatchlistItem
 import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
@@ -56,44 +56,91 @@ class UserStoresTest {
         return ids
     }
 
-    @Test
-    fun `the library lists the most recently saved title first`() = runTest {
-        database.library.put(LibraryEntry(preview("tt1"), start))
-        database.library.put(LibraryEntry(preview("tt2"), start.plusSeconds(60)))
-        database.library.put(LibraryEntry(preview("tt3"), start.plusSeconds(30)))
+    private fun item(id: String, name: String = "Title $id", secondsAfterStart: Long = 0) =
+        WatchlistItem(
+            ContentType.Movie,
+            id,
+            name,
+            "https://img.example.net/$id.jpg",
+            start.plusSeconds(secondsAfterStart),
+        )
 
-        database.library.observeAll().test {
-            assertEquals(listOf("tt2", "tt3", "tt1"), awaitItem().map { it.title.id })
-        }
+    @Test
+    fun `the watchlist lists the most recently added title first`() = runTest {
+        database.watchlist.put(item("tt1"))
+        database.watchlist.put(item("tt2", secondsAfterStart = 60))
+        database.watchlist.put(item("tt3", secondsAfterStart = 30))
+
+        database.watchlist.observeAll().test { assertEquals(listOf("tt2", "tt3", "tt1"), awaitItem().map { it.id }) }
     }
 
     @Test
-    fun `a saved title keeps everything its card shows`() = runTest {
-        val entry = LibraryEntry(preview("tt1"), start)
-        database.library.put(entry)
+    fun `a watchlist entry keeps everything its card shows`() = runTest {
+        val entry = item("tt1")
+        database.watchlist.put(entry)
 
-        database.library.observeAll().test { assertEquals(listOf(entry), awaitItem()) }
+        database.watchlist.observeAll().test { assertEquals(listOf(entry), awaitItem()) }
     }
 
     @Test
-    fun `saving a title again replaces it instead of duplicating it`() = runTest {
-        database.library.put(LibraryEntry(preview("tt1", "Old"), start))
-        database.library.put(LibraryEntry(preview("tt1", "New"), start.plusSeconds(5)))
+    fun `a poster-less entry round-trips`() = runTest {
+        val entry = item("tt1").copy(poster = null)
+        database.watchlist.put(entry)
 
-        database.library.observeAll().test { assertEquals(listOf("New"), awaitItem().map { it.title.name }) }
+        database.watchlist.observeAll().test { assertEquals(listOf(entry), awaitItem()) }
     }
 
     @Test
-    fun `whether a title is saved follows saving and removing it`() = runTest {
-        database.library.observeIsSaved(ContentType.Movie, "tt1").test {
+    fun `adding a title again replaces it instead of duplicating it`() = runTest {
+        database.watchlist.put(item("tt1", "Old"))
+        database.watchlist.put(item("tt1", "New", secondsAfterStart = 5))
+
+        database.watchlist.observeAll().test { assertEquals(listOf("New"), awaitItem().map { it.name }) }
+    }
+
+    @Test
+    fun `a movie and a series with the same id are two entries`() = runTest {
+        database.watchlist.put(item("tt1"))
+        database.watchlist.put(item("tt1").copy(type = ContentType.Series))
+
+        database.watchlist.observeAll().test { assertEquals(2, awaitItem().size) }
+    }
+
+    @Test
+    fun `whether a title is on the watchlist follows adding and removing it`() = runTest {
+        database.watchlist.observeIsOnWatchlist(ContentType.Movie, "tt1").test {
             assertEquals(false, awaitItem())
 
-            database.library.put(LibraryEntry(preview("tt1"), start))
+            database.watchlist.put(item("tt1"))
             assertEquals(true, awaitItem())
 
-            database.library.remove(ContentType.Movie, "tt1")
+            database.watchlist.remove(ContentType.Movie, "tt1")
             assertEquals(false, awaitItem())
         }
+    }
+
+    @Test
+    fun `watched lists the titles whose latest video was finished, newest first`() = runTest {
+        database.progress.put(progress("tt1", position = 95, minutesAfterStart = 0, type = ContentType.Movie))
+        database.progress.put(progress("tt2", position = 50, minutesAfterStart = 5, type = ContentType.Movie))
+        database.progress.put(progress("tt3:1:1", position = 10, minutesAfterStart = 1))
+        database.progress.put(progress("tt3:1:2", position = 99, minutesAfterStart = 20))
+        database.progress.put(
+            progress("tt4", position = 5, duration = 0, minutesAfterStart = 9, type = ContentType.Movie)
+        )
+
+        database.progress.observeWatched().test {
+            assertEquals(listOf("tt3:1:2", "tt1"), awaitItem().map { it.videoId })
+        }
+    }
+
+    @Test
+    fun `every title is in continue watching or in watched, never both`() = runTest {
+        database.progress.put(progress("tt1", position = 90, type = ContentType.Movie))
+        database.progress.put(progress("tt2", position = 89, type = ContentType.Movie))
+
+        assertEquals(listOf("tt2"), continueWatching())
+        database.progress.observeWatched().test { assertEquals(listOf("tt1"), awaitItem().map { it.videoId }) }
     }
 
     @Test
@@ -174,10 +221,10 @@ class UserStoresTest {
     fun `a write the database can't do throws the sqlite exception the repositories turn into a storage error`() =
         runTest {
             val room = inMemoryRoom()
-            room.openHelper.writableDatabase.execSQL("DROP TABLE library")
+            room.openHelper.writableDatabase.execSQL("DROP TABLE watchlist")
 
             assertThrows(SQLException::class.java) {
-                runBlocking { LibraryStore(room.library()).put(LibraryEntry(preview("tt1"), start)) }
+                runBlocking { WatchlistStore(room.watchlist()).put(item("tt1")) }
             }
             room.close()
         }

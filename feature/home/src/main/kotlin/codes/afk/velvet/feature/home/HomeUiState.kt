@@ -108,6 +108,10 @@ internal data class HeroUi(
     val overview: String?,
     /** What is left of what is being resumed ("14 min left"); the second line of the Play button. */
     val timeLeft: String?,
+    /** The title's poster, kept when it is put on the watchlist. */
+    val poster: String? = null,
+    /** True when the title is on the watchlist: the "+" beside Details becomes a tick. */
+    val onWatchlist: Boolean = false,
 ) {
     /** The facts line, the same for every hero: year, runtime, genres, IMDb rating. */
     val facts: ImmutableList<String> =

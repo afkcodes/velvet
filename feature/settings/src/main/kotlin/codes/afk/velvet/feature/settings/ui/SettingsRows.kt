@@ -1,0 +1,252 @@
+package codes.afk.velvet.feature.settings.ui
+
+import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.feature.settings.AddonRow
+import codes.afk.velvet.feature.settings.AddonStatus
+import codes.afk.velvet.feature.settings.Licences
+import codes.afk.velvet.feature.settings.R
+import codes.afk.velvet.feature.settings.SettingsActions
+import codes.afk.velvet.feature.settings.SettingsUiState
+import java.util.Locale
+
+/** The groups of the list on the phone (one page) and the categories on TV (one pane each). */
+internal enum class SettingsGroup {
+    Addons,
+    Playback,
+    Subtitles,
+    Appearance,
+    About,
+}
+
+/** The dot before a status: green when all is well, amber when it is not. */
+internal enum class Dot {
+    Ok,
+    Warn,
+}
+
+/** One row of a settings list, with what it says already worked out. */
+@Immutable
+internal sealed interface SettingsRow {
+    val key: String
+
+    /** A title with an optional line under it and a value at the right: opens a choice, or a page. */
+    data class Value(
+        override val key: String,
+        val title: String,
+        val detail: String?,
+        val value: String,
+        val tile: String? = null,
+        val lightTile: Boolean = false,
+        val dot: Dot? = null,
+        val chevron: Boolean = true,
+        val onClick: () -> Unit = {},
+    ) : SettingsRow
+
+    /** A title and a switch. */
+    data class Toggle(
+        override val key: String,
+        val title: String,
+        val detail: String?,
+        val on: Boolean,
+        val onToggle: (Boolean) -> Unit,
+    ) : SettingsRow
+
+    /** "Add an add-on", with a plus. */
+    data class Add(override val key: String, val title: String, val onClick: () -> Unit) : SettingsRow
+}
+
+/** What a tap on a value row opens. */
+@Immutable
+internal sealed interface Choice {
+    data object Quality : Choice
+
+    data object AudioLanguage : Choice
+
+    data object SubtitleLanguage : Choice
+
+    data object SubtitleMode : Choice
+
+    data object FocusStyle : Choice
+
+    data object Licences : Choice
+
+    data class Addon(val key: String) : Choice
+}
+
+/** One line of a choice: [onPick] null means it is only to be read (the licences). */
+@Immutable
+internal data class Option(val label: String, val detail: String?, val selected: Boolean, val onPick: (() -> Unit)?)
+
+/** A choice as a dialog shows it. */
+@Immutable internal data class ChoiceContent(val title: String, val options: List<Option>)
+
+internal fun PreferredQuality.label(texts: SettingsTexts): String =
+    texts.string(
+        when (this) {
+            PreferredQuality.Best -> R.string.settings_quality_best
+            PreferredQuality.Uhd -> R.string.settings_quality_uhd
+            PreferredQuality.FullHd -> R.string.settings_quality_fhd
+            PreferredQuality.Hd -> R.string.settings_quality_hd
+        }
+    )
+
+internal fun SubtitleMode.label(texts: SettingsTexts): String =
+    texts.string(
+        if (this == SubtitleMode.Off) R.string.settings_subtitles_off else R.string.settings_subtitles_when_needed
+    )
+
+internal fun TvFocusStyle.label(texts: SettingsTexts): String =
+    texts.string(
+        when (this) {
+            TvFocusStyle.Projector -> R.string.settings_focus_projector
+            TvFocusStyle.Loupe -> R.string.settings_focus_loupe
+            TvFocusStyle.Depth -> R.string.settings_focus_depth
+        }
+    )
+
+/** The language's own name in the device's language ("English"), or "Device language" for none. */
+internal fun String?.languageLabel(texts: SettingsTexts): String =
+    if (this == null) texts.string(R.string.settings_device_language)
+    else Locale.forLanguageTag(this).getDisplayLanguage(Locale.getDefault()).replaceFirstChar { it.titlecase() }
+
+private fun List<ResourceKind>.offerLine(texts: SettingsTexts): String {
+    val catalogs = ResourceKind.Catalog in this
+    val details = ResourceKind.Meta in this
+    val parts =
+        listOfNotNull(
+            when {
+                catalogs && details -> texts.string(R.string.settings_offers_catalogs_details)
+                catalogs -> texts.string(R.string.settings_offers_catalogs)
+                details -> texts.string(R.string.settings_offers_details)
+                else -> null
+            },
+            if (ResourceKind.Stream in this) texts.string(R.string.settings_offers_streams) else null,
+            if (ResourceKind.Subtitles in this) texts.string(R.string.settings_offers_subtitles) else null,
+        )
+    return parts.joinToString(" · ").ifEmpty { texts.string(R.string.settings_offers_nothing) }
+}
+
+private fun AddonRow.toRow(texts: SettingsTexts, open: (Choice) -> Unit): SettingsRow {
+    val (value, dot) =
+        when (status) {
+            AddonStatus.Ready ->
+                if (isAiostreams) texts.string(R.string.settings_status_connected) to Dot.Ok
+                else texts.string(R.string.settings_status_on) to null
+            AddonStatus.NeedsSetup -> texts.string(R.string.settings_status_needs_setup) to Dot.Warn
+            AddonStatus.NotAnswering -> texts.string(R.string.settings_status_not_answering) to Dot.Warn
+        }
+    return SettingsRow.Value(
+        key = "addon/$key",
+        title = name,
+        detail = offers.offerLine(texts),
+        value = value,
+        tile = if (isAiostreams) "AI" else name.take(1).uppercase(),
+        lightTile = isAiostreams,
+        dot = dot,
+        onClick = { open(Choice.Addon(key)) },
+    )
+}
+
+/** The rows of [group] for what the viewer has chosen; [open] shows a choice. */
+internal fun rowsOf(
+    group: SettingsGroup,
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    open: (Choice) -> Unit,
+): List<SettingsRow> =
+    when (group) {
+        SettingsGroup.Addons ->
+            state.addons.map { it.toRow(texts, open) } +
+                SettingsRow.Add("add", texts.string(R.string.settings_add_addon), actions::onAddAddon)
+        SettingsGroup.Playback -> playbackRows(state, actions, texts, open)
+        SettingsGroup.Subtitles -> subtitleRows(state, texts, open)
+        SettingsGroup.Appearance -> appearanceRows(state, texts, open)
+        SettingsGroup.About -> aboutRows(state, texts, open)
+    }
+
+private fun subtitleRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
+    listOf(
+        SettingsRow.Value(
+            "subtitles",
+            texts.string(R.string.settings_subtitles),
+            null,
+            state.playback.subtitles.label(texts),
+        ) {
+            open(Choice.SubtitleMode)
+        },
+        SettingsRow.Value(
+            "subtitle-language",
+            texts.string(R.string.settings_subtitle_language),
+            null,
+            state.playback.subtitleLanguage.languageLabel(texts),
+        ) {
+            open(Choice.SubtitleLanguage)
+        },
+    )
+
+private fun appearanceRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
+    listOf(
+        SettingsRow.Value(
+            "focus-style",
+            texts.string(R.string.settings_focus_style),
+            null,
+            state.focusStyle.label(texts),
+        ) {
+            open(Choice.FocusStyle)
+        }
+    )
+
+private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
+    listOf(
+        SettingsRow.Value(
+            "version",
+            texts.string(R.string.settings_version),
+            null,
+            state.version,
+            chevron = false,
+        ),
+        SettingsRow.Value("licences", texts.string(R.string.settings_licences), null, "") {
+            open(Choice.Licences)
+        },
+    )
+
+private fun playbackRows(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    open: (Choice) -> Unit,
+): List<SettingsRow> {
+    val playback = state.playback
+    return listOf(
+        SettingsRow.Value("quality", texts.string(R.string.settings_quality), null, playback.quality.label(texts)) {
+            open(Choice.Quality)
+        },
+        SettingsRow.Value(
+            "audio-language",
+            texts.string(R.string.settings_audio_language),
+            null,
+            playback.audioLanguage.languageLabel(texts),
+        ) {
+            open(Choice.AudioLanguage)
+        },
+        SettingsRow.Toggle(
+            "frame-rate",
+            texts.string(R.string.settings_frame_rate),
+            texts.string(R.string.settings_frame_rate_detail),
+            playback.matchFrameRate,
+            actions::onMatchFrameRate,
+        ),
+        SettingsRow.Toggle(
+            "resume",
+            texts.string(R.string.settings_resume),
+            null,
+            playback.resume,
+            actions::onResume,
+        ),
+    )
+}

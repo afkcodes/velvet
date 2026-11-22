@@ -1,0 +1,50 @@
+package codes.afk.velvet.core.data
+
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.datastore.PreferencesStore
+import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TvFocusStyle
+import java.util.Locale
+import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+
+/** What the viewer chose in Settings, kept on the device. Everything that follows a choice reads it from here. */
+public interface PreferencesRepository {
+    /** The choices, following changes; the defaults until the viewer makes one. */
+    public val preferences: Flow<AppPreferences>
+
+    /** Changes the playback choices to what [change] makes of the current ones. */
+    public suspend fun updatePlayback(change: (PlaybackPreferences) -> PlaybackPreferences): Outcome<Unit>
+
+    /** Chooses how a focused card looks on TV. */
+    public suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit>
+}
+
+internal class DefaultPreferencesRepository @Inject constructor(private val store: PreferencesStore) :
+    PreferencesRepository {
+    override val preferences: Flow<AppPreferences> = store.preferences
+
+    override suspend fun updatePlayback(change: (PlaybackPreferences) -> PlaybackPreferences): Outcome<Unit> = storage {
+        store.update { it.copy(playback = change(it.playback)) }
+    }
+
+    override suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit> = storage {
+        store.update { it.copy(focusStyle = style) }
+    }
+}
+
+/** The audio languages to prefer, as add-ons and files spell them (`eng`, `en`): the chosen one, else the device's. */
+public fun PlaybackPreferences.audioLanguageCodes(device: Locale = Locale.getDefault()): List<String> =
+    languageCodes(audioLanguage, device)
+
+/**
+ * The subtitle languages to prefer. With subtitles off the list is empty, so only the forced subtitles that translate
+ * foreign lines in the audio language are ever shown.
+ */
+public fun PlaybackPreferences.subtitleLanguageCodes(device: Locale = Locale.getDefault()): List<String> =
+    if (subtitles == SubtitleMode.Off) emptyList() else languageCodes(subtitleLanguage, device)
+
+private fun languageCodes(tag: String?, device: Locale): List<String> =
+    preferredLanguageCodes(tag?.let(Locale::forLanguageTag) ?: device)
