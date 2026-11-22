@@ -1,0 +1,46 @@
+package codes.afk.velvet.core.playback
+
+/** Where playback is. Exactly one at a time. */
+public sealed interface PlaybackStatus {
+    /** Nothing is prepared. */
+    public data object Idle : PlaybackStatus
+
+    /** Waiting for data: at the start, after a seek, or after the buffer ran dry. [progressPercent] is 0 to 100. */
+    public data class Buffering(val progressPercent: Int) : PlaybackStatus
+
+    /** Prepared and waiting for [PlayerController.play]. */
+    public data object Ready : PlaybackStatus
+
+    /** Showing and playing. */
+    public data object Playing : PlaybackStatus
+
+    /** Paused by the viewer, or held by the system (audio focus lost, output not suitable). */
+    public data object Paused : PlaybackStatus
+
+    /** Reached the end. */
+    public data object Ended : PlaybackStatus
+
+    /** Playback stopped; [error] says what the viewer can do. The position is kept for [PlayerController.retry]. */
+    public data class Error(val error: PlaybackError) : PlaybackStatus
+}
+
+/** Everything a screen needs to draw the player, as one immutable value. */
+public data class PlayerState(
+    val status: PlaybackStatus = PlaybackStatus.Idle,
+    /** Length of the media, or null while unknown (and for live streams). */
+    val durationMs: Long? = null,
+    /** Playable audio tracks, commentary last. Empty until the media's tracks are known. */
+    val audioTracks: List<AudioTrackOption> = emptyList(),
+    /** Playable subtitle tracks, embedded and external. Empty until the media's tracks are known. */
+    val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
+)
+
+/**
+ * Position, buffered position and duration, refreshed a few times a second while collected. Not part of [PlayerState]
+ * so a progress bar doesn't recompose the whole player.
+ */
+public data class PlaybackProgress(val positionMs: Long, val bufferedPositionMs: Long, val durationMs: Long?) {
+    internal companion object {
+        val Zero = PlaybackProgress(positionMs = 0, bufferedPositionMs = 0, durationMs = null)
+    }
+}

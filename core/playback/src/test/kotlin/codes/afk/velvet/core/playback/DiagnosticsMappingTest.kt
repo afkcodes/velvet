@@ -1,0 +1,168 @@
+package codes.afk.velvet.core.playback
+
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.ColorInfo
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+class DiagnosticsMappingTest {
+    private fun pq() =
+        ColorInfo.Builder()
+            .setColorSpace(C.COLOR_SPACE_BT2020)
+            .setColorTransfer(C.COLOR_TRANSFER_ST2084)
+            .setColorRange(C.COLOR_RANGE_LIMITED)
+            .build()
+
+    private fun hlg() = pq().buildUpon().setColorTransfer(C.COLOR_TRANSFER_HLG).build()
+
+    private fun video(
+        mime: String,
+        codecs: String? = null,
+        colorInfo: ColorInfo? = null,
+        frameRate: Float = 23.976f,
+        bitrate: Int = Format.NO_VALUE,
+    ) =
+        DiagnosticsMapping.video(
+            Format.Builder()
+                .setSampleMimeType(mime)
+                .setCodecs(codecs)
+                .setColorInfo(colorInfo)
+                .setWidth(3840)
+                .setHeight(2160)
+                .setFrameRate(frameRate)
+                .setAverageBitrate(bitrate)
+                .build(),
+            decoderName = "c2.test.decoder",
+        )
+
+    @Test
+    fun `plain HEVC is reported with size, rate and decoder`() {
+        val result = video(MimeTypes.VIDEO_H265)
+        assertEquals("HEVC", result.codec)
+        assertEquals(3840, result.widthPx)
+        assertEquals(2160, result.heightPx)
+        assertEquals(23.976f, result.frameRate)
+        assertEquals("c2.test.decoder", result.decoderName)
+        assertNull(result.hdr)
+        assertNull(result.dolbyVisionProfile)
+    }
+
+    @Test
+    fun `video codecs have readable names`() {
+        assertEquals("H.264", video(MimeTypes.VIDEO_H264).codec)
+        assertEquals("AV1", video(MimeTypes.VIDEO_AV1).codec)
+        assertEquals("VP9", video(MimeTypes.VIDEO_VP9).codec)
+        assertEquals("MPEG-2", video(MimeTypes.VIDEO_MPEG2).codec)
+        assertEquals("VC-1", video(MimeTypes.VIDEO_VC1).codec)
+    }
+
+    @Test
+    fun `PQ transfer is HDR10 and HLG transfer is HLG`() {
+        assertEquals(HdrFormat.HDR10, video(MimeTypes.VIDEO_H265, colorInfo = pq()).hdr)
+        assertEquals(HdrFormat.HLG, video(MimeTypes.VIDEO_H265, colorInfo = hlg()).hdr)
+    }
+
+    @Test
+    fun `Dolby Vision profile 8 on an HDR10 base layer is 8_1 over HEVC`() {
+        val result = video(MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvhe.08.06", colorInfo = pq())
+        assertEquals(HdrFormat.DOLBY_VISION, result.hdr)
+        assertEquals("8.1", result.dolbyVisionProfile)
+        assertEquals("HEVC", result.codec)
+    }
+
+    @Test
+    fun `Dolby Vision profile 8 on an HLG base layer is 8_4`() {
+        assertEquals(
+            "8.4",
+            video(MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvhe.08.09", colorInfo = hlg()).dolbyVisionProfile,
+        )
+    }
+
+    @Test
+    fun `Dolby Vision profile 8 without base layer information is just 8`() {
+        assertEquals("8", video(MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvhe.08.06").dolbyVisionProfile)
+    }
+
+    @Test
+    fun `Dolby Vision profiles 5 and 7 and the AVC and AV1 wrappers`() {
+        assertEquals("5", video(MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvhe.05.07").dolbyVisionProfile)
+        assertEquals("7", video(MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvh1.07.06").dolbyVisionProfile)
+        val avc = video(MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvav.09.04")
+        assertEquals("9", avc.dolbyVisionProfile)
+        assertEquals("H.264", avc.codec)
+        val av1 = video(MimeTypes.VIDEO_DOLBY_VISION, codecs = "dav1.10.06")
+        assertEquals("10", av1.dolbyVisionProfile)
+        assertEquals("AV1", av1.codec)
+    }
+
+    @Test
+    fun `a Dolby Vision stream whose codec string is missing still reports Dolby Vision`() {
+        val result = video(MimeTypes.VIDEO_DOLBY_VISION)
+        assertEquals(HdrFormat.DOLBY_VISION, result.hdr)
+        assertNull(result.dolbyVisionProfile)
+        assertEquals("Dolby Vision", result.codec)
+    }
+
+    @Test
+    fun `an unknown frame rate and bitrate are null`() {
+        val result = video(MimeTypes.VIDEO_H265, frameRate = Format.NO_VALUE.toFloat())
+        assertNull(result.frameRate)
+        assertNull(result.declaredBitrate)
+        assertEquals(60_000_000, video(MimeTypes.VIDEO_H265, bitrate = 60_000_000).declaredBitrate)
+    }
+
+    private fun audio(mime: String, channels: Int, output: Int?, decoder: String? = null) =
+        DiagnosticsMapping.audio(
+            Format.Builder().setSampleMimeType(mime).setChannelCount(channels).setSampleRate(48_000).build(),
+            output,
+            decoder,
+        )
+
+    @Test
+    fun `a bitstream output encoding is passthrough`() {
+        val result = audio(MimeTypes.AUDIO_E_AC3_JOC, 6, C.ENCODING_E_AC3_JOC)
+        assertTrue(result.isPassthrough)
+        assertEquals("E-AC-3 JOC", result.outputEncoding)
+        assertEquals("Dolby Digital Plus", result.codec)
+        assertEquals(6, result.channels)
+        assertEquals(48_000, result.sampleRateHz)
+        assertNull(result.decoderName)
+    }
+
+    @Test
+    fun `every passthrough encoding has a name`() {
+        assertEquals("AC-3", audio(MimeTypes.AUDIO_AC3, 6, C.ENCODING_AC3).outputEncoding)
+        assertEquals("E-AC-3", audio(MimeTypes.AUDIO_E_AC3, 6, C.ENCODING_E_AC3).outputEncoding)
+        assertEquals("TrueHD", audio(MimeTypes.AUDIO_TRUEHD, 8, C.ENCODING_DOLBY_TRUEHD).outputEncoding)
+        assertEquals("DTS", audio(MimeTypes.AUDIO_DTS, 6, C.ENCODING_DTS).outputEncoding)
+        assertEquals("DTS-HD", audio(MimeTypes.AUDIO_DTS_HD, 8, C.ENCODING_DTS_HD).outputEncoding)
+        assertEquals("DTS:X", audio(MimeTypes.AUDIO_DTS_UHD_P2, 8, C.ENCODING_DTS_UHD_P2).outputEncoding)
+    }
+
+    @Test
+    fun `PCM output is decoded, not passed through`() {
+        val result = audio(MimeTypes.AUDIO_AC3, 6, C.ENCODING_PCM_16BIT, decoder = "c2.android.ac3.decoder")
+        assertFalse(result.isPassthrough)
+        assertEquals("PCM 16-bit", result.outputEncoding)
+        assertEquals("c2.android.ac3.decoder", result.decoderName)
+        assertEquals("PCM float", audio(MimeTypes.AUDIO_AAC, 2, C.ENCODING_PCM_FLOAT).outputEncoding)
+    }
+
+    @Test
+    fun `before the output opens there is no output encoding and nothing is passed through`() {
+        val result = audio(MimeTypes.AUDIO_AC3, 6, null)
+        assertFalse(result.isPassthrough)
+        assertNull(result.outputEncoding)
+    }
+}

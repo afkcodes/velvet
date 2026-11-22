@@ -1,0 +1,99 @@
+package codes.afk.velvet.core.playback
+
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+
+/** Reads what the stats overlay shows out of Media3's formats. Pure, so it is tested without a player. */
+@OptIn(UnstableApi::class)
+internal object DiagnosticsMapping {
+    private val videoCodecNames =
+        mapOf(
+            MimeTypes.VIDEO_H264 to "H.264",
+            MimeTypes.VIDEO_H265 to "HEVC",
+            MimeTypes.VIDEO_AV1 to "AV1",
+            MimeTypes.VIDEO_VP9 to "VP9",
+            MimeTypes.VIDEO_VP8 to "VP8",
+            MimeTypes.VIDEO_MPEG2 to "MPEG-2",
+            MimeTypes.VIDEO_MP4V to "MPEG-4",
+            MimeTypes.VIDEO_VC1 to "VC-1",
+        )
+
+    // The codec string of a Dolby Vision stream: profile and level, behind a prefix that names the codec under it.
+    private val dolbyVisionCodecString = Regex("""\b(dvhe|dvh1|dvav|dva1|dav1)\.(\d{2})\.(\d{2})""")
+    private val dolbyVisionBaseCodecs =
+        mapOf("dvhe" to "HEVC", "dvh1" to "HEVC", "dvav" to "H.264", "dva1" to "H.264", "dav1" to "AV1")
+
+    private val outputEncodingNames =
+        mapOf(
+            C.ENCODING_AC3 to "AC-3",
+            C.ENCODING_E_AC3 to "E-AC-3",
+            C.ENCODING_E_AC3_JOC to "E-AC-3 JOC",
+            C.ENCODING_DOLBY_TRUEHD to "TrueHD",
+            C.ENCODING_DTS to "DTS",
+            C.ENCODING_DTS_HD to "DTS-HD",
+            C.ENCODING_DTS_UHD_P2 to "DTS:X",
+            C.ENCODING_PCM_8BIT to "PCM 8-bit",
+            C.ENCODING_PCM_16BIT to "PCM 16-bit",
+            C.ENCODING_PCM_24BIT to "PCM 24-bit",
+            C.ENCODING_PCM_32BIT to "PCM 32-bit",
+            C.ENCODING_PCM_FLOAT to "PCM float",
+        )
+
+    fun video(format: Format, decoderName: String?): VideoDiagnostics {
+        val dolbyVision = dolbyVisionCodecString.find(format.codecs.orEmpty())
+        val isDolbyVision = format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION || dolbyVision != null
+        return VideoDiagnostics(
+            codec = videoCodecName(format, dolbyVision),
+            widthPx = format.width,
+            heightPx = format.height,
+            frameRate = format.frameRate.takeIf { it != Format.NO_VALUE.toFloat() && it > 0f },
+            hdr = if (isDolbyVision) HdrFormat.DOLBY_VISION else hdrOf(format),
+            dolbyVisionProfile = dolbyVision?.let { dolbyVisionProfile(it.groupValues[2].toInt(), format) },
+            declaredBitrate = format.bitrate.takeIf { it != Format.NO_VALUE },
+            decoderName = decoderName,
+        )
+    }
+
+    /** @param outputEncoding the `C.ENCODING_*` the audio output was opened with, or null before it opened. */
+    fun audio(format: Format, outputEncoding: Int?, decoderName: String?): AudioDiagnostics =
+        AudioDiagnostics(
+            codec = TrackLabeler.audioCodecName(format.sampleMimeType) ?: "Unknown",
+            channels = format.channelCount.takeIf { it != Format.NO_VALUE },
+            sampleRateHz = format.sampleRate.takeIf { it != Format.NO_VALUE },
+            isPassthrough = outputEncoding != null && !Util.isEncodingLinearPcm(outputEncoding),
+            outputEncoding = outputEncoding?.let { outputEncodingNames[it] ?: "Encoding $it" },
+            decoderName = decoderName,
+        )
+
+    private fun videoCodecName(format: Format, dolbyVision: MatchResult?): String =
+        when {
+            dolbyVision != null -> dolbyVisionBaseCodecs.getValue(dolbyVision.groupValues[1])
+            format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION -> "Dolby Vision"
+            else -> videoCodecNames[format.sampleMimeType] ?: format.sampleMimeType.orEmpty().substringAfter('/')
+        }
+
+    private fun hdrOf(format: Format): HdrFormat? =
+        when (format.colorInfo?.colorTransfer) {
+            C.COLOR_TRANSFER_ST2084 -> HdrFormat.HDR10
+            C.COLOR_TRANSFER_HLG -> HdrFormat.HLG
+            else -> null
+        }
+
+    // Profile 8 has three flavours named by what the base layer is: 8.1 HDR10 (PQ), 8.2 SDR, 8.4 HLG.
+    private val profile8ByTransfer = mapOf(C.COLOR_TRANSFER_ST2084 to "8.1", C.COLOR_TRANSFER_HLG to "8.4")
+
+    private fun dolbyVisionProfile(profile: Int, format: Format): String {
+        val transfer = format.colorInfo?.colorTransfer
+        return when {
+            profile != DOLBY_VISION_PROFILE_8 -> profile.toString()
+            transfer == null -> "8"
+            else -> profile8ByTransfer[transfer] ?: "8.2"
+        }
+    }
+
+    private const val DOLBY_VISION_PROFILE_8 = 8
+}

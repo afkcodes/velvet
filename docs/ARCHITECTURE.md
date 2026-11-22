@@ -56,7 +56,7 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 | `:core:network` | JVM library | `createHttpClient` (the one OkHttp client), `HttpFetcher` (JSON GET, every failure mapped to `DomainError` in one place), `velvetJson`, URL redaction (Tailscale hosts print as `tailnet`) | `:core:common` |
 | `:core:database` | Android library | Room database behind `VelvetDatabase` and its typed stores (manifests, catalog pages, meta, library, watch progress); entities, DAOs and the cached JSON are `internal`; exported schemas in `schemas/`; migrations | `:core:model`, `:core:common` |
 | `:core:datastore` | Android library | The secrets, and nothing else yet: the installed add-on list (URLs) and the AIOStreams account, encrypted with Tink AES-256-GCM (keyset wrapped by an Android Keystore key) in DataStore. A plain Preferences DataStore is added with the first non-secret setting. Its disk work runs on the injected `@IoDispatcher`, and a store that had to be reset because it was unreadable logs one warning (no secret in it) | `:core:model`, `:core:common` |
-| `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine: device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, MediaSession, `PlayerSurface` | Media3, `:core:model`, `:core:common` |
+| `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine (see "Playback" below): device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, track labels and defaults, MediaSession, diagnostics; the `PlayerSurface` composable arrives with the player screen | Media3 (exoplayer, session), `:core:model`, `:core:common` |
 | `:core:model` | JVM library | Plain data types shared everywhere: add-on manifest, meta, streams, Search API results, and the secret-carrying `AddonUrl` and `AiostreamsAccount` (their `toString` prints nothing; hosts can identify the owner's network) | nothing |
 | `:core:common` | JVM library | `Outcome` and `DomainError`, the `Logger` facade, dispatcher qualifiers (`@IoDispatcher`, `@DefaultDispatcher`) and the Hilt module that provides them and the `Clock` | nothing |
 | `:core:testing` | Android library | A fake for every repository interface and store, `FakeLogger`, `FixedClock`, `MainDispatcherRule`, model builders (fixtures of recorded add-on responses stay with `:core:addons`) | the modules it fakes |
@@ -125,6 +125,32 @@ library. See the `navigation-3` and `navigation-event` skills.
   repository tests use real in-memory Room, a real `AddonClient` against MockWebServer, a fixed clock
   and those fakes.
 
+## Playback
+
+`:core:playback` is the only module that sees Media3. Features get `PlayerController` (an interface, created by
+`createPlayerController(context, scope, logger)`) and a few plain types; no Media3 type is public.
+
+- **API.** `state` (status, duration, audio and subtitle options), `progress` (position, buffer, duration, about
+  4 Hz while collected, so a progress bar doesn't recompose the screen), `diagnostics` (the stats overlay, about
+  1 Hz while collected) are `StateFlow`s; `currentPositionMs()` is a cheap read for anything else. Commands: `prepare`,
+  `play`, `pause`, `seekTo`, `seekBy`, `selectAudioTrack`, `selectSubtitleTrack`, `retry`, `release`. Main thread only;
+  the controller's coroutines run in the scope the caller passes (main dispatcher).
+- **Engine** (`ExoPlayerController`, built by `ExoPlayers`): hardware decoders first with decoder fallback (Media3
+  plays Dolby Vision 8.x as its HDR10 base layer on screens without Dolby Vision), Media3's audio sink does bitstream
+  passthrough from the device's `AudioCapabilities`, tunneling off, redirects followed, audio focus and
+  becoming-noisy handled. `BufferPolicy` sizes the buffer from the app's heap; `RetryPolicy` retries a dropped
+  connection in place for about half a minute, so the position survives, and gives up at once on a dead link.
+- **State** comes from one place: `PlayerStateMachine` rebuilds `PlayerState` from the player after every batch of
+  events; `StatusMapping`, `PlaybackErrors`, `TrackLabeler` and `TrackDefaults` are pure and tested on the JVM.
+- **Requests.** `PlaybackRequest` carries the link, the add-on's request headers, the start position, external
+  subtitles and preferred languages. `StreamHeaders` adds the headers to every request to the stream's host only, never
+  to the hosts subtitles come from.
+- **Capabilities and display.** `DeviceCapabilitiesReader` probes the display, the codec list and the audio output;
+  `FrameRateMatcher` (called by the player screen with its window) asks for the display mode that suits the video and
+  restores it on exit.
+- **MediaSession** (media3-session) lives and dies with the controller; there is no background service.
+- **Secrets.** Links and header values never reach a log, an error or the session's metadata.
+
 ## Cross-cutting
 
 | Concern | Decision |
@@ -135,7 +161,7 @@ library. See the `navigation-3` and `navigation-event` skills.
 | Networking | OkHttp 5 + kotlinx.serialization. One client, per-host timeouts, a redacting logger (manifest URLs carry configuration secrets) |
 | Persistence | Room (non-secret only) for the manifest, catalog and meta caches, the library and watch progress; add-ons are keyed there by `AddonKey` (SHA-256 of the URL), never by URL. Secrets (add-on URLs, AIOStreams login) live only in `:core:datastore`, encrypted with Tink. A plain DataStore for preferences arrives with the first setting |
 | Images | Coil 3 with explicit sizes; artwork accent colours from androidx.palette, cached per title |
-| Playback | `PlayerController` interface in `:core:playback`; Velvet's own Media3 ExoPlayer engine (hardware Dolby Vision and HDR, passthrough, tunneling, frame-rate matching, MediaSession); profile 7 conversion, libass and an mpv fallback as our own native modules in phase 4 |
+| Playback | `PlayerController` interface in `:core:playback`; Velvet's own Media3 ExoPlayer engine (hardware Dolby Vision and HDR, passthrough, frame-rate matching, MediaSession; tunneling in phase 3); profile 7 conversion, libass and an mpv fallback as our own native modules in phase 4 |
 | Logging | `Logger` facade in `:core:common`; no third-party crash or analytics services; secrets never logged |
 | Security | Minimal exported components; validated intents; no cleartext traffic except hosts the owner adds; see the security skills |
 

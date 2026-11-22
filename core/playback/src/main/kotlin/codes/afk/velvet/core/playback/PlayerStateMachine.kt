@@ -1,0 +1,113 @@
+package codes.afk.velvet.core.playback
+
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import codes.afk.velvet.core.common.Logger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Turns the player's events into [PlayerState]. One state is rebuilt from the player after every batch of events, so it
+ * can't drift from what the player reports. Runs on the main thread, where the player's events arrive.
+ */
+@OptIn(UnstableApi::class)
+internal class PlayerStateMachine(
+    private val player: ExoPlayer,
+    private val tracks: TrackSelection,
+    private val scope: CoroutineScope,
+    private val logger: Logger,
+) : Player.Listener {
+    private val mutableState = MutableStateFlow(PlayerState())
+    private var options = TrackOptions.Empty
+    private var hasPlayed = false
+    private var error: PlaybackError? = null
+    private var bufferingTicker: Job? = null
+
+    val state: StateFlow<PlayerState>
+        get() = mutableState
+
+    fun attach() = player.addListener(this)
+
+    fun detach() {
+        player.removeListener(this)
+        bufferingTicker?.cancel()
+        mutableState.value = PlayerState()
+    }
+
+    /** New media was handed to the player: forget how the last one went. */
+    fun onNewMedia() {
+        hasPlayed = false
+        options = TrackOptions.Empty
+        onRetry()
+    }
+
+    /** The same media is being prepared again after an error. */
+    fun onRetry() {
+        error = null
+        refresh()
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && player.isPlaying) hasPlayed = true
+        if (events.contains(Player.EVENT_TRACKS_CHANGED)) {
+            options = tracks.options()
+            tracks.applyDefaults(options)
+        }
+        refresh()
+    }
+
+    override fun onPlayerError(error: PlaybackException) {
+        // The error code name is a constant such as ERROR_CODE_IO_BAD_HTTP_STATUS; the message may carry the link.
+        logger.warn(TAG, "playback failed: ${error.errorCodeName}")
+        this.error = PlaybackErrors.map(error)
+        refresh()
+    }
+
+    private fun refresh() {
+        val status =
+            StatusMapping.status(
+                playbackState = player.playbackState,
+                isPlaying = player.isPlaying,
+                playWhenReady = player.playWhenReady,
+                hasPlayed = hasPlayed,
+                error = error,
+                bufferedAheadMs = player.bufferedPosition - player.currentPosition,
+            )
+        mutableState.value =
+            PlayerState(
+                status = status,
+                durationMs = player.duration.takeIf { it != C.TIME_UNSET },
+                audioTracks = options.audio,
+                subtitleTracks = options.subtitles,
+            )
+        keepBufferingProgressMoving(status)
+    }
+
+    // The player sends no event while the buffer fills, so the percentage is polled for as long as it is shown.
+    private fun keepBufferingProgressMoving(status: PlaybackStatus) {
+        if (status !is PlaybackStatus.Buffering) {
+            bufferingTicker?.cancel()
+            bufferingTicker = null
+        } else if (bufferingTicker == null) {
+            bufferingTicker = scope.launch {
+                while (true) {
+                    delay(BUFFERING_REFRESH_MS)
+                    refresh()
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "PlayerController"
+        const val BUFFERING_REFRESH_MS = 250L
+    }
+}
