@@ -78,6 +78,12 @@ internal fun rememberSearchNavigation(navigator: AppNavigator, launcher: PlayLau
             onOpenTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
+            onPlayTitle = { type: ContentType, titleId: String ->
+                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
+            },
+            onResume = { type: ContentType, videoId: String ->
+                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
+            },
             onSelectDestination = navigator::select,
         )
     }
@@ -90,6 +96,9 @@ internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLa
     return remember(navigator, launcher, scope) {
         LibraryNavigation(
             onOpenTitle = { type: ContentType, titleId: String ->
+                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
+            },
+            onPlayTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
             onResume = { type: ContentType, videoId: String ->

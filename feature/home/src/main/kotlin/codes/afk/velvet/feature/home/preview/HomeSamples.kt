@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.home.preview
 
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -54,6 +56,7 @@ internal object HomeSamples {
             source = "Cinemeta",
             titles = movieNames.mapIndexed { i, name -> movie("tt10$i", name) }.toImmutableList(),
             canLoadMore = true,
+            catalog = CatalogKey(AddonKey("cinemeta"), ContentType.Movie, "top"),
         )
 
     val series =
@@ -66,6 +69,7 @@ internal object HomeSamples {
                     .mapIndexed { i, name -> movie("tt20$i", name).copy(type = ContentType.Series) }
                     .toImmutableList(),
             canLoadMore = false,
+            catalog = CatalogKey(AddonKey("cinemeta"), ContentType.Series, "top"),
         )
 
     private fun card(id: String, name: String, label: String, fraction: Float) =

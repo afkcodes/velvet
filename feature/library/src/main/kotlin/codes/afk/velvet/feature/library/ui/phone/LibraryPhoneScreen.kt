@@ -132,7 +132,7 @@ private fun Controls(state: LibraryUiState, actions: LibraryActions) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         ControlLabel(state.filter.label(), null, actions::onNextFilter, "library:filter")
-        ControlLabel(state.sort.label(state.list), RemixIcon.Sort, actions::onNextSort, "library:sort")
+        ControlLabel(state.sort.label(), RemixIcon.Sort, actions::onNextSort, "library:sort")
     }
 }
 

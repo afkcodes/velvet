@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.home
 
 import androidx.compose.runtime.Stable
+import codes.afk.velvet.core.data.CardMenuControls
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -11,7 +12,7 @@ import codes.afk.velvet.core.ui.ContinueCardModel
  * the screens' signatures short and the screens skippable.
  */
 @Stable
-internal interface HomeActions {
+internal interface HomeActions : CardMenuControls {
     /** A continue-watching card has focus (TV): the hero is about it. */
     fun onContinueFocused(card: ContinueCardModel)
 
@@ -40,6 +41,9 @@ internal interface HomeActions {
 
     /** Add the hero's title to the watchlist or take it off, or null while there is no watchlist (no + then). */
     val onToggleWatchlist: ((ContentType, String) -> Unit)?
+
+    /** Ask the add-ons again (the Retry of the offline states). */
+    fun onRetry()
 
     /** Open the screen where add-ons are added. */
     fun onAddAddon()

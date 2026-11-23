@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.home
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CatalogFailure
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
@@ -18,6 +19,7 @@ import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeQualityRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
+import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
@@ -57,7 +59,15 @@ class HomeViewModelTest {
 
     private val viewModel by lazy {
         val badges = HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta))
-        HomeViewModel(addons, catalogs, progress, watchlist, TitleDetails(meta, analysis), badges)
+        HomeViewModel(
+            addons,
+            catalogs,
+            progress,
+            watchlist,
+            TitleDetails(meta, analysis),
+            badges,
+            CardActions(progress, watchlist, meta, FixedClock()),
+        )
     }
 
     private fun source(id: String, name: String, type: ContentType = ContentType.Movie) =

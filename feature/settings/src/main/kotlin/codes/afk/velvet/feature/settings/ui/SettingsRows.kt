@@ -138,6 +138,7 @@ private fun AddonRow.toRow(texts: SettingsTexts, open: (Choice) -> Unit): Settin
                 else texts.string(R.string.settings_status_on) to null
             AddonStatus.NeedsSetup -> texts.string(R.string.settings_status_needs_setup) to Dot.Warn
             AddonStatus.NotAnswering -> texts.string(R.string.settings_status_not_answering) to Dot.Warn
+            AddonStatus.Off -> texts.string(R.string.settings_status_off) to null
         }
     return SettingsRow.Value(
         key = "addon/$key",

@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import codes.afk.velvet.core.data.CardMenuControls
+import codes.afk.velvet.core.data.cardMenuControls
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.library.ui.phone.LibraryPhoneScreen
 import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
@@ -44,7 +46,14 @@ internal fun LibraryHost(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions =
         remember(viewModel, navigation) {
-            object : LibraryActions {
+            object :
+                LibraryActions,
+                CardMenuControls by cardMenuControls(
+                    viewModel.menu,
+                    navigation.onOpenTitle,
+                    navigation.onPlayTitle,
+                    navigation.onResume,
+                ) {
                 override fun onSelectList(list: LibraryList) = viewModel.onSelectList(list)
 
                 override fun onNextFilter() = viewModel.onNextFilter()

@@ -15,8 +15,11 @@ internal enum class AddonStatus {
     /** It declared that it must be configured before it works. */
     NeedsSetup,
 
-    /** Every add-on failed to answer the last refresh, so none can be vouched for. */
+    /** It did not answer when last asked, or every add-on failed the last refresh, so none can be vouched for. */
     NotAnswering,
+
+    /** The user switched it off: it stays installed but is not asked. */
+    Off,
 }
 
 /**

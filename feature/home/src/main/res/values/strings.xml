@@ -7,6 +7,9 @@
     <string name="home_add_addon">Add an add-on</string>
     <string name="home_empty_title">Nothing to show yet</string>
     <string name="home_empty_body">Your add-ons did not return any titles. Check that they are online, then open Home again.</string>
+    <string name="home_offline_title">You’re offline</string>
+    <string name="home_offline_body">Velvet will pick up the moment the connection is back. What you were watching is safe.</string>
+    <string name="home_retry">Try again</string>
     <string name="home_play">Play</string>
     <string name="home_details">Details</string>
     <string name="home_add_to_watchlist">Add to watchlist</string>

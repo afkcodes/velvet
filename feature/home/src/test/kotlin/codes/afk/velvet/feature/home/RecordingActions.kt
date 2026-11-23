@@ -1,11 +1,25 @@
 package codes.afk.velvet.feature.home
 
+import codes.afk.velvet.core.data.CardAction
+import codes.afk.velvet.core.data.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
 
 /** A [HomeActions] that writes down what the screen asked for, in order. */
 internal class RecordingActions : HomeActions {
+    override fun onLongPress(subject: CardSubject) {
+        calls += "longPress:${subject.title.id}"
+    }
+
+    override fun onMenuAction(action: CardAction) {
+        calls += "menuAction:${action::class.simpleName}"
+    }
+
+    override fun onDismissMenu() {
+        calls += "dismissMenu"
+    }
+
     val calls = mutableListOf<String>()
 
     override fun onContinueFocused(card: ContinueCardModel) {
@@ -40,6 +54,10 @@ internal class RecordingActions : HomeActions {
 
     override val onToggleWatchlist: ((ContentType, String) -> Unit) = { type, id ->
         calls += "watchlist:${type.value}:$id"
+    }
+
+    override fun onRetry() {
+        calls += "retry"
     }
 
     override fun onAddAddon() {

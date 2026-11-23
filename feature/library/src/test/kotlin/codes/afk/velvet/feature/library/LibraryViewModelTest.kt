@@ -2,6 +2,8 @@ package codes.afk.velvet.feature.library
 
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CardAction
+import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.NewEpisodeChecker
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
@@ -30,7 +32,14 @@ class LibraryViewModelTest {
     private val watchlist = FakeWatchlistRepository(clock)
     private val progress = FakeProgressRepository(clock)
     private val meta = FakeMetaRepository()
-    private val viewModel by lazy { LibraryViewModel(watchlist, progress, NewEpisodeChecker(meta, clock)) }
+    private val viewModel by lazy {
+        LibraryViewModel(
+            watchlist,
+            progress,
+            NewEpisodeChecker(meta, clock),
+            CardActions(progress, watchlist, meta, clock),
+        )
+    }
 
     private fun series(id: String) = watchedTitle(id, ContentType.Series)
 
@@ -197,5 +206,95 @@ class LibraryViewModelTest {
             assertEquals(listOf("tt2"), loaded(expectMostRecentItem()).map { it.id })
         }
         assertTrue(watchlist.items.first().none { it.id == "tt1" })
+    }
+
+    @Test
+    fun `sorting by recently watched puts what was watched last first and the never watched last`() = runTest {
+        add("tt1")
+        add("tt2")
+        add("tt3")
+        progress.record("tt1", watchedTitle("tt1"), 10.minutes, 100.minutes)
+        clock.advanceBy(1.minutes)
+        progress.record("tt3", watchedTitle("tt3"), 10.minutes, 100.minutes)
+
+        viewModel.onSelectSort(LibrarySort.Watched)
+
+        viewModel.state.test { assertEquals(listOf("tt3", "tt1", "tt2"), loaded(expectMostRecentItem()).map { it.id }) }
+    }
+
+    @Test
+    fun `the order cycles through those the list offers`() = runTest {
+        viewModel.state.test {
+            assertEquals(LibrarySort.Added, expectMostRecentItem().sort)
+            viewModel.onNextSort()
+            assertEquals(LibrarySort.Title, expectMostRecentItem().sort)
+            viewModel.onNextSort()
+            assertEquals(LibrarySort.Watched, expectMostRecentItem().sort)
+            viewModel.onNextSort()
+            assertEquals(LibrarySort.Added, expectMostRecentItem().sort)
+        }
+    }
+
+    @Test
+    fun `a list that was only watched does not offer recently added, and moving to it changes that order`() = runTest {
+        viewModel.state.test {
+            expectMostRecentItem()
+            viewModel.onSelectList(LibraryList.Continue)
+            assertEquals(LibrarySort.Watched, expectMostRecentItem().sort)
+
+            viewModel.onSelectSort(LibrarySort.Added)
+            assertEquals(LibrarySort.Watched, viewModel.state.value.sort)
+            viewModel.onNextSort()
+            assertEquals(LibrarySort.Title, expectMostRecentItem().sort)
+            viewModel.onNextSort()
+            assertEquals(LibrarySort.Watched, expectMostRecentItem().sort)
+        }
+    }
+
+    @Test
+    fun `the filter and the sort work together`() = runTest {
+        add("tt1")
+        add("tt2", ContentType.Series)
+        add("tt3", ContentType.Series)
+        viewModel.onSelectFilter(LibraryFilter.Series)
+        viewModel.onSelectSort(LibrarySort.Title)
+
+        viewModel.state.test {
+            assertEquals(listOf("Title tt2", "Title tt3"), loaded(expectMostRecentItem()).map { it.name })
+        }
+    }
+
+    @Test
+    fun `long-pressing on the continue list offers removing it from there, on the watchlist not`() = runTest {
+        add("tt1")
+        watch("tt9", 10)
+        viewModel.state.test {
+            val onList = loaded(expectMostRecentItem()).first()
+            viewModel.menu.open(onList.toSubject(inContinue = false))
+            assertTrue(expectMostRecentItem().menu!!.actions.none { it is CardAction.RemoveFromContinue })
+            viewModel.menu.dismiss()
+            expectMostRecentItem()
+
+            viewModel.onSelectList(LibraryList.Continue)
+            val continuing = loaded(expectMostRecentItem()).first()
+            viewModel.menu.open(continuing.toSubject(inContinue = true))
+
+            assertTrue(expectMostRecentItem().menu!!.actions.any { it is CardAction.RemoveFromContinue })
+        }
+    }
+
+    @Test
+    fun `marking watched from the menu moves the title to the watched list`() = runTest {
+        watch("tt9", 10)
+        viewModel.state.test {
+            expectMostRecentItem()
+            viewModel.onSelectList(LibraryList.Continue)
+            viewModel.menu.open(loaded(expectMostRecentItem()).first().toSubject(inContinue = true))
+            val mark = expectMostRecentItem().menu!!.actions.filterIsInstance<CardAction.MarkWatched>().single()
+
+            viewModel.menu.choose(mark)
+
+            assertEquals(1, expectMostRecentItem().counts.watched)
+        }
     }
 }

@@ -2,6 +2,8 @@ package codes.afk.velvet.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.data.CardActions
+import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.NewEpisodeChecker
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.WatchlistRepository
@@ -46,8 +48,13 @@ constructor(
     private val watchlist: WatchlistRepository,
     progress: ProgressRepository,
     private val newEpisodes: NewEpisodeChecker,
+    cardActions: CardActions,
 ) : ViewModel() {
-    private val selection = MutableStateFlow(Selection(LibraryList.Watchlist, LibraryFilter.All, LibrarySort.Recent))
+
+    /** The long-press menu of a card; the route hands it to the screen as its menu controls. */
+    val menu = CardMenuHost(cardActions, viewModelScope)
+
+    private val selection = MutableStateFlow(Selection(LibraryList.Watchlist, LibraryFilter.All, LibrarySort.Added))
 
     /** What was found out about a video's title, by the video: a title is asked again only when it has a new video. */
     private val checked = ConcurrentHashMap<String, Boolean>()
@@ -69,19 +76,26 @@ constructor(
 
     val state: StateFlow<LibraryUiState> =
         combine(selection, data) { selected, data -> stateOf(selected, data) }
+            .combine(menu.menu) { state, open -> state.copy(menu = open) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LibraryUiState())
 
-    fun onSelectList(list: LibraryList) = selection.update { it.copy(list = list) }
+    /** A list was chosen; the order stays unless the new list does not offer it (see [sorts]). */
+    fun onSelectList(list: LibraryList) = selection.update {
+        it.copy(list = list, sort = it.sort.takeIf { sort -> sort in list.sorts() } ?: list.sorts().first())
+    }
 
     fun onSelectFilter(filter: LibraryFilter) = selection.update { it.copy(filter = filter) }
 
-    fun onSelectSort(sort: LibrarySort) = selection.update { it.copy(sort = sort) }
+    fun onSelectSort(sort: LibrarySort) = selection.update { if (sort in it.list.sorts()) it.copy(sort = sort) else it }
 
     /** The filter after the current one: all, movies, series, and round again. */
     fun onNextFilter() = selection.update { it.copy(filter = it.filter.next()) }
 
-    /** The order after the current one. */
-    fun onNextSort() = selection.update { it.copy(sort = it.sort.next()) }
+    /** The order after the current one, among those the list offers. */
+    fun onNextSort() = selection.update {
+        val orders = it.list.sorts()
+        it.copy(sort = orders[(orders.indexOf(it.sort) + 1) % orders.size])
+    }
 
     /** Takes [poster] off the watchlist (a long press on TV, a swipe or menu on the phone). */
     fun onRemoveFromWatchlist(poster: LibraryPoster) {

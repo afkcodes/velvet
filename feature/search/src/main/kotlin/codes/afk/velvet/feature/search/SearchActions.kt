@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.search
 
 import androidx.compose.runtime.Stable
+import codes.afk.velvet.core.data.CardMenuControls
 import codes.afk.velvet.core.model.MetaPreview
 
 /**
@@ -8,7 +9,7 @@ import codes.afk.velvet.core.model.MetaPreview
  * app's navigation; a test implements it by recording.
  */
 @Stable
-internal interface SearchActions {
+internal interface SearchActions : CardMenuControls {
     /** The text of the field changed: typed, pasted, or built from the TV's letters. */
     fun onQueryChange(text: String)
 
@@ -23,6 +24,9 @@ internal interface SearchActions {
 
     /** A recent search was chosen: it fills the field. */
     fun onRecent(text: String)
+
+    /** A "Did you mean" alternative was chosen: it fills the field and searches. */
+    fun onSuggestion(text: String)
 
     fun onForgetRecent(text: String)
 

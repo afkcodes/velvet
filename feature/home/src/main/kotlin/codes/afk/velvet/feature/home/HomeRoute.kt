@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import codes.afk.velvet.core.data.CardMenuControls
+import codes.afk.velvet.core.data.cardMenuControls
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -14,20 +16,21 @@ import codes.afk.velvet.feature.home.ui.tv.HomeTvScreen
 import kotlinx.collections.immutable.ImmutableList
 
 /** Hands the calls that change Home to the ViewModel, and those that leave it to the app. */
-private class RouteActions(
-    private val continueFocused: (ContinueCardModel) -> Unit,
-    private val titleFocused: (RowUi, MetaPreview) -> Unit,
-    private val loadMore: (String) -> Unit,
-    private val heroShown: (String) -> Unit,
-    private val navigation: HomeNavigation,
-) : HomeActions {
-    override fun onContinueFocused(card: ContinueCardModel) = continueFocused(card)
+private class RouteActions(private val viewModel: HomeViewModel, private val navigation: HomeNavigation) :
+    HomeActions,
+    CardMenuControls by cardMenuControls(
+        viewModel.menu,
+        navigation.onOpenTitle,
+        navigation.onPlayTitle,
+        navigation.onResume,
+    ) {
+    override fun onContinueFocused(card: ContinueCardModel) = viewModel.onContinueFocused(card)
 
-    override fun onTitleFocused(row: RowUi, title: MetaPreview) = titleFocused(row, title)
+    override fun onTitleFocused(row: RowUi, title: MetaPreview) = viewModel.onTitleFocused(row, title)
 
-    override fun onHeroShown(key: String) = heroShown(key)
+    override fun onHeroShown(key: String) = viewModel.onHeroShown(key)
 
-    override fun onLoadMore(rowKey: String) = loadMore(rowKey)
+    override fun onLoadMore(rowKey: String) = viewModel.onLoadMore(rowKey)
 
     override fun onOpenTitle(type: ContentType, titleId: String) = navigation.onOpenTitle(type, titleId)
 
@@ -35,7 +38,10 @@ private class RouteActions(
 
     override fun onResume(type: ContentType, videoId: String) = navigation.onResume(type, videoId)
 
-    override val onSeeAll: ((RowUi) -> Unit)? = navigation.onSeeAll?.let { seeAll -> { row: RowUi -> seeAll(row.key) } }
+    override fun onRetry() = viewModel.onRetry()
+
+    override val onSeeAll: ((RowUi) -> Unit)? =
+        navigation.onSeeAll?.let { seeAll -> { row: RowUi -> seeAll(row.catalog) } }
 
     override val onToggleWatchlist: ((ContentType, String) -> Unit)? = navigation.onToggleWatchlist
 
@@ -43,6 +49,9 @@ private class RouteActions(
 
     override fun onOpenSettings() = navigation.onSelectDestination(TopDestination.Settings)
 }
+
+/** The actions of the screen, over this ViewModel and the app's navigation. */
+internal fun HomeViewModel.actions(navigation: HomeNavigation): HomeActions = RouteActions(this, navigation)
 
 /** Home on TV. [destinations] are the pages the top navigation offers: only those that exist. */
 @Composable
@@ -69,16 +78,7 @@ internal fun HomeTv(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions =
-        remember(viewModel, navigation) {
-            RouteActions(
-                viewModel::onContinueFocused,
-                viewModel::onTitleFocused,
-                viewModel::onLoadMore,
-                viewModel::onHeroShown,
-                navigation,
-            )
-        }
+    val actions = remember(viewModel, navigation) { viewModel.actions(navigation) }
     // Home, Movies and Series are the tabs of this screen; every other page is the app's to open.
     val onSelect =
         remember(viewModel, navigation) {
@@ -99,15 +99,6 @@ internal fun HomePhone(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val actions =
-        remember(viewModel, navigation) {
-            RouteActions(
-                viewModel::onContinueFocused,
-                viewModel::onTitleFocused,
-                viewModel::onLoadMore,
-                viewModel::onHeroShown,
-                navigation,
-            )
-        }
+    val actions = remember(viewModel, navigation) { viewModel.actions(navigation) }
     HomePhoneScreen(state, actions, modifier)
 }

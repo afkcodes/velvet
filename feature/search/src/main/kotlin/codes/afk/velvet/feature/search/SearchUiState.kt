@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.search
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.data.CardMenu
 import codes.afk.velvet.core.model.MetaPreview
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -42,8 +43,15 @@ internal sealed interface SearchContent {
     /** The query is out and nothing has come back yet. */
     data object Searching : SearchContent
 
-    /** Every add-on that could answer did, and nothing matched. [lines] say who was asked. */
-    data class Empty(val lines: ImmutableList<AddonLine>) : SearchContent
+    /**
+     * Every add-on that could answer did, and nothing matched. [lines] say who was asked. [suggestions] are up to three
+     * alternatives to try ("Did you mean"), best first; they arrive a moment after the empty answer, and may stay
+     * empty.
+     */
+    data class Empty(
+        val lines: ImmutableList<AddonLine>,
+        val suggestions: ImmutableList<String> = persistentListOf(),
+    ) : SearchContent
 
     /**
      * Titles found so far. [top] is the best match and is also in its list; [isSearching] is true while an add-on has
@@ -63,4 +71,6 @@ internal data class SearchUiState(
     val query: String = "",
     val recent: ImmutableList<String> = persistentListOf(),
     val content: SearchContent = SearchContent.Idle,
+    /** The long-press menu of a card (a long OK on TV), or null while none is open. */
+    val menu: CardMenu? = null,
 )

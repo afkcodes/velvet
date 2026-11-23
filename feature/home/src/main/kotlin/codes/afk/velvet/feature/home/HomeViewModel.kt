@@ -3,6 +3,8 @@ package codes.afk.velvet.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.CardActions
+import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.ProgressRepository
@@ -55,8 +57,15 @@ constructor(
     private val watchlist: WatchlistRepository,
     private val titles: TitleDetails,
     private val badges: HeroBadges,
+    cardActions: CardActions,
 ) : ViewModel() {
     private val tab = MutableStateFlow(HomeTab.All)
+
+    /** Bumped by Retry: Home asks the catalogs again, as when it opens. */
+    private val attempt = MutableStateFlow(0)
+
+    /** The long-press menu of a card; the route hands it to the screen as its menu controls. */
+    val menu = CardMenuHost(cardActions, viewModelScope)
     private val focus = MutableStateFlow<HeroTarget?>(null)
 
     /** The heroes (`type:id`) whose page the phone has shown, so their badges are asked for. */
@@ -75,8 +84,8 @@ constructor(
     private val cards: Flow<List<ContinueCardModel>> = progress.continueWatching().flatMapLatest(::cardsOf)
 
     private val rows =
-        catalogs
-            .homeRows()
+        attempt
+            .flatMapLatest { catalogs.homeRows() }
             .onEach { home -> sources = home.rows.associate { it.source.rowKey to it.source } }
             .startingWithNull()
 
@@ -121,6 +130,7 @@ constructor(
                     heroes.map { it.copy(onWatchlist = it.key in listed) }.toImmutableList(),
                 )
             }
+            .combine(menu.menu) { state, open -> state.copy(menu = open) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState())
 
     fun onTabSelected(selected: HomeTab) {
@@ -139,6 +149,11 @@ constructor(
     fun onTitleFocused(row: RowUi, title: MetaPreview) {
         lastFocusedKey = "${row.key}/${title.id}"
         focus.value = HeroTarget.Title(title)
+    }
+
+    /** Ask the catalogs again, as when Home opens. */
+    fun onRetry() {
+        attempt.update { it + 1 }
     }
 
     /** The phone's hero pager has settled on the page of hero [key] (`type:id`): its badges are asked for, once. */

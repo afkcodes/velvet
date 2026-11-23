@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.home
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.data.CardMenu
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -26,6 +28,8 @@ internal data class RowUi(
     val source: String,
     val titles: ImmutableList<MetaPreview>,
     val canLoadMore: Boolean,
+    /** The catalog this row shows, which "See all" opens in full. */
+    val catalog: CatalogKey,
 )
 
 /**
@@ -60,18 +64,23 @@ internal sealed interface HomeContent {
     /** No add-on is installed, so there is nothing to show until one is added. */
     data object NoAddons : HomeContent
 
+    /** The device has no connection and Home remembers nothing to show: the screen says so, and offers Retry. */
+    data object Offline : HomeContent
+
     /** Add-ons are installed but gave nothing to show; [notices] say which did not answer. */
     data class Empty(val notices: ImmutableList<String>) : HomeContent
 
     /**
      * Rows to show. Some may have failed to refresh: [notices] ("No answer from Cinemeta") say so without hiding the
-     * rows that did arrive. [isRefreshing] is true while add-ons are still being asked.
+     * rows that did arrive. [isRefreshing] is true while add-ons are still being asked. [isOffline] is true when the
+     * device has no connection and these are the rows Home remembers: the screen says so, with Retry.
      */
     data class Loaded(
         val continueWatching: ImmutableList<ContinueCardModel>,
         val rows: ImmutableList<RowUi>,
         val notices: ImmutableList<String>,
         val isRefreshing: Boolean,
+        val isOffline: Boolean = false,
     ) : HomeContent {
         /** The stack of rows: continue watching first, then the catalogs in the add-ons' order. */
         val items: ImmutableList<RowItem> = buildList {
@@ -133,4 +142,6 @@ internal data class HomeUiState(
     val hero: HeroUi? = null,
     /** The pager of the phone's hero: something to resume first, then the first titles of the first row. */
     val heroes: ImmutableList<HeroUi> = persistentListOf(),
+    /** The long-press menu of a card (a long OK on TV), or null while none is open. */
+    val menu: CardMenu? = null,
 )
