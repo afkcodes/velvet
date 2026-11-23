@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.BiasAlignment
@@ -45,8 +46,16 @@ class FlightDeckTest {
 
     private lateinit var flights: CoverFlights
     private val bed = FlightBed()
+    private val heroReady = mutableStateOf(true)
     private val hero =
-        FlightEnd(0.dp, crop = BiasAlignment(0f, -.4f), fade = FootFade(.6f, 1f), bed = bed, alwaysRecording = true)
+        FlightEnd(
+            0.dp,
+            crop = BiasAlignment(0f, -.4f),
+            fade = FootFade(.6f, 1f),
+            bed = bed,
+            ready = { heroReady.value },
+            alwaysRecording = true,
+        )
     private var compositions = 0
 
     private fun show(card: FlightEnd) {
@@ -151,6 +160,24 @@ class FlightDeckTest {
     }
 
     @Test
+    fun `a landing holds over a hero not yet ready, and lets go once it has come`() {
+        heroReady.value = false
+        val card = FlightEnd(8.dp, flies = true)
+        show(card)
+        fly(card, hero)
+        frames(TAKE_OFF_FRAMES)
+        rule.mainClock.advanceTimeBy(LANDED_MS)
+        assertTrue("still over the hero", flights.flying)
+        assertTrue("the hero is not shown yet", hero.hidden)
+        assertEquals("and the flyer does not let go", 1f, flights.deck.bedAlpha(bed))
+
+        rule.runOnIdle { heroReady.value = true }
+        frames(HOLD_FRAMES)
+        assertFalse(flights.flying)
+        assertFalse(hero.hidden)
+    }
+
+    @Test
     fun `nothing composes while it flies`() {
         val card = FlightEnd(8.dp, flies = true)
         show(card)
@@ -229,6 +256,8 @@ class FlightDeckTest {
         /** Past the spring's rest and the hand-over's `Arrives`. */
         const val LANDED_MS = 1_100L
         const val HANDED_OVER_MS = 400L
+        /** Its own fade under the flyer, then the flyer's: two `Arrives` and some. */
+        const val HOLD_FRAMES = 30
 
         /** Within a hundredth of its rest (`Feels.Ghost` at .45 s), and not yet landed. */
         const val ARRIVED_MS = 450L
