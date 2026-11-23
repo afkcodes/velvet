@@ -4,6 +4,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.Browse
 import codes.afk.velvet.core.data.CatalogInfo
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
@@ -183,6 +184,18 @@ public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emp
     override suspend fun loadMore(source: CatalogSource): Outcome<Int> {
         loadMoreRequests += source
         return loadMoreOutcome
+    }
+
+    /** What [browse] answers: null, no catalog lists its genres, until the test says otherwise. */
+    public var browse: Browse? = null
+
+    /** How many times [browse] was asked. */
+    public var browseRequests: Int = 0
+        private set
+
+    override suspend fun browse(): Browse? {
+        browseRequests++
+        return browse
     }
 }
 

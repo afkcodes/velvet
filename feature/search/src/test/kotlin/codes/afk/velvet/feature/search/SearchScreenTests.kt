@@ -10,8 +10,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
-import codes.afk.velvet.core.data.CardAction
-import codes.afk.velvet.core.data.CardSubject
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardSubject
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.testing.TvScreenshotTest
@@ -60,7 +62,19 @@ internal object SearchSamples {
             AddonLine("Velvet samples", AddonLineStatus.CannotSearch),
         )
 
-    val recent = SearchUiState(recent = persistentListOf("slow current", "harbour", "night desk"))
+    private val popular = CatalogKey(AddonKey("cinemeta"), ContentType.Movie, "top")
+
+    /** `search.html`'s eight genres, each on the backdrop of its first title. */
+    private val browse =
+        listOf("Action", "Sci-Fi", "Drama", "Comedy", "Crime", "Thriller", "History", "Mystery")
+            .map { BrowseTile(popular, it, "$IMG/browse-$it.jpg") }
+            .toImmutableList()
+
+    /** `search.html`: the recent searches, then Browse. */
+    val recent = SearchUiState(recent = persistentListOf("slow current", "harbour", "night desk"), browse = browse)
+
+    /** Nothing searched yet, but genres to browse. */
+    val browseOnly = SearchUiState(browse = browse)
 
     val hint = SearchUiState()
 
@@ -156,6 +170,10 @@ internal class RecordingActions : SearchActions {
     }
 
     val calls = mutableListOf<String>()
+
+    override fun onBrowse(tile: BrowseTile) {
+        calls += "browse:${tile.catalog.catalogId}:${tile.genre}"
+    }
 
     override fun onQueryChange(text: String) {
         calls += "query:$text"

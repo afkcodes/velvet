@@ -1,7 +1,8 @@
 package codes.afk.velvet.feature.search
 
 import androidx.compose.runtime.Immutable
-import codes.afk.velvet.core.data.CardMenu
+import codes.afk.velvet.core.model.CardMenu
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.MetaPreview
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -74,11 +75,16 @@ internal sealed interface SearchContent {
     }
 }
 
+/** A genre to browse with nothing typed ("Action"), on its tile's picture: it opens [catalog] on that genre. */
+@Immutable internal data class BrowseTile(val catalog: CatalogKey, val genre: String, val art: String?)
+
 @Immutable
 internal data class SearchUiState(
     val query: String = "",
     val recent: ImmutableList<String> = persistentListOf(),
     val content: SearchContent = SearchContent.Idle,
+    /** The genres offered with nothing typed, under the recent searches; none when no catalog lists its genres. */
+    val browse: ImmutableList<BrowseTile> = persistentListOf(),
     /** The long-press menu of a card (a long OK on TV), or null while none is open. */
     val menu: CardMenu? = null,
 )

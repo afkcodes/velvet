@@ -53,7 +53,8 @@ public fun TvPosterCard(
 
 /**
  * A poster in a catalog row on the phone (128 x 192), its name and [caption] under it ("2023 · Drama" unless said
- * otherwise): tap calls [onClick]. A title without a picture, or whose picture fails, shows its name on the card too.
+ * otherwise): tap calls [onClick], a long press [onLongClick] (its menu). A title without a picture, or whose picture
+ * fails, shows its name on the card too.
  */
 @Composable
 public fun PhonePosterCard(
@@ -61,6 +62,7 @@ public fun PhonePosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     caption: String? = title.posterLine,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val width: Dp = CardKind.Poster.phoneWidth
     val artwork = rememberAsyncArtwork(title.poster, width, CardKind.Poster.phoneHeight, arrives = true)
@@ -70,6 +72,7 @@ public fun PhonePosterCard(
         onClick = onClick,
         modifier = modifier,
         kind = CardKind.Poster,
+        onLongClick = onLongClick,
         label = { CardCaption(title.name, caption) },
     ) {
         if (artwork.isMissing()) NameInPlaceOfPicture(title.name)

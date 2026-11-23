@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.home
 
 import androidx.compose.runtime.Immutable
-import codes.afk.velvet.core.data.CardMenu
+import codes.afk.velvet.core.model.CardMenu
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview

@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.home
 
-import codes.afk.velvet.core.data.CardAction
-import codes.afk.velvet.core.data.CardSubject
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -10,7 +10,11 @@ import codes.afk.velvet.core.ui.ContinueCardModel
 internal class RecordingActions : HomeActions {
     override fun onLongPress(subject: CardSubject) {
         calls += "longPress:${subject.title.id}"
+        subjects += subject
     }
+
+    /** The cards long-pressed, in order. */
+    val subjects = mutableListOf<CardSubject>()
 
     override fun onMenuAction(action: CardAction) {
         calls += "menuAction:${action::class.simpleName}"

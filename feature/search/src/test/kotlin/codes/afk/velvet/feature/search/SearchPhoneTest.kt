@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
@@ -59,6 +60,26 @@ class SearchPhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun recentSearches() = show(SearchSamples.recent, "phone-search-recent")
+
+    @Test fun browseWithNothingRecent() = show(SearchSamples.browseOnly, "phone-search-browse")
+
+    @Test
+    fun browseScrolled() {
+        show(SearchSamples.recent)
+        compose.onNodeWithTag("search:browse:Mystery").performScrollTo()
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
+        compose.waitForIdle()
+        captureWindow("phone-search-browse-scrolled")
+    }
+
+    @Test
+    fun `a genre's tile opens its catalog on that genre`() {
+        show(SearchSamples.recent)
+
+        compose.onNodeWithTag("search:browse:Sci-Fi").performScrollTo().performClick()
+
+        assertEquals(listOf("browse:top:Sci-Fi"), actions.calls.filter { it.startsWith("browse") })
+    }
 
     @Test fun nothingTypedAndNothingRecent() = show(SearchSamples.hint, "phone-search-hint")
 
@@ -119,6 +140,16 @@ class SearchPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("search:result:tt2").performClick()
 
         assertEquals(listOf("open:tt1", "open:tt2"), actions.calls.filter { it.startsWith("open") })
+    }
+
+    @Test
+    fun `holding a result or the top result's poster opens its menu`() {
+        show(SearchSamples.found)
+
+        compose.onNodeWithTag("search:top").performTouchInput { longClick() }
+        compose.onNodeWithTag("search:result:tt2").performTouchInput { longClick() }
+
+        assertEquals(listOf("longPress:tt1", "longPress:tt2"), actions.calls.filter { it.startsWith("longPress") })
     }
 
     @Test

@@ -28,6 +28,7 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.ui.CardMenuSheet
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.HomeContent
@@ -41,11 +42,13 @@ private const val HERO_KEY = "hero"
  * Home on the phone, the mock's `home-phone.html`: the hero pager full bleed from the top of the screen, standing on
  * its stage (the room and the art), with the Velvet mark and Settings over it; then Continue Watching and the catalog
  * rows, each a row that scrolls sideways, in one list that scrolls down under the app's floating tab bar. Rows and
- * cards have stable keys and content types, so scrolling reuses what it can.
+ * cards have stable keys and content types, so scrolling reuses what it can. A long press on a card raises its menu as
+ * the sheet ([CardMenuSheet]).
  */
 @Composable
 internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
     val arrived = rememberArrivedAfter(state.content is HomeContent.Loading)
+    CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
             // The still blocks stay under what took their place until it has faded in over them.

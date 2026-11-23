@@ -7,17 +7,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
@@ -63,6 +68,43 @@ class SheetTest : PhoneScreenshotTest() {
                     SheetAction(RemixIcon.Close, "Remove from Continue Watching", { chosen = "continue" }),
                 ),
             onDismissed = { dismissed++ },
+        )
+
+    /** `m-quality.html`: a setting's name and what it does, then its choices. */
+    private val choices =
+        SheetContent(
+            head = {
+                SheetTitle(
+                    "Preferred quality",
+                    line =
+                        "Play picks the best release up to this, ready-to-play first. You can always choose another " +
+                            "from Sources.",
+                )
+            },
+            body = {
+                SheetChoices(
+                    persistentListOf(
+                        SheetChoice(
+                            "Best available",
+                            { chosen = "Best available" },
+                            meaning = "The best the add-ons have, 4K included",
+                            tag = "Default",
+                        ),
+                        SheetChoice(
+                            "4K",
+                            { chosen = "4K" },
+                            meaning = "Up to 4K, with Dolby Vision and HDR when your screen shows them",
+                            selected = true,
+                        ),
+                        SheetChoice(
+                            "1080p",
+                            { chosen = "1080p" },
+                            meaning = "Never more than 1080p: smaller files, faster starts",
+                        ),
+                        SheetChoice("720p", { chosen = "720p" }, meaning = "For slow or metered connections"),
+                    )
+                )
+            },
         )
 
     @Composable
@@ -143,6 +185,55 @@ class SheetTest : PhoneScreenshotTest() {
         assertEquals("list", chosen)
         assertFalse(sheet.isOpen)
         assertEquals(1, dismissed)
+    }
+
+    /**
+     * How much of the sheet stands on screen (its rounded foot is below the screen's edge): from its edge, 8 dp over
+     * what is on it (where its tag is), to the foot of the screen.
+     */
+    private fun shownHeight(): Dp =
+        compose.onRoot().getBoundsInRoot().bottom - compose.onNodeWithTag("sheet").getBoundsInRoot().top +
+            SheetDims.PaddingTop
+
+    @Test
+    fun `a sheet is as tall as what is on it`() {
+        open(SheetContent(body = { Box(Modifier.fillMaxWidth().height(100.dp)) }))
+
+        // Its top padding, the grab and the body.
+        assertEquals(113f, shownHeight().value, .5f)
+    }
+
+    @Test
+    fun `a body taller than 652 dp stops there, and its list scrolls`() {
+        open(
+            SheetContent(
+                body = {
+                    LazyColumn(Modifier.testTag("rows")) {
+                        items(40, key = { it }) { Box(Modifier.fillMaxWidth().height(60.dp).testTag("row:$it")) }
+                    }
+                }
+            )
+        )
+
+        assertEquals(652f, shownHeight().value, .5f)
+        compose.onNodeWithTag("rows").performScrollToIndex(39)
+        compose.onNodeWithTag("row:39").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSettingsChoices() {
+        open(choices)
+        capture("phone-sheet-choices")
+    }
+
+    @Test
+    fun `a choice is picked and the sheet goes`() {
+        open(choices)
+        compose.onNodeWithTag("sheet:choice:1080p").performClick()
+        compose.waitForIdle()
+
+        assertEquals("1080p", chosen)
+        assertFalse(sheet.isOpen)
     }
 
     @Test

@@ -1,5 +1,7 @@
 package codes.afk.velvet.core.designsystem.component
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -32,11 +35,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -45,39 +52,48 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * The sheet itself: frost from the top, rounded at the top (its bottom corners stand below the screen), moved by the
  * state's progress in a layer's block. Its glass redraws as it moves over the pages.
+ *
+ * It is as tall as what is on it, at most [tallest] on screen. When what is on it changes height while it is up (a list
+ * of sources filling in) it grows or shrinks on [Feels.Sheet], the sheet rising, rather than jumping.
  */
 @Composable
 internal fun SheetSurface(
     state: SheetState,
     content: SheetContent,
     backdrop: Backdrop?,
+    tallest: Dp,
     modifier: Modifier = Modifier,
 ) {
     val body = content.body
     Column(
         modifier
             .fillMaxWidth()
-            .then(content.height?.let { Modifier.height(it + SheetDims.Radius) } ?: Modifier)
+            .heightIn(max = tallest + SheetDims.Radius)
             .offset(y = SheetDims.Radius)
             .graphicsLayer { translationY = (1f - state.progress.value) * size.height }
             .frostGlass(backdrop, SheetDims.Radius, tracks = { state.progress.value }, style = GlassStyle.Sheet)
+            .animateContentSize(Feels.Sheet.spec(IntSize.VisibilityThreshold))
             .padding(top = SheetDims.PaddingTop, bottom = SheetDims.Radius)
             .testTag("sheet")
     ) {
         Grab(Modifier.align(Alignment.CenterHorizontally))
         content.head?.invoke()
         if (body != null) {
-            Box(Modifier.fillMaxWidth().then(if (content.height != null) Modifier.weight(1f) else Modifier)) { body() }
+            // What is left under the head, which the body wraps: a list in it scrolls once it is taller.
+            Box(Modifier.fillMaxWidth().weight(1f, fill = false)) { body() }
         } else {
             SheetActions(content.actions, state::act)
-            Spacer(
-                Modifier.height(
-                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + SheetDims.FootGap
-                )
-            )
+            Spacer(Modifier.height(sheetFoot()))
         }
     }
 }
+
+/**
+ * The room under what is on a sheet: the system's navigation and 10 dp more (the mock's 34 under its 24 dp home bar). A
+ * sheet's [SheetContent.body] ends with it, or with as much under the last row of a list that scrolls.
+ */
+@Composable
+public fun sheetFoot(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + SheetDims.FootGap
 
 /** `.grab`: the one mark that says the sheet can be pulled down. */
 @Composable
@@ -164,12 +180,16 @@ public fun SheetHead(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (art != null) {
-            val (width, height) = if (wide) SheetDims.HeadStill else SheetDims.HeadPoster
             val shape = RoundedCornerShape(SheetDims.HeadArtRadius)
             Image(
                 art,
                 contentDescription = null,
-                modifier = Modifier.size(width, height).clip(shape).border(.5.dp, SheetDims.HeadArtRim, shape),
+                // The card's colour stands behind a picture still on its way.
+                modifier =
+                    Modifier.size(sheetHeadArtSize(wide))
+                        .clip(shape)
+                        .background(VelvetColors.card)
+                        .border(.5.dp, SheetDims.HeadArtRim, shape),
                 contentScale = ContentScale.Crop,
             )
         }
@@ -181,6 +201,12 @@ public fun SheetHead(
             progress?.let { HeadBar(it) }
         }
     }
+}
+
+/** The size a [SheetHead] shows its picture at, a still when [wide] and a poster otherwise: decode it at this. */
+public fun sheetHeadArtSize(wide: Boolean): DpSize {
+    val (width, height) = if (wide) SheetDims.HeadStill else SheetDims.HeadPoster
+    return DpSize(width, height)
 }
 
 @Composable

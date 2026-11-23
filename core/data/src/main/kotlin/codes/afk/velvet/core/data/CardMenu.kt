@@ -1,54 +1,13 @@
 package codes.afk.velvet.core.data
 
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.isInProgress
 import codes.afk.velvet.core.model.isWatched
 import kotlin.time.Duration
-
-/**
- * A card the viewer long-pressed (a long OK on TV): the [title] it shows, and whether it sits in Continue Watching,
- * which is what offers "Remove from Continue Watching".
- */
-public data class CardSubject(val title: WatchedTitle, val inContinue: Boolean = false)
-
-/** The menu of one card: the title it is about and what can be done with it, in the order it is listed. */
-public data class CardMenu(val title: WatchedTitle, val actions: List<CardAction>)
-
-/** One thing the viewer can do with a card. Choosing it is either a [Go] (the screen navigates) or an [Edit]. */
-public sealed interface CardAction {
-    /** Leaves the screen: the host (a screen's route) opens the title or the stream list. */
-    public sealed interface Go : CardAction
-
-    /** Changes what Velvet remembers; [CardActions.perform] does it. */
-    public sealed interface Edit : CardAction
-
-    /** Resume [videoId], the movie or episode the viewer stopped in. */
-    public data class Resume(val type: ContentType, val videoId: String) : Go
-
-    /** Play a title they have not started: a movie, or a series' first episode (the host works out which). */
-    public data class Play(val type: ContentType, val titleId: String) : Go
-
-    /** Play the episode that follows the one in progress. */
-    public data class PlayNext(val type: ContentType, val videoId: String) : Go
-
-    /** Open the page of the title. */
-    public data class GoToTitle(val type: ContentType, val titleId: String) : Go
-
-    public data class AddToList(val title: WatchedTitle) : Edit
-
-    public data class RemoveFromList(val type: ContentType, val titleId: String) : Edit
-
-    /** Mark [videoId] watched; [duration] is its known length, or zero. */
-    public data class MarkWatched(val title: WatchedTitle, val videoId: String, val duration: Duration) : Edit
-
-    /** Forget that [videoId] was watched or started. */
-    public data class MarkUnwatched(val videoId: String) : Edit
-
-    /** Take the title off Continue Watching by forgetting where it stopped in [videoId]. */
-    public data class RemoveFromContinue(val videoId: String) : Edit
-}
 
 /**
  * Hands a [CardAction.Go] to the screen's own navigation: every feature has these three, so every feature uses this.

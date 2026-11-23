@@ -55,6 +55,7 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
+import codes.afk.velvet.core.ui.CardMenuSheet
 import codes.afk.velvet.core.ui.rememberRoomPictures
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.search.R
@@ -86,11 +87,12 @@ private const val SOFT_ROOM_DIM = .17f
  * holds still blocks where the answer will land; found, it shows the top result (its poster, rating, year and length,
  * Play and My List) under the top result's own light, and the movies and the series as rows; with nothing found it says
  * whom it asked and offers what was probably meant. The page scrolls under the app's floating tab bar and the status
- * bar's strip.
+ * bar's strip. A long press on a poster raises its menu as the sheet ([CardMenuSheet]).
  */
 @Composable
 internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {
     val arrived = rememberArrivedAfter(state.content == SearchContent.Searching)
+    CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         val scroll = rememberScrollState()
         // The page, which the status bar's strip blurs; and its stage (the glow, or the top result's light), which
@@ -126,7 +128,7 @@ private fun SearchPage(
         Field(state.query, actions, stage)
         Column(Modifier.arrival(arrived)) {
             when (val content = state.content) {
-                SearchContent.Idle -> Recents(state.recent, actions, stage)
+                SearchContent.Idle -> NothingTyped(state.recent, state.browse, actions, stage)
                 SearchContent.Searching -> Searching()
                 is SearchContent.Empty -> NothingFound(state.query, content, actions, stage)
                 is SearchContent.Found -> Found(content, actions, stage)

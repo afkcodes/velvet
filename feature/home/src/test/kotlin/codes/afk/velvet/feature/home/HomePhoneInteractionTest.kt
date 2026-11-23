@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,6 +26,8 @@ import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -58,6 +61,22 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     /** What the viewer did, without the pages the pager reported as shown. */
     private val taps: List<String>
         get() = actions.calls.filterNot { it.startsWith("heroShown:") }
+
+    @Test
+    fun aLongPressOnAContinueCardOrAPosterOpensItsMenu() {
+        show(HomeSamples.full)
+        compose.onNodeWithTag("home:list").performScrollToIndex(2)
+        compose.onNode(hasContentDescription("The Night Desk, S2, E3 · 31 min left")).performTouchInput { longClick() }
+        compose.onNode(hasContentDescription("Harbour Lights") and hasClickAction()).performTouchInput { longClick() }
+
+        assertEquals(listOf("longPress:tt301", "longPress:tt100"), taps)
+        val (still, poster) = actions.subjects
+        // The still is on Continue Watching and heads its menu; the poster is not.
+        assertEquals(true, still.inContinue)
+        assertNotNull(still.still)
+        assertEquals(false, poster.inContinue)
+        assertNull(poster.still)
+    }
 
     @Test
     fun playResumesTheEpisodeTheHeroIsAbout() {

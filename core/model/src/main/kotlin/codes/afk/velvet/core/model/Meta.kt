@@ -2,7 +2,10 @@ package codes.afk.velvet.core.model
 
 import java.time.Instant
 
-/** A title as a catalog lists it: enough for a poster card. */
+/**
+ * A title as a catalog lists it: enough for a poster card. [background] is the wide picture when the add-on lists one
+ * with the title (Cinemeta does), as a tile to browse a genre by shows it.
+ */
 public data class MetaPreview(
     val id: String,
     val type: ContentType,
@@ -11,6 +14,7 @@ public data class MetaPreview(
     val releaseInfo: String?,
     val imdbRating: Double?,
     val genres: List<String>,
+    val background: String? = null,
 )
 
 /** A title as the detail screen shows it, with its episodes when it is a series. */
@@ -56,4 +60,5 @@ public fun MetaDetail.toPreview(): MetaPreview =
         releaseInfo = releaseInfo,
         imdbRating = imdbRating,
         genres = genres,
+        background = background,
     )

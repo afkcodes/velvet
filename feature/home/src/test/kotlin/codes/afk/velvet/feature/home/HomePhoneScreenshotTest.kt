@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,12 +24,20 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.designsystem.component.LocalSheet
+import codes.afk.velvet.core.designsystem.component.SheetHost
+import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.bakeRoomGrain
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardMenu
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.VideoUnderWay
+import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.testing.ScreenshotTest
 import codes.afk.velvet.core.testing.allowWindowBlurs
 import codes.afk.velvet.core.testing.installFakeArtwork
@@ -36,6 +45,7 @@ import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Before
@@ -68,15 +78,20 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
     private fun Frame(state: HomeUiState) {
         VelvetTheme(FormFactor.Phone) {
             val pages = rememberBackdrop()
-            Box(Modifier.fillMaxSize()) {
-                HomePhoneScreen(state, RecordingActions(), Modifier.backdropSource(pages))
-                PhoneTabBar(
-                    persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
-                    TopDestination.Home,
-                    {},
-                    pages,
-                    Modifier.align(Alignment.BottomCenter),
-                )
+            // The app's one sheet over the page and its tab bar, which a card's menu raises.
+            val sheet = rememberSheetState()
+            CompositionLocalProvider(LocalSheet provides sheet) {
+                Box(Modifier.fillMaxSize()) {
+                    HomePhoneScreen(state, RecordingActions(), Modifier.backdropSource(pages))
+                    PhoneTabBar(
+                        persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
+                        TopDestination.Home,
+                        {},
+                        pages,
+                        Modifier.align(Alignment.BottomCenter),
+                    )
+                    SheetHost(sheet, pages)
+                }
             }
         }
     }
@@ -133,6 +148,15 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
         compose.onNodeWithTag("home:list").performScrollToIndex(2)
         compose.waitForIdle()
         capture("phone-home-rows", window())
+    }
+
+    /** A long press on The Night Desk's still: its menu as the sheet over Home (`m-sheet.html`). */
+    @Test
+    fun cardMenu() {
+        show(HomeSamples.phone.copy(menu = NightDeskMenu))
+        compose.mainClock.advanceTimeBy(FADE_SETTLED_MILLIS)
+        compose.waitForIdle()
+        capture("phone-home-card-menu", window())
     }
 
     @Test
@@ -201,6 +225,25 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
         const val FRAME_MILLIS = 100L
 
         val FoldScroll = 520.dp
+
+        private val NightDesk =
+            WatchedTitle("tt301", ContentType.Series, "The Night Desk", "https://img.example.net/tt301.jpg")
+
+        /** What the data layer makes of The Night Desk's still: S2, E3 under way, 31 minutes left. */
+        val NightDeskMenu =
+            CardMenu(
+                NightDesk,
+                listOf(
+                    CardAction.Resume(ContentType.Series, "tt301:2:3"),
+                    CardAction.GoToTitle(ContentType.Series, "tt301"),
+                    CardAction.PlayNext(ContentType.Series, "tt301:2:4"),
+                    CardAction.MarkWatched(NightDesk, "tt301:2:3", 48.minutes),
+                    CardAction.AddToList(NightDesk),
+                    CardAction.RemoveFromContinue("tt301:2:3"),
+                ),
+                underWay = VideoUnderWay("tt301:2:3", "The Late Edition", 17.minutes, 48.minutes),
+                still = HomeSamples.continueWatching[1].artwork,
+            )
 
         /** The POCO's own: a 77 px status bar, and 66 px of gesture navigation with nothing to tap in it. */
         val PocoInsets: WindowInsetsCompat =

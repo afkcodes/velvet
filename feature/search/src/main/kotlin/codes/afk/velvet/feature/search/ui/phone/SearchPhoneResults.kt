@@ -33,6 +33,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
@@ -147,7 +148,7 @@ private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdr
         horizontalArrangement = Arrangement.spacedBy(TopGap),
         verticalAlignment = Alignment.Bottom,
     ) {
-        TopPoster(title, { actions.onOpen(title) })
+        TopPoster(title, { actions.onOpen(title) }, { actions.onLongPress(title.toSubject()) })
         Column(Modifier.weight(1f)) {
             BasicText(
                 stringResource(R.string.search_top_kind, stringResource(title.kind())).uppercase(),
@@ -167,9 +168,9 @@ private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdr
 }
 
 @Composable
-private fun TopPoster(title: MetaPreview, onClick: () -> Unit) {
+private fun TopPoster(title: MetaPreview, onClick: () -> Unit, onLongClick: () -> Unit) {
     Box(
-        Modifier.pressable(onClick, PressScale.TILE, contentDescription = title.name)
+        Modifier.pressable(onClick, PressScale.TILE, onLongClick = onLongClick, contentDescription = title.name)
             .posterShadow()
             .size(TopPosterWidth, TopPosterHeight)
             .clip(VelvetShapes.art)
@@ -275,6 +276,7 @@ private fun Rail(key: String, titles: ImmutableList<MetaPreview>, actions: Searc
                 { actions.onOpen(title) },
                 Modifier.testTag("search:result:${title.id}"),
                 caption = title.year,
+                onLongClick = { actions.onLongPress(title.toSubject()) },
             )
         }
     }

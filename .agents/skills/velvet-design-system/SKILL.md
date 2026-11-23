@@ -93,10 +93,14 @@ its page is on screen, and a page known to have none is laid out without it when
 One sheet in the app (`SheetHost` in `PhoneApp`, raised with `LocalSheet.current?.show(SheetContent(...))`): the
 mock's `.sheet` frost (`GlassStyle.Sheet`: blur 30, saturate 1.5, `#161619` at .74, a sheen and a rim), radius 28, a
 36 x 5 grab, over a dim of `#050506` at .5. It rises on `Feels.Sheet` and goes on `SheetClose`; pulled past 110 dp or
-faster than .5 dp/ms it goes on `DragOut`, else it springs back on `SheetReturn`. Its head is `SheetHead` (a picture
-and a name) or `SheetHeading` (a section title, a line and a close button); under it either action rows (`SheetAction`:
-a glyph, a verb, a value at the end, in one rounded group) or a body of its own (the sources). Never compose a sheet of
-your own.
+faster than .5 dp/ms it goes on `DragOut`, else it springs back on `SheetReturn`. It is as tall as what is on it, up
+to 652 dp and never more than three quarters of the window (a list in it scrolls past that), and a change of height
+while it is up moves on `Feels.Sheet`. Its head is `SheetHead` (a picture and a name, a line and a progress bar),
+`SheetHeading` (a section title, a line and a close button) or `SheetTitle` (a setting's name and what it does); under
+it action rows (`SheetAction`: a glyph, a verb, a value at the end, in one rounded group; the first, whole, is Resume
+or Play), a setting's choices (`SheetChoices` of `SheetChoice`: a name, a tag, its meaning, the tick) or a body of its
+own (the sources), which ends with `sheetFoot()`. A card's long-press menu is `CardMenuSheet` in `:core:ui`. Never
+compose a sheet of your own.
 
 ## The Home room
 

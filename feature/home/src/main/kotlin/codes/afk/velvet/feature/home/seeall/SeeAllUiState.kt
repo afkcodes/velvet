@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.home.seeall
 
 import androidx.compose.runtime.Immutable
-import codes.afk.velvet.core.data.CardMenu
+import codes.afk.velvet.core.model.CardMenu
 import codes.afk.velvet.core.model.MetaPreview
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf

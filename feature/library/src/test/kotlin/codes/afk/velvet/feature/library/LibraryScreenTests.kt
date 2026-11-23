@@ -20,12 +20,12 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
-import codes.afk.velvet.core.data.CardAction
-import codes.afk.velvet.core.data.CardSubject
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
@@ -36,6 +36,7 @@ import codes.afk.velvet.feature.library.ui.phone.LibraryPhoneScreen
 import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 
@@ -43,7 +44,11 @@ import org.junit.Test
 internal class RecordingActions : LibraryActions {
     override fun onLongPress(subject: CardSubject) {
         calls += "longPress:${subject.title.id}"
+        subjects += subject
     }
+
+    /** The cards long-pressed, in order. */
+    val subjects = mutableListOf<CardSubject>()
 
     override fun onMenuAction(action: CardAction) {
         calls += "menuAction:${action::class.simpleName}"
@@ -159,10 +164,18 @@ class LibraryPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
-    fun `a long press on a My List poster removes it`() {
+    fun `a long press on a My List poster or a still opens its menu, which offers the removal`() {
         show(LibrarySamples.phone)
+
         compose.onNodeWithTag("library:poster:tt2").performTouchInput { longClick() }
-        assertEquals(listOf("remove:tt2"), actions.calls)
+        compose.onNodeWithTag("library:continue:tt1:2:3").performTouchInput { longClick() }
+
+        // Nothing is taken off the list at once: the menu offers it (CardActions).
+        assertEquals(listOf("longPress:tt2", "longPress:tt1"), actions.calls)
+        val (poster, still) = actions.subjects
+        assertEquals(false, poster.inContinue)
+        assertEquals(true, still.inContinue)
+        assertNotNull(still.still)
     }
 
     @Test

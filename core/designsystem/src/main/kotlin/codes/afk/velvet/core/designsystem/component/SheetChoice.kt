@@ -1,0 +1,146 @@
+package codes.afk.velvet.core.designsystem.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.phone.rowPress
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * One choice of a setting on its sheet (the mock's `.pick`): its [label], a [tag] beside it when it has one
+ * ("Default"), what it means under it ([meaning]), and the tick when it is the one [selected].
+ */
+@Immutable
+public class SheetChoice(
+    public val label: String,
+    public val onClick: () -> Unit,
+    public val meaning: String? = null,
+    public val tag: String? = null,
+    public val selected: Boolean = false,
+)
+
+/**
+ * A setting's name at the head of its sheet, set as a section's, and what it does under it ([line]): the mock's
+ * `.sheet2 h3` and `.sub`.
+ */
+@Composable
+public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String? = null) {
+    val type = VelvetTheme.typography
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = SheetDims.TitleSide)
+            .padding(top = SheetDims.TitleTop, bottom = SheetDims.TitleFoot)
+    ) {
+        BasicText(title, style = type.sectionTitle, maxLines = 1)
+        line?.let { BasicText(it, Modifier.padding(top = SheetDims.TitleGap), style = type.sheetExplainer) }
+    }
+}
+
+/**
+ * A setting's choices on its sheet, in one rounded group as a sheet's actions are (`.acts3` of `.pick`), and the
+ * sheet's foot under them. Choosing one calls it and lowers the sheet.
+ */
+@Composable
+public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier = Modifier) {
+    val sheet = LocalSheet.current
+    val shape = RoundedCornerShape(SheetDims.GroupRadius)
+    Column(modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(horizontal = SheetDims.GroupSide)
+                .clip(shape)
+                .background(SheetDims.GroupFill)
+                .border(1.dp, SheetDims.GroupRim, shape)
+        ) {
+            choices.forEachIndexed { index, choice ->
+                ChoiceRow(
+                    choice,
+                    ruled = index > 0,
+                    onClick = {
+                        choice.onClick()
+                        sheet?.dismiss()
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.height(sheetFoot()))
+    }
+}
+
+@Composable
+private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: () -> Unit) {
+    val type = VelvetTheme.typography
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = SheetDims.PickMinHeight)
+            .then(if (ruled) Modifier.choiceRule() else Modifier)
+            .rowPress(onClick, role = Role.RadioButton)
+            .semantics { selected = choice.selected }
+            .padding(horizontal = SheetDims.PickPaddingSide, vertical = SheetDims.PickPaddingVertical)
+            .testTag("sheet:choice:${choice.label}"),
+        horizontalArrangement = Arrangement.spacedBy(SheetDims.PickGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(SheetDims.TagGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val label =
+                    if (choice.selected) type.sheetAction.copy(fontWeight = FontWeight.SemiBold) else type.sheetAction
+                BasicText(choice.label, style = label, maxLines = 1)
+                choice.tag?.let { ChoiceTag(it) }
+            }
+            choice.meaning?.let {
+                BasicText(it, Modifier.padding(top = SheetDims.PickMeaningGap), style = type.rowDetail)
+            }
+        }
+        if (choice.selected) {
+            VelvetIcon(RemixIcon.Check, null, Modifier.size(SheetDims.PickTick), active = true, tint = VelvetColors.fg)
+        }
+    }
+}
+
+/** `.pick b em`: a word beside a choice's name ("Default"), on a capsule of the chrome as tall as its 18 dp line. */
+@Composable
+private fun ChoiceTag(text: String) {
+    BasicText(
+        text,
+        Modifier.background(SheetDims.TagFill, RoundedCornerShape(SheetDims.TagHeight / 2))
+            .padding(horizontal = SheetDims.TagPadding),
+        style = VelvetTheme.typography.sheetTag,
+        maxLines = 1,
+    )
+}
+
+/** `.pick + .pick::before`: the hairline over a choice, from where its words start. */
+private fun Modifier.choiceRule(): Modifier = drawBehind {
+    drawLine(SheetDims.RowRule, Offset(SheetDims.PickRuleStart.toPx(), 0f), Offset(size.width, 0f), 1.dp.toPx())
+}

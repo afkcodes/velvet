@@ -23,6 +23,7 @@ import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.search.AddonLineStatus
+import codes.afk.velvet.feature.search.BrowseTile
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
 import codes.afk.velvet.feature.search.SearchContent
@@ -55,11 +56,18 @@ private val RailBlockTop = 14.dp
 private val RailGap = 12.dp
 private val RailPosterBlock = DpSize(128.dp, 192.dp)
 
-/** With nothing typed: the recent searches as chips, "Clear" beside their heading. A chip held is forgotten. */
+/**
+ * With nothing typed: the recent searches, then the genres to browse; either alone when the other is empty, and what to
+ * type when both are.
+ */
 @Composable
-internal fun Recents(recent: ImmutableList<String>, actions: SearchActions, stage: Backdrop) {
-    val typography = VelvetTheme.typography
-    if (recent.isEmpty()) {
+internal fun NothingTyped(
+    recent: ImmutableList<String>,
+    browse: ImmutableList<BrowseTile>,
+    actions: SearchActions,
+    stage: Backdrop,
+) {
+    if (recent.isEmpty() && browse.isEmpty()) {
         Notice(
             stringResource(R.string.search_hint_title),
             stringResource(R.string.search_hint_body),
@@ -67,6 +75,16 @@ internal fun Recents(recent: ImmutableList<String>, actions: SearchActions, stag
         )
         return
     }
+    Column {
+        if (recent.isNotEmpty()) Recents(recent, actions, stage)
+        if (browse.isNotEmpty()) BrowseGenres(browse, actions)
+    }
+}
+
+/** The recent searches as chips, "Clear" beside their heading. A chip held is forgotten. */
+@Composable
+private fun Recents(recent: ImmutableList<String>, actions: SearchActions, stage: Backdrop) {
+    val typography = VelvetTheme.typography
     Column {
         Row(
             Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = SubTop),

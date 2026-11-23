@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.AddonPage
 import codes.afk.velvet.core.navigation.Home
@@ -69,12 +70,17 @@ internal fun NavBackStack<NavKey>.select(destination: TopDestination) {
 
 /**
  * What Search does with a result: it opens the title's page. Play and Resume in a card's menu go straight to the player
- * with the best release ([PlayLauncher]); looking it up takes a moment, so it runs off the click.
+ * with the best release ([PlayLauncher]); looking it up takes a moment, so it runs off the click. Where See all is
+ * registered ([seeAll], the phone), a genre's tile of Browse opens its catalog on that genre.
  */
 @Composable
-internal fun rememberSearchNavigation(navigator: AppNavigator, launcher: PlayLauncher): SearchNavigation {
+internal fun rememberSearchNavigation(
+    navigator: AppNavigator,
+    launcher: PlayLauncher,
+    seeAll: Boolean = false,
+): SearchNavigation {
     val scope = rememberCoroutineScope()
-    return remember(navigator, launcher, scope) {
+    return remember(navigator, launcher, scope, seeAll) {
         SearchNavigation(
             onOpenTitle = { type: ContentType, titleId: String -> navigator.openDetail(type, titleId) },
             onPlayTitle = { type: ContentType, titleId: String ->
@@ -84,6 +90,8 @@ internal fun rememberSearchNavigation(navigator: AppNavigator, launcher: PlayLau
                 scope.launch { navigator.push(launcher.forResume(type, videoId)) }
             },
             onSelectDestination = navigator::select,
+            onBrowse =
+                if (seeAll) { catalog: CatalogKey, genre: String -> navigator.openSeeAll(catalog, genre) } else null,
         )
     }
 }

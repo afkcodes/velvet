@@ -27,6 +27,12 @@ internal abstract class CatalogPageDao {
     )
     abstract suspend fun itemCount(addonKey: String, type: String, catalogId: String): Int
 
+    @Query(
+        "SELECT * FROM catalog_pages " +
+            "WHERE addonKey = :addonKey AND type = :type AND catalogId = :catalogId AND skip = 0"
+    )
+    abstract suspend fun firstPage(addonKey: String, type: String, catalogId: String): CatalogPageRow?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun upsert(row: CatalogPageRow)
 
     @Query("DELETE FROM catalog_pages WHERE addonKey = :addonKey AND type = :type AND catalogId = :catalogId")

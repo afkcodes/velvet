@@ -1,11 +1,9 @@
 package codes.afk.velvet.feature.home
 
-import codes.afk.velvet.core.data.CardSubject
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.ui.ContinueCardModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -30,10 +28,6 @@ internal val CatalogSource.heading: String
             }
         return if (catalogName.contains(root, ignoreCase = true)) catalogName else "$catalogName $noun"
     }
-
-/** The card subject of a continue-watching card: the title it is about, on the Continue Watching row. */
-internal fun ContinueCardModel.toSubject(): CardSubject =
-    CardSubject(WatchedTitle(titleId, type, name, poster = null), inContinue = true)
 
 private fun CatalogRow.toUi(): RowUi =
     RowUi(

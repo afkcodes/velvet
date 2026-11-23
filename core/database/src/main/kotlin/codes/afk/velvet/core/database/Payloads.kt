@@ -27,6 +27,7 @@ internal data class PreviewPayload(
     val releaseInfo: String? = null,
     val imdbRating: Double? = null,
     val genres: List<String> = emptyList(),
+    val background: String? = null,
 )
 
 @Serializable
@@ -74,10 +75,11 @@ internal fun <T> decodeOrNull(serializer: KSerializer<T>, text: String): T? =
 
 internal fun previewsSerializer(): KSerializer<List<PreviewPayload>> = ListSerializer(PreviewPayload.serializer())
 
-internal fun MetaPreview.toPayload() = PreviewPayload(id, type.value, name, poster, releaseInfo, imdbRating, genres)
+internal fun MetaPreview.toPayload() =
+    PreviewPayload(id, type.value, name, poster, releaseInfo, imdbRating, genres, background)
 
 internal fun PreviewPayload.toModel() =
-    MetaPreview(id, ContentType(type), name, poster, releaseInfo, imdbRating, genres)
+    MetaPreview(id, ContentType(type), name, poster, releaseInfo, imdbRating, genres, background)
 
 internal fun MetaDetail.toPayload() =
     DetailPayload(

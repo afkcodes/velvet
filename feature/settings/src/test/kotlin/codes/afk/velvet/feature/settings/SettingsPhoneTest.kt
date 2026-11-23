@@ -1,26 +1,56 @@
 package codes.afk.velvet.feature.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import codes.afk.velvet.core.designsystem.component.LocalSheet
+import codes.afk.velvet.core.designsystem.component.SheetHost
+import codes.afk.velvet.core.designsystem.component.SheetState
+import codes.afk.velvet.core.designsystem.component.rememberSheetState
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
+import codes.afk.velvet.feature.settings.ui.phone.QUALITY_SHEET
 import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Every state of Settings on the phone at the size its mock is drawn for (the POCO: 393 x 873 dp, its insets, live
- * glass), and touch. It opens over Home with no tab bar.
+ * glass), and touch. It opens over Home with no tab bar, under the app's one sheet.
  */
 class SettingsPhoneTest : PocoScreenshotTest() {
     private val actions = RecordingActions(addonPages = true)
+    private lateinit var sheet: SheetState
 
     private fun show(state: SettingsUiState, name: String? = null) {
-        showOnPoco { SettingsPhoneScreen(state, actions, { actions.calls += "back" }) }
+        showOnPoco {
+            VelvetTheme(FormFactor.Phone) {
+                sheet = rememberSheetState()
+                val pages = rememberBackdrop()
+                CompositionLocalProvider(LocalSheet provides sheet) {
+                    Box(Modifier.fillMaxSize()) {
+                        SettingsPhoneScreen(state, actions, { actions.calls += "back" }, Modifier.backdropSource(pages))
+                        SheetHost(sheet, pages)
+                    }
+                }
+            }
+        }
         if (name != null) captureWindow(name)
     }
 
@@ -45,23 +75,39 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         captureWindow("phone-settings-scrolled")
     }
 
+    /** `m-quality.html`: Preferred quality's choices as the sheet over Settings, 4K ticked. */
     @Test
     fun qualityChoice() {
         show(SettingsSamples.chosen)
         compose.onNodeWithTag("settings:quality").performClick()
         compose.waitForIdle()
+        assertTrue(sheet.isShowing(QUALITY_SHEET))
         captureWindow("phone-settings-quality-choice")
     }
 
     @Test
-    fun `a value row opens its choice, and picking one calls the action and closes it`() {
+    fun `Preferred quality raises its sheet, and picking one calls the action and lowers it`() {
         show(SettingsSamples.default)
 
         compose.onNodeWithTag("settings:quality").performClick()
-        compose.onNodeWithTag("option:1080p").performClick()
+        compose.onNodeWithTag("sheet:choice:1080p").performClick()
+        compose.waitForIdle()
 
         assertEquals(listOf("quality:FullHd"), actions.calls)
+        assertFalse(sheet.isOpen)
         compose.onNodeWithTag("settings:dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the quality sheet says what each choice means, Default beside Best available`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithTag("settings:quality").performClick()
+
+        compose.onNodeWithText("Never more than 1080p: smaller files, faster starts").assertIsDisplayed()
+        compose.onNodeWithText("Default").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:choice:Best available").assertIsSelected()
+        compose.onNodeWithTag("sheet:choice:4K").assertIsNotSelected()
     }
 
     @Test

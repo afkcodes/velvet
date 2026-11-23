@@ -54,6 +54,10 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
     public fun observeAll(): Flow<List<CachedCatalogPage>> =
         dao.observeAll().map { rows -> rows.mapNotNull { it.toPage() } }
 
+    /** The cached first page of [catalog], or null when none is stored (or it cannot be read). */
+    public suspend fun firstPage(catalog: CatalogKey): Cached<List<MetaPreview>>? =
+        dao.firstPage(catalog.addon.value, catalog.type.value, catalog.catalogId)?.toPage()?.page
+
     /** How many titles of [catalog] are cached, which is the `skip` of the next page. */
     public suspend fun itemCount(catalog: CatalogKey): Int =
         dao.itemCount(catalog.addon.value, catalog.type.value, catalog.catalogId)

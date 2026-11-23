@@ -1,7 +1,9 @@
 package codes.afk.velvet.core.ui
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.WatchedTitle
 
 /**
  * What a continue-watching card shows. [videoId] is the movie or episode to resume (and the card's key in a list);
@@ -20,3 +22,10 @@ public data class ContinueCardModel(
     val fraction: Float,
     val artwork: String?,
 )
+
+/**
+ * The card as the subject of its long-press menu, the same on Home and in the Library: in Continue Watching, with the
+ * still it shows for the menu's head. The poster is the one the progress remembers, which the menu looks up.
+ */
+public fun ContinueCardModel.toSubject(): CardSubject =
+    CardSubject(WatchedTitle(titleId, type, name, poster = null), inContinue = true, still = artwork)

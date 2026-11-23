@@ -34,6 +34,9 @@ internal interface SearchActions : CardMenuControls {
     /** A "Did you mean" alternative was chosen: it fills the field and searches. */
     fun onSuggestion(text: String)
 
+    /** A genre's tile was chosen: its catalog opens on that genre (See all). */
+    fun onBrowse(tile: BrowseTile)
+
     fun onForgetRecent(text: String)
 
     fun onClearRecent()

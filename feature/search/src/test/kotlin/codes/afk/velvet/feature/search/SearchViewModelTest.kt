@@ -4,12 +4,17 @@ import app.cash.turbine.test
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonSearch
 import codes.afk.velvet.core.data.AddonSearchStatus
-import codes.afk.velvet.core.data.CardAction
+import codes.afk.velvet.core.data.Browse
+import codes.afk.velvet.core.data.BrowseGenre
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.data.toSubject
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeSearchRepository
@@ -25,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -41,8 +47,16 @@ class SearchViewModelTest {
         }
     private val progress = FakeProgressRepository()
     private val watchlist = FakeWatchlistRepository()
+    private val catalogs = FakeCatalogRepository()
     private val viewModel by lazy {
-        SearchViewModel(repository, meta, analysis, watchlist, CardActions(progress, watchlist, meta, FixedClock()))
+        SearchViewModel(
+            repository,
+            meta,
+            catalogs,
+            analysis,
+            watchlist,
+            CardActions(progress, watchlist, meta, FixedClock()),
+        )
     }
 
     private val dune = metaPreview("tt1", "Dune")
@@ -55,6 +69,32 @@ class SearchViewModelTest {
         addons: List<AddonSearch> = emptyList(),
         isSearching: Boolean = false,
     ) = SearchState.Results(query, movies, series, (movies + series).firstOrNull(), addons, isSearching)
+
+    @Test
+    fun `with nothing typed the genres to browse come under the recent searches, worked out once`() = runTest {
+        val popular = CatalogKey(AddonKey("cinemeta"), ContentType.Movie, "top")
+        catalogs.browse = Browse(popular, listOf(BrowseGenre("Action", "action.jpg"), BrowseGenre("Drama", null)))
+        repository.remember("arrival")
+
+        viewModel.state.test {
+            val shown = expectMostRecentItem()
+            assertEquals(
+                listOf(BrowseTile(popular, "Action", "action.jpg"), BrowseTile(popular, "Drama", null)),
+                shown.browse,
+            )
+            assertEquals(listOf("arrival"), shown.recent)
+
+            viewModel.onQueryChange("d")
+            viewModel.onClear()
+            assertEquals(2, expectMostRecentItem().browse.size)
+        }
+        assertEquals(1, catalogs.browseRequests)
+    }
+
+    @Test
+    fun `no catalog that lists its genres leaves nothing to browse`() = runTest {
+        viewModel.state.test { assertTrue(expectMostRecentItem().browse.isEmpty()) }
+    }
 
     @Test
     fun `an empty field shows the recent searches and no results`() = runTest {

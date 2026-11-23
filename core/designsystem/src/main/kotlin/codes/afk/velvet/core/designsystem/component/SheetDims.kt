@@ -5,12 +5,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 
-/** The sheet's numbers, from the mock's `.sheet`, `.sheet2`, `.shd` and `.acts3`, and Uta's drag thresholds. */
+/**
+ * The sheet's numbers, from the mock's `.sheet`, `.sheet2`, `.shd`, `.acts3` and `.pick`, and Uta's drag thresholds.
+ */
 internal object SheetDims {
     val Radius: Dp = 28.dp
     val PaddingTop: Dp = 8.dp
     val GrabWidth: Dp = 36.dp
     val GrabHeight: Dp = 5.dp
+
+    /** The tallest a sheet stands: the mock's sources sheet on the POCO... */
+    val MaxHeight: Dp = 652.dp
+
+    /** ...and never more than this share of the window. */
+    const val MOST_OF_WINDOW: Float = .75f
 
     /** Under the actions, over the system's navigation: the mock's 34 is its 24 dp home bar and 10 more. */
     val FootGap: Dp = 10.dp
@@ -54,4 +62,25 @@ internal object SheetDims {
     val HeadBarWidth: Dp = 120.dp
     val HeadBarHeight: Dp = 3.dp
     val HeadBarTrack: Color = Color(0xFFF5F3EE).copy(alpha = .26f)
+
+    // `.sheet2 h3` and `.sub`: a setting's name, 14 under the grab and 20 in, and what it does under it.
+    val TitleTop: Dp = 14.dp
+    val TitleSide: Dp = 20.dp
+    val TitleGap: Dp = 4.dp
+    val TitleFoot: Dp = 12.dp
+
+    // `.pick`: a choice, at least 62 tall, its words 16 in and 12 from the tick; a hairline over it from 16 in.
+    val PickMinHeight: Dp = 62.dp
+    val PickPaddingSide: Dp = 16.dp
+    val PickPaddingVertical: Dp = 10.dp
+    val PickGap: Dp = 12.dp
+    val PickMeaningGap: Dp = 2.dp
+    val PickTick: Dp = 22.dp
+    val PickRuleStart: Dp = 16.dp
+
+    // `.pick b em`: the "Default" tag, 18 tall, 6 in, radius 9, 8 after the name, on the chrome at 12 %.
+    val TagHeight: Dp = 18.dp
+    val TagPadding: Dp = 6.dp
+    val TagGap: Dp = 8.dp
+    val TagFill: Color = Color(0xFFF3EEE5).copy(alpha = .12f)
 }
