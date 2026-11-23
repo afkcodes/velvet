@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.streams.preview
 
+import codes.afk.velvet.core.ui.FileSize
 import codes.afk.velvet.feature.streams.ReleaseStatus
-import codes.afk.velvet.feature.streams.SizeUi
 import codes.afk.velvet.feature.streams.StreamRowUi
 import codes.afk.velvet.feature.streams.StreamSection
 import codes.afk.velvet.feature.streams.StreamsContent
@@ -25,7 +25,7 @@ internal object StreamsSamples {
                         title = "[TB+] AIOStreams 4K",
                         lines = persistentListOf("Dexter.Resurrection.S02E03.2160p.AMZN.WEB-DL.DDP5.1.Atmos.DV.mkv"),
                         badges = persistentListOf("2160p", "DV", "HDR10", "Atmos", "HEVC"),
-                        size = SizeUi("9.8", "GB"),
+                        size = FileSize("9.8", "GB"),
                         status = ReleaseStatus.Ready,
                         source = "Torbox · Torrentio · FLUX",
                     ),
@@ -34,7 +34,7 @@ internal object StreamsSamples {
                         title = "[TB+] AIOStreams 1080p",
                         lines = persistentListOf("Dexter.Resurrection.S02E03.1080p.WEB-DL.DDP5.1.H.264.mkv"),
                         badges = persistentListOf("1080p", "DD+ 5.1", "AVC"),
-                        size = SizeUi("3.9", "GB"),
+                        size = FileSize("3.9", "GB"),
                         status = ReleaseStatus.Ready,
                         source = "Torbox · Comet · NTb",
                     ),
@@ -43,7 +43,7 @@ internal object StreamsSamples {
                         title = "[RD download] AIOStreams 720p",
                         lines = persistentListOf("Dexter.Resurrection.S02E03.720p.WEBRip.x264.mkv"),
                         badges = persistentListOf("720p", "AAC 2.0"),
-                        size = SizeUi("872", "MB"),
+                        size = FileSize("872", "MB"),
                         status = ReleaseStatus.NotCached,
                         source = "Real-Debrid · Comet · ELiTE",
                     ),
@@ -62,7 +62,7 @@ internal object StreamsSamples {
                         lines =
                             persistentListOf("Dexter Resurrection S02E03 1080p", "👤 41  💾 2.4 GB  ⚙️ ThePirateBay"),
                         badges = persistentListOf(),
-                        size = SizeUi("2.4", "GB"),
+                        size = FileSize("2.4", "GB"),
                         status = null,
                         source = null,
                     )
