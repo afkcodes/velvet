@@ -135,6 +135,14 @@ class SourcesMappingTest {
     }
 
     @Test
+    fun `with a single resolution there are no filters, as they would only repeat the list`() {
+        val content = found(results(answered(aio, remux, web)))
+
+        assertEquals(emptyList<SourceFilterUi>(), content.filters)
+        assertEquals(2, content.rows.size)
+    }
+
+    @Test
     fun `a filter whose resolution is no longer offered shows everything`() {
         val content = found(everything, SourceFilter.Only(Resolution.Sd))
 

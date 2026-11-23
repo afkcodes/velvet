@@ -133,14 +133,32 @@ class DetailPageViewModelTest : DetailViewModelTestBase() {
         model.state.test {
             assertFalse(page().onMyList)
 
-            model.onToggleMyList()
+            model.onAction(TitleAction.ToggleMyList)
             assertTrue(page().onMyList)
             val saved = watchlist.items.first().single()
             assertEquals("Dune: Part Two", saved.name)
             assertEquals(movie().poster, saved.poster)
 
-            model.onToggleMyList()
+            model.onAction(TitleAction.ToggleMyList)
             assertFalse(page().onMyList)
+        }
+    }
+
+    @Test
+    fun `marking the season shown watched marks every episode of it that is out`() = runTest {
+        showing(series())
+        val model = viewModel(ContentType.Series, "tt5")
+
+        model.state.test {
+            model.onSeason(2)
+            val mark = page().menu.filterIsInstance<TitleAction.MarkWatched>().single()
+            assertEquals(2, mark.season)
+
+            model.onAction(mark)
+
+            val after = page()
+            assertTrue(checkNotNull(after.episodes).episodes.all { it.progress == EpisodeProgress.Watched })
+            assertTrue(after.menu.none { it is TitleAction.MarkWatched })
         }
     }
 
@@ -157,6 +175,7 @@ class DetailPageViewModelTest : DetailViewModelTestBase() {
             val more = checkNotNull(page().more)
             assertEquals("More Adventure", more.heading)
             assertEquals(listOf("tt7", "tt8"), more.titles.map { it.id })
+            assertEquals("Adventure", more.seeAll.genre)
         }
         assertEquals(listOf(ContentType.Movie to "Adventure"), catalogs.genreRequests)
     }

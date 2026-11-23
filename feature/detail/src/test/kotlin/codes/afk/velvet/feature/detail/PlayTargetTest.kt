@@ -86,7 +86,7 @@ class PlayTargetTest {
             )
 
         assertEquals("tt5:2:2", target.videoId)
-        assertEquals(PlayUi("tt5:2:2", "Play", line = "S2, E2", progress = null), playUiOf(target))
+        assertEquals(PlayUi("tt5:2:2", "Play", line = "Up next · S2, E2", progress = null), playUiOf(target))
     }
 
     @Test
@@ -119,7 +119,7 @@ class PlayTargetTest {
     fun `an episode opened but not started plays from the start, saying which`() {
         val target = checkNotNull(targetOf(series(), seriesProgress("tt5:2:1", position = Duration.ZERO)))
 
-        assertEquals(PlayUi("tt5:2:1", "Play", line = "S2, E1", progress = null), playUiOf(target))
+        assertEquals(PlayUi("tt5:2:1", "Play", line = "Up next · S2, E1", progress = null), playUiOf(target))
     }
 
     @Test

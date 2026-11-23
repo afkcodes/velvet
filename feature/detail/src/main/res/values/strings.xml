@@ -1,14 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The placeholder page that stands in until the designed title page lands. -->
     <string name="detail_back">Back</string>
-    <string name="detail_loading">Loading</string>
-    <string name="detail_failed">This title did not load. Check your connection and that your home server is online.</string>
-    <string name="detail_retry">Try again</string>
-    <string name="detail_add_to_my_list">Add to My List</string>
-    <string name="detail_on_my_list">On My List (remove)</string>
+    <string name="detail_more_actions">More</string>
     <string name="detail_sources">Sources</string>
-    <string name="detail_searching">Looking for sources</string>
-    <string name="detail_finding">Finding the best source</string>
-    <string name="detail_nothing_to_play">Nothing to play: no add-on has a source for this video. (Dismiss)</string>
+    <string name="detail_add_to_list">Add to My List</string>
+    <string name="detail_remove_from_list">Remove from My List</string>
+    <string name="detail_still_looking">Still looking…</string>
+    <string name="detail_nothing_to_play">Nothing to play</string>
+    <string name="detail_nobody_has_it">No add-on has this yet</string>
+    <string name="detail_try_again">Try again</string>
+    <string name="detail_read_more">More</string>
+    <string name="detail_read_less">Less</string>
+    <string name="detail_episodes">Episodes</string>
+    <string name="detail_see_all">See all</string>
+    <plurals name="detail_found">
+        <item quantity="one">%1$s · %2$d found</item>
+        <item quantity="other">%1$s · %2$d found</item>
+    </plurals>
+    <string name="detail_searching">%1$s · Looking for sources</string>
+    <string name="detail_ready">Ready to play</string>
+    <string name="detail_not_cached">Not cached, starts slower</string>
+    <string name="detail_from">From %1$s</string>
+    <string name="detail_play_picks">Play picks this</string>
+    <string name="detail_close">Close</string>
+    <string name="detail_all">All</string>
+    <string name="detail_watch_trailer">Watch trailer</string>
+    <string name="detail_start_over">Start over</string>
+    <string name="detail_mark_watched">Mark watched</string>
+    <string name="detail_mark_unwatched">Mark unwatched</string>
+    <string name="detail_mark_season_watched">Mark this season watched</string>
+    <string name="detail_remove_from_continue">Remove from Continue Watching</string>
+    <string name="detail_failed_title">This title did not load</string>
+    <string name="detail_failed_body">Check your connection and that your home server is online, then try again.</string>
 </resources>

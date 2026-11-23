@@ -96,7 +96,7 @@ private class Episodes(
 
 /**
  * The Play button for [target]: "Resume" with the line "S2, E3 · 31 min left" (or "31 min left" for a movie) and how
- * far in, or "Play" with the episode it plays when that is not the series' start.
+ * far in, or "Play" with "Up next · S2, E4" when the episode it plays is not the series' start.
  */
 internal fun playUiOf(target: PlayTarget): PlayUi {
     val progress = target.progress
@@ -109,8 +109,14 @@ internal fun playUiOf(target: PlayTarget): PlayUi {
         )
     }
     val episode = target.episode?.takeUnless { target.isStart }
-    return PlayUi(target.videoId, PLAY, line = episode?.let { "S${it.season}, E${it.number}" }, progress = null)
+    return PlayUi(
+        target.videoId,
+        PLAY,
+        line = episode?.let { "$UP_NEXT · S${it.season}, E${it.number}" },
+        progress = null,
+    )
 }
 
 private const val PLAY = "Play"
 private const val RESUME = "Resume"
+private const val UP_NEXT = "Up next"

@@ -1,8 +1,8 @@
 package codes.afk.velvet.feature.detail
 
+import codes.afk.velvet.core.data.GenreTitles
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
-import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.formatRuntime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -82,12 +82,18 @@ private fun fact(one: String, many: String, names: List<String>): FactUi? =
 internal fun moreGenreOf(detail: MetaDetail): String? =
     detail.genres.names().firstOrNull().takeIf { detail.type == ContentType.Movie }
 
-/** "More Drama": [titles] of [genre] without the title [id] itself; null when nothing is left. */
-internal fun moreOf(genre: String, titles: List<MetaPreview>, id: String): MoreUi? {
-    val others = titles.filter { it.id != id }.distinctBy { it.id }.take(MORE_SHOWN)
-    return if (others.isEmpty()) null else MoreUi(genre, "More $genre", others.toImmutableList())
+/**
+ * "More Drama": the titles of [genre] the add-ons [found], without the title [id] itself, and the catalog they came
+ * from for "See all"; null when nothing is left.
+ */
+internal fun moreOf(genre: String, found: GenreTitles?, id: String): MoreUi? {
+    val others = found?.titles.orEmpty().filter { it.id != id }.distinctBy { it.id }.take(MORE_SHOWN)
+    if (found == null || others.isEmpty()) return null
+    return MoreUi(genre, "More $genre", others.toImmutableList(), SeeAllTarget(found.catalog, found.genre))
 }
 
-/** The names of what Play's sources are for: the title, and the episode when it is one ("Severance · S2, E3"). */
-internal fun subjectOf(name: String, target: PlayTarget?): String =
-    target?.episode?.let { "$name · S${it.season}, E${it.number}" } ?: name
+/** What the sources are for: the title, and the episode when [videoId] is one ("Severance · S2, E3"). */
+internal fun subjectOf(detail: MetaDetail, videoId: String?): String {
+    val episode = videoId?.let { id -> numberedEpisodes(detail).firstOrNull { it.video.id == id } }
+    return episode?.let { "${detail.name} · S${it.season}, E${it.number}" } ?: detail.name
+}

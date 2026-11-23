@@ -2,10 +2,10 @@ package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.CatalogRepository
+import codes.afk.velvet.core.data.GenreTitles
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
-import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ArtworkAnalysis
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -69,7 +69,7 @@ constructor(
         }
     }
 
-    /** Titles of [genre] of [type] from the add-ons' catalogs; empty when none offers it or the add-on failed. */
-    suspend fun inGenre(type: ContentType, genre: String): List<MetaPreview> =
-        (catalogs.titlesInGenre(type, genre) as? Outcome.Success)?.value.orEmpty()
+    /** Titles of [genre] of [type] from the add-ons' catalogs; null when none offers it or the add-on failed. */
+    suspend fun inGenre(type: ContentType, genre: String): GenreTitles? =
+        (catalogs.titlesInGenre(type, genre) as? Outcome.Success)?.value
 }

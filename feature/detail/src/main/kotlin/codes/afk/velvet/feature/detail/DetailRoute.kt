@@ -8,21 +8,52 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
-import codes.afk.velvet.feature.detail.ui.DetailPlaceholderScreen
+import codes.afk.velvet.feature.detail.ui.phone.DetailPhoneScreen
+import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 
-/** The page of title [id] (of [type], the add-on protocol's name) on the phone. */
+/**
+ * The page of title [id] (of [type], the add-on protocol's name) on the phone. [cover] is the picture of the card that
+ * opened it, which its hero shows until the title's own art arrives; [sourcesFor] is a video whose sources open at once
+ * (the player's "Choose another").
+ */
 @Composable
-public fun DetailPhoneRoute(type: String, id: String, navigation: DetailNavigation, modifier: Modifier = Modifier) {
-    DetailHost(DetailRequest(ContentType(type), id), navigation, modifier) { state, actions, screenModifier ->
-        DetailPlaceholderScreen(state, actions, screenModifier)
+public fun DetailPhoneRoute(
+    type: String,
+    id: String,
+    navigation: DetailNavigation,
+    modifier: Modifier = Modifier,
+    cover: String? = null,
+    sourcesFor: String? = null,
+) {
+    DetailHost(DetailRequest(ContentType(type), id, Opening(sourcesFor)), navigation, modifier) {
+        state,
+        actions,
+        screenModifier ->
+        DetailPhoneScreen(
+            state,
+            actions,
+            screenModifier,
+            cover = cover,
+            openSources = sourcesFor != null,
+            seeAll = navigation.onSeeAll != null,
+        )
     }
 }
 
-/** The page of title [id] on TV. */
+/** The page of title [id] on TV; [sourcesFor] opens the sources panel of that video at once. */
 @Composable
-public fun DetailTvRoute(type: String, id: String, navigation: DetailNavigation, modifier: Modifier = Modifier) {
-    DetailHost(DetailRequest(ContentType(type), id), navigation, modifier) { state, actions, screenModifier ->
-        DetailPlaceholderScreen(state, actions, screenModifier)
+public fun DetailTvRoute(
+    type: String,
+    id: String,
+    navigation: DetailNavigation,
+    modifier: Modifier = Modifier,
+    sourcesFor: String? = null,
+) {
+    DetailHost(DetailRequest(ContentType(type), id, Opening(sourcesFor = sourcesFor)), navigation, modifier) {
+        state,
+        actions,
+        screenModifier ->
+        DetailTvScreen(state, actions, screenModifier, openSources = sourcesFor != null)
     }
 }
 
@@ -52,13 +83,20 @@ internal fun DetailHost(
 
                 override fun onSourceFilter(filter: SourceFilter) = viewModel.onSourceFilter(filter)
 
+                override fun onSourcesClosed() = viewModel.onSourcesClosed()
+
                 override fun onSeason(number: Int) = viewModel.onSeason(number)
 
-                override fun onToggleMyList() = viewModel.onToggleMyList()
+                override fun onAction(action: TitleAction) =
+                    if (action is TitleAction.WatchTrailer) navigation.onOpenTrailer(action.youtubeId)
+                    else viewModel.onAction(action)
 
-                override fun onOpenTitle(title: MetaPreview) = navigation.onOpenTitle(title.type, title.id)
+                override fun onOpenTitle(title: MetaPreview) =
+                    navigation.onOpenTitle(title.type, title.id, title.poster)
 
-                override fun onDismissNothingToPlay() = viewModel.onStartHandled()
+                override fun onSeeAll(target: SeeAllTarget) {
+                    navigation.onSeeAll?.invoke(target.catalog, target.genre)
+                }
 
                 override fun onRetry() = viewModel.retry()
 

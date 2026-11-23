@@ -21,19 +21,22 @@ internal interface DetailActions {
     /** Show the sources of [filter]. */
     fun onSourceFilter(filter: SourceFilter)
 
+    /** The sources sheet (the TV's panel) was closed. */
+    fun onSourcesClosed()
+
     /** Show the episodes of season [number]. */
     fun onSeason(number: Int)
 
-    /** Add the title to My List, or take it off. */
-    fun onToggleMyList()
+    /** Do [action]: My List, or what "⋯" offers (the trailer leaves the app). */
+    fun onAction(action: TitleAction)
 
     /** Open the page of [title] ("More Drama"). */
     fun onOpenTitle(title: MetaPreview)
 
-    /** The viewer has read that there is nothing to play. */
-    fun onDismissNothingToPlay()
+    /** Open all of [target]'s catalog, on its genre. */
+    fun onSeeAll(target: SeeAllTarget)
 
-    /** Ask the add-ons again. */
+    /** Ask the add-ons again: for the title when it failed, else for the releases. */
     fun onRetry()
 
     /** Leave the page. */

@@ -1,0 +1,69 @@
+package codes.afk.velvet.feature.detail
+
+import codes.afk.velvet.core.addons.Release
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** After this long looking for a release, Play says "Still looking…". */
+internal const val STILL_LOOKING_MILLIS = 8_000L
+
+/**
+ * Starting a video from the page: the one start under way (a new one replaces it), and what came of it. A start hands
+ * the release to the player through [sources] and then says [Starting.Open], which the screen turns into the player.
+ */
+internal class Starts(private val scope: CoroutineScope, private val sources: TitleSources) {
+    private val current = MutableStateFlow<Starting?>(null)
+    private var job: Job? = null
+
+    /** The start under way or its outcome. */
+    val state: StateFlow<Starting?> = current
+
+    /**
+     * Starts [videoId] of the title called [title] with the first of [releases] as soon as one has arrived: for what
+     * Play plays, the very first row of the sources list. With none once every add-on has answered, an episode says
+     * [Starting.NothingToPlay]; Play says so itself ([PlayStatus.NothingToPlay]) when [playsSaySo].
+     */
+    fun best(videoId: String, title: String, releases: Flow<VideoSources>, playsSaySo: Boolean) {
+        replace {
+            current.value = Starting.Finding(videoId)
+            val slow = launch {
+                delay(STILL_LOOKING_MILLIS)
+                current.update { if (it is Starting.Finding && it.videoId == videoId) it.copy(slow = true) else it }
+            }
+            val best = releases.firstOrNull { it.isDecided }?.releases?.firstOrNull()
+            slow.cancel()
+            when {
+                best != null -> open(videoId, title, best)
+                playsSaySo -> current.value = null
+                else -> current.value = Starting.NothingToPlay(videoId)
+            }
+        }
+    }
+
+    /** Starts [release] of [videoId], chosen from the sources. */
+    fun chosen(videoId: String, title: String, release: Release) {
+        replace { open(videoId, title, release) }
+    }
+
+    /** The screen opened the player for [Starting.Open], or the viewer dismissed [Starting.NothingToPlay]. */
+    fun handled() {
+        current.update { it as? Starting.Finding }
+    }
+
+    private suspend fun open(videoId: String, title: String, release: Release) {
+        sources.choose(videoId, title, release)
+        current.value = Starting.Open(videoId)
+    }
+
+    private fun replace(block: suspend CoroutineScope.() -> Unit) {
+        job?.cancel()
+        job = scope.launch(block = block)
+    }
+}
