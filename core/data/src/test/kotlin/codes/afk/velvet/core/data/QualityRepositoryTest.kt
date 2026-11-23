@@ -4,6 +4,8 @@ import codes.afk.velvet.core.addons.AddonResponse
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.datastore.CachedQuality
+import codes.afk.velvet.core.datastore.QualityStore
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AudioFormat
 import codes.afk.velvet.core.model.ContentType
@@ -13,20 +15,27 @@ import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.testing.FakeLogger
+import codes.afk.velvet.core.testing.FakeQualityStore
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
+import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.searchResult
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.subtitle
+import java.io.IOException
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -42,8 +51,18 @@ class QualityRepositoryTest {
     private val aiostreams = addon("AIOStreams", isAiostreams = true)
     private val torrentio = addon("Torrentio")
 
-    private fun TestScope.repository(subtitleSource: SubtitleRepository = subtitles) =
-        DefaultQualityRepository(streams, subtitleSource, StandardTestDispatcher(testScheduler))
+    private val saved = FakeQualityStore()
+    private val clock = FixedClock()
+
+    private fun TestScope.repository(subtitleSource: SubtitleRepository = subtitles, store: QualityStore = saved) =
+        DefaultQualityRepository(
+            streams,
+            subtitleSource,
+            store,
+            clock,
+            FakeLogger(),
+            StandardTestDispatcher(testScheduler),
+        )
 
     private fun ok(addon: Addon, vararg releases: Stream) = AddonResponse(addon, Outcome.Success(releases.toList()))
 
@@ -167,7 +186,8 @@ class QualityRepositoryTest {
     }
 
     @Test
-    fun `only the last few dozen answers are kept`() = runTest {
+    fun `only the last few dozen answers are kept in memory`() = runTest {
+        saved.failWith = IOException("nothing is saved, so only memory remembers")
         repeat(QUALITY_CACHE_SIZE + 1) { streams.respond("tt$it", results(ok(torrentio, stream("1080p")))) }
         val repository = repository()
 
@@ -238,5 +258,111 @@ class QualityRepositoryTest {
         advanceTimeBy(2)
 
         assertEquals(QualitySummary(Resolution.Uhd, null, null, captions = false), answer.await())
+    }
+
+    private val uhd = QualitySummary(Resolution.Uhd, DynamicRange.Hdr10, null, captions = false)
+    private val remembered = QualitySummary(Resolution.Hd, null, AudioFormat.Surround51, captions = true)
+
+    @Test
+    fun `an answer saved less than a day ago is returned at once and nobody is asked`() = runTest {
+        val store = FakeQualityStore(mapOf("movie:tt1" to CachedQuality(remembered, clock.instant())))
+        clock.advanceBy(23.hours)
+
+        assertEquals(remembered, repository(store = store).quality(ContentType.Movie, "tt1"))
+
+        assertTrue(streams.requests.isEmpty())
+        assertTrue(subtitles.requests.isEmpty())
+    }
+
+    @Test
+    fun `a stale saved answer is returned at once and asked for again behind it`() = runTest {
+        val store = FakeQualityStore(mapOf("movie:tt1" to CachedQuality(remembered, clock.instant())))
+        clock.advanceBy(25.hours)
+        streams.respond("tt1", results(ok(torrentio, stream("2160p | HDR"))))
+        val repository = repository(store = store)
+
+        assertEquals(remembered, repository.quality(ContentType.Movie, "tt1"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(ContentType.Movie to "tt1"), streams.requests)
+        assertEquals(Resolution.Uhd, repository.quality(ContentType.Movie, "tt1")?.resolution)
+        assertEquals(clock.instant(), store.entries.first().getValue("movie:tt1").at)
+        assertEquals(1, streams.requests.size)
+    }
+
+    @Test
+    fun `a stale answer stays when the refresh finds nothing`() = runTest {
+        val store = FakeQualityStore(mapOf("movie:tt1" to CachedQuality(remembered, clock.instant())))
+        clock.advanceBy(25.hours)
+        val repository = repository(store = store)
+
+        repository.quality(ContentType.Movie, "tt1")
+        advanceUntilIdle()
+
+        assertEquals(remembered, repository.quality(ContentType.Movie, "tt1"))
+    }
+
+    @Test
+    fun `callers asking while a stale answer is refreshed do not start another request`() = runTest {
+        val store = FakeQualityStore(mapOf("movie:tt1" to CachedQuality(remembered, clock.instant())))
+        clock.advanceBy(25.hours)
+        val gate = CompletableDeferred<Unit>()
+        respondAfter(gate, "tt1", results(ok(torrentio, stream("2160p"))))
+        val repository = repository(store = store)
+
+        repository.quality(ContentType.Movie, "tt1")
+        repository.quality(ContentType.Movie, "tt1")
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, streams.requests.size)
+    }
+
+    @Test
+    fun `an answer missing from memory and from the device is asked for, then saved by type and id`() = runTest {
+        streams.respond("tt1", results(ok(torrentio, stream("2160p | HDR"))))
+
+        val summary = repository().quality(ContentType.Movie, "tt1")
+        advanceUntilIdle()
+
+        assertEquals(CachedQuality(summary!!, clock.instant()), saved.entries.first()["movie:tt1"])
+        assertEquals(setOf("movie:tt1"), saved.entries.first().keys)
+    }
+
+    @Test
+    fun `a saved answer survives a restart`() = runTest {
+        streams.respond("tt1", results(ok(torrentio, stream("2160p"))))
+        val first = repository().quality(ContentType.Movie, "tt1")
+        advanceUntilIdle()
+        streams.requests.clear()
+
+        // A new repository is a cold start: the same store, nothing in memory.
+        assertEquals(first, repository().quality(ContentType.Movie, "tt1"))
+        assertTrue(streams.requests.isEmpty())
+    }
+
+    @Test
+    fun `a store that cannot be read or written is only a missing cache`() = runTest {
+        streams.respond("tt1", results(ok(torrentio, stream("2160p"))))
+        saved.failWith = IOException("disk")
+
+        assertEquals(Resolution.Uhd, repository().quality(ContentType.Movie, "tt1")?.resolution)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `the device keeps the last two hundred videos, the oldest stored going first`() {
+        val entries = (0 until QUALITY_STORE_SIZE).associate { "movie:tt$it" to CachedQuality(uhd, clock.instant()) }
+
+        val next = entries.withEntry("movie:new", CachedQuality(uhd, clock.instant()))
+        val again = next.withEntry("movie:tt5", CachedQuality(remembered, clock.instant()))
+
+        assertEquals(QUALITY_STORE_SIZE, next.size)
+        assertFalse("movie:tt0" in next)
+        assertEquals("movie:new", next.keys.last())
+        assertEquals(QUALITY_STORE_SIZE, again.size)
+        assertEquals("movie:tt5", again.keys.last())
+        assertFalse("movie:tt1" in again && "movie:tt0" in again)
     }
 }

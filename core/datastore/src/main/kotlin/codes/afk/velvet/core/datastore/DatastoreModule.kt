@@ -89,4 +89,13 @@ internal object DatastoreModule {
         playerChoicesStore({ context.dataStoreFile(PLAYER_CHOICES_FILE) }, scopeOn(ioDispatcher)) {
             logger.reset("player choices")
         }
+
+    @Provides
+    @Singleton
+    fun qualityStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): QualityStore =
+        qualityStore({ context.dataStoreFile(QUALITY_FILE) }, scopeOn(ioDispatcher)) { logger.reset("video quality") }
 }

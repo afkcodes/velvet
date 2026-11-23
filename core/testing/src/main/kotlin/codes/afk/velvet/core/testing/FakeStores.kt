@@ -2,9 +2,11 @@ package codes.afk.velvet.core.testing
 
 import codes.afk.velvet.core.datastore.AddonHealthStore
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
+import codes.afk.velvet.core.datastore.CachedQuality
 import codes.afk.velvet.core.datastore.InstalledAddonsStore
 import codes.afk.velvet.core.datastore.PlayerChoicesStore
 import codes.afk.velvet.core.datastore.PreferencesStore
+import codes.afk.velvet.core.datastore.QualityStore
 import codes.afk.velvet.core.datastore.RecentSearchesStore
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
@@ -102,6 +104,21 @@ public class FakePlayerChoicesStore(initial: PlayerChoices = PlayerChoices()) : 
     override val choices: Flow<PlayerChoices> = state
 
     override suspend fun update(transform: (PlayerChoices) -> PlayerChoices) {
+        failWith?.let { throw it }
+        state.update(transform)
+    }
+}
+
+/** An in-memory [QualityStore]. Set [failWith] to make writes fail. */
+public class FakeQualityStore(initial: Map<String, CachedQuality> = emptyMap()) : QualityStore {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, every [update] throws it. */
+    public var failWith: IOException? = null
+
+    override val entries: Flow<Map<String, CachedQuality>> = state
+
+    override suspend fun update(transform: (Map<String, CachedQuality>) -> Map<String, CachedQuality>) {
         failWith?.let { throw it }
         state.update(transform)
     }
