@@ -8,12 +8,9 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
-import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
-import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import java.io.File
 import java.io.InputStream
@@ -67,15 +64,6 @@ public interface AddonHealthStore {
 
 @Serializable internal data class StoredHealth(val addons: Map<String, List<StoredCall>> = emptyMap())
 
-/** What the viewer set in the player and wants kept: the audio delay for this device, the rest per title. */
-public interface PlayerChoicesStore {
-    /** The choices; empty while none was made, or when the stored file could not be read. */
-    public val choices: Flow<PlayerChoices>
-
-    /** Replaces the choices with what [transform] makes of the current ones. Throws [java.io.IOException]. */
-    public suspend fun update(transform: (PlayerChoices) -> PlayerChoices)
-}
-
 @Serializable
 internal data class StoredPreferences(
     val quality: String = "",
@@ -89,15 +77,7 @@ internal data class StoredPreferences(
 
 @Serializable internal data class StoredSearches(val queries: List<String> = emptyList())
 
-@Serializable internal data class StoredTitleChoices(val fit: String = "", val subtitleDelayMs: Int = 0)
-
-@Serializable
-internal data class StoredPlayerChoices(
-    val audioDelayMs: Int = 0,
-    val titles: Map<String, StoredTitleChoices> = emptyMap(),
-)
-
-private inline fun <reified E : Enum<E>> String.asEnum(default: E): E =
+internal inline fun <reified E : Enum<E>> String.asEnum(default: E): E =
     enumValues<E>().firstOrNull { it.name == this } ?: default
 
 internal fun StoredPreferences.toModel(): AppPreferences =
@@ -124,26 +104,6 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         resume = playback.resume,
         focusStyle = focusStyle.name,
     )
-
-internal fun StoredPlayerChoices.toModel(): PlayerChoices =
-    PlayerChoices(
-        audioDelayMs = audioDelayMs,
-        titles = titles.mapValues { (_, it) -> TitleChoices(it.fit.asEnum(PictureFit.Fit), it.subtitleDelayMs) },
-    )
-
-internal fun PlayerChoices.toStored(): StoredPlayerChoices =
-    StoredPlayerChoices(
-        audioDelayMs = audioDelayMs,
-        titles = titles.mapValues { (_, it) -> StoredTitleChoices(it.fit.name, it.subtitleDelayMs) },
-    )
-
-internal class DataStorePlayerChoicesStore(private val store: DataStore<StoredPlayerChoices>) : PlayerChoicesStore {
-    override val choices: Flow<PlayerChoices> = store.data.map { it.toModel() }
-
-    override suspend fun update(transform: (PlayerChoices) -> PlayerChoices) {
-        store.updateData { transform(it.toModel()).toStored() }
-    }
-}
 
 internal class DataStorePreferencesStore(private val store: DataStore<StoredPreferences>) : PreferencesStore {
     override val preferences: Flow<AppPreferences> = store.data.map { it.toModel() }
@@ -207,7 +167,7 @@ private class JsonSerializer<T>(private val serializer: KSerializer<T>, override
  * A DataStore over the file [produceFile] returns, which DataStore calls on [scope] when it first reads or writes. A
  * file that does not decode is replaced by [defaultValue] and [onReset] is told, so it is never silent.
  */
-private fun <T> plainDataStore(
+internal fun <T> plainDataStore(
     produceFile: () -> File,
     serializer: KSerializer<T>,
     defaultValue: T,
@@ -240,13 +200,4 @@ internal fun recentSearchesStore(
 ): RecentSearchesStore =
     DataStoreRecentSearchesStore(
         plainDataStore(produceFile, StoredSearches.serializer(), StoredSearches(), scope, onReset)
-    )
-
-internal fun playerChoicesStore(
-    produceFile: () -> File,
-    scope: CoroutineScope,
-    onReset: () -> Unit,
-): PlayerChoicesStore =
-    DataStorePlayerChoicesStore(
-        plainDataStore(produceFile, StoredPlayerChoices.serializer(), StoredPlayerChoices(), scope, onReset)
     )
