@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.home
 
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
@@ -16,6 +17,7 @@ import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeQualityRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
+import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
@@ -46,13 +48,16 @@ class HomeHeroSettledTest {
         }
 
     private val viewModel by lazy {
+        val progress = FakeProgressRepository()
+        val watchlist = FakeWatchlistRepository()
         HomeViewModel(
             FakeAddonRepository(listOf(cinemeta)),
             catalogs,
-            FakeProgressRepository(),
-            FakeWatchlistRepository(),
+            progress,
+            watchlist,
             TitleDetails(meta, analysis),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
+            CardActions(progress, watchlist, meta, FixedClock()),
         )
     }
 
