@@ -12,7 +12,9 @@ public interface QualityRepository {
      * it. Waits until every add-on has answered or timed out, but never more than 20 seconds, and sums up what arrived
      * by then. Null when no playable release arrived.
      *
-     * An answer is kept in memory for the session (for the last few dozen videos asked about), so a video is asked
+     * An answer is kept in memory (for the last few dozen videos) and on the device (the last 200), and trusted for 24
+     * hours: a fresh one is returned at once with no request, a stale one is returned at once and asked for again in
+     * the background, a missing one is asked for. So after a cold start the badges are there at once. A video is asked
      * about once. Callers asking about the same video at the same time share one request; if the caller running it is
      * cancelled, the next one waiting runs it again. Null is not kept, because it may come from a passing network
      * failure.

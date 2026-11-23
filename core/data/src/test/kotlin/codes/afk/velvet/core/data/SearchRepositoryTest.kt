@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.data
 
 import app.cash.turbine.test
+import codes.afk.velvet.core.addons.AddonTimeouts
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.CatalogDefinition
@@ -12,6 +13,7 @@ import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeRecentSearchesStore
 import codes.afk.velvet.core.testing.catalogDefinition
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -33,7 +35,9 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class) // advanceTimeBy and runCurrent drive the debounce
 @RunWith(RobolectricTestRunner::class)
 class SearchRepositoryTest {
-    private val harness = Harness()
+    // A search add-on whose movie catalog misses its deadline still answers, with its series alone (see searchOne), so
+    // the first request of a cold test JVM, slow on a loaded machine, must not run into the 5 s default (issue 15).
+    private val harness = Harness(AddonTimeouts(catalog = 60.seconds, search = 60.seconds))
     private val addons = FakeAddonRepository()
     private val recents = FakeRecentSearchesStore()
     private lateinit var repository: DefaultSearchRepository
