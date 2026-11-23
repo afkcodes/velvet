@@ -1,9 +1,12 @@
 package codes.afk.velvet.core.datastore
 
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -99,5 +102,28 @@ class PlainStoresTest {
         store.update { listOf("arrival") + it }
 
         assertEquals(listOf("arrival", "dune"), store.queries.first())
+    }
+
+    @Test
+    fun `player choices survive a restart, the audio delay for the device and the rest per title`() = runTest {
+        val chosen =
+            PlayerChoices(
+                audioDelayMs = -40,
+                titles = mapOf("tt1" to TitleChoices(PictureFit.Crop239, 120), "tt2" to TitleChoices()),
+            )
+        val firstRun = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        playerChoicesStore({ file("c.json") }, firstRun) {}.update { chosen }
+        firstRun.coroutineContext.job.cancelAndJoin()
+
+        assertEquals(chosen, playerChoicesStore({ file("c.json") }, scope) { resets++ }.choices.first())
+    }
+
+    @Test
+    fun `a stored fit this version does not know falls back to fit`() = runTest {
+        file("c.json").writeText("""{"titles":{"tt1":{"fit":"Zoom9000","subtitleDelayMs":10}}}""")
+
+        val loaded = playerChoicesStore({ file("c.json") }, scope) { resets++ }.choices.first()
+
+        assertEquals(TitleChoices(PictureFit.Fit, 10), loaded.titles.getValue("tt1"))
     }
 }

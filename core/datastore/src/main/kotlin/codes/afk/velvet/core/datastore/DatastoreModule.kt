@@ -67,4 +67,15 @@ internal object DatastoreModule {
         recentSearchesStore({ context.dataStoreFile(RECENT_SEARCHES_FILE) }, scopeOn(ioDispatcher)) {
             logger.reset("recent searches")
         }
+
+    @Provides
+    @Singleton
+    fun playerChoicesStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): PlayerChoicesStore =
+        playerChoicesStore({ context.dataStoreFile(PLAYER_CHOICES_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("player choices")
+        }
 }

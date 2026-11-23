@@ -52,12 +52,25 @@ public interface PlayerController {
     /** Shows the subtitle track [id] from the current [PlayerState.subtitleTracks], or none when [id] is null. */
     public fun selectSubtitleTrack(id: TrackId?)
 
+    /** Applies [adjustments] now and to everything prepared after it. */
+    public fun adjust(adjustments: PlaybackAdjustments)
+
     /** After a [PlaybackStatus.Error] that offers [Recovery.RETRY]: tries again from the position where it stopped. */
     public fun retry()
 
     /** Releases the decoders, the media session and the connection. Call it when leaving the player. */
     public fun release()
 }
+
+/**
+ * How the viewer wants the film to play.
+ *
+ * @property speed times the normal rate (0.5 to 2); the sound keeps its pitch.
+ * @property audioDelayMs how far the sound is held back against the picture (negative: played earlier), for speakers or
+ *   a receiver that add their own delay.
+ * @property subtitleDelayMs how much later each subtitle is shown (negative: earlier).
+ */
+public data class PlaybackAdjustments(val speed: Float = 1f, val audioDelayMs: Int = 0, val subtitleDelayMs: Int = 0)
 
 /** Makes the controller of a player screen. A seam so screens can be tested with a controller that plays nothing. */
 public fun interface PlayerControllerFactory {
@@ -73,5 +86,13 @@ public fun interface PlayerControllerFactory {
 public fun createPlayerController(context: Context, scope: CoroutineScope, logger: Logger): PlayerController {
     val appContext = context.applicationContext
     val headers = StreamHeaders()
-    return ExoPlayerController(appContext, ExoPlayers.create(appContext, headers), headers, scope, logger)
+    val tuning = PlaybackTuning()
+    return ExoPlayerController(
+        appContext,
+        ExoPlayers.create(appContext, headers, tuning),
+        headers,
+        scope,
+        logger,
+        tuning,
+    )
 }

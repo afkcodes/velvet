@@ -31,6 +31,15 @@ internal abstract class DataBindings {
     @Binds abstract fun preferencesRepository(repository: DefaultPreferencesRepository): PreferencesRepository
 }
 
+/** What the player asks of the data layer beyond the repositories every screen uses. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class PlayerBindings {
+    @Binds abstract fun playerChoicesRepository(repository: DefaultPlayerChoicesRepository): PlayerChoicesRepository
+
+    @Binds abstract fun releaseRanking(ranking: AddonOrderRanking): ReleaseRanking
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DataProviders {

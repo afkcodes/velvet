@@ -24,6 +24,8 @@ public data class VideoInfo(
     val poster: String?,
     val backdrop: String?,
     val episode: EpisodeInfo?,
+    /** The title's logo (a picture of its name), for the player's start screen. */
+    val logo: String? = null,
 )
 
 /**
@@ -65,7 +67,7 @@ public class VideoInfoLoader @Inject constructor(private val meta: MetaRepositor
                     title = listed?.title,
                 )
             }
-        return VideoInfo(videoId, detail.id, detail.name, detail.poster, detail.background, episode)
+        return VideoInfo(videoId, detail.id, detail.name, detail.poster, detail.background, episode, detail.logo)
     }
 }
 

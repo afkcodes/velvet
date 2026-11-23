@@ -27,6 +27,7 @@ internal class PlayerStateMachine(
 ) : Player.Listener {
     private val mutableState = MutableStateFlow(PlayerState())
     private var options = TrackOptions.Empty
+    private var chapters: List<Chapter> = emptyList()
     private var hasPlayed = false
     private var error: PlaybackError? = null
     private var bufferingTicker: Job? = null
@@ -46,6 +47,7 @@ internal class PlayerStateMachine(
     fun onNewMedia() {
         hasPlayed = false
         options = TrackOptions.Empty
+        chapters = emptyList()
         onRetry()
     }
 
@@ -59,6 +61,7 @@ internal class PlayerStateMachine(
         if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && player.isPlaying) hasPlayed = true
         if (events.contains(Player.EVENT_TRACKS_CHANGED)) {
             options = tracks.options()
+            chapters = chaptersOf(player.currentTracks)
             tracks.applyDefaults(options)
         }
         refresh()
@@ -87,6 +90,7 @@ internal class PlayerStateMachine(
                 durationMs = player.duration.takeIf { it != C.TIME_UNSET },
                 audioTracks = options.audio,
                 subtitleTracks = options.subtitles,
+                chapters = chapters,
             )
         keepBufferingProgressMoving(status)
     }
