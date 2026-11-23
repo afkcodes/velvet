@@ -177,7 +177,7 @@ private fun HeroPage(hero: HeroUi, actions: HomeActions, place: HeroPlace) {
         Modifier.fillMaxSize()
             .arrival(arrived)
             .pressable(
-                onClick = { actions.onOpenTitle(hero.type, hero.titleId) },
+                onClick = { actions.onOpenTitle(hero.type, hero.titleId, hero.backdrop) },
                 scale = PressScale.NONE,
                 clickLabel = stringResource(R.string.home_details),
             )
@@ -277,7 +277,7 @@ private fun Actions(hero: HeroUi, actions: HomeActions, place: HeroPlace, modifi
         GlassCircleButton(
             RemixIcon.Info,
             stringResource(R.string.home_details),
-            { actions.onOpenTitle(hero.type, hero.titleId) },
+            { actions.onOpenTitle(hero.type, hero.titleId, hero.backdrop) },
             place.stage,
             Modifier.testTag("home:details"),
             tracks = place.tracks,

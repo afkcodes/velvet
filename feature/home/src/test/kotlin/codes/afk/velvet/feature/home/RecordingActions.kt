@@ -38,7 +38,7 @@ internal class RecordingActions : HomeActions {
         calls += "loadMore:$rowKey"
     }
 
-    override fun onOpenTitle(type: ContentType, titleId: String) {
+    override fun onOpenTitle(type: ContentType, titleId: String, cover: String?) {
         calls += "open:${type.value}:$titleId"
     }
 

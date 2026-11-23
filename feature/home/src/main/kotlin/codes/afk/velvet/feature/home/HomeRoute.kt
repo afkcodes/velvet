@@ -20,7 +20,7 @@ private class RouteActions(private val viewModel: HomeViewModel, private val nav
     HomeActions,
     CardMenuControls by cardMenuControls(
         viewModel.menu,
-        navigation.onOpenTitle,
+        { type, titleId -> navigation.onOpenTitle(type, titleId, null) },
         navigation.onPlayTitle,
         navigation.onResume,
     ) {
@@ -32,7 +32,8 @@ private class RouteActions(private val viewModel: HomeViewModel, private val nav
 
     override fun onLoadMore(rowKey: String) = viewModel.onLoadMore(rowKey)
 
-    override fun onOpenTitle(type: ContentType, titleId: String) = navigation.onOpenTitle(type, titleId)
+    override fun onOpenTitle(type: ContentType, titleId: String, cover: String?) =
+        navigation.onOpenTitle(type, titleId, cover)
 
     override fun onPlayTitle(type: ContentType, titleId: String) = navigation.onPlayTitle(type, titleId)
 

@@ -25,8 +25,8 @@ internal interface HomeActions : CardMenuControls {
     /** The last title of row [rowKey] is on screen: fetch the next page. */
     fun onLoadMore(rowKey: String)
 
-    /** Open the page of a title. */
-    fun onOpenTitle(type: ContentType, titleId: String)
+    /** Open the page of a title; [cover] is the picture of what was tapped, which the page shows until its own art. */
+    fun onOpenTitle(type: ContentType, titleId: String, cover: String? = null)
 
     /** Play a title from a catalog: the host works out which video (a movie, or a series' next episode). */
     fun onPlayTitle(type: ContentType, titleId: String)
