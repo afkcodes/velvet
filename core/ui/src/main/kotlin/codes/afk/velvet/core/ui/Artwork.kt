@@ -6,8 +6,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import codes.afk.velvet.core.designsystem.motion.Arrives
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
@@ -49,14 +52,44 @@ internal fun rememberAsyncArtwork(
     val heightPx = with(density) { height.roundToPx() }
     val request =
         remember(url, widthPx, heightPx, decoding, arrives) {
-            ImageRequest.Builder(context)
-                .data(url)
-                .size(Size(widthPx, heightPx))
-                .allowHardware(decoding.allowsHardware())
-                .crossfade(if (arrives) Arrives.MS else 0)
-                .build()
+            artworkRequest(context, url, widthPx, heightPx, decoding, arrives)
         }
     return rememberAsyncImagePainter(model = request, contentScale = ContentScale.Crop)
+}
+
+/**
+ * The request [rememberArtwork] makes: one made the same way ([prefetchArtwork]) leaves its picture in the memory cache
+ * where the painter finds it on its first frame.
+ */
+internal fun artworkRequest(
+    context: PlatformContext,
+    url: String?,
+    widthPx: Int,
+    heightPx: Int,
+    decoding: ArtworkDecoding,
+    arrives: Boolean,
+): ImageRequest =
+    ImageRequest.Builder(context)
+        .data(url)
+        .size(Size(widthPx, heightPx))
+        .allowHardware(decoding.allowsHardware())
+        .crossfade(if (arrives) Arrives.MS else 0)
+        .build()
+
+/** Loads [url] as [rememberArtwork] would at [width] by [height], into the memory cache, ahead of the screen asking. */
+internal fun prefetchArtwork(context: PlatformContext, density: Density, url: String, width: Dp, height: Dp) {
+    val request =
+        with(density) {
+            artworkRequest(
+                context,
+                url,
+                width.roundToPx(),
+                height.roundToPx(),
+                ArtworkDecoding.Software,
+                arrives = true,
+            )
+        }
+    SingletonImageLoader.get(context).enqueue(request)
 }
 
 internal fun ArtworkDecoding.allowsHardware(): Boolean =
@@ -74,4 +107,12 @@ internal fun AsyncImagePainter.isMissing(): Boolean = state.collectAsState().val
 public fun Painter.hasArrived(): Boolean {
     val async = this as? AsyncImagePainter ?: return true
     return async.state.collectAsState().value is AsyncImagePainter.State.Success
+}
+
+/** True once this artwork has arrived or could not: what it shows, and so its shape, will not change. */
+@Composable
+public fun Painter.hasSettled(): Boolean {
+    val async = this as? AsyncImagePainter ?: return true
+    val state = async.state.collectAsState().value
+    return state is AsyncImagePainter.State.Success || state is AsyncImagePainter.State.Error
 }

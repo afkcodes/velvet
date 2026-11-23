@@ -38,7 +38,8 @@ private val ShadowTint = ColorFilter.tint(Color.Black.copy(alpha = .35f), BlendM
  * A hero's title logo, as large as fits in [maxWidth] by [maxHeight] at its own shape and no larger (the mock's
  * `max-width: 240px; max-height: 84px; object-fit: contain`), with a soft shadow under it. A dark logo ([isDark], see
  * `ArtworkAnalysis.isDarkLogo`) is drawn as a white silhouette. Until the picture arrives it takes the whole box.
- * [contentDescription] is the title.
+ * [contentDescription] is the title. A page that waits on the logo's shape (where its words stand) makes [painter]
+ * itself with [rememberHeroLogo] and asks it whether it has settled.
  */
 @Composable
 public fun HeroLogo(
@@ -48,8 +49,8 @@ public fun HeroLogo(
     maxWidth: Dp,
     maxHeight: Dp,
     modifier: Modifier = Modifier,
+    painter: Painter = rememberHeroLogo(url, maxWidth, maxHeight),
 ) {
-    val painter = rememberArtwork(url, maxWidth, maxHeight, arrives = true)
     val filter = remember(isDark) { if (isDark) Silhouette else null }
     Box(modifier.fitted(painter, maxWidth, maxHeight)) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LogoShadow(painter)
@@ -62,6 +63,11 @@ public fun HeroLogo(
         )
     }
 }
+
+/** The picture of a hero's logo at [url], as [HeroLogo] draws it in a box of [maxWidth] by [maxHeight]. */
+@Composable
+public fun rememberHeroLogo(url: String, maxWidth: Dp, maxHeight: Dp): Painter =
+    rememberArtwork(url, maxWidth, maxHeight, arrives = true)
 
 /** Sized to the picture's own shape fitted into the box, read while measuring: nothing recomposes when it arrives. */
 private fun Modifier.fitted(painter: Painter, maxWidth: Dp, maxHeight: Dp): Modifier = layout { measurable, _ ->

@@ -5,8 +5,16 @@ import codes.afk.velvet.core.model.WatchProgress
 import java.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 
-/** The title as loaded, the viewer's progress in it, and what Play plays: what the page is drawn from. */
-internal data class TitleState(val load: TitleLoad, val progress: List<WatchProgress>, val target: PlayTarget?) {
+/**
+ * The title as loaded, the viewer's progress in it, and what Play plays: what the page is drawn from. [noBadges]: what
+ * Play plays is already known to carry no quality badges, so the hero keeps no row for them.
+ */
+internal data class TitleState(
+    val load: TitleLoad,
+    val progress: List<WatchProgress>,
+    val target: PlayTarget?,
+    val noBadges: Boolean = false,
+) {
     val detail: MetaDetail?
         get() = (load as? TitleLoad.Loaded)?.detail
 }
@@ -35,6 +43,7 @@ internal fun pageOf(title: TitleState, chosenSeason: Int?, opening: Opening, now
     return DetailUiState.Loaded(
         title = titleUiOf(detail, load.logoIsDark),
         badges = persistentListOf(),
+        badgeRow = !title.noBadges,
         play = target?.let(::playUiOf),
         onMyList = false,
         about = aboutOf(detail),

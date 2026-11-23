@@ -85,6 +85,12 @@ constructor(
         }
     }
 
+    override suspend fun known(type: ContentType, videoId: String): QualitySummary? {
+        val key = "${type.value}:$videoId"
+        recall(key)
+        return synchronized(lock) { known[key]?.summary }
+    }
+
     /** Brings the answer saved on the device for [key] into memory when memory has none, as after a cold start. */
     private suspend fun recall(key: String) {
         if (synchronized(lock) { key in known }) return

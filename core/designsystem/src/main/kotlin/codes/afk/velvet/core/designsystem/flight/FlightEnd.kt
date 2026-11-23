@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -41,32 +42,29 @@ internal class FlightRoot {
  *   goes as the flight leaves nor comes as it lands.
  * @param crop how it shows its picture, cropped to fill it with this alignment as its `Image` does (a tile of a
  *   backdrop, a hero); null for a picture that is its box.
- * @param fade how its foot fades where it stands, a mask on it: the flyer comes to it as it lands.
  * @param bed where a flyer is drawn when things stand over this end: see [FlightBed].
  * @param keepsPlace it is the ground of its page, with words and buttons on it (Home's hero): it is never hidden, and
  *   its flyer is seen only over the page it flies to or from, under that page's words.
- * @param flies its own drawing is what flies, both ways (a card's): draw the picture uncut inside the clip that rounds
- *   it, so the flyer can open from what shows of it to what the other end shows.
+ * @param flies its own drawing is what flies, both ways (a card's, with all that is drawn in its box): draw the picture
+ *   uncut inside the clip that rounds it, so the flyer can open from what shows of it to what the other end shows.
  * @param pictureAspect the picture's own width over height, for an end that crops it ([crop]), read as it takes off; 0
  *   while it is not known, and the end's drawing is taken as the whole picture.
- * @param ready a hero's picture, with all that is drawn on it, is there to be shown: a flight landing on it holds until
- *   it is (a second and a half at most), so it never lets go of an empty hero.
- * @param alwaysRecording it draws into its own layer even while hidden, so what is inside it goes on drawing and what
- *   it keeps of that is never stale (a hero's art bakes its blur once it has arrived, which may be while a flight hides
- *   it).
+ * @param look a hero's look, the very picture it draws in its place (its art, the art's blur and its shade, baked),
+ *   null until it is made: a flyer turns into it as it comes, and turns from it as it leaves, so where it lands or
+ *   takes off it is the hero, pixel for pixel. Read in the draw phase.
+ * @param awaited a card's picture is on its way to it: it draws nothing until the flyer that brings it has come down.
  */
 @Stable
 internal class FlightEnd(
     val radius: Dp,
     val shadow: CoverShadow? = null,
     val crop: BiasAlignment? = null,
-    val fade: FootFade? = null,
     val bed: FlightBed? = null,
     val keepsPlace: Boolean = false,
     val flies: Boolean = false,
     val pictureAspect: () -> Float = { 0f },
-    val ready: () -> Boolean = { true },
-    private val alwaysRecording: Boolean = false,
+    val look: () -> ImageBitmap? = { null },
+    val awaited: () -> Boolean = { false },
 ) {
     var coordinates: LayoutCoordinates? = null
     var root: FlightRoot? = null
@@ -74,11 +72,17 @@ internal class FlightEnd(
     /** Something flies in its place: it draws nothing where it stands. */
     var hidden: Boolean by mutableStateOf(false)
 
-    /** It is the flyer, or keeps a layer anyway: what it draws is recorded. */
-    var recording: Boolean by mutableStateOf(alwaysRecording)
+    /** It is the flyer: what it draws is recorded. */
+    var recording: Boolean by mutableStateOf(false)
         private set
 
     var layer: GraphicsLayer? = null
+
+    /**
+     * What stands on its picture in its box (a card's foot shade, its logo or name), recorded beside [layer] at the
+     * same size: the flyer lets it go sooner than the picture ([overlayShare]). Null for an end with none.
+     */
+    var overlay: GraphicsLayer? = null
 
     /** What [layer] holds is what it draws now: set as it records, cleared as a flight asks it to. */
     var recorded: Boolean = false
@@ -95,8 +99,12 @@ internal class FlightEnd(
 
     /** The flight is over. */
     fun stopRecording() {
-        if (!alwaysRecording) recording = false
+        recording = false
     }
+
+    /** Nothing of it shows where it stands: a flyer is in its place, or on its way there. Read in the draw phase. */
+    val covered: Boolean
+        get() = hidden || awaited()
 
     /** Where it stands now, whatever is moving it, in [stage]'s coordinates. */
     fun liveRect(stage: LayoutCoordinates): Rect? {
@@ -167,12 +175,55 @@ private class FlightEndNode(private var end: FlightEnd, private var root: Flight
     override fun ContentDrawScope.draw() {
         val end = end
         if (!end.recording) {
-            if (!end.hidden) drawContent()
+            if (!end.covered) drawContent()
             return
         }
         val layer = end.layer ?: requireGraphicsContext().createGraphicsLayer().also { end.layer = it }
         layer.record { this@draw.drawContent() }
         end.recorded = true
-        if (!end.hidden) drawLayer(layer)
+        if (!end.covered) drawLayer(layer)
+    }
+}
+
+/**
+ * What stands on [end]'s picture in its box (a card's foot shade, its logo or name): it flies with the picture,
+ * recorded apart from it ([FlightEnd.overlay]), and is hidden with it. Put it on the box that holds them, as large as
+ * the picture's own box.
+ */
+internal fun Modifier.flightOverlay(end: FlightEnd): Modifier = this then FlightOverlayElement(end)
+
+private data class FlightOverlayElement(private val end: FlightEnd) : ModifierNodeElement<FlightOverlayNode>() {
+    override fun create() = FlightOverlayNode(end)
+
+    override fun update(node: FlightOverlayNode) = node.update(end)
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "flightOverlay"
+    }
+}
+
+private class FlightOverlayNode(private var end: FlightEnd) : Modifier.Node(), DrawModifierNode {
+    override fun onDetach() = forget(end)
+
+    fun update(end: FlightEnd) {
+        if (end !== this.end) forget(this.end)
+        this.end = end
+        invalidateDraw()
+    }
+
+    private fun forget(end: FlightEnd) {
+        end.overlay?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
+        end.overlay = null
+    }
+
+    override fun ContentDrawScope.draw() {
+        val end = end
+        if (!end.recording) {
+            if (!end.covered) drawContent()
+            return
+        }
+        val layer = end.overlay ?: requireGraphicsContext().createGraphicsLayer().also { end.overlay = it }
+        layer.record { this@draw.drawContent() }
+        if (!end.covered) drawLayer(layer)
     }
 }

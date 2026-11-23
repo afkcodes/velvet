@@ -23,7 +23,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -38,11 +37,15 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Here one [Animatable] holds a rectangle, and one node draws one render node under one transform, per frame, with no
  * layout and no composition.
  *
- * ### What flies is the card's own picture, both ways
- * Uta's desktop rule (`motion.md` §2): a title page's hero shows the title's backdrop once it has come, which is not
- * the poster that was tapped, so the card's own drawing is the one picture certain to match where it left and where it
- * returns. Where it lands on a hero it is cropped as the hero crops it ([FlightEnd.crop]), and it lets go of the hero
- * by fading over it in [Arrives]: the hero's art, its blur and its shade come in as it lands, not before.
+ * ### What flies is the card's own drawing, turning into the hero's look
+ * Uta's desktop rule (`motion.md` §2): the card's own drawing (its picture, its shade and its logo) is the one picture
+ * certain to match where it left and where it returns. Toward a hero it is cropped as the hero crops it
+ * ([FlightEnd.crop]) and, on its own progress, cross-fades into the hero's look ([FlightEnd.look]: the hero's art, its
+ * blur and its shade, baked before it took off), so it comes down as exactly what the hero draws and goes in one frame,
+ * with nothing on the page changing after (the owner saw the blur come late, as a flash). Going home it is the reverse:
+ * it leaves as the hero's look and comes down as exactly the card. A look baked too late for the take-off grows in over
+ * the rest of the way; one that comes only after the landing grows in where it rests, a second and a half at most; a
+ * hero that gets none is shown under the flyer, which fades over it in [Arrives].
  *
  * ### Interrupted, it goes on from where it stands
  * [fly] called mid-flight keeps the rectangle where it is and takes a new target; what the old flight hid is shown in
@@ -55,10 +58,25 @@ internal class FlightDeck(private val scope: CoroutineScope) {
     private val rect = Animatable(Rect.Zero, Rect.VectorConverter, FLYER_REST)
     private val corner = Animatable(0f)
     private val handOver = Animatable(1f)
+
+    /** A hero's look that came only once the flyer had landed, growing in where it rests. */
+    private val lookAtRest = Animatable(0f)
     private val painter = FlyerPainter()
     private var job: Job? = null
     private var trip: Flight? by mutableStateOf(null)
     private var stage: LayoutCoordinates? = null
+
+    /**
+     * A hero hidden as a flight to it was asked for, until that flight takes off and hides its ends itself. Another in
+     * its place, or none, shows it again: the flight it waited for is not coming, or now hides it.
+     */
+    private var waitingHero: FlightEnd? = null
+        set(value) {
+            if (value === field) return
+            field?.hidden = false
+            value?.hidden = true
+            field = value
+        }
 
     /** The composition's density: a draw scope's is good only while it draws. */
     var density: Density = Density(1f)
@@ -87,12 +105,17 @@ internal class FlightDeck(private val scope: CoroutineScope) {
             inPage(rest, stage.size.width.toFloat(), stage.size.height.toFloat(), with(density) { margin.toPx() })
     }
 
-    /** Sends [plan] on its way, from wherever anything stands now. What is not there flies nothing. */
+    /**
+     * Sends [plan] on its way, from wherever anything stands now. What is not there flies nothing. It takes off once
+     * the card's drawing is recorded, and once the hero's look is baked, or a frame later without it.
+     */
     fun fly(plan: FlightPlan) {
         val ready = enabled && stage != null
         if (!ready || !plan.bothThere) return
         val picture = plan.picture
         picture.record()
+        // A hero waits, hidden, for the flyer that brings its look: it is never seen on its page before it lands.
+        waitingHero = plan.to.takeIf { it !== picture && !it.keepsPlace && (!it.hidden || it === waitingHero) }
         trip?.superseded = true
         job?.cancel()
         job =
@@ -102,12 +125,15 @@ internal class FlightDeck(private val scope: CoroutineScope) {
                     withFrameNanos {}
                     frames++
                 }
+                if (plan.awaitsLook) withFrameNanos {}
                 takeOff(plan, picture)
             }
     }
 
     private suspend fun takeOff(plan: FlightPlan, picture: FlightEnd) {
         val before = trip
+        // Shown again, and hidden with the flight's ends below in the same step: no frame comes between.
+        waitingHero = null
         // The same picture turned round in the air goes on from where it is seen; any other takes off from its card.
         val inAir = rect.value.takeIf { before?.started == true && before.picture === picture }
         val flight = stage?.let { planFlight(plan, picture, it, inAir) }
@@ -126,10 +152,9 @@ internal class FlightDeck(private val scope: CoroutineScope) {
                 launch { corner.animateTo(rest, Feels.Ghost.spec(CORNER_REST), corner.velocity) }
             }
             snapshotFlow(plan.carriers).first { !it }
-            if (flight.handsOver) {
-                awaitReady(flight.plan.to)
-                handOver(flight)
-            }
+            // One frame drawn where it rests, as the end it lands on: the frame before it goes is that end, exactly.
+            withFrameNanos {}
+            if (flight.handsOver) landOnHero(flight)
         } finally {
             if (!flight.superseded) {
                 land(flight, keep = null)
@@ -141,6 +166,7 @@ internal class FlightDeck(private val scope: CoroutineScope) {
     /** Its first pose, unless it goes on from one already in the air, which keeps its own. Then it is drawn. */
     private suspend fun startFrom(flight: Flight) {
         handOver.snapTo(1f)
+        lookAtRest.snapTo(0f)
         if (flight.fromGround) {
             rect.snapTo(flight.start)
             corner.snapTo(with(flight) { density.startCorner() })
@@ -148,17 +174,31 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         flight.started = true
     }
 
-    /** It has landed on a hero: the hero is shown under it, and it fades. */
-    private suspend fun handOver(flight: Flight) {
-        flight.showEnds()
-        flight.handingOver = true
-        handOver.animateTo(0f, Arrives.fade())
+    /**
+     * It has come down on a hero. Having become the hero's look on the way, it is the hero, pixel for pixel, and goes
+     * in one frame as it lands ([land]). A look that came too late for the way grows in where it rests, waited for a
+     * second and a half at most, as Home's hero waits for its title's detail; with none, the hero is shown under it and
+     * it fades over it.
+     */
+    private suspend fun landOnHero(flight: Flight) {
+        if (flight.becameLook) return
+        val hero = flight.plan.to
+        if (hero.look() == null) withTimeoutOrNull(MOST_WAIT_MS) { snapshotFlow { hero.look() }.first { it != null } }
+        if (hero.look() != null) {
+            lookAtRest.animateTo(1f, Arrives.fade())
+            withFrameNanos {}
+        } else {
+            flight.showEnds()
+            flight.handingOver = true
+            handOver.animateTo(0f, Arrives.fade())
+        }
     }
 
     /** Everything is back where it stands, now, with nothing in the air: a finger has taken the page. */
     fun landNow() {
         trip?.superseded = true
         job?.cancel()
+        waitingHero = null
         land(trip, keep = null)
         trip = null
     }
@@ -191,12 +231,12 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         translate(origin.x, origin.y) {
             val page = bed.page?.root?.coordinates?.takeIf { now.clipped && it.isAttached }
             if (page == null) {
-                with(painter) { drawFlyer(now, rect.value, corner.value) }
+                with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers) }
             } else {
                 // Over the page of the bed only: an end that keeps its place stands under its own page's words.
                 val at = stage.localPositionOf(page, Offset.Zero)
                 clipRect(at.x, at.y, at.x + page.size.width, at.y + page.size.height) {
-                    with(painter) { drawFlyer(now, rect.value, corner.value) }
+                    with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers) }
                 }
             }
         }
@@ -211,15 +251,5 @@ internal class FlightDeck(private val scope: CoroutineScope) {
     }
 }
 
-/**
- * A hero not yet ready to be shown (its picture still coming, its words not yet laid out) is waited for, a second and a
- * half at most, and given its own fade in under the flyer before the flyer lets go of it.
- */
-private suspend fun awaitReady(hero: FlightEnd) {
-    if (hero.ready()) return
-    withTimeoutOrNull(MOST_WAIT_MS) { snapshotFlow { hero.ready() }.first { it } }
-    delay(Arrives.MS.toLong())
-}
-
-/** As long as a landing waits for its hero, as Home's hero waits for its title's detail. */
+/** As long as a landing waits for its hero's look, as Home's hero waits for its title's detail. */
 private const val MOST_WAIT_MS = 1_500L

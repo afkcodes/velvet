@@ -24,11 +24,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavBackStack
@@ -39,7 +45,6 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import codes.afk.velvet.core.designsystem.flight.FlightBed
 import codes.afk.velvet.core.designsystem.flight.FlightBedLayer
 import codes.afk.velvet.core.designsystem.flight.FlightKey
-import codes.afk.velvet.core.designsystem.flight.FootFade
 import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.flight.rememberCoverTarget
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -124,12 +129,19 @@ internal class FlightHarness {
     @Composable
     private fun TitlePage() {
         val bed = remember { FlightBed() }
-        val target = rememberCoverTarget(TitleFlight, BiasAlignment(0f, -.4f), bed, FootFade(.6f, 1f))
-        // As the app's title page: the hero's art and its bed stand behind the list, moved with it, so nothing that
-        // scrolls clips the flyer; the words are in the list, over them.
+        val look = remember { mutableStateOf<ImageBitmap?>(null) }
+        val target = rememberCoverTarget(TitleFlight, BiasAlignment(0f, -.4f), bed, { look.value })
+        // As the app's title page: the hero's look (here all cool blue) and its bed stand behind the list, moved with
+        // it, so nothing that scrolls clips the flyer; the words are in the list, over them.
         Box(Modifier.fillMaxSize().background(INK).testTag("page:title")) {
             Box(Modifier.offset { IntOffset(0, -titleScroll.value) }.fillMaxWidth().height(HERO_HEIGHT.dp)) {
-                Box(Modifier.fillMaxSize().then(target.modifier).background(COOL).testTag("hero"))
+                Spacer(
+                    Modifier.fillMaxSize()
+                        .onSizeChanged { if (look.value == null) look.value = coolLook(it) }
+                        .then(target.modifier)
+                        .drawBehind { look.value?.let { drawImage(it) } }
+                        .testTag("hero")
+                )
                 FlightBedLayer(bed)
             }
             Column(Modifier.fillMaxSize().verticalScroll(titleScroll)) {
@@ -144,6 +156,19 @@ internal class FlightHarness {
             }
         }
     }
+
+    /** The hero's look, baked: all of it [COOL]. */
+    private fun coolLook(size: IntSize): ImageBitmap =
+        ImageBitmap(size.width, size.height).also { image ->
+            Canvas(image)
+                .drawRect(
+                    0f,
+                    0f,
+                    size.width.toFloat(),
+                    size.height.toFloat(),
+                    Paint().apply { color = COOL },
+                )
+        }
 
     companion object {
         const val CARD_LEFT = 24f

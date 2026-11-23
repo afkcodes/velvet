@@ -239,10 +239,11 @@ internal object DetailSamples {
     /** Play looking for a release, past the eight seconds after which it says so. */
     val stillLooking = movie.copy(play = movie.play?.copy(status = PlayStatus.Finding(slow = true)))
 
-    /** Every add-on answered and none has it. */
+    /** Every add-on answered and none has it; what Play plays was known to carry no badges, so it keeps no row. */
     val nothingToPlay =
         movie.copy(
             badges = persistentListOf(),
+            badgeRow = false,
             play = movie.play?.copy(status = PlayStatus.NothingToPlay),
             sources = SourcesUi("The Long Shore", SourcesContent.NoneFound(persistentListOf())),
         )

@@ -5,6 +5,7 @@ import codes.afk.velvet.core.addons.summarizeQuality
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.PreferencesRepository
+import codes.afk.velvet.core.data.QualityRepository
 import codes.afk.velvet.core.data.ReleasePicker
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.StreamResults
@@ -12,6 +13,7 @@ import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.data.described
 import codes.afk.velvet.core.data.ranked
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.ui.qualityBadges
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -34,8 +36,23 @@ constructor(
     private val subtitles: SubtitleRepository,
     private val preferences: PreferencesRepository,
     private val picker: ReleasePicker,
+    private val quality: QualityRepository,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
+    /** What [knownToHaveNoBadges] first said for each video: the page's words are laid out once for it. */
+    private val noBadges = HashMap<String, Boolean>()
+
+    /**
+     * Whether [videoId] is already known to carry no quality badges: an answer is kept for it (fresh or stale,
+     * from #17's cache) and it has none. Nobody is asked: unknown is false, and the hero keeps a row for them. The
+     * first answer for a video is the one kept, so an answer coming later never moves the page's words.
+     */
+    suspend fun knownToHaveNoBadges(type: ContentType, videoId: String): Boolean =
+        noBadges[videoId]
+            ?: (quality.known(type, videoId)?.let { qualityBadges(it).isEmpty() } == true).also {
+                noBadges[videoId] = it
+            }
+
     /**
      * The releases of [videoId] as the add-ons answer, best first (`StreamResults.ranked`), ranked again when the
      * preferred quality changes. Reading the releases' text and ranking them runs off the main thread.

@@ -3,6 +3,8 @@ package codes.afk.velvet.feature.detail
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.QualitySummary
+import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.testing.metaPreview
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
@@ -39,6 +41,40 @@ class DetailPageViewModelTest : DetailViewModelTestBase() {
 
             assertEquals(true, page().title.logoIsDark)
         }
+    }
+
+    @Test
+    fun `what Play plays already known to carry no badges lays the hero out with no row for them, from the start`() =
+        runTest {
+            quality.keep("tt1", QualitySummary(resolution = null, dynamicRange = null, audio = null, captions = false))
+            showing(movie())
+
+            viewModel().state.test {
+                var first = awaitItem()
+                while (first !is DetailUiState.Loaded) first = awaitItem()
+                assertFalse("no row from the first state the page is shown in", first.badgeRow)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `badges not yet known keep their row, and keep it when the answer comes with none`() = runTest {
+        showing(movie())
+        answering("tt1", results(answered(aio), failed(torrentio)))
+
+        viewModel().state.test {
+            val shown = page()
+            assertTrue("every add-on has answered, with nothing", shown.badges.isEmpty())
+            assertTrue("the row stays: the words do not move for it", shown.badgeRow)
+        }
+    }
+
+    @Test
+    fun `badges known to be there keep their row`() = runTest {
+        quality.keep("tt1", QualitySummary(Resolution.FullHd, null, null, captions = false))
+        showing(movie())
+
+        viewModel().state.test { assertTrue(page().badgeRow) }
     }
 
     @Test

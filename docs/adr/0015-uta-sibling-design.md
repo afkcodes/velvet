@@ -104,7 +104,11 @@ down.
   sharp as soon as it came, and its blur and shade, anchored to the words, came when the title's detail had laid the
   words out. Now nothing of the art is drawn until the picture has come and the words are laid out; then the art, its
   five blurs and its shade fade in together over `Arrives` and never change. A flight landing on a hero not yet ready
-  holds until it is (a second and a half at most) and lets go once it has faded in under it.
+  holds until it is (a second and a half at most) and lets go once it has faded in under it. (Amended 2026-11-24, ADR
+  0016's "The flyer becomes the hero": the title page's hero is now the same look baked in software off the main
+  thread, `prepareHeroArt` and `bakeLook`, measured within 5 of 255 of the live one; the words' anchor is taken once they
+  stand where they stay, their logo's shape known, and the badges' row keeps its place while their answer is unknown, as
+  Home's does, and is left out from the start when the video is already known to carry none. Opened with no flight, it still fades in once over `Arrives`.)
 
 ## Amendment: the frost over the film, measured (2026-11-23)
 Measured on the profile build (R8, not debuggable) on the POCO at 120 Hz with Perfetto and `dumpsys gfxinfo`, over

@@ -55,14 +55,6 @@ public val HeroArtAlignment: BiasAlignment = BiasAlignment(horizontalBias = 0f, 
  */
 private val SoftBand = BlurBand(0.dp, 32.dp, 194.dp)
 
-// `.lowshade`: Ink at 0 from 60 dp above where the blur begins, .22 40 dp below it, .42 150 dp below, .55 at the foot.
-private val ShadeClearAbove = 60.dp
-private val ShadeFirst = 40.dp
-private val ShadeSecond = 150.dp
-private const val SHADE_FIRST = .22f
-private const val SHADE_SECOND = .42f
-private const val SHADE_FOOT = .55f
-
 /** `.artwrap`'s mask: the art, its blur and its shade solid to 64 % of the height, gone at the foot. */
 private const val SOLID_TO = .64f
 
@@ -82,7 +74,9 @@ private const val BAKE_AFTER_MS = 250L
  * art has arrived) and [blurTop] is known, the piece is drawn once into a picture (a quarter of a second later, past
  * the art's arrival fade) and that picture is what is drawn and moved from then on; it is drawn live again only while
  * either changes. Below Android 12 there is no `RenderEffect`: [softArt], the same art decoded very small and drawn
- * large, stands for the five layers. Home's hero draws it at 540 dp; the title page is to draw it at 560.
+ * large, stands for the five layers. This is Home's hero. The title page's hero is the same look baked in software
+ * ([prepareHeroArt], [HeroArtBase.bakeLook]), so it can be made before its page is there and drawn, the same pixels, by
+ * the picture flying into it.
  *
  * @param blurTop where the blur begins, from the art's top; null until the words are laid out, when the art is sharp.
  * @param ready the art has arrived, so a picture of it is worth keeping.
@@ -225,10 +219,10 @@ private fun Modifier.lowShade(blurTop: () -> Dp?): Modifier = drawWithCache {
         } else {
             fun at(y: Float) = (y / size.height).coerceIn(0f, 1f)
             Brush.verticalGradient(
-                at(top - ShadeClearAbove.toPx()) to VelvetColors.page.copy(alpha = 0f),
-                at(top + ShadeFirst.toPx()) to VelvetColors.page.copy(alpha = SHADE_FIRST),
-                at(top + ShadeSecond.toPx()) to VelvetColors.page.copy(alpha = SHADE_SECOND),
-                1f to VelvetColors.page.copy(alpha = SHADE_FOOT),
+                at(top - LowShade.ClearAbove.toPx()) to VelvetColors.page.copy(alpha = 0f),
+                at(top + LowShade.FirstBelow.toPx()) to VelvetColors.page.copy(alpha = LowShade.FIRST),
+                at(top + LowShade.SecondBelow.toPx()) to VelvetColors.page.copy(alpha = LowShade.SECOND),
+                1f to VelvetColors.page.copy(alpha = LowShade.FOOT),
             )
         }
     onDrawBehind { shade?.let { drawRect(it) } }

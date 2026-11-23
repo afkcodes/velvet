@@ -275,10 +275,20 @@ public class FakeQualityRepository : QualityRepository {
     /** While false, every request waits. */
     public val answering: MutableStateFlow<Boolean> = MutableStateFlow(true)
 
+    /** What [known] tells, by video: what a test says is already kept. */
+    private val kept = mutableMapOf<String, QualitySummary>()
+
     /** Makes [quality] answer [summary] for [videoId]. */
     public fun respond(videoId: String, summary: QualitySummary?) {
         answers[videoId] = summary
     }
+
+    /** Makes [known] tell [summary] for [videoId], as an answer already kept (fresh or stale). */
+    public fun keep(videoId: String, summary: QualitySummary) {
+        kept[videoId] = summary
+    }
+
+    override suspend fun known(type: ContentType, videoId: String): QualitySummary? = kept[videoId]
 
     override suspend fun quality(type: ContentType, videoId: String): QualitySummary? {
         requests += type to videoId

@@ -20,6 +20,10 @@ internal class FlightPlan(val from: FlightEnd, val to: FlightEnd, val carriers: 
     /** The end whose drawing flies: the card's. A hero only shows the picture it is given. */
     val picture: FlightEnd
         get() = if (from.flies) from else to
+
+    /** It flies to a hero whose look is not baked yet. */
+    val awaitsLook: Boolean
+        get() = to !== picture && to.look() == null
 }
 
 /**
@@ -42,11 +46,24 @@ internal class Flight(
     /** An end keeps its place (Home's hero): the flyer is seen only over the page of its bed. */
     val clipped: Boolean = plan.from.keepsPlace || plan.to.keepsPlace
 
-    /** It lands on a hero, whose picture is not its own: it fades over it rather than going in one frame. */
+    /** It lands on a hero, whose picture is not its own: it has to have become the hero's look by then. */
     val handsOver: Boolean = plan.to !== picture
 
-    /** The fade of whichever end has one. */
-    val footFade: FootFade? = plan.to.fade ?: plan.from.fade
+    /** The end that is not the card: the hero whose look it turns into, or turns from on the way home. */
+    val hero: FlightEnd = if (picture === plan.from) plan.to else plan.from
+
+    /** What of the picture the hero shows, in shares of it: where the hero's look is drawn on the flyer. */
+    val heroWindow: Rect = if (hero === plan.to) toWindow else fromWindow
+
+    /** How far along it was when the hero's look was first there to draw; below 0 until then. Written as it draws. */
+    var lookFrom: Float = -1f
+
+    /** How much of the hero's look it shows at [p] of the way ([lookShare]). */
+    fun lookShare(p: Float): Float = lookShare(p, lookFrom, toHero = hero === plan.to)
+
+    /** It has come down as the hero's look, whole: what it lands on is what it shows. */
+    val becameLook: Boolean
+        get() = handsOver && lookFrom >= 0f && lookFrom < 1f
 
     /** The flyer's own scale: its larger picture's width. Its shadow is that size's. */
     val largerWidth: Float = maxOf(start.width, rest.width)
