@@ -13,17 +13,23 @@ private const val MS_PER_SECOND = 1_000L
 private const val MEGABIT = 1_000_000.0
 private const val TENTH_OF_A_MEGABIT = 10.0
 private const val FRAME_RATE_TOLERANCE = 0.001f
+private const val ROUTE = " → "
+private val ChannelLayouts = mapOf(1 to "mono", 2 to "stereo", 6 to "5.1", 8 to "7.1")
 
-/** The lines of the stats overlay: only what is known, in the order a viewer checks them. */
-internal fun statsOf(diagnostics: PlaybackDiagnostics): List<StatRow> = buildList {
-    addAll(videoRows(diagnostics))
-    addAll(audioRows(diagnostics.audio))
-    diagnostics.video?.decoderName?.let { add(StatRow("Video decoder", it)) }
-    diagnostics.audio?.decoderName?.let { add(StatRow("Audio decoder", it)) }
-    bitrateLine(diagnostics)?.let { add(StatRow("Bitrate", it)) }
-    add(StatRow("Buffer", "${diagnostics.bufferedDurationMs / MS_PER_SECOND} s ahead"))
-    add(StatRow("Dropped", "${diagnostics.droppedFrames} frames"))
-}
+/**
+ * The lines of the stats overlay: only what is known, in the order a viewer checks them. [unplayableAudio] names the
+ * audio formats when none of them can play here (the engine's `PlayerState.unplayableAudio`).
+ */
+internal fun statsOf(diagnostics: PlaybackDiagnostics, unplayableAudio: List<String> = emptyList()): List<StatRow> =
+    buildList {
+        addAll(videoRows(diagnostics))
+        addAll(audioRows(diagnostics.audio, unplayableAudio))
+        diagnostics.video?.decoderName?.let { add(StatRow("Video decoder", it)) }
+        diagnostics.audio?.decoderName?.let { add(StatRow("Audio decoder", it)) }
+        bitrateLine(diagnostics)?.let { add(StatRow("Bitrate", it)) }
+        add(StatRow("Buffer", "${diagnostics.bufferedDurationMs / MS_PER_SECOND} s ahead"))
+        add(StatRow("Dropped", "${diagnostics.droppedFrames} frames"))
+    }
 
 private fun videoRows(diagnostics: PlaybackDiagnostics): List<StatRow> {
     val video = diagnostics.video ?: return emptyList()
@@ -38,14 +44,31 @@ private fun videoRows(diagnostics: PlaybackDiagnostics): List<StatRow> {
     )
 }
 
-private fun audioRows(audio: AudioDiagnostics?): List<StatRow> {
-    audio ?: return emptyList()
-    val channels = audio.channels?.let { " · $it channels" }.orEmpty()
-    val route =
-        if (audio.isPassthrough) "sent to the receiver as ${audio.outputEncoding ?: "the stream's format"}"
-        else "decoded to ${audio.outputEncoding ?: "PCM"}"
-    return listOf(StatRow("Audio", "${audio.codec}$channels · $route"))
+/**
+ * The sound's way out, as far as it is known: "E-AC-3 5.1 → FFmpeg → stereo", "AAC stereo → platform decoder → stereo",
+ * "TrueHD 7.1 → sent to the receiver as TrueHD", or "DTS:X → no decoder here → no sound".
+ */
+private fun audioRows(audio: AudioDiagnostics?, unplayable: List<String>): List<StatRow> {
+    if (audio == null) {
+        if (unplayable.isEmpty()) return emptyList()
+        return listOf(StatRow("Audio", listOf(unplayable.joinToString(", "), "no decoder here", "no sound").route()))
+    }
+    val stream = listOfNotNull(audio.codec, audio.channels?.let(::channelLayout)).joinToString(" ")
+    val onward =
+        if (audio.isPassthrough) {
+            listOf("sent to the receiver as ${audio.outputEncoding}")
+        } else {
+            listOfNotNull(
+                audio.decoderName?.let { if (audio.isFfmpeg) "FFmpeg" else "platform decoder" },
+                audio.outputChannels?.let(::channelLayout),
+            )
+        }
+    return listOf(StatRow("Audio", (listOf(stream) + onward).route()))
 }
+
+private fun List<String>.route(): String = joinToString(ROUTE)
+
+private fun channelLayout(channels: Int): String = ChannelLayouts[channels] ?: "$channels channels"
 
 /**
  * The picture's dynamic range and what this screen shows of it: "HDR10" when the screen takes it as it is, "Dolby

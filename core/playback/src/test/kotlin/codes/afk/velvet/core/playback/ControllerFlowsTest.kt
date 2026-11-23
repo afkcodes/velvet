@@ -98,7 +98,7 @@ class ControllerFlowsTest {
             assertEquals(23.976f, video.frameRate)
             assertNotNull(video.decoderName)
             val audio = diagnostics.audio!!
-            assertEquals("Dolby Digital", audio.codec)
+            assertEquals("AC-3", audio.codec)
             assertEquals(6, audio.channels)
             assertTrue(diagnostics.bufferedDurationMs >= 0)
         }

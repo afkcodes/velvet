@@ -125,7 +125,7 @@ class PlayerMappingTest {
             PlaybackDiagnostics(
                 video =
                     VideoDiagnostics("HEVC", 3840, 2160, 23.976f, HdrFormat.DOLBY_VISION, "8.1", 25_000_000, "c2.hevc"),
-                audio = AudioDiagnostics("Dolby Digital Plus", 6, 48_000, true, "E-AC-3 JOC", null),
+                audio = AudioDiagnostics("E-AC-3 JOC", 6, 48_000, true, "E-AC-3 JOC", null),
                 currentBitrateBps = 37_400_000,
                 averageBitrateBps = 25_000_000,
                 bufferedDurationMs = 48_000,
@@ -138,7 +138,7 @@ class PlayerMappingTest {
         assertEquals("HEVC · 3840 × 2160", rows["Video"])
         assertEquals("Dolby Vision 8.1 → SDR", rows["Picture"])
         assertEquals("23.976 · display 23.976 Hz", rows["Frame rate"])
-        assertEquals("Dolby Digital Plus · 6 channels · sent to the receiver as E-AC-3 JOC", rows["Audio"])
+        assertEquals("E-AC-3 JOC 5.1 → sent to the receiver as E-AC-3 JOC", rows["Audio"])
         assertEquals("c2.hevc", rows["Video decoder"])
         assertEquals("37 Mb/s now · 25 Mb/s average", rows["Bitrate"])
         assertEquals("48 s ahead", rows["Buffer"])
@@ -151,7 +151,7 @@ class PlayerMappingTest {
         val diagnostics =
             PlaybackDiagnostics(
                 video = VideoDiagnostics("H.264", 1920, 1080, null, null, null, null, null),
-                audio = AudioDiagnostics("AAC", 2, 48_000, false, "PCM 16-bit", "c2.aac"),
+                audio = AudioDiagnostics("AAC", 2, 48_000, false, "PCM 16-bit", "c2.aac", outputChannels = 2),
                 currentBitrateBps = null,
                 averageBitrateBps = null,
                 bufferedDurationMs = 0,
@@ -163,7 +163,7 @@ class PlayerMappingTest {
 
         assertEquals("H.264 · 1920 × 1080", rows["Video"])
         assertEquals("SDR", rows["Picture"])
-        assertEquals("AAC · 2 channels · decoded to PCM 16-bit", rows["Audio"])
+        assertEquals("AAC stereo → platform decoder → stereo", rows["Audio"])
         assertEquals("c2.aac", rows["Audio decoder"])
         assertNull(rows["Bitrate"])
         assertNull(rows["Display"])
@@ -186,5 +186,58 @@ class PlayerMappingTest {
             )
 
         assertEquals(listOf("Buffer", "Dropped"), rows.map { it.label })
+    }
+
+    private fun audioRow(audio: AudioDiagnostics?, unplayable: List<String> = emptyList()): String? =
+        statsOf(PlaybackDiagnostics(null, audio, null, null, 0, 0, null), unplayable)
+            .associate { it.label to it.value }["Audio"]
+
+    @Test
+    fun `sound the device can't decode says FFmpeg decodes it, and into what`() {
+        val ffmpeg = AudioDiagnostics("E-AC-3", 6, 48_000, false, "PCM 16-bit", "ffmpegLavc60.31.102-eac3", 2)
+
+        assertEquals("E-AC-3 5.1 → FFmpeg → stereo", audioRow(ffmpeg))
+        assertEquals(
+            "TrueHD 7.1 → FFmpeg → 7.1",
+            audioRow(ffmpeg.copy(codec = "TrueHD", channels = 8, outputChannels = 8)),
+        )
+    }
+
+    @Test
+    fun `the way out is told as far as it is known`() {
+        val starting = AudioDiagnostics("DTS", 6, 48_000, false, null, null)
+
+        assertEquals("DTS 5.1", audioRow(starting))
+        assertEquals("DTS 5.1 → FFmpeg", audioRow(starting.copy(decoderName = "ffmpegLavc60.31.102-dca")))
+        assertEquals(
+            "AAC 3 channels → platform decoder",
+            audioRow(starting.copy(codec = "AAC", channels = 3, decoderName = "c2.aac")),
+        )
+    }
+
+    @Test
+    fun `audio nothing here can play is shown as no sound`() {
+        assertEquals("DTS:X → no decoder here → no sound", audioRow(null, listOf("DTS:X")))
+        assertNull(audioRow(null))
+    }
+
+    @Test
+    fun `audio that can't play here raises the notice, worded as a failure is`() {
+        val state =
+            uiStateOf("Sintel", Local(), PlayerState(PlaybackStatus.Playing, unplayableAudio = listOf("DTS:X")), null)
+
+        assertEquals("No sound: this release's audio (DTS:X) can't play here.", state.soundNotice?.message)
+        assertEquals(
+            "No sound: this release's audio (DTS:X, Dolby AC-4) can't play here.",
+            soundNoticeOf(listOf("DTS:X", "Dolby AC-4"))?.message,
+        )
+    }
+
+    @Test
+    fun `sound that plays raises no notice, and a failure speaks for itself`() {
+        val failed = PlayerState(PlaybackStatus.Error(PlaybackError.Network), unplayableAudio = listOf("DTS:X"))
+
+        assertNull(uiStateOf("Sintel", Local(), PlayerState(PlaybackStatus.Playing), null).soundNotice)
+        assertNull(uiStateOf("Sintel", Local(), failed, null).soundNotice)
     }
 }

@@ -48,6 +48,13 @@ internal data class FailureUi(
 )
 
 /**
+ * The film plays on without sound, because none of the release's audio can play on this device. [message] says so in
+ * one sentence ("No sound: this release's audio (DTS:X) can't play here."); its button is "Choose another", which opens
+ * the title's sources ([LeaveActions.onChooseAnother]).
+ */
+@Immutable internal data class SoundNoticeUi(val message: String)
+
+/**
  * The next episode, offered over the credits. It plays by itself when [secondsLeft] runs out (it counts from
  * [COUNTDOWN_SECONDS]); "Watch credits" cancels. [sameRelease] says it plays in the release this one did.
  */

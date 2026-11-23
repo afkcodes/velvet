@@ -48,6 +48,14 @@ internal fun failureMessage(kind: FailureKind, source: String?, hasNext: Boolean
     return if (hasNext) "$said $NEXT_READY" else said
 }
 
+/**
+ * The notice for a release whose audio can't play on this device, in the same plain words as a failure: what is wrong
+ * and why, naming the [formats] ("DTS:X"). Null when there is nothing to say (the sound plays, or there is none).
+ */
+internal fun soundNoticeOf(formats: List<String>): SoundNoticeUi? =
+    if (formats.isEmpty()) null
+    else SoundNoticeUi("No sound: this release's audio (${formats.joinToString(", ")}) can't play here.")
+
 /** Whether a failed release is worth replacing with another: not for a dropped connection, which any release shares. */
 internal val FailureKind.offersAnotherRelease: Boolean
     get() = this != FailureKind.Network

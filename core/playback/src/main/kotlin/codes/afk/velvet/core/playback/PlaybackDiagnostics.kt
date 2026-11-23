@@ -19,9 +19,12 @@ public data class VideoDiagnostics(
     val decoderName: String?,
 )
 
+/** How Media3's FFmpeg audio decoder names itself: "ffmpeg", the library's version and the codec. */
+private const val FFMPEG_DECODER_PREFIX = "ffmpeg"
+
 /** What the audio path is doing, for the stats overlay. */
 public data class AudioDiagnostics(
-    /** Codec name such as "Dolby TrueHD" or "AAC". */
+    /** The stream's codec as engineers name it, such as "E-AC-3", "TrueHD" or "AAC". */
     val codec: String,
     val channels: Int?,
     val sampleRateHz: Int?,
@@ -29,9 +32,22 @@ public data class AudioDiagnostics(
     val isPassthrough: Boolean,
     /** What the audio output was opened with, such as "E-AC-3 JOC" or "PCM 16-bit"; null before it opens. */
     val outputEncoding: String?,
-    /** Name of the decoder in use; null when passing through or before it starts. */
+    /**
+     * Name of the decoder in use, such as `c2.android.aac.decoder` or `ffmpegLavc60.31.102-eac3`; null when passing
+     * through or before it starts.
+     */
     val decoderName: String?,
-)
+    /**
+     * How many channels of decoded sound reach the output device (2 for stereo, 6 for 5.1): those the audio output was
+     * opened with, or fewer when the device takes fewer and the system mixes them down, as on a phone's speakers. Null
+     * when passing through or before the output opens.
+     */
+    val outputChannels: Int? = null,
+) {
+    /** True when Velvet's FFmpeg decoder plays the stream: the device has no decoder for it and can't pass it on. */
+    public val isFfmpeg: Boolean
+        get() = decoderName?.startsWith(FFMPEG_DECODER_PREFIX) == true
+}
 
 /** Live facts about playback, refreshed about once a second while collected. */
 public data class PlaybackDiagnostics(

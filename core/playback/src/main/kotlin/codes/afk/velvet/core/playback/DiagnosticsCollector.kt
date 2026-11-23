@@ -12,11 +12,13 @@ import androidx.media3.exoplayer.audio.AudioSink
 /**
  * Listens to the player's analytics events and keeps what the stats overlay shows, in three parts that each follow one
  * kind of event. Events arrive on the application (main) thread, and so does [snapshot].
+ *
+ * @param deviceChannels reads the most channels the audio's output device takes ([PlaybackAudio.deviceChannels]).
  */
 @OptIn(UnstableApi::class)
-internal class DiagnosticsCollector {
+internal class DiagnosticsCollector(deviceChannels: () -> Int? = { null }) {
     val video = VideoTrace()
-    val audio = AudioTrace()
+    val audio = AudioTrace(deviceChannels)
     val bandwidth = BandwidthTrace()
 
     /** Every listener to register on the player. */
@@ -36,7 +38,16 @@ internal class DiagnosticsCollector {
     ): PlaybackDiagnostics =
         PlaybackDiagnostics(
             video = video.format?.let { DiagnosticsMapping.video(it, video.decoder) },
-            audio = audio.format?.let { DiagnosticsMapping.audio(it, audio.outputEncoding, audio.decoder) },
+            audio =
+                audio.format?.let {
+                    DiagnosticsMapping.audio(
+                        it,
+                        audio.outputEncoding,
+                        audio.decoder,
+                        audio.outputChannelMask,
+                        audio.deviceChannels,
+                    )
+                },
             currentBitrateBps = bandwidth.currentBps,
             averageBitrateBps = bandwidth.averageBps(),
             bufferedDurationMs = bufferedDurationMs,
@@ -91,9 +102,12 @@ internal class VideoTrace : AnalyticsListener {
     }
 }
 
-/** The audio format, its decoder (none when passing through) and the encoding the audio output was opened with. */
+/**
+ * The audio format, its decoder (none when passing through), the encoding and channels the audio output was opened
+ * with, and how many channels its device takes ([readDeviceChannels], read when the output opens).
+ */
 @OptIn(UnstableApi::class)
-internal class AudioTrace : AnalyticsListener {
+internal class AudioTrace(private val readDeviceChannels: () -> Int? = { null }) : AnalyticsListener {
     var format: Format? = null
         private set
 
@@ -103,10 +117,18 @@ internal class AudioTrace : AnalyticsListener {
     var outputEncoding: Int? = null
         private set
 
+    var outputChannelMask: Int? = null
+        private set
+
+    var deviceChannels: Int? = null
+        private set
+
     fun reset() {
         format = null
         decoder = null
         outputEncoding = null
+        outputChannelMask = null
+        deviceChannels = null
     }
 
     override fun onAudioInputFormatChanged(eventTime: EventTime, format: Format, reuse: DecoderReuseEvaluation?) {
@@ -128,12 +150,12 @@ internal class AudioTrace : AnalyticsListener {
 
     override fun onAudioTrackInitialized(eventTime: EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
         outputEncoding = audioTrackConfig.encoding
+        outputChannelMask = audioTrackConfig.channelConfig
+        deviceChannels = readDeviceChannels()
     }
 
     override fun onAudioDisabled(eventTime: EventTime, decoderCounters: DecoderCounters) {
-        format = null
-        decoder = null
-        outputEncoding = null
+        reset()
     }
 }
 

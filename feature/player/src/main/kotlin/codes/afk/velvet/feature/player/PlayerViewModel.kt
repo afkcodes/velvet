@@ -84,10 +84,10 @@ constructor(
         get() = controller
 
     private val stats: Flow<List<StatRow>?> =
-        local
-            .map { it.statsOn }
-            .distinctUntilChanged()
-            .flatMapLatest { on -> if (on) controller.diagnostics.map(::statsOf) else flowOf(null) }
+        local.map { it.statsOn }.distinctUntilChanged().flatMapLatest { on -> if (on) liveStats() else flowOf(null) }
+
+    private fun liveStats(): Flow<List<StatRow>> =
+        combine(controller.diagnostics, controller.state.map { it.unplayableAudio }.distinctUntilChanged(), ::statsOf)
 
     val state: StateFlow<PlayerUiState> =
         combine(local, controller.state, stats) { local, engine, stats ->

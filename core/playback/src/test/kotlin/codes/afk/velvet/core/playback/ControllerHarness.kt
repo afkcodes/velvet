@@ -13,6 +13,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.drm.DrmSessionEventListener
 import androidx.media3.exoplayer.drm.DrmSessionManager
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
@@ -99,6 +100,7 @@ internal sealed interface SourceBehavior {
 /**
  * A controller over Media3's test player: fake renderers, a fake clock and a fake media source with the given tracks.
  * [FakeSourceFactory.behavior] says what the next preparation of the media does and can be changed between attempts.
+ * The audio renderer refuses the MIME types in [unsupportedAudio], as a device without that decoder does.
  */
 @OptIn(UnstableApi::class)
 internal class ControllerHarness(
@@ -106,6 +108,7 @@ internal class ControllerHarness(
     tracks: List<Format> = listOf(TestFormats.video, TestFormats.audio("eng")),
     behavior: SourceBehavior = SourceBehavior.Plays,
     durationMs: Long = 100_000,
+    unsupportedAudio: Set<String> = emptySet(),
 ) {
     val clock = FakeClock(/* isAutoAdvancing= */ true)
     val logger = RecordingLogger()
@@ -119,7 +122,14 @@ internal class ControllerHarness(
                 val clockHandler = clock.createHandler(handler.looper, null)
                 arrayOf(
                     FakeVideoRenderer(clockHandler, video),
-                    FakeAudioRenderer(clockHandler, audio),
+                    object : FakeAudioRenderer(clockHandler, audio) {
+                        override fun supportsFormat(format: Format): Int =
+                            if (format.sampleMimeType in unsupportedAudio) {
+                                RendererCapabilities.create(C.FORMAT_UNSUPPORTED_SUBTYPE)
+                            } else {
+                                super.supportsFormat(format)
+                            }
+                    },
                     FakeRenderer(C.TRACK_TYPE_TEXT),
                 )
             }

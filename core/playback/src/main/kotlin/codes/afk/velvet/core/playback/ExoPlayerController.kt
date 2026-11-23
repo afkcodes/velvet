@@ -40,7 +40,10 @@ internal class ExoPlayerController(
     // next one down with it.
     internal val session =
         MediaSession.Builder(context, player).setId("velvet-${sessionCount.incrementAndGet()}").build()
-    private val collector = DiagnosticsCollector().also { it.listeners.forEach(player::addAnalyticsListener) }
+    private val collector = DiagnosticsCollector {
+        PlaybackAudio.deviceChannels(context)
+    }
+        .also { it.listeners.forEach(player::addAnalyticsListener) }
     private val tracks = TrackSelection(player)
     private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
     private val cueTracker = CueTracker().also(player::addListener)
