@@ -186,6 +186,7 @@ to `VelvetTheme`.
   reads the position in its draw lambda. Phone: landscape, bars hidden and screen kept on, tap, double-tap and swipe gestures (pure
   functions in `Gestures.kt`), a lock. TV: the remote's keys are mapped in `TvKeys.kt` and the display is matched to the video's
   frame rate through `FrameRateMatcher`.
+- **Player moments** (state only; the screens come with the restyle). Models in `:feature:player` each own part of one `Local` state: `PlayerSession` starts videos (the chosen release, another release after a failure, the next episode, a picked episode) and offers the saved place paused instead of resuming; `FailureModel` words a failure in one sentence and keeps the next best release ready (`ReleaseFinder`, which ranks with `rankReleases`); `UpNextModel` finds the next episode's release (same `bingeGroup`, else the best) before the credits (the add-on's hint, the container's last credits chapter, else the last 40 s), counts down 10 s and asks "still watching?" after three episodes with no touch; `EpisodesModel`, `TuningModel` (speed per session, picture fit and subtitle delay per title, audio delay per device, sleep timer; kept in `PlayerChoicesStore`) and `GestureModel`. `PlaybackAdjustments` reach the engine through `PlayerController.adjust`: the audio delay moves the sink's clock, the subtitle delay the text renderer's.
 - **MediaSession** (media3-session) lives and dies with the controller; there is no background service.
 - **Secrets.** Links and header values never reach a log, an error or the session's metadata.
 

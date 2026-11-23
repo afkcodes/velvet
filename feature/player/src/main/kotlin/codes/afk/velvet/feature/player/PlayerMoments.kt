@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.player
 
 import androidx.compose.runtime.Immutable
-import codes.afk.velvet.core.data.FileSize
+import codes.afk.velvet.core.ui.FileSize
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 

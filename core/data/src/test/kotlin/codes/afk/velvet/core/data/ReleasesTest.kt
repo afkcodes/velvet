@@ -9,7 +9,6 @@ import codes.afk.velvet.core.testing.FakePlayerChoicesStore
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.addon
-import codes.afk.velvet.core.testing.searchResult
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.streamResults
 import kotlinx.coroutines.flow.first
@@ -27,7 +26,7 @@ class ReleasesTest {
     private val aio = addon("AIOStreams")
     private val first = stream("Show 2160p", url = "https://cdn.example.net/a", bingeGroup = "g1")
     private val second = stream("Show 1080p", url = "https://cdn.example.net/b", bingeGroup = "g2")
-    private val finder = ReleaseFinder(streams, AddonOrderRanking(), preferences)
+    private val finder = ReleaseFinder(streams, preferences)
 
     @Test
     fun `another release is the best one that is not the one that failed`() = runBlocking {
@@ -36,7 +35,7 @@ class ReleasesTest {
         val next = finder.alternativeTo(ContentType.Movie, "tt1", first.source)
 
         assertEquals(second.source, next?.stream?.source)
-        assertEquals("AIOStreams", next?.origin?.addonName)
+        assertEquals("AIOStreams", next?.addon?.manifest?.name)
     }
 
     @Test
@@ -76,17 +75,6 @@ class ReleasesTest {
     }
 
     @Test
-    fun `the search details name the service and travel with the release`() = runBlocking {
-        val details = searchResult().copy(source = first.source, service = "torbox", bingeGroup = "g1")
-        val results = streamResults(addon("AIOStreams", isAiostreams = true), first)
-        streams.respond("tt1", results.copy(details = SearchDetails.Loaded(listOf(details))))
-
-        val release = finder.ranked(ContentType.Movie, "tt1").single()
-
-        assertEquals("torbox", release.origin.details?.service)
-    }
-
-    @Test
     fun `slow add-ons are not waited for beyond the limit, what has answered is used`() = runTest {
         streams.respond(
             "tt1",
@@ -108,18 +96,10 @@ class ReleasesTest {
 
         assertEquals("tt1", chosen.videoId)
         assertEquals("g1", chosen.bingeGroup)
-        assertEquals("AIOStreams", chosen.origin?.addonName)
+        assertEquals("AIOStreams", chosen.release?.addon?.manifest?.name)
     }
 
     // --- file sizes and kept choices -----------------------------------------------------------------------------
-
-    @Test
-    fun `sizes read in gigabytes from one gigabyte up and megabytes below`() {
-        assertEquals(FileSize("14.2", "GB"), fileSizeOf(14_200_000_000))
-        assertEquals(FileSize("372", "MB"), fileSizeOf(372_000_000))
-        assertNull(fileSizeOf(null))
-        assertNull(fileSizeOf(0))
-    }
 
     @Test
     fun `choices are kept per title with the oldest forgotten first`() = runBlocking {

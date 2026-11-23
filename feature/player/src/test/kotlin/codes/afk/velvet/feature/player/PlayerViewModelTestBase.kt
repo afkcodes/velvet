@@ -52,8 +52,7 @@ internal abstract class PlayerViewModelTestBase {
     val choices = FakePlayerChoicesRepository()
     val clock = FixedClock()
 
-    /** The ranking leaves the add-ons' order alone, so a test says which release is best by listing it first. */
-    val releases = ReleaseFinder(streams, { releases, _ -> releases }, preferences)
+    val releases = ReleaseFinder(streams, preferences)
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
 
     fun choose(videoId: String = "tt1", subtitles: List<codes.afk.velvet.core.model.Subtitle> = emptyList()) {

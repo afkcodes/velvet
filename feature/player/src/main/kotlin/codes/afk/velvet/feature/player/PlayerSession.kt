@@ -117,7 +117,7 @@ internal class PlayerSession(
         saver.save()
         saver.switchTo(videoId)
         services.chosen.set(choice)
-        local.update { it.freshFor(StartingUi(null, null, null, releaseUiOf(choice.stream, choice.origin))) }
+        local.update { it.freshFor(StartingUi(null, null, null, choice.release?.let(::releaseUiOf))) }
         val (saved, found, info) = lookUp(choice, videoId)
         saved?.title?.let(saver::know)
         info?.let(saver::know)

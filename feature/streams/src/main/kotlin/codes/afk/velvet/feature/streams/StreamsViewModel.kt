@@ -2,9 +2,9 @@ package codes.afk.velvet.feature.streams
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.data.ChosenStreamHolder
 import codes.afk.velvet.core.data.PreferencesRepository
-import codes.afk.velvet.core.data.Release
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.data.label

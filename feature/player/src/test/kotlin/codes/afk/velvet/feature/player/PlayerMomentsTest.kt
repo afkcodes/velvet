@@ -100,7 +100,7 @@ internal class PlayerMomentsTest : MomentsTestBase() {
             assertEquals(FailureKind.LinkExpired, failure?.kind)
             assertEquals("RealDebrid says the link has expired. The next best release is ready.", failure?.message)
             assertEquals("18:00", failure?.resumeAt)
-            assertEquals("Dune.2021.1080p.mkv", failure?.next?.fileName)
+            assertEquals("Dune.2021.1080p", failure?.next?.fileName)
             assertEquals("14.2", failure?.next?.size?.value)
             assertEquals(listOf("1080p", "5.1"), failure?.next?.release?.badges)
             assertFalse(failure.toString().contains("secret"))

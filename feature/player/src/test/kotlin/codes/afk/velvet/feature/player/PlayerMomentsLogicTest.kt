@@ -1,10 +1,11 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.data.EpisodeInfo
-import codes.afk.velvet.core.data.ReleaseOrigin
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.playback.Chapter
 import codes.afk.velvet.core.playback.PlaybackError
+import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.searchResult
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.watchProgress
@@ -141,9 +142,9 @@ internal class PlayerMomentsLogicTest {
     fun `a release is its badges and the service it plays from`() {
         val details =
             searchResult().copy(service = "realdebrid", visualTags = listOf("DV"), audioTags = listOf("Atmos"))
-        val release = stream(name = "Severance 2160p", filename = "Severance.S02E03.2160p.mkv")
+        val release = releaseOf(addon("AIOStreams"), 0, stream(name = "Severance 2160p"), details)
 
-        val ui = releaseUiOf(release, ReleaseOrigin("AIOStreams", details))
+        val ui = releaseUiOf(release)
 
         assertEquals(listOf("4K", "Dolby Vision", "Atmos"), ui.badges)
         assertEquals("RealDebrid", ui.source)
@@ -151,7 +152,7 @@ internal class PlayerMomentsLogicTest {
 
     @Test
     fun `without a service the add-on is the source`() {
-        assertEquals("Torrentio", sourceOf(ReleaseOrigin("Torrentio")))
+        assertEquals("Torrentio", sourceOf(releaseOf(addon("Torrentio"), 0, stream(), null)))
         assertNull(sourceOf(null))
     }
 

@@ -1,12 +1,12 @@
 package codes.afk.velvet.feature.streams
 
 import codes.afk.velvet.core.addons.AddonResponse
+import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.detailsOf
 import codes.afk.velvet.core.addons.preferring
+import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.addons.sizeOf
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.data.Release
-import codes.afk.velvet.core.data.ReleaseOrigin
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.AddonKey
@@ -70,7 +70,7 @@ private fun sectionOf(
     if (streams.isEmpty()) return null
     val rows = streams.mapIndexed { index, stream ->
         val rowKey = rowKey(key, index)
-        playable[rowKey] = Release(stream, ReleaseOrigin(response.addon.manifest.name, known.detailsOf(stream)))
+        playable[rowKey] = releaseOf(response.addon, index, stream, known.detailsOf(stream))
         rowOf(rowKey, stream, known.detailsOf(stream))
     }
     return StreamSection(key.value, response.addon.manifest.name, rows.toImmutableList())

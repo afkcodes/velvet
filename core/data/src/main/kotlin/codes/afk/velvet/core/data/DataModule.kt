@@ -36,8 +36,6 @@ internal abstract class DataBindings {
 @InstallIn(SingletonComponent::class)
 internal abstract class PlayerBindings {
     @Binds abstract fun playerChoicesRepository(repository: DefaultPlayerChoicesRepository): PlayerChoicesRepository
-
-    @Binds abstract fun releaseRanking(ranking: AddonOrderRanking): ReleaseRanking
 }
 
 @Module

@@ -1,10 +1,11 @@
 package codes.afk.velvet.feature.player
 
-import codes.afk.velvet.core.data.Release
+import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerController
+import codes.afk.velvet.core.ui.fileSizeOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,7 +46,7 @@ internal class FailureModel(
     private suspend fun explain(error: PlaybackError) {
         val playing = session.playing.value ?: return
         val kind = error.toKind()
-        val source = sourceOf(playing.choice.origin)
+        val source = sourceOf(playing.choice.release)
         stoppedAtMs = controller.currentPositionMs()
         val resumeAt = timeLabel(stoppedAtMs)
         if (!kind.offersAnotherRelease) {
@@ -56,11 +57,7 @@ internal class FailureModel(
         val found = services.releases.alternativeTo(request.type, playing.videoId, playing.choice.stream.source)
         alternative = found
         val next = found?.let {
-            AlternativeUi(
-                releaseUiOf(it.stream, it.origin),
-                fileNameOf(it.stream, it.origin),
-                sizeOf(it.stream, it.origin),
-            )
+            AlternativeUi(releaseUiOf(it), it.name, fileSizeOf(it.sizeBytes))
         }
         publish(
             FailureUi(kind, failureMessage(kind, source, hasNext = next != null), next, searching = false, resumeAt)
