@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.home
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -21,6 +22,8 @@ import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -34,10 +37,23 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
+    private val screen = mutableStateOf<HomeUiState?>(null)
+
     private fun show(state: HomeUiState) {
-        compose.setContent { VelvetTheme(FormFactor.Phone) { HomePhoneScreen(state, actions) } }
+        screen.value = state
+        compose.setContent { VelvetTheme(FormFactor.Phone) { screen.value?.let { HomePhoneScreen(it, actions) } } }
         compose.waitForIdle()
     }
+
+    /** The screen's state changes while it is showing, as the ViewModel's does. */
+    private fun change(state: HomeUiState) {
+        screen.value = state
+        compose.waitForIdle()
+    }
+
+    /** [state] with its first hero changed by [change]. */
+    private fun HomeUiState.withFirstHero(change: (HeroUi) -> HeroUi): HomeUiState =
+        copy(heroes = (listOf(change(heroes.first())) + heroes.drop(1)).toImmutableList())
 
     /** What the viewer did, without the pages the pager reported as shown. */
     private val taps: List<String>
@@ -94,6 +110,32 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     }
 
     @Test
+    fun aHeroPageShowsOnlyOnceItHasSettled() {
+        val waiting = HomeSamples.phone.withFirstHero { it.copy(settled = false) }
+        show(waiting)
+        compose.onNodeWithTag("home:meta", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("home:play").assertDoesNotExist()
+
+        change(HomeSamples.phone)
+        compose.onNodeWithTag("home:meta", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("home:play").assertExists()
+    }
+
+    @Test
+    fun theWordsDoNotMoveWhenTheShownPageTurnsOutToHaveNoBadges() {
+        val asking = HomeSamples.phone.withFirstHero { it.copy(badges = persistentListOf(), badgesKnown = false) }
+        show(asking)
+        val before = compose.onNodeWithTag("home:meta", useUnmergedTree = true).fetchSemanticsNode().positionInRoot
+
+        change(asking.withFirstHero { it.copy(badgesKnown = true) })
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
+        assertEquals(
+            before,
+            compose.onNodeWithTag("home:meta", useUnmergedTree = true).fetchSemanticsNode().positionInRoot,
+        )
+    }
+
+    @Test
     fun theTopRowOpensSettings() {
         show(HomeSamples.phone)
         compose.onNodeWithTag("home:settings").assertHeightIsAtLeast(MIN_TARGET).performClick()
@@ -117,5 +159,8 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
 
     private companion object {
         val MIN_TARGET = 48.dp
+
+        /** Longer than any motion the hero has. */
+        const val SETTLED_MILLIS = 1_000L
     }
 }

@@ -33,6 +33,7 @@ import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Before
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -94,6 +95,17 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
         compose.mainClock.advanceTimeBy(FADE_SETTLED_MILLIS)
         compose.waitForIdle()
         capture("phone-home-scrolled", window())
+    }
+
+    /** Answered with no badges: their row has closed and the words above it have come down to the buttons. */
+    @Test
+    fun noBadgesToShow() {
+        val heroes = HomeSamples.phone.heroes
+        val first = heroes.first().copy(badges = persistentListOf(), badgesKnown = true)
+        show(HomeSamples.phone.copy(heroes = (listOf(first) + heroes.drop(1)).toImmutableList()))
+        compose.mainClock.advanceTimeBy(FADE_SETTLED_MILLIS)
+        compose.waitForIdle()
+        capture("phone-home-no-badges", window())
     }
 
     @Test

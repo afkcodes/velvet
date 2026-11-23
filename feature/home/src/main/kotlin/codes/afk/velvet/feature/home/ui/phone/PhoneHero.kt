@@ -24,6 +24,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -32,13 +35,16 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.PageDots
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.motion.arrival
 import codes.afk.velvet.core.designsystem.motion.arrivesWhen
+import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
 import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.PlayPill
@@ -76,23 +82,16 @@ private val TopRowSide = 16.dp
 /** Settings is laid out 48 dp for the thumb, its 44 dp capsule centred: 2 dp less margin puts the capsule at 16. */
 private val TopRowEnd = 14.dp
 
-/** Room round a part that fades as one picture, for the logo's shadow and the Play pill's. */
-private val PartRoom = 24.dp
-
-// The words' parts, in the order they come in.
-private const val PART_EYEBROW = 0
-private const val PART_TITLE = 1
-private const val PART_META = 2
-private const val PART_BADGES = 3
-private const val PART_ACTIONS = 4
+/** The carousel's dots stand this far above the hero's foot: 20 dp under the buttons, clear of the first section. */
+private val DotsFoot = 40.dp
 
 /**
  * The hero as the list's first item: a pager of [heroes] whose pages hold the words and buttons (the art is the
  * [stage]'s, drawn behind the list), with the top row over it. The item is as tall as the hero less the first section's
- * pull, so that section starts in the fade; the hero itself draws its full 610 dp.
+ * pull, so that section starts in the fade; the hero itself draws its full 540 dp.
  *
- * It moves as Uta's crate does: a page let go settles on `Feels.Nav` with the finger's speed, and the words of the page
- * it settles on come in part by part ([HeroWords]).
+ * A page let go settles on `Feels.Nav` with the finger's speed, as Uta's crate settles its sleeves; the words move with
+ * their page. The carousel's dots under the buttons follow the pager while drawing.
  */
 @Composable
 internal fun PhoneHero(
@@ -100,6 +99,7 @@ internal fun PhoneHero(
     pager: PagerState,
     actions: HomeActions,
     stage: Backdrop,
+    tops: HeroWordTops,
     modifier: Modifier = Modifier,
 ) {
     // The page the pager rests on is shown: the ViewModel then learns what its releases carry, for the badges.
@@ -107,7 +107,6 @@ internal fun PhoneHero(
     LaunchedEffect(pager, actions) {
         snapshotFlow { shown.value.getOrNull(pager.settledPage)?.key }.filterNotNull().collect(actions::onHeroShown)
     }
-    val words = rememberHeroWords(pager)
     val tracks = remember<() -> Unit>(pager) { { pager.currentPageOffsetFraction } }
     Box(
         modifier
@@ -126,10 +125,17 @@ internal fun PhoneHero(
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Feels.Nav.spec()),
             key = { heroes.getOrNull(it)?.key ?: it },
         ) { page ->
-            val place = remember(stage, tracks, words, page) { HeroPlace(stage, tracks, words, page) }
+            val place = remember(stage, tracks, tops) { HeroPlace(stage, tracks, tops) }
             heroes.getOrNull(page)?.let { HeroPage(it, actions, place) }
         }
         TopRow(actions, stage, Modifier.align(Alignment.TopStart))
+        if (heroes.size > 1) {
+            PageDots(
+                heroes.size,
+                { pager.currentPage + pager.currentPageOffsetFraction },
+                Modifier.align(Alignment.BottomCenter).padding(bottom = DotsFoot).testTag("home:dots"),
+            )
+        }
     }
 }
 
@@ -156,14 +162,20 @@ private fun TopRow(actions: HomeActions, stage: Backdrop, modifier: Modifier = M
     }
 }
 
-/** Where a page's words and buttons stand: the backdrop its glass reads, the pager moving it, and its words' turn. */
-@Stable private class HeroPlace(val stage: Backdrop, val tracks: () -> Unit, val words: HeroWords, val page: Int)
+/** What a page's words and buttons stand on: the backdrop its glass reads, the pager moving it, where words begin. */
+@Stable private class HeroPlace(val stage: Backdrop, val tracks: () -> Unit, val tops: HeroWordTops)
 
-/** One page: a tap on the art opens the title, as in the Apple TV app; the words and buttons sit at the foot. */
+/**
+ * One page: a tap on the art opens the title, as in the Apple TV app; the words and buttons sit at the foot. Nothing
+ * shows until the hero is [HeroUi.settled]; then the page fades in over `Arrives` with its art, once, and stays.
+ */
 @Composable
 private fun HeroPage(hero: HeroUi, actions: HomeActions, place: HeroPlace) {
+    val arrived = rememberArrivedAfter(placeholder = !hero.settled)
+    if (!hero.settled) return
     Box(
         Modifier.fillMaxSize()
+            .arrival(arrived)
             .pressable(
                 onClick = { actions.onOpenTitle(hero.type, hero.titleId) },
                 scale = PressScale.NONE,
@@ -177,41 +189,36 @@ private fun HeroPage(hero: HeroUi, actions: HomeActions, place: HeroPlace) {
 
 @Composable
 private fun HeroCopy(hero: HeroUi, actions: HomeActions, place: HeroPlace, modifier: Modifier = Modifier) {
-    val words = place.words
-    val page = place.page
+    val density = LocalDensity.current
     Column(
-        modifier.fillMaxWidth().padding(start = CopySide, end = CopySide, bottom = CopyFoot),
+        modifier
+            .onPlaced { place.tops.place(hero.key, with(density) { it.positionInParent().y.toDp() }) }
+            .fillMaxWidth()
+            .padding(start = CopySide, end = CopySide, bottom = CopyFoot),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         hero.eyebrowOrResume()?.let {
             BasicText(
                 it.uppercase(),
-                Modifier.heroPart(words, page, PART_EYEBROW),
                 style = VelvetTheme.typography.eyebrow.copy(textAlign = TextAlign.Center),
             )
         }
-        HeroTitle(hero, words, page, Modifier.padding(top = LogoTop))
+        HeroTitle(hero, Modifier.padding(top = LogoTop))
         hero.meta?.let {
             BasicText(
                 it,
-                Modifier.padding(top = MetaTop).heroPart(words, page, PART_META).testTag("home:meta"),
+                Modifier.padding(top = MetaTop).testTag("home:meta"),
                 style = VelvetTheme.typography.heroMeta.copy(textAlign = TextAlign.Center),
             )
         }
-        Badges(hero.badges, Modifier.padding(top = BadgesTop).heroPart(words, page, PART_BADGES))
-        Actions(
-            hero,
-            actions,
-            place,
-            Modifier.padding(top = ActionsTop)
-                .withRoom(PartRoom, Modifier.heroPart(words, page, PART_ACTIONS, layered = true)),
-        )
+        Badges(hero.badges, hero.badgesKnown)
+        Actions(hero, actions, place, Modifier.padding(top = ActionsTop))
     }
 }
 
 /** The title's logo, or its name where it has none. */
 @Composable
-private fun HeroTitle(hero: HeroUi, words: HeroWords, page: Int, modifier: Modifier = Modifier) {
+private fun HeroTitle(hero: HeroUi, modifier: Modifier = Modifier) {
     if (hero.logo != null) {
         HeroLogo(
             hero.logo,
@@ -219,14 +226,12 @@ private fun HeroTitle(hero: HeroUi, words: HeroWords, page: Int, modifier: Modif
             hero.name,
             LogoMaxWidth,
             LogoMaxHeight,
-            modifier
-                .withRoom(PartRoom, Modifier.heroPart(words, page, PART_TITLE, layered = true))
-                .testTag("home:logo"),
+            modifier.testTag("home:logo"),
         )
     } else {
         BasicText(
             hero.name,
-            modifier.heroPart(words, page, PART_TITLE),
+            modifier,
             style = VelvetTheme.typography.heroTitle.copy(textAlign = TextAlign.Center),
             maxLines = TITLE_LINES,
             overflow = TextOverflow.Ellipsis,
@@ -235,13 +240,19 @@ private fun HeroTitle(hero: HeroUi, words: HeroWords, page: Int, modifier: Modif
 }
 
 /**
- * What the best releases carry. The row keeps its height while they are not known yet, so the words above do not move
- * when the badges arrive; they fade in over Uta's `Arrives` as they do.
+ * What the best releases carry. The words above stand on the copy's foot, so the row never changes height while its
+ * page is on screen (the owner, 2026-11-23: nothing on the hero moves once shown). It keeps its place while the badges
+ * are being asked about, and they fade in over Uta's `Arrives` when they land; answered with none, it stays an empty
+ * row until the page is next shown, which lays it out without one.
  */
 @Composable
-private fun Badges(badges: ImmutableList<String>, modifier: Modifier = Modifier) {
+private fun Badges(badges: ImmutableList<String>, known: Boolean, modifier: Modifier = Modifier) {
+    // Read once, when the page is shown: an answer that comes while it is on screen changes what the row holds, never
+    // whether it is there.
+    val none = remember { known && badges.isEmpty() }
+    if (none) return
     Row(
-        modifier.height(BadgesHeight).arrivesWhen(badges.isNotEmpty()).testTag("home:badges"),
+        modifier.padding(top = BadgesTop).height(BadgesHeight).arrivesWhen(badges.isNotEmpty()).testTag("home:badges"),
         horizontalArrangement = Arrangement.spacedBy(BadgeGap),
     ) {
         badges.forEach { QualityBadge(it) }
