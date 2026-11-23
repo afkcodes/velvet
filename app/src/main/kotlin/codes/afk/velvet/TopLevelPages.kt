@@ -82,7 +82,9 @@ internal fun rememberSearchNavigation(
     val scope = rememberCoroutineScope()
     return remember(navigator, launcher, scope, seeAll) {
         SearchNavigation(
-            onOpenTitle = { type: ContentType, titleId: String -> navigator.openDetail(type, titleId) },
+            onOpenTitle = { type: ContentType, titleId: String, cover: String? ->
+                navigator.openDetail(type, titleId, cover)
+            },
             onPlayTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
@@ -102,7 +104,9 @@ internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLa
     val scope = rememberCoroutineScope()
     return remember(navigator, launcher, scope) {
         LibraryNavigation(
-            onOpenTitle = { type: ContentType, titleId: String -> navigator.openDetail(type, titleId) },
+            onOpenTitle = { type: ContentType, titleId: String, cover: String? ->
+                navigator.openDetail(type, titleId, cover)
+            },
             onPlayTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },

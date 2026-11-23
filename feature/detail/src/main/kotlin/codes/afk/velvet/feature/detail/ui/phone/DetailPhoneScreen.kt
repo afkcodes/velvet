@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.backdropSource
@@ -59,8 +60,8 @@ private val StripUnderButtons = 70.dp
  * A title's page on the phone, the mocks' `title-movie.html` and `title-series.html`: the art full bleed from the top
  * with the words at its foot, the story and the people, the episodes of a series, and more of the genre, in one list
  * that scrolls under the tab bar; Back and "⋯" float over it. Until the title has loaded the hero shows [cover], the
- * card that opened it. [openSources] raises the sources at once (the player's "Choose another"); [seeAll] shows More's
- * "See all".
+ * card that opened it, whose picture flies into the hero ([flight], the title's). [openSources] raises the sources at
+ * once (the player's "Choose another"); [seeAll] shows More's "See all".
  */
 @Composable
 internal fun DetailPhoneScreen(
@@ -68,6 +69,7 @@ internal fun DetailPhoneScreen(
     actions: DetailActions,
     modifier: Modifier = Modifier,
     cover: String? = null,
+    flight: FlightKey? = null,
     openSources: Boolean = false,
     seeAll: Boolean = false,
 ) {
@@ -84,7 +86,13 @@ internal fun DetailPhoneScreen(
             FailedMessage(actions)
         } else {
             Box(Modifier.fillMaxSize().backdropSource(page)) {
-                TitleStage(loaded?.title?.art, cover, words, Modifier.followHero(list, HERO).backdropSource(stage))
+                TitleStage(
+                    loaded?.title?.art,
+                    cover,
+                    words,
+                    Modifier.followHero(list, HERO).backdropSource(stage),
+                    flight = flight,
+                )
                 TitleList(loaded, actions, list, stage, words, openSources, seeAll, Modifier.arrival(arrived))
             }
             StatusBarStrip(page, shown = rememberStripShown(list), below = StripUnderButtons)

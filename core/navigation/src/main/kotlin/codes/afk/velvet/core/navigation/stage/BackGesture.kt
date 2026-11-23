@@ -57,6 +57,8 @@ private fun StageState.startGesture(page: PageSlot, event: NavigationEvent): Bac
     val shown = entries
     val dir = if (shown == null) 1 else tabDirection(shown.visible.first().place.root, page.place.root, shown.roots)
     page.opening?.cancel()
+    // The page is the finger's now: whatever is in the air comes down where it stands.
+    flights.landNow()
     return BackGesture(page, page.place.depth == 0, event.touchX, page.arrival.value, dir).also { gesture = it }
 }
 

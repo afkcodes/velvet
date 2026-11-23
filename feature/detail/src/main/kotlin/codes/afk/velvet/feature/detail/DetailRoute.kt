@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.feature.detail.ui.phone.DetailPhoneScreen
@@ -13,8 +14,8 @@ import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 
 /**
  * The page of title [id] (of [type], the add-on protocol's name) on the phone. [cover] is the picture of the card that
- * opened it, which its hero shows until the title's own art arrives; [sourcesFor] is a video whose sources open at once
- * (the player's "Choose another").
+ * opened it, which flies into its hero and stays there until the title's own art arrives; [sourcesFor] is a video whose
+ * sources open at once (the player's "Choose another").
  */
 @Composable
 public fun DetailPhoneRoute(
@@ -34,6 +35,7 @@ public fun DetailPhoneRoute(
             actions,
             screenModifier,
             cover = cover,
+            flight = FlightKey(type, id),
             openSources = sourcesFor != null,
             seeAll = navigation.onSeeAll != null,
         )

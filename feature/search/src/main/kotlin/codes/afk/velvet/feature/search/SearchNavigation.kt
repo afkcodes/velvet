@@ -6,8 +6,8 @@ import codes.afk.velvet.core.ui.TopDestination
 
 /** Where the user can go from Search, supplied by the app: it knows which screens exist and owns the back stack. */
 public class SearchNavigation(
-    /** Opens the page of a title. */
-    public val onOpenTitle: (type: ContentType, titleId: String) -> Unit,
+    /** Opens the page of a title; [cover] is the poster tapped, which the page shows until its own art. */
+    public val onOpenTitle: (type: ContentType, titleId: String, cover: String?) -> Unit,
     /** Plays a title from a catalog (a movie, or a series' next episode). */
     public val onPlayTitle: (type: ContentType, titleId: String) -> Unit,
     /** Resumes the movie or episode the user was in. */

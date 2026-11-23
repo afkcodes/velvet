@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavEntry
+import codes.afk.velvet.core.designsystem.flight.CoverFlights
+import codes.afk.velvet.core.designsystem.flight.FlightPage
 import codes.afk.velvet.core.designsystem.motion.PageParts
 import kotlinx.coroutines.Job
 
@@ -21,6 +23,7 @@ import kotlinx.coroutines.Job
 internal class PageSlot(
     entry: NavEntry<Placed>,
     val place: Placed,
+    flights: CoverFlights,
     arrival: Float = 1f,
     fade: Float = 1f,
     slideDp: Float = 0f,
@@ -46,6 +49,9 @@ internal class PageSlot(
 
     /** Its parts, which enter after a push. */
     val parts = PageParts(entering)
+
+    /** The page as cover flights see it: its cards, its hero, and its arrival, which a flight to it lands with. */
+    val flight = FlightPage(key, flights, arriving = { this.arrival.isRunning }, moves = { this.arrival.value })
 
     /** Off the stack, and going as soon as it has come to rest. */
     var leaving: Boolean by mutableStateOf(false)

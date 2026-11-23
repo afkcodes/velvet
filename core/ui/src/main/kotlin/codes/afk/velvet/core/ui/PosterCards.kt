@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import codes.afk.velvet.core.designsystem.component.CardCaption
+import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.PhoneCard
 import codes.afk.velvet.core.designsystem.phone.phoneHeight
@@ -53,8 +54,8 @@ public fun TvPosterCard(
 
 /**
  * A poster in a catalog row on the phone (128 x 192), its name and [caption] under it ("2023 · Drama" unless said
- * otherwise): tap calls [onClick], a long press [onLongClick] (its menu). A title without a picture, or whose picture
- * fails, shows its name on the card too.
+ * otherwise): tap calls [onClick], which opens the title's page, and the poster flies into that page's hero; a long
+ * press [onLongClick] (its menu). A title without a picture, or whose picture fails, shows its name on the card too.
  */
 @Composable
 public fun PhonePosterCard(
@@ -74,10 +75,15 @@ public fun PhonePosterCard(
         kind = CardKind.Poster,
         onLongClick = onLongClick,
         label = { CardCaption(title.name, caption) },
+        flight = title.flightKey,
     ) {
         if (artwork.isMissing()) NameInPlaceOfPicture(title.name)
     }
 }
+
+/** The title's page, which a card of it opens and whose hero its picture flies into. */
+public val MetaPreview.flightKey: FlightKey
+    get() = FlightKey(type.value, id)
 
 private val Year = Regex("""\d{4}""")
 

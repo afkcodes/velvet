@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
@@ -125,6 +126,8 @@ private fun Poster(poster: LibraryPoster, actions: LibraryActions, modifier: Mod
         onClick = { actions.onOpen(poster) },
         modifier = modifier.padding(bottom = RowGap).testTag("library:poster:${poster.id}"),
         onLongClick = { actions.onLongPress(poster.toSubject(inContinue = false)) },
+        // What the viewer was in resumes; anything else opens its page, and the poster flies there.
+        flight = if (poster.videoId == null) FlightKey(poster.type.value, poster.id) else null,
     ) {
         if (poster.tags.newEpisode) NewEpisodeTag()
     }

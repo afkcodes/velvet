@@ -37,8 +37,17 @@ internal class SoftShadow(
      * how far, as a fraction of [offsetX], the shadow is thrown sideways.
      */
     fun DrawScope.drawShadow(strength: Float, cornerRadius: Dp, travel: Float = 1f) {
+        drawShadowOf(size.width, size.height, strength, cornerRadius, travel)
+    }
+
+    /**
+     * The same for a card [width] by [height] standing at this scope's origin, in whatever this scope is scaled to: a
+     * cover in flight has its shadow drawn in its own scale, so the blur is made once a flight and moves with it.
+     */
+    fun DrawScope.drawShadowOf(width: Float, height: Float, strength: Float, cornerRadius: Dp, travel: Float = 1f) {
+        if (strength <= 0f) return
         useBlur(blur.toPx())
-        paint.color = Color.Black.copy(alpha = strength).toArgb()
+        paint.color = Color.Black.copy(alpha = strength.coerceAtMost(1f)).toArgb()
         val spreadPx = spread.toPx()
         val shift = Offset(offsetX.toPx() * travel, offsetY.toPx())
         val corner = max(0f, cornerRadius.toPx() + spreadPx)
@@ -46,8 +55,8 @@ internal class SoftShadow(
             it.nativeCanvas.drawRoundRect(
                 shift.x - spreadPx,
                 shift.y - spreadPx,
-                size.width + shift.x + spreadPx,
-                size.height + shift.y + spreadPx,
+                width + shift.x + spreadPx,
+                height + shift.y + spreadPx,
                 corner,
                 corner,
                 paint,

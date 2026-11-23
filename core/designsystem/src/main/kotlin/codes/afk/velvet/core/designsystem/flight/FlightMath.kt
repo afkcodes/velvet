@@ -1,0 +1,86 @@
+package codes.afk.velvet.core.designsystem.flight
+
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.geometry.Rect
+import kotlin.math.abs
+
+// The geometry of a cover flight, pure, so it is tested on its own (`FlightMathTest`). Uta's `FlightMath`, with what
+// Velvet adds: the picture that flies is a card's, and a page's hero shows it cropped to fill itself.
+
+/**
+ * Where a picture [aspect] wide for each unit of height stands when it fills [box] and is cropped to it, aligned by
+ * [bias]: what `ContentScale.Crop` with that alignment draws. Pure.
+ */
+internal fun croppedPicture(box: Rect, aspect: Float, bias: BiasAlignment): Rect {
+    if (aspect <= 0f || box.height <= 0f) return box
+    val wider = aspect > box.width / box.height
+    val width = if (wider) box.height * aspect else box.width
+    val height = if (wider) box.height else box.width / aspect
+    val left = box.left + (box.width - width) / 2f * (1f + bias.horizontalBias)
+    val top = box.top + (box.height - height) / 2f * (1f + bias.verticalBias)
+    return Rect(left, top, left + width, top + height)
+}
+
+/** What of [picture] shows in [box], in shares of the picture's size: all of it is `0, 0, 1, 1`. Pure. */
+internal fun windowOf(box: Rect, picture: Rect): Rect =
+    if (picture.width <= 0f || picture.height <= 0f) {
+        WHOLE_PICTURE
+    } else {
+        Rect(
+            (box.left - picture.left) / picture.width,
+            (box.top - picture.top) / picture.height,
+            (box.right - picture.left) / picture.width,
+            (box.bottom - picture.top) / picture.height,
+        )
+    }
+
+/** All of a picture, in shares of its size: an end that shows the whole of it. */
+internal val WHOLE_PICTURE = Rect(0f, 0f, 1f, 1f)
+
+/** How far apart two rectangles are, as a flight reckons it: across and down from their corners. Pure. */
+internal fun flyerDistance(a: Rect, b: Rect): Float = abs(a.top - b.top) + abs(a.left - b.left)
+
+/** How far along its way a flyer is, 0 where it left and 1 where it rests, from what it has [moved] and has [left]. */
+internal fun progressOf(moved: Float, left: Float): Float {
+    val whole = moved + left
+    return if (whole > 0f) moved / whole else 1f
+}
+
+/**
+ * How much of what an end has a flyer has at [p] of the way: all of it at the end that has it, none at the other, on a
+ * straight line, so at either end it is exactly that end's. Pure.
+ *
+ * @param fromHas the end it left has it (a fade at its foot).
+ * @param toHas the end it is going to has it.
+ */
+internal fun flyerEndShare(fromHas: Boolean, toHas: Boolean, p: Float): Float {
+    val at = p.coerceIn(0f, 1f)
+    return (if (fromHas) 1f - at else 0f) + (if (toHas) at else 0f)
+}
+
+/** A corner of [radiusPx] on a box whose shorter side is [shorter]: past half of it, the box is round. Pure. */
+internal fun cornerOf(radiusPx: Float, shorter: Float): Float = radiusPx.coerceIn(0f, (shorter / 2f).coerceAtLeast(0f))
+
+/**
+ * Whether a rectangle is on the stage, Uta's `inView`: a pop flies back only to what is there.
+ *
+ * @param marginPx how far in from the top and the foot it has to come.
+ */
+internal fun inPage(rect: Rect, pageWidth: Float, pageHeight: Float, marginPx: Float): Boolean =
+    rect.bottom > marginPx && rect.top < pageHeight - marginPx && rect.right > 0f && rect.left < pageWidth
+
+/** How much of an end's shadow is on the flyer [distancePx] from that end: all of it there, none from [overPx] off. */
+internal fun endShadowShare(distancePx: Float, overPx: Float): Float =
+    if (overPx <= 0f) 0f else (1f - distancePx / overPx).coerceIn(0f, 1f)
+
+/**
+ * How much of an end's shadow to draw beside the other's: on a flight shorter than both their reaches they would come
+ * to more than a whole shadow, so they share it. Pure.
+ *
+ * @param own this end's [endShadowShare].
+ * @param other the other's.
+ */
+internal fun sharedShadowShare(own: Float, other: Float): Float {
+    val sum = own + other
+    return if (sum > 1f) own / sum else own
+}

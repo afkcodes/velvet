@@ -39,7 +39,7 @@ private fun StageState.arrange(kept: List<PageSlot>, pageTop: PageSlot, under: N
     var nextComposed = kept
     var nextStack = stack.filter { it in kept }
     if (under != null && nextComposed.none { it.key == underKey }) {
-        val made = PageSlot(under, under.place)
+        val made = PageSlot(under, under.place, flights)
         nextComposed = nextComposed + made
         nextStack = listOf(made) + nextStack
     }

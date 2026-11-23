@@ -92,7 +92,8 @@ private val DotsFoot = 40.dp
  * pull, so that section starts in the fade; the hero itself draws its full 540 dp.
  *
  * A page let go settles on `Feels.Nav` with the finger's speed, as Uta's crate settles its sleeves; the words move with
- * their page. The carousel's dots under the buttons follow the pager while drawing.
+ * their page. The carousel's dots under the buttons follow the pager while drawing. A page opening its title gives the
+ * title page its art ([origins]).
  */
 @Composable
 internal fun PhoneHero(
@@ -101,6 +102,7 @@ internal fun PhoneHero(
     actions: HomeActions,
     stage: Backdrop,
     tops: HeroWordTops,
+    origins: HeroOrigins,
     modifier: Modifier = Modifier,
     offline: Boolean = false,
 ) {
@@ -127,7 +129,7 @@ internal fun PhoneHero(
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Feels.Nav.spec()),
             key = { heroes.getOrNull(it)?.key ?: it },
         ) { page ->
-            val place = remember(stage, tracks, tops) { HeroPlace(stage, tracks, tops) }
+            val place = remember(stage, tracks, tops, origins) { HeroPlace(stage, tracks, tops, origins) }
             heroes.getOrNull(page)?.let { HeroPage(it, actions, place) }
         }
         TopRow(actions, stage, Modifier.align(Alignment.TopStart))
@@ -165,8 +167,23 @@ private fun TopRow(actions: HomeActions, stage: Backdrop, modifier: Modifier = M
     }
 }
 
-/** What a page's words and buttons stand on: the backdrop its glass reads, the pager moving it, where words begin. */
-@Stable private class HeroPlace(val stage: Backdrop, val tracks: () -> Unit, val tops: HeroWordTops)
+/**
+ * What a page's words and buttons stand on: the backdrop its glass reads, the pager moving it, where words begin, and
+ * the art that flies to the title's page.
+ */
+@Stable
+private class HeroPlace(
+    val stage: Backdrop,
+    val tracks: () -> Unit,
+    val tops: HeroWordTops,
+    val origins: HeroOrigins,
+)
+
+/** Opens [hero]'s title, its art flying to the title's page. */
+private fun HeroPlace.openTitle(hero: HeroUi, actions: HomeActions) {
+    origins.take(hero.key)
+    actions.onOpenTitle(hero.type, hero.titleId, hero.backdrop)
+}
 
 /**
  * One page: a tap on the art opens the title, as in the Apple TV app; the words and buttons sit at the foot. Nothing
@@ -180,7 +197,7 @@ private fun HeroPage(hero: HeroUi, actions: HomeActions, place: HeroPlace) {
         Modifier.fillMaxSize()
             .arrival(arrived)
             .pressable(
-                onClick = { actions.onOpenTitle(hero.type, hero.titleId, hero.backdrop) },
+                onClick = { place.openTitle(hero, actions) },
                 scale = PressScale.NONE,
                 clickLabel = stringResource(R.string.home_details),
             )
@@ -280,7 +297,7 @@ private fun Actions(hero: HeroUi, actions: HomeActions, place: HeroPlace, modifi
         GlassCircleButton(
             RemixIcon.Info,
             stringResource(R.string.home_details),
-            { actions.onOpenTitle(hero.type, hero.titleId, hero.backdrop) },
+            { place.openTitle(hero, actions) },
             place.stage,
             Modifier.testTag("home:details"),
             tracks = place.tracks,

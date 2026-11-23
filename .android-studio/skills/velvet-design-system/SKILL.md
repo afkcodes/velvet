@@ -177,8 +177,13 @@ Uta moment and say which.
   from memory they are simply there. The hero's quality badges arrive the same way; My List's glyph pops from .6 on
   `Press`; the hero settles on `Nav` and its words move with their page (no word turns: the owner turned them down),
   with `PageDots` under the buttons following the pager while drawing.
+- Cover flights (ADR 0016, `flight/`): a phone card that opens a title passes its `FlightKey` (the title's type and id;
+  `PhoneCard`, `PhonePosterCard` and `PhoneGridPoster` take it, anything else uses `rememberCoverOrigin` with the
+  modifier inside the picture's clip and `take()` before it opens the page). Its own picture flies on `Feels.Ghost` with
+  `Poses.FlyerShadow` into the title page's hero (`rememberCoverTarget` and a `FlightBedLayer` under the hero's words),
+  fades over it in `Arrives` as it lands, and flies home on Back. Home's hero keeps its place (`keepsPlace`).
 - Reduced motion (`rememberReducedMotion`, the animator scale at 0): pages land, a back swipe is a cross-fade by the
-  finger.
+  finger, and nothing flies.
 - Not animated, as in Uta: no shimmer, no idle loops, no parallax, no hover lift; skeletons stand still.
 - Read moving values in `graphicsLayer {}`, layout and draw lambdas so nothing recomposes per frame, and allocate
   nothing in them (see `jetpack-compose-performance`). TV keeps `VelvetMotion` (its focus spring and glides).
