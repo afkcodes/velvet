@@ -63,7 +63,7 @@ internal object SettingsSamples {
                     audioLanguage = "en",
                     subtitleLanguage = "en",
                     matchFrameRate = true,
-                    resume = false,
+                    askBeforeResuming = false,
                 ),
             focusStyle = TvFocusStyle.Loupe,
         )
@@ -123,8 +123,8 @@ internal class RecordingActions(addonPages: Boolean = false) : SettingsActions {
         calls += "frameRate:$on"
     }
 
-    override fun onResume(on: Boolean) {
-        calls += "resume:$on"
+    override fun onAskBeforeResuming(on: Boolean) {
+        calls += "askBeforeResuming:$on"
     }
 
     override fun onFocusStyle(style: TvFocusStyle) {

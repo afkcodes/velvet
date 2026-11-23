@@ -1,24 +1,34 @@
 package codes.afk.velvet.feature.home
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardMenu
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.home.preview.HomeSamples
@@ -30,6 +40,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+
+private const val LONG_PRESS_MILLIS = 700L
+private const val DRIFT = 150f
 
 /** Home on the phone, by touch: what a tap does, and that every target is big enough for a thumb. */
 class HomePhoneInteractionTest : PhoneScreenshotTest() {
@@ -76,6 +89,37 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         assertNotNull(still.still)
         assertEquals(false, poster.inContinue)
         assertNull(poster.still)
+    }
+
+    private val nightDeskMenu =
+        CardMenu(
+            WatchedTitle("tt301", ContentType.Series, "The Night Desk", null),
+            listOf(CardAction.Resume(ContentType.Series, "tt301:2:3")),
+        )
+
+    @Test
+    fun aLongPressThenDismissLeavesTheContinueRailWhereItWas() {
+        val state = HomeSamples.full
+        show(state)
+        val card = compose.onNode(hasContentDescription("The Night Desk, S2, E3 · 31 min left"))
+        val before = card.getBoundsInRoot().left
+
+        // The finger holds, the menu opens, then it drifts sideways before it lifts.
+        card.performTouchInput {
+            down(center)
+            advanceEventTime(LONG_PRESS_MILLIS)
+            moveBy(Offset(-DRIFT, 0f))
+            up()
+        }
+        change(state.copy(menu = nightDeskMenu))
+        change(state.copy(menu = null))
+        // Back is a key: it puts the window in keyboard mode, where focus can move to a card and scroll it into view.
+        compose.onRoot().performKeyInput { pressKey(Key.Back) }
+        repeat(3) { compose.onRoot().performKeyInput { pressKey(Key.Tab) } }
+        compose.waitForIdle()
+
+        assertEquals(before, card.getBoundsInRoot().left)
+        assertEquals(listOf("longPress:tt301"), taps.filter { it.startsWith("longPress") })
     }
 
     @Test

@@ -10,15 +10,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
+import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.PhoneContinueCard
 import codes.afk.velvet.core.ui.PhonePosterCard
 import codes.afk.velvet.core.ui.toSubject
@@ -35,8 +35,6 @@ private const val POSTER_TYPE = "poster"
 internal val SectionTop = 32.dp
 private val RailTop = 14.dp
 
-/** The section title's line, 22/26. */
-private val HeadingLine = 26.dp
 private val Gutter = 16.dp
 private val CardGap = Arrangement.spacedBy(12.dp)
 private val RailPadding = PaddingValues(horizontal = Gutter)
@@ -57,18 +55,9 @@ internal fun RowItem.contentType(): String =
         is RowItem.Catalog -> POSTER_TYPE
     }
 
-/**
- * A section exactly as tall as the mock's (its space, heading, gap and cards), rounded to pixels once: each line
- * rounded on its own would add a pixel here and there, and a dp by the third section.
- */
-private fun Modifier.sectionOf(kind: CardKind): Modifier = layout { measurable, constraints ->
-    val content = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
-    // Laid out at the mock's height; the content keeps its own, so a last line a pixel taller is never cut.
-    layout(content.width, (SectionTop + HeadingLine + RailTop + kind.phoneCardHeight).roundToPx()) {
-        content.place(0, 0)
-    }
-}
-    .padding(top = SectionTop)
+/** A section exactly as tall as the mock's: its space, heading, gap and cards (see [mockHeight]). */
+private fun Modifier.sectionOf(kind: CardKind): Modifier =
+    mockHeight(SectionTop + SectionHeadingLine + RailTop + kind.phoneCardHeight).padding(top = SectionTop)
 
 @Composable
 private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, modifier: Modifier = Modifier) {

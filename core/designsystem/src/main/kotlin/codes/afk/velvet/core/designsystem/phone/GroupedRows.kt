@@ -3,6 +3,7 @@ package codes.afk.velvet.core.designsystem.phone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SwitchSize
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
@@ -30,6 +32,7 @@ import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.theme.mockHeight
 
 // `.cardset`: radius 20, white 4.5 % with a 1 dp rim of white 5 % inside its edge.
 private val CardShape = RoundedCornerShape(20.dp)
@@ -38,6 +41,9 @@ private val RimWidth = 1.dp
 // `.group h5`: 4 dp in from the card, 8 dp over it.
 private val LabelStart = 4.dp
 private val LabelBottom = 8.dp
+
+/** The label's line: 11 sp at the font's own 1.2. */
+private val LabelLine = 13.2.dp
 
 // `.srow`: at least 56 tall, 9 dp above and below, 16 dp in at the start and 14 at the end, 14 dp between its parts.
 private val RowHeight = 56.dp
@@ -57,14 +63,23 @@ private val DotSize = 7.dp
 private val ChevronSize = 16.dp
 private const val DETAIL_LINES = 3
 
-/** The label over a group of rows (`.group h5`), already uppercase. */
+/**
+ * What stands over a group's card (`.group`): [top] of space, then its label (`h5`, already uppercase) when there is
+ * one, 8 dp over the card. The whole is the mock's height to a pixel ([mockHeight]); the label's 13.2 dp line would
+ * round up on its own.
+ */
 @Composable
-public fun GroupLabel(text: String, modifier: Modifier = Modifier) {
-    BasicText(
-        text,
-        modifier.padding(start = LabelStart, bottom = LabelBottom),
-        style = VelvetTheme.typography.groupLabel,
-    )
+public fun GroupHead(text: String?, top: Dp, modifier: Modifier = Modifier) {
+    val height = if (text == null) top else top + LabelLine + LabelBottom
+    Box(modifier.mockHeight(height)) {
+        if (text != null) {
+            BasicText(
+                text,
+                Modifier.padding(start = LabelStart, top = top, bottom = LabelBottom),
+                style = VelvetTheme.typography.groupLabel,
+            )
+        }
+    }
 }
 
 /** The quiet card a group of rows stands on (`.cardset`). */

@@ -24,11 +24,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -42,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -134,13 +135,7 @@ private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(SheetDims.RowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(
-            action.icon,
-            contentDescription = null,
-            modifier = Modifier.size(SheetDims.RowIcon),
-            active = action.primary,
-            tint = if (action.primary) VelvetColors.fg else VelvetColors.fg2,
-        )
+        RowGlyph(action)
         BasicText(
             action.label,
             Modifier.weight(1f),
@@ -150,6 +145,23 @@ private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
         )
         action.value?.let { BasicText(it, style = type.sheetValue, maxLines = 1) }
     }
+}
+
+/**
+ * An action's glyph. Remix's line at rest, as the mock draws every row, even for an icon that is a fact elsewhere (Mark
+ * watched's check is solid on a watched episode but a line here); the primary row (Play, a solid transport glyph) keeps
+ * its fill.
+ */
+@Composable
+private fun RowGlyph(action: SheetAction) {
+    val tint = if (action.primary) VelvetColors.fg else VelvetColors.fg2
+    val colorFilter = remember(tint) { ColorFilter.tint(tint) }
+    Image(
+        imageVector = if (action.primary) action.icon.activeVector else action.icon.restVector,
+        contentDescription = null,
+        modifier = Modifier.size(SheetDims.RowIcon),
+        colorFilter = colorFilter,
+    )
 }
 
 /** The hairline over a row, from where its words start. */

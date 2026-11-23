@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,14 +26,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
+import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.SegmentedControl
+import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
+import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.PhoneContinueCard
 import codes.afk.velvet.core.ui.toSubject
 import codes.afk.velvet.feature.library.LibraryActions
@@ -81,8 +84,9 @@ internal fun LibraryHeader(state: LibraryUiState, actions: LibraryActions, stage
         )
         Bar(state, actions, stage)
         if (state.continueWatching.isNotEmpty()) ContinueRow(state, actions)
+        // My List's posters start 14 dp under its heading: the whole block is the mock's height.
         Row(
-            Modifier.fillMaxWidth().padding(top = SectionTop),
+            Modifier.fillMaxWidth().mockHeight(SectionTop + SectionHeadingLine + RailTop).padding(top = SectionTop),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             BasicText(
@@ -99,8 +103,6 @@ internal fun LibraryHeader(state: LibraryUiState, actions: LibraryActions, stage
                 )
             }
         }
-        // My List's posters start 14 dp under its heading.
-        Spacer(Modifier.height(RailTop))
     }
 }
 
@@ -137,7 +139,7 @@ private fun Bar(state: LibraryUiState, actions: LibraryActions, stage: Backdrop)
 /** Continue Watching: its heading and a row of stills from one edge of the screen to the other. */
 @Composable
 private fun ContinueRow(state: LibraryUiState, actions: LibraryActions) {
-    Column {
+    Column(Modifier.mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Wide.phoneCardHeight)) {
         BasicText(
             stringResource(R.string.library_continue_watching),
             Modifier.padding(top = SectionTop),

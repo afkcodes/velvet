@@ -33,7 +33,7 @@ public data class PlaybackPreferences(
     val subtitleLanguage: String? = null,
     val subtitles: SubtitleMode = SubtitleMode.WhenNeeded,
     val matchFrameRate: Boolean = true,
-    val resume: Boolean = true,
+    val askBeforeResuming: Boolean = true,
 )
 
 /** Everything the viewer can set in Settings and that is not a secret. */

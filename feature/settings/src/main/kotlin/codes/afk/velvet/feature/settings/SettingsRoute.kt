@@ -64,7 +64,7 @@ internal fun SettingsHost(
 
                 override fun onMatchFrameRate(on: Boolean) = viewModel.onPlayback { it.copy(matchFrameRate = on) }
 
-                override fun onResume(on: Boolean) = viewModel.onPlayback { it.copy(resume = on) }
+                override fun onAskBeforeResuming(on: Boolean) = viewModel.onPlayback { it.copy(askBeforeResuming = on) }
 
                 override fun onFocusStyle(style: TvFocusStyle) = viewModel.onFocusStyle(style)
 

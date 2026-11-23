@@ -48,6 +48,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
 import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.core.model.MetaPreview
@@ -56,11 +57,14 @@ import codes.afk.velvet.core.ui.PosterSkeleton
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.core.ui.TvGridPoster
 import codes.afk.velvet.core.ui.TvTopBar
+import codes.afk.velvet.feature.search.Missed
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
 import codes.afk.velvet.feature.search.SearchContent
 import codes.afk.velvet.feature.search.SearchUiState
-import codes.afk.velvet.feature.search.ui.AddonNotes
+import codes.afk.velvet.feature.search.ui.Note
+import codes.afk.velvet.feature.search.ui.ResultNotes
+import codes.afk.velvet.feature.search.ui.sentence
 import kotlinx.collections.immutable.ImmutableList
 
 private val KeyShape = RoundedCornerShape(8.dp)
@@ -229,15 +233,34 @@ private fun Results(state: SearchUiState, actions: SearchActions, modifier: Modi
                             stringResource(R.string.search_empty_body, state.query.trim()),
                             Modifier.width(VelvetSpacing.tvReadableWidth),
                         )
-                        AddonNotes(content.lines, Modifier.padding(top = VelvetSpacing.lg))
+                        ResultNotes(content.lines, content.missed, Modifier.padding(top = VelvetSpacing.lg)) {
+                            TvMissedNote(content.missed, actions::onRetryMissed)
+                        }
                     }
                 }
             is SearchContent.Found -> {
                 titlesRow("movies", R.string.search_movies, R.string.search_none_movies, content.movies, actions)
                 titlesRow("series", R.string.search_series, R.string.search_none_series, content.series, actions)
-                item(key = "notes") { AddonNotes(content.lines) }
+                item(key = "notes") {
+                    ResultNotes(content.lines, content.missed) { TvMissedNote(content.missed, actions::onRetryMissed) }
+                }
             }
         }
+    }
+}
+
+/** What did not answer, and OK on Try again asks only that again; the button is busy while it does. */
+@Composable
+private fun TvMissedNote(missed: Missed, onRetry: () -> Unit) {
+    if (missed.catalogs.isEmpty()) return
+    Column(Modifier.testTag("search:missed"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
+        Note(missed.sentence(), warn = true)
+        TvButton(
+            stringResource(if (missed.retrying) R.string.search_trying_again else R.string.search_try_again),
+            { if (!missed.retrying) onRetry() },
+            Modifier.testTag("search:retry"),
+            busy = missed.retrying,
+        )
     }
 }
 

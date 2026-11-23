@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.search
 import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.model.CardMenu
 import codes.afk.velvet.core.model.CatalogKey
+import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -17,12 +18,22 @@ internal enum class AddonLineStatus {
 
     /** Has no catalog that can be searched. */
     CannotSearch,
-
-    /** Was asked and did not answer in time, or failed. */
-    DidNotAnswer,
 }
 
 @Immutable internal data class AddonLine(val addonName: String, val status: AddonLineStatus, val count: Int = 0)
+
+/** A search catalog that was asked and did not answer: "Movies from Cinemeta". */
+@Immutable internal data class MissedCatalog(val addonName: String, val type: ContentType)
+
+/**
+ * The catalogs that did not answer, under the results with Try again; [retrying] while that asks them again. Empty when
+ * everything answered.
+ */
+@Immutable
+internal data class Missed(
+    val catalogs: ImmutableList<MissedCatalog> = persistentListOf(),
+    val retrying: Boolean = false,
+)
 
 /**
  * The best match, as the screens draw it: on TV its still with the logo over it, on the phone its poster beside its
@@ -49,18 +60,20 @@ internal sealed interface SearchContent {
     data object Searching : SearchContent
 
     /**
-     * Every add-on that could answer did, and nothing matched. [lines] say who was asked. [suggestions] are up to three
-     * alternatives to try ("Did you mean"), best first; they arrive a moment after the empty answer, and may stay
-     * empty.
+     * Every add-on that could answer has, and nothing matched. [lines] say who was asked; [missed] what did not answer.
+     * [suggestions] are up to three alternatives to try ("Did you mean"), best first; they arrive a moment after the
+     * empty answer, and may stay empty.
      */
     data class Empty(
         val lines: ImmutableList<AddonLine>,
         val suggestions: ImmutableList<String> = persistentListOf(),
+        val missed: Missed = Missed(),
     ) : SearchContent
 
     /**
      * Titles found so far. [top] is the best match and is also in its list; [isSearching] is true while an add-on has
-     * yet to answer. [lines] say, per add-on, what it did. Add-ons return titles only, so there is no person result.
+     * yet to answer. [lines] say, per add-on, what it did, and [missed] which of its catalogs did not answer. Add-ons
+     * return titles only, so there is no person result.
      */
     data class Found(
         val top: TopResult?,
@@ -68,6 +81,7 @@ internal sealed interface SearchContent {
         val series: ImmutableList<MetaPreview>,
         val lines: ImmutableList<AddonLine>,
         val isSearching: Boolean,
+        val missed: Missed = Missed(),
     ) : SearchContent {
         /** How many titles were found, movies and series together. */
         val count: Int

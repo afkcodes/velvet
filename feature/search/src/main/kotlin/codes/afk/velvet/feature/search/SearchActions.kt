@@ -31,11 +31,11 @@ internal interface SearchActions : CardMenuControls {
     /** A recent search was chosen: it fills the field. */
     fun onRecent(text: String)
 
-    /** A "Did you mean" alternative was chosen: it fills the field and searches. */
-    fun onSuggestion(text: String)
-
     /** A genre's tile was chosen: its catalog opens on that genre (See all). */
     fun onBrowse(tile: BrowseTile)
+
+    /** Try again under the results: the catalogs that did not answer are asked again, and nothing else. */
+    fun onRetryMissed()
 
     fun onForgetRecent(text: String)
 

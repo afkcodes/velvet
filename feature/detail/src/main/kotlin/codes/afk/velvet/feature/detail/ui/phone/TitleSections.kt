@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
@@ -44,10 +45,12 @@ import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
 import codes.afk.velvet.core.designsystem.phone.Segment
+import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.ArtworkDecoding
 import codes.afk.velvet.core.ui.PhonePosterCard
 import codes.afk.velvet.core.ui.rememberArtwork
@@ -266,7 +269,9 @@ private fun EpisodeMeta(episode: EpisodeUi, notice: String?, modifier: Modifier 
 /** "More Drama": the posters of the genre, in a row that scrolls sideways; "See all" when the app has the page. */
 @Composable
 internal fun MoreRail(more: MoreUi, actions: DetailActions, seeAll: Boolean, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth()) {
+    Column(
+        modifier.fillMaxWidth().mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Poster.phoneCardHeight)
+    ) {
         SectionHeader(
             more.heading,
             Modifier.padding(start = SectionSide, end = SectionSide, top = SectionTop),

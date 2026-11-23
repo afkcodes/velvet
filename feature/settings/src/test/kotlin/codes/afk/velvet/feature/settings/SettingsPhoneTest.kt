@@ -127,9 +127,9 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         show(SettingsSamples.default)
 
         compose.onNodeWithTag("settings:frame-rate").performClick()
-        compose.onNodeWithTag("settings:resume").performClick()
+        compose.onNodeWithTag("settings:ask-before-resuming").performClick()
 
-        assertEquals(listOf("frameRate:false", "resume:false"), actions.calls)
+        assertEquals(listOf("frameRate:false", "askBeforeResuming:false"), actions.calls)
     }
 
     @Test

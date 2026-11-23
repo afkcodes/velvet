@@ -15,7 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.phone.GroupCard
-import codes.afk.velvet.core.designsystem.phone.GroupLabel
+import codes.afk.velvet.core.designsystem.phone.GroupHead
 import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.phone.GroupSwitch
 import codes.afk.velvet.core.designsystem.phone.GroupValue
@@ -122,8 +122,8 @@ internal fun RemoveAddon(page: AddonPage, actions: AddonPageActions, modifier: M
 
 @Composable
 private fun Group(title: String?, modifier: Modifier = Modifier, rows: @Composable () -> Unit) {
-    Column(modifier.padding(start = GroupSide, end = GroupSide, top = GroupTop)) {
-        if (title != null) GroupLabel(title)
+    Column(modifier.padding(start = GroupSide, end = GroupSide)) {
+        GroupHead(title, GroupTop)
         GroupCard { rows() }
     }
 }
