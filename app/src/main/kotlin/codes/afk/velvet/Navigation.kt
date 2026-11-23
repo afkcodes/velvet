@@ -6,15 +6,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import codes.afk.velvet.core.data.titleIdOf
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.NavKeysConfiguration
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Setup
-import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.feature.home.HomeNavigation
 import codes.afk.velvet.feature.player.PlayerNavigation
-import codes.afk.velvet.feature.streams.StreamsNavigation
 import kotlinx.coroutines.launch
 
 /** The app's back stack, saved and restored with the activity. Back leaves the app when one key is left. */
@@ -38,27 +38,23 @@ internal fun NavBackStack<NavKey>.push(key: NavKey) {
     if (lastOrNull() != key) add(key)
 }
 
-/** A release was chosen in the stream list (it is in the holder, not in the key): the player opens over the list. */
-internal fun AppNavigator.openPlayer(from: Streams) {
-    push(Player(from.type, from.videoId, from.title))
-}
-
 /**
- * The viewer wants another release, or the one chosen is gone: the stream list of the same video replaces the player,
- * and so is where Back from the list leads on from.
+ * The viewer wants another release, or the one chosen is gone (the process restarted): the player goes, and the title's
+ * page shows the sources of the video it was playing. The page under the player when it is that title's (it was opened
+ * from there), else a page of its own in the player's place.
  */
 internal fun AppNavigator.chooseAnother(from: Player) {
-    replaceTop(Streams(from.type, from.videoId, from.title))
+    val titleId = titleIdOf(from.videoId)
+    back()
+    val under = top as? Detail
+    if (under != null && under.type == from.type && under.id == titleId) {
+        replaceTop(under.copy(sources = from.videoId))
+    } else {
+        push(Detail(from.type, titleId, sources = from.videoId))
+    }
 }
 
-/** What the stream list does: open the player over itself, or leave. */
-@Composable
-internal fun rememberStreamsNavigation(navigator: AppNavigator, key: Streams): StreamsNavigation =
-    remember(navigator, key) {
-        StreamsNavigation(onPlay = { navigator.openPlayer(key) }, onBack = { navigator.back() })
-    }
-
-/** What the player does: leave, or show the stream list instead. */
+/** What the player does: leave, or show the title's sources instead. */
 @Composable
 internal fun rememberPlayerNavigation(navigator: AppNavigator, key: Player): PlayerNavigation =
     remember(navigator, key) {
@@ -66,16 +62,18 @@ internal fun rememberPlayerNavigation(navigator: AppNavigator, key: Player): Pla
     }
 
 /**
- * What Home does with a title. Play buttons and continue-watching cards open the stream list, or the player itself when
- * the release is still in memory ([PlayLauncher]); a title's own page arrives with Detail (M5b), until then a poster's
- * click leads nowhere. Looking the title up takes a moment (it is cached), so it runs off the click.
+ * What Home does with a title. A poster or card opens the title's page; Play buttons and continue-watching cards go
+ * straight to the player with the best release ([PlayLauncher]). Looking the title and its releases up takes a moment,
+ * so it runs off the click.
  */
 @Composable
 internal fun rememberHomeNavigation(navigator: AppNavigator, launcher: PlayLauncher): HomeNavigation {
     val scope = rememberCoroutineScope()
     return remember(navigator, launcher, scope) {
         HomeNavigation(
-            onOpenTitle = { _: ContentType, _: String -> },
+            onOpenTitle = { type: ContentType, titleId: String, cover: String? ->
+                navigator.openDetail(type, titleId, cover)
+            },
             onPlayTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },

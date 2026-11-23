@@ -9,8 +9,12 @@ import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.testing.subtitle
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Play picks the best source by itself; the sources list shows the same order with the pick first. */
+@OptIn(ExperimentalCoroutinesApi::class) // the test scheduler is moved past "Still looking"
 class DetailPlayViewModelTest : DetailViewModelTestBase() {
     private val everything = results(answered(aio, webHd, remux), answered(torrentio, slow))
 
@@ -99,18 +104,50 @@ class DetailPlayViewModelTest : DetailViewModelTestBase() {
     }
 
     @Test
-    fun `with nothing playable anywhere Play says so until dismissed`() = runTest {
+    fun `with nothing playable anywhere Play says Nothing to play, and Try again asks again`() = runTest {
         showing(movie())
         answering("tt1", results(answered(aio), failed(torrentio)))
         val model = viewModel()
 
         model.state.test {
+            assertEquals(PlayStatus.NothingToPlay, page().play?.status)
+            // Nothing to start: the state is as it was (no start under way), and the player is handed nothing.
             model.onPlay()
-            assertEquals(Starting.NothingToPlay("tt1"), page().starting)
             assertNull(holder.get("tt1"))
+
+            answering("tt1", everything)
+            model.retry()
+            assertEquals(PlayStatus.Ready, page().play?.status)
+        }
+    }
+
+    @Test
+    fun `an episode no add-on has says so until dismissed`() = runTest {
+        showing(series())
+        answering("tt5:1:3", results(answered(aio)))
+        val model = viewModel(ContentType.Series, "tt5")
+
+        model.state.test {
+            model.onPlayEpisode("tt5:1:3")
+            assertEquals(Starting.NothingToPlay("tt5:1:3"), page().starting)
 
             model.onStartHandled()
             assertNull(page().starting)
+        }
+    }
+
+    @Test
+    fun `a search that takes long says Still looking`() = runTest {
+        showing(movie())
+        streams.respond("tt1", flow { awaitCancellation() })
+        val model = viewModel()
+
+        model.state.test {
+            model.onPlay()
+            assertEquals(PlayStatus.Finding(slow = false), page().play?.status)
+
+            main.dispatcher.scheduler.advanceTimeBy(STILL_LOOKING_MILLIS + 1)
+            assertEquals(PlayStatus.Finding(slow = true), page().play?.status)
         }
     }
 
@@ -162,6 +199,43 @@ class DetailPlayViewModelTest : DetailViewModelTestBase() {
 
             assertEquals(Starting.Open("tt1"), page().starting)
             assertSame(remux, checkNotNull(holder.get("tt1")).stream)
+        }
+    }
+
+    @Test
+    fun `Choose another opens on the sources of the video that was playing, then Play's once closed`() = runTest {
+        showing(series())
+        answering("tt5:2:2", results(answered(aio, remux)))
+        answering("tt5:1:1", results(answered(aio, webHd)))
+        val model = viewModel(ContentType.Series, "tt5", Opening(sourcesFor = "tt5:2:2"))
+
+        model.state.test {
+            val shown = page()
+            assertEquals("Severance · S2, E2", shown.sources.subject)
+            model.onChooseSource(shown.found.rows.single().key)
+            assertEquals(Starting.Open("tt5:2:2"), page().starting)
+            assertSame(remux, checkNotNull(holder.get("tt5:2:2")).stream)
+
+            model.onSourcesClosed()
+            assertEquals("Severance · S1, E1", page().sources.subject)
+        }
+    }
+
+    @Test
+    fun `Start over forgets where the viewer stopped and plays from the start`() = runTest {
+        showing(movie())
+        progress.record("tt1", codes.afk.velvet.core.testing.watchedTitle("tt1"), 40.minutes, 167.minutes)
+        answering("tt1", everything)
+        val model = viewModel()
+
+        model.state.test {
+            assertEquals("Resume", page().play?.label)
+
+            model.onAction(TitleAction.StartOver("tt1"))
+
+            assertEquals(Starting.Open("tt1"), page().starting)
+            assertNull(progress.progress("tt1").first())
+            assertSame(webHd, checkNotNull(holder.get("tt1")).stream)
         }
     }
 

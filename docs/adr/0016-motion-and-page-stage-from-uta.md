@@ -47,13 +47,21 @@ follow a finger 1:1 and carry its speed into a spring, and the page under is com
 ## Consequences
 - Pages under the stage stay composed while they are a tab's top or under the page on top: back and tab changes have
   nothing to compose. A page out of view draws nothing and hears no back.
-- The phone's back stack is now three saved stacks (four on the first run, Setup's), and Settings, the stream list and
+- The phone's back stack is now three saved stacks (four on the first run, Setup's), and Settings, a title's page and
   the player open on the tab they were asked from. The TV's navigation is unchanged.
+- **A page that keeps the tab bar.** A title's page belongs to the tab it was opened on, so the tab bar stays over it
+  with that tab active (2026-11-23). Its entry says so (`StageMetadata.keepsTabBar()`): the tab bar holds still while
+  the page pushes in over its root, and from then on the page carries it as a root does (pages pushed over it, such as
+  the player, take it under with the page). Every other pushed page still hides it.
 - New motion takes a Uta number or names the Uta moment it borrows; `motion/` grows only with a moment that needs it.
-- **Orientation by destination.** The pages you browse (Home, Search, Library, Settings, Setup, the stream list, the
-  coming title page) are portrait, whatever the phone does; only the player turns, to the sensor's landscape. The app
+- **Orientation by destination.** The pages you browse (Home, Search, Library, Settings, Setup, a title's page) are
+  portrait, whatever the phone does; only the player turns, to the sensor's landscape. The app
   asks for it from the page on top (`PhoneOrientation`), not the manifest, so the player keeps turning. Uta never
   turns, so the one hop into and out of the player is its reduced-motion cross-fade (on `Feels.Fade`, the page under
   staying in place): a page sliding across a turning screen reads as neither (`StageMetadata.crossFade`).
-- Not adopted: Uta's cover flights (they come with the title page), its sheets (Velvet has none yet), and its modal
-  player.
+- **One sheet.** Uta's sheet came with the title page (2026-11-23): one `SheetHost` over the pages and the tab bar,
+  raised through `LocalSheet` (the sources, "⋯"), on `Feels.Sheet`, `SheetClose`, `DragOut` and `SheetReturn`, dismissed
+  by a pull past 110 dp or faster than .5 dp/ms, the dim, Back or an action. The TV's equivalent is a side panel
+  (`TvSidePanel`) on the same springs.
+- Not adopted: Uta's cover flights (the title page's key already carries the tapped card's picture and its hero shows
+  it until the title's art comes; the flight itself is still to come) and its modal player.

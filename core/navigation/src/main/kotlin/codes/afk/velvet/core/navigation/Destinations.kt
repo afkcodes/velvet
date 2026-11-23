@@ -13,8 +13,18 @@ import kotlinx.serialization.Serializable
 /** Home: the hero, continue watching and the catalog rows. */
 @Serializable public data object Home : NavKey
 
-/** One title: [type] is the add-on protocol's name (`movie`, `series`), [id] the title's id. */
-@Serializable public data class Detail(val type: String, val id: String) : NavKey
+/**
+ * One title: [type] is the add-on protocol's name (`movie`, `series`), [id] the title's id. [cover] is the public
+ * picture of the card that opened it (a poster or a still, never a stream's link): the page shows it until its own art
+ * arrives. [sources] is a video whose sources open at once: the player's "Choose another".
+ */
+@Serializable
+public data class Detail(
+    val type: String,
+    val id: String,
+    val cover: String? = null,
+    val sources: String? = null,
+) : NavKey
 
 /** Search across the add-ons. */
 @Serializable public data object Search : NavKey
@@ -24,9 +34,11 @@ import kotlinx.serialization.Serializable
 
 /**
  * One catalog in full, filtered by genre: [addon] is the add-on's key (a hash, never its link), [type] the protocol's
- * name for the content type and [catalogId] the catalog's id.
+ * name for the content type and [catalogId] the catalog's id. [genre] is the genre it opens on (a title page's "More
+ * Drama"), null for all of it.
  */
-@Serializable public data class SeeAll(val addon: String, val type: String, val catalogId: String) : NavKey
+@Serializable
+public data class SeeAll(val addon: String, val type: String, val catalogId: String, val genre: String? = null) : NavKey
 
 /** One add-on's own page: [addon] is its key (a hash, never its link). */
 @Serializable public data class AddonPage(val addon: String) : NavKey
@@ -34,8 +46,8 @@ import kotlinx.serialization.Serializable
 /** Add-ons, playback and about. */
 @Serializable public data object Settings : NavKey
 
-/** The releases of one video: [videoId] is a movie id or an episode id such as `tt0903747:1:1`. */
-@Serializable public data class Streams(val type: String, val videoId: String, val title: String) : NavKey
-
-/** Playing one video. The release chosen in [Streams] is handed over in memory, not through this key. */
+/**
+ * Playing one video: [videoId] is a movie id or an episode id such as `tt0903747:1:1`. The release Play picked (or the
+ * one chosen in a title's sources) is handed over in memory, not through this key.
+ */
 @Serializable public data class Player(val type: String, val videoId: String, val title: String) : NavKey

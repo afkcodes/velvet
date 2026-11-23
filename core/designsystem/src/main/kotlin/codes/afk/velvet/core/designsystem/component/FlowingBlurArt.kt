@@ -79,6 +79,8 @@ private const val BAKE_AFTER_MS = 250L
  *
  * @param blurTop where the blur begins, from the art's top; null until the words are laid out, when the art is sharp.
  * @param ready the art has arrived, so a picture of it is worth keeping.
+ * @param solidTo how far down the piece is whole before it fades out at the foot: Home's `.artwrap` 64 %, the title
+ *   page's 60 %.
  */
 @Composable
 public fun FlowingBlurArt(
@@ -88,6 +90,7 @@ public fun FlowingBlurArt(
     softArt: Painter? = null,
     alignment: Alignment = Alignment.Center,
     ready: Boolean = true,
+    solidTo: Float = SOLID_TO,
 ) {
     val layer = rememberGraphicsLayer()
     val picture = remember { BakedPicture() }
@@ -115,7 +118,7 @@ public fun FlowingBlurArt(
             }
         }
     ) {
-        LiveArt(art, blurTop, softArt, alignment, Modifier.matchParentSize())
+        LiveArt(art, blurTop, softArt, alignment, solidTo, Modifier.matchParentSize())
     }
 }
 
@@ -132,9 +135,10 @@ private fun LiveArt(
     blurTop: () -> Dp?,
     softArt: Painter?,
     alignment: Alignment,
+    solidTo: Float,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fadeIntoTheRoom()) {
+    Box(modifier.fadeIntoTheRoom(solidTo)) {
         Image(art, null, Modifier.matchParentSize(), alignment, ContentScale.Crop)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Made once for the screen's density: a layer given the same effect keeps the blur it already drew.
@@ -160,11 +164,11 @@ private fun LiveArt(
 }
 
 /** The piece's one layer, drawn once and moved, with `.artwrap`'s mask over all of it. */
-private fun Modifier.fadeIntoTheRoom(): Modifier = graphicsLayer {
+private fun Modifier.fadeIntoTheRoom(solidTo: Float): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
 }
     .drawWithCache {
-        val mask = Brush.verticalGradient(0f to Color.Black, SOLID_TO to Color.Black, 1f to Color.Transparent)
+        val mask = Brush.verticalGradient(0f to Color.Black, solidTo to Color.Black, 1f to Color.Transparent)
         onDrawWithContent {
             drawContent()
             drawRect(mask, blendMode = BlendMode.DstIn)

@@ -170,7 +170,7 @@ a change of its own, verified on the Fire TV.
 
 - Edge-to-edge with correct insets (`edge-to-edge` skill). Touch targets at least 48 dp.
 - Adapts to tablets and foldables with window size classes (`adaptive` skill); no fixed widths.
-- The stream picker is a bottom sheet; the player rotates to landscape.
+- A title's sources are a bottom sheet (on TV a side panel); the player rotates to landscape.
 
 ## Design system
 
@@ -211,7 +211,7 @@ Fakes before mocks; MockK only where a fake is impossible. JUnit4 throughout.
 | Cold start to first frame (TTID) | at most 1.5 s |
 | Home usable with cached rows (TTFD) | at most 2.5 s |
 | Focus move in a row | p90 frame at most 16 ms, no frame over 33 ms |
-| Stream list shown after opening the picker (cached) | at most 300 ms |
+| Sources shown after opening the sheet (cached) | at most 300 ms |
 | Playback start (TorBox or Usenet, cached) | at most 3 s to first frame |
 | APK size per ABI | track and justify any increase over 5 MB |
 

@@ -152,6 +152,36 @@ class PageStageTest : PhoneScreenshotTest() {
     }
 
     @Test
+    fun `a page that keeps the tab bar comes in under it, which holds still, and then carries it as a root does`() {
+        start()
+        val rest = compose.onNodeWithTag("chrome").getBoundsInRoot().left.value
+        change { push(KEEPS) }
+        compose.mainClock.advanceTimeBy(MID_MS)
+        assertTrue("the page is on its way in", left("Title") > 1f)
+        assertEquals("the bar holds still", rest, compose.onNodeWithTag("chrome").getBoundsInRoot().left.value, .5f)
+        settle()
+        compose.onNodeWithTag("chrome").assertIsDisplayed()
+
+        change { push(Page("Album")) }
+        compose.mainClock.advanceTimeBy(MID_MS)
+        assertTrue(compose.onNodeWithTag("chrome").getBoundsInRoot().left.value < rest)
+        settle()
+        compose.onNodeWithTag("chrome").assertIsNotDisplayed()
+
+        change { goBack() }
+        settle()
+        compose.onNodeWithTag("chrome").assertIsDisplayed()
+        change { goBack() }
+        compose.mainClock.advanceTimeBy(MID_MS)
+        assertEquals(
+            "and holds still as it leaves",
+            rest,
+            compose.onNodeWithTag("chrome").getBoundsInRoot().left.value,
+            .5f,
+        )
+    }
+
+    @Test
     fun `the page that turns the screen cross-fades in and out, and the page under stays where it is`() {
         start()
         change { push(TURNS) }

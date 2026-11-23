@@ -1,0 +1,180 @@
+package codes.afk.velvet.feature.detail
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
+import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.designsystem.component.SheetState
+import codes.afk.velvet.core.testing.ScreenshotTest
+import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.feature.detail.preview.DetailSamples
+import codes.afk.velvet.feature.detail.ui.phone.SOURCES_SHEET
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+/** A title's page on the phone, tapped: what each control asks for, and the sheets it raises. */
+@Config(qualifiers = "w393dp-h873dp-440dpi")
+class DetailPhoneInteractionTest : ScreenshotTest() {
+    private val actions = RecordingDetailActions()
+    private var sheet: SheetState? = null
+
+    @Before
+    fun fakeArtwork() {
+        installFakeArtwork(ApplicationProvider.getApplicationContext())
+    }
+
+    private fun show(state: DetailUiState, openSources: Boolean = false, seeAll: Boolean = false) {
+        compose.setContent {
+            DetailPhoneHost(state, actions, openSources = openSources, seeAll = seeAll, onSheet = { sheet = it })
+        }
+        compose.waitForIdle()
+    }
+
+    private fun settle() {
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun playStartsWhatPlayPlays() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("btn:play").performClick()
+        assertEquals(listOf("play"), actions.calls)
+    }
+
+    @Test
+    fun whileLookingPlayTakesNoPress() {
+        show(DetailSamples.stillLooking)
+        compose.onNodeWithText("Still looking…").assertIsDisplayed()
+        compose.onNodeWithTag("btn:play").performClick()
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
+    fun withNothingToPlayTryAgainAsksAgain() {
+        show(DetailSamples.nothingToPlay)
+        compose.onNodeWithText("Nothing to play").assertIsDisplayed()
+        compose.onNodeWithTag("btn:retry").performClick()
+        assertEquals(listOf("retry"), actions.calls)
+    }
+
+    @Test
+    fun myListToggles() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("btn:list").performClick()
+        assertEquals(listOf("action ${TitleAction.ToggleMyList}"), actions.calls)
+    }
+
+    @Test
+    fun sourcesRaiseTheSheetAndARowStartsItsReleaseAndLowersIt() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+        assertTrue(checkNotNull(sheet).isShowing(SOURCES_SHEET))
+        compose.onNodeWithText("The Long Shore · 6 found").assertIsDisplayed()
+        compose.onNodeWithText("PLAY PICKS THIS").assertIsDisplayed()
+        compose.onNodeWithTag("source:a/1").performClick()
+        settle()
+        assertFalse(checkNotNull(sheet).isOpen)
+        assertEquals(listOf("source a/1", "sources closed"), actions.calls)
+    }
+
+    @Test
+    fun aResolutionFiltersTheSources() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+        compose.onNodeWithTag("segment:1").performClick()
+        assertEquals(listOf("filter ${SourceFilter.Only(codes.afk.velvet.core.model.Resolution.Uhd)}"), actions.calls)
+    }
+
+    @Test
+    fun theCloseButtonLowersTheSourcesAndSaysSo() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+        compose.onNodeWithTag("sheet:close").performClick()
+        settle()
+        assertFalse(checkNotNull(sheet).isOpen)
+        assertEquals(listOf("sources closed"), actions.calls)
+    }
+
+    @Test
+    fun choosingAnotherOpensTheSourcesAtOnce() {
+        show(DetailSamples.series, openSources = true)
+        settle()
+        assertTrue(checkNotNull(sheet).isShowing(SOURCES_SHEET))
+    }
+
+    @Test
+    fun theMenuOffersWhatTheTitleAllowsAndDoesIt() {
+        show(DetailSamples.series)
+        compose.onNodeWithTag("btn:more").performClick()
+        settle()
+        compose.onNodeWithText("Start over").assertIsDisplayed()
+        compose.onNodeWithText("Remove from Continue Watching").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:action:Mark this season watched").performClick()
+        settle()
+        assertFalse(checkNotNull(sheet).isOpen)
+        val marked = TitleAction.MarkWatched(persistentListOf("tt9100:2:3"), season = 2)
+        assertEquals(listOf("action $marked"), actions.calls)
+    }
+
+    @Test
+    fun withNothingInTheMenuThereIsNoMoreButton() {
+        show(DetailSamples.movie.copy(menu = persistentListOf()))
+        compose.onNodeWithTag("btn:more").assertDoesNotExist()
+    }
+
+    @Test
+    fun anEpisodePlaysAndASeasonIsChosen() {
+        show(DetailSamples.series)
+        compose.onNodeWithTag("detail:list").performScrollToKey("episodes")
+        compose.onNodeWithTag("segment:1").performClick()
+        compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:4")
+        compose.onNodeWithTag("episode:tt9100:2:4").performClick()
+        assertEquals(listOf("season 1", "episode tt9100:2:4"), actions.calls)
+    }
+
+    @Test
+    fun anEpisodeNoAddOnHasSaysSo() {
+        show(DetailSamples.series.copy(starting = Starting.NothingToPlay("tt9100:2:4")))
+        compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:4")
+        compose.onNodeWithText("No add-on has this yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun seeAllShowsOnlyWhenTheAppHasThePage() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("detail:list").performScrollToKey("more")
+        compose.onNodeWithText("See all").assertDoesNotExist()
+    }
+
+    @Test
+    fun seeAllOpensTheGenre() {
+        show(DetailSamples.movie, seeAll = true)
+        compose.onNodeWithTag("detail:list").performScrollToKey("more")
+        compose.onNodeWithText("See all").performClick()
+        assertEquals(listOf("see all Drama"), actions.calls)
+    }
+
+    @Test
+    fun aPosterOfMoreOpensItsTitleAndBackLeaves() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("detail:list").performScrollToKey("more")
+        compose.onNodeWithText("Harbour Lights").performClick()
+        compose.onNodeWithTag("btn:back").performClick()
+        assertEquals(listOf("title tt200", "back"), actions.calls)
+    }
+
+    private companion object {
+        const val SETTLED_MILLIS = 1_500L
+    }
+}

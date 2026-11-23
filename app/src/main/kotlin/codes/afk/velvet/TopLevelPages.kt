@@ -67,17 +67,15 @@ internal fun NavBackStack<NavKey>.select(destination: TopDestination) {
 }
 
 /**
- * What Search does with a result. Until a title's own page arrives (Detail, M5b) a result opens its stream list, the
- * way a play button does; looking the title up takes a moment (it is cached), so it runs off the click.
+ * What Search does with a result: it opens the title's page. Play and Resume in a card's menu go straight to the player
+ * with the best release ([PlayLauncher]); looking it up takes a moment, so it runs off the click.
  */
 @Composable
 internal fun rememberSearchNavigation(navigator: AppNavigator, launcher: PlayLauncher): SearchNavigation {
     val scope = rememberCoroutineScope()
     return remember(navigator, launcher, scope) {
         SearchNavigation(
-            onOpenTitle = { type: ContentType, titleId: String ->
-                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
-            },
+            onOpenTitle = { type: ContentType, titleId: String -> navigator.openDetail(type, titleId) },
             onPlayTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
@@ -89,15 +87,13 @@ internal fun rememberSearchNavigation(navigator: AppNavigator, launcher: PlayLau
     }
 }
 
-/** What the Library does with a poster: open the title as Search does, or resume the video the viewer was in. */
+/** What the Library does with a poster: open the title's page as Search does, or resume the video the viewer was in. */
 @Composable
 internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLauncher): LibraryNavigation {
     val scope = rememberCoroutineScope()
     return remember(navigator, launcher, scope) {
         LibraryNavigation(
-            onOpenTitle = { type: ContentType, titleId: String ->
-                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
-            },
+            onOpenTitle = { type: ContentType, titleId: String -> navigator.openDetail(type, titleId) },
             onPlayTitle = { type: ContentType, titleId: String ->
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },

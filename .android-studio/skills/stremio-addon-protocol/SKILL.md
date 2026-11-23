@@ -1,6 +1,6 @@
 ---
 name: stremio-addon-protocol
-description: How Velvet talks to Stremio add-ons and AIOStreams - manifest fetch and routing (resources, types, idPrefixes), catalog/meta/stream/subtitles URLs and extra args, stream object fields and behaviorHints, ranking and grouping into quality tiers, the AIOStreams Search API, bingeGroup auto-next, secret handling for manifest URLs, and testing with recorded fixtures. Use when working in :core:addons, :core:network, StreamRepository/CatalogRepository, the stream picker, or anything that parses add-on responses.
+description: How Velvet talks to Stremio add-ons and AIOStreams - manifest fetch and routing (resources, types, idPrefixes), catalog/meta/stream/subtitles URLs and extra args, stream object fields and behaviorHints, ranking and grouping into quality tiers, the AIOStreams Search API, bingeGroup auto-next, secret handling for manifest URLs, and testing with recorded fixtures. Use when working in :core:addons, :core:network, StreamRepository/CatalogRepository, ReleasePicker, the title page's sources, or anything that parses add-on responses.
 ---
 
 # Stremio add-on protocol in Velvet
@@ -83,8 +83,10 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
 - One order of a video's releases: `rankReleases` in `:core:addons` (`StreamResults.ranked` in
   `:core:data`). Ready to play first, then unknown, then not cached; then the viewer's preferred
   quality (`distanceFrom`); then the add-ons' order and each add-on's own (AIOStreams' sort stands).
-  Play starts the first, a sources list shows the same list (its first row is the pick by
-  construction), and a failed release falls to the next. Never re-rank in a feature.
+  Every Play button starts the first through `ReleasePicker` (`:core:data`), the title page's
+  sources show the same list (its first row is the pick by construction), and a failed release
+  falls to the next. Never re-rank in a feature. There is no separate stream list.
+- A row that says nothing about its cache reads "From <add-on>", with no glyph.
 - Cached or not, the service, size and file name come from the Search API, else the add-ons'
   conventions (`[RD+]`, `[TB download]`, `[RD⚡]`, "💾 24.6 GB"): `availabilityOf`, `sizeOf`,
   `releaseNameOf`. Never from the link.

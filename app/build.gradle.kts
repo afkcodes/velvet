@@ -34,7 +34,6 @@ dependencies {
     implementation(projects.feature.search)
     implementation(projects.feature.settings)
     implementation(projects.feature.setup)
-    implementation(projects.feature.streams)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)

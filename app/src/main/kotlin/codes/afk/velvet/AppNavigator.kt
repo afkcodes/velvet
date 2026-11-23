@@ -25,6 +25,9 @@ import codes.afk.velvet.core.ui.TopDestination
  * once, over this.
  */
 internal interface AppNavigator {
+    /** The page on screen. */
+    val top: NavKey?
+
     /** [key] opens over the page on screen, unless it is already the page on screen. */
     fun push(key: NavKey)
 
@@ -46,6 +49,9 @@ internal interface AppNavigator {
 
 /** The TV's navigation: one back stack, with Home under every top-level page. */
 internal class TvNavigator(private val backStack: NavBackStack<NavKey>) : AppNavigator {
+    override val top: NavKey?
+        get() = backStack.lastOrNull()
+
     override fun push(key: NavKey) = backStack.push(key)
 
     override fun replaceTop(key: NavKey) {
@@ -78,6 +84,9 @@ internal class PhoneNavigator(
     /** The stacks on screen. */
     val stacks: TabStacks
         get() = if (tabbed.value) tabs else firstRun
+
+    override val top: NavKey
+        get() = stacks.top
 
     override fun push(key: NavKey) = stacks.push(key)
 

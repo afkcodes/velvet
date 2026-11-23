@@ -4,23 +4,19 @@ import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.summarizeQuality
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.data.ChosenStream
-import codes.afk.velvet.core.data.ChosenStreamHolder
 import codes.afk.velvet.core.data.PreferencesRepository
+import codes.afk.velvet.core.data.ReleasePicker
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.SubtitleRepository
-import codes.afk.velvet.core.data.audioLanguageCodes
 import codes.afk.velvet.core.data.described
 import codes.afk.velvet.core.data.ranked
-import codes.afk.velvet.core.data.subtitleLanguageCodes
 import codes.afk.velvet.core.model.ContentType
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -37,7 +33,7 @@ constructor(
     private val streams: StreamRepository,
     private val subtitles: SubtitleRepository,
     private val preferences: PreferencesRepository,
-    private val chosen: ChosenStreamHolder,
+    private val picker: ReleasePicker,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
     /**
@@ -70,18 +66,7 @@ constructor(
      * with it and the viewer's languages. Call it right before opening the player.
      */
     suspend fun choose(videoId: String, title: String, release: Release) {
-        val playback = preferences.preferences.first().playback
-        chosen.set(
-            ChosenStream(
-                videoId = videoId,
-                title = title,
-                stream = release.stream,
-                subtitles = release.stream.subtitles,
-                preferredAudioLanguages = playback.audioLanguageCodes(),
-                preferredSubtitleLanguages = playback.subtitleLanguageCodes(),
-                release = release,
-            )
-        )
+        picker.hand(videoId, title, release)
     }
 
     private suspend fun hasCaptions(type: ContentType, videoId: String): Boolean =

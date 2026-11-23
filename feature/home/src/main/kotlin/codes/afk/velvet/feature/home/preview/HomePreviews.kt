@@ -42,7 +42,7 @@ internal object NoActions : HomeActions, CardMenuControls by NoCardMenu {
 
     override fun onLoadMore(rowKey: String) = Unit
 
-    override fun onOpenTitle(type: ContentType, titleId: String) = Unit
+    override fun onOpenTitle(type: ContentType, titleId: String, cover: String?) = Unit
 
     override fun onPlayTitle(type: ContentType, titleId: String) = Unit
 

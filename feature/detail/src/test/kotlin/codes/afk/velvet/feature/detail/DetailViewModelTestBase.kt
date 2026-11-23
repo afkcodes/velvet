@@ -3,7 +3,9 @@ package codes.afk.velvet.feature.detail
 import app.cash.turbine.ReceiveTurbine
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.ReleasePicker
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
@@ -66,13 +68,18 @@ abstract class DetailViewModelTestBase {
         subtitles.outcome = Outcome.Success(mapOf("eng" to listOf(subtitle("eng"))))
     }
 
-    internal fun viewModel(type: ContentType = ContentType.Movie, id: String = "tt1") =
+    internal fun viewModel(type: ContentType = ContentType.Movie, id: String = "tt1", opening: Opening = Opening()) =
         DetailViewModel(
-            DetailRequest(type, id),
+            DetailRequest(type, id, opening),
             TitleLoader(meta, analysis, catalogs),
-            TitleSources(streams, subtitles, preferences, holder, main.dispatcher),
-            progress,
-            watchlist,
+            TitleSources(
+                streams,
+                subtitles,
+                preferences,
+                ReleasePicker(streams, preferences, holder, main.dispatcher),
+                main.dispatcher,
+            ),
+            TitleMarks(progress, watchlist, CardActions(progress, watchlist, meta, FixedClock())),
             FixedClock(),
         )
 

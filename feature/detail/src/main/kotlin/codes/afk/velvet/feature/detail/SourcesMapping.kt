@@ -81,12 +81,17 @@ private fun found(sources: VideoSources, filter: SourceFilter, notices: Immutabl
     val byResolution = releases.groupingBy { it.quality.resolution }.eachCount()
     val offered = Resolution.entries.filter { (byResolution[it] ?: 0) > 0 }
     val shown = if (filter is SourceFilter.Only && filter.resolution !in offered) SourceFilter.All else filter
+    // With one resolution the filters would only repeat the list: there are none.
     val filters =
-        listOf(SourceFilterUi(SourceFilter.All, ALL, releases.size, shown == SourceFilter.All)) +
-            offered.map {
-                val only = SourceFilter.Only(it)
-                SourceFilterUi(only, it.label, byResolution.getValue(it), shown == only)
-            }
+        if (offered.size < 2) {
+            emptyList()
+        } else {
+            listOf(SourceFilterUi(SourceFilter.All, ALL, releases.size, shown == SourceFilter.All)) +
+                offered.map {
+                    val only = SourceFilter.Only(it)
+                    SourceFilterUi(only, it.label, byResolution.getValue(it), shown == only)
+                }
+        }
     val rows =
         releases
             .mapIndexed { index, release -> release to rowOf(release, isPick = index == 0) }

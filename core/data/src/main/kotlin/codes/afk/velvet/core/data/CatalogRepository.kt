@@ -44,6 +44,9 @@ public data class CatalogInfo(
     val canPage: Boolean,
 )
 
+/** A genre's first titles and where they came from: the [catalog] that listed them, and [genre] as it spells it. */
+public data class GenreTitles(val catalog: CatalogKey, val genre: String, val titles: List<MetaPreview>)
+
 /** Catalogs for the home screen: cached first, refreshed behind it, honouring what each add-on said about freshness. */
 public interface CatalogRepository {
     /**
@@ -63,9 +66,9 @@ public interface CatalogRepository {
      * The first page of titles of [type] in [genre] ("Drama"), for "More Drama" on a title's page: from the first
      * catalog, in add-on order, of that type that takes the genre through its `genre` extra and needs nothing else. It
      * is asked each time (a title's page asks once while it is open), not cached. [DomainError.NotFound] when no
-     * installed catalog offers the genre.
+     * installed catalog offers the genre. The answer names the catalog, so "See all" can open it on that genre.
      */
-    public suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>>
+    public suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<GenreTitles>
 
     /** What [catalog] offers, or null when its add-on is not installed (or switched off) or no longer has it. */
     public suspend fun info(catalog: CatalogKey): CatalogInfo?

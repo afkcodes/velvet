@@ -2,8 +2,6 @@ package codes.afk.velvet.feature.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import codes.afk.velvet.core.data.ProgressRepository
-import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchedTitle
 import dagger.assisted.Assisted
@@ -12,7 +10,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,20 +18,19 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-/** The title the page is for: [type] and [id] are the navigation key's. */
-internal data class DetailRequest(val type: ContentType, val id: String)
+/** The title the page is for: [type] and [id] are the navigation key's, with what it was [opening] with. */
+internal data class DetailRequest(val type: ContentType, val id: String, val opening: Opening = Opening())
 
 /**
  * A title's page. The title's meta and the viewer's progress make the page and decide what Play plays; the releases of
@@ -49,8 +45,7 @@ constructor(
     @Assisted private val request: DetailRequest,
     private val titles: TitleLoader,
     private val sources: TitleSources,
-    progress: ProgressRepository,
-    private val watchlist: WatchlistRepository,
+    private val marks: TitleMarks,
     private val clock: Clock,
 ) : ViewModel() {
     @AssistedFactory
@@ -62,13 +57,15 @@ constructor(
     private val sourcesAttempt = MutableStateFlow(0)
     private val chosenSeason = MutableStateFlow<Int?>(null)
     private val filter = MutableStateFlow<SourceFilter>(SourceFilter.All)
-    private val starting = MutableStateFlow<Starting?>(null)
-    private var start: Job? = null
+
+    /** The video "Choose another" asked the sources of; null once the sheet is closed, and then they are Play's. */
+    private val sourcesFor = MutableStateFlow(request.opening.sourcesFor)
+    private val starts = Starts(viewModelScope, sources)
 
     private val title: Flow<TitleState> =
         combine(
                 titleAttempt.flatMapLatest { titles.title(request.type, request.id) },
-                progress.titleProgress(request.type, request.id),
+                marks.progressOf(request.type, request.id),
             ) { load, watched ->
                 titleStateOf(load, watched, clock.instant())
             }
@@ -82,9 +79,17 @@ constructor(
 
     /** The releases of what Play plays, kept while the page is shown so Play never waits for them; again on a retry. */
     private val targetSources: StateFlow<VideoSources?> =
-        combine(target.map { it?.videoId }, sourcesAttempt) { videoId, tries -> videoId to tries }
+        releasesFlow(target.map { it?.videoId })
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    /**
+     * The releases the sources list shows: those of the video "Choose another" asked for, else Play's own, which are
+     * the same flow (one request to the add-ons, not two).
+     */
+    private val shownSources: StateFlow<VideoSources?> =
+        combine(sourcesFor, target) { asked, played -> asked?.takeIf { it != played?.videoId } }
             .distinctUntilChanged()
-            .flatMapLatest { (videoId, _) -> if (videoId == null) flowOf(null) else sources.of(request.type, videoId) }
+            .flatMapLatest { asked -> if (asked == null) targetSources else releasesFlow(flowOf(asked)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     private val more: Flow<MoreUi?> =
@@ -104,48 +109,50 @@ constructor(
 
     private val live: Flow<LiveParts> =
         combine(
-            combine(targetSources, filter) { found, shown ->
-                SourcesPart(found?.videoId, badgesOf(found), sourcesContentOf(found, shown))
+            combine(shownSources, filter) { found, shown ->
+                SourcesPart(found?.videoId, sourcesContentOf(found, shown))
             },
-            more,
-            watchlist.isOnWatchlist(request.type, request.id),
-            starting,
-            ::LiveParts,
-        )
+            combine(targetSources, more, ::Pair),
+            marks.onMyList(request.type, request.id),
+            starts.state,
+        ) { shown, (play, more), onMyList, starting ->
+            LiveParts(play, shown, more, onMyList, starting)
+        }
 
     val state: StateFlow<DetailUiState> =
-        combine(title, chosenSeason, live) { titled, season, parts ->
-                withLive(pageOf(titled, season, clock.instant()), parts)
+        combine(title, chosenSeason, sourcesFor, live) { titled, season, asked, parts ->
+                withLive(pageOf(titled, season, request.opening.copy(sourcesFor = asked), clock.instant()), parts)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), DetailUiState.Loading)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                DetailUiState.Loading,
+            )
 
     /** Play (or Resume): starts what [PlayUi] says, with its best release. */
     fun onPlay() {
-        target.value?.let { startBest(it.videoId) }
+        val video = target.value?.videoId ?: return
+        val name = loadedName ?: return
+        starts.best(video, name, releasesOf(video), playsSaySo = true)
     }
 
     /** An episode: starts it with its best release, from where the viewer stopped in it. */
     fun onPlayEpisode(videoId: String) {
-        startBest(videoId)
+        val name = loadedName ?: return
+        starts.best(videoId, name, releasesOf(videoId), playsSaySo = videoId == target.value?.videoId)
     }
 
-    /** A row of the sources: starts that release of what Play plays. */
+    /** A row of the sources: starts that release of the video the list is for. */
     fun onChooseSource(key: String) {
-        val found = targetSources.value
+        val found = shownSources.value
         val release = found?.release(key)
-        val name = loadedName()
+        val name = loadedName
         if (found == null || release == null || name == null) return
-        start?.cancel()
-        start = viewModelScope.launch {
-            sources.choose(found.videoId, name, release)
-            starting.value = Starting.Open(found.videoId)
-        }
+        starts.chosen(found.videoId, name, release)
     }
 
     /** The screen opened the player for [Starting.Open], or the viewer dismissed [Starting.NothingToPlay]. */
-    fun onStartHandled() {
-        starting.update { it as? Starting.Finding }
-    }
+    fun onStartHandled() = starts.handled()
 
     fun onSeason(number: Int) {
         chosenSeason.value = number
@@ -155,12 +162,21 @@ constructor(
         filter.value = shown
     }
 
-    /** Adds the title to My List, or takes it off. */
-    fun onToggleMyList() {
+    /** The sources sheet was closed: from now on it lists Play's releases. */
+    fun onSourcesClosed() {
+        sourcesFor.value = null
+    }
+
+    /**
+     * Does [action]: My List, or what "⋯" offers. Start over forgets where the viewer stopped and then plays. The
+     * trailer leaves the app, which the screen does.
+     */
+    fun onAction(action: TitleAction) {
         val page = state.value as? DetailUiState.Loaded ?: return
+        val title = WatchedTitle(request.id, request.type, page.title.name, page.title.poster)
         viewModelScope.launch {
-            if (page.onMyList) watchlist.remove(request.type, request.id)
-            else watchlist.add(WatchedTitle(request.id, request.type, page.title.name, page.title.poster))
+            marks.apply(action, title, page.onMyList, marks.progressOf(request.type, request.id).first())
+            if (action is TitleAction.StartOver) onPlayEpisode(action.videoId)
         }
     }
 
@@ -172,29 +188,23 @@ constructor(
         if (state.value is DetailUiState.Loaded) sourcesAttempt.value++ else titleAttempt.value++
     }
 
+    /** The releases of the video [videoIds] names, again on a retry. */
+    private fun releasesFlow(videoIds: Flow<String?>): Flow<VideoSources?> =
+        combine(videoIds, sourcesAttempt) { videoId, tries -> videoId to tries }
+            .distinctUntilChanged()
+            .flatMapLatest { (videoId, _) -> if (videoId == null) flowOf(null) else sources.of(request.type, videoId) }
+
     /**
-     * Looks for [videoId]'s best release and hands it to the player: the first of the ranked releases as soon as one
-     * has arrived (for what Play plays, the very first row of the sources list), or nothing to play once every add-on
-     * has answered without one.
+     * [videoId]'s releases: those the page already holds (for what Play plays, the very rows of its sources list), else
+     * asked for now.
      */
-    private fun startBest(videoId: String) {
-        val name = loadedName() ?: return
-        start?.cancel()
-        starting.value = Starting.Finding(videoId)
-        start = viewModelScope.launch {
-            val best = releasesOf(videoId).firstOrNull { it.isDecided }?.releases?.firstOrNull()
-            if (best == null) {
-                starting.value = Starting.NothingToPlay(videoId)
-            } else {
-                sources.choose(videoId, name, best)
-                starting.value = Starting.Open(videoId)
-            }
-        }
+    private fun releasesOf(videoId: String): Flow<VideoSources> {
+        val held =
+            listOf(targetSources, shownSources).firstOrNull { it.value?.videoId == videoId }
+                ?: targetSources.takeIf { target.value?.videoId == videoId }
+        return held?.filterNotNull()?.filter { it.videoId == videoId } ?: sources.of(request.type, videoId)
     }
 
-    private fun releasesOf(videoId: String): Flow<VideoSources> =
-        if (target.value?.videoId == videoId) targetSources.filterNotNull().filter { it.videoId == videoId }
-        else sources.of(request.type, videoId)
-
-    private fun loadedName(): String? = (state.value as? DetailUiState.Loaded)?.title?.name
+    private val loadedName: String?
+        get() = (state.value as? DetailUiState.Loaded)?.title?.name
 }

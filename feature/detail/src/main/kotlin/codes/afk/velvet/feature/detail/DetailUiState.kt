@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.detail
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.FileSize
 import kotlinx.collections.immutable.ImmutableList
@@ -35,6 +36,8 @@ internal sealed interface DetailUiState {
         val sources: SourcesUi,
         /** A start under way or its outcome; null otherwise. */
         val starting: Starting?,
+        /** What "⋯" offers, in its order: the trailer, Start over, the watched marks, Remove from Continue Watching. */
+        val menu: ImmutableList<TitleAction>,
     ) : DetailUiState
 }
 
@@ -60,7 +63,27 @@ internal data class TitleUi(
  * What Play does. [label] is "Play" or "Resume"; [line] says what it plays when that needs saying ("S2, E3 · 31 min
  * left", "S2, E4", "31 min left"), and [progress] is how far into it the viewer is (0 to 1) when it resumes.
  */
-@Immutable internal data class PlayUi(val videoId: String, val label: String, val line: String?, val progress: Float?)
+@Immutable
+internal data class PlayUi(
+    val videoId: String,
+    val label: String,
+    val line: String?,
+    val progress: Float?,
+    val status: PlayStatus = PlayStatus.Ready,
+)
+
+/** Whether Play can start now. */
+@Immutable
+internal sealed interface PlayStatus {
+    /** It starts at once with the best release found, or waits for the first if pressed before any arrived. */
+    data object Ready : PlayStatus
+
+    /** Pressed, and the first release is still being looked for; [slow] once that has taken 8 seconds. */
+    data class Finding(val slow: Boolean) : PlayStatus
+
+    /** Every add-on has answered and none has a release the player can open. Try again asks them again. */
+    data object NothingToPlay : PlayStatus
+}
 
 /** The story and the people. */
 @Immutable internal data class AboutUi(val overview: String?, val facts: ImmutableList<FactUi>)
@@ -106,11 +129,20 @@ internal sealed interface EpisodeProgress {
     data object Watched : EpisodeProgress
 }
 
-/** "More Drama": other titles of the first genre, without this one. */
-@Immutable internal data class MoreUi(val genre: String, val heading: String, val titles: ImmutableList<MetaPreview>)
+/** "More Drama": other titles of the first genre, without this one, and the catalog to see all of them in. */
+@Immutable
+internal data class MoreUi(
+    val genre: String,
+    val heading: String,
+    val titles: ImmutableList<MetaPreview>,
+    val seeAll: SeeAllTarget,
+)
+
+/** A catalog (by its add-on's key, never its address) and the genre to open it on. */
+@Immutable internal data class SeeAllTarget(val catalog: CatalogKey, val genre: String)
 
 /** The releases of the video Play starts. [subject] names it: "Dune: Part Two", "Severance · S2, E3". */
-@Immutable internal data class SourcesUi(val subject: String, val content: SourcesContent)
+@Immutable internal data class SourcesUi(val subject: String, val content: SourcesContent, val videoId: String? = null)
 
 /** What the list of sources shows. */
 @Immutable
@@ -170,15 +202,15 @@ internal enum class SourceStatus {
 }
 
 /**
- * Play (or an episode, or a source) was chosen. While [Finding], the best release of [videoId] is being looked for;
- * [Open] is the moment to open the player, which the screen does once and then reports; [NothingToPlay] stays until the
- * viewer dismisses it.
+ * Play (or an episode, or a source) was chosen. While [Finding], the best release of [videoId] is being looked for,
+ * [slow] once that has taken 8 seconds; [Open] is the moment to open the player, which the screen does once and then
+ * reports; [NothingToPlay] (an episode no add-on has) stays until the viewer dismisses it.
  */
 @Immutable
 internal sealed interface Starting {
     val videoId: String
 
-    data class Finding(override val videoId: String) : Starting
+    data class Finding(override val videoId: String, val slow: Boolean = false) : Starting
 
     data class Open(override val videoId: String) : Starting
 

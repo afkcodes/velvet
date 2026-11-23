@@ -57,9 +57,12 @@ class RemixIconTest {
     }
 
     @Test
-    fun transportIconsAreSolidAndAlwaysDrawTheirFill() {
+    fun transportIconsAndMarksAreSolidAndAlwaysDrawTheirFill() {
         val solid = RemixIcon.entries.filter { it.solid }
-        assertEquals(setOf("Play", "Pause", "SeekBack", "SeekForward"), solid.map { it.name }.toSet())
+        assertEquals(
+            setOf("Play", "Pause", "SeekBack", "SeekForward", "Star", "Bolt", "Watched"),
+            solid.map { it.name }.toSet(),
+        )
         solid.forEach { icon ->
             assertSame(icon.activeVector, icon.vector(active = false))
             assertSame(icon.activeVector, icon.vector(active = true))

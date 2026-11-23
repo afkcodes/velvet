@@ -16,7 +16,7 @@ Read Google's `leanback-to-compose-tv-migration` skill (sections "D-pad focus ha
 2. **Initial focus is explicit.** Each screen requests focus on its primary element once content is
    ready (`LaunchedEffect(contentReady) { primary.requestFocus() }`), never on an item that may not
    be composed yet. Home: the first continue-watching card, or the hero's Play when there is none.
-   Detail: Play / Resume. Stream picker: the recommended release. Player: nothing (controls hidden).
+   Detail: Play / Resume. The sources panel: the release Play picks. Player: nothing (controls hidden).
 3. **Rows and grids remember.** `Modifier.focusRestorer()` on every `LazyRow`, `LazyColumn` of
    rows and grid, with no fallback lambda. Leaving a row and coming back lands on the last item.
    Back from Detail lands on the card that opened it.

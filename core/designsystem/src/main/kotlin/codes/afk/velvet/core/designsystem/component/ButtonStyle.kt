@@ -62,6 +62,7 @@ internal fun ButtonLabel(
     icon: RemixIcon? = null,
     detail: String? = null,
     active: Boolean = false,
+    busy: Boolean = false,
 ) {
     val color = style.content()
     val line: @Composable () -> Unit = {
@@ -69,7 +70,9 @@ internal fun ButtonLabel(
             horizontalArrangement = Arrangement.spacedBy(IconGap, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) {
+            if (busy) {
+                Spinner(size = iconSize, color = color)
+            } else if (icon != null) {
                 VelvetIcon(
                     icon,
                     contentDescription = null,

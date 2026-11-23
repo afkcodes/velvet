@@ -37,8 +37,8 @@ internal fun nearsEnd(lastVisibleIndex: Int, count: Int): Boolean =
 private fun SeeAllContent.Loaded.wantsMore(lastVisibleIndex: Int): Boolean =
     canLoadMore && !isLoadingMore && !moreFailed && nearsEnd(lastVisibleIndex, titles.size)
 
-/** The catalog the screen is about. */
-internal data class SeeAllRequest(val catalog: CatalogKey)
+/** The catalog the screen is about, and the [genre] it opens on (null for all of it). */
+internal data class SeeAllRequest(val catalog: CatalogKey, val genre: String? = null)
 
 @HiltViewModel(assistedFactory = SeeAllViewModel.Factory::class)
 internal class SeeAllViewModel
@@ -106,8 +106,11 @@ constructor(
                 return@launch
             }
             info = found
-            // A catalog that needs a genre cannot be listed as a whole: it starts on its first one.
-            val first = if (found.genreRequired) found.genres.firstOrNull() else null
+            // It opens on the genre it was asked for when the catalog offers it; a catalog that needs a genre cannot be
+            // listed as a whole, so it otherwise starts on its first one.
+            val first =
+                request.genre?.let { asked -> found.genres.firstOrNull { it.equals(asked, ignoreCase = true) } }
+                    ?: if (found.genreRequired) found.genres.firstOrNull() else null
             paging.value =
                 SeeAllUiState(
                     heading = found.source.heading,

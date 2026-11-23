@@ -59,16 +59,28 @@ public fun Modifier.frostGlass(
     backdrop: Backdrop?,
     radius: Dp = GlassPill,
     tracks: (() -> Unit)? = null,
-): Modifier = this then FrostGlassElement(backdrop, radius, tracks)
+    style: GlassStyle = GlassStyle.Nav,
+): Modifier = this then FrostGlassElement(backdrop, radius, tracks, style)
+
+/**
+ * Which of Uta's glass recipes a surface is. [Nav]: the chrome's and the buttons' (blur 26, tint `#1C1A18` .32).
+ * [Sheet]: a sheet's, the mock's `.sheet` (blur 30, saturate 1.5, tint `#161619` .74, a sheen of white .06 to .015 at
+ * 30 %, a white .05 rim and a .10 top edge): darker, so the rows on it read over any page.
+ */
+public enum class GlassStyle {
+    Nav,
+    Sheet,
+}
 
 private data class FrostGlassElement(
     private val backdrop: Backdrop?,
     private val radius: Dp,
     private val tracks: (() -> Unit)?,
+    private val style: GlassStyle,
 ) : ModifierNodeElement<FrostGlassNode>() {
-    override fun create() = FrostGlassNode(backdrop, radius, tracks)
+    override fun create() = FrostGlassNode(backdrop, radius, tracks, style)
 
-    override fun update(node: FrostGlassNode) = node.update(backdrop, radius, tracks)
+    override fun update(node: FrostGlassNode) = node.update(backdrop, radius, tracks, style)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "frostGlass"
@@ -80,6 +92,7 @@ private class FrostGlassNode(
     private var backdrop: Backdrop?,
     private var radius: Dp,
     private var tracks: (() -> Unit)?,
+    private var style: GlassStyle,
 ) : Modifier.Node(), DrawModifierNode {
     private var blur: GraphicsLayer? = null
     private var effectFor = -1f
@@ -93,11 +106,16 @@ private class FrostGlassNode(
     private val rimOuter = RectF()
     private val rimInner = RectF()
 
-    fun update(backdrop: Backdrop?, radius: Dp, tracks: (() -> Unit)?) {
-        if (radius != this.radius) builtFor = Size.Unspecified
+    private val recipe: GlassRecipe
+        get() = if (style == GlassStyle.Sheet) Frost.SheetGlass else Frost.NavGlass
+
+    fun update(backdrop: Backdrop?, radius: Dp, tracks: (() -> Unit)?, style: GlassStyle) {
+        if (radius != this.radius || style != this.style) builtFor = Size.Unspecified
+        if (style != this.style) effectFor = -1f
         this.backdrop = backdrop
         this.radius = radius
         this.tracks = tracks
+        this.style = style
         invalidateDraw()
     }
 
@@ -118,7 +136,7 @@ private class FrostGlassNode(
         } else {
             drawRoundRect(color = Frost.Solid, cornerRadius = corner)
         }
-        drawRoundRect(color = Frost.Tint, cornerRadius = corner)
+        drawRoundRect(color = recipe.tint, cornerRadius = corner)
         sheen?.let { drawRoundRect(brush = it, cornerRadius = corner) }
         drawRim()
         drawContent()
@@ -130,8 +148,8 @@ private class FrostGlassNode(
         corner = CornerRadius(radius.toPx().coerceAtMost(size.minDimension / 2f))
         clip.rewind()
         clip.addRoundRect(RoundRect(0f, 0f, size.width, size.height, corner))
-        sheen = Brush.verticalGradient(0f to Frost.SheenTop, 1f to Frost.SheenBottom)
-        rimPaint.color = Frost.RimTop.toArgb()
+        sheen = Brush.verticalGradient(*recipe.sheen.toTypedArray())
+        rimPaint.color = recipe.rimTop.toArgb()
         rimOuter.set(0f, 0f, size.width, size.height)
         rimInner.set(0f, Frost.RimTopWidth.toPx(), size.width, size.height)
     }
@@ -140,9 +158,9 @@ private class FrostGlassNode(
     private fun ContentDrawScope.drawBackdrop(source: Backdrop, origin: Offset, bounds: IntSize) {
         val k = glassBlurScale(density)
         val layer = blur ?: requireGraphicsContext().createGraphicsLayer().also { blur = it }
-        val sigma = Frost.Blur.toPx() * k
+        val sigma = recipe.blur.toPx() * k
         if (effectFor != sigma) {
-            layer.renderEffect = glassEffect(sigma, Frost.SATURATION)
+            layer.renderEffect = glassEffect(sigma, recipe.saturation)
             effectFor = sigma
         }
         // A little past its own edges, but never past what the backdrop holds: outside it is nothing, and a blur
@@ -168,7 +186,7 @@ private class FrostGlassNode(
         // `inset 0 0 0 1px`: a line just inside the edge.
         val width = Frost.RimAllWidth.toPx()
         drawRoundRect(
-            color = Frost.RimAll,
+            color = recipe.rimAll,
             topLeft = Offset(width / 2f, width / 2f),
             size = Size(size.width - width, size.height - width),
             cornerRadius = CornerRadius((corner.x - width / 2f).coerceAtLeast(0f)),

@@ -54,9 +54,9 @@ class SeeAllViewModelTest {
 
     private fun page(vararg ids: String): Outcome<List<MetaPreview>> = Outcome.Success(ids.map { metaPreview(it) })
 
-    private fun viewModel() =
+    private fun viewModel(genre: String? = null) =
         SeeAllViewModel(
-            SeeAllRequest(catalog),
+            SeeAllRequest(catalog, genre),
             catalogs,
             CardActions(progress, watchlist, FakeMetaRepository(), FixedClock()),
         )
@@ -77,6 +77,20 @@ class SeeAllViewModelTest {
             assertEquals(listOf("tt1", "tt2"), state.loaded().titles.map { it.id })
             assertTrue(state.loaded().canLoadMore)
         }
+    }
+
+    @Test
+    fun `a catalog opened on a genre it offers starts on that genre, and on all of it otherwise`() = runTest {
+        catalogs.infos[catalog] = info()
+        catalogs.respondPage(catalog, "Drama", 0, page("tt3"))
+        catalogs.respondPage(catalog, null, 0, page("tt1"))
+
+        viewModel(genre = "drama").state.test {
+            val state = expectMostRecentItem()
+            assertEquals("Drama", state.genre)
+            assertEquals(listOf("tt3"), state.loaded().titles.map { it.id })
+        }
+        viewModel(genre = "Western").state.test { assertEquals(null, expectMostRecentItem().genre) }
     }
 
     @Test

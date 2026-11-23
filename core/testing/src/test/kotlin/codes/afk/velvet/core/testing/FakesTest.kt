@@ -136,7 +136,9 @@ class FakesTest {
         val repository = FakeCatalogRepository()
         repository.respondGenre(ContentType.Movie, "Drama", Outcome.Success(listOf(metaPreview("tt1"))))
 
-        assertEquals(Outcome.Success(listOf(metaPreview("tt1"))), repository.titlesInGenre(ContentType.Movie, "Drama"))
+        val answer = (repository.titlesInGenre(ContentType.Movie, "Drama") as Outcome.Success).value
+        assertEquals(listOf(metaPreview("tt1")), answer.titles)
+        assertEquals("Drama", answer.genre)
         assertEquals(Outcome.Failure(DomainError.NotFound), repository.titlesInGenre(ContentType.Movie, "Crime"))
         assertEquals(
             listOf(ContentType.Movie to "Drama", ContentType.Movie to "Crime"),

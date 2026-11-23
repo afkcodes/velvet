@@ -14,7 +14,6 @@ import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
-import codes.afk.velvet.core.navigation.Streams
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,7 +44,7 @@ class PhoneOrientationTest {
         show(Player("movie", "tt1", "Dune"))
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activity.requestedOrientation)
 
-        show(Streams("movie", "tt1", "Dune"))
+        show(Detail("movie", "tt1"))
         assertEquals(
             "back from the player, portrait",
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
@@ -55,7 +54,7 @@ class PhoneOrientationTest {
 
     @Test
     fun `only the player turns`() {
-        listOf(Home, Search, Settings, Setup, Streams("movie", "tt1", "Dune"), Detail("movie", "tt1")).forEach {
+        listOf(Home, Search, Settings, Setup, Detail("movie", "tt1", sources = "tt1")).forEach {
             assertEquals("$it", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, orientationFor(it))
         }
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, orientationFor(Player("movie", "tt1", "Dune")))

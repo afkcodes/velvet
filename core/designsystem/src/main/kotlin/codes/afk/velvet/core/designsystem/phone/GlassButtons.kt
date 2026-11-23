@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
@@ -36,6 +37,7 @@ private const val LIKE_POP_FROM = .6f
  * controls do. [backdrop] is what it frosts; [tracks] is read while drawing, for a button that moves across it (a
  * pager's page). [contentDescription] says what it does: there is no visible label. [popKey] pops the glyph from .6 on
  * `Feels.Press` each time it changes, never at first: Uta's like, for My List. [haptic] for the affirmative actions.
+ * [diameter] is 48 on a hero, 44 in a top row (a title page's Back and ⋯).
  */
 @Composable
 public fun GlassCircleButton(
@@ -48,13 +50,14 @@ public fun GlassCircleButton(
     tracks: (() -> Unit)? = null,
     popKey: Any? = null,
     haptic: Boolean = false,
+    diameter: Dp = CircleSize,
 ) {
     val source = remember { PressSource() }
     val pressed = rememberPressed(source)
     Box(
         modifier
             .pressable(onClick, haptic = haptic, contentDescription = contentDescription, source = source)
-            .size(CircleSize)
+            .size(diameter)
             .frostGlass(backdrop, tracks = tracks),
         contentAlignment = Alignment.Center,
     ) {

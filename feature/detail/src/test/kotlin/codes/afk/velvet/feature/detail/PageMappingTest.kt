@@ -1,6 +1,10 @@
 package codes.afk.velvet.feature.detail
 
+import codes.afk.velvet.core.data.GenreTitles
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.testing.metaPreview
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -115,28 +119,30 @@ class PageMappingTest {
     @Test
     fun `more leaves out the title itself and says its genre`() {
         val more =
-            checkNotNull(
-                moreOf("Drama", listOf(metaPreview("tt9"), metaPreview("tt1"), metaPreview("tt9")), id = "tt1")
-            )
+            checkNotNull(moreOf("Drama", found(metaPreview("tt9"), metaPreview("tt1"), metaPreview("tt9")), id = "tt1"))
 
         assertEquals("More Drama", more.heading)
         assertEquals(listOf("tt9"), more.titles.map { it.id })
-        assertNull(moreOf("Drama", listOf(metaPreview("tt1")), id = "tt1"))
+        assertEquals(SeeAllTarget(catalog, "drama"), more.seeAll)
+        assertNull(moreOf("Drama", found(metaPreview("tt1")), id = "tt1"))
+        assertNull(moreOf("Drama", null, id = "tt1"))
     }
 
     @Test
     fun `more shows at most twenty titles`() {
         val many = (2..40).map { metaPreview("tt$it") }
 
-        assertEquals(20, checkNotNull(moreOf("Drama", many, id = "tt1")).titles.size)
+        assertEquals(20, checkNotNull(moreOf("Drama", found(*many.toTypedArray()), id = "tt1")).titles.size)
     }
 
     @Test
-    fun `the sources name the title, and the episode when Play plays one`() {
-        val target = checkNotNull(playTargetOf(series(), emptyList(), Now))
-
-        assertEquals("Severance · S1, E1", subjectOf("Severance", target))
-        assertEquals("Dune: Part Two", subjectOf("Dune: Part Two", playTargetOf(movie(), emptyList(), Now)))
-        assertFalse(subjectOf("Dune", null).contains("·"))
+    fun `the sources name the title, and the episode when they are an episode's`() {
+        assertEquals("Severance · S2, E3", subjectOf(series(), "tt5:2:3"))
+        assertEquals("Dune: Part Two", subjectOf(movie(), "tt1"))
+        assertFalse(subjectOf(series(), null).contains("·"))
     }
+
+    private val catalog = CatalogKey(AddonKey("cinemeta"), ContentType.Movie, "top")
+
+    private fun found(vararg titles: MetaPreview) = GenreTitles(catalog, "drama", titles.toList())
 }

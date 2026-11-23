@@ -65,12 +65,38 @@ above the words' first line, measured per hero (`HeroBlurBands`: 2, 5, 10, 18 sa
 0/32/65/108/162, whole at + 54/97/140/194/270), over Ink at 0 (`--bt` − 60), .22 (+ 40), .42 (+ 150), .55 (foot), all
 under one mask (solid to 64 %, clear at the foot). Paging costs nothing again: a platform blur is applied each time
 its layer is drawn, and the hero's glass draws the stage every frame, so once the art has arrived and `--bt` is known
-the piece is drawn once into a picture and that is what moves. It is built to be shared: the title page is to use it
-at 560 dp. `PageDots` stand 40 dp above the hero's foot, under the buttons.
+the piece is drawn once into a picture and that is what moves. The title page uses it at 560 dp (solid to 60 %).
+`PageDots` stand 40 dp above the hero's foot, under the buttons.
 
 Nothing on a hero page moves once it is shown (the owner's word): a page waits for its title's detail
 (`HeroUi.settled`, 1.5 s at most) and fades in once, art and words together; the badges' row keeps its place while
 its page is on screen, and a page known to have none is laid out without it when it is next shown.
+
+## The title page (the Title mocks, `title.css`)
+
+- Phone: the hero is 560 dp from the top of the screen, `FlowingBlurArt` solid to 60 % with `--bt` 27 dp above the
+  words; the words stand 14 dp above its foot, 20 in, centred: kicker, logo (at most 250 x 88), the by-line (a solid
+  star and the rating, then the facts), badges, then Sources (48 glass), Play (`PlayPill`) and My List 14 apart, and the
+  resume line (a 64 x 3 bar). Back and "⋯" are 44 dp glass circles 4 dp under the status bar, over a tall status strip
+  (`StatusBarStrip(below = 70.dp)`). Then the story (15/22, three lines, "More"), the facts (72 dp labels, 12 apart),
+  the episodes (a 140 x 79 still, the words 12 to its right, 16 apart; seasons in `GlassSegments`) and "More <genre>"
+  (posters). The words never move part by part: the page fades in once, as Home's hero.
+- Play's states keep the pill's size: looking is the spinner in place of the glyph ("Still looking…" after 8 s);
+  nothing to play is a `QuietPill` and one line under the actions, "No add-on has this yet · Try again".
+- Until the title has loaded its hero shows the picture of the card that opened it (`Detail.cover`).
+- TV (the TV Title mock): the art 760 x 470 at the top right, fading in from its left and at its foot; the words at
+  48, 52, 400 wide; Sources, Play, My List and "⋯" with focus starting on Play; the episodes and More in `TvCardRow`s;
+  the sources and "⋯" in a `TvSidePanel` (440 dp from the right over a .55 dim) that keeps focus until Back.
+
+## Sheets
+
+One sheet in the app (`SheetHost` in `PhoneApp`, raised with `LocalSheet.current?.show(SheetContent(...))`): the
+mock's `.sheet` frost (`GlassStyle.Sheet`: blur 30, saturate 1.5, `#161619` at .74, a sheen and a rim), radius 28, a
+36 x 5 grab, over a dim of `#050506` at .5. It rises on `Feels.Sheet` and goes on `SheetClose`; pulled past 110 dp or
+faster than .5 dp/ms it goes on `DragOut`, else it springs back on `SheetReturn`. Its head is `SheetHead` (a picture
+and a name) or `SheetHeading` (a section title, a line and a close button); under it either action rows (`SheetAction`:
+a glyph, a verb, a value at the end, in one rounded group) or a body of its own (the sources). Never compose a sheet of
+your own.
 
 ## The Home room
 
@@ -89,6 +115,8 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   carry Uta's haptic; nothing else does.
 - Art radius 8: stills 236 x 133, posters 128 x 192, the title and a "2023 · Drama" line under each (`CardCaption`).
 - `QualityBadge`: 19 tall, padding 6, radius 4, 1 dp Bone .36 line, the release's own words ("Dolby Vision").
+- `GlassSegments`: a 36 dp capsule of glass with 30 dp segments, the chosen one lit with the chrome's 10 % (seasons,
+  the sources' resolutions with their counts). `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
 - `SectionHeader`: title and "See all ›" on one baseline.
 - Logos: `HeroLogo` fits 240 x 84 at the logo's own shape with a soft shadow; a dark logo is a white silhouette.
 
@@ -100,7 +128,8 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   `tabBarClearance()` of space.
 - Phone pages are on Uta's page stage (`PageStage` in `:core:navigation`, ADR 0016), a stack per tab (`TabStacks`):
   never a `NavDisplay` on the phone. The tab bar is the tab roots' chrome (`stageChrome`): it goes under with its root
-  when a page is pushed over it.
+  when a page is pushed over it. A title's page keeps it (`StageMetadata.keepsTabBar()`): the bar holds still as the
+  page comes in, and then goes under with it.
 - TV: a top bar over the art (`TvTopBar`); focus is scale 1.07 and a soft shadow, never a border; cards keep the
   `FocusStyle` setting (Projector, Loupe, Depth). Overscan-safe padding 48 dp.
 

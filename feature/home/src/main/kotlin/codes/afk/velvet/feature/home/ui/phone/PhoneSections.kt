@@ -98,7 +98,7 @@ private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier 
                 if (index == row.titles.lastIndex && row.canLoadMore) {
                     LaunchedEffect(row.key, row.titles.size) { actions.onLoadMore(row.key) }
                 }
-                PhonePosterCard(title, onClick = { actions.onOpenTitle(title.type, title.id) })
+                PhonePosterCard(title, onClick = { actions.onOpenTitle(title.type, title.id, title.poster) })
             }
         }
     }

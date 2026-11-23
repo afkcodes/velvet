@@ -63,8 +63,6 @@ include(":feature:home")
 
 include(":feature:detail")
 
-include(":feature:streams")
-
 include(":feature:player")
 
 include(":feature:search")
