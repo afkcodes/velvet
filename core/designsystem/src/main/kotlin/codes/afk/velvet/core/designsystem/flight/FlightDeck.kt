@@ -231,12 +231,12 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         translate(origin.x, origin.y) {
             val page = bed.page?.root?.coordinates?.takeIf { now.clipped && it.isAttached }
             if (page == null) {
-                with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.fade) }
+                with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers) }
             } else {
                 // Over the page of the bed only: an end that keeps its place stands under its own page's words.
                 val at = stage.localPositionOf(page, Offset.Zero)
                 clipRect(at.x, at.y, at.x + page.size.width, at.y + page.size.height) {
-                    with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.fade) }
+                    with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers) }
                 }
             }
         }

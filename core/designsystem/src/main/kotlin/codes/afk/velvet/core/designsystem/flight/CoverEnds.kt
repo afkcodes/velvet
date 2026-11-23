@@ -18,21 +18,24 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 
 /**
  * A card's side of a flight: [modifier] goes on its picture's box, inside the clip that rounds it, and what that box
- * draws (the picture, and the shade and logo over it) is what flies, hidden where it stood while it is away; [take] is
- * called as the card is tapped, before it opens its page. [cardModifier] goes on what else leaves with it (the card's
- * shadow, which the flyer carries); what is not in either (a tag over the picture, the caption) stays where it is.
+ * draws is what flies, hidden where it stood while it is away; [overlayModifier] goes on a box as large over it that
+ * holds what stands on the picture (its foot shade, its logo or name), which flies too but goes from the flyer sooner,
+ * so no ghost of the logo follows the picture up, and comes back later, whole as it lands. [take] is called as the card
+ * is tapped, before it opens its page. [cardModifier] goes on what else leaves with it (the card's shadow, which the
+ * flyer carries); what is in none of them (a tag over the picture, the caption) stays where it is.
  */
 @Stable
 public class CoverOrigin
 internal constructor(
     public val modifier: Modifier,
+    public val overlayModifier: Modifier,
     public val cardModifier: Modifier,
     private val onTake: () -> Unit,
 ) {
     public fun take(): Unit = onTake()
 }
 
-private val NoOrigin = CoverOrigin(Modifier, Modifier) {}
+private val NoOrigin = CoverOrigin(Modifier, Modifier, Modifier) {}
 
 /**
  * The picture on a card that opens [key]'s page: tapped, it flies into that page's hero, and back to this very card on
@@ -70,8 +73,9 @@ public fun rememberCoverOrigin(
     return remember(pressed, flights, page, identity, key, end) {
         // Only the card pressed is an end: the others carry no node for it.
         val picture = if (pressed) Modifier.flightEnd(end, page.root) else Modifier
+        val overlay = if (pressed) Modifier.flightOverlay(end) else Modifier
         val whole = if (pressed) Modifier.drawWithContent { if (!end.hidden) drawContent() } else Modifier
-        CoverOrigin(picture, whole) { flights.take(page.key, identity, key, end) }
+        CoverOrigin(picture, overlay, whole) { flights.take(page.key, identity, key, end) }
     }
 }
 

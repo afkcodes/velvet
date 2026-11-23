@@ -51,10 +51,10 @@ internal class FlyerPainter {
 
     /**
      * [flight] with its picture's rectangle at [r] and its corner [cornerPx], in the stage's pixels; [lookAtRest] is
-     * how far a look that came only once it had landed has grown in where it rests. [fade] is the bed's layer the
-     * card's drawing fades in, as the flyer goes between it and the look.
+     * how far a look that came only once it had landed has grown in where it rests. [layers] are the bed's, which the
+     * card's drawing and what stands on its picture fade in.
      */
-    fun DrawScope.drawFlyer(flight: Flight, r: Rect, cornerPx: Float, lookAtRest: Float, fade: GraphicsLayer?) {
+    fun DrawScope.drawFlyer(flight: Flight, r: Rect, cornerPx: Float, lookAtRest: Float, layers: FlyerLayers?) {
         val layer = flight.picture.layer ?: return
         if (layer.size.width <= 0 || layer.size.height <= 0 || r.width <= 0f) return
         val left = flyerDistance(r, flight.rest)
@@ -64,6 +64,7 @@ internal class FlyerPainter {
         val share = flight.lookShareNow(look != null, p, lookAtRest)
         val shown = shownOf(flight, r, p)
         drawShadows(flight, shown, r.width / flight.largerWidth, left, moved)
+        val overlay = recordOverlay(flight, r, overlayShare(p, fromCard = flight.picture === flight.plan.from), layers)
         // The corner's spring goes a little past a hero's none, and a path given a corner below none is empty: the
         // flyer was cut away for those frames, a flash just before it landed.
         val corner = cornerPx.coerceAtLeast(0f)
@@ -73,10 +74,53 @@ internal class FlyerPainter {
             .addRoundRect(shown.left, shown.top, shown.right, shown.bottom, corner, corner, Direction.CW)
         clipPath(clip) {
             when {
-                look == null || share <= 0f || fade == null -> drawPicture(flight, layer, r)
+                look == null || share <= 0f || layers == null -> drawCard(flight, layer, r, overlay)
                 share >= 1f -> drawLook(look, lookRect(flight, r))
-                else -> drawBlend(flight, r, look, shown, 1f - share, fade)
+                else -> drawBlend(flight, r, look, shown, 1f - share, layers.card, overlay)
             }
+        }
+    }
+
+    /**
+     * What stands on the card's picture, at [share] of itself: none (null); whole, the card's own layer, drawn as the
+     * card draws it; or partly, recorded now into the bed's [layers] at that share and drawn where it was recorded, so
+     * that it can be drawn later in this frame inside the card's own fade, with no recording inside another.
+     */
+    private fun DrawScope.recordOverlay(flight: Flight, r: Rect, share: Float, layers: FlyerLayers?): GraphicsLayer? {
+        val overlay = flight.picture.overlay
+        return when {
+            overlay == null || share <= 0f -> null
+            share >= 1f || layers == null -> overlay
+            else -> fadedOverlay(flight, r, share, overlay, layers.overlay)
+        }
+    }
+
+    /** [overlay] at [share] of itself, recorded into [faded] where it stands on the picture at [r]. */
+    private fun DrawScope.fadedOverlay(
+        flight: Flight,
+        r: Rect,
+        share: Float,
+        overlay: GraphicsLayer,
+        faded: GraphicsLayer,
+    ): GraphicsLayer {
+        val s = r.width / flight.pictureInLayer.width
+        // The card's own box, where its shade and logo stand, wherever the flyer has it now.
+        val x = floor(r.left - flight.pictureInLayer.left * s).toInt()
+        val y = floor(r.top - flight.pictureInLayer.top * s).toInt()
+        faded.topLeft = IntOffset(x, y)
+        faded.alpha = share
+        val size = IntSize(ceil(overlay.size.width * s).toInt() + 2, ceil(overlay.size.height * s).toInt() + 2)
+        faded.record(size) { translate(-x.toFloat(), -y.toFloat()) { drawPicture(flight, overlay, r) } }
+        return faded
+    }
+
+    /** The card's drawing: its picture, and over it what stands on the picture ([recordOverlay]'s). */
+    private fun DrawScope.drawCard(flight: Flight, layer: GraphicsLayer, r: Rect, overlay: GraphicsLayer?) {
+        drawPicture(flight, layer, r)
+        when {
+            overlay == null -> Unit
+            overlay === flight.picture.overlay -> drawPicture(flight, overlay, r)
+            else -> drawLayer(overlay)
         }
     }
 
@@ -121,6 +165,7 @@ internal class FlyerPainter {
      * left of it. Where the look does not reach (a poster's top and foot, which the hero cuts away), the card's drawing
      * stays whole.
      */
+    @Suppress("LongParameterList") // The flight, where it is, and the three pictures it goes between.
     private fun DrawScope.drawBlend(
         flight: Flight,
         r: Rect,
@@ -128,10 +173,11 @@ internal class FlyerPainter {
         shown: Rect,
         cardShare: Float,
         fade: GraphicsLayer,
+        overlay: GraphicsLayer?,
     ) {
         val layer = flight.picture.layer ?: return
         val at = lookRect(flight, r)
-        clipRect(at.left, at.top, at.right, at.bottom, ClipOp.Difference) { drawPicture(flight, layer, r) }
+        clipRect(at.left, at.top, at.right, at.bottom, ClipOp.Difference) { drawCard(flight, layer, r, overlay) }
         val inLook = shown.intersect(at)
         if (inLook.isEmpty) return
         clipRect(at.left, at.top, at.right, at.bottom) {
@@ -141,7 +187,7 @@ internal class FlyerPainter {
             fade.topLeft = IntOffset(left, top)
             fade.alpha = cardShare
             fade.record(IntSize(ceil(inLook.right).toInt() - left, ceil(inLook.bottom).toInt() - top)) {
-                translate(-left.toFloat(), -top.toFloat()) { drawPicture(flight, layer, r) }
+                translate(-left.toFloat(), -top.toFloat()) { drawCard(flight, layer, r, overlay) }
             }
             drawLayer(fade)
         }

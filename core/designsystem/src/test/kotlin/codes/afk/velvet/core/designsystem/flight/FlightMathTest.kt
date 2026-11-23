@@ -123,6 +123,24 @@ class FlightMathTest {
     }
 
     @Test
+    fun `leaving the card, its shade and logo are gone a third of the way, eased, so no ghost of them follows`() {
+        assertEquals("all of them as it leaves", 1f, overlayShare(p = 0f, fromCard = true), 0f)
+        val early = overlayShare(p = .1f, fromCard = true)
+        assertTrue("going fast at first, as an ease out does: $early", early < 1f - .1f / .35f)
+        assertEquals("gone by 35 % of the way", 0f, overlayShare(p = .35f, fromCard = true), 1e-6f)
+        assertEquals(0f, overlayShare(p = .8f, fromCard = true), 0f)
+    }
+
+    @Test
+    fun `coming home to the card, its shade and logo come in from two thirds of the way and are whole as it lands`() {
+        assertEquals("none before 65 %", 0f, overlayShare(p = .5f, fromCard = false), 0f)
+        assertEquals(0f, overlayShare(p = .65f, fromCard = false), 1e-6f)
+        val halfway = overlayShare(p = .825f, fromCard = false)
+        assertTrue("on their way in: $halfway", halfway > 0f && halfway < 1f)
+        assertEquals("whole as it lands, so the card takes over in one frame", 1f, overlayShare(1f, false), 0f)
+    }
+
+    @Test
     fun `a corner is never more than half the box`() {
         assertEquals(22f, cornerOf(22f, shorter = 352f), 0f)
         assertEquals(10f, cornerOf(22f, shorter = 20f), 0f)

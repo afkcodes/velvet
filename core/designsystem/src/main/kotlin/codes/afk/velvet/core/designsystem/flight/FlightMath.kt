@@ -2,6 +2,7 @@ package codes.afk.velvet.core.designsystem.flight
 
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.geometry.Rect
+import codes.afk.velvet.core.designsystem.motion.Css
 import kotlin.math.abs
 
 // The geometry of a cover flight, pure, so it is tested on its own (`FlightMathTest`). Uta's `FlightMath`, with what
@@ -62,6 +63,27 @@ internal fun lookShare(p: Float, from: Float, toHero: Boolean): Float {
         !toHero -> if (from > 0f) 0f else 1f - at
         from >= 1f -> 0f
         else -> ((at - from) / (1f - from)).coerceIn(0f, 1f)
+    }
+}
+
+/** Leaving a card, what stands on its picture (its shade, its logo) is gone this far along the way. */
+private const val OVERLAY_GONE_BY = .35f
+
+/** Coming home to a card, what stands on its picture comes in from this far along the way. */
+private const val OVERLAY_BACK_FROM = .65f
+
+/**
+ * How much of what stands on a card's picture (its foot shade, its logo or name) a flyer shows at [p] of the way. They
+ * are the card's alone, so they go sooner than the picture does: leaving the card ([fromCard]), all of them at first
+ * and gone by 35 % of the way, eased (`Css.EaseOut`), so no ghost of the logo follows the picture up; coming home, none
+ * until 65 % and all of them as it lands, so the card still takes over in one frame. Pure.
+ */
+internal fun overlayShare(p: Float, fromCard: Boolean): Float {
+    val at = p.coerceIn(0f, 1f)
+    return if (fromCard) {
+        1f - Css.EaseOut.transform((at / OVERLAY_GONE_BY).coerceAtMost(1f))
+    } else {
+        Css.EaseOut.transform(((at - OVERLAY_BACK_FROM) / (1f - OVERLAY_BACK_FROM)).coerceAtLeast(0f))
     }
 }
 

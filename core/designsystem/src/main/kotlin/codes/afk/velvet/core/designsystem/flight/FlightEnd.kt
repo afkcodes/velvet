@@ -78,6 +78,12 @@ internal class FlightEnd(
 
     var layer: GraphicsLayer? = null
 
+    /**
+     * What stands on its picture in its box (a card's foot shade, its logo or name), recorded beside [layer] at the
+     * same size: the flyer lets it go sooner than the picture ([overlayShare]). Null for an end with none.
+     */
+    var overlay: GraphicsLayer? = null
+
     /** What [layer] holds is what it draws now: set as it records, cleared as a flight asks it to. */
     var recorded: Boolean = false
 
@@ -175,6 +181,49 @@ private class FlightEndNode(private var end: FlightEnd, private var root: Flight
         val layer = end.layer ?: requireGraphicsContext().createGraphicsLayer().also { end.layer = it }
         layer.record { this@draw.drawContent() }
         end.recorded = true
+        if (!end.covered) drawLayer(layer)
+    }
+}
+
+/**
+ * What stands on [end]'s picture in its box (a card's foot shade, its logo or name): it flies with the picture,
+ * recorded apart from it ([FlightEnd.overlay]), and is hidden with it. Put it on the box that holds them, as large as
+ * the picture's own box.
+ */
+internal fun Modifier.flightOverlay(end: FlightEnd): Modifier = this then FlightOverlayElement(end)
+
+private data class FlightOverlayElement(private val end: FlightEnd) : ModifierNodeElement<FlightOverlayNode>() {
+    override fun create() = FlightOverlayNode(end)
+
+    override fun update(node: FlightOverlayNode) = node.update(end)
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "flightOverlay"
+    }
+}
+
+private class FlightOverlayNode(private var end: FlightEnd) : Modifier.Node(), DrawModifierNode {
+    override fun onDetach() = forget(end)
+
+    fun update(end: FlightEnd) {
+        if (end !== this.end) forget(this.end)
+        this.end = end
+        invalidateDraw()
+    }
+
+    private fun forget(end: FlightEnd) {
+        end.overlay?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
+        end.overlay = null
+    }
+
+    override fun ContentDrawScope.draw() {
+        val end = end
+        if (!end.recording) {
+            if (!end.covered) drawContent()
+            return
+        }
+        val layer = end.overlay ?: requireGraphicsContext().createGraphicsLayer().also { end.overlay = it }
+        layer.record { this@draw.drawContent() }
         if (!end.covered) drawLayer(layer)
     }
 }

@@ -205,9 +205,10 @@ private fun rememberPrewarmingPress(art: TitleArt): PressSource {
 
 /**
  * The picture of a tile: the backdrop cut as the hero cuts it, under the tile's shade with the logo at its foot, or the
- * poster with the name. All of the box flies ([CoverOrigin.modifier]), the picture drawn uncut so the flyer opens from
- * the tile's cut to the hero's, and the shade and the logo going into the hero's look with it, and coming back out of
- * it home: none of it pops in or out as the flyer leaves or lands. [content] (a tag) stays where it is.
+ * poster with the name. The picture flies ([CoverOrigin.modifier]), drawn uncut so the flyer opens from the tile's cut
+ * to the hero's, and turns into the hero's look; the shade and the logo fly with it ([CoverOrigin.overlayModifier]) and
+ * leave it sooner, coming back as it nears the tile home: none of it pops in or out as the flyer leaves or lands, and
+ * no ghost of the logo follows the picture up. [content] (a tag) stays where it is.
  */
 @Composable
 private fun TilePicture(
@@ -219,9 +220,13 @@ private fun TilePicture(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(modifier.clip(VelvetShapes.art)) {
-        Box(Modifier.fillMaxSize().then(origin.modifier).background(VelvetColors.card)) {
-            Box(Modifier.fillMaxSize().paint(picture, alignment = HeroArtAlignment, contentScale = ContentScale.Crop))
-            Box(Modifier.fillMaxSize().tileShade())
+        Box(
+            Modifier.fillMaxSize()
+                .then(origin.modifier)
+                .background(VelvetColors.card)
+                .paint(picture, alignment = HeroArtAlignment, contentScale = ContentScale.Crop)
+        )
+        Box(Modifier.fillMaxSize().then(origin.overlayModifier).tileShade()) {
             val logo = art.logo
             if (art.background != null && logo != null) {
                 TileLogo(logo, art.name, logoWidth)
