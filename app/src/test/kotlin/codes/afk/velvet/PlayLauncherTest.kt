@@ -1,49 +1,91 @@
 package codes.afk.velvet
 
+import codes.afk.velvet.core.addons.AddonResponse
+import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.ReleasePicker
+import codes.afk.velvet.core.data.SearchDetails
+import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.Video
+import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Player
-import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePreferencesRepository
+import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
+import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.stream
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 
+/** Play buttons outside a title's page go straight to the player with the best release. */
 class PlayLauncherTest {
     private val meta = FakeMetaRepository()
+    private val streams = FakeStreamRepository()
     private val holder = ChosenStreamHolder()
     private val watchlist = FakeWatchlistRepository()
-    private val launcher = PlayLauncher(VideoInfoLoader(meta), holder, watchlist)
+    private val launcher =
+        PlayLauncher(
+            VideoInfoLoader(meta),
+            holder,
+            ReleasePicker(streams, FakePreferencesRepository(), holder, Dispatchers.Unconfined),
+            watchlist,
+        )
+    private val aio = addon("AIOStreams", isAiostreams = true)
+    private val best = stream("[TB+] AIOStreams 4K", url = "https://cdn.example.net/a.mkv")
+
+    private fun offering(videoId: String, vararg found: Stream) =
+        streams.respond(
+            videoId,
+            StreamResults(
+                AddonResponses(listOf(AddonResponse(aio, Outcome.Success(found.toList()))), emptyList()),
+                SearchDetails.NotConfigured,
+            ),
+        )
 
     private fun remember(videoId: String, title: String) =
         holder.set(ChosenStream(videoId, title, stream(), emptyList(), emptyList(), emptyList()))
 
     @Test
-    fun `playing a movie opens its stream list under its name`() = runTest {
+    fun `playing a movie goes straight to the player with its best release`() = runTest {
         meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1", "Dune")))
+        offering("tt1", best)
 
-        assertEquals(Streams("movie", "tt1", "Dune"), launcher.forTitle(ContentType.Movie, "tt1"))
+        assertEquals(Player("movie", "tt1", "Dune"), launcher.forTitle(ContentType.Movie, "tt1"))
+        assertSame(best, holder.get("tt1")?.stream)
     }
 
     @Test
-    fun `playing a series opens the stream list of its first episode`() = runTest {
+    fun `playing a series starts its first episode`() = runTest {
         val first = Video("tt5:1:1", "Good News About Hell", 1, 1, null, null, null)
         meta.respond(
             ContentType.Series,
             "tt5",
             Outcome.Success(metaDetail("tt5", "Severance", ContentType.Series).copy(videos = listOf(first))),
         )
+        offering("tt5:1:1", best)
 
-        assertEquals(Streams("series", "tt5:1:1", "Severance"), launcher.forTitle(ContentType.Series, "tt5"))
+        assertEquals(Player("series", "tt5:1:1", "Severance"), launcher.forTitle(ContentType.Series, "tt5"))
+    }
+
+    @Test
+    fun `a title with nothing to play opens its page, which says so`() = runTest {
+        meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1", "Dune")))
+        offering("tt1")
+
+        assertEquals(Detail("movie", "tt1"), launcher.forTitle(ContentType.Movie, "tt1"))
+        assertNull(holder.get("tt1"))
     }
 
     @Test
@@ -59,16 +101,18 @@ class PlayLauncherTest {
     }
 
     @Test
-    fun `resuming a video whose release is not remembered opens its stream list`() = runTest {
-        meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1", "Dune")))
+    fun `resuming a video whose release is not remembered starts its best release`() = runTest {
+        meta.respond(ContentType.Series, "tt5", Outcome.Success(metaDetail("tt5", "Severance", ContentType.Series)))
+        offering("tt5:2:3", best)
         remember("tt2", "Other")
 
-        assertEquals(Streams("movie", "tt1", "Dune"), launcher.forResume(ContentType.Movie, "tt1"))
+        assertEquals(Player("series", "tt5:2:3", "Severance"), launcher.forResume(ContentType.Series, "tt5:2:3"))
+        assertSame(best, holder.get("tt5:2:3")?.stream)
     }
 
     @Test
-    fun `resuming something whose detail is not known still opens the list`() = runTest {
-        assertEquals(Streams("movie", "tt404", "tt404"), launcher.forResume(ContentType.Movie, "tt404"))
+    fun `resuming something with nothing to play opens its title's page`() = runTest {
+        assertEquals(Detail("series", "tt404"), launcher.forResume(ContentType.Series, "tt404:1:2"))
     }
 
     @Test

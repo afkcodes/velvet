@@ -21,7 +21,6 @@ import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
-import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.feature.detail.DetailTvRoute
 import codes.afk.velvet.feature.home.HomeTvRoute
 import codes.afk.velvet.feature.library.LibraryTvRoute
@@ -29,7 +28,6 @@ import codes.afk.velvet.feature.player.PlayerTvRoute
 import codes.afk.velvet.feature.search.SearchTvRoute
 import codes.afk.velvet.feature.settings.SettingsTvRoute
 import codes.afk.velvet.feature.setup.SetupTvRoute
-import codes.afk.velvet.feature.streams.StreamsTvRoute
 
 /**
  * The TV app: its own navigation display over an app-owned back stack. Back is handled by Navigation 3 through
@@ -57,9 +55,8 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
                     entry<Search> { SearchTvRoute(TvDestinations, searchNavigation) }
                     entry<Library> { LibraryTvRoute(TvDestinations, libraryNavigation) }
                     entry<Settings> { SettingsTvRoute(TvDestinations, settingsNavigation) }
-                    entry<Detail> { key -> DetailTvRoute(key.type, key.id, rememberDetailNavigation(navigator)) }
-                    entry<Streams> { key ->
-                        StreamsTvRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(navigator, key))
+                    entry<Detail> { key ->
+                        DetailTvRoute(key.type, key.id, rememberDetailNavigation(navigator), sourcesFor = key.sources)
                     }
                     entry<Player> { key ->
                         PlayerTvRoute(key.type, key.videoId, key.title, rememberPlayerNavigation(navigator, key))

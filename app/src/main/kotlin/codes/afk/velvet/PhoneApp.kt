@@ -4,11 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import codes.afk.velvet.core.designsystem.component.LocalSheet
+import codes.afk.velvet.core.designsystem.component.SheetHost
+import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
@@ -23,7 +28,6 @@ import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
-import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.navigation.stage.PageStage
 import codes.afk.velvet.core.navigation.stage.StageMetadata
 import codes.afk.velvet.core.navigation.stage.StageState
@@ -39,7 +43,6 @@ import codes.afk.velvet.feature.player.PlayerPhoneRoute
 import codes.afk.velvet.feature.search.SearchPhoneRoute
 import codes.afk.velvet.feature.settings.SettingsPhoneRoute
 import codes.afk.velvet.feature.setup.SetupPhoneRoute
-import codes.afk.velvet.feature.streams.StreamsPhoneRoute
 
 /**
  * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, and over it, on the tabs' roots, the floating
@@ -47,26 +50,34 @@ import codes.afk.velvet.feature.streams.StreamsPhoneRoute
  * from the right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a
  * tab's root takes the tab bar under with the root. Pages are portrait and the player landscape ([PhoneOrientation]).
  * Edge to edge: the pages draw under the status bar and the tab bar themselves and end with room to scroll clear of it.
+ * Over everything is the one sheet ([SheetHost]), which a page raises through `LocalSheet`.
  */
 @Composable
 internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
     val navigator = rememberPhoneNavigator(start)
     val entries = rememberStageEntries(navigator.stacks, rememberPhoneEntries(navigator, launcher))
-    // The pages, which the tab bar frosts.
+    // The pages, which the tab bar and the sheet frost.
     val pages = rememberBackdrop()
     val stage = rememberStageState()
+    // The one sheet, over the pages and the tab bar, that any page raises (Sources, "⋯").
+    val sheet = rememberSheetState()
+    // A sheet belongs to the page it was raised on: leaving it lowers the sheet.
+    LaunchedEffect(navigator.stacks.top) { sheet.dismiss() }
     VelvetTheme(FormFactor.Phone) {
-        Box(Modifier.fillMaxSize().background(VelvetColors.page)) {
-            PageStage(
-                stage,
-                entries,
-                onBack = navigator::back,
-                reduced = rememberReducedMotion(),
-                modifier = Modifier.fillMaxSize().backdropSource(pages),
-            )
-            val current = navigator.stacks.current
-            if (showsTabBar(PhoneDestinations, current)) PhoneChrome(navigator, stage, pages)
-            PhoneOrientation(navigator.stacks.top)
+        CompositionLocalProvider(LocalSheet provides sheet) {
+            Box(Modifier.fillMaxSize().background(VelvetColors.page)) {
+                PageStage(
+                    stage,
+                    entries,
+                    onBack = navigator::back,
+                    reduced = rememberReducedMotion(),
+                    modifier = Modifier.fillMaxSize().backdropSource(pages),
+                )
+                val current = navigator.stacks.current
+                if (showsTabBar(PhoneDestinations, current)) PhoneChrome(navigator, stage, pages)
+                SheetHost(sheet, pages)
+                PhoneOrientation(navigator.stacks.top)
+            }
         }
     }
 }
@@ -99,9 +110,16 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
         entry<Search> { SearchPhoneRoute(searchNavigation) }
         entry<Library> { LibraryPhoneRoute(libraryNavigation) }
         entry<Settings> { SettingsPhoneRoute(settingsNavigation) }
-        entry<Detail> { key -> DetailPhoneRoute(key.type, key.id, rememberDetailNavigation(navigator)) }
-        entry<Streams> { key ->
-            StreamsPhoneRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(navigator, key))
+        // A title's page belongs to the tab it was opened on: the tab bar stays over it, and holds still as it comes
+        // in.
+        entry<Detail>(metadata = StageMetadata.keepsTabBar()) { key ->
+            DetailPhoneRoute(
+                key.type,
+                key.id,
+                rememberDetailNavigation(navigator),
+                cover = key.cover,
+                sourcesFor = key.sources,
+            )
         }
         // The player turns the screen as it opens: it cross-fades in and out rather than sliding (ADR 0016).
         entry<Player>(metadata = StageMetadata.crossFade()) { key ->

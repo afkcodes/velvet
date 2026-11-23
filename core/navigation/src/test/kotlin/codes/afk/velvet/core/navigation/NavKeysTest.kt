@@ -19,12 +19,17 @@ class NavKeysTest {
             Setup,
             Home,
             Detail(type = "series", id = "tt0903747"),
+            Detail(
+                type = "series",
+                id = "tt0903747",
+                cover = "https://images.metahub.space/poster/small/tt0903747/img",
+                sources = "tt0903747:1:1",
+            ),
             Search,
             Library,
             Settings,
             SeeAll(addon = "9f86d081884c7d65", type = "movie", catalogId = "top"),
             AddonPage(addon = "9f86d081884c7d65"),
-            Streams(type = "series", videoId = "tt0903747:1:1", title = "Breaking Bad"),
             Player(type = "movie", videoId = "tt0111161", title = "The Shawshank Redemption"),
         )
 

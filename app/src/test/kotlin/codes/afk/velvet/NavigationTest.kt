@@ -9,7 +9,6 @@ import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
-import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.ui.TopDestination
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
@@ -18,7 +17,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavigationTest {
-    private val streams = Streams("movie", "tt1", "Dune")
     private val player = Player("movie", "tt1", "Dune")
 
     private fun stack(vararg keys: NavKey) = NavBackStack(*keys)
@@ -48,50 +46,45 @@ class NavigationTest {
     }
 
     @Test
-    fun `choosing a release opens the player over the list`() {
-        val stack = stack(Home, streams)
+    fun `Play pressed twice quickly opens the player once`() {
+        val stack = stack(Home, Detail("movie", "tt1"))
 
-        TvNavigator(stack).openPlayer(streams)
+        TvNavigator(stack).openPlayer("movie", "tt1", "Dune")
+        TvNavigator(stack).openPlayer("movie", "tt1", "Dune")
 
-        assertEquals(listOf(Home, streams, player), stack.toList())
+        assertEquals(listOf(Home, Detail("movie", "tt1"), player), stack.toList())
     }
 
     @Test
-    fun `choosing twice quickly opens the player once`() {
-        val stack = stack(Home, streams)
+    fun `another release from the player goes back to the title's page under it, on the sources of what was playing`() {
+        val episode = Player("series", "tt5:2:3", "Severance")
+        val stack = stack(Home, Detail("series", "tt5", cover = "https://img.example.net/tt5.jpg"), episode)
 
-        TvNavigator(stack).openPlayer(streams)
-        TvNavigator(stack).openPlayer(streams)
+        TvNavigator(stack).chooseAnother(episode)
 
-        assertEquals(listOf(Home, streams, player), stack.toList())
+        assertEquals(
+            listOf(Home, Detail("series", "tt5", cover = "https://img.example.net/tt5.jpg", sources = "tt5:2:3")),
+            stack.toList(),
+        )
     }
 
     @Test
-    fun `another release from the player goes back to the list under it`() {
-        val stack = stack(Home, streams, player)
-
-        TvNavigator(stack).chooseAnother(player)
-
-        assertEquals(listOf(Home, streams), stack.toList())
-    }
-
-    @Test
-    fun `another release from a player opened straight from Home puts the list in its place`() {
+    fun `another release from a player opened straight from Home opens the title's page on its sources`() {
         val stack = stack(Home, player)
 
         TvNavigator(stack).chooseAnother(player)
 
-        assertEquals(listOf(Home, streams), stack.toList())
+        assertEquals(listOf(Home, Detail("movie", "tt1", sources = "tt1")), stack.toList())
     }
 
     @Test
     fun `pushing the screen that is already on top does nothing`() {
         val stack = stack(Home)
 
-        stack.push(streams)
-        stack.push(streams)
+        stack.push(Detail("movie", "tt1"))
+        stack.push(Detail("movie", "tt1"))
 
-        assertEquals(listOf(Home, streams), stack.toList())
+        assertEquals(listOf(Home, Detail("movie", "tt1")), stack.toList())
     }
 
     @Test
@@ -158,7 +151,7 @@ class NavigationTest {
         assertEquals(TopDestination.Home, Home.topDestination())
         assertEquals(TopDestination.Library, Library.topDestination())
         assertEquals(null, Settings.topDestination())
-        assertEquals(null, streams.topDestination())
+        assertEquals(null, Detail("movie", "tt1").topDestination())
         assertEquals(null, player.topDestination())
     }
 }

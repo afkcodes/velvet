@@ -12,7 +12,6 @@ import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
-import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.navigation.stage.TabStacks
 import codes.afk.velvet.core.ui.TopDestination
 import org.junit.Assert.assertEquals
@@ -25,7 +24,7 @@ class PhoneNavigatorTest {
     private val library = NavBackStack<NavKey>(Library)
     private val setup = NavBackStack<NavKey>(Setup)
     private val selected = mutableIntStateOf(0)
-    private val streams = Streams("movie", "tt1", "Dune")
+    private val title = Detail("movie", "tt1")
     private val player = Player("movie", "tt1", "Dune")
 
     private fun navigator(firstRun: Boolean = false) =
@@ -50,22 +49,22 @@ class PhoneNavigatorTest {
     fun `a page opens on the tab it was asked from, and the other tabs keep theirs`() {
         val navigator = navigator()
         navigator.select(TopDestination.Search)
-        navigator.push(streams)
+        navigator.push(title)
         navigator.select(TopDestination.Home)
         navigator.push(Settings)
 
         assertEquals(listOf(Home, Settings), home.toList())
-        assertEquals(listOf(Search, streams), search.toList())
+        assertEquals(listOf(Search, title), search.toList())
         navigator.select(TopDestination.Search)
-        assertEquals(streams, navigator.stacks.top)
+        assertEquals(title, navigator.stacks.top)
     }
 
     @Test
     fun `choosing the tab you are on takes it back to its root`() {
         val navigator = navigator()
         navigator.select(TopDestination.Library)
-        navigator.push(streams)
-        navigator.openPlayer(streams)
+        navigator.push(title)
+        navigator.openPlayer("movie", "tt1", "Dune")
         navigator.select(TopDestination.Library)
 
         assertEquals(listOf(Library), library.toList())
@@ -76,7 +75,7 @@ class PhoneNavigatorTest {
     fun `back pops the tab, then goes to Home, then has nothing to do`() {
         val navigator = navigator()
         navigator.select(TopDestination.Search)
-        navigator.push(streams)
+        navigator.push(title)
 
         navigator.back()
         assertEquals(Search, navigator.stacks.top)
@@ -88,15 +87,15 @@ class PhoneNavigatorTest {
     }
 
     @Test
-    fun `another release from the player puts the list in its place`() {
+    fun `another release from the player goes back to the title's page, on the sources of what was playing`() {
         val navigator = navigator()
-        navigator.push(streams)
-        navigator.openPlayer(streams)
-        navigator.openPlayer(streams)
-        assertEquals(listOf(Home, streams, player), home.toList())
+        navigator.push(title)
+        navigator.openPlayer("movie", "tt1", "Dune")
+        navigator.openPlayer("movie", "tt1", "Dune")
+        assertEquals(listOf(Home, title, player), home.toList())
 
         navigator.chooseAnother(player)
-        assertEquals(listOf(Home, streams), home.toList())
+        assertEquals(listOf(Home, title.copy(sources = "tt1")), home.toList())
     }
 
     @Test
