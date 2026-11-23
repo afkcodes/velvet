@@ -38,6 +38,12 @@ internal sealed interface DetailUiState {
         val starting: Starting?,
         /** What "⋯" offers, in its order: the trailer, Start over, the watched marks, Remove from Continue Watching. */
         val menu: ImmutableList<TitleAction>,
+        /**
+         * Whether the hero keeps a row for the [badges]: yes while their answer is unknown, so the words never move
+         * when it comes; no when what Play plays is already known to carry none. Decided once for each video the page
+         * plays.
+         */
+        val badgeRow: Boolean = true,
     ) : DetailUiState
 }
 

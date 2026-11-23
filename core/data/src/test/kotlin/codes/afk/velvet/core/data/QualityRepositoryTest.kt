@@ -275,6 +275,20 @@ class QualityRepositoryTest {
     }
 
     @Test
+    fun `what is known is told without asking anyone, a stale answer too, and nothing when none is kept`() = runTest {
+        val store = FakeQualityStore(mapOf("movie:tt1" to CachedQuality(remembered, clock.instant())))
+        clock.advanceBy(25.hours)
+        val repository = repository(store = store)
+
+        assertEquals(remembered, repository.known(ContentType.Movie, "tt1"))
+        assertNull(repository.known(ContentType.Movie, "tt2"))
+        advanceUntilIdle()
+
+        assertTrue("nobody is asked", streams.requests.isEmpty())
+        assertTrue(subtitles.requests.isEmpty())
+    }
+
+    @Test
     fun `a stale saved answer is returned at once and asked for again behind it`() = runTest {
         val store = FakeQualityStore(mapOf("movie:tt1" to CachedQuality(remembered, clock.instant())))
         clock.advanceBy(25.hours)

@@ -104,8 +104,12 @@ like a flash", and going home "the name of the title comes late as an overlay". 
 tile's sharp picture alone, came down about 100 ms after the tap with the title's words already on it, and the hero's
 blur and low shade then faded in under them over the 180 ms hand-over; going home the flyer carried the picture alone,
 and the tile's shade and logo appeared in one frame as it landed.
-- **What flies is all of the card's picture box**: the picture uncut, its foot shade and its logo (or its name). A tag
-  over the picture and the caption under it stay where they are; only the box is hidden while it is away.
+- **What flies is all of the card's picture box**: the picture uncut, and what stands on it, its foot shade and its
+  logo (or its name), recorded apart (`CoverOrigin.overlayModifier`). A tag over the picture and the caption under it
+  stay where they are; only the box is hidden while it is away. What stands on the picture is the card's alone, so it
+  is on a shorter curve of the same flight (`overlayShare`): leaving the card it is gone by 35 % of the way, eased
+  (`Css.EaseOut`), so no ghost of the logo follows the picture up (the architect saw one for 60 % of the flight);
+  coming home it comes in from 65 % and is whole as it lands, so the card still takes over in one frame.
 - **The flyer carries both looks.** A hero gives its flight its look, the very bitmap it draws in its place
   (`rememberCoverTarget(look = …)`). On the flight's own progress (`Feels.Ghost`) the flyer cross-fades, in the draw
   phase, from the card's drawing into that look (`lookShare`: the look under, the card's drawing over it in a layer of
@@ -126,12 +130,15 @@ and the tile's shade and logo appeared in one frame as it landed.
   none is shown under the flyer, which fades over it in `Arrives` as before. A hero waits hidden from the tap until the
   flyer lands on it. The latest art and the latest two looks are kept, so a title opened again has its look at once.
 - **The words' anchor is final**: the blur is anchored to the words once they stand where they stay (their logo's shape
-  known) and never moved; the badges' row keeps its place whether or not they have come, and they fade in.
+  known) and never moved. The badges' row keeps its place while their answer is unknown, and they fade in when it
+  comes; a video already known to carry none (#17's cache, fresh or stale: `QualityRepository.known`) is laid out with
+  no row from the start. Decided once for each video the page plays, so the words never move for it.
 - **The corner's spring** (`Feels.Ghost`) goes a little past the hero's square corner, and a path given a corner below
   none is empty: the flyer was cut away for the last few frames before it landed, a flash of its own. The corner is held
   at none.
 - **Measured** on the POCO, profile build, 120 Hz, `gfxinfo` over ten trips from a Home tile to its page and back with a
-  real press: before, 2.72 % and 2.43 % of frames past their deadline, p99 40 ms; now 2.04 % and 1.94 %, p99 20 ms,
+  real press: before, 2.72 % and 2.43 % of frames past their deadline, p99 40 ms; now 2.04 %, 1.94 % and (with the
+  shade and logo on their own curve) 1.85 %, p99 19 to 20 ms,
   and 1.65 %, p99 18 ms, over nine trips through three titles whose looks were not kept (GPU p95 6 ms, 4 to 5 before).
   The hero no longer draws five live blurs in its first frames nor reads them back on the main thread. Off the main
   thread a cold title's art is read in 17 to 34 ms, blurred in 43 to 69 and baked in 23 to 29; its look came 6 to 22 %

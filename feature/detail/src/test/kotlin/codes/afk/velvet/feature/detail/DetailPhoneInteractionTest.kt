@@ -1,6 +1,10 @@
 package codes.afk.velvet.feature.detail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -64,6 +68,21 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithText("Nothing to play").assertIsDisplayed()
         compose.onNodeWithTag("btn:retry").performClick()
         assertEquals(listOf("retry"), actions.calls)
+    }
+
+    @Test
+    fun badgesKnownToBeNoneLeaveNoRowAndTheWordsStandLower() {
+        var state by mutableStateOf<DetailUiState>(DetailSamples.nothingToPlay.copy(badgeRow = true))
+        compose.setContent { DetailPhoneHost(state, actions) }
+        compose.waitForIdle()
+        val reserved = compose.onNodeWithTag("detail:words").getBoundsInRoot().top
+        compose.onNodeWithTag("detail:badges").assertExists()
+
+        compose.runOnIdle { state = DetailSamples.nothingToPlay }
+        compose.waitForIdle()
+        val none = compose.onNodeWithTag("detail:words").getBoundsInRoot().top
+        compose.onNodeWithTag("detail:badges").assertDoesNotExist()
+        assertEquals("the words stand a badges' row lower", BADGE_ROW_DP, (none - reserved).value, 1f)
     }
 
     @Test
@@ -192,5 +211,8 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
 
     private companion object {
         const val SETTLED_MILLIS = 1_500L
+
+        /** The badges' row: 9 dp above it and a line of their type, 19. */
+        const val BADGE_ROW_DP = 28f
     }
 }

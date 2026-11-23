@@ -125,7 +125,9 @@ to `VelvetTheme`.
   logo is dark, looked at after the page shows; `titlesInGenre` for a movie's "More <first genre>" without the title itself),
   `ProgressRepository.titleProgress` and `WatchlistRepository` (My List). The meta and the progress decide what Play plays
   (`playTargetOf`): a movie itself, resuming where the viewer stopped; for a series the episode the viewer was last in, else
-  the next one out and not watched after a finished one, else the first one out (specials never decide). While the page is
+  the next one out and not watched after a finished one, else the first one out (specials never decide). Before the
+  page's first state, `QualityRepository.known` (nothing asked) says whether that video is already known to carry no
+  quality badges, so the hero lays its words out with or without the badges' row from the start. While the page is
   shown, `TitleSources` asks `StreamRepository.streams` for that video (and `SubtitleRepository` for the CC badge) and ranks
   the releases with `StreamResults.ranked` off the main thread; the badges are `summarizeQuality` of them, and the sources
   (filters All and each resolution offered, with counts, none when only one is) are exactly that ranked list. Play hands the

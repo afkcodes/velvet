@@ -52,6 +52,7 @@ import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.TitleAction
 import codes.afk.velvet.feature.detail.TitleUi
 import codes.afk.velvet.feature.detail.ui.SourceBadges
+import kotlinx.collections.immutable.ImmutableList
 
 // The mock's `.tcopy`: the words stand 66 dp above the hero's foot, 20 in from its sides, centred, where Home's do.
 private val WordsBottom = 66.dp
@@ -103,14 +104,7 @@ internal fun TitleHero(
             BasicText(page.title.kicker.uppercase(), style = VelvetTheme.typography.eyebrow)
             Logo(page.title, logo, Modifier.padding(top = KickerToLogo))
             ByLine(page.title, Modifier.padding(top = LogoToLine))
-            Box(Modifier.padding(top = LineToBadges)) {
-                // The row keeps its place before the badges come, and when none do: a line of their type, unseen.
-                BasicText(" ", style = VelvetTheme.typography.badge)
-                SourceBadges(
-                    page.badges,
-                    Modifier.arrivesWhen(page.badges.isNotEmpty()).testTag("detail:badges"),
-                )
-            }
+            if (page.badgeRow) BadgeRow(page.badges, Modifier.padding(top = LineToBadges))
             HeroActions(page, actions, stage, onSources, Modifier.padding(top = BadgesToActions))
             page.play?.let { UnderPlay(it, actions, Modifier.padding(top = ActionsToLine)) }
         }
@@ -133,6 +127,18 @@ private fun Logo(title: TitleUi, painter: Painter?, modifier: Modifier = Modifie
             modifier = modifier.alpha(if (title.logoIsDark == null) 0f else 1f),
             painter = painter,
         )
+    }
+}
+
+/**
+ * The quality badges' row, which keeps its place before they come and when none do (a line of their type, unseen), so
+ * the words above never move for them; they fade in as they land.
+ */
+@Composable
+private fun BadgeRow(badges: ImmutableList<String>, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        BasicText(" ", style = VelvetTheme.typography.badge)
+        SourceBadges(badges, Modifier.arrivesWhen(badges.isNotEmpty()).testTag("detail:badges"))
     }
 }
 

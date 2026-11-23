@@ -84,8 +84,8 @@ its page is on screen, and a page known to have none is laid out without it when
   (`StatusBarStrip(below = 70.dp)`). Then the story, pulled 42 dp up into the hero's fade (15/22, three lines, "More"), the facts (72 dp labels, 12 apart),
   the episodes (a 140 x 79 still, the words 12 to its right, 16 apart; seasons in `GlassSegments`) and "More <genre>"
   (posters). The words never move part by part: the page fades in once, as Home's hero. The badges' row keeps its
-  place whether or not they have come (they fade in), and the blur is anchored to the words once their logo's shape is
-  known, and never moved after.
+  place while their answer is unknown (they fade in when it comes) and is left out when the video is already known to
+  carry none; the blur is anchored to the words once their logo's shape is known, and never moved after.
 - Play's states keep the pill's size: looking is the spinner in place of the glyph ("Still looking…" after 8 s);
   nothing to play is a `QuietPill` and one line under the actions, "No add-on has this yet · Try again".
 - Until the title has loaded its hero shows the picture of the card that opened it (`Detail.cover`).
@@ -202,7 +202,8 @@ Uta moment and say which.
   with `PageDots` under the buttons following the pager while drawing.
 - Cover flights (ADR 0016, `flight/`): a phone card that opens a title passes its `FlightKey` (the title's type and id;
   `PhoneArtTile`, `PhoneGridArtTile` and `PhoneTopArtTile` take it, anything else uses `rememberCoverOrigin` with the
-  modifier on the picture's box inside its clip, so the shade and logo fly too, and `take()` before it opens the page).
+  modifier on the picture's box inside its clip and `overlayModifier` on the box of its shade and logo, which fly too
+  and leave the flyer by a third of the way, and `take()` before it opens the page).
   Its own drawing flies on `Feels.Ghost` with `Poses.FlyerShadow` into the title page's hero (`rememberCoverTarget`
   with the hero's baked look, and a `FlightBedLayer` under the hero's words), cross-fading on its own progress into
   that look, so it lands as exactly the hero and goes in one frame; home on Back it is the reverse, landing as exactly

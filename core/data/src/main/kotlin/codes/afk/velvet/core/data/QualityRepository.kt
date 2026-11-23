@@ -20,4 +20,11 @@ public interface QualityRepository {
      * failure.
      */
     public suspend fun quality(type: ContentType, videoId: String): QualitySummary?
+
+    /**
+     * What is already known of [videoId], fresh or stale, from memory or the device, without asking the add-ons; null
+     * when nothing is kept. A page that has to lay itself out before an answer can come (the title page's badges' row)
+     * asks this.
+     */
+    public suspend fun known(type: ContentType, videoId: String): QualitySummary?
 }

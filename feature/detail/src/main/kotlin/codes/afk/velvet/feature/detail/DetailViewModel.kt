@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -68,6 +69,11 @@ constructor(
                 marks.progressOf(request.type, request.id),
             ) { load, watched ->
                 titleStateOf(load, watched, clock.instant())
+            }
+            // Known before the page's first state, and once for each video: the hero's words never move for it.
+            .mapLatest { state ->
+                state.target?.let { state.copy(noBadges = sources.knownToHaveNoBadges(request.type, it.videoId)) }
+                    ?: state
             }
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), replay = 1)
 

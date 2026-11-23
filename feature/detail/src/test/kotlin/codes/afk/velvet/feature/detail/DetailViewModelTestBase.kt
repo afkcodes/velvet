@@ -13,6 +13,7 @@ import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeQualityRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
 import codes.afk.velvet.core.testing.FakeTitleArtRepository
@@ -40,6 +41,7 @@ abstract class DetailViewModelTestBase {
     internal val catalogs = FakeCatalogRepository()
     internal val progress = FakeProgressRepository()
     internal val watchlist = FakeWatchlistRepository()
+    internal val quality = FakeQualityRepository()
     internal var darkLogos = true
 
     /** When set, looking at a logo waits for this answer. */
@@ -78,6 +80,7 @@ abstract class DetailViewModelTestBase {
                 subtitles,
                 preferences,
                 ReleasePicker(streams, preferences, holder, main.dispatcher),
+                quality,
                 main.dispatcher,
             ),
             TitleMarks(progress, watchlist, CardActions(progress, watchlist, meta, FixedClock())),
