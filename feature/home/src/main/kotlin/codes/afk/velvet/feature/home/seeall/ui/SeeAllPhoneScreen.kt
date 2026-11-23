@@ -47,6 +47,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.CardMenuSheet
 import codes.afk.velvet.core.ui.PhoneGridPoster
+import codes.afk.velvet.core.ui.flightKey
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.core.ui.year
 import codes.afk.velvet.feature.home.R
@@ -143,6 +144,7 @@ private fun LazyGridScope.titles(content: SeeAllContent, actions: SeeAllActions,
                         Modifier.animateItem(fadeIn, null, null)
                             .padding(bottom = RowGap)
                             .testTag("seeall:title:${title.id}"),
+                    flight = title.flightKey,
                 )
             }
             if (content.moreFailed) {

@@ -7,7 +7,10 @@ import codes.afk.velvet.core.designsystem.motion.Poses
 // How one page gives way to another, as Uta's stage does: each is a new target for a value a page already has, so a
 // transition caught in flight goes on from where it stands.
 
-/** A page pushed: it comes in from the right on [Feels.Nav]; the one under it goes to −118 dp on the same value. */
+/**
+ * A page pushed: it comes in from the right on [Feels.Nav]; the one under it goes to −118 dp on the same value. The
+ * card tapped to open it flies into its hero, on its own spring, from the first frame on time.
+ */
 internal fun StageState.push(from: PageSlot, to: PageSlot, fresh: Boolean) {
     from.above = to
     to.leaving = false
@@ -16,11 +19,13 @@ internal fun StageState.push(from: PageSlot, to: PageSlot, fresh: Boolean) {
     becomeTop(to)
     starting = {
         if (reduced) {
+            flights.forgetTaken()
             launchNow { to.arrival.snapTo(1f) }
         } else {
             to.opening?.cancel()
             to.opening = launchNow {
                 if (fresh) awaitFramesOnTime()
+                launchNow { flights.pushed(to.flight) }
                 launchNow { to.arrival.animateTo(1f, Feels.Nav.progress()) }
                 if (fresh) launchNow { to.parts.enter(Poses.PARTS_WAIT_MS) }
             }
@@ -43,7 +48,10 @@ private suspend fun awaitFramesOnTime() {
     }
 }
 
-/** A page popped: it goes back to the right, on [Feels.Nav] or on the spring and speed a let-go finger handed it. */
+/**
+ * A page popped: it goes back to the right, on [Feels.Nav] or on the spring and speed a let-go finger handed it, and
+ * the picture that flew into its hero flies home to its card, if both are in view.
+ */
 internal fun StageState.pop(from: PageSlot, to: PageSlot) {
     from.opening?.cancel()
     // What was between them on their stack goes with no motion of its own. Another tab's page stays, under them.
@@ -70,6 +78,7 @@ internal fun StageState.pop(from: PageSlot, to: PageSlot) {
                 else -> from.arrival.animateTo(0f, Feels.Nav.progress())
             }
         }
+        if (!reduced) flights.popped(from.flight, to.flight)
     }
 }
 
@@ -84,6 +93,7 @@ internal fun StageState.tab(from: PageSlot, to: PageSlot, dir: Int, fresh: Boole
     val hand = handed
     handed = null
     starting = {
+        flights.forgetTaken()
         when {
             reduced ->
                 launchNow {

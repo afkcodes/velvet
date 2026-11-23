@@ -1,7 +1,14 @@
 package codes.afk.velvet.core.designsystem.motion
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/**
+ * A picture's own shadow, as the stylesheet writes one: `box-shadow: 0 y blur -spread rgba(0, 0, 0, alpha)`. What an
+ * end of a cover flight has here is what the flyer carries as it leaves it or comes down on it (Uta's `CoverShadow`).
+ */
+@Immutable public data class CoverShadow(val y: Dp, val blur: Dp, val spread: Dp, val alpha: Float)
 
 /**
  * Where a page stands in a transition, and the numbers of the back gesture: Uta's poses. The screen's width is the real
@@ -44,4 +51,20 @@ public object Poses {
 
     /** A body's rest, in dp. */
     public const val BODY_REST_DP: Float = .05f
+
+    /** Uta's `.flyer`: `0 26px 50px -22px rgba(0, 0, 0, .7)`, in the scale of the larger end of its flight. */
+    public val FlyerShadow: CoverShadow = CoverShadow(y = 26.dp, blur = 50.dp, spread = 22.dp, alpha = .7f)
+
+    /**
+     * Over this much of its travel at each end the flyer's shadow is that end's, so neither leaving nor landing steps.
+     */
+    public val FlyerShadowFadeOver: Dp = 48.dp
+
+    /**
+     * A pop flies back only between ends that stand at least this far in from the top and the foot (Uta's `inView`).
+     */
+    public val FlightInView: Dp = 40.dp
+
+    /** A flyer's own rest, in pixels of its rectangle. */
+    public const val FLYER_REST_PX: Float = .5f
 }

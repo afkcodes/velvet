@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.flight.FlightKey
+import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -51,7 +53,8 @@ public val CardKind.phoneCardHeight: Dp
  * The base tappable card on the phone: [artwork] in a radius-8 card of a [kind] (2:3 poster or 16:9), with [content]
  * drawn over it (progress, a logo, a badge) and an optional [label] below. It goes down to 96.5 % while pressed, as
  * Uta's tiles do; a long press calls [onLongClick] (its menu). There is no focus effect: that is the TV's language.
- * [contentDescription] is what a screen reader says.
+ * [contentDescription] is what a screen reader says. A card that opens a title's page says which ([flight]): tapped,
+ * its picture flies into that page's hero, and back to it on Back.
  */
 @Composable
 public fun PhoneCard(
@@ -62,14 +65,30 @@ public fun PhoneCard(
     kind: CardKind = CardKind.Poster,
     onLongClick: (() -> Unit)? = null,
     label: (@Composable () -> Unit)? = null,
+    flight: FlightKey? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
+    val origin = rememberCoverOrigin(flight)
     Column(
         modifier
             .width(kind.phoneWidth)
-            .pressable(onClick, PressScale.TILE, onLongClick = onLongClick, contentDescription = contentDescription)
+            .pressable(
+                onClick = {
+                    origin.take()
+                    onClick()
+                },
+                scale = PressScale.TILE,
+                onLongClick = onLongClick,
+                contentDescription = contentDescription,
+            )
     ) {
-        Box(Modifier.fillMaxWidth().height(kind.phoneHeight).clip(VelvetShapes.art).background(VelvetColors.card)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .height(kind.phoneHeight)
+                .clip(VelvetShapes.art)
+                .then(origin.modifier)
+                .background(VelvetColors.card)
+        ) {
             Image(
                 artwork,
                 contentDescription = null,

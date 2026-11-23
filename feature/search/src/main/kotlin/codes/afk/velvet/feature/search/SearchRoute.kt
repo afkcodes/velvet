@@ -51,7 +51,7 @@ internal fun SearchHost(
                 SearchActions,
                 CardMenuControls by cardMenuControls(
                     viewModel.menu,
-                    navigation.onOpenTitle,
+                    { type, titleId -> navigation.onOpenTitle(type, titleId, null) },
                     navigation.onPlayTitle,
                     navigation.onResume,
                 ) {
@@ -63,7 +63,7 @@ internal fun SearchHost(
 
                 override fun onOpen(title: MetaPreview) {
                     viewModel.onOpenResult()
-                    navigation.onOpenTitle(title.type, title.id)
+                    navigation.onOpenTitle(title.type, title.id, title.poster)
                 }
 
                 override fun onPlay(title: MetaPreview) {

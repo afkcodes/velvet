@@ -34,6 +34,9 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventState
+import codes.afk.velvet.core.designsystem.flight.LocalFlightPage
+import codes.afk.velvet.core.designsystem.flight.flightRoot
+import codes.afk.velvet.core.designsystem.flight.flightStage
 import codes.afk.velvet.core.designsystem.motion.LocalPageParts
 import codes.afk.velvet.core.designsystem.motion.Poses
 import kotlinx.coroutines.flow.collectLatest
@@ -59,7 +62,10 @@ public fun rememberStageState(): StageState {
  * A page out of view stays composed, so any change of page lets the keyboard go. Only the page on top hears back: each
  * page has its own back dispatcher, enabled while it is on top.
  *
- * @param reduced animations are off: pages land, and a back swipe is a cross-fade.
+ * The card tapped to open a title flies into the title page's hero and home again (`CoverFlights`): each page's content
+ * finds its side of it through `LocalFlightPage`.
+ *
+ * @param reduced animations are off: pages land, a back swipe is a cross-fade, and nothing flies.
  */
 @Composable
 public fun PageStage(
@@ -71,6 +77,8 @@ public fun PageStage(
 ) {
     state.reduced = reduced
     state.density = LocalDensity.current
+    state.flights.enabled = !reduced
+    state.flights.density = state.density
     state.show(entries)
     val focus = LocalFocusManager.current
     val topKey = state.top?.key
@@ -90,7 +98,7 @@ public fun PageStage(
 private fun StagePages(state: StageState, modifier: Modifier = Modifier) {
     val pages = state.composed
     Layout(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().flightStage(state.flights),
         content = {
             pages.forEach { page ->
                 key(page.key) {
@@ -117,7 +125,11 @@ private fun StagePages(state: StageState, modifier: Modifier = Modifier) {
     }
 }
 
-/** One page, on a layer that moves in the draw phase, with its body on one that fades and slides for a tab change. */
+/**
+ * One page, on a layer that moves in the draw phase, with its body on one that fades and slides for a tab change. A
+ * page moving is a texture, but not while a flyer is drawn in it: a texture is cut at its edge, and a flyer goes
+ * outside it.
+ */
 @Composable
 private fun PageFrame(state: StageState, page: PageSlot) {
     val back = rememberNavigationEventDispatcherOwner(enabled = page.isTop)
@@ -126,10 +138,12 @@ private fun PageFrame(state: StageState, page: PageSlot) {
             .graphicsLayer {
                 val x = state.pageXOf(page, size.width, Poses.UnderX.toPx())
                 translationX = x
+                val moving = x != 0f || page.arrival.isRunning
                 compositingStrategy =
-                    if ((x != 0f || page.arrival.isRunning) && !page.parts.moving) CompositingStrategy.Offscreen
+                    if (moving && !page.parts.moving && !page.flight.holdsFlyer) CompositingStrategy.Offscreen
                     else CompositingStrategy.Auto
             }
+            .flightRoot(page.flight)
             // Only the page on top takes a touch: what shows under one on its way in is not there to press.
             .pointerInput(page) {
                 awaitPointerEventScope {
@@ -149,6 +163,7 @@ private fun PageFrame(state: StageState, page: PageSlot) {
     ) {
         CompositionLocalProvider(
             LocalPageParts provides page.parts,
+            LocalFlightPage provides page.flight,
             LocalNavigationEventDispatcherOwner provides back,
         ) {
             page.entry.Content()

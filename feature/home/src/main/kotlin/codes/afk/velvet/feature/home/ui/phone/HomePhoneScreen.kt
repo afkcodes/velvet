@@ -89,12 +89,14 @@ private fun PhoneLoaded(
     val stage = rememberBackdrop()
     // Where each hero's words begin, which anchors the blur under them.
     val tops = remember { HeroWordTops() }
+    // Each hero's art, which flies to the title page its page opens.
+    val origins = remember { HeroOrigins() }
     val end = tabBarClearance()
     Box(modifier.fillMaxSize().backdropSource(page)) {
-        HeroStage(state.heroes, pager, tops, Modifier.followHero(list, HERO_KEY).backdropSource(stage))
+        HeroStage(state.heroes, pager, tops, origins, Modifier.followHero(list, HERO_KEY).backdropSource(stage))
         LazyColumn(Modifier.fillMaxSize().testTag("home:list"), list, PaddingValues(bottom = end)) {
             item(key = HERO_KEY, contentType = HERO_KEY) {
-                PhoneHero(state.heroes, pager, actions, stage, tops, offline = content.isOffline)
+                PhoneHero(state.heroes, pager, actions, stage, tops, origins, offline = content.isOffline)
             }
             items(content.items, key = { it.key }, contentType = { it.contentType() }) {
                 PhoneSection(

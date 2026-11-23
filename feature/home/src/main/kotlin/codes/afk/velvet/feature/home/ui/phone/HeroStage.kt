@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -27,6 +28,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.FlowingBlurArt
+import codes.afk.velvet.core.designsystem.flight.CoverOrigin
+import codes.afk.velvet.core.designsystem.flight.FlightKey
+import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.frost.Room
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.ui.ArtworkDecoding
@@ -87,17 +91,41 @@ internal class HeroWordTops {
 }
 
 /**
+ * Each hero's picture as a flight's end, by hero: the art is the stage's and the tap is its page's, so the page takes
+ * its picture through this ([take]) as it opens the title.
+ */
+@Stable
+internal class HeroOrigins {
+    private val origins = HashMap<String, CoverOrigin>()
+
+    fun put(key: String, origin: CoverOrigin) {
+        origins[key] = origin
+    }
+
+    fun remove(key: String, origin: CoverOrigin) {
+        if (origins[key] === origin) origins.remove(key)
+    }
+
+    /** Hero [key]'s page opens its title: its picture flies into the title's hero. */
+    fun take(key: String) {
+        origins[key]?.take()
+    }
+}
+
+/**
  * What the hero stands on, drawn behind the page's list and moving with it: the room (the front title's art blurred
  * into light, crossfading as the pager turns), the heroes' art side by side as the pager has them, each sharp at the
  * top and softer and darker down to where it fades into the room ([FlowingBlurArt]), and the top shade. It is the
  * backdrop the hero's glass buttons and the top row frost, so it is drawn here, apart from them: glass never reads a
- * backdrop it is part of.
+ * backdrop it is part of. A hero opening its title gives its art to the title page's hero ([origins]): the art keeps
+ * its place, with the words on it, and the title page comes in over it showing it where it stands.
  */
 @Composable
 internal fun HeroStage(
     heroes: ImmutableList<HeroUi>,
     pager: PagerState,
     tops: HeroWordTops,
+    origins: HeroOrigins,
     modifier: Modifier = Modifier,
 ) {
     // A hero not yet settled has no art: its page is drawn once, as it will stay.
@@ -106,7 +134,7 @@ internal fun HeroStage(
     val front = heroes.getOrNull(pager.currentPage)?.art
     Box(modifier.fillMaxWidth()) {
         Room(rooms[front])
-        HeroArts(heroes, pager, tops, Modifier.fillMaxWidth().height(HeroHeight))
+        HeroArts(heroes, pager, tops, origins, Modifier.fillMaxWidth().height(HeroHeight))
     }
 }
 
@@ -120,6 +148,7 @@ private fun HeroArts(
     heroes: ImmutableList<HeroUi>,
     pager: PagerState,
     tops: HeroWordTops,
+    origins: HeroOrigins,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.clipToBounds().topShade()) {
@@ -129,17 +158,32 @@ private fun HeroArts(
             val hero = heroes[index]
             key(hero.key) {
                 val blurTop = remember(tops, hero.key) { { tops.blurTop(hero.key) } }
+                val origin = rememberHeroOrigin(hero, origins)
                 HeroArt(
                     hero.art,
                     width,
                     blurTop,
-                    Modifier.fillMaxSize().graphicsLayer {
-                        translationX = (index - pager.currentPage - pager.currentPageOffsetFraction) * size.width
-                    },
+                    Modifier.fillMaxSize()
+                        .graphicsLayer {
+                            translationX = (index - pager.currentPage - pager.currentPageOffsetFraction) * size.width
+                        }
+                        .then(origin.modifier),
                 )
             }
         }
     }
+}
+
+/** [hero]'s art as the start of a flight to its title's page, kept in [origins] while it is composed. */
+@Composable
+private fun rememberHeroOrigin(hero: HeroUi, origins: HeroOrigins): CoverOrigin {
+    val key = remember(hero.type, hero.titleId) { FlightKey(hero.type.value, hero.titleId) }
+    val origin = rememberCoverOrigin(key, radius = 0.dp, keepsPlace = true)
+    DisposableEffect(origins, hero.key, origin) {
+        origins.put(hero.key, origin)
+        onDispose { origins.remove(hero.key, origin) }
+    }
+    return origin
 }
 
 @Composable

@@ -22,6 +22,11 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.FlowingBlurArt
+import codes.afk.velvet.core.designsystem.flight.FlightBed
+import codes.afk.velvet.core.designsystem.flight.FlightBedLayer
+import codes.afk.velvet.core.designsystem.flight.FlightKey
+import codes.afk.velvet.core.designsystem.flight.FootFade
+import codes.afk.velvet.core.designsystem.flight.rememberCoverTarget
 import codes.afk.velvet.core.designsystem.frost.Room
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.ui.ArtworkDecoding
@@ -38,6 +43,9 @@ private val BlurAboveWords = 27.dp
 
 /** The art, its blur and its shade are whole to 60 % of the hero and fade into the room below (`.artwrap`). */
 private const val ART_SOLID_TO = .6f
+
+/** The same fade, which a card's picture flying in comes to as it lands. */
+private val ArtFade = FootFade(ART_SOLID_TO, 1f)
 
 /** Below Android 12 the art's soft copy is decoded this many times smaller than it is drawn: soft by itself. */
 private const val SOFT_SCALE = 10
@@ -68,14 +76,26 @@ internal class WordsTop {
  * art sharp at the top and softer and darker down to where it fades into the room ([FlowingBlurArt]), and the top
  * shade. It is the backdrop the hero's glass buttons frost, so it is drawn here, apart from them. Until the title's own
  * art has arrived it shows [cover], the picture of the card that opened the page.
+ *
+ * The card's picture flies into the art ([flight], the page's title): the flyer is drawn in a bed over the art and
+ * under the top shade, the words and the buttons, and lets go of it as it lands, so the art's blur comes in then.
  */
 @Composable
-internal fun TitleStage(art: String?, cover: String?, words: WordsTop, modifier: Modifier = Modifier) {
+internal fun TitleStage(
+    art: String?,
+    cover: String?,
+    words: WordsTop,
+    modifier: Modifier = Modifier,
+    flight: FlightKey? = null,
+) {
     val rooms = rememberRoomPictures(remember(art) { art?.let { persistentListOf(it) } ?: persistentListOf() }).value
+    val bed = remember { FlightBed() }
+    val target = rememberCoverTarget(flight, ArtAlignment, bed, ArtFade)
     Box(modifier.fillMaxWidth()) {
         Room(art?.let { rooms[it] })
         BoxWithConstraints(Modifier.fillMaxWidth().height(HeroHeight).topShade()) {
-            HeroArt(art, cover, maxWidth, words::blurTop, Modifier.fillMaxSize())
+            HeroArt(art, cover, maxWidth, words::blurTop, Modifier.fillMaxSize().then(target.modifier))
+            FlightBedLayer(bed)
         }
     }
 }

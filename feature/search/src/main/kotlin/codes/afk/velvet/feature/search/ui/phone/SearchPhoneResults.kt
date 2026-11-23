@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
@@ -42,6 +43,7 @@ import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.PlayPill
 import codes.afk.velvet.core.designsystem.phone.PlayPillSize
+import codes.afk.velvet.core.designsystem.phone.PosterShadow
 import codes.afk.velvet.core.designsystem.phone.SegmentedControl
 import codes.afk.velvet.core.designsystem.phone.posterShadow
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -52,6 +54,7 @@ import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.PhonePosterCard
+import codes.afk.velvet.core.ui.flightKey
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.core.ui.year
 import codes.afk.velvet.feature.search.R
@@ -167,13 +170,21 @@ private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdr
     }
 }
 
+/** The top result's poster, which flies with its shadow into the title page's hero. */
 @Composable
 private fun TopPoster(title: MetaPreview, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val origin = rememberCoverOrigin(title.flightKey, shadow = PosterShadow)
+    val tapped = {
+        origin.take()
+        onClick()
+    }
     Box(
-        Modifier.pressable(onClick, PressScale.TILE, onLongClick = onLongClick, contentDescription = title.name)
+        Modifier.pressable(tapped, PressScale.TILE, onLongClick = onLongClick, contentDescription = title.name)
+            .then(origin.shadowModifier)
             .posterShadow()
             .size(TopPosterWidth, TopPosterHeight)
             .clip(VelvetShapes.art)
+            .then(origin.modifier)
             .background(VelvetColors.card)
             .testTag("search:top")
     ) {

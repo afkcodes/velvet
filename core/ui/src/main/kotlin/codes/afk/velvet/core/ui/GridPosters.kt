@@ -24,6 +24,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.flight.CoverOrigin
+import codes.afk.velvet.core.designsystem.flight.FlightKey
+import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -43,7 +46,8 @@ private const val FALLBACK_LINES = 4
  * A poster in a grid on the phone (`.grid3 .card`): it fills the width its cell gives it and is [height] tall, radius
  * 8, with the title's [name] on the card when there is no picture; under it the [name] (13/17) and an optional
  * [caption] (a year, 12/17). [content] draws over the picture (a tag, the progress bar, the watched tick). Tap calls
- * [onClick], a long press [onLongClick]; it goes down to 96.5 % as Uta's tiles do.
+ * [onClick], a long press [onLongClick]; it goes down to 96.5 % as Uta's tiles do. A poster that opens a title's page
+ * says which ([flight]): tapped, its picture flies into that page's hero, and back on Back.
  */
 @Composable
 public fun PhoneGridPoster(
@@ -54,16 +58,23 @@ public fun PhoneGridPoster(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
+    flight: FlightKey? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val typography = VelvetTheme.typography
-    Column(modifier.pressable(onClick, PressScale.TILE, onLongClick = onLongClick, contentDescription = name)) {
+    val origin = rememberCoverOrigin(flight)
+    val tapped = {
+        origin.take()
+        onClick()
+    }
+    Column(modifier.pressable(tapped, PressScale.TILE, onLongClick = onLongClick, contentDescription = name)) {
         PosterArt(
             poster,
             name,
             Modifier.fillMaxWidth().height(height),
             decodeHeight = height,
             arrives = true,
+            origin = origin,
             content = content,
         )
         BasicText(
@@ -108,10 +119,12 @@ private fun PosterArt(
     modifier: Modifier = Modifier,
     decodeHeight: Dp = DecodeHeight,
     arrives: Boolean = false,
+    origin: CoverOrigin? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val artwork = rememberAsyncArtwork(poster, decodeHeight * POSTER_ASPECT, decodeHeight, arrives = arrives)
-    Box(modifier.clip(VelvetShapes.art).background(VelvetColors.card)) {
+    val flies = origin?.modifier ?: Modifier
+    Box(modifier.clip(VelvetShapes.art).then(flies).background(VelvetColors.card)) {
         Image(artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (poster == null || artwork.isMissing()) {
             BasicText(

@@ -3,6 +3,7 @@ package codes.afk.velvet.core.designsystem.theme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Velvet's shapes (Marquee): rounded-rectangle buttons, fully rounded pills, circular icon buttons, radius-8 art. */
@@ -16,8 +17,11 @@ public object VelvetShapes {
     /** Round icon buttons, dots and the watched tick. */
     public val circle: Shape = CircleShape
 
+    /** The corner of posters and stills, which a picture in flight travels from or to. */
+    public val artRadius: Dp = 8.dp
+
     /** Posters and stills. */
-    public val art: Shape = RoundedCornerShape(8.dp)
+    public val art: Shape = RoundedCornerShape(artRadius)
 
     /** Grouped lists on cards, fields. */
     public val group: Shape = RoundedCornerShape(14.dp)

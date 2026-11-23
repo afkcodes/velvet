@@ -5,10 +5,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.focus.SoftShadow
+import codes.afk.velvet.core.designsystem.flight.painter
+import codes.afk.velvet.core.designsystem.motion.CoverShadow
 
-/** `.topres .im`: `0 14px 30px -12px` black at 70 % under a radius-8 poster. */
-private const val SHADOW_ALPHA = .7f
+/** `.topres .im`: `0 14px 30px -12px` black at 70 % under a radius-8 poster. A flight from it carries it. */
+public val PosterShadow: CoverShadow = CoverShadow(y = 14.dp, blur = 30.dp, spread = 12.dp, alpha = .7f)
+
 private val ArtRadius = 8.dp
 
 /**
@@ -17,6 +19,6 @@ private val ArtRadius = 8.dp
  */
 @Composable
 public fun Modifier.posterShadow(): Modifier {
-    val shadow = remember { SoftShadow(0.dp, 14.dp, 30.dp, (-12).dp) }
-    return drawBehind { with(shadow) { drawShadow(SHADOW_ALPHA, ArtRadius) } }
+    val shadow = remember { PosterShadow.painter() }
+    return drawBehind { with(shadow) { drawShadow(PosterShadow.alpha, ArtRadius) } }
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.Density
 import androidx.navigation3.runtime.NavEntry
+import codes.afk.velvet.core.designsystem.flight.CoverFlights
 import codes.afk.velvet.core.designsystem.motion.Feel
 import codes.afk.velvet.core.designsystem.motion.Poses
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,10 @@ import kotlinx.coroutines.launch
  * The page on top, the one under it, and the top page of each tab that has been shown: so back and a tab change have
  * nothing to compose. One of those not in view is composed and not placed, so it draws nothing, takes no touch, hears
  * no back and is not read by a screen reader. Anything else on a stack is its saved state only.
+ *
+ * ### Covers fly between its pages
+ * A card's picture flies into the hero of the title page it opens and back on a pop ([CoverFlights], drawn on the page
+ * in the hero's bed); a page stays until what is in the air has come down.
  */
 @Stable
 public class StageState internal constructor(private val scope: CoroutineScope) {
@@ -48,6 +53,9 @@ public class StageState internal constructor(private val scope: CoroutineScope) 
 
     internal var reduced: Boolean = false
     internal var density: Density = Density(1f)
+
+    /** The covers flying between its pages: the card tapped and the hero of the page it opened. */
+    internal val flights = CoverFlights(scope)
 
     /** The width of the stage in pixels. Written as it is measured. */
     internal var widthPx: Float = 0f
@@ -71,8 +79,14 @@ public class StageState internal constructor(private val scope: CoroutineScope) 
     /** Where [slot] is, bottom first. */
     internal fun zOf(slot: PageSlot): Int = stack.indexOf(slot)
 
-    /** Nothing moves and no finger is on it: what is not wanted can go, and what is can be made. */
-    internal val settled: Boolean by derivedStateOf { gesture == null && composed.none { it.isMoving } }
+    /**
+     * Nothing moves, nothing is in the air and no finger is on it: what is not wanted can go, and what is can be made.
+     * A flight counts: what flies is the card's own drawing, so a page put away while it flew would take the card with
+     * it.
+     */
+    internal val settled: Boolean by derivedStateOf {
+        gesture == null && composed.none { it.isMoving } && !flights.flying
+    }
 
     /** Whether back is the stage's: a page under the top one, or a finger already on it. */
     internal val backEnabled: Boolean
@@ -89,7 +103,7 @@ public class StageState internal constructor(private val scope: CoroutineScope) 
         when {
             from?.key == wanted.place.contentKey -> Unit
             from == null ->
-                becomeTop(slotOf(wanted) ?: made(PageSlot(wanted, wanted.place))).also { stack = listOf(it) }
+                becomeTop(slotOf(wanted) ?: made(PageSlot(wanted, wanted.place, flights))).also { stack = listOf(it) }
             else -> change(from, wanted, next)
         }
     }
@@ -99,7 +113,7 @@ public class StageState internal constructor(private val scope: CoroutineScope) 
         val fresh = kept == null
         val change = changeFrom(from.place, wanted.place)
         val dir = tabDirection(from.place.root, wanted.place.root, next.roots)
-        val to = kept ?: made(newSlot(change, wanted, dir, reduced))
+        val to = kept ?: made(newSlot(change, wanted, dir))
         when (change) {
             PageChange.Push -> if (to.crossFades) crossIn(from, to) else push(from, to, fresh)
             PageChange.Pop -> if (from.crossFades) crossOut(from, to) else pop(from, to)
@@ -147,19 +161,25 @@ public class StageState internal constructor(private val scope: CoroutineScope) 
 }
 
 /** A page about to be pushed: off to the right, its parts held for their entrance. Under reduced motion, in place. */
-private fun arriving(entry: NavEntry<Placed>, reduced: Boolean): PageSlot =
-    PageSlot(entry, entry.place, arrival = if (reduced) 1f else 0f, entering = !reduced)
+private fun StageState.arriving(entry: NavEntry<Placed>): PageSlot =
+    PageSlot(entry, entry.place, flights, arrival = if (reduced) 1f else 0f, entering = !reduced)
 
 /** A tab's page about to come in: clear, and 16 dp to the side it comes from. Under reduced motion, whole. */
-private fun fadingIn(entry: NavEntry<Placed>, dir: Int, reduced: Boolean): PageSlot =
-    PageSlot(entry, entry.place, fade = if (reduced) 1f else 0f, slideDp = if (reduced) 0f else dir * Poses.TabX.value)
+private fun StageState.fadingIn(entry: NavEntry<Placed>, dir: Int): PageSlot =
+    PageSlot(
+        entry,
+        entry.place,
+        flights,
+        fade = if (reduced) 1f else 0f,
+        slideDp = if (reduced) 0f else dir * Poses.TabX.value,
+    )
 
 /** A page not yet on the stage, in the pose [change] starts it from. */
-private fun newSlot(change: PageChange, entry: NavEntry<Placed>, dir: Int, reduced: Boolean): PageSlot =
+private fun StageState.newSlot(change: PageChange, entry: NavEntry<Placed>, dir: Int): PageSlot =
     when (change) {
         PageChange.Push ->
-            if (entry.crossFades) PageSlot(entry, entry.place, fade = if (reduced) 1f else 0f)
-            else arriving(entry, reduced)
-        PageChange.Pop -> PageSlot(entry, entry.place)
-        PageChange.Tab -> fadingIn(entry, dir, reduced)
+            if (entry.crossFades) PageSlot(entry, entry.place, flights, fade = if (reduced) 1f else 0f)
+            else arriving(entry)
+        PageChange.Pop -> PageSlot(entry, entry.place, flights)
+        PageChange.Tab -> fadingIn(entry, dir)
     }

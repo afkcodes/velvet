@@ -51,7 +51,7 @@ internal fun LibraryHost(
                 LibraryActions,
                 CardMenuControls by cardMenuControls(
                     viewModel.menu,
-                    navigation.onOpenTitle,
+                    { type, titleId -> navigation.onOpenTitle(type, titleId, null) },
                     navigation.onPlayTitle,
                     navigation.onResume,
                 ) {
@@ -68,7 +68,7 @@ internal fun LibraryHost(
                 override fun onOpen(poster: LibraryPoster) {
                     // What the viewer was in is resumed; anything else opens the title.
                     if (poster.videoId != null) navigation.onResume(poster.type, poster.videoId)
-                    else navigation.onOpenTitle(poster.type, poster.id)
+                    else navigation.onOpenTitle(poster.type, poster.id, poster.poster)
                 }
 
                 override fun onRemoveFromWatchlist(poster: LibraryPoster) = viewModel.onRemoveFromWatchlist(poster)
