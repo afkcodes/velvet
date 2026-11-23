@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -60,21 +59,10 @@ constructor(
     /** The still and logo found for a top result, by title, so a snapshot of the same search does not ask again. */
     private val details = mutableMapOf<String, TopResult>()
 
-    /** What Try again found for the query that was shown when it was pressed; it replaces that query's results. */
-    private val retried = MutableStateFlow<SearchState.Results?>(null)
-    private val retrying = MutableStateFlow(false)
-
-    /** The latest results the screen was built from: what Try again asks again. */
-    private var shown: SearchState = SearchState.Idle
+    private val missedRetry = MissedRetry(search, viewModelScope)
 
     // Idle until the repository has settled on a query that is worth searching: the field itself never waits.
-    private val results =
-        combine(search.results(query).onStart { emit(SearchState.Idle) }, retried) { found, again ->
-                if (found is SearchState.Results && again != null && again.query == found.query && !found.isSearching)
-                    again
-                else found
-            }
-            .onEach { shown = it }
+    private val results = missedRetry.over(search.results(query).onStart { emit(SearchState.Idle) })
 
     /** The genres to browse, worked out once for the screen's life (their pages are kept a day). */
     private val browse = flow {
@@ -83,7 +71,8 @@ constructor(
         .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
     val state: StateFlow<SearchUiState> =
-        combine(query, search.recent, results, browse, retrying) { query, recent, results, browse, retrying ->
+        combine(query, search.recent, results, browse, missedRetry.retrying) { query, recent, results, browse, retrying
+                ->
                 SearchUiState(query, recent.toImmutableList(), results.toContent(query, retrying), browse = browse)
             }
             .flatMapLatest(::withTopDetail)
@@ -135,46 +124,29 @@ constructor(
     }
 
     /** Try again: asks again the catalogs that did not answer, keeping every title already found. */
-    fun onRetryMissed() {
-        val current = shown as? SearchState.Results ?: return
-        if (current.missed.isEmpty() || !retrying.compareAndSet(expect = false, update = true)) return
-        viewModelScope.launch {
-            try {
-                retried.value = search.retry(current)
-            } finally {
-                retrying.value = false
-            }
-        }
-    }
+    fun onRetryMissed() = missedRetry.retry()
 
     /** The text of the field changed (typed, pasted, or built from the TV's letter grid). */
     fun onQueryChange(text: String) {
-        setQuery(text)
+        query.value = text
     }
 
     /** The field was emptied with its clear button. */
     fun onClear() {
-        setQuery("")
+        query.value = ""
     }
 
-    private fun setQuery(text: String) {
-        retried.value = null
-        query.value = text
-    }
-
-    /** The viewer submitted the query (the keyboard's search key, or OK on the TV's grid): it becomes a recent one. */
+    /**
+     * The viewer submitted the query (the keyboard's search key, or OK on the TV's grid), or opened a title it found:
+     * it becomes a recent one.
+     */
     fun onSubmit() {
-        remember(query.value)
-    }
-
-    /** A title was opened from the results: the query that found it is worth keeping. */
-    fun onOpenResult() {
         remember(query.value)
     }
 
     /** A recent search was chosen: it fills the field and searches again. */
     fun onRecent(text: String) {
-        setQuery(text)
+        query.value = text
         remember(text)
     }
 

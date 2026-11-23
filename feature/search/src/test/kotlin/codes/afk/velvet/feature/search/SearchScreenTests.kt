@@ -226,10 +226,6 @@ internal class RecordingActions : SearchActions {
         calls += "recent:$text"
     }
 
-    override fun onSuggestion(text: String) {
-        calls += "suggestion:$text"
-    }
-
     override fun onRetryMissed() {
         calls += "retryMissed"
     }

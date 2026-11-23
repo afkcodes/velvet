@@ -289,7 +289,7 @@ class SearchViewModelTest {
     fun `opening a result remembers the query that found it`() = runTest {
         viewModel.state.test {
             viewModel.onQueryChange("dune")
-            viewModel.onOpenResult()
+            viewModel.onSubmit()
 
             assertEquals(listOf("dune"), expectMostRecentItem().recent)
         }

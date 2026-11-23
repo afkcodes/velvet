@@ -174,7 +174,7 @@ internal fun NothingFound(query: String, content: SearchContent.Empty, actions: 
                 Modifier.padding(start = Gutter, top = SubTop),
                 style = VelvetTheme.typography.subheading,
             )
-            Chips(content.suggestions, RemixIcon.Search, actions::onSuggestion, null, stage, "search:suggestion:")
+            Chips(content.suggestions, RemixIcon.Search, actions::onQueryChange, null, stage, "search:suggestion:")
         }
         ResultNotes(
             content.lines,

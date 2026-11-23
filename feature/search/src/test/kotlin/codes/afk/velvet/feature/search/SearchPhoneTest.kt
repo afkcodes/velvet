@@ -211,7 +211,7 @@ class SearchPhoneTest : PocoScreenshotTest() {
 
         compose.onNodeWithTag("search:suggestion:slow current").performClick()
 
-        assertEquals("suggestion:slow current", actions.calls.last())
+        assertEquals("query:slow current", actions.calls.last())
     }
 
     private companion object {
