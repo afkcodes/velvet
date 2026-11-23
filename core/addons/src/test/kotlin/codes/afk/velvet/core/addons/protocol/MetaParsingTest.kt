@@ -108,4 +108,63 @@ class MetaParsingTest {
         assertEquals(listOf("E1", "E2"), meta.videos.map { it.title })
         assertEquals(listOf(1, 2), meta.videos.map { it.episode })
     }
+
+    private fun parsed(fields: String) =
+        checkNotNull(
+                velvetJson
+                    .decodeFromString(
+                        MetaResponseDto.serializer(),
+                        """{"meta":{"id":"x","type":"movie","name":"N",$fields}}""",
+                    )
+                    .toModel()
+            )
+            .value
+
+    @Test
+    fun `reads the writers and the trailer of a recorded Cinemeta movie`() {
+        val movie = meta("cinemeta-meta-movie-tt1160419.json")
+
+        assertEquals(listOf("Jon Spaihts", "Denis Villeneuve", "Eric Roth"), movie.writers)
+        assertEquals("w0HgHet0sxg", movie.trailerYoutubeId)
+    }
+
+    @Test
+    fun `the trailer is the first well-formed YouTube id, a trailer before a teaser`() {
+        val listed =
+            """"trailers":[{"source":"aaaaaaaaaaa","type":"Teaser"},{"source":"dQw4w9WgXcQ","type":"Trailer"}]"""
+
+        assertEquals("dQw4w9WgXcQ", parsed(listed).trailerYoutubeId)
+        assertEquals(
+            "abcdefghijk",
+            parsed(""""trailerStreams":[{"title":"T","ytId":"abcdefghijk"}]""").trailerYoutubeId,
+        )
+    }
+
+    @Test
+    fun `a trailer id that is not an id, or no trailer, is no trailer`() {
+        assertNull(parsed(""""trailers":[{"source":"x<script>","type":"Trailer"}]""").trailerYoutubeId)
+        assertNull(parsed(""""trailers":[{"source":"https://youtu.be/dQw4w9WgXcQ"}]""").trailerYoutubeId)
+        assertNull(parsed(""""trailers":[]""").trailerYoutubeId)
+    }
+
+    @Test
+    fun `people given only as links are read from the links`() {
+        val links =
+            """"links":[{"name":"Ana","category":"Cast","url":"stremio:///search?search=Ana"},
+              {"name":"Bo","category":"Directors","url":"x"},{"name":"Cy","category":"Writers","url":"x"},
+              {"name":"Drama","category":"Genres","url":"x"},{"name":" ","category":"Cast","url":"x"}]"""
+
+        val meta = parsed(links)
+
+        assertEquals(listOf("Ana"), meta.cast)
+        assertEquals(listOf("Bo"), meta.directors)
+        assertEquals(listOf("Cy"), meta.writers)
+    }
+
+    @Test
+    fun `the lists of people win over the links`() {
+        val meta = parsed(""""director":["Dee"],"links":[{"name":"Bo","category":"Directors"}]""")
+
+        assertEquals(listOf("Dee"), meta.directors)
+    }
 }

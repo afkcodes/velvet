@@ -177,4 +177,17 @@ class CacheStoresTest {
         assertEquals(emptyMap<AddonKey, Any>(), ManifestStore(room.manifests()).observeAll().first())
         room.close()
     }
+
+    @Test
+    fun `a meta cached by an older build, without writers or a trailer, still reads`() = runTest {
+        val room = inMemoryRoom()
+        val older = """{"id":"tt1","type":"movie","name":"Dune","directors":["Denis Villeneuve"]}"""
+        room.metas().upsert(MetaRow("movie", "tt1", "k", older, 0, null, null, null))
+
+        val meta = checkNotNull(MetaStore(room.metas()).get(ContentType.Movie, "tt1")).value
+        assertEquals(listOf("Denis Villeneuve"), meta.directors)
+        assertEquals(emptyList<String>(), meta.writers)
+        assertNull(meta.trailerYoutubeId)
+        room.close()
+    }
 }

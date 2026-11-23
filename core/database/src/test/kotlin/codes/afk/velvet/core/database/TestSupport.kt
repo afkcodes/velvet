@@ -72,4 +72,6 @@ fun detail(id: String = "tt0903747") =
         directors = listOf("Vince Gilligan"),
         videos =
             listOf(Video("$id:1:1", "Pilot", 1, 1, Instant.parse("2008-01-20T00:00:00Z"), null, "The first episode")),
+        writers = listOf("Vince Gilligan", "Peter Gould"),
+        trailerYoutubeId = "VFkjBy2b50Q",
     )

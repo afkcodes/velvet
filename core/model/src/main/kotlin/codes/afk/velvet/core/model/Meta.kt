@@ -30,6 +30,9 @@ public data class MetaDetail(
     val cast: List<String>,
     val directors: List<String>,
     val videos: List<Video>,
+    val writers: List<String> = emptyList(),
+    /** The YouTube id of the title's trailer when the add-on lists one (checked to be a well-formed id). */
+    val trailerYoutubeId: String? = null,
 )
 
 /** An episode of a series (or a playable entry of another type). Its [id] is what the stream request uses. */
