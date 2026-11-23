@@ -32,6 +32,7 @@ internal class ExoPlayerController(
     private val streamHeaders: StreamHeaders,
     scope: CoroutineScope,
     private val logger: Logger,
+    private val tuning: PlaybackTuning = PlaybackTuning(),
 ) : PlayerController {
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val ownScope = CoroutineScope(scope.coroutineContext + job)
@@ -53,7 +54,13 @@ internal class ExoPlayerController(
             .stateIn(ownScope, SharingStarted.WhileSubscribed(), PlaybackProgress.Zero)
 
     override val diagnostics: StateFlow<PlaybackDiagnostics> =
-        every(DIAGNOSTICS_PERIOD_MS) { collector.snapshot(player.totalBufferedDuration, currentDisplayMode(context)) }
+        every(DIAGNOSTICS_PERIOD_MS) {
+                collector.snapshot(
+                    player.totalBufferedDuration,
+                    currentDisplayMode(context),
+                    displayHdrFormats(context),
+                )
+            }
             .stateIn(ownScope, SharingStarted.WhileSubscribed(), PlaybackDiagnostics.Empty)
 
     override val cues: StateFlow<SubtitleCues> = cueTracker.state
@@ -88,6 +95,12 @@ internal class ExoPlayerController(
         val target = player.currentPosition + deltaMs
         val duration = player.duration
         player.seekTo(if (duration == C.TIME_UNSET) target.coerceAtLeast(0) else target.coerceIn(0, duration))
+    }
+
+    override fun adjust(adjustments: PlaybackAdjustments) {
+        player.setPlaybackSpeed(adjustments.speed)
+        tuning.setAudioDelayMs(adjustments.audioDelayMs)
+        tuning.setSubtitleDelayMs(adjustments.subtitleDelayMs)
     }
 
     override fun selectAudioTrack(id: TrackId) = tracks.selectAudio(id)

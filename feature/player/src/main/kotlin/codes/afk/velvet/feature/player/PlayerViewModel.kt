@@ -2,19 +2,8 @@ package codes.afk.velvet.feature.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.data.ChosenStream
-import codes.afk.velvet.core.data.ChosenStreamHolder
-import codes.afk.velvet.core.data.PreferencesRepository
-import codes.afk.velvet.core.data.ProgressRepository
-import codes.afk.velvet.core.data.SubtitleRepository
-import codes.afk.velvet.core.data.VideoInfoLoader
-import codes.afk.velvet.core.data.label
-import codes.afk.velvet.core.data.mergeSubtitles
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.playback.PlaybackProgress
-import codes.afk.velvet.core.playback.PlaybackRequest
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.PlayerControllerFactory
@@ -23,11 +12,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,17 +26,10 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-/** "Start over" is offered for this long after a resumed start. */
-internal const val RESUME_OFFER_MILLIS = 8_000L
-
-/** Add-on subtitles are waited for this long before playback starts without them. */
-internal const val SUBTITLE_WAIT_MILLIS = 2_000L
-
-/** The video to play. The release itself is in [ChosenStreamHolder], never in a navigation key. */
+/** The video to play. The release itself is in the chosen-stream holder, never in a navigation key. */
 internal data class PlayerRequest(val type: ContentType, val videoId: String, val title: String)
 
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: the overlay's diagnostics are collected only while it is on
@@ -61,11 +39,7 @@ internal class PlayerViewModel
 constructor(
     @Assisted private val request: PlayerRequest,
     controllerFactory: PlayerControllerFactory,
-    private val chosen: ChosenStreamHolder,
-    private val progress: ProgressRepository,
-    private val subtitles: SubtitleRepository,
-    private val videoInfo: VideoInfoLoader,
-    private val preferences: PreferencesRepository,
+    private val services: PlayerServices,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -73,13 +47,29 @@ constructor(
     }
 
     private val controller: PlayerController = controllerFactory.create(viewModelScope)
-    private val saver = ProgressSaver(controller, progress, request.videoId, request.type, request.title)
+    private val saver = ProgressSaver(controller, services.progress, request.videoId, request.type, request.title)
 
     /** The controls, panels and lock: what the touch and the remote do to the screen. */
     val controls = ControlsModel()
 
+    private val local = controls.local
+    private val session = PlayerSession(request, controller, services, local, viewModelScope, saver)
+    private val failure = FailureModel(request, controller, services, session, local)
+    private val upNext = UpNextModel(request, controller, services, session, local, viewModelScope)
+    private val episodes = EpisodesModel(request, services, session, local, viewModelScope)
+    private val tuningModel = TuningModel(controller, services, session, local, viewModelScope)
+
     /** Play, seek, tracks: what they do to the playback. */
     val transport: TransportActions = TransportModel(controller, controls)
+
+    /** The moments the player offers something: a failed release, the next episode, the episodes. */
+    val moments: MomentActions = MomentModel(controller, controls, failure, upNext, episodes, viewModelScope)
+
+    /** Speed, picture fit, sleep timer and delays. */
+    val tuning: TuningActions = tuningModel
+
+    /** Taps, double taps and swipes on the picture. */
+    val gestures: GestureActions = GestureModel(viewModelScope, controller, controls)
 
     /** Position and buffer, a few times a second: for the scrub bar, never part of [state]. */
     val progressFlow: StateFlow<PlaybackProgress>
@@ -94,86 +84,31 @@ constructor(
         get() = controller
 
     private val stats: Flow<List<StatRow>?> =
-        controls.local
+        local
             .map { it.statsOn }
             .distinctUntilChanged()
             .flatMapLatest { on -> if (on) controller.diagnostics.map(::statsOf) else flowOf(null) }
 
     val state: StateFlow<PlayerUiState> =
-        combine(controls.local, controller.state, stats) { local, engine, stats ->
-                val pickers = trackPickers(engine)
-                PlayerUiState(
-                    title = request.title,
-                    episode = local.episode,
-                    playback = if (local.noStream) PlaybackUi.NoStream else engine.status.toUi(),
-                    durationMs = engine.durationMs,
-                    controlsVisible = local.controlsVisible,
-                    locked = local.locked,
-                    panel = local.panel,
-                    audioTracks = pickers.audio.toImmutableList(),
-                    subtitleTracks = pickers.subtitles.toImmutableList(),
-                    audioLabel = pickers.audioLabel,
-                    subtitleLabel = pickers.subtitleLabel,
-                    resume = local.resume,
-                    stats = stats?.toImmutableList(),
-                    videoFrame = local.videoFrame,
-                )
+        combine(local, controller.state, stats) { local, engine, stats ->
+                uiStateOf(request.title, local, engine, stats)
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlayerUiState(request.title))
 
     init {
-        viewModelScope.launch { start() }
+        session.startChosen()
         viewModelScope.launch { watchStatus() }
         viewModelScope.launch { controls.hideWhenIdle(controller.state.map { it.status == PlaybackStatus.Playing }) }
+        viewModelScope.launch { controls.unlockWhenHeld() }
+        viewModelScope.launch { controls.hideLockHintWhenIdle() }
         viewModelScope.launch { saver.saveWhilePlaying() }
         viewModelScope.launch { learnVideoFrame() }
-    }
-
-    private suspend fun start() {
-        val choice = chosen.get(request.videoId)
-        val source = choice?.stream?.source as? StreamSource.Url
-        if (choice == null || source == null) {
-            controls.local.update { it.copy(noStream = true) }
-            return
-        }
-        viewModelScope.launch { learnVideoInfo() }
-        val (saved, found) =
-            coroutineScope {
-                val saved = async { progress.progress(request.videoId).first() }
-                val found = async { withTimeoutOrNull(SUBTITLE_WAIT_MILLIS) { addOnSubtitles(choice) } }
-                saved.await() to found.await()
-            }
-        // "Resume where I left off" is a setting: off, every video starts at the beginning.
-        val resumeAt = resumePositionMs(saved).takeIf { preferences.preferences.first().playback.resume }
-        saved?.title?.let(saver::know)
-        controller.prepare(
-            PlaybackRequest.of(
-                source = source,
-                hints = choice.stream.hints,
-                title = choice.title,
-                subtitles = mergeSubtitles(choice.subtitles, found.orEmpty(), choice.preferredSubtitleLanguages),
-                startPositionMs = resumeAt ?: 0,
-                preferredAudioLanguages = choice.preferredAudioLanguages,
-                preferredSubtitleLanguages = choice.preferredSubtitleLanguages,
-            )
-        )
-        controller.play()
-        if (resumeAt != null) offerStartOver(resumeAt)
-    }
-
-    private suspend fun addOnSubtitles(choice: ChosenStream) =
-        (subtitles.subtitles(request.type, request.videoId, subtitleExtrasOf(choice)) as? Outcome.Success)?.value
-
-    private suspend fun offerStartOver(positionMs: Long) {
-        controls.local.update { it.copy(resume = ResumeOffer(timeLabel(positionMs))) }
-        delay(RESUME_OFFER_MILLIS)
-        controls.local.update { it.copy(resume = null) }
-    }
-
-    private suspend fun learnVideoInfo() {
-        val info = videoInfo.info(request.type, request.videoId) ?: return
-        controls.local.update { it.copy(episode = info.episode?.label) }
-        saver.know(info)
+        viewModelScope.launch { failure.run() }
+        viewModelScope.launch { upNext.run() }
+        viewModelScope.launch { upNext.resetOnTouch() }
+        viewModelScope.launch { episodes.run() }
+        viewModelScope.launch { tuningModel.run() }
+        viewModelScope.launch { tuningModel.clearSleepAtTheEnd() }
     }
 
     /**
@@ -181,11 +116,9 @@ constructor(
      * rate" off in Settings the frame is never reported, so the display is left alone.
      */
     private suspend fun learnVideoFrame() {
-        if (!preferences.preferences.first().playback.matchFrameRate) return
+        if (!services.preferences.preferences.first().playback.matchFrameRate) return
         val video = controller.diagnostics.mapNotNull { it.video?.takeIf { video -> video.frameRate != null } }.first()
-        controls.local.update {
-            it.copy(videoFrame = VideoFrame(checkNotNull(video.frameRate), video.widthPx, video.heightPx))
-        }
+        local.update { it.copy(videoFrame = VideoFrame(checkNotNull(video.frameRate), video.widthPx, video.heightPx)) }
     }
 
     /**
@@ -199,8 +132,11 @@ constructor(
             .distinctUntilChanged()
             .collect { status ->
                 val wasPlaying = last == PlaybackStatus.Playing
-                if (status == PlaybackStatus.Playing) saver.markStarted()
-                if (stoppedPlaying(status, wasPlaying)) controls.local.update { it.copy(controlsVisible = true) }
+                if (status == PlaybackStatus.Playing) {
+                    saver.markStarted()
+                    local.update { if (it.hasPlayed) it else it.copy(hasPlayed = true) }
+                }
+                if (stoppedPlaying(status, wasPlaying)) local.update { it.copy(controlsVisible = true) }
                 if (shouldSave(status, wasPlaying)) saver.save(status)
                 last = status
             }
@@ -225,17 +161,6 @@ constructor(
         controller.release()
     }
 }
-
-/** What add-ons match subtitles by: the file's hash, size and name. */
-private fun subtitleExtrasOf(choice: ChosenStream): Map<String, String> =
-    with(choice.stream.hints) {
-        listOfNotNull(
-                videoHash?.let { "videoHash" to it },
-                videoSize?.let { "videoSize" to it.toString() },
-                filename?.let { "filename" to it },
-            )
-            .toMap()
-    }
 
 /** Playback was going and is not any more, or failed: the controls should be there for what to do next. */
 private fun stoppedPlaying(status: PlaybackStatus, wasPlaying: Boolean): Boolean =

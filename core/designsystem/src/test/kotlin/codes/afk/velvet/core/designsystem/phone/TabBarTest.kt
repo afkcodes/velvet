@@ -68,6 +68,14 @@ class TabBarTest : PhoneScreenshotTest() {
         assertTrue(width("tab:search") > 50f)
     }
 
+    /** The active Search is Velvet's bolder outline of the lens, not Remix's blob. */
+    @Test
+    fun searchActive() {
+        selected.intValue = 1
+        start()
+        capture("phone-tabbar-search-active")
+    }
+
     private companion object {
         const val MID_MS = 96L
         const val SETTLED_MS = 1_000L

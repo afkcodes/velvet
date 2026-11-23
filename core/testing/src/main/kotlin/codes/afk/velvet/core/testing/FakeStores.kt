@@ -3,6 +3,7 @@ package codes.afk.velvet.core.testing
 import codes.afk.velvet.core.datastore.AddonHealthStore
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
 import codes.afk.velvet.core.datastore.InstalledAddonsStore
+import codes.afk.velvet.core.datastore.PlayerChoicesStore
 import codes.afk.velvet.core.datastore.PreferencesStore
 import codes.afk.velvet.core.datastore.RecentSearchesStore
 import codes.afk.velvet.core.model.AddonCall
@@ -10,6 +11,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AiostreamsAccount
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.PlayerChoices
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,6 +87,21 @@ public class FakeRecentSearchesStore(initial: List<String> = emptyList()) : Rece
     override val queries: Flow<List<String>> = state
 
     override suspend fun update(transform: (List<String>) -> List<String>) {
+        failWith?.let { throw it }
+        state.update(transform)
+    }
+}
+
+/** An in-memory [PlayerChoicesStore]. Set [failWith] to make writes fail. */
+public class FakePlayerChoicesStore(initial: PlayerChoices = PlayerChoices()) : PlayerChoicesStore {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, every [update] throws it. */
+    public var failWith: IOException? = null
+
+    override val choices: Flow<PlayerChoices> = state
+
+    override suspend fun update(transform: (PlayerChoices) -> PlayerChoices) {
         failWith?.let { throw it }
         state.update(transform)
     }

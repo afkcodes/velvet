@@ -2,6 +2,7 @@ package codes.afk.velvet.core.testing
 
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.StreamRepository
@@ -9,7 +10,10 @@ import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PlayerChoices
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
@@ -169,4 +173,34 @@ public class FakePreferencesRepository(initial: AppPreferences = AppPreferences(
                 state.update { it.copy(focusStyle = style) }
                 Outcome.Success(Unit)
             }
+}
+
+/** An in-memory [PlayerChoicesRepository]. Set [failWith] to make writes fail. */
+public class FakePlayerChoicesRepository(initial: PlayerChoices = PlayerChoices()) : PlayerChoicesRepository {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, every write answers it as a failure. */
+    public var failWith: DomainError? = null
+
+    override val choices: Flow<PlayerChoices> = state
+
+    override suspend fun setFit(titleId: String, fit: PictureFit): Outcome<Unit> = write {
+        it.changeTitle(titleId) { title -> title.copy(fit = fit) }
+    }
+
+    override suspend fun setSubtitleDelay(titleId: String, delayMs: Int): Outcome<Unit> = write {
+        it.changeTitle(titleId) { title -> title.copy(subtitleDelayMs = delayMs) }
+    }
+
+    override suspend fun setAudioDelay(delayMs: Int): Outcome<Unit> = write { it.copy(audioDelayMs = delayMs) }
+
+    private fun write(change: (PlayerChoices) -> PlayerChoices): Outcome<Unit> =
+        failWith?.let { Outcome.Failure(it) }
+            ?: run {
+                state.update(change)
+                Outcome.Success(Unit)
+            }
+
+    private fun PlayerChoices.changeTitle(titleId: String, change: (TitleChoices) -> TitleChoices) =
+        copy(titles = titles + (titleId to change(titles[titleId] ?: TitleChoices())))
 }

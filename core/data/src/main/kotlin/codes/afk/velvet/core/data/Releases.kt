@@ -1,0 +1,58 @@
+package codes.afk.velvet.core.data
+
+import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.StreamSource
+import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How long the add-ons are given to name the releases of a video when the player looks for another one. */
+private val RELEASE_WAIT = 15.seconds
+
+/** A release for an episode, and whether it is the one the series was already watched in ([sameRelease]). */
+public data class EpisodeRelease(val release: Release, val sameRelease: Boolean)
+
+/**
+ * Finds the releases of a video again, mid-playback: another one when a release fails, and the one an episode follows
+ * on with. Asks every add-on (the same fan-out as the stream list) and ranks what comes back with `rankReleases`, the
+ * order Play and the sources list use: the first is what Play starts, the one after it is the next best.
+ */
+public class ReleaseFinder
+@Inject
+constructor(private val streams: StreamRepository, private val preferences: PreferencesRepository) {
+    /** The playable releases of [videoId], best first; empty when nobody answered in time. */
+    public suspend fun ranked(type: ContentType, videoId: String): List<Release> {
+        var latest: StreamResults? = null
+        withTimeoutOrNull(RELEASE_WAIT) { streams.streams(type, videoId).collect { latest = it } }
+        return latest?.ranked(preferences.preferences.first().playback.quality).orEmpty()
+    }
+
+    /** The best release of [videoId] other than the one at [failed]; null when there is none. */
+    public suspend fun alternativeTo(type: ContentType, videoId: String, failed: StreamSource): Release? =
+        ranked(type, videoId).firstOrNull { it.stream.source != failed }
+
+    /**
+     * The release [videoId] follows on with: the first ranked one of the same [bingeGroup] when the add-ons offer it,
+     * else the first ranked. Null when no release can be played.
+     */
+    public suspend fun forEpisode(type: ContentType, videoId: String, bingeGroup: String?): EpisodeRelease? {
+        val releases = ranked(type, videoId)
+        val same = bingeGroup?.let { group -> releases.firstOrNull { it.stream.hints.bingeGroup == group } }
+        return (same ?: releases.firstOrNull())?.let { EpisodeRelease(it, sameRelease = same != null) }
+    }
+}
+
+/** This release as the player is handed it: with the viewer's language choices, ready for [ChosenStreamHolder]. */
+public fun Release.toChosen(videoId: String, title: String, playback: PlaybackPreferences): ChosenStream =
+    ChosenStream(
+        videoId = videoId,
+        title = title,
+        stream = stream,
+        subtitles = stream.subtitles,
+        preferredAudioLanguages = playback.audioLanguageCodes(),
+        preferredSubtitleLanguages = playback.subtitleLanguageCodes(),
+        release = this,
+    )

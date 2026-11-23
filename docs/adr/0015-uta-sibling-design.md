@@ -18,21 +18,35 @@ on the phone, and icons that change with state. Uta's frost already runs on the 
 - **Icons are Remix Icon** (Apache-2.0), one API, `VelvetIcon(icon, contentDescription, modifier, active, tint)`: the
   line glyph at rest, the fill glyph when active (the current tab, a saved title, a control under the finger, TV
   focus). Transport glyphs (Play, Pause, seek) are always the fill. Search is the one exception: its fill is a solid
-  blob, so active Search is `search-2-line`. Phosphor is removed. The path data is generated from the pinned
+  blob and `search-2-line` barely differs, so active Search is Velvet's own glyph, `search-line`'s geometry with the
+  ring and handle 1.35 times as thick (`VelvetSearchBold`; amended 2026-11-23). Phosphor is removed. The path data is generated from the pinned
   `remixicon` 4.5.0 package by `tools/generate-remix-icons.py`.
 - **Frost, on chrome and buttons only**, ported from Uta into `:core:designsystem/frost` as Velvet's one blur
   mechanism (`StatusBarBlur` and `ScrollBackdrop` are gone): a `Backdrop` records part of the screen as it draws (a
   render node, not a bitmap), and `frostGlass` redraws it through a blur of 26 dp and saturation 1.5, small (about a
   twentieth on the POCO), under Uta's "nav" recipe (tint `#1C1A18` at .32, sheen white .06 to .02, rim white .045 and
   a .07 top edge). It is on the tab capsule, Home's Settings capsule and the hero's round buttons. Soft strips, not
-  glass, take the status bar (blur 14, ink .62 to clear, shown once the page has moved 40 dp) and the bottom of the
-  screen under the tab bar (blur 8, ink .82 at the foot). Below Android 12, or with window blurs off, glass is the
+  glass, take the status bar (blur 14, ink .62 to clear, shown once the page has moved 40 dp); the strip that took
+  the bottom of the screen under the tab bar was removed at the owner's word (amended 2026-11-23). Below Android 12, or with window blurs off, glass is the
   solid `#1C1D20` with the same tint and rim, and the strips are their ink alone.
+- **The hero** (amended 2026-11-23, the mock `home4`): 540 dp from the top of the screen (was 610), its words 66 dp
+  above its foot and the first section pulled 58 dp into it. The art is sharp at the top and flows into a blur from 27
+  dp above the words' first line (`--bt`, measured per hero, as the logo and the title move it): five layers of the
+  art's own blur (2, 5, 10, 18 with saturation 1.1, 30 with 1.15; CSS standard deviations), each fading in from
+  `--bt` + 0/32/65/108/162 to whole at + 54/97/140/194/270 dp, over a shade of Ink at 0 at `--bt` − 60, .22 at + 40,
+  .42 at + 150 and .55 at the foot; one mask fades the art, its blur and its shade into the room together (solid to 64
+  %, clear at the foot), so the blur samples only the art. Below Android 12 one soft copy (the art decoded a tenth of
+  its size) stands for the five. Once the art has arrived and `--bt` is known, the piece is drawn once into a picture
+  that moves with the pager (a live platform blur is applied again at every draw, and the hero's glass draws the stage
+  every frame). Nothing on a hero page moves once it is shown (the owner, 2026-11-23): a page waits for its title's detail
+  (1.5 s at most) and then fades in once, art and words together; the badges' row keeps its place while its page is
+  on screen, and a page whose releases carry none is laid out without it the next time it is shown. The carousel's dots
+  stand 40 dp above the hero's foot, under the buttons.
 - **The room**: the front hero's art, baked once off the main thread (`blur(60px) saturate(1.25) brightness(.72)`, as
   the mock's CSS) and kept in the image loader's memory cache, lights the top of Home under a veil of ink and a 6 %
   grain, and crossfades in 1.1 s as the pager turns.
-- **Phone navigation** is a floating frost capsule of three tabs (Home, Search, Library) 22 dp above the bottom of the
-  screen (higher by the system's navigation buttons when there are any). Settings leaves the tabs and opens from
+- **Phone navigation** is a floating frost capsule of three tabs (Home, Search, Library), 52 dp tall (48 until the
+  owner asked for a little more, 2026-11-23), 22 dp above the bottom of the screen (higher by the system's navigation buttons when there are any). Settings leaves the tabs and opens from
   Home's top row. The TV keeps its top bar.
 
 ## Consequences

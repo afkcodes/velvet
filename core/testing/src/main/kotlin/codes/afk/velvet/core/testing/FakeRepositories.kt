@@ -188,6 +188,11 @@ public class FakeMetaRepository : MetaRepository {
         responses[type to id] = flowOf(*outcomes)
     }
 
+    /** Makes [meta] answer title [id] with [answers], for a detail that comes when the test says. */
+    public fun respond(type: ContentType, id: String, answers: Flow<Outcome<MetaDetail>>) {
+        responses[type to id] = answers
+    }
+
     override fun meta(type: ContentType, id: String): Flow<Outcome<MetaDetail>> =
         responses[type to id] ?: flowOf(Outcome.Failure(DomainError.NotFound))
 }

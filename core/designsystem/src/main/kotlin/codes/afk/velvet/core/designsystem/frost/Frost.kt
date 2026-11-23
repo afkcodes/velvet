@@ -48,17 +48,6 @@ internal object Frost {
     const val TOP_STRIP_INK: Float = .62f
     const val TOP_STRIP_SOLID_TO: Float = .45f
 
-    // ---- The bottom strip: `.fade`, what passes under the tab bar softens and darkens.
-    val FadeHeight: Dp = 120.dp
-    val FadeBlur: Dp = 8.dp
-    val FadeInk = Color(0xFF0E0D0C)
-    const val FADE_INK_BOTTOM: Float = .82f
-    const val FADE_INK_MID: Float = .55f
-    const val FADE_INK_MID_AT: Float = .45f
-
-    /** The strip's mask, from the bottom: solid this far up, clear at its top. */
-    const val FADE_SOLID_TO: Float = .55f
-
     // ---- The room: `.room`, the front title's art blurred into light behind the top of Home.
     val RoomHeight: Dp = 760.dp
     val RoomPicture: Dp = 900.dp

@@ -21,6 +21,9 @@ internal class TitleDetails
 constructor(private val meta: MetaRepository, private val analysis: ArtworkAnalysis) {
     private val known = mutableMapOf<String, TitleInfo>()
 
+    /** The detail of title [id] if it has been looked up already, without asking anyone. */
+    fun known(type: ContentType, id: String): TitleInfo? = known["${type.value}:$id"]
+
     /** The detail of title [id], or null when no add-on can say (nothing cached and nobody answered). */
     suspend fun info(type: ContentType, id: String): TitleInfo? {
         val key = "${type.value}:$id"

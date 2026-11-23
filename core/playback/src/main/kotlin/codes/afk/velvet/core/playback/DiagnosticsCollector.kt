@@ -29,7 +29,11 @@ internal class DiagnosticsCollector {
         bandwidth.reset()
     }
 
-    fun snapshot(bufferedDurationMs: Long, displayMode: DisplayModeInfo?): PlaybackDiagnostics =
+    fun snapshot(
+        bufferedDurationMs: Long,
+        displayMode: DisplayModeInfo?,
+        displayHdrFormats: Set<HdrFormat> = emptySet(),
+    ): PlaybackDiagnostics =
         PlaybackDiagnostics(
             video = video.format?.let { DiagnosticsMapping.video(it, video.decoder) },
             audio = audio.format?.let { DiagnosticsMapping.audio(it, audio.outputEncoding, audio.decoder) },
@@ -38,6 +42,7 @@ internal class DiagnosticsCollector {
             bufferedDurationMs = bufferedDurationMs,
             droppedFrames = video.droppedFrames,
             displayMode = displayMode,
+            displayHdrFormats = displayHdrFormats,
         )
 }
 

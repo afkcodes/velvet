@@ -27,9 +27,11 @@ class RemixIconTest {
     }
 
     @Test
-    fun activeSearchIsTheSearch2OutlineBecauseRemixSearchFillsAreBlobs() {
+    fun activeSearchIsVelvetsBolderSearchLineBecauseRemixSearchFillsAreBlobs() {
         assertEquals("search-line", RemixIcon.Search.restName)
-        assertEquals("search-2-line", RemixIcon.Search.activeName)
+        assertEquals("drawn from the line at rest", "search-line", RemixIcon.Search.activeName)
+        assertEquals("velvet-search-bold", RemixIcon.Search.activeVector.name)
+        assertEquals(1.35f, WEIGHT, 0f)
     }
 
     @Test
@@ -41,7 +43,8 @@ class RemixIconTest {
     fun everyGlyphIsBuiltOnceAndCached() {
         RemixIcon.entries.forEach { icon ->
             assertEquals(icon.restName, icon.restVector.name)
-            assertEquals(icon.activeName, icon.activeVector.name)
+            // The active Search is Velvet's own glyph, checked on its own below.
+            if (icon != RemixIcon.Search) assertEquals(icon.activeName, icon.activeVector.name)
             assertSame(icon.restVector, icon.restVector)
             assertSame(icon.activeVector, icon.activeVector)
         }

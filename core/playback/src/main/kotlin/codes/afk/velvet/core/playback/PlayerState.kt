@@ -24,6 +24,9 @@ public sealed interface PlaybackStatus {
     public data class Error(val error: PlaybackError) : PlaybackStatus
 }
 
+/** A named part of the media that the container lists, such as "Opening" or "End credits". */
+public data class Chapter(val title: String, val startMs: Long)
+
 /** Everything a screen needs to draw the player, as one immutable value. */
 public data class PlayerState(
     val status: PlaybackStatus = PlaybackStatus.Idle,
@@ -33,6 +36,8 @@ public data class PlayerState(
     val audioTracks: List<AudioTrackOption> = emptyList(),
     /** Playable subtitle tracks, embedded and external. Empty until the media's tracks are known. */
     val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
+    /** The chapters the container lists, in order; empty when it lists none (Media3 reads them from few containers). */
+    val chapters: List<Chapter> = emptyList(),
 )
 
 /**

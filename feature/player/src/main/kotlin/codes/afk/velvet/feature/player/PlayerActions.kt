@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.player
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
@@ -25,7 +26,11 @@ internal interface ControlsActions {
 
     fun onLock()
 
-    fun onUnlock()
+    /** The lock is pressed on the locked screen: holding it for [UNLOCK_HOLD_MILLIS] unlocks. */
+    fun onUnlockPressed()
+
+    /** The lock is let go before the hold was over. */
+    fun onUnlockReleased()
 }
 
 /** What the viewer can do with the playback: play, seek, choose tracks, try again. */
@@ -40,6 +45,10 @@ internal interface TransportActions {
 
     fun onScrubEnd(positionMs: Long)
 
+    /** On the resume prompt: plays from the saved place. */
+    fun onResume()
+
+    /** On the resume prompt, or at any time: plays from the beginning. */
     fun onStartOver()
 
     fun onRetry()
@@ -48,6 +57,61 @@ internal interface TransportActions {
 
     /** [id] is null for "Off". */
     fun onSelectSubtitle(id: TrackId?)
+}
+
+/** What the viewer can do at the moments the player offers something: a failed release, the next episode, a list. */
+@Stable
+internal interface MomentActions {
+    /** After a failure: plays the release that was chosen to follow, from where it stopped. */
+    fun onPlayAlternative()
+
+    /** The up-next card's Play, or "Keep watching" before the next episode. */
+    fun onPlayNext()
+
+    /** The up-next card's "Watch credits": stays on this episode, and the countdown is off. */
+    fun onWatchCredits()
+
+    /** "Still watching?": yes, play the next episode; the count starts over. */
+    fun onKeepWatching()
+
+    /** "Still watching?": no. The player stays paused where it is; the screen leaves. */
+    fun onStopWatching()
+
+    fun onSkipIntro()
+
+    /** In the episodes panel: plays [videoId] in the best release. */
+    fun onPlayEpisode(videoId: String)
+
+    fun onSelectSeason(season: Int)
+}
+
+/** How the film plays and looks: speed, picture fit, the sleep timer and the delays. */
+@Stable
+internal interface TuningActions {
+    fun onSetSpeed(speed: Float)
+
+    fun onSetFit(fit: PictureFit)
+
+    fun onSetSleep(choice: SleepChoice)
+
+    /** Moves the audio delay by [steps] of [DELAY_STEP_MS] (negative: earlier). */
+    fun onNudgeAudioDelay(steps: Int)
+
+    /** Moves the subtitle delay by [steps] of [DELAY_STEP_MS] (negative: earlier). */
+    fun onNudgeSubtitleDelay(steps: Int)
+}
+
+/** The touch language of the picture. */
+@Stable
+internal interface GestureActions {
+    /** A single tap on [side]: shows or hides the controls, or goes on with the jump a double tap began. */
+    fun onTap(side: ScreenSide)
+
+    /** A double tap on [side]: jumps [SEEK_STEP_MS] that way, and each tap after it adds the same. */
+    fun onDoubleTap(side: ScreenSide)
+
+    /** A swipe changed the brightness or the volume to [level] (0 to 1): the indicator shows it. */
+    fun onLevelChange(kind: LevelKind, level: Float)
 }
 
 /** What leaves the player. The position is saved first. */
@@ -60,13 +124,16 @@ internal interface LeaveActions {
 }
 
 /**
- * Everything the viewer can do on the player, as the screens call it, in three groups. The route hands the ViewModel's
- * own models and the app's navigation to it; a test hands recorders.
+ * Everything the viewer can do on the player, as the screens call it, in groups. The route hands the ViewModel's own
+ * models and the app's navigation to it; a test hands recorders.
  */
 @Stable
 internal class PlayerActions(
     val controls: ControlsActions,
     val transport: TransportActions,
+    val moments: MomentActions,
+    val tuning: TuningActions,
+    val gestures: GestureActions,
     val leave: LeaveActions,
 )
 

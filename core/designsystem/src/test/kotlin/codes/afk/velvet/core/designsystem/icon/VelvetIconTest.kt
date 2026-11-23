@@ -11,6 +11,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.testing.TvScreenshotTest
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -50,11 +51,21 @@ class VelvetIconTest : TvScreenshotTest() {
     }
 
     @Test
-    fun anActiveSearchIsAnotherOutlineNotASolidLens() {
+    fun anActiveSearchIsABolderOutlineNotASolidLens() {
         val (rest, active) = drawnAtRestAndActive(RemixIcon.Search)
+        val lit = active.count { it > LIT }
+        val litAtRest = rest.count { it > LIT }
         assertNotEquals("the active glyph is not the rest one", rest, active)
-        // search-fill lights well over a third of its box; the search-2 outline stays under a quarter.
-        assertTrue("an outline", active.count { it > LIT } < active.size * OUTLINE_SHARE)
+        // The same outline about 1.35 times as thick: about that much more of it is lit, and the middle is still dark.
+        assertTrue(
+            "bolder: $lit against $litAtRest",
+            lit > litAtRest * BOLDER_AT_LEAST && lit < litAtRest * BOLDER_AT_MOST,
+        )
+        // search-fill lights well over a third of its box; an outline stays under that.
+        assertTrue("an outline", lit < active.size * OUTLINE_SHARE)
+        val side = sqrt(active.size.toFloat()).toInt()
+        val lens = (side * LENS / GRID).toInt()
+        assertTrue("the lens is open", active[lens * side + lens] < LIT)
     }
 
     private companion object {
@@ -62,6 +73,12 @@ class VelvetIconTest : TvScreenshotTest() {
         const val RED_SHIFT = 16
         const val CHANNEL_MASK = 0xFF
         const val LIT = 128
-        const val OUTLINE_SHARE = 0.25f
+        const val OUTLINE_SHARE = 1f / 3f
+        const val BOLDER_AT_LEAST = 1.2f
+        const val BOLDER_AT_MOST = 1.5f
+
+        /** The lens's middle, (11, 11) on Remix's 24 grid. */
+        const val LENS = 11f
+        const val GRID = 24f
     }
 }

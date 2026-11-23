@@ -60,11 +60,11 @@ internal fun PlayerPhoneScreen(
     levels: LevelControls,
     modifier: Modifier = Modifier,
 ) {
-    val controlsShown = state.controlsVisible && !state.locked
+    val controlsShown = state.controlsVisible && !state.lock.locked
     Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
         live.Video(Modifier.fillMaxSize())
         SubtitleOverlay(live, FormFactor.Phone, lift = if (controlsShown) BottomLift else 0.dp)
-        if (state.locked) LockedLayer(actions.controls::onUnlock) else PhoneGestureLayer(levels, actions)
+        if (state.lock.locked) LockedLayer(state.lock, actions) else PhoneGestureLayer(state.gesture, levels, actions)
         AnimatedVisibility(
             visible = controlsShown,
             enter = fadeIn(tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing)),
@@ -88,20 +88,21 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
     }
     state.resume?.let {
         ResumePill(
-            it.positionLabel,
+            it.position,
             FormFactor.Phone,
+            actions.transport::onResume,
             actions.transport::onStartOver,
             safe.align(Alignment.BottomStart).padding(start = VelvetSpacing.lg, bottom = ResumeBottom),
         )
     }
-    if (state.panel != PlayerPanel.None && !state.locked) Panel(state, actions)
+    if (state.panel != PlayerPanel.None && !state.lock.locked) Panel(state, actions)
 }
 
 /** What to say about the playback itself: that it is loading (when the controls do not say it), or why it stopped. */
 @Composable
 private fun BoxScope.PlaybackNotice(state: PlayerUiState, actions: PlayerActions) {
     val playback = state.playback
-    val controlsSayIt = state.controlsVisible && !state.locked
+    val controlsSayIt = state.controlsVisible && !state.lock.locked
     when {
         playback is PlaybackUi.Failed ->
             ErrorPanel(
@@ -112,6 +113,7 @@ private fun BoxScope.PlaybackNotice(state: PlayerUiState, actions: PlayerActions
                 Modifier.align(Alignment.Center),
             )
         controlsSayIt -> Unit
+        playback is PlaybackUi.Starting -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
         playback is PlaybackUi.Buffering -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
         playback == PlaybackUi.Preparing -> PreparingNote(Modifier.align(Alignment.Center))
     }
@@ -147,6 +149,12 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
                 modifier,
             )
         PlayerPanel.Menu -> Menu(state, actions, modifier)
+        PlayerPanel.Episodes,
+        PlayerPanel.Speed,
+        PlayerPanel.Fit,
+        PlayerPanel.Sleep,
+        PlayerPanel.AudioDelay,
+        PlayerPanel.SubtitleDelay,
         PlayerPanel.None -> Unit
     }
 }

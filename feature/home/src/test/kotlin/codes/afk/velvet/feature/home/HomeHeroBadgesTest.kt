@@ -116,6 +116,23 @@ class HomeHeroBadgesTest {
     }
 
     @Test
+    fun `a hero whose video has nothing to show is known to have no badges, and one still asked about is not`() =
+        runTest {
+            showing(row(ContentType.Movie, "tt1", "tt2"))
+            quality.respond("tt1", QualitySummary(Resolution.Sd, null, null, captions = false))
+            viewModel.state.test {
+                assertTrue(
+                    "nothing is known before a page is shown",
+                    expectMostRecentItem().heroes.none { it.badgesKnown },
+                )
+                viewModel.onHeroShown("movie:tt1")
+                val answered = expectMostRecentItem().heroes
+                assertTrue(answered.first { it.titleId == "tt1" }.let { it.badgesKnown && it.badges.isEmpty() })
+                assertTrue("tt2 was never shown", !answered.first { it.titleId == "tt2" }.badgesKnown)
+            }
+        }
+
+    @Test
     fun `a series has the badges of its first episode`() = runTest {
         showing(row(ContentType.Series, "tt9"))
         val episodes =
@@ -159,9 +176,11 @@ class HomeHeroBadgesTest {
             expectMostRecentItem()
             viewModel.onHeroShown("movie:tt1")
             viewModel.onHeroShown("movie:tt2")
-            val state = viewModel.state.value
+            // Both answered, with nothing to show: known to have none, so their rows can close.
+            val state = expectMostRecentItem()
             assertTrue(state.badgesOf("tt1").isEmpty())
             assertTrue(state.badgesOf("tt2").isEmpty())
+            assertTrue(state.heroes.all { it.badgesKnown })
             assertEquals(2, quality.requests.size)
         }
     }

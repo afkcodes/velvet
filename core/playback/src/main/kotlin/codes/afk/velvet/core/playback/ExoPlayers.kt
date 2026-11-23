@@ -26,7 +26,7 @@ internal object ExoPlayers {
      *   switches only); [FrameRateMatcher] covers the rest.
      * - The player takes audio focus and pauses when headphones are unplugged.
      */
-    fun create(context: Context, headers: StreamHeaders): ExoPlayer {
+    fun create(context: Context, headers: StreamHeaders, tuning: PlaybackTuning = PlaybackTuning()): ExoPlayer {
         val http =
             DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
@@ -34,7 +34,7 @@ internal object ExoPlayers {
                 .setReadTimeoutMs(READ_TIMEOUT_MS)
         val mediaSources = DefaultMediaSourceFactory(headers.wrap(http)).setLoadErrorHandlingPolicy(RetryPolicy())
         val renderers =
-            DefaultRenderersFactory(context)
+            TunedRenderersFactory(context, tuning)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
                 .setMediaCodecSelector(HardwareFirstSelector)
                 .setEnableDecoderFallback(true)

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.StyledRun
 import codes.afk.velvet.core.playback.SubtitleCue
@@ -13,16 +14,23 @@ import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.feature.player.ControlsActions
 import codes.afk.velvet.feature.player.FailureKind
+import codes.afk.velvet.feature.player.GestureActions
 import codes.afk.velvet.feature.player.LeaveActions
+import codes.afk.velvet.feature.player.LevelKind
+import codes.afk.velvet.feature.player.LockUi
+import codes.afk.velvet.feature.player.MomentActions
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
-import codes.afk.velvet.feature.player.ResumeOffer
+import codes.afk.velvet.feature.player.ResumePrompt
+import codes.afk.velvet.feature.player.ScreenSide
+import codes.afk.velvet.feature.player.SleepChoice
 import codes.afk.velvet.feature.player.StatRow
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TransportActions
+import codes.afk.velvet.feature.player.TuningActions
 import codes.afk.velvet.feature.player.ui.phone.Level
 import codes.afk.velvet.feature.player.ui.phone.LevelControls
 import kotlinx.collections.immutable.persistentListOf
@@ -75,7 +83,9 @@ private object NoControls : ControlsActions {
 
     override fun onLock() = Unit
 
-    override fun onUnlock() = Unit
+    override fun onUnlockPressed() = Unit
+
+    override fun onUnlockReleased() = Unit
 }
 
 private object NoTransport : TransportActions {
@@ -87,6 +97,8 @@ private object NoTransport : TransportActions {
 
     override fun onScrubEnd(positionMs: Long) = Unit
 
+    override fun onResume() = Unit
+
     override fun onStartOver() = Unit
 
     override fun onRetry() = Unit
@@ -96,6 +108,44 @@ private object NoTransport : TransportActions {
     override fun onSelectSubtitle(id: TrackId?) = Unit
 }
 
+private object NoMoments : MomentActions {
+    override fun onPlayAlternative() = Unit
+
+    override fun onPlayNext() = Unit
+
+    override fun onWatchCredits() = Unit
+
+    override fun onKeepWatching() = Unit
+
+    override fun onStopWatching() = Unit
+
+    override fun onSkipIntro() = Unit
+
+    override fun onPlayEpisode(videoId: String) = Unit
+
+    override fun onSelectSeason(season: Int) = Unit
+}
+
+private object NoTuning : TuningActions {
+    override fun onSetSpeed(speed: Float) = Unit
+
+    override fun onSetFit(fit: PictureFit) = Unit
+
+    override fun onSetSleep(choice: SleepChoice) = Unit
+
+    override fun onNudgeAudioDelay(steps: Int) = Unit
+
+    override fun onNudgeSubtitleDelay(steps: Int) = Unit
+}
+
+private object NoGestures : GestureActions {
+    override fun onTap(side: ScreenSide) = Unit
+
+    override fun onDoubleTap(side: ScreenSide) = Unit
+
+    override fun onLevelChange(kind: LevelKind, level: Float) = Unit
+}
+
 private object NoLeave : LeaveActions {
     override fun onChooseAnother() = Unit
 
@@ -103,7 +153,7 @@ private object NoLeave : LeaveActions {
 }
 
 /** Does nothing: a preview shows a screen, it does not use it. */
-internal val NoActions = PlayerActions(NoControls, NoTransport, NoLeave)
+internal val NoActions = PlayerActions(NoControls, NoTransport, NoMoments, NoTuning, NoGestures, NoLeave)
 
 /** The swipe gestures' levels in a preview: a brightness and a volume that stay where they are. */
 internal val SampleLevels = LevelControls(Level({ SAMPLE_BRIGHTNESS }, {}), Level({ SAMPLE_VOLUME }, {}))
@@ -136,12 +186,12 @@ internal object PlayerSamples {
     private val stats =
         persistentListOf(
             StatRow("Video", "HEVC · 3840 × 2160 · 23.976 fps"),
-            StatRow("HDR", "HDR10"),
+            StatRow("Picture", "HDR10"),
             StatRow("Audio", "Dolby Digital Plus · 6 channels · decoded to PCM 16-bit"),
             StatRow("Video decoder", "c2.qti.hevc.decoder"),
             StatRow("Bitrate", "37 Mb/s now · 25 Mb/s average"),
             StatRow("Buffer", "48 s ahead"),
-            StatRow("Dropped frames", "0"),
+            StatRow("Dropped", "0 frames"),
             StatRow("Display", "2400 × 1080 at 120 Hz"),
         )
 
@@ -169,8 +219,12 @@ internal object PlayerSamples {
     val subtitlesPanel = playing.copy(panel = PlayerPanel.Subtitles)
     val menuPanel = playing.copy(panel = PlayerPanel.Menu)
     val statsOverlay = playing.copy(stats = stats, controlsVisible = false)
-    val locked = playing.copy(locked = true, controlsVisible = false)
-    val resumed = playing.copy(controlsVisible = false, resume = ResumeOffer("43:22"))
+    val locked = playing.copy(lock = LockUi(locked = true), controlsVisible = false)
+    val resumed =
+        playing.copy(
+            controlsVisible = false,
+            resume = ResumePrompt(null, "Slow Current", "You stopped 43 minutes in.", "43:22"),
+        )
 
     /** One line of subtitle, with the emphasis of the file: the name in italics. */
     val cue = SubtitleCue.Text(listOf(StyledRun("Lamb, you were told to wait for "), StyledRun("Coe", italic = true)))

@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -98,7 +97,7 @@ internal class PlayerPlaybackTest : PlayerViewModelTestBase() {
         choose()
         viewModel().state.observe {
             controller.report(PlaybackStatus.Buffering(40))
-            assertEquals(PlaybackUi.Buffering(40), expectMostRecentItem().playback)
+            assertEquals(PlaybackUi.Starting(40), expectMostRecentItem().playback)
 
             playing(durationMs = 90_000)
             val state = expectMostRecentItem()
@@ -127,31 +126,61 @@ internal class PlayerPlaybackTest : PlayerViewModelTestBase() {
     // --- resume ---------------------------------------------------------------------------------------------------
 
     @Test
-    fun `a video the viewer began starts where they stopped, and offers to start over`() = runPlayerTest {
-        progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
+    fun `a video the viewer began opens paused on its place and offers to resume or start over`() = runPlayerTest {
+        progress.record("tt1", watchedTitle("tt1"), position = 18.minutes + 12.seconds, duration = 100.minutes)
         choose()
 
         viewModel().state.observe {
             val state = expectMostRecentItem()
-            assertEquals(10 * 60_000L, controller.prepared.single().startPositionMs)
-            assertEquals(ResumeOffer("10:00"), state.resume)
+            assertEquals((18 * 60 + 12) * 1_000L, controller.prepared.single().startPositionMs)
+            assertEquals(listOf("prepare"), controller.commands)
+            assertEquals(ResumePrompt(null, "Dune", "You stopped 18 minutes in.", "18:12"), state.resume)
+            assertNull(state.starting)
         }
     }
 
     @Test
-    fun `the offer to start over goes after a few seconds`() = runPlayerTest {
+    fun `the prompt for an episode names the series and the episode`() = runPlayerTest {
+        val episode = Video("tt5:2:3", "Who Is Alive?", 2, 3, null, null, null)
+        meta.respond(
+            ContentType.Series,
+            "tt5",
+            Outcome.Success(metaDetail("tt5", "Severance", ContentType.Series).copy(videos = listOf(episode))),
+        )
+        progress.record(
+            "tt5:2:3",
+            watchedTitle("tt5", ContentType.Series),
+            position = 18.minutes,
+            duration = 49.minutes,
+        )
+        choose("tt5:2:3")
+
+        viewModel(PlayerRequest(ContentType.Series, "tt5:2:3", "Severance")).state.observe {
+            val prompt = expectMostRecentItem().resume
+            assertEquals(
+                ResumePrompt("Severance · S2, E3", "Who Is Alive?", "You stopped 18 minutes in.", "18:00"),
+                prompt,
+            )
+        }
+    }
+
+    @Test
+    fun `resuming plays from the saved place and takes the prompt away`() = runPlayerTest {
         progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
         choose()
+        val model = viewModel()
 
-        viewModel().state.observe {
-            assertNotNull(expectMostRecentItem().resume)
-            testScheduler.advanceTimeBy(8_001)
+        model.state.observe {
+            expectMostRecentItem()
+            model.transport.onResume()
+
+            assertEquals(listOf("prepare", "play"), controller.commands)
             assertNull(expectMostRecentItem().resume)
         }
     }
 
     @Test
-    fun `starting over goes back to the beginning and takes the offer away`() = runPlayerTest {
+    fun `starting over goes back to the beginning, plays and takes the prompt away`() = runPlayerTest {
         progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
         choose()
         val model = viewModel()
@@ -160,13 +189,13 @@ internal class PlayerPlaybackTest : PlayerViewModelTestBase() {
             expectMostRecentItem()
             model.transport.onStartOver()
 
-            assertEquals("seekTo(0)", controller.commands.last())
+            assertEquals(listOf("prepare", "seekTo(0)", "play"), controller.commands)
             assertNull(expectMostRecentItem().resume)
         }
     }
 
     @Test
-    fun `with resuming off in Settings a begun video starts from the beginning, without the offer`() = runPlayerTest {
+    fun `with resuming off in Settings a begun video starts from the beginning, without the prompt`() = runPlayerTest {
         preferences.update { it.copy(playback = it.playback.copy(resume = false)) }
         progress.record("tt1", watchedTitle("tt1"), position = 10.minutes, duration = 100.minutes)
         choose()
@@ -174,6 +203,7 @@ internal class PlayerPlaybackTest : PlayerViewModelTestBase() {
         viewModel().state.observe {
             val state = expectMostRecentItem()
             assertEquals(0L, controller.prepared.single().startPositionMs)
+            assertEquals(listOf("prepare", "play"), controller.commands)
             assertNull(state.resume)
         }
     }

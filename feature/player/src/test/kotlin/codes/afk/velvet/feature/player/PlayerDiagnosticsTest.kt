@@ -27,7 +27,7 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
             model.transport.onRetry()
 
             assertEquals(listOf("retry", "play"), controller.commands.takeLast(2))
-            assertEquals(PlaybackUi.Buffering(0), expectMostRecentItem().playback)
+            assertEquals(PlaybackUi.Starting(0), expectMostRecentItem().playback)
         }
     }
 
@@ -67,7 +67,7 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
                 model.controls.onToggleStats()
 
                 val rows = expectMostRecentItem().stats!!.associate { it.label to it.value }
-                assertEquals("HEVC · 3840 × 2160 · 23.976 fps", rows["Video"])
+                assertEquals("HEVC · 3840 × 2160", rows["Video"])
                 assertEquals("12 s ahead", rows["Buffer"])
 
                 model.controls.onToggleStats()

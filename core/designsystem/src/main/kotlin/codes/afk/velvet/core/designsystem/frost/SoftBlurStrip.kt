@@ -47,61 +47,28 @@ import kotlin.math.ceil
 public fun StatusBarStrip(backdrop: Backdrop, modifier: Modifier = Modifier, shown: () -> Float = { 1f }) {
     val bar = WindowInsets.statusBars.getTop(LocalDensity.current)
     val height = with(LocalDensity.current) { bar.toDp() } + Frost.TopStripBelowBar
-    Spacer(
-        modifier
-            .fillMaxWidth()
-            .height(height)
-            .clearAndSetSemantics {}
-            .then(SoftStripElement(StripKind.Top, backdrop, shown))
-    )
+    Spacer(modifier.fillMaxWidth().height(height).clearAndSetSemantics {}.then(SoftStripElement(backdrop, shown)))
 }
 
-/**
- * The bottom of a page under the floating navigation: what passes under the tab bar is blurred a little (8 dp) and
- * darkened, solid from the bottom to about half way up and clear at the top. 120 dp tall; align it to the bottom.
- */
-@Composable
-public fun ChromeFade(backdrop: Backdrop, modifier: Modifier = Modifier) {
-    Spacer(
-        modifier
-            .fillMaxWidth()
-            .height(Frost.FadeHeight)
-            .clearAndSetSemantics {}
-            .then(SoftStripElement(StripKind.Bottom, backdrop, null))
-    )
-}
+private data class SoftStripElement(private val backdrop: Backdrop, private val shown: (() -> Float)?) :
+    ModifierNodeElement<SoftStripNode>() {
+    override fun create() = SoftStripNode(backdrop, shown)
 
-private data class SoftStripElement(
-    private val kind: StripKind,
-    private val backdrop: Backdrop,
-    private val shown: (() -> Float)?,
-) : ModifierNodeElement<SoftStripNode>() {
-    override fun create() = SoftStripNode(kind, backdrop, shown)
-
-    override fun update(node: SoftStripNode) = node.update(kind, backdrop, shown)
+    override fun update(node: SoftStripNode) = node.update(backdrop, shown)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "softBlurStrip"
-        properties["kind"] = kind
     }
 }
 
-private class SoftStripNode(
-    private var kind: StripKind,
-    private var backdrop: Backdrop,
-    private var shown: (() -> Float)?,
-) : Modifier.Node(), DrawModifierNode {
+private class SoftStripNode(private var backdrop: Backdrop, private var shown: (() -> Float)?) :
+    Modifier.Node(), DrawModifierNode {
     private var blur: GraphicsLayer? = null
     private var effectFor = Size.Unspecified
     private var ink: Brush? = null
     private var inkFor = -1f
 
-    fun update(kind: StripKind, backdrop: Backdrop, shown: (() -> Float)?) {
-        if (kind != this.kind) {
-            effectFor = Size.Unspecified
-            inkFor = -1f
-        }
-        this.kind = kind
+    fun update(backdrop: Backdrop, shown: (() -> Float)?) {
         this.backdrop = backdrop
         this.shown = shown
         invalidateDraw()
@@ -121,7 +88,7 @@ private class SoftStripNode(
             drawBlurred(backdrop, coordinates.localPositionOf(requireLayoutCoordinates(), Offset.Zero), share)
         }
         if (inkFor != share) {
-            ink = inkBrush(kind, share)
+            ink = inkBrush(share)
             inkFor = share
         }
         ink?.let { drawRect(it) }
@@ -134,8 +101,8 @@ private class SoftStripNode(
             IntSize(ceil(size.width * k).toInt().coerceAtLeast(1), ceil(size.height * k).toInt().coerceAtLeast(1))
         val layer = blur ?: requireGraphicsContext().createGraphicsLayer().also { blur = it }
         if (effectFor != size) {
-            val sigma = (if (kind == StripKind.Top) Frost.TopStripBlur else Frost.FadeBlur).toPx() * k
-            layer.renderEffect = stripEffect(kind, sigma, inner.height.toFloat())
+            val sigma = Frost.TopStripBlur.toPx() * k
+            layer.renderEffect = stripEffect(sigma, inner.height.toFloat())
             effectFor = size
         }
         layer.alpha = share
@@ -146,43 +113,24 @@ private class SoftStripNode(
     }
 }
 
-/** Blur (and for the top strip, saturate), then the strip's mask as an alpha over the result: one effect. */
+/** Blur and saturate, then the strip's mask as an alpha over the result: one effect. */
 @RequiresApi(Build.VERSION_CODES.S)
-private fun stripEffect(kind: StripKind, sigma: Float, height: Float): androidx.compose.ui.graphics.RenderEffect {
+private fun stripEffect(sigma: Float, height: Float): androidx.compose.ui.graphics.RenderEffect {
     val radius = blurRadiusFor(sigma)
     val blurred = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
-    val toned =
-        if (kind == StripKind.Top) {
-            val saturate = ColorMatrix().apply { setSaturation(Frost.TOP_STRIP_SATURATION) }
-            RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(saturate), blurred)
-        } else {
-            blurred
-        }
+    val saturate = ColorMatrix().apply { setSaturation(Frost.TOP_STRIP_SATURATION) }
+    val toned = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(saturate), blurred)
     val solid = Color.Black.toArgb()
-    val clear = Color.Transparent.toArgb()
     val mask =
-        when (kind) {
-            StripKind.Top ->
-                LinearGradient(
-                    0f,
-                    0f,
-                    0f,
-                    height,
-                    intArrayOf(solid, solid, clear),
-                    floatArrayOf(0f, Frost.TOP_STRIP_SOLID_TO, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-            StripKind.Bottom ->
-                LinearGradient(
-                    0f,
-                    0f,
-                    0f,
-                    height,
-                    intArrayOf(clear, solid, solid),
-                    floatArrayOf(0f, 1f - Frost.FADE_SOLID_TO, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-        }
+        LinearGradient(
+            0f,
+            0f,
+            0f,
+            height,
+            intArrayOf(solid, solid, Color.Transparent.toArgb()),
+            floatArrayOf(0f, Frost.TOP_STRIP_SOLID_TO, 1f),
+            Shader.TileMode.CLAMP,
+        )
     return RenderEffect.createBlendModeEffect(toned, RenderEffect.createShaderEffect(mask), BlendMode.DST_IN)
         .asComposeRenderEffect()
 }

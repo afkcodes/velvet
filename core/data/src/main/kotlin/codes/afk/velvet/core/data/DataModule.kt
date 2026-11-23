@@ -41,6 +41,13 @@ internal abstract class ObserverBindings {
     @Binds abstract fun addonCallObserver(recorder: AddonHealthRecorder): AddonCallObserver
 }
 
+/** What the player asks of the data layer beyond the repositories every screen uses. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class PlayerBindings {
+    @Binds abstract fun playerChoicesRepository(repository: DefaultPlayerChoicesRepository): PlayerChoicesRepository
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DataProviders {

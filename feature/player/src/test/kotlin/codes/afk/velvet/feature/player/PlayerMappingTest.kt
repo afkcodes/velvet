@@ -43,7 +43,8 @@ class PlayerMappingTest {
     @Test
     fun `an error says whether the same release is worth trying again`() {
         assertEquals(FailureKind.Network, PlaybackError.Network.toKind())
-        assertEquals(FailureKind.SourceUnavailable, PlaybackError.SourceUnavailable(404).toKind())
+        assertEquals(FailureKind.FileMissing, PlaybackError.SourceUnavailable(404).toKind())
+        assertEquals(FailureKind.SourceUnavailable, PlaybackError.SourceUnavailable(null).toKind())
         assertEquals(FailureKind.CorruptMedia, PlaybackError.CorruptMedia.toKind())
         assertEquals(FailureKind.UnsupportedFormat, PlaybackError.UnsupportedFormat.toKind())
         assertEquals(FailureKind.DecoderFailure, PlaybackError.DecoderFailure.toKind())
@@ -134,13 +135,14 @@ class PlayerMappingTest {
 
         val rows = statsOf(diagnostics).associate { it.label to it.value }
 
-        assertEquals("HEVC · 3840 × 2160 · 23.976 fps", rows["Video"])
-        assertEquals("Dolby Vision profile 8.1", rows["HDR"])
+        assertEquals("HEVC · 3840 × 2160", rows["Video"])
+        assertEquals("Dolby Vision 8.1 → SDR", rows["Picture"])
+        assertEquals("23.976 · display 23.976 Hz", rows["Frame rate"])
         assertEquals("Dolby Digital Plus · 6 channels · sent to the receiver as E-AC-3 JOC", rows["Audio"])
         assertEquals("c2.hevc", rows["Video decoder"])
         assertEquals("37 Mb/s now · 25 Mb/s average", rows["Bitrate"])
         assertEquals("48 s ahead", rows["Buffer"])
-        assertEquals("3", rows["Dropped frames"])
+        assertEquals("3 frames", rows["Dropped"])
         assertEquals("3840 × 2160 at 23.976 Hz", rows["Display"])
     }
 
@@ -160,7 +162,7 @@ class PlayerMappingTest {
         val rows = statsOf(diagnostics).associate { it.label to it.value }
 
         assertEquals("H.264 · 1920 × 1080", rows["Video"])
-        assertEquals("SDR", rows["HDR"])
+        assertEquals("SDR", rows["Picture"])
         assertEquals("AAC · 2 channels · decoded to PCM 16-bit", rows["Audio"])
         assertEquals("c2.aac", rows["Audio decoder"])
         assertNull(rows["Bitrate"])
@@ -183,6 +185,6 @@ class PlayerMappingTest {
                 )
             )
 
-        assertEquals(listOf("Buffer", "Dropped frames"), rows.map { it.label })
+        assertEquals(listOf("Buffer", "Dropped"), rows.map { it.label })
     }
 }

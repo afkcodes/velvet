@@ -250,9 +250,9 @@ internal class PlayerControlsTest : PlayerViewModelTestBase() {
             model.controls.onOpenPanel(PlayerPanel.Audio)
             model.transport.onStartOver()
 
-            expectNoEvents()
             assertEquals(commands, controller.commands)
-            assertEquals(locked, model.state.value)
+            // The one thing a touch on the locked screen does is show its hint.
+            assertEquals(locked.copy(lock = LockUi(locked = true, hintVisible = true)), model.state.value)
         }
     }
 
@@ -266,10 +266,11 @@ internal class PlayerControlsTest : PlayerViewModelTestBase() {
             model.controls.onLock()
             expectMostRecentItem()
 
-            model.controls.onUnlock()
+            model.controls.onUnlockPressed()
+            testScheduler.advanceTimeBy(UNLOCK_HOLD_MILLIS + 1)
 
             val state = expectMostRecentItem()
-            assertFalse(state.locked)
+            assertFalse(state.lock.locked)
             assertTrue(state.controlsVisible)
         }
     }
