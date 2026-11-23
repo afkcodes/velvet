@@ -1,7 +1,8 @@
 # 0016 Motion and the page stage from Uta
 
 Status: Accepted (2026-11-23). Takes up the motion part of ADR 0012 that 0013 superseded and 0015 left out; ADR 0006
-(Navigation 3 for the back stack, saved state and ViewModels) stands. Flights between pages are still not adopted.
+(Navigation 3 for the back stack, saved state and ViewModels) stands. Uta's cover flights were adopted with it on
+2026-11-23 (see "Cover flights" below).
 
 ## Context
 The owner: "the animations are missing for everything, the navigation bar switches and all other places we need the
@@ -63,5 +64,36 @@ follow a finger 1:1 and carry its speed into a spring, and the page under is com
   raised through `LocalSheet` (the sources, "⋯"), on `Feels.Sheet`, `SheetClose`, `DragOut` and `SheetReturn`, dismissed
   by a pull past 110 dp or faster than .5 dp/ms, the dim, Back or an action. The TV's equivalent is a side panel
   (`TvSidePanel`) on the same springs.
-- Not adopted: Uta's cover flights (the title page's key already carries the tapped card's picture and its hero shows
-  it until the title's art comes; the flight itself is still to come) and its modal player.
+- Not adopted: Uta's modal player (and the flights to and from it), and its title flights (a card's name does not fly:
+  the title page names a title with its logo).
+
+## Amendment: cover flights (2026-11-23)
+The title page came, and with it Uta's cover flights, ported into `:core:designsystem/flight` (the engine and the
+cards' and heroes' sides of it, because the cards live in `:core:designsystem` and `:core:ui`, which cannot see
+`:core:navigation`) and driven by the page stage.
+- **What flies.** On the phone, a card that opens a title (Home's posters and the hero, Search's top result and its
+  posters, the Library's My List, See all, the title page's "More") hands its picture to the title page's hero: tapped,
+  the picture lifts and flies, on `Feels.Ghost` (.5, .84) with Uta's flyer shadow (`Poses.FlyerShadow`, `0 26 50 -22`
+  at .7, crossfaded with each end's own over 48 dp), to where the hero's art stands, cropped as the hero crops it
+  (`object-position: 50% 30%`) and coming to its fade at the foot; its corner goes from the card's 8 dp to none. Only
+  the card pressed flies (by its place in the composition, against its page); the TV has no stage and nothing flies.
+- **The card's own picture, both ways** (Uta's `motion.md` §2): the hero shows the title's backdrop once it has come,
+  not the poster that was tapped, so what flies is the card's render node, scaled, never a second picture. Going home,
+  it takes the hero's place from the first frame and flies back to the very card.
+- **Hand-over.** While it flies the card and the hero are hidden. It lands when its spring and the page's arrival have
+  both come to rest; the hero (its art, the five blurs and the shade of `FlowingBlurArt`) is then shown under it and the
+  flyer fades over it in `Arrives` (180 ms): the blur appears as it lands, not before. A card, on the way home, is the
+  flyer's own picture, so it lands in one frame.
+- **Drawn on the page, in a bed** (Uta's `FlightBed`): the hero's words, buttons of frost, Back and "⋯" stand on it, so
+  the flyer is drawn in the hero's place under them and inside what their glass reads, at the stage's coordinates as
+  the page moves; the page carrying it is not drawn as a texture while it does.
+- **Home's hero keeps its place.** Its art is the ground of its page, with the words and buttons on it: it is never
+  hidden, and its flyer is seen only over the title page, which slides in over the art where it stands.
+- **Back** (button, key or swipe) flies it home if both the card and the hero stand in view (40 dp in from the top and
+  the foot, Uta's `inView`); a card scrolled away or no longer composed, or a hero scrolled off, and the page just pops.
+  A finger on the back gesture lands whatever is in the air. A page stays on the stage until what is in the air has come
+  down. Reduced motion: nothing flies.
+- **Nothing recomposes while it flies**: one `Animatable` holds the picture's rectangle and one its corner, read only
+  in the bed's draw; ends hide in the draw phase. The cards that open a title carry the flight's key
+  (`FlightKey`: the title's type and id), and Search and the Library now hand the title page the poster that was tapped,
+  as Home does, so the hero has the picture the flyer lands on.
