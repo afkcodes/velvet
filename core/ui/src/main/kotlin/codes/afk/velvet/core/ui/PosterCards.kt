@@ -52,11 +52,16 @@ public fun TvPosterCard(
 }
 
 /**
- * A poster in a catalog row on the phone (128 x 192), its name and "2023 · Drama" under it: tap calls [onClick]. A
- * title without a picture, or whose picture fails, shows its name on the card too.
+ * A poster in a catalog row on the phone (128 x 192), its name and [caption] under it ("2023 · Drama" unless said
+ * otherwise): tap calls [onClick]. A title without a picture, or whose picture fails, shows its name on the card too.
  */
 @Composable
-public fun PhonePosterCard(title: MetaPreview, onClick: () -> Unit, modifier: Modifier = Modifier) {
+public fun PhonePosterCard(
+    title: MetaPreview,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    caption: String? = title.posterLine,
+) {
     val width: Dp = CardKind.Poster.phoneWidth
     val artwork = rememberAsyncArtwork(title.poster, width, CardKind.Poster.phoneHeight, arrives = true)
     PhoneCard(
@@ -65,7 +70,7 @@ public fun PhonePosterCard(title: MetaPreview, onClick: () -> Unit, modifier: Mo
         onClick = onClick,
         modifier = modifier,
         kind = CardKind.Poster,
-        label = { CardCaption(title.name, title.posterLine) },
+        label = { CardCaption(title.name, caption) },
     ) {
         if (artwork.isMissing()) NameInPlaceOfPicture(title.name)
     }
@@ -75,10 +80,11 @@ private val Year = Regex("""\d{4}""")
 
 /** What goes under a poster: its year and first genre ("2023 · Drama"), or as much as is known; null for neither. */
 public val MetaPreview.posterLine: String?
-    get() =
-        listOfNotNull(releaseInfo?.let { Year.find(it)?.value }, genres.firstOrNull()).joinToString(" · ").ifEmpty {
-            null
-        }
+    get() = listOfNotNull(year, genres.firstOrNull()).joinToString(" · ").ifEmpty { null }
+
+/** The year the title came out ("2023"), from what the add-on says of its release; null when it says none. */
+public val MetaPreview.year: String?
+    get() = releaseInfo?.let { Year.find(it)?.value }
 
 @Composable
 private fun NameInPlaceOfPicture(name: String) {

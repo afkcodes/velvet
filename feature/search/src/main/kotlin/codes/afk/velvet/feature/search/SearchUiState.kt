@@ -24,8 +24,10 @@ internal enum class AddonLineStatus {
 @Immutable internal data class AddonLine(val addonName: String, val status: AddonLineStatus, val count: Int = 0)
 
 /**
- * The best match, as the screen draws it: its still with the logo over it. [backdrop] and [logo] come from the title's
- * detail and are null until it arrives (the poster stands in for the still meanwhile).
+ * The best match, as the screens draw it: on TV its still with the logo over it, on the phone its poster beside its
+ * name, rating, year and [runtime] ("2 h 47 min"), with Play and My List. [backdrop], [logo] and [runtime] come from
+ * the title's detail and are null until it arrives (the poster stands in for the still meanwhile). [onList] is whether
+ * the title is in My List.
  */
 @Immutable
 internal data class TopResult(
@@ -33,6 +35,8 @@ internal data class TopResult(
     val backdrop: String?,
     val logo: String?,
     val logoIsDark: Boolean,
+    val runtime: String? = null,
+    val onList: Boolean = false,
 )
 
 @Immutable
@@ -63,7 +67,11 @@ internal sealed interface SearchContent {
         val series: ImmutableList<MetaPreview>,
         val lines: ImmutableList<AddonLine>,
         val isSearching: Boolean,
-    ) : SearchContent
+    ) : SearchContent {
+        /** How many titles were found, movies and series together. */
+        val count: Int
+            get() = movies.size + series.size
+    }
 }
 
 @Immutable

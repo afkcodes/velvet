@@ -10,6 +10,12 @@
     <string name="setup_continue">Continue</string>
     <string name="setup_added_heading">Added</string>
     <string name="setup_aiostreams_badge">AIOStreams</string>
+    <string name="setup_brand">Velvet</string>
+    <string name="setup_intro_phone">Paste the link to your AIOStreams add-on. It ends in /manifest.json; a stremio:// link works too.</string>
+    <string name="setup_add_phone">Add</string>
+    <string name="setup_added_aiostreams">Added · streams for films and shows</string>
+    <string name="setup_added_line">Added</string>
+    <string name="setup_note">The link stays on this phone, encrypted.</string>
 
     <string name="setup_problem_empty">Paste or type an add-on link first.</string>
     <string name="setup_problem_not_an_addon">That link isn\'t an add-on. Open the add-on\'s page, copy its install link (it ends in /manifest.json) and paste it here.</string>

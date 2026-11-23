@@ -38,10 +38,11 @@ import codes.afk.velvet.feature.setup.SetupTvRoute
 internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusStyle) {
     val backStack = rememberAppBackStack(start)
     val navigator = remember(backStack) { TvNavigator(backStack) }
-    val navigation = rememberHomeNavigation(navigator, launcher)
+    // The TV has no See all or add-on pages yet: Home shows no "See all", Settings keeps its choices.
+    val navigation = rememberHomeNavigation(navigator, launcher, seeAll = false)
     val searchNavigation = rememberSearchNavigation(navigator, launcher)
     val libraryNavigation = rememberLibraryNavigation(navigator, launcher)
-    val settingsNavigation = rememberSettingsNavigation(navigator)
+    val settingsNavigation = rememberSettingsNavigation(navigator, phone = false)
     VelvetTheme(FormFactor.Tv, focusStyle = focusStyle.toStyle()) {
         NavDisplay(
             backStack = backStack,

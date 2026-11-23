@@ -1,0 +1,49 @@
+package codes.afk.velvet
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import codes.afk.velvet.core.model.CatalogKey
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.SeeAll
+import codes.afk.velvet.feature.home.seeall.SeeAllNavigation
+import codes.afk.velvet.feature.settings.addon.AddonPageNavigation
+import kotlinx.coroutines.launch
+
+// The pages opened over a tab's root on the phone: a catalog in full (from Home) and an add-on's own page (from
+// Settings). The TV has neither yet.
+
+/**
+ * A catalog in full opens over the page that asked (Home's row, a title's "More Drama"), on [genre] if one is given.
+ */
+internal fun AppNavigator.openSeeAll(catalog: CatalogKey, genre: String? = null) {
+    push(SeeAll(catalog.addon.value, catalog.type.value, catalog.catalogId, genre))
+}
+
+/**
+ * What See all does with a title: a poster opens the title's page, a card's menu plays or resumes through
+ * [PlayLauncher], and Back leaves.
+ */
+@Composable
+internal fun rememberSeeAllNavigation(navigator: AppNavigator, launcher: PlayLauncher): SeeAllNavigation {
+    val scope = rememberCoroutineScope()
+    return remember(navigator, launcher, scope) {
+        SeeAllNavigation(
+            onOpenTitle = { type: ContentType, titleId: String, cover: String? ->
+                navigator.openDetail(type, titleId, cover)
+            },
+            onPlayTitle = { type: ContentType, titleId: String ->
+                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
+            },
+            onResume = { type: ContentType, videoId: String ->
+                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
+            },
+            onBack = { navigator.back() },
+        )
+    }
+}
+
+/** What an add-on's page does: leave, which it also does by itself once the add-on is removed. */
+@Composable
+internal fun rememberAddonPageNavigation(navigator: AppNavigator): AddonPageNavigation =
+    remember(navigator) { AddonPageNavigation(onBack = { navigator.back() }) }

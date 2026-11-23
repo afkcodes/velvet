@@ -21,11 +21,13 @@ import codes.afk.velvet.core.designsystem.motion.rememberReducedMotion
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.navigation.AddonPage
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
+import codes.afk.velvet.core.navigation.SeeAll
 import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.navigation.stage.PageStage
@@ -38,10 +40,12 @@ import codes.afk.velvet.core.navigation.stage.stageChromeTouch
 import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.feature.detail.DetailPhoneRoute
 import codes.afk.velvet.feature.home.HomePhoneRoute
+import codes.afk.velvet.feature.home.seeall.SeeAllPhoneRoute
 import codes.afk.velvet.feature.library.LibraryPhoneRoute
 import codes.afk.velvet.feature.player.PlayerPhoneRoute
 import codes.afk.velvet.feature.search.SearchPhoneRoute
 import codes.afk.velvet.feature.settings.SettingsPhoneRoute
+import codes.afk.velvet.feature.settings.addon.AddonPagePhoneRoute
 import codes.afk.velvet.feature.setup.SetupPhoneRoute
 
 /**
@@ -100,23 +104,29 @@ private fun PhoneChrome(navigator: PhoneNavigator, stage: StageState, pages: Bac
 /** Every page the phone has, and what each does. */
 @Composable
 private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLauncher): (NavKey) -> NavEntry<NavKey> {
-    val navigation = rememberHomeNavigation(navigator, launcher)
+    val navigation = rememberHomeNavigation(navigator, launcher, seeAll = true)
     val searchNavigation = rememberSearchNavigation(navigator, launcher)
     val libraryNavigation = rememberLibraryNavigation(navigator, launcher)
-    val settingsNavigation = rememberSettingsNavigation(navigator)
+    val settingsNavigation = rememberSettingsNavigation(navigator, phone = true)
+    val seeAllNavigation = rememberSeeAllNavigation(navigator, launcher)
+    val addonNavigation = rememberAddonPageNavigation(navigator)
     return entryProvider {
         entry<Setup> { SetupPhoneRoute(onContinue = navigator::openHome) }
         entry<Home> { HomePhoneRoute(navigation) }
         entry<Search> { SearchPhoneRoute(searchNavigation) }
         entry<Library> { LibraryPhoneRoute(libraryNavigation) }
         entry<Settings> { SettingsPhoneRoute(settingsNavigation) }
+        entry<SeeAll> { key ->
+            SeeAllPhoneRoute(key.addon, key.type, key.catalogId, seeAllNavigation, genre = key.genre)
+        }
+        entry<AddonPage> { key -> AddonPagePhoneRoute(key.addon, addonNavigation) }
         // A title's page belongs to the tab it was opened on: the tab bar stays over it, and holds still as it comes
         // in.
         entry<Detail>(metadata = StageMetadata.keepsTabBar()) { key ->
             DetailPhoneRoute(
                 key.type,
                 key.id,
-                rememberDetailNavigation(navigator),
+                rememberDetailNavigation(navigator, seeAll = true),
                 cover = key.cover,
                 sourcesFor = key.sources,
             )

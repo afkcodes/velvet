@@ -1,42 +1,63 @@
 package codes.afk.velvet.feature.setup.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.motion.pagePart
-import codes.afk.velvet.core.designsystem.phone.PhoneButton
-import codes.afk.velvet.core.designsystem.phone.PhoneLinkField
+import codes.afk.velvet.core.designsystem.phone.ActionPill
+import codes.afk.velvet.core.designsystem.phone.PageGlow
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupUiState
 
+// `.setup`: 266 dp under the status bar (the mock's 300 under its 34 dp bar), 20 dp in; the 40 dp mark, the title 16
+// dp under it, the words 10 under that, the field 22 under them.
+private val ContentTop = 266.dp
+private val ContentSide = 20.dp
+private val MarkSize = 40.dp
+private val TitleTop = 16.dp
+private val IntroTop = 10.dp
+internal val FieldTop = 22.dp
+
+// `.cta`: 16 dp in, 34 dp over the bottom of the screen (10 over the gesture area's 24).
+private val ActionSide = 16.dp
+private val ActionFoot = 10.dp
+
+/** Room at the foot of the page for the call to action, so the last row scrolls clear of it. */
+private val ActionClearance = 96.dp
+
 /**
- * First run on the phone. The page keeps clear of the system bars and of the keyboard (edge to edge: a scrolling column
- * inside the safe-drawing insets), so the field, Add and the problem text stay visible while typing. The keyboard's Go
- * key adds the add-on, and Paste takes the link from the clipboard. Continue is pinned at the bottom once an add-on is
- * installed.
+ * First run on the phone, the mock's `setup.html`: a wall of the posters Velvet already holds fading into the page
+ * (none on the very first run), the Velvet mark, one sentence, one field of frost with Paste, the add-ons added so far,
+ * a note that the link stays here, and the one way on at the foot: Add while a link is typed, Continue once an add-on
+ * is in. The keyboard's Go key adds too. The page keeps clear of the keyboard.
  */
 @Composable
 internal fun SetupPhoneScreen(
@@ -48,83 +69,74 @@ internal fun SetupPhoneScreen(
     modifier: Modifier = Modifier,
 ) {
     val link = rememberLinkField(state.added.size, onLinkChange)
-    val paste = rememberPaste(link)
     val focus = LocalFocusManager.current
     val submit = {
         focus.clearFocus()
         if (!state.isAdding) onAdd(link.text.toString())
     }
-    Column(modifier.fillMaxSize().background(VelvetColors.page).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VelvetSpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(VelvetSpacing.lg),
-        ) {
+    val stage = rememberBackdrop()
+    Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:setup")) {
+        Box(Modifier.fillMaxSize().backdropSource(stage)) {
+            PageGlow()
+            PosterWall(state.wall)
+        }
+        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
             Header(Modifier.pagePart(0))
-            PhoneLinkField(
-                link,
-                stringResource(R.string.setup_link_placeholder),
-                submit,
-                Modifier.pagePart(1).testTag("setup:link"),
-            )
-            state.problem?.let { ProblemText(it) }
-            Actions(state, paste, submit, onToggleAiostreams, Modifier.pagePart(2))
-            if (state.added.isNotEmpty()) AddedList(state.added)
+            LinkForm(state, link, submit, onToggleAiostreams, stage, Modifier.pagePart(1))
+            Spacer(Modifier.height(ActionClearance))
         }
-        if (state.canContinue) {
-            PhoneButton(
-                text = stringResource(R.string.setup_continue),
-                onClick = onContinue,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(horizontal = VelvetSpacing.xl, vertical = VelvetSpacing.lg)
-                        .testTag("setup:continue"),
-                style = ButtonStyle.Primary,
-            )
-        }
+        CallToAction(state, link, submit, onContinue, Modifier.align(Alignment.BottomCenter))
     }
 }
 
 @Composable
 private fun Header(modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
-    Column(modifier.padding(top = VelvetSpacing.xxl), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-        BasicText(stringResource(R.string.setup_title), style = typography.pageTitle)
-        BasicText(stringResource(R.string.setup_intro), style = typography.body)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = ContentSide, end = ContentSide, top = ContentTop),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        VelvetMark(stringResource(R.string.setup_brand), size = MarkSize)
+        BasicText(
+            stringResource(R.string.setup_title),
+            Modifier.padding(top = TitleTop).cssLineBox(typography.pageHeading),
+            style = typography.pageHeading.copy(textAlign = TextAlign.Center),
+        )
+        BasicText(
+            stringResource(R.string.setup_intro_phone),
+            Modifier.padding(top = IntroTop),
+            style = typography.lead.copy(textAlign = TextAlign.Center),
+        )
     }
 }
 
+/** The one way on: Add while a link is typed (or nothing is in yet), Continue once an add-on is in. */
 @Composable
-private fun Actions(
+private fun CallToAction(
     state: SetupUiState,
-    paste: () -> Unit,
+    link: TextFieldState,
     submit: () -> Unit,
-    onToggleAiostreams: () -> Unit,
+    onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-            PhoneButton(
-                text = stringResource(R.string.setup_paste),
-                onClick = paste,
-                modifier = Modifier.testTag("setup:paste"),
-            )
-            PhoneButton(
-                text = stringResource(if (state.isAdding) R.string.setup_adding else R.string.setup_add),
-                onClick = submit,
-                modifier = Modifier.weight(1f).testTag("setup:add"),
-                style = ButtonStyle.Primary,
-            )
+    val continues = state.canContinue && link.text.isEmpty()
+    val label =
+        when {
+            continues -> R.string.setup_continue
+            state.isAdding -> R.string.setup_adding
+            else -> R.string.setup_add_phone
         }
-        PhoneButton(
-            text = stringResource(R.string.setup_is_aiostreams),
-            onClick = onToggleAiostreams,
-            modifier =
-                Modifier.fillMaxWidth().testTag("setup:aiostreams").semantics {
-                    toggleableState = ToggleableState(state.markAiostreams)
-                },
-            style = if (state.markAiostreams) ButtonStyle.Primary else ButtonStyle.Secondary,
-            icon = if (state.markAiostreams) RemixIcon.Check else null,
-            active = state.markAiostreams,
-        )
-    }
+    ActionPill(
+        stringResource(label),
+        if (continues) onContinue else submit,
+        modifier
+            .fillMaxWidth()
+            .imePadding()
+            .navigationBarsPadding()
+            .padding(start = ActionSide, end = ActionSide, bottom = ActionFoot)
+            .testTag(if (continues) "setup:continue" else "setup:add"),
+    )
 }

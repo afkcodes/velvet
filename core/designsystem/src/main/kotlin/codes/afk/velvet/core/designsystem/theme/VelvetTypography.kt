@@ -216,6 +216,84 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
 
     /** What an action is about, at its end ("E4", "Remove"): 13.5, tertiary. */
     public val sheetValue: TextStyle = cut(REGULAR, 13.5f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
+
+    // The phone's browsing pages (Search, Library, Settings, See all, an add-on's page, Setup), from `pages.css` and
+    // `more.css`. Lines without a line height in the mock are CSS's `normal`.
+
+    /** The title of a browsing page (`.ptl`): 30/34 bold, -0.6 dp. */
+    public val pageHeading: TextStyle = cut(BOLD, 30f, VelvetColors.fg, spacing = -0.6f / 30f, lineHeight = 34f / 30f)
+
+    /** A heading inside a page ("Recent", "Did you mean"; `.sub2 h3`): 19/24 semibold. */
+    public val subheading: TextStyle = cut(SEMI_BOLD, 19f, VelvetColors.fg, lineHeight = 24f / 19f)
+
+    /** What is typed in a page's field, and its placeholder in [VelvetColors.fg3] (`.field .tx`): 15 medium. */
+    public val field: TextStyle = cut(MEDIUM, 15f, VelvetColors.fg, lineHeight = NORMAL_LINE)
+
+    /** A chip's label (`.chip`, `.chiprow button`): 14 medium, in the chrome's Bone. */
+    public val chipLabel: TextStyle = cut(MEDIUM, 14f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
+
+    /** A small tag of frost (`.gives span`): 13 medium, in the chrome's Bone. */
+    public val tagLabel: TextStyle = cut(MEDIUM, 13f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
+
+    /** A grouped row's name (`.srow .l`): 15/20 medium. */
+    public val rowLabel: TextStyle = cut(MEDIUM, 15f, VelvetColors.fg, lineHeight = 20f / 15f)
+
+    /** The line under a row's name (`.srow .d`): 12.5/17 medium, tertiary. */
+    public val rowDetail: TextStyle = cut(MEDIUM, 12.5f, VelvetColors.fg3, lineHeight = 17f / 12.5f)
+
+    /** A row's value at its end (`.srow .v`): 14 medium, tertiary. */
+    public val rowValue: TextStyle = cut(MEDIUM, 14f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
+
+    /** The label over a group of rows (`.group h5`): 11 semibold, +0.1 em, tertiary, set uppercase by the caller. */
+    public val groupLabel: TextStyle = cut(SEMI_BOLD, 11f, VelvetColors.fg3, spacing = 0.1f, lineHeight = NORMAL_LINE)
+
+    /** A secondary line of 13.5 medium (`.sortbtn`, `.topres .m`, `.ahead .st`, `.meta2`): secondary text. */
+    public val detail: TextStyle = cut(MEDIUM, 13.5f, VelvetColors.fg2, lineHeight = NORMAL_LINE)
+
+    /** The title of a page's one message (`.empty h2`): 24/29 bold, -0.4 dp. */
+    public val messageTitle: TextStyle = cut(BOLD, 24f, VelvetColors.fg, spacing = -0.4f / 24f, lineHeight = 29f / 24f)
+
+    /** What a message or Setup says under its title (`.empty p`, `.setup p`): 15/22 medium, secondary. */
+    public val lead: TextStyle = cut(MEDIUM, 15f, VelvetColors.fg2, lineHeight = 22f / 15f)
+
+    /** "Nothing for …" (`.nores h2`): 22/27 bold, -0.3 dp. */
+    public val noticeTitle: TextStyle = cut(BOLD, 22f, VelvetColors.fg, spacing = -0.3f / 22f, lineHeight = 27f / 22f)
+
+    /** A paragraph in a page (`.nores p`, `.about2`): 14.5/21 medium, secondary. */
+    public val paragraph: TextStyle = cut(MEDIUM, 14.5f, VelvetColors.fg2, lineHeight = 21f / 14.5f)
+
+    /** The top result's title (`.topres h4`): 23/25 bold, -0.4 dp. */
+    public val resultTitle: TextStyle = cut(BOLD, 23f, VelvetColors.fg, spacing = -0.4f / 23f, lineHeight = 25f / 23f)
+
+    /** An add-on's name at the top of its page (`.ahead h1`): 26/30 bold, -0.5 dp. */
+    public val addonTitle: TextStyle = cut(BOLD, 26f, VelvetColors.fg, spacing = -0.5f / 26f, lineHeight = 30f / 26f)
+
+    /** The title under a poster of a grid (`.grid3 .card .t`): 13/17 medium, -0.01 em. */
+    public val gridTitle: TextStyle = cut(MEDIUM, 13f, VelvetColors.fg, spacing = -0.01f, lineHeight = 17f / 13f)
+
+    /** The line under it (`.grid3s .card .s`): 12/17, tertiary. */
+    public val gridMeta: TextStyle = cut(REGULAR, 12f, VelvetColors.fg3, lineHeight = 17f / 12f)
+
+    /** Small print (`.note`, `.okrow span`, `.foot`): 12.5 medium, tertiary. */
+    public val note: TextStyle = cut(MEDIUM, 12.5f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
+
+    /** A strong short line (`.okrow b`): 14.5 semibold. */
+    public val strong: TextStyle = cut(SEMI_BOLD, 14.5f, VelvetColors.fg, lineHeight = NORMAL_LINE)
+
+    /** A button of words in a field (`.pastebtn`) and the action of a capsule (`.banner a`): 13.5 semibold. */
+    public val inlineAction: TextStyle = cut(SEMI_BOLD, 13.5f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
+
+    /** A capsule of frost that says one thing (`.banner`): 13 medium, in the chrome's Bone. */
+    public val banner: TextStyle = cut(MEDIUM, 13f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
+
+    /** A pill of frost with words (`.pill2`): 15 semibold, in the chrome's Bone. */
+    public val glassPill: TextStyle = cut(SEMI_BOLD, 15f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
+
+    /** The tag on a poster (`.badge-new`, "NEW EP"): 10 bold, +0.02 em, on Bone. */
+    public val posterTag: TextStyle = cut(BOLD, 10f, VelvetColors.onAction, spacing = 0.02f, lineHeight = 18f / 10f)
+
+    /** A secret shown masked (`.mono`, an add-on's link): DM Mono 12, tertiary. */
+    public val maskedLink: TextStyle = cut(REGULAR, 12f, VelvetColors.fg3, lineHeight = NORMAL_LINE, family = DmMono)
 }
 
 /** The typography of the current form factor, provided by [VelvetTheme]. */

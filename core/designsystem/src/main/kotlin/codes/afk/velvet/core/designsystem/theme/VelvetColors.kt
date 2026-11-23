@@ -82,4 +82,22 @@ public object VelvetColors {
 
     /** The shadow under a focused TV control: black at 55 %. */
     public val shadow: Color = Color.Black.copy(alpha = 0.55f)
+
+    /** A still block where something will land, on the phone (`.sk`): Bone at 7 %. Nothing moves on it. */
+    public val placeholder: Color = bone.copy(alpha = 0.07f)
+
+    /** The quiet card a group of rows stands on (`.cardset`): white at 4.5 %, with a [groupRim]. */
+    public val group: Color = Color.White.copy(alpha = 0.045f)
+
+    /** The hairline just inside a [group] card's edge: white at 5 %. */
+    public val groupRim: Color = Color.White.copy(alpha = 0.05f)
+
+    /** The track of a switch that is off, on the phone (`.tog`): white at 16 %. */
+    public val switchOff: Color = Color.White.copy(alpha = 0.16f)
+
+    /** The thumb of a switch that is off, on the phone: Bone at 85 %. */
+    public val switchThumbOff: Color = bone.copy(alpha = 0.85f)
+
+    /** The warm light at the top of a browsing page (`.glow`): at its middle. */
+    public val glow: Color = Color(red = 120, green = 96, blue = 70).copy(alpha = 0.32f)
 }

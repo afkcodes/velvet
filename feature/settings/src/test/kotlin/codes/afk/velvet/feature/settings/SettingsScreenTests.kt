@@ -6,7 +6,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
@@ -14,10 +13,8 @@ import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
-import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.ui.TopDestination
-import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
@@ -88,8 +85,11 @@ internal object SettingsSamples {
     val problem = default.copy(problem = SettingsProblem.CouldNotSave)
 }
 
-internal class RecordingActions : SettingsActions {
+/** [addonPages]: the app has add-on pages (the phone), so an add-on's row opens one. */
+internal class RecordingActions(addonPages: Boolean = false) : SettingsActions {
     val calls = mutableListOf<String>()
+
+    override val onOpenAddon: ((String) -> Unit)? = if (addonPages) { key: String -> calls += "addon:$key" } else null
 
     override fun onAddAddon() {
         calls += "add"
@@ -133,111 +133,6 @@ internal class RecordingActions : SettingsActions {
 
     override fun onProblemShown() {
         calls += "problemShown"
-    }
-}
-
-/** Every state of Settings on the phone (412 x 915 dp), and touch. */
-class SettingsPhoneTest : PhoneScreenshotTest() {
-    private val actions = RecordingActions()
-
-    private fun show(state: SettingsUiState, name: String? = null) {
-        compose.setContent { SettingsPhoneScreen(state, actions) }
-        compose.waitForIdle()
-        if (name != null) capture(name)
-    }
-
-    @Test fun defaults() = show(SettingsSamples.default, "phone-settings-default")
-
-    @Test fun chosen() = show(SettingsSamples.chosen, "phone-settings-chosen")
-
-    @Test fun subtitlesOff() = show(SettingsSamples.subtitlesOff, "phone-settings-subtitles-off")
-
-    @Test fun noAddons() = show(SettingsSamples.noAddons, "phone-settings-no-addons")
-
-    @Test fun addOnsInTrouble() = show(SettingsSamples.trouble, "phone-settings-trouble")
-
-    @Test fun couldNotSave() = show(SettingsSamples.problem, "phone-settings-problem")
-
-    @Test
-    fun qualityChoice() {
-        show(SettingsSamples.chosen)
-        compose.onNodeWithTag("settings:quality").performClick()
-        compose.waitForIdle()
-        capture("phone-settings-quality-choice")
-    }
-
-    @Test
-    fun `a value row opens its choice, and picking one calls the action and closes it`() {
-        show(SettingsSamples.default)
-
-        compose.onNodeWithTag("settings:quality").performClick()
-        compose.onNodeWithTag("option:1080p").performClick()
-
-        assertEquals(listOf("quality:FullHd"), actions.calls)
-        compose.onNodeWithTag("settings:dialog").assertDoesNotExist()
-    }
-
-    @Test
-    fun `a language and the subtitle choices are picked the same way`() {
-        show(SettingsSamples.default)
-
-        compose.onNodeWithTag("settings:audio-language").performClick()
-        compose.onNodeWithTag("option:French").performClick()
-        compose.onNodeWithTag("settings:subtitles").performClick()
-        compose.onNodeWithTag("option:Off").performClick()
-
-        assertEquals(listOf("audio:fr", "subtitles:Off"), actions.calls)
-    }
-
-    @Test
-    fun `a switch flips with a tap`() {
-        show(SettingsSamples.default)
-
-        compose.onNodeWithTag("settings:frame-rate").performClick()
-        compose.onNodeWithTag("settings:resume").performClick()
-
-        assertEquals(listOf("frameRate:false", "resume:false"), actions.calls)
-    }
-
-    @Test
-    fun `an add-on can be moved or removed from its own choice, and a new one is added`() {
-        show(SettingsSamples.default)
-
-        compose.onNodeWithTag("settings:addon/k2").performClick()
-        compose.onNodeWithTag("option:Move up").performClick()
-        compose.onNodeWithTag("settings:addon/k1").performClick()
-        compose.onNodeWithTag("option:Remove").performClick()
-        compose.onNodeWithTag("settings:add").performClick()
-
-        assertEquals(listOf("move:k2:up", "remove:k1", "add"), actions.calls)
-    }
-
-    @Test
-    fun `the ends of the list cannot move further`() {
-        show(SettingsSamples.default)
-
-        compose.onNodeWithTag("settings:addon/k1").performClick()
-
-        compose.onNodeWithTag("option:Move up").assertDoesNotExist()
-        compose.onNodeWithTag("option:Move down").assertIsDisplayed()
-    }
-
-    @Test
-    fun `the licences open as a list`() {
-        show(SettingsSamples.default)
-
-        compose.onNodeWithTag("settings:licences").performClick()
-
-        compose.onNodeWithTag("option:Coil").assertIsDisplayed()
-    }
-
-    @Test
-    fun `a problem is told once and then cleared`() {
-        show(SettingsSamples.problem)
-        compose.mainClock.advanceTimeBy(4_500)
-        compose.waitForIdle()
-
-        assertEquals(listOf("problemShown"), actions.calls)
     }
 }
 

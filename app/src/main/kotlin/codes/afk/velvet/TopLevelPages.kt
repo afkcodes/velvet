@@ -6,6 +6,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.AddonPage
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Search
@@ -105,9 +106,17 @@ internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLa
     }
 }
 
-/** What Settings does: adding an add-on goes through the same Setup screen as the first one. */
+/**
+ * What Settings does: adding an add-on goes through the same Setup screen as the first one. On the phone ([phone]) it
+ * also has Back and opens an add-on's own page; the TV keeps its choices.
+ */
 @Composable
-internal fun rememberSettingsNavigation(navigator: AppNavigator): SettingsNavigation =
-    remember(navigator) {
-        SettingsNavigation(onAddAddon = navigator::openSetup, onSelectDestination = navigator::select)
+internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean): SettingsNavigation =
+    remember(navigator, phone) {
+        SettingsNavigation(
+            onAddAddon = navigator::openSetup,
+            onSelectDestination = navigator::select,
+            onBack = { navigator.back() },
+            onOpenAddon = if (phone) { key: String -> navigator.push(AddonPage(key)) } else null,
+        )
     }

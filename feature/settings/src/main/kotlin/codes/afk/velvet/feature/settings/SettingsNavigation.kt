@@ -8,4 +8,8 @@ public class SettingsNavigation(
     public val onAddAddon: () -> Unit,
     /** Goes to another page of the top navigation. */
     public val onSelectDestination: (TopDestination) -> Unit,
+    /** Leaves Settings, where it was opened over another page (the phone's Back). */
+    public val onBack: () -> Unit = {},
+    /** Opens an add-on's own page by its key, or null while the app has no such page: its row then opens a choice. */
+    public val onOpenAddon: ((key: String) -> Unit)? = null,
 )

@@ -52,4 +52,23 @@
     <string name="settings_problem_save">That choice could not be saved on this device.</string>
     <string name="settings_problem_addons">The add-ons could not be changed.</string>
     <string name="settings_refreshing">Checking your add-ons</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_foot">Velvet · private, for this home</string>
+    <string name="settings_offers_home_server">%1$s · your home server</string>
+    <string name="addon_checking">Checking…</string>
+    <string name="addon_connected_in">Connected · answered in %1$s</string>
+    <string name="addon_not_checked">Not checked yet</string>
+    <string name="addon_offers_search">Search</string>
+    <string name="addon_this_addon">This add-on</string>
+    <string name="addon_use">Use %1$s</string>
+    <string name="addon_link">Link</string>
+    <string name="addon_check">Check it now</string>
+    <string name="addon_last_days">Last 7 days</string>
+    <string name="addon_answered">Answered</string>
+    <string name="addon_usual_time">Usual answer time</string>
+    <string name="addon_percent">%1$d %%</string>
+    <string name="addon_none_yet">Not asked yet</string>
+    <string name="addon_remove">Remove %1$s</string>
+    <string name="addon_remove_again">Tap again to remove %1$s</string>
+    <string name="addon_remove_detail">Velvet forgets the link. Your server keeps its settings.</string>
 </resources>

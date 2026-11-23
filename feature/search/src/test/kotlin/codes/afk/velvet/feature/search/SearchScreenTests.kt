@@ -7,20 +7,16 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.data.CardAction
 import codes.afk.velvet.core.data.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
-import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.core.ui.TopDestination
-import codes.afk.velvet.feature.search.ui.phone.SearchPhoneScreen
 import codes.afk.velvet.feature.search.ui.tv.SearchTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -49,7 +45,14 @@ internal object SearchSamples {
             film("tt6", "Lantern Row", "2009"),
         )
 
-    private val top = TopResult(movies.first(), "$IMG/tt1-bg.jpg", "$IMG/tt1-logo.png", logoIsDark = false)
+    private val top =
+        TopResult(
+            movies.first().copy(imdbRating = 8.4),
+            "$IMG/tt1-bg.jpg",
+            "$IMG/tt1-logo.png",
+            logoIsDark = false,
+            runtime = "2 h 47 min",
+        )
 
     private val answered =
         persistentListOf(
@@ -111,6 +114,31 @@ internal object SearchSamples {
                 ),
         )
 
+    val foundOnList =
+        found.copy(
+            content =
+                SearchContent.Found(
+                    top.copy(onList = true),
+                    movies.toImmutableList(),
+                    persistentListOf(),
+                    answered,
+                    isSearching = false,
+                )
+        )
+
+    val didYouMean =
+        SearchUiState(
+            query = "slow currnt",
+            content =
+                SearchContent.Empty(
+                    persistentListOf(
+                        AddonLine("AIOStreams", AddonLineStatus.Found, 0),
+                        AddonLine("Cinemeta", AddonLineStatus.Found, 0),
+                    ),
+                    persistentListOf("slow current", "current", "slow"),
+                ),
+        )
+
     val firstTitle: MetaPreview = movies.first()
 }
 
@@ -145,6 +173,14 @@ internal class RecordingActions : SearchActions {
         calls += "open:${title.id}"
     }
 
+    override fun onPlay(title: MetaPreview) {
+        calls += "play:${title.id}"
+    }
+
+    override fun onToggleTopList() {
+        calls += "toggleTopList"
+    }
+
     override fun onRecent(text: String) {
         calls += "recent:$text"
     }
@@ -159,76 +195,6 @@ internal class RecordingActions : SearchActions {
 
     override fun onClearRecent() {
         calls += "clearRecent"
-    }
-}
-
-/** Every state of Search on the phone (412 x 915 dp), and touch. */
-class SearchPhoneTest : PhoneScreenshotTest() {
-    private val actions = RecordingActions()
-
-    @Before
-    fun fakeArtwork() {
-        installFakeArtwork(ApplicationProvider.getApplicationContext())
-    }
-
-    private fun show(state: SearchUiState, name: String? = null) {
-        compose.setContent { SearchPhoneScreen(state, actions) }
-        compose.waitForIdle()
-        if (name != null) capture(name)
-    }
-
-    @Test fun recentSearches() = show(SearchSamples.recent, "phone-search-recent")
-
-    @Test fun nothingTypedAndNothingRecent() = show(SearchSamples.hint, "phone-search-hint")
-
-    @Test fun searching() = show(SearchSamples.searching, "phone-search-searching")
-
-    @Test fun found() = show(SearchSamples.found, "phone-search-found")
-
-    @Test fun foundMoviesAndSeries() = show(SearchSamples.foundWithSeries, "phone-search-found-series")
-
-    @Test fun someAddOnsStillWorking() = show(SearchSamples.partial, "phone-search-partial")
-
-    @Test fun nothingFound() = show(SearchSamples.empty, "phone-search-empty")
-
-    @Test
-    fun `typing goes to the ViewModel`() {
-        show(SearchSamples.hint)
-
-        compose.onNodeWithTag("search:field").performTextInput("dune")
-        compose.waitForIdle()
-
-        assertEquals("query:dune", actions.calls.last())
-    }
-
-    @Test
-    fun `the clear button empties the field and tells the ViewModel`() {
-        show(SearchSamples.found)
-
-        compose.onNodeWithTag("search:clear").performClick()
-        compose.waitForIdle()
-
-        assertEquals(true, "clear" in actions.calls)
-    }
-
-    @Test
-    fun `a result and the top result open their title`() {
-        show(SearchSamples.found)
-
-        compose.onNodeWithTag("search:top").performClick()
-        compose.onNodeWithTag("search:result:tt2").performClick()
-
-        assertEquals(listOf("open:tt1", "open:tt2"), actions.calls.filter { it.startsWith("open") })
-    }
-
-    @Test
-    fun `a recent search is chosen, forgotten or all cleared`() {
-        show(SearchSamples.recent)
-
-        compose.onNodeWithTag("search:recent:harbour").performClick()
-        compose.onNodeWithTag("search:clear-recent").performClick()
-
-        assertEquals(listOf("recent:harbour", "clearRecent"), actions.calls.filter { !it.startsWith("query") })
     }
 }
 

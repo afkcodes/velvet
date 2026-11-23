@@ -34,4 +34,7 @@ internal interface SettingsActions {
 
     /** The screen has told the viewer about a problem. */
     fun onProblemShown()
+
+    /** Opens the page of the add-on [key], or null while there is no such page. */
+    val onOpenAddon: ((key: String) -> Unit)?
 }
