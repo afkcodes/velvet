@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lets `dumpsys gfxinfo` and Perfetto read this release-built, non-debuggable variant. Only the profile build type has it. -->
+    <!-- Plain HTTP to the loopback only, so the profile build can reach tools/dev-addon over adb reverse like debug. -->
+    <application android:networkSecurityConfig="@xml/network_security_config">
+        <profileable
+            android:enabled="true"
+            android:shell="true" />
+    </application>
+</manifest>

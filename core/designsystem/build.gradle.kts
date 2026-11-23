@@ -15,6 +15,8 @@ dependencies {
     implementation(libs.androidx.tv.material)
     // The sheet hears Back while it is up, as every page does.
     implementation(libs.androidx.navigationevent.compose)
+    // Bitmap.createBitmap and scale (frost). Only debug had it, through ui-tooling, so release did not compile.
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
 

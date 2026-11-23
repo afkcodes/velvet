@@ -19,7 +19,11 @@
     <string name="search_none_movies">No movies match.</string>
     <string name="search_none_series">No series match.</string>
     <string name="search_cannot_search">%1$s has no search.</string>
-    <string name="search_did_not_answer">%1$s did not answer.</string>
+    <string name="search_missed">%1$s didn’t answer</string>
+    <string name="search_missed_movies">Movies from %1$s</string>
+    <string name="search_missed_series">Series from %1$s</string>
+    <string name="search_try_again">Try again</string>
+    <string name="search_trying_again">Trying again</string>
     <string name="search_still_searching">%1$s is still searching.</string>
     <string name="search_space">space</string>
     <string name="search_delete">Delete</string>

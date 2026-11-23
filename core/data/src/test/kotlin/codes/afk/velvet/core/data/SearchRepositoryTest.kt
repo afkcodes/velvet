@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.data
 
 import app.cash.turbine.test
+import codes.afk.velvet.core.addons.AddonClient
 import codes.afk.velvet.core.addons.AddonTimeouts
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.Addon
@@ -15,11 +16,15 @@ import codes.afk.velvet.core.testing.catalogDefinition
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -45,16 +50,18 @@ class SearchRepositoryTest {
     @Before
     fun setUp() {
         harness.start()
-        repository =
-            DefaultSearchRepository(
-                addons,
-                harness.client,
-                recents,
-                harness.database.catalogs,
-                harness.database.watchlist,
-                harness.database.progress,
-            )
+        repository = searchRepository(harness.client)
     }
+
+    private fun searchRepository(client: AddonClient) =
+        DefaultSearchRepository(
+            addons,
+            client,
+            recents,
+            harness.database.catalogs,
+            harness.database.watchlist,
+            harness.database.progress,
+        )
 
     @After fun tearDown() = harness.stop()
 
@@ -201,28 +208,121 @@ class SearchRepositoryTest {
         assertNull(results.top)
     }
 
+    private val dune = """{"metas":[{"id":"Dune","type":"movie","name":"Dune"}]}"""
+    private val duneSeries = """{"metas":[{"id":"Dune_Prophecy","type":"series","name":"Dune Prophecy"}]}"""
+
+    /** Cinemeta's movie catalog does not answer; its series catalog does. Time is the test's, answers are inline. */
+    private fun TestScope.moviesMissing(): VirtualHttp {
+        searchableAddon("cinemeta")
+        return VirtualHttp(
+            UnconfinedTestDispatcher(testScheduler),
+            mutableMapOf("/cinemeta/catalog/series/top/search=dune.json" to duneSeries),
+        )
+    }
+
+    private suspend fun SearchRepository.settled(query: String) =
+        results(flowOf(query)).first { it is SearchState.Results && !it.isSearching }.results()
+
+    @Test
+    fun `a catalog that did not answer is named, and the others' titles stay`() = runTest {
+        val search = searchRepository(moviesMissing().client)
+
+        val results = search.settled("dune")
+
+        assertEquals(listOf("Dune_Prophecy"), results.series.map { it.id })
+        assertEquals(emptyList<String>(), results.movies.map { it.id })
+        assertEquals(listOf(ContentType.Movie), results.missed.map { it.catalog.type })
+        assertEquals(listOf("cinemeta"), results.missed.map { it.addon.manifest.name })
+    }
+
+    @Test
+    fun `an add-on whose every catalog failed misses them all`() = runTest {
+        searchableAddon("cinemeta")
+        val search = searchRepository(VirtualHttp(UnconfinedTestDispatcher(testScheduler), mutableMapOf()).client)
+
+        val results = search.settled("dune")
+
+        assertEquals(listOf(ContentType.Movie, ContentType.Series), results.missed.map { it.catalog.type })
+        assertTrue(results.isEmpty)
+    }
+
+    @Test
+    fun `an empty answer is an answer, not a miss`() = runTest {
+        searchableAddon("cinemeta")
+        val routes =
+            mutableMapOf(
+                "/cinemeta/catalog/movie/top/search=zzz.json" to """{"metas":[]}""",
+                "/cinemeta/catalog/series/top/search=zzz.json" to """{"metas":[]}""",
+            )
+        val search = searchRepository(VirtualHttp(UnconfinedTestDispatcher(testScheduler), routes).client)
+
+        assertEquals(emptyList<MissedCatalog>(), search.settled("zzz").missed)
+    }
+
+    @Test
+    fun `trying again asks only the catalog that failed and joins its titles`() = runTest {
+        val http = moviesMissing()
+        val search = searchRepository(http.client)
+        val first = search.settled("dune")
+        http.routes["/cinemeta/catalog/movie/top/search=dune.json"] = dune
+
+        val again = search.retry(first)
+
+        assertEquals(listOf("Dune"), again.movies.map { it.id })
+        assertEquals(listOf("Dune_Prophecy"), again.series.map { it.id })
+        assertEquals("Dune", again.top?.id)
+        assertEquals(emptyList<MissedCatalog>(), again.missed)
+        assertEquals(2, http.requestsTo("/cinemeta/catalog/movie/top/search=dune.json"))
+        assertEquals(1, http.requestsTo("/cinemeta/catalog/series/top/search=dune.json"))
+    }
+
+    @Test
+    fun `a catalog that fails again is still missed`() = runTest {
+        val http = moviesMissing()
+        val search = searchRepository(http.client)
+
+        val again = search.retry(search.settled("dune"))
+
+        assertEquals(listOf(ContentType.Movie), again.missed.map { it.catalog.type })
+        assertEquals(listOf("Dune_Prophecy"), again.series.map { it.id })
+        assertEquals(1, http.requestsTo("/cinemeta/catalog/series/top/search=dune.json"))
+    }
+
     @Test
     fun `typing quickly searches only the settled query`() = runTest {
+        // Virtual end to end (issue 19): the typing is a cold flow on the test clock, and the add-on's answers come
+        // from VirtualHttp on this thread, so a loaded machine cannot change what is asked or when.
         searchableAddon("cinemeta")
-        titles("cinemeta", "movie", "Dune")
-        titles("cinemeta", "series")
-        val typed = MutableSharedFlow<String>()
+        val http =
+            VirtualHttp(
+                UnconfinedTestDispatcher(testScheduler),
+                routes =
+                    mutableMapOf(
+                        "/cinemeta/catalog/movie/top/search=dune.json" to
+                            """{"metas":[{"id":"Dune","type":"movie","name":"Dune"}]}""",
+                        "/cinemeta/catalog/series/top/search=dune.json" to """{"metas":[]}""",
+                    ),
+            )
+        val typing = flow {
+            emit("du")
+            delay(100)
+            emit("dun")
+            delay(100)
+            emit("dune")
+            awaitCancellation()
+        }
 
-        repository.results(typed).test {
-            typed.emit("du")
-            advanceTimeBy(100)
-            typed.emit("dun")
-            advanceTimeBy(100)
-            typed.emit("dune")
-            advanceTimeBy(SearchRepository.DEBOUNCE_MILLIS + 1)
+        searchRepository(http.client).results(typing).test {
+            advanceTimeBy(100 + 100 + SearchRepository.DEBOUNCE_MILLIS + 1)
             runCurrent()
-            awaitMatching { it is SearchState.Results && !it.isSearching }
+            val settled = awaitMatching { it is SearchState.Results && !it.isSearching }
+            assertEquals(listOf("Dune"), settled.results().movies.map { it.id })
             cancelAndIgnoreRemainingEvents()
         }
 
-        assertEquals(0, harness.requestsTo("/cinemeta/catalog/movie/top/search=du.json"))
-        assertEquals(0, harness.requestsTo("/cinemeta/catalog/movie/top/search=dun.json"))
-        assertEquals(1, harness.requestsTo("/cinemeta/catalog/movie/top/search=dune.json"))
+        assertEquals(0, http.requestsTo("/cinemeta/catalog/movie/top/search=du.json"))
+        assertEquals(0, http.requestsTo("/cinemeta/catalog/movie/top/search=dun.json"))
+        assertEquals(1, http.requestsTo("/cinemeta/catalog/movie/top/search=dune.json"))
     }
 
     @Test

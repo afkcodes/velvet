@@ -28,7 +28,7 @@ internal interface SettingsActions {
 
     fun onMatchFrameRate(on: Boolean)
 
-    fun onResume(on: Boolean)
+    fun onAskBeforeResuming(on: Boolean)
 
     fun onFocusStyle(style: TvFocusStyle)
 

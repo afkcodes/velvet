@@ -300,6 +300,21 @@ public class FakeSearchRepository : SearchRepository {
                         .asFlow()
             }
 
+    /** Every [SearchState.Results] [retry] was asked to ask again. */
+    public val retried: MutableList<SearchState.Results> = mutableListOf()
+
+    private var afterRetry: SearchState.Results? = null
+
+    /** Makes [retry] answer [results]; with nothing set it answers what it was given, nothing missed. */
+    public fun respondToRetry(results: SearchState.Results) {
+        afterRetry = results
+    }
+
+    override suspend fun retry(results: SearchState.Results): SearchState.Results {
+        retried += results
+        return afterRetry ?: results.copy(missed = emptyList())
+    }
+
     private val alternatives = mutableMapOf<String, List<String>>()
 
     /** Makes [suggestions] answer [alternatives] for [query]. */

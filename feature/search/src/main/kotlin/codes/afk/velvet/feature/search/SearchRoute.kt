@@ -62,12 +62,12 @@ internal fun SearchHost(
                 override fun onSubmit() = viewModel.onSubmit()
 
                 override fun onOpen(title: MetaPreview) {
-                    viewModel.onOpenResult()
+                    viewModel.onSubmit()
                     navigation.onOpenTitle(title.type, title.id, title.poster)
                 }
 
                 override fun onPlay(title: MetaPreview) {
-                    viewModel.onOpenResult()
+                    viewModel.onSubmit()
                     navigation.onPlayTitle(title.type, title.id)
                 }
 
@@ -75,11 +75,11 @@ internal fun SearchHost(
 
                 override fun onRecent(text: String) = viewModel.onRecent(text)
 
-                override fun onSuggestion(text: String) = viewModel.onQueryChange(text)
-
                 override fun onBrowse(tile: BrowseTile) {
                     navigation.onBrowse?.invoke(tile.catalog, tile.genre)
                 }
+
+                override fun onRetryMissed() = viewModel.onRetryMissed()
 
                 override fun onForgetRecent(text: String) = viewModel.onForgetRecent(text)
 

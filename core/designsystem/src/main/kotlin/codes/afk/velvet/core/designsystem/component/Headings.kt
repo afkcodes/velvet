@@ -9,12 +9,16 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+
+/** A section title's line, 22/26 (the mock's `.sec h2`): the part of a section's height the heading is. */
+public val SectionHeadingLine: Dp = 26.dp
 
 /** The title of a page ("Library"): 34 sp on the phone (28 on TV), 600, tight. [modifier] sets the page's gutter. */
 @Composable

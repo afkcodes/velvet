@@ -68,7 +68,8 @@ class SearchViewModelTest {
         series: List<MetaPreview> = emptyList(),
         addons: List<AddonSearch> = emptyList(),
         isSearching: Boolean = false,
-    ) = SearchState.Results(query, movies, series, (movies + series).firstOrNull(), addons, isSearching)
+        missed: List<codes.afk.velvet.core.data.MissedCatalog> = emptyList(),
+    ) = SearchState.Results(query, movies, series, (movies + series).firstOrNull(), addons, isSearching, missed)
 
     @Test
     fun `with nothing typed the genres to browse come under the recent searches, worked out once`() = runTest {
@@ -164,27 +165,6 @@ class SearchViewModelTest {
             assertEquals(
                 listOf(AddonLine("Cinemeta", AddonLineStatus.Found, 1), AddonLine("Slow", AddonLineStatus.Searching)),
                 content.lines,
-            )
-        }
-    }
-
-    @Test
-    fun `nothing found says which add-ons could not search or did not answer`() = runTest {
-        val lines =
-            listOf(
-                AddonSearch("Cinemeta", AddonSearchStatus.Found(0)),
-                AddonSearch("Samples", AddonSearchStatus.CannotSearch),
-                AddonSearch("Down", AddonSearchStatus.DidNotAnswer),
-            )
-        repository.respond("zzz", found("zzz", addons = lines))
-
-        viewModel.state.test {
-            viewModel.onQueryChange("zzz")
-            val content = expectMostRecentItem().content as SearchContent.Empty
-
-            assertEquals(
-                listOf(AddonLineStatus.Found, AddonLineStatus.CannotSearch, AddonLineStatus.DidNotAnswer),
-                content.lines.map { it.status },
             )
         }
     }
@@ -309,7 +289,7 @@ class SearchViewModelTest {
     fun `opening a result remembers the query that found it`() = runTest {
         viewModel.state.test {
             viewModel.onQueryChange("dune")
-            viewModel.onOpenResult()
+            viewModel.onSubmit()
 
             assertEquals(listOf("dune"), expectMostRecentItem().recent)
         }

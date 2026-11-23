@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
@@ -109,9 +110,9 @@ internal object SearchSamples {
                     persistentListOf(
                         AddonLine("Cinemeta", AddonLineStatus.Found, 3),
                         AddonLine("Slow add-on", AddonLineStatus.Searching),
-                        AddonLine("Down add-on", AddonLineStatus.DidNotAnswer),
                     ),
                     isSearching = true,
+                    missed = Missed(persistentListOf(MissedCatalog("Cinemeta", ContentType.Series))),
                 )
         )
 
@@ -123,9 +124,31 @@ internal object SearchSamples {
                     persistentListOf(
                         AddonLine("Cinemeta", AddonLineStatus.Found, 0),
                         AddonLine("Velvet samples", AddonLineStatus.CannotSearch),
-                        AddonLine("Down add-on", AddonLineStatus.DidNotAnswer),
-                    )
+                    ),
+                    missed = Missed(persistentListOf(MissedCatalog("Down add-on", ContentType.Movie))),
                 ),
+        )
+
+    /** Movies from Cinemeta did not answer; the series did. */
+    val moviesMissed =
+        found.copy(
+            content =
+                SearchContent.Found(
+                    top.copy(backdrop = top.title.poster, logo = null),
+                    persistentListOf(),
+                    persistentListOf(film("tt9", "The Long Tide", "2022").copy(type = ContentType.Series)),
+                    persistentListOf(AddonLine("Cinemeta", AddonLineStatus.Found, 1)),
+                    isSearching = false,
+                    missed = Missed(persistentListOf(MissedCatalog("Cinemeta", ContentType.Movie))),
+                )
+        )
+
+    val retrying =
+        moviesMissed.copy(
+            content =
+                (moviesMissed.content as SearchContent.Found).copy(
+                    missed = Missed(persistentListOf(MissedCatalog("Cinemeta", ContentType.Movie)), retrying = true)
+                )
         )
 
     val foundOnList =
@@ -203,8 +226,8 @@ internal class RecordingActions : SearchActions {
         calls += "recent:$text"
     }
 
-    override fun onSuggestion(text: String) {
-        calls += "suggestion:$text"
+    override fun onRetryMissed() {
+        calls += "retryMissed"
     }
 
     override fun onForgetRecent(text: String) {
@@ -260,6 +283,30 @@ class SearchTvTest : TvScreenshotTest() {
     @Test fun someAddOnsStillWorking() = show(SearchSamples.partial, "tv-search-partial")
 
     @Test fun nothingFound() = show(SearchSamples.empty, "tv-search-empty")
+
+    @Test fun aCatalogDidNotAnswer() = show(SearchSamples.moviesMissed, "tv-search-missed")
+
+    @Test
+    fun `Try again is reached with the remote and OK asks the missed catalogs again`() {
+        show(SearchSamples.moviesMissed)
+        compose.onNodeWithTag("search:missed").assertExists()
+
+        repeat(6) { key(Key.DirectionRight) }
+        repeat(4) { key(Key.DirectionDown) }
+        focusable("search:retry").assertIsFocused()
+        key(Key.DirectionCenter)
+
+        assertEquals(listOf("retryMissed"), actions.calls.filter { it.startsWith("retry") })
+    }
+
+    @Test
+    fun `while it asks again, Try again does nothing more`() {
+        show(SearchSamples.retrying)
+        compose.onNodeWithTag("search:retry").assertExists()
+        compose.onNodeWithTag("search:retry").performClick()
+
+        assertEquals(emptyList<String>(), actions.calls)
+    }
 
     @Test
     fun `focus starts on the first letter, and OK adds it to the query`() {

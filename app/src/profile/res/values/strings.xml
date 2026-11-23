@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Measuring build: a different name so it is never taken for the real app on the launcher. -->
+    <string name="app_name">Velvet Profile</string>
+</resources>

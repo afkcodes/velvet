@@ -55,7 +55,10 @@ constructor(
 
 /** Where a video starts. */
 internal sealed interface StartAt {
-    /** At the saved place when there is one worth resuming: the film waits paused on it and the viewer chooses. */
+    /**
+     * At the saved place when there is one worth resuming (else the beginning): the film waits paused on it for the
+     * viewer's choice, or, with "Ask before resuming" off, plays from it at once.
+     */
     data object Prompt : StartAt
 
     /** At [ms], playing at once: another release of the video that failed picks up where it stopped. */
@@ -71,7 +74,8 @@ internal data class PlayingVideo(val videoId: String, val choice: ChosenStream)
 /**
  * Starts videos on the controller, one after another: the one the viewer chose, another release of it when it failed,
  * the next episode, an episode picked from the list. Each start saves where the last one was, finds the saved place and
- * the add-ons' subtitles, and either plays or (for a saved place) waits for the viewer's answer.
+ * the add-ons' subtitles, and plays, or (for a saved place, when the viewer wants to be asked) waits for the viewer's
+ * answer.
  */
 internal class PlayerSession(
     private val request: PlayerRequest,
@@ -122,14 +126,12 @@ internal class PlayerSession(
         val (saved, found, info) = lookUp(choice, videoId)
         saved?.title?.let(saver::know)
         info?.let(saver::know)
-        val resumeAt =
-            (at as? StartAt.Prompt)
-                ?.let { resumePositionMs(saved) }
-                ?.takeIf { services.preferences.preferences.first().playback.resume }
+        val resumeAt = (at as? StartAt.Prompt)?.let { resumePositionMs(saved) }
+        val askAt = resumeAt?.takeIf { services.preferences.preferences.first().playback.askBeforeResuming }
         controller.prepare(playbackRequestOf(choice, source, found, resumeAt ?: startOf(at)))
         current.value = PlayingVideo(videoId, choice)
-        if (resumeAt == null) controller.play()
-        else local.update { it.copy(resume = resumePromptOf(info, request.title, resumeAt)) }
+        if (askAt != null) local.update { it.copy(resume = resumePromptOf(info, request.title, askAt)) }
+        else controller.play()
     }
 
     private data class Found(
