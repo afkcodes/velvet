@@ -39,6 +39,9 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 /** Focus moves fast; the add-on is asked about a title only once focus has rested on it this long. */
 internal const val FOCUS_REST_MILLIS = 150L
 
+/** How long a phone hero waits for its title's detail before it shows what the catalogs say. */
+internal const val HERO_DETAIL_WAIT_MILLIS = 1_500L
+
 private fun <T : Any> Flow<T>.startingWithNull(): Flow<T?> = flow {
     emit(null)
     emitAll(this@startingWithNull)
@@ -156,13 +159,34 @@ constructor(
         }
     }
 
-    /** Heroes at once from what the catalogs say, then again as each title's detail arrives. */
+    /**
+     * The pager's heroes, each [HeroUi.settled] once its title's detail has come (or nobody could say), so the phone
+     * shows a page once, as it will stay: its art, logo and words never change under the eye. A title whose detail is
+     * slower than [HERO_DETAIL_WAIT_MILLIS] is shown as the catalogs have it. Details already known are there at once.
+     */
     private fun heroesOf(targets: List<HeroTarget>): Flow<ImmutableList<HeroUi>> = channelFlow {
-        val known = MutableStateFlow<Map<String, TitleInfo>>(emptyMap())
-        targets.forEach { target ->
-            launch { titles.info(target.type, target.id)?.let { info -> known.update { it + (target.id to info) } } }
+        // A title nobody could say anything about is known too, as null: it is shown as the catalogs have it.
+        val known =
+            MutableStateFlow<Map<String, TitleInfo?>>(
+                targets.mapNotNull { t -> titles.known(t.type, t.id)?.let { t.id to it } }.toMap()
+            )
+        val waited = MutableStateFlow(false)
+        targets
+            .filterNot { it.id in known.value }
+            .forEach { target ->
+                launch {
+                    val info = titles.info(target.type, target.id)
+                    known.update { it + (target.id to info) }
+                }
+            }
+        launch {
+            delay(HERO_DETAIL_WAIT_MILLIS)
+            waited.value = true
         }
-        known.collect { infos -> send(targets.map { heroOf(it, infos[it.id]) }.toImmutableList()) }
+        combine(known, waited) { infos, late ->
+                targets.map { heroOf(it, infos[it.id]).copy(settled = late || it.id in infos) }.toImmutableList()
+            }
+            .collect(::send)
     }
 
     /**
@@ -183,7 +207,11 @@ constructor(
                         answers.update { it + (key to found) }
                     }
                 }
-                send(pager.map { hero -> known[hero.key]?.let { hero.copy(badges = it) } ?: hero }.toImmutableList())
+                send(
+                    pager
+                        .map { hero -> known[hero.key]?.let { hero.copy(badges = it, badgesKnown = true) } ?: hero }
+                        .toImmutableList()
+                )
             }
     }
 

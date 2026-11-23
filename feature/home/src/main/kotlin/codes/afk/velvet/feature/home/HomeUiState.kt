@@ -119,6 +119,13 @@ internal data class HeroUi(
      * is offered in. Empty until they are known, and for what nobody can say.
      */
     val badges: ImmutableList<String> = persistentListOf(),
+    /** The badges have been asked about and answered, even with none: until then their row is kept for them. */
+    val badgesKnown: Boolean = false,
+    /**
+     * The title's detail has come, or nobody could say in time: the phone shows the page only now, so it is drawn once
+     * as it will stay. False only while the pager's heroes are still being looked up.
+     */
+    val settled: Boolean = true,
 ) {
     /** The facts line, the same for every hero: year, runtime, genres, IMDb rating. */
     val facts: ImmutableList<String> =

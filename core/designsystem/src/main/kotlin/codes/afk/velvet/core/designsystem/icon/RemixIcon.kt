@@ -11,7 +11,8 @@ import androidx.compose.ui.unit.dp
  * `<remixName>-line`) and as its [activeName] glyph, the fill style by default, when the element it sits on is active:
  * the current page, an on or selected toggle, a pressed button, a focused TV control. [solid] icons (the transport
  * glyphs) are always the active glyph. [Search] is the one exception to line and fill: Remix's search fills are a solid
- * blob, so the active Search is the `search-2` outline (the lens with a detached handle).
+ * blob, so the active Search is Velvet's own glyph, `search-line` drawn 1.35 times as thick ([VelvetSearchBold]); its
+ * [activeName] is the line it is drawn from.
  *
  * Show one with [VelvetIcon]. The set is closed on purpose: a new icon is a new entry here plus a run of
  * `tools/generate-remix-icons.py`, which reads the Remix names (and any `activeName`) from this list.
@@ -21,7 +22,7 @@ public enum class RemixIcon(
     internal val solid: Boolean = false,
     internal val activeName: String = "$remixName-fill",
 ) {
-    Search("search", activeName = "search-2-line"),
+    Search("search", activeName = "search-line"),
     Home("home-5"),
     Movies("film"),
     Series("tv-2"),
@@ -56,7 +57,8 @@ public enum class RemixIcon(
     public val restVector: ImageVector by lazy(LazyThreadSafetyMode.PUBLICATION) { remixVector(restName) }
 
     /** The glyph when active, built on first use and cached for the life of the process. */
-    public val activeVector: ImageVector by lazy(LazyThreadSafetyMode.PUBLICATION) { remixVector(activeName) }
+    public val activeVector: ImageVector by
+        lazy(LazyThreadSafetyMode.PUBLICATION) { if (this == Search) VelvetSearchBold else remixVector(activeName) }
 
     /** The glyph to draw: [activeVector] when [active] or for a [solid] icon, otherwise [restVector]. */
     public fun vector(active: Boolean): ImageVector = if (active || solid) activeVector else restVector

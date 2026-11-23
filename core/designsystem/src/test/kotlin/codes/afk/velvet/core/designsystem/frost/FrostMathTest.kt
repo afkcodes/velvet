@@ -26,29 +26,17 @@ class FrostMathTest {
 
     @Test
     fun `the status bar strip is ink at 62 percent under the clock and clear at its foot`() {
-        assertEquals(.62f, stripInkAlpha(StripKind.Top, 0f), .001f)
+        assertEquals(.62f, stripInkAlpha(0f), .001f)
         // `linear-gradient(.62, 0)` under a mask solid to 45 % and clear at 100 %.
-        assertEquals(.62f * .55f, stripInkAlpha(StripKind.Top, .45f), .001f)
-        assertEquals(.62f * .3f * (.3f / .55f), stripInkAlpha(StripKind.Top, .7f), .001f)
-        assertEquals(0f, stripInkAlpha(StripKind.Top, 1f), .001f)
+        assertEquals(.62f * .55f, stripInkAlpha(.45f), .001f)
+        assertEquals(.62f * .3f * (.3f / .55f), stripInkAlpha(.7f), .001f)
+        assertEquals(0f, stripInkAlpha(1f), .001f)
     }
 
     @Test
-    fun `the bottom strip is ink at 82 percent at the foot, 55 at 45 percent up and clear at its top`() {
-        assertEquals(.82f, stripInkAlpha(StripKind.Bottom, 1f), .001f)
-        assertEquals(.55f, stripInkAlpha(StripKind.Bottom, .55f), .001f)
-        // Above 55 % up the mask fades it too: the two multiply.
-        val up = .8f
-        assertEquals(.55f * (1f - up) / .55f * ((1f - up) / .45f), stripInkAlpha(StripKind.Bottom, 1f - up), .001f)
-        assertEquals(0f, stripInkAlpha(StripKind.Bottom, 0f), .001f)
-    }
-
-    @Test
-    fun `the strips' ink only ever grows toward the chrome`() {
+    fun `the strip's ink only ever grows toward the clock`() {
         val steps = (0..20).map { it / 20f }
-        val top = steps.map { stripInkAlpha(StripKind.Top, it) }
-        val bottom = steps.map { stripInkAlpha(StripKind.Bottom, it) }
+        val top = steps.map { stripInkAlpha(it) }
         assertEquals("darkest under the clock", top, top.sortedDescending())
-        assertEquals("darkest at the foot", bottom, bottom.sorted())
     }
 }

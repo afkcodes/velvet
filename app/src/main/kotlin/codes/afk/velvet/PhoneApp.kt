@@ -10,7 +10,6 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.frost.ChromeFade
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.motion.rememberReducedMotion
@@ -44,16 +43,16 @@ import codes.afk.velvet.feature.streams.StreamsPhoneRoute
 
 /**
  * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, and over it, on the tabs' roots, the floating
- * tab bar: a capsule of frost over a soft strip that blurs and darkens what scrolls under it. Pages push in from the
- * right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a tab's root
- * takes the tab bar under with the root. Pages are portrait and the player landscape ([PhoneOrientation]). Edge to
- * edge: the pages draw under the status bar and the tab bar themselves and end with room to scroll clear of it.
+ * tab bar: a capsule of frost over what scrolls under it, with no strip under it (the owner removed it). Pages push in
+ * from the right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a
+ * tab's root takes the tab bar under with the root. Pages are portrait and the player landscape ([PhoneOrientation]).
+ * Edge to edge: the pages draw under the status bar and the tab bar themselves and end with room to scroll clear of it.
  */
 @Composable
 internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
     val navigator = rememberPhoneNavigator(start)
     val entries = rememberStageEntries(navigator.stacks, rememberPhoneEntries(navigator, launcher))
-    // The pages, which the tab bar and the strip under it frost.
+    // The pages, which the tab bar frosts.
     val pages = rememberBackdrop()
     val stage = rememberStageState()
     VelvetTheme(FormFactor.Phone) {
@@ -72,12 +71,11 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
     }
 }
 
-/** The tab bar and the strip under it, standing on the tab root they belong to. */
+/** The tab bar, standing on the tab root it belongs to. */
 @Composable
 private fun PhoneChrome(navigator: PhoneNavigator, stage: StageState, pages: Backdrop) {
     val current = navigator.stacks.current.topDestination() ?: return
     Box(Modifier.fillMaxSize().stageChrome(stage)) {
-        ChromeFade(pages, Modifier.align(Alignment.BottomCenter))
         PhoneTabBar(
             PhoneDestinations,
             current = current,

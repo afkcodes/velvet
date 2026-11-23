@@ -90,11 +90,13 @@ private fun PhoneLoaded(
     // The page, which the status bar's strip blurs; and the stage, which the hero's glass blurs.
     val page = rememberBackdrop()
     val stage = rememberBackdrop()
+    // Where each hero's words begin, which anchors the blur under them.
+    val tops = remember { HeroWordTops() }
     val end = tabBarClearance()
     Box(modifier.fillMaxSize().backdropSource(page)) {
-        HeroStage(state.heroes, pager, Modifier.followHero(list, HERO_KEY).backdropSource(stage))
+        HeroStage(state.heroes, pager, tops, Modifier.followHero(list, HERO_KEY).backdropSource(stage))
         LazyColumn(Modifier.fillMaxSize().testTag("home:list"), list, PaddingValues(bottom = end)) {
-            item(key = HERO_KEY, contentType = HERO_KEY) { PhoneHero(state.heroes, pager, actions, stage) }
+            item(key = HERO_KEY, contentType = HERO_KEY) { PhoneHero(state.heroes, pager, actions, stage, tops) }
             items(content.items, key = { it.key }, contentType = { it.contentType() }) {
                 PhoneSection(
                     it,

@@ -1,6 +1,6 @@
 ---
 name: velvet-design-system
-description: Velvet's visual system, the video sibling of Uta (ADR 0015), for Jetpack Compose on TV and phone - Uta's Ink, Bone and chrome colour tokens, Figtree type laid out as CSS lays lines, Remix icons (line at rest, fill when active), frost glass on chrome and buttons (Backdrop, frostGlass, the status bar and bottom strips, the solid fallback below Android 12), the Home room, the floating phone tab bar and the TV top bar, TV focus by size and shadow (and the card focus styles), shapes, logos and contrast. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. The approved reference is the phone Home mock; measure against it, never eyeball.
+description: Velvet's visual system, the video sibling of Uta (ADR 0015), for Jetpack Compose on TV and phone - Uta's Ink, Bone and chrome colour tokens, Figtree type laid out as CSS lays lines, Remix icons (line at rest, fill when active), frost glass on chrome and buttons (Backdrop, frostGlass, the status bar strip, the solid fallback below Android 12), the Home room, the floating phone tab bar and the TV top bar, TV focus by size and shadow (and the card focus styles), shapes, logos and contrast. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. The approved reference is the phone Home mock; measure against it, never eyeball.
 ---
 
 # Velvet design system: Uta's video sibling
@@ -40,7 +40,7 @@ button 16 bold -0.01 em; tab label 13 medium; "See all" 14 medium fg3.
 Remix Icon (Apache-2.0), one API: `VelvetIcon(icon: RemixIcon, contentDescription, modifier, active = false, tint)`.
 The **line** glyph at rest, the **fill** glyph when `active`: the current tab, a saved title, a control under the
 finger, TV focus. Transport glyphs (Play, Pause, seek) are always the fill. Search's fill is a blob, so active Search is
-`search-2-line`. A new icon is a new `RemixIcon` entry plus a run of `tools/generate-remix-icons.py`. Never Material
+Velvet's own `VelvetSearchBold`: `search-line`'s geometry, ring and handle 1.35 times as thick. A new icon is a new `RemixIcon` entry plus a run of `tools/generate-remix-icons.py`. Never Material
 Symbols, never Phosphor.
 
 ## Frost (`frost/`)
@@ -52,10 +52,25 @@ One blur mechanism for the whole app:
   `#1C1A18` .32, sheen white .06 to .02, rim white .045 + .07 top edge). Only on chrome and buttons: the tab capsule,
   Home's Settings capsule, the hero's round buttons. Pass `tracks` for glass that moves across its backdrop.
 - `StatusBarStrip(backdrop, shown)`: under the clock, blur 14, ink .62 to clear, bar + 24 dp; fades in once the page
-  has moved 40 dp. `ChromeFade(backdrop)`: 120 dp under the tab bar, blur 8, ink .82 at the foot.
+  has moved 40 dp. There is no strip under the tab bar: the owner removed it (2026-11-23).
 - `rememberGlassLive()`: false below Android 12 (Fire OS) or with window blurs off; glass is then solid `#1C1D20` with
   the same tint and rim, and strips are their ink alone.
 - Costs: everything runs on the render thread from recorded nodes; nothing recomposes while content moves under glass.
+
+## The Home hero
+
+540 dp from the top of the screen; the words 66 dp above its foot; the first section pulled 58 dp into it. The art is
+`FlowingBlurArt`: sharp at the top, then five layers of its own blur fading in one after another from `--bt`, 27 dp
+above the words' first line, measured per hero (`HeroBlurBands`: 2, 5, 10, 18 sat 1.1, 30 sat 1.15; clear at `--bt` +
+0/32/65/108/162, whole at + 54/97/140/194/270), over Ink at 0 (`--bt` − 60), .22 (+ 40), .42 (+ 150), .55 (foot), all
+under one mask (solid to 64 %, clear at the foot). Paging costs nothing again: a platform blur is applied each time
+its layer is drawn, and the hero's glass draws the stage every frame, so once the art has arrived and `--bt` is known
+the piece is drawn once into a picture and that is what moves. It is built to be shared: the title page is to use it
+at 560 dp. `PageDots` stand 40 dp above the hero's foot, under the buttons.
+
+Nothing on a hero page moves once it is shown (the owner's word): a page waits for its title's detail
+(`HeroUi.settled`, 1.5 s at most) and fades in once, art and words together; the badges' row keeps its place while
+its page is on screen, and a page known to have none is laid out without it when it is next shown.
 
 ## The Home room
 
@@ -79,7 +94,7 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
 
 ## Navigation
 
-- Phone: `PhoneTabBar` (over `TabBar`), a frost capsule (48 tall, padding 4) of Home, Search and Library, 22 dp above
+- Phone: `PhoneTabBar` (over `TabBar`), a frost capsule (52 tall, a little more than Uta's 48 at the owner's word; padding 4) of Home, Search and Library, 22 dp above
   the bottom (higher by tappable system buttons); the current tab is a pill with its fill icon and label, the others
   their line icon at 52 %. Settings opens from Home's top row, pushed on Home's stack. Pages under it end with
   `tabBarClearance()` of space.
@@ -105,7 +120,8 @@ Uta moment and say which.
   shadow; a tab's body slides 16 dp from its side; a pushed page's first eight parts rise 16 dp, 26 ms apart, 40 ms in.
 - Pictures fade in over `Arrives` only when they come from the disk or the network (`rememberArtwork(arrives = true)`);
   from memory they are simply there. The hero's quality badges arrive the same way; My List's glyph pops from .6 on
-  `Press`; the hero's words come in as Uta's crate words (five parts, 22 ms apart, 9 dp, `Soft`).
+  `Press`; the hero settles on `Nav` and its words move with their page (no word turns: the owner turned them down),
+  with `PageDots` under the buttons following the pager while drawing.
 - Reduced motion (`rememberReducedMotion`, the animator scale at 0): pages land, a back swipe is a cross-fade by the
   finger.
 - Not animated, as in Uta: no shimmer, no idle loops, no parallax, no hover lift; skeletons stand still.

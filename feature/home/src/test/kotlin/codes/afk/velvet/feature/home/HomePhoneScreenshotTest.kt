@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
-import codes.afk.velvet.core.designsystem.frost.ChromeFade
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.bakeRoomGrain
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
@@ -34,15 +33,16 @@ import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Before
 import org.junit.Test
 import org.robolectric.annotation.Config
 
 /**
  * Every state of Home on the phone at the size the Home mock is drawn for (the POCO: 393 x 873 dp at 2.75x), in the
- * app's frame and with the POCO's insets: the screen under the floating tab bar and the strip below it. Glass is live,
- * as on the POCO, and the room's grain is baked before, so what is captured never waits on a background thread (the
- * fake image loader bakes the room's light on the spot).
+ * app's frame and with the POCO's insets: the screen under the floating tab bar. Glass is live, as on the POCO, and the
+ * room's grain is baked before, so what is captured never waits on a background thread (the fake image loader bakes the
+ * room's light on the spot).
  */
 @Config(qualifiers = "w393dp-h873dp-440dpi")
 class HomePhoneScreenshotTest : ScreenshotTest() {
@@ -66,7 +66,6 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
             val pages = rememberBackdrop()
             Box(Modifier.fillMaxSize()) {
                 HomePhoneScreen(state, RecordingActions(), Modifier.backdropSource(pages))
-                ChromeFade(pages, Modifier.align(Alignment.BottomCenter))
                 PhoneTabBar(
                     persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
                     TopDestination.Home,
@@ -96,6 +95,17 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
         compose.mainClock.advanceTimeBy(FADE_SETTLED_MILLIS)
         compose.waitForIdle()
         capture("phone-home-scrolled", window())
+    }
+
+    /** Answered with no badges: their row has closed and the words above it have come down to the buttons. */
+    @Test
+    fun noBadgesToShow() {
+        val heroes = HomeSamples.phone.heroes
+        val first = heroes.first().copy(badges = persistentListOf(), badgesKnown = true)
+        show(HomeSamples.phone.copy(heroes = (listOf(first) + heroes.drop(1)).toImmutableList()))
+        compose.mainClock.advanceTimeBy(FADE_SETTLED_MILLIS)
+        compose.waitForIdle()
+        capture("phone-home-no-badges", window())
     }
 
     @Test

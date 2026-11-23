@@ -42,9 +42,10 @@ import kotlinx.collections.immutable.ImmutableList
 @Immutable public data class TabBarItem(val icon: RemixIcon, val label: String, val testTag: String)
 
 internal object TabBarSizes {
-    val CapsuleHeight = 48.dp
+    // 52 and 44, not Uta's 48 and 40: the owner, 2026-11-23, "increase the height of the bottom nav a bit".
+    val CapsuleHeight = 52.dp
     val CapsuleInset = 4.dp
-    val TabHeight = 40.dp
+    val TabHeight = 44.dp
     val TabMinWidth = 50.dp
     val Glyph = 22.dp
     val LabelGap = 7.dp

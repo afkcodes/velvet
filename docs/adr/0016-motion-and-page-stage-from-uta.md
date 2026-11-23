@@ -40,8 +40,8 @@ follow a finger 1:1 and carry its speed into a spring, and the page under is com
 - **Content arriving**: pictures from the disk or the network fade in over `Arrives` (Coil's crossfade, as Uta's
   covers; none from memory); Home, Search and Library fade in over `Arrives` where they replace placeholders; the
   stream list's first answer cascades on `RowsArrive` (Uta's album rows) and later sections fade in; a pushed page's
-  parts enter on `Soft`; the hero settles on `Nav` and its words come in as Uta's crate words (five parts, 22 ms apart,
-  9 dp, `Soft`); quality badges arrive over `Arrives`; the switch moves on `Bounce` with Uta's track and thumb timings;
+  parts enter on `Soft`; the hero settles on `Nav`, its words moving with their page (the owner turned down Uta's crate
+  words, 2026-11-23) and its dots following the pager while drawing; quality badges arrive over `Arrives`; the switch moves on `Bounce` with Uta's track and thumb timings;
   Library's list pills slide their fill on `Snap`; My List's glyph pops from .6 on `Press`, as Uta's like.
 
 ## Consequences
