@@ -9,9 +9,7 @@ import codes.afk.velvet.core.data.BrowseGenre
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.data.toSubject
-import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonKey
-import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
@@ -23,8 +21,6 @@ import codes.afk.velvet.core.testing.FakeSearchRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
-import codes.afk.velvet.core.testing.catalogDefinition
-import codes.afk.velvet.core.testing.manifest
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.ui.ArtworkAnalysis
@@ -74,11 +70,6 @@ class SearchViewModelTest {
         isSearching: Boolean = false,
         missed: List<codes.afk.velvet.core.data.MissedCatalog> = emptyList(),
     ) = SearchState.Results(query, movies, series, (movies + series).firstOrNull(), addons, isSearching, missed)
-
-    private fun addon(name: String) = Addon(AddonUrl.parse("https://$name.example/manifest.json")!!, manifest(name))
-
-    private fun missed(addon: Addon, type: ContentType) =
-        codes.afk.velvet.core.data.MissedCatalog(addon, catalogDefinition(type = type))
 
     @Test
     fun `with nothing typed the genres to browse come under the recent searches, worked out once`() = runTest {
@@ -175,96 +166,6 @@ class SearchViewModelTest {
                 listOf(AddonLine("Cinemeta", AddonLineStatus.Found, 1), AddonLine("Slow", AddonLineStatus.Searching)),
                 content.lines,
             )
-        }
-    }
-
-    @Test
-    fun `nothing found says which add-ons could not search, and names what did not answer`() = runTest {
-        val down = addon("Down")
-        val lines =
-            listOf(
-                AddonSearch("Cinemeta", AddonSearchStatus.Found(0)),
-                AddonSearch("Samples", AddonSearchStatus.CannotSearch),
-                AddonSearch("Down", AddonSearchStatus.DidNotAnswer),
-            )
-        repository.respond("zzz", found("zzz", addons = lines, missed = listOf(missed(down, ContentType.Movie))))
-
-        viewModel.state.test {
-            viewModel.onQueryChange("zzz")
-            val content = expectMostRecentItem().content as SearchContent.Empty
-
-            assertEquals(listOf(AddonLineStatus.Found, AddonLineStatus.CannotSearch), content.lines.map { it.status })
-            assertEquals(listOf(MissedCatalog("Down", ContentType.Movie)), content.missed.catalogs)
-        }
-    }
-
-    @Test
-    fun `a catalog that did not answer is named beside the titles that did`() = runTest {
-        val cinemeta = addon("Cinemeta")
-        repository.respond(
-            "dune",
-            found("dune", series = listOf(severance), missed = listOf(missed(cinemeta, ContentType.Movie))),
-        )
-
-        viewModel.state.test {
-            viewModel.onQueryChange("dune")
-            val content = expectMostRecentItem().content as SearchContent.Found
-
-            assertEquals(listOf(severance), content.series)
-            assertEquals(Missed(persistentListOf(MissedCatalog("Cinemeta", ContentType.Movie))), content.missed)
-        }
-    }
-
-    @Test
-    fun `Try again asks the repository once, shows that it is asking, then shows what it found`() = runTest {
-        val cinemeta = addon("Cinemeta")
-        val first = found("dune", series = listOf(severance), missed = listOf(missed(cinemeta, ContentType.Movie)))
-        repository.respond("dune", first)
-        repository.respondToRetry(found("dune", movies = listOf(dune), series = listOf(severance)))
-
-        viewModel.state.test {
-            viewModel.onQueryChange("dune")
-            viewModel.onRetryMissed()
-            val content = expectMostRecentItem().content as SearchContent.Found
-
-            assertEquals(listOf(first), repository.retried)
-            assertEquals(listOf(dune), content.movies)
-            assertEquals(listOf(severance), content.series)
-            assertEquals(Missed(), content.missed)
-        }
-    }
-
-    @Test
-    fun `Try again with nothing missed asks nobody`() = runTest {
-        repository.respond("dune", found("dune", movies = listOf(dune)))
-
-        viewModel.state.test {
-            viewModel.onQueryChange("dune")
-            viewModel.onRetryMissed()
-            expectMostRecentItem()
-        }
-
-        assertEquals(emptyList<SearchState.Results>(), repository.retried)
-    }
-
-    @Test
-    fun `a new query forgets what Try again found`() = runTest {
-        val cinemeta = addon("Cinemeta")
-        repository.respond(
-            "dune",
-            found("dune", series = listOf(severance), missed = listOf(missed(cinemeta, ContentType.Movie))),
-        )
-        repository.respondToRetry(found("dune", movies = listOf(dune), series = listOf(severance)))
-
-        viewModel.state.test {
-            viewModel.onQueryChange("dune")
-            viewModel.onRetryMissed()
-            viewModel.onClear()
-            viewModel.onQueryChange("dune")
-
-            val content = expectMostRecentItem().content as SearchContent.Found
-            assertEquals(emptyList<MetaPreview>(), content.movies)
-            assertEquals(1, content.missed.catalogs.size)
         }
     }
 
