@@ -44,7 +44,10 @@ internal fun episodesOf(
     val byVideo = progress.associateBy { it.videoId }
     val runtime = detail.runtime?.trim()?.takeIf { it.isNotEmpty() }?.let(::formatRuntime)
     return EpisodesUi(
-        seasons = seasons.map { SeasonUi(it, if (it == SPECIALS) "Specials" else "Season $it") }.toImmutableList(),
+        seasons =
+            seasons
+                .map { SeasonUi(it, if (it == SPECIALS) "Specials" else "Season $it", bySeason.getValue(it).size) }
+                .toImmutableList(),
         season = shown,
         episodes =
             bySeason.getValue(shown).map { episodeUiOf(it, byVideo[it.video.id], runtime, now) }.toImmutableList(),

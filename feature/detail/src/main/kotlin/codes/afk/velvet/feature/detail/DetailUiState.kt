@@ -99,8 +99,11 @@ internal data class EpisodesUi(
     val episodes: ImmutableList<EpisodeUi>,
 )
 
-/** One season: "Season 2", or "Specials" for season 0, which comes last. */
-@Immutable internal data class SeasonUi(val number: Int, val label: String)
+/**
+ * One season: "Season 2", or "Specials" for season 0, which comes last, and how many episodes it holds (the seasons'
+ * picker says so).
+ */
+@Immutable internal data class SeasonUi(val number: Int, val label: String, val episodes: Int)
 
 /** One episode. Tapping it plays it, from where the viewer stopped in it. */
 @Immutable

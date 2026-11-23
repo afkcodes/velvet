@@ -99,9 +99,10 @@ to 652 dp and never more than three quarters of the window (a list in it scrolls
 while it is up moves on `Feels.Sheet`. Its head is `SheetHead` (a picture and a name, a line and a progress bar),
 `SheetHeading` (a section title, a line and a close button) or `SheetTitle` (a setting's name and what it does); under
 it action rows (`SheetAction`: a glyph, a verb, a value at the end, in one rounded group; the first, whole, is Resume
-or Play), a setting's choices (`SheetChoices` of `SheetChoice`: a name, a tag, its meaning, the tick) or a body of its
-own (the sources), which ends with `sheetFoot()`. A card's long-press menu is `CardMenuSheet` in `:core:ui`. Never
-compose a sheet of your own.
+or Play), a setting's choices (`SheetChoices` of `SheetChoice`: a name, a tag, its meaning, a value at the end, the
+tick; a long list scrolls) or a body of its own (the sources), which ends with `sheetFoot()`. A choice made from a sheet
+that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and gives it back when it goes. A
+card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your own.
 
 ## The Home room
 
@@ -124,8 +125,21 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   top result), never a poster on the phone; its art comes through `TitleArtRepository.withArt` (ADR 0015, tiles). The TV
   keeps its posters.
 - `QualityBadge`: 19 tall, padding 6, radius 4, 1 dp Bone .36 line, the release's own words ("Dolby Vision").
-- `GlassSegments`: a 36 dp capsule of glass with 30 dp segments, the chosen one lit with the chrome's 10 % (seasons,
-  the sources' resolutions with their counts). `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
+- `GlassSegments`, the one choice of a few (seasons, the sources' resolutions with their counts, Library's and
+  Search's All / Movies / Series, the player's seasons, See all's genres). **It never scrolls**: up to four short
+  choices that fit their room at the current width and font scale are segments; more, or a room too small, and it is
+  the picker pill, measured as it is laid out. Segments: a capsule 36 dp tall (radius 18), 3 dp in on all four sides,
+  segments 30 tall (radius 15, concentric) and 13 dp to each side of their words (as wide as the label in semibold, so a
+  choice moves nothing), a count 5 dp after its label. One highlight travels on `Snap`, x and width together, drawn
+  where the chosen segment is laid out; a segment goes down as a tab (`PressScale.TAB`), the capsule never. The picker
+  pill: the same capsule with the chosen label (semibold chrome) and a 16 dp down line glyph at 52 %, 14 dp in, 4 dp
+  apart, 11 dp after; a tap raises the sheet under the caller's `title` with every choice as a `SheetChoice` row (its
+  count or `Segment.detail` at the end, the tick on the chosen one); from a sheet that is up it uses `showOver`, so the
+  sheet comes back. Its `SegmentsSurface`: `OnPage(backdrop)` is frost, its highlight the chrome's 10 %; `OnGlass` (in a
+  sheet or a panel) is a quiet fill, the chrome at 6 % under the frost's rim and never a blur or the solid stand-in, its
+  highlight 12 %. Words: chosen semibold chrome, the rest chrome at 52 %; a count tertiary, secondary on the chosen one
+  (4.5:1 on 12 %). Where it shares a row (Library's order, Search's count), the other side shortens first.
+  `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
 - `SectionHeader`: title and "See all ›" on one baseline.
 - Logos: `HeroLogo` fits 240 x 84 at the logo's own shape with a soft shadow; a dark logo is a white silhouette.
 
@@ -139,9 +153,9 @@ From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) do
 - A title whose line height is less than Figtree's own (30/34, 23/25, 26/30) takes `cssLineBox(style)`: Compose would
   keep its line as tall as the font and move everything under it.
 - The page's title is 18 dp under the status bar (the mock's 52 under its 34 dp bar), 58 under it below a top bar.
-- Frost on the page: `GlassChip` (36, a line glyph at 52 %), `GlassTag` (30, says only), `ChoiceChip` (glass at rest,
-  Bone when chosen, its fill sliding as Uta's pills), `SegmentedControl` (36, one highlight travelling on `Snap`),
-  `GlassPillButton` (46, laid out 48), `GlassBadge` (64).
+- Frost on the page: `GlassChip` (36, a line glyph at 52 %), `GlassTag` (30, says only), `GlassSegments` (`OnPage`,
+  above: segments or the picker pill, never a row of chips that scrolls), `GlassPillButton` (46, laid out 48),
+  `GlassBadge` (64).
 - Grouped rows (`.cardset`, `.srow`): `GroupLabel`, `GroupCard`, `GroupRow` (56, a 21 dp glyph, a rule from 52 dp),
   `GroupValue`, `GroupSwitch` (the 50 x 30 switch, `SwitchSize.Large`). Chevrons and the foot are tertiary, not the
   mock's 25 %: icons need 3:1 and words 4.5:1.

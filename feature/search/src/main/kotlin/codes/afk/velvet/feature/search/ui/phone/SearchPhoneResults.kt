@@ -35,9 +35,11 @@ import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
+import codes.afk.velvet.core.designsystem.phone.GlassSegments
 import codes.afk.velvet.core.designsystem.phone.PlayPill
 import codes.afk.velvet.core.designsystem.phone.PlayPillSize
-import codes.afk.velvet.core.designsystem.phone.SegmentedControl
+import codes.afk.velvet.core.designsystem.phone.Segment
+import codes.afk.velvet.core.designsystem.phone.SegmentsSurface
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -60,6 +62,9 @@ import kotlinx.collections.immutable.persistentListOf
 
 // `.bar2`: 14 dp under the field, the choice at the left and the count at the right.
 private val BarTop = 14.dp
+
+/** The least space between the choice and the count, which shortens before the choice does. */
+private val BarGap = 12.dp
 
 // `.topres`: 16 dp under the bar; a 104 x 156 tile, 14 dp to the words; the title 6 dp under the kicker and the meta
 // 6 under that; the buttons 12 dp under the meta, 10 apart.
@@ -120,16 +125,34 @@ private fun Bar(count: Int, shown: Int, onShow: (Int) -> Unit, stage: Backdrop) 
     val all = stringResource(R.string.search_filter_all)
     val movies = stringResource(R.string.search_movies)
     val series = stringResource(R.string.search_series)
-    val labels = remember(all, movies, series) { persistentListOf(all, movies, series) }
+    val choices =
+        remember(all, movies, series) {
+            persistentListOf(
+                Segment(Shown.All.name, all),
+                Segment(Shown.Movies.name, movies),
+                Segment(Shown.Series.name, series),
+            )
+        }
     Row(
         Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = BarTop),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SegmentedControl(labels, shown, onShow, stage, Modifier.testTag("search:filter"))
+        // The choice is always segments: it has the room it needs first, and the count shortens at large font sizes.
+        GlassSegments(
+            choices,
+            Shown.entries[shown].name,
+            { onShow(Shown.valueOf(it).ordinal) },
+            SegmentsSurface.OnPage(stage),
+            stringResource(R.string.search_show),
+            Modifier.testTag("search:filter"),
+        )
         BasicText(
             pluralStringResource(R.plurals.search_results, count, count),
+            Modifier.padding(start = BarGap).weight(1f, fill = false),
             style = VelvetTheme.typography.detail,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

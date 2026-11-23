@@ -45,6 +45,7 @@ import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
 import codes.afk.velvet.core.designsystem.phone.Segment
+import codes.afk.velvet.core.designsystem.phone.SegmentsSurface
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -115,12 +116,14 @@ internal fun ColumnScope.EpisodesPanel(episodes: EpisodesUi, actions: PlayerActi
 @Composable
 private fun Seasons(episodes: EpisodesUi, actions: PlayerActions) {
     val segments = episodes.seasons.map { Segment(it.toString(), stringResource(R.string.player_season, it)) }
-    // Inside the panel, whose own glass is between it and the film: the switch is the glass's solid stand-in.
+    // Inside the panel, whose own glass is between it and the film: a quiet fill on that glass. Five seasons and more
+    // are the seasons' picker.
     GlassSegments(
         segments.toImmutableList(),
         episodes.season.toString(),
         { actions.moments.onSelectSeason(it.toInt()) },
-        backdrop = null,
+        SegmentsSurface.OnGlass,
+        stringResource(R.string.player_seasons),
     )
 }
 

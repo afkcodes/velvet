@@ -12,6 +12,7 @@ import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.detail.preview.DetailSamples
 import codes.afk.velvet.feature.detail.ui.phone.SOURCES_SHEET
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -141,6 +142,21 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:4")
         compose.onNodeWithTag("episode:tt9100:2:4").performClick()
         assertEquals(listOf("season 1", "episode tt9100:2:4"), actions.calls)
+    }
+
+    @Test
+    fun aSeasonIsChosenFromTheSeasonsPickerWhereThereAreMoreThanFit() {
+        val many = persistentListOf(1, 2, 3, 4).map { SeasonUi(it, "Season $it", episodes = 8) }
+        val episodes = checkNotNull(DetailSamples.series.episodes).copy(seasons = many.toPersistentList(), season = 2)
+        show(DetailSamples.series.copy(episodes = episodes))
+        compose.onNodeWithTag("detail:list").performScrollToKey("episodes")
+        compose.onNodeWithTag("segment:1").assertDoesNotExist()
+        compose.onNodeWithTag("detail:seasons").performClick()
+        settle()
+        compose.onNodeWithTag("sheet:choice:Season 3").performClick()
+        settle()
+        assertEquals(listOf("season 3"), actions.calls)
+        assertFalse(checkNotNull(sheet).isOpen)
     }
 
     @Test

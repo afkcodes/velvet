@@ -2,8 +2,11 @@ package codes.afk.velvet.feature.home
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -11,6 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.designsystem.component.LocalSheet
+import codes.afk.velvet.core.designsystem.component.SheetHost
+import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -126,15 +132,19 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
         showOnPoco {
             VelvetTheme(FormFactor.Phone) {
                 val pages = rememberBackdrop()
-                Box(Modifier.fillMaxSize()) {
-                    SeeAllPhoneScreen(state, actions, Modifier.backdropSource(pages))
-                    PhoneTabBar(
-                        persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
-                        TopDestination.Home,
-                        {},
-                        pages,
-                        Modifier.align(Alignment.BottomCenter),
-                    )
+                val sheet = rememberSheetState()
+                CompositionLocalProvider(LocalSheet provides sheet) {
+                    Box(Modifier.fillMaxSize()) {
+                        SeeAllPhoneScreen(state, actions, Modifier.backdropSource(pages))
+                        PhoneTabBar(
+                            persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
+                            TopDestination.Home,
+                            {},
+                            pages,
+                            Modifier.align(Alignment.BottomCenter),
+                        )
+                        SheetHost(sheet, pages)
+                    }
                 }
             }
         }
@@ -168,8 +178,12 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
     fun `a genre, a title, Back and Retry call their actions`() {
         show(SeeAllSamples.moreFailed)
 
-        compose.onNodeWithTag("seeall:genre:Comedy").performClick()
-        compose.onNodeWithTag("seeall:genre:all").performClick()
+        compose.onNodeWithTag("seeall:genres").performClick()
+        compose.onNodeWithTag("sheet:choice:Comedy").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("seeall:genres").performClick()
+        compose.onNodeWithTag("sheet:choice:All genres").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("seeall:title:tt1").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithTag("seeall:grid").performScrollToIndex(LAST_ITEM)
@@ -191,9 +205,23 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
-    fun `All is not offered when the catalog is listed only by genre`() {
+    fun `All genres is not offered when the catalog is listed only by genre`() {
         show(SeeAllSamples.byGenreOnly)
-        compose.onNodeWithTag("seeall:genre:all").assertDoesNotExist()
+        compose.onNodeWithTag("seeall:genres").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("sheet:choice:Drama").assertIsSelected()
+        compose.onNodeWithTag("sheet:choice:All genres").assertDoesNotExist()
+    }
+
+    /** The genres are a picker, never a row of chips that scrolls: "All genres ⌄", and its sheet of every genre. */
+    @Test
+    fun theGenresSheet() {
+        show(SeeAllSamples.loaded)
+        compose.onNode(hasText("All genres"), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("seeall:genres").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("sheet:choice:All genres").assertIsSelected()
+        captureWindow("phone-see-all-genres-sheet")
     }
 
     @Test

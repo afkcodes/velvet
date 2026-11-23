@@ -12,6 +12,7 @@ import codes.afk.velvet.core.testing.ScreenshotTest
 import codes.afk.velvet.core.testing.allowWindowBlurs
 import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.detail.preview.DetailSamples
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Before
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -60,6 +61,30 @@ class DetailPhoneScreenshotTest : ScreenshotTest() {
         compose.onNodeWithTag("detail:list").performScrollToKey("episodes")
         settle()
         capture("phone-title-series-episodes", window())
+    }
+
+    /** Four seasons do not fit beside "Episodes": they are the seasons' picker, "Season 4 ⌄". */
+    @Test
+    fun seriesManySeasons() {
+        showManySeasons()
+        capture("phone-title-series-many-seasons", window())
+    }
+
+    /** The seasons' picker raises the sheet: every season, what each holds, the one shown ticked. */
+    @Test
+    fun seriesSeasonsSheet() {
+        showManySeasons()
+        compose.onNodeWithTag("detail:seasons").performClick()
+        settle()
+        capture("phone-title-seasons-sheet", window())
+    }
+
+    private fun showManySeasons() {
+        val many = (1..4).map { SeasonUi(it, "Season $it", episodes = 6 + it) }.toPersistentList()
+        val episodes = checkNotNull(DetailSamples.series.episodes).copy(seasons = many, season = 4)
+        show(DetailSamples.series.copy(episodes = episodes))
+        compose.onNodeWithTag("detail:list").performScrollToKey("episodes")
+        settle()
     }
 
     @Test

@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -35,7 +37,8 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * One choice of a setting on its sheet (the mock's `.pick`): its [label], a [tag] beside it when it has one
- * ("Default"), what it means under it ([meaning]), and the tick when it is the one [selected].
+ * ("Default"), what it means under it ([meaning]), how many it holds at the row's end ([value]: "8 episodes", "3"), and
+ * the tick when it is the one [selected].
  */
 @Immutable
 public class SheetChoice(
@@ -44,6 +47,7 @@ public class SheetChoice(
     public val meaning: String? = null,
     public val tag: String? = null,
     public val selected: Boolean = false,
+    public val value: String? = null,
 )
 
 /**
@@ -66,13 +70,14 @@ public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String
 
 /**
  * A setting's choices on its sheet, in one rounded group as a sheet's actions are (`.acts3` of `.pick`), and the
- * sheet's foot under them. Choosing one calls it and lowers the sheet.
+ * sheet's foot under them. Choosing one calls it and lowers the sheet. More than the sheet holds (a catalog's genres)
+ * scroll.
  */
 @Composable
 public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier = Modifier) {
     val sheet = LocalSheet.current
     val shape = RoundedCornerShape(SheetDims.GroupRadius)
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Column(
             Modifier.padding(horizontal = SheetDims.GroupSide)
                 .clip(shape)
@@ -122,8 +127,12 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: () -> Unit) 
                 BasicText(it, Modifier.padding(top = SheetDims.PickMeaningGap), style = type.rowDetail)
             }
         }
+        choice.value?.let { BasicText(it, style = type.sheetValue, maxLines = 1) }
         if (choice.selected) {
             VelvetIcon(RemixIcon.Check, null, Modifier.size(SheetDims.PickTick), active = true, tint = VelvetColors.fg)
+        } else if (choice.value != null) {
+            // The tick's place, so the values stand in one column whichever row is chosen.
+            Spacer(Modifier.size(SheetDims.PickTick))
         }
     }
 }

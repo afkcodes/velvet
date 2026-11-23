@@ -40,6 +40,12 @@ public object VelvetColors {
     /** The pill behind the current tab, and a glass button while it is pressed. */
     public val chromeOn: Color = chrome.copy(alpha = 0.10f)
 
+    /** A control set into glass that is already frost (the segments on a sheet or a panel): the chrome at 6 %. */
+    public val chromeInlay: Color = chrome.copy(alpha = 0.06f)
+
+    /** The chosen segment on a sheet or a panel: the chrome at 12 %, so it reads over [chromeInlay]. */
+    public val chromeOnGlass: Color = chrome.copy(alpha = 0.12f)
+
     /** Hairlines between rows, and the edge of a card's picture. */
     public val line: Color = Color.White.copy(alpha = 0.08f)
 

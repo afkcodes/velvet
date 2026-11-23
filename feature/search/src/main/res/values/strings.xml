@@ -33,6 +33,8 @@
     <!-- The genres to browse with nothing typed (search.html). -->
     <string name="search_browse">Browse</string>
     <string name="search_filter_all">All</string>
+    <!-- The heading of All / Movies / Series where they are a picker. -->
+    <string name="search_show">Show</string>
     <string name="search_top_kind">Top result · %1$s</string>
     <string name="search_play">Play</string>
     <string name="search_add_to_list">Add to My List</string>
