@@ -25,10 +25,11 @@ class VideoFramesTest {
     private val frames = VideoFrames()
     private val playing = MutableStateFlow(true)
     private var copies = 0
-    private var answer: Copy = Copy.Done(ImageBitmap(2, 1))
+    // A new picture for each copy, as the copier hands its two bitmaps over in turn.
+    private var answer: () -> Copy = { Copy.Done(ImageBitmap(2, 1)) }
     private val source = FrameSource {
         copies++
-        answer
+        answer()
     }
 
     private fun TestScope.sampling() = backgroundScope.launch { sampleFrames(frames, source, playing, PER_SECOND) }
@@ -60,6 +61,81 @@ class VideoFramesTest {
     }
 
     @Test
+    fun copiesAfterTheFirstChangeNothingThatReadingReadyDependsOn() = runTest {
+        // Composition reads `ready`: were it derived from each copy, every copy would ask for a recomposition.
+        val readByReady = mutableSetOf<Any>()
+        val reading = Snapshot.takeSnapshot(readObserver = { readByReady.add(it) })
+        sampling()
+        runCurrent()
+        want(true)
+        advanceTimeBy(SECOND / 4)
+        reading.enter { frames.ready }
+        reading.dispose()
+        val changed = mutableSetOf<Any>()
+        val watching = Snapshot.registerApplyObserver { states, _ -> changed.addAll(states) }
+
+        advanceTimeBy(SECOND)
+        Snapshot.sendApplyNotifications()
+        watching.dispose()
+
+        assertTrue("copied on: $copies", copies > PER_SECOND)
+        assertTrue(
+            "a copy changed what ready reads: ${changed.intersect(readByReady)}",
+            changed.none { it in readByReady },
+        )
+        assertTrue(frames.ready)
+    }
+
+    @Test
+    fun aFingerDownCopiesAheadOfTheGlassWhichThenStartsFromThatCopy() = runTest {
+        sampling()
+        runCurrent()
+        frames.prepare()
+        runCurrent()
+        assertEquals("copied ahead of the glass", 1, copies)
+        assertTrue(frames.ready)
+
+        want(true)
+        runCurrent()
+        assertEquals("not again as the glass comes, while its frames are drawn", 1, copies)
+
+        advanceTimeBy(SECOND / PER_SECOND + 1)
+        assertEquals("then in turn", 2, copies)
+    }
+
+    @Test
+    fun withoutAFingerDownTheGlassCopiesAtOnceEachTimeItComes() = runTest {
+        sampling()
+        runCurrent()
+        frames.prepare()
+        runCurrent()
+        want(true)
+        advanceTimeBy(SECOND / 2)
+        want(false)
+        runCurrent()
+        val before = copies
+
+        want(true)
+        runCurrent()
+
+        assertEquals("the copy ahead served one coming of the glass only", before + 1, copies)
+    }
+
+    @Test
+    fun whileGlassIsShownAFingerDownCopiesNothingMore() = runTest {
+        sampling()
+        runCurrent()
+        want(true)
+        runCurrent()
+        val before = copies
+
+        frames.prepare()
+        runCurrent()
+
+        assertEquals(before, copies)
+    }
+
+    @Test
     fun pausedItIsCopiedOnce() = runTest {
         playing.value = false
         sampling()
@@ -88,7 +164,7 @@ class VideoFramesTest {
     @Test
     fun beforeTheFirstFrameItKeepsAskingEvenWhilePaused() = runTest {
         playing.value = false
-        answer = Copy.NotYet
+        answer = { Copy.NotYet }
         sampling()
         runCurrent()
         want(true)
@@ -96,7 +172,7 @@ class VideoFramesTest {
         assertFalse(frames.ready)
         assertTrue("asked again and again: $copies", copies > 1)
 
-        answer = Copy.Done(ImageBitmap(2, 1))
+        answer = { Copy.Done(ImageBitmap(2, 1)) }
         advanceTimeBy(SECOND)
         val afterFirst = copies
         advanceTimeBy(SECOND)
@@ -107,7 +183,7 @@ class VideoFramesTest {
 
     @Test
     fun aPictureThatCannotBeCopiedLeavesTheGlassSolidForGood() = runTest {
-        answer = Copy.Failed
+        answer = { Copy.Failed }
         sampling()
         runCurrent()
         want(true)

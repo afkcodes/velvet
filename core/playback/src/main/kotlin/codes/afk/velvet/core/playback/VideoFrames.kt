@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +28,10 @@ import androidx.core.graphics.createBitmap
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -57,11 +58,45 @@ public class VideoFrames {
     /** Set while glass over the video is shown. */
     public var wanted: Boolean by mutableStateOf(false)
 
-    /** True once there is a copy to stand behind the glass, and for as long as copying works. */
-    public val ready: Boolean by derivedStateOf { latest != null && !failed }
+    /**
+     * True once there is a copy to stand behind the glass, and for as long as copying works. Composition reads it, so
+     * it changes only then, never with each copy.
+     */
+    public var ready: Boolean by mutableStateOf(false)
+        private set
 
+    /** The latest copy. Read only while drawing: a new one redraws the still and nothing recomposes. */
     internal var latest: ImageBitmap? by mutableStateOf(null)
+        private set
+
     internal var failed: Boolean by mutableStateOf(false)
+        private set
+
+    /** A copy taken ahead of the glass ([prepare]) that the glass has not yet started from. */
+    internal var primed: Boolean = false
+
+    /** Asks, while no glass is shown, for one copy ahead of the glass that may follow ([prepare]). */
+    internal val preparing =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * Glass may be about to be shown (a finger has come down on the film): copy the picture now, while no frame is
+     * being drawn, so the glass's first frame stands on the film as it is rather than as it was when glass last went,
+     * and the copy does not hold up the frames that bring the glass. Nothing happens while glass is shown.
+     */
+    public fun prepare() {
+        if (!wanted && !failed) preparing.tryEmit(Unit)
+    }
+
+    internal fun show(picture: ImageBitmap) {
+        latest = picture
+        if (!ready) ready = true
+    }
+
+    internal fun fail() {
+        failed = true
+        ready = false
+    }
 
     /** Where the video stands in the box the surface fills, in that box's pixels. */
     internal var area: Rect by mutableStateOf(Rect.Zero)
@@ -101,8 +136,8 @@ internal fun interface FrameSource {
 
 /**
  * Copies from [source] into [frames] for as long as it is collected: [perSecond] times a second while [playing] and the
- * frames are wanted, once when it pauses (and until there is a first copy), none while nothing wants them. A source
- * that cannot be copied stops it for good.
+ * frames are wanted, once when it pauses (and until there is a first copy), none while nothing wants them but once for
+ * each [VideoFrames.prepare]. A source that cannot be copied stops it for good.
  */
 internal suspend fun sampleFrames(
     frames: VideoFrames,
@@ -110,27 +145,43 @@ internal suspend fun sampleFrames(
     playing: Flow<Boolean>,
     perSecond: Int = COPIES_PER_SECOND,
 ) {
+    val everyMs = MS_PER_SECOND / perSecond
     snapshotFlow { frames.wanted && !frames.failed }
         .distinctUntilChanged()
         .collectLatest { wanted ->
             if (wanted) {
+                // A copy taken ahead of the glass ([VideoFrames.prepare]) is its first: the next comes in turn.
+                var primed = frames.primed
+                frames.primed = false
                 playing.distinctUntilChanged().collectLatest { moving ->
-                    copyWhile(source, frames, MS_PER_SECOND / perSecond) { moving }
+                    if (primed) delay(everyMs)
+                    primed = false
+                    copyWhile(source, frames, everyMs) { moving }
                 }
+            } else {
+                frames.preparing.collect { frames.primed = copyOnce(source, frames) }
             }
         }
 }
 
+/** One copy into [frames]; true if it is there. */
+private suspend fun copyOnce(source: FrameSource, frames: VideoFrames): Boolean =
+    when (val copy = source.copy()) {
+        is Copy.Done -> {
+            frames.show(copy.picture)
+            true
+        }
+        Copy.NotYet -> false
+        Copy.Failed -> {
+            frames.fail()
+            false
+        }
+    }
+
 private suspend fun copyWhile(source: FrameSource, frames: VideoFrames, everyMs: Long, again: () -> Boolean) {
     do {
-        when (val copy = source.copy()) {
-            is Copy.Done -> frames.latest = copy.picture
-            Copy.NotYet -> Unit
-            Copy.Failed -> {
-                frames.failed = true
-                return
-            }
-        }
+        copyOnce(source, frames)
+        if (frames.failed) return
         delay(everyMs)
     } while (again() || frames.latest == null)
 }
@@ -189,9 +240,11 @@ private class FrameCopier(private val view: SurfaceView) : FrameSource {
         }
     }
 
+    // The answer is taken where the copy lands, on the render thread: resuming the copier posts it to the main thread
+    // once, where a posting executor would post it twice.
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun requestAsync(bitmap: Bitmap, answer: (Int) -> Unit) {
         val request = PixelCopy.Request.Builder.ofSurface(view).setDestinationBitmap(bitmap).build()
-        PixelCopy.request(request, Executor { main.post(it) }) { answer(it.status) }
+        PixelCopy.request(request, Executor(Runnable::run)) { answer(it.status) }
     }
 }

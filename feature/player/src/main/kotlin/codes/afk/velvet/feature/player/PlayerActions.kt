@@ -163,4 +163,7 @@ internal interface PlayerLive {
 
     /** Whether [Still] has a picture; until it has, or where the video cannot be copied, glass over it is solid. */
     val stillReady: Boolean
+
+    /** Glass may be about to come (a finger is down on the film): have [Still] copy the picture now, ahead of it. */
+    fun prepareStill()
 }

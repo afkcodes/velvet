@@ -51,7 +51,8 @@ internal fun PlayerPhoneScreen(
     modifier: Modifier = Modifier,
 ) {
     val look = remember(state) { phoneLookOf(state) }
-    val picture = rememberBackdrop()
+    // Every piece of glass over the film shares one blur of it: the film changes 12 times a second under up to a dozen.
+    val picture = rememberBackdrop(shared = true)
     val glass = picture.takeIf { live.stillReady || look.moment == Moment.Starting }
     val anchors = remember { OptionAnchors() }
     val chrome = remember(glass) { PhoneChrome(glass, anchors) }
@@ -65,7 +66,8 @@ internal fun PlayerPhoneScreen(
         }
         Darkening(state, look, treatment, underPanels = false)
         SubtitleOverlay(live, FormFactor.Phone, lift = if (look.controls) SubtitleLift else 0.dp)
-        TouchLayer(state, levels, actions, glass)
+        // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
+        TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
         Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
             PhoneControls(state, live, actions, chrome, Modifier.graphicsLayer { alpha = shown() })
         }

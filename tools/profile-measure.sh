@@ -6,7 +6,8 @@
 # for titles' details), so each run starts from the same state: no watch history, three sample films on Home.
 # Journeys use coordinates for a 1080x2400 portrait phone (the POCO F4); the sample add-on must be served:
 #   tools/dev-addon/serve.sh &   (this script runs adb reverse itself, serving is up to you)
-# Prints p50/p90/p95/p99 frame times, janky frames and GPU p95 per journey, from `dumpsys gfxinfo`.
+# Prints p50/p90/p95/p99 frame times, janky frames and GPU p95 per journey, from `dumpsys gfxinfo`. The player is three
+# journeys in one session (start, the controls, leave), so turning the screen is not counted as the controls' cost.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -107,14 +108,19 @@ title_open_back() {
     tap 104 148; pause 1.5  # the back circle
   done
 }
-player_controls() {
+open_player() {
   tap 600 1800; pause 3
   tap 570 1436; pause 9 # Play, landscape player starts
-  for _ in $(seq 12); do
-    adb_ shell input tap 1200 540; pause 1.5 # shows or hides the controls
-  done
+}
+leave_player() {
   adb_ shell input keyevent KEYCODE_BACK; pause 2 # to the title page
   tap 104 148; pause 1.5                           # to Home
+}
+player_controls() {
+  for _ in $(seq 12); do
+    # Shows or hides the controls: a tap on the film left of the transport (the middle is Play while they are up).
+    adb_ shell input tap 480 540; pause 1.5
+  done
 }
 
 echo "| Journey | Frames | p50 ms | p90 ms | p95 ms | p99 ms | Janky | GPU p95 ms |"
@@ -124,4 +130,6 @@ journey "Hero, 12 swipes" hero_swipes
 journey "Tab switches x4" tab_switches
 journey "Settings push, back swipe x5" settings_back_swipe
 journey "Title page open and back x5" title_open_back
-journey "Player controls x12 (Tears of Steel)" player_controls
+journey "Player start (Tears of Steel)" open_player
+journey "Player controls x12" player_controls
+journey "Player leave, to Home" leave_player

@@ -96,6 +96,9 @@ internal class PreviewLive(
 
     override val stillReady: Boolean = true
 
+    /** The made-up frame is always there to copy. */
+    override fun prepareStill() = Unit
+
     private companion object {
         const val SAMPLE_ASPECT = 16f / 9f
     }
