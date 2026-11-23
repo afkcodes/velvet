@@ -37,7 +37,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.CardMenuSheet
-import codes.afk.velvet.core.ui.PhoneGridArtCard
+import codes.afk.velvet.core.ui.PhoneGridArtTile
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.library.LibraryActions
 import codes.afk.velvet.feature.library.LibraryContent
@@ -46,22 +46,23 @@ import codes.afk.velvet.feature.library.LibraryUiState
 import codes.afk.velvet.feature.library.art
 import codes.afk.velvet.feature.library.toSubject
 
-/** `.grid2`: two cards a line, 12 dp apart, 16 dp between lines; each picture 16:9. */
-private const val COLUMNS = 2
+/** `.grid3v`: three tiles a line, 12 dp apart, 18 dp between lines; each picture 2:3. */
+private const val COLUMNS = 3
 internal val Gutter = 16.dp
 private val ColumnGap = 12.dp
-private val RowGap = 16.dp
-private const val ART_ASPECT = 16f / 9f
+private val RowGap = 18.dp
+private const val ART_ASPECT = 2f / 3f
 private const val SKELETONS = 9
 private const val HEADER_KEY = "header"
 private const val CARD_TYPE = "art"
 
 /**
  * The Library on the phone, the mock's `library.html`: the page's title, All / Movies / Series and the order, then
- * Continue Watching as a row of stills and My List as a grid of the titles' art, two a line, each with its "NEW EP" tag
- * when an episode is out after the last one watched. Everything above the grid is its first item, so the page's glow
- * (which its glass reads) moves with it for as long as it can be seen. The grid scrolls under the app's tab bar. A long
- * press on a still or a poster raises its menu as the sheet ([CardMenuSheet]), which offers taking a title off My List.
+ * Continue Watching as a row of stills and My List as a grid of the titles' tiles, three a line, each with its "NEW EP"
+ * tag when an episode is out after the last one watched. Everything above the grid is its first item, so the page's
+ * glow (which its glass reads) moves with it for as long as it can be seen. The grid scrolls under the app's tab bar. A
+ * long press on a still or a tile raises its menu as the sheet ([CardMenuSheet]), which offers taking a title off My
+ * List.
  */
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
@@ -120,7 +121,7 @@ private fun LazyGridScope.myList(state: LibraryUiState, actions: LibraryActions,
 
 @Composable
 private fun Poster(poster: LibraryPoster, actions: LibraryActions, modifier: Modifier = Modifier) {
-    PhoneGridArtCard(
+    PhoneGridArtTile(
         art = poster.art,
         onClick = { actions.onOpen(poster) },
         modifier = modifier.padding(bottom = RowGap).testTag("library:poster:${poster.id}"),

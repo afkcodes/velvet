@@ -39,6 +39,21 @@ class FlightMathTest {
     }
 
     @Test
+    fun `a tile cut from a backdrop and the hero cut from it at the same place show the same picture, the hero a little more of it`() {
+        val tile = Rect(16f, 600f, 144f, 792f)
+        val backdrop = 16f / 9f
+        val atTile = croppedPicture(tile, backdrop, anchor)
+        val atHero = croppedPicture(hero, backdrop, anchor)
+        val tileShows = windowOf(tile, atTile)
+        val heroShows = windowOf(hero, atHero)
+        assertEquals("both are the middle of the backdrop", tileShows.center.x, heroShows.center.x, 1e-4f)
+        assertEquals("the whole of its height on both", 1f, tileShows.height, 1e-4f)
+        assertEquals(1f, heroShows.height, 1e-4f)
+        assertEquals(.375f, tileShows.width, 1e-3f)
+        assertEquals(.395f, heroShows.width, 1e-3f)
+    }
+
+    @Test
     fun `a picture of the hero's own shape is the hero, wherever the hero stands`() {
         val moved = hero.translate(-118f, 40f)
         val picture = croppedPicture(moved, aspect = moved.width / moved.height, bias = BiasAlignment(1f, 1f))

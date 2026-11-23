@@ -127,7 +127,7 @@ private fun TitleList(
     ) {
         item(key = HERO, contentType = HERO) {
             if (page == null || showSources == null) {
-                Spacer(Modifier.fillMaxWidth().height(HeroHeight))
+                Spacer(Modifier.fillMaxWidth().height(HeroHeight - StoryPull))
             } else {
                 TitleHero(page, actions, stage, words, showSources)
             }

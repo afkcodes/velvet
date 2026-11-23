@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
@@ -40,11 +41,12 @@ import codes.afk.velvet.core.designsystem.phone.SegmentedControl
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
-import codes.afk.velvet.core.ui.PhoneArtCard
-import codes.afk.velvet.core.ui.PhoneWideArt
+import codes.afk.velvet.core.ui.PhoneArtTile
+import codes.afk.velvet.core.ui.PhoneTopArtTile
 import codes.afk.velvet.core.ui.year
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
@@ -59,25 +61,27 @@ import kotlinx.collections.immutable.persistentListOf
 // `.bar2`: 14 dp under the field, the choice at the left and the count at the right.
 private val BarTop = 14.dp
 
-// `.topres2`: 16 dp under the bar; the kicker, 8 dp to the art across the page, and 12 dp under it the meta at the
-// left and the buttons at the right, 10 apart.
+// `.topres`: 16 dp under the bar; a 104 x 156 tile, 14 dp to the words; the title 6 dp under the kicker and the meta
+// 6 under that; the buttons 12 dp under the meta, 10 apart.
 private val TopTop = 16.dp
-private val KickerToArt = 8.dp
+private val TopGap = 14.dp
+private val TopLineGap = 6.dp
 private val RatingGap = 3.dp
 private val MetaGap = 5.dp
 private val RatingGlyph = 13.dp
+private const val TITLE_LINES = 2
 
 private val ActionsTop = 12.dp
 private val ActionsGap = 10.dp
 private val ResultCircle = 42.dp
 private val ResultGlyph = 20.dp
 
-// `.sec` and `.rail`: 32 dp above a heading, 14 dp from it to the cards, 16 dp gutters, 12 dp between cards.
+// `.sec` and `.rail`: 32 dp above a heading, 14 dp from it to the posters, 16 dp gutters, 12 dp between posters.
 private val SectionTop = 32.dp
 private val RailTop = 14.dp
 private val RailGap = 12.dp
 private val NotesTop = 24.dp
-private const val CARD_TYPE = "art"
+private const val POSTER_TYPE = "poster"
 
 /** Which of the results show: the choice of the segmented control. */
 private enum class Shown(val type: ContentType?) {
@@ -131,30 +135,37 @@ private fun Bar(count: Int, shown: Int, onShow: (Int) -> Unit, stage: Backdrop) 
 }
 
 /**
- * The best match (`.topres2`): what it is, its art across the page with its logo, and under it its rating, year and
- * length at the left and Play and My List at the right. The art flies into the title page's hero.
+ * The best match: its picture (its backdrop cut as its title page's hero cuts it), what it is, its name, rating, year
+ * and length, then Play and My List.
  */
 @Composable
 private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdrop) {
     val title = top.title
-    Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = TopTop).testTag("search:top-result")) {
-        BasicText(
-            stringResource(R.string.search_top_kind, stringResource(title.kind())).uppercase(),
-            style = VelvetTheme.typography.eyebrow,
-        )
-        PhoneWideArt(
+    Row(
+        Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = TopTop).testTag("search:top-result"),
+        horizontalArrangement = Arrangement.spacedBy(TopGap),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        PhoneTopArtTile(
             title,
             { actions.onOpen(title) },
             { actions.onLongPress(title.toSubject()) },
-            Modifier.padding(top = KickerToArt).testTag("search:top"),
+            Modifier.testTag("search:top"),
         )
-        Row(
-            Modifier.fillMaxWidth().padding(top = ActionsTop),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MetaLine(title, top.runtime, Modifier.weight(1f, fill = false))
-            TopActions(top, actions, stage)
+        Column(Modifier.weight(1f)) {
+            BasicText(
+                stringResource(R.string.search_top_kind, stringResource(title.kind())).uppercase(),
+                style = VelvetTheme.typography.eyebrow,
+            )
+            BasicText(
+                title.name,
+                Modifier.padding(top = TopLineGap).cssLineBox(VelvetTheme.typography.resultTitle),
+                style = VelvetTheme.typography.resultTitle,
+                maxLines = TITLE_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+            MetaLine(title, top.runtime, Modifier.padding(top = TopLineGap))
+            TopActions(top, actions, stage, Modifier.padding(top = ActionsTop))
         }
     }
 }
@@ -224,7 +235,7 @@ private fun Section(
     if (titles.isEmpty() && choice == Shown.All) return
     Column(
         if (titles.isEmpty()) Modifier
-        else Modifier.mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Wide.phoneCardHeight)
+        else Modifier.mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Poster.phoneCardHeight)
     ) {
         SectionHeader(stringResource(heading), Modifier.padding(start = Gutter, end = Gutter, top = SectionTop))
         if (titles.isEmpty()) {
@@ -246,8 +257,8 @@ private fun Rail(key: String, titles: ImmutableList<MetaPreview>, actions: Searc
         contentPadding = PaddingValues(horizontal = Gutter),
         horizontalArrangement = Arrangement.spacedBy(RailGap),
     ) {
-        items(titles, key = { it.id }, contentType = { CARD_TYPE }) { title ->
-            PhoneArtCard(
+        items(titles, key = { it.id }, contentType = { POSTER_TYPE }) { title ->
+            PhoneArtTile(
                 title,
                 { actions.onOpen(title) },
                 Modifier.testTag("search:result:${title.id}"),

@@ -31,16 +31,16 @@ import coil3.size.Size
 import coil3.transform.Transformation
 import kotlin.math.ceil
 
-// `.artcard .lg`: `drop-shadow(0 2px 8px rgba(0, 0, 0, .45))`, a CSS shadow's blur twice its standard deviation.
+// `.vcard .lg`: `drop-shadow(0 2px 8px rgba(0, 0, 0, .5))`, a CSS shadow's blur twice its standard deviation.
 private val ShadowDrop = 2.dp
 private val ShadowSigma = 4.dp
-private const val SHADOW_ALPHA = .45f
+private const val SHADOW_ALPHA = .5f
 
 /** Room around the logo for its shadow: three standard deviations and the drop. */
 internal val CardLogoRoom: Dp = ShadowSigma * 3 + ShadowDrop
 
 /**
- * A card's logo, fitted into [maxWidth] by [maxHeight] at its own shape and drawn from its bottom left, with its soft
+ * A tile's logo, fitted into [maxWidth] by [maxHeight] at its own shape and drawn centred at its foot, with its soft
  * shadow; a dark logo is a light silhouette (the mock's `brightness(0) invert(1)`). Both are baked into the picture
  * once, off the main thread, by the image loader ([CardLogoBake]) and kept in its cache, so a row of cards draws one
  * bitmap each and nothing is blurred again as it scrolls. Lay it out [CardLogoRoom] bigger on every side than the
@@ -73,12 +73,12 @@ internal fun CardLogo(url: String, maxWidth: Dp, maxHeight: Dp, contentDescripti
                 .crossfade(Arrives.MS)
                 .build()
         }
-    // Drawn at its own size from the bottom left: it was decoded to fit the box and carries its shadow's room.
+    // Drawn at its own size, centred at the foot: it was decoded to fit the box and carries its shadow's room.
     Image(
         rememberAsyncImagePainter(request, contentScale = ContentScale.None),
         contentDescription,
         modifier,
-        alignment = Alignment.BottomStart,
+        alignment = Alignment.BottomCenter,
         contentScale = ContentScale.None,
     )
 }
@@ -89,7 +89,7 @@ internal fun CardLogo(url: String, maxWidth: Dp, maxHeight: Dp, contentDescripti
  */
 internal class CardLogoBake(private val roomPx: Int, private val dropPx: Float, private val blurPx: Float) :
     Transformation() {
-    override val cacheKey: String = "velvet.cardLogo.v1:$roomPx:$dropPx:$blurPx"
+    override val cacheKey: String = "velvet.cardLogo.v2:$roomPx:$dropPx:$blurPx"
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
         val pixels = IntArray(input.width * input.height)

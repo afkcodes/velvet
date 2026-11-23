@@ -19,7 +19,7 @@ import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.theme.mockHeight
-import codes.afk.velvet.core.ui.PhoneArtCard
+import codes.afk.velvet.core.ui.PhoneArtTile
 import codes.afk.velvet.core.ui.PhoneContinueCard
 import codes.afk.velvet.core.ui.art
 import codes.afk.velvet.core.ui.toSubject
@@ -79,7 +79,7 @@ private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, modifi
 @Composable
 private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier = Modifier) {
     val seeAll = actions.onSeeAll
-    Column(modifier.sectionOf(CardKind.Wide).testTag("row:${row.key}")) {
+    Column(modifier.sectionOf(CardKind.Poster).testTag("row:${row.key}")) {
         SectionHeader(
             row.heading,
             Modifier.padding(horizontal = Gutter),
@@ -93,7 +93,7 @@ private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier 
                 if (index == row.titles.lastIndex && row.canLoadMore) {
                     LaunchedEffect(row.key, row.titles.size) { actions.onLoadMore(row.key) }
                 }
-                PhoneArtCard(
+                PhoneArtTile(
                     title,
                     onClick = { actions.onOpenTitle(title.type, title.id, title.art.cover) },
                     onLongClick = { actions.onLongPress(title.toSubject()) },

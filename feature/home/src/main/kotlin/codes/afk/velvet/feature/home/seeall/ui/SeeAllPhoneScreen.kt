@@ -47,7 +47,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.CardMenuSheet
-import codes.afk.velvet.core.ui.PhoneGridArtCard
+import codes.afk.velvet.core.ui.PhoneGridArtTile
 import codes.afk.velvet.core.ui.art
 import codes.afk.velvet.core.ui.flightKey
 import codes.afk.velvet.core.ui.tabBarClearance
@@ -60,12 +60,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 
 /** `.grid3s`: three posters a line, 12 dp apart, 18 dp between lines; each picture 176 dp tall. */
-// `.grid2`: two cards a row, 12 dp apart and 16 dp between rows, 16:9.
-private const val COLUMNS = 2
+// `.grid3v`: three tiles a line, 12 dp apart and 18 dp between lines, 2:3.
+private const val COLUMNS = 3
 internal val Gutter = 16.dp
 private val ColumnGap = 12.dp
-private val RowGap = 16.dp
-private const val ART_ASPECT = 16f / 9f
+private val RowGap = 18.dp
+private const val ART_ASPECT = 2f / 3f
 private const val SKELETONS = 12
 private const val HEADER_KEY = "header"
 
@@ -136,7 +136,7 @@ private fun LazyGridScope.titles(content: SeeAllContent, actions: SeeAllActions,
         is SeeAllContent.Loaded -> {
             val fadeIn = if (arrived) Arrives.fade<Float>() else null
             items(content.titles, key = { it.id }, contentType = { "art" }) { title ->
-                PhoneGridArtCard(
+                PhoneGridArtTile(
                     art = title.art,
                     caption = title.year,
                     onClick = { actions.onOpen(title) },

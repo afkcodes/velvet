@@ -52,7 +52,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.ArtworkDecoding
-import codes.afk.velvet.core.ui.PhoneArtCard
+import codes.afk.velvet.core.ui.PhoneArtTile
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.detail.AboutUi
 import codes.afk.velvet.feature.detail.DetailActions
@@ -270,7 +270,7 @@ private fun EpisodeMeta(episode: EpisodeUi, notice: String?, modifier: Modifier 
 @Composable
 internal fun MoreRail(more: MoreUi, actions: DetailActions, seeAll: Boolean, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxWidth().mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Wide.phoneCardHeight)
+        modifier.fillMaxWidth().mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Poster.phoneCardHeight)
     ) {
         SectionHeader(
             more.heading,
@@ -283,8 +283,8 @@ internal fun MoreRail(more: MoreUi, actions: DetailActions, seeAll: Boolean, mod
             contentPadding = PaddingValues(horizontal = SectionSide),
             horizontalArrangement = Arrangement.spacedBy(RailGap),
         ) {
-            items(more.titles, key = { it.id }, contentType = { CardKind.Wide }) { title ->
-                PhoneArtCard(title, onClick = { actions.onOpenTitle(title) })
+            items(more.titles, key = { it.id }, contentType = { CardKind.Poster }) { title ->
+                PhoneArtTile(title, onClick = { actions.onOpenTitle(title) })
             }
         }
     }

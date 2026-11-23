@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
@@ -44,12 +46,12 @@ import codes.afk.velvet.feature.detail.TitleAction
 import codes.afk.velvet.feature.detail.TitleUi
 import codes.afk.velvet.feature.detail.ui.SourceBadges
 
-// The mock's `.tcopy`: the words stand 14 dp above the hero's foot, 20 in from its sides, centred.
-private val WordsBottom = 14.dp
+// The mock's `.tcopy`: the words stand 66 dp above the hero's foot, 20 in from its sides, centred, where Home's do.
+private val WordsBottom = 66.dp
 private val WordsSide = 20.dp
 private val KickerToLogo = 12.dp
-private val LogoWidth = 250.dp
-private val LogoHeight = 88.dp
+private val LogoWidth = 240.dp
+private val LogoHeight = 84.dp
 private val LogoToLine = 12.dp
 private val LineGap = 5.dp
 private val RateGap = 3.dp
@@ -65,8 +67,9 @@ private val ResumeTrack = VelvetColors.track
 
 /**
  * The hero's words, still as Home's are: the kicker, the logo, the rating and facts, the quality badges, Sources, Play
- * and My List, and what Play plays. They stand at the foot of a 560 dp item; where they begin is reported to [words],
- * which the art's blur is anchored to. The glass buttons frost [stage].
+ * and My List, and what Play plays, standing where Home's hero stands its words. The item is as tall as the hero less
+ * the story's pull, so the story starts in the hero's fade as Home's first row does; the hero itself is 540 dp. Where
+ * the words begin is reported to [words], which the art's blur is anchored to. The glass buttons frost [stage].
  */
 @Composable
 internal fun TitleHero(
@@ -78,7 +81,7 @@ internal fun TitleHero(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    Box(modifier.fillMaxWidth().height(HeroHeight)) {
+    Box(modifier.fillMaxWidth().pulledInto(StoryPull).height(HeroHeight)) {
         Column(
             Modifier.align(Alignment.BottomCenter)
                 .padding(start = WordsSide, end = WordsSide, bottom = WordsBottom)
@@ -211,4 +214,10 @@ private fun ResumeBar(progress: Float) {
     Box(Modifier.size(ResumeBar, ResumeBarHeight).clip(VelvetShapes.pill).background(ResumeTrack)) {
         Box(Modifier.fillMaxHeight().width(ResumeBar * progress.coerceIn(0f, 1f)).background(VelvetColors.fg))
     }
+}
+
+/** Laid out [pull] shorter than it draws, so what follows starts in its fade. */
+internal fun Modifier.pulledInto(pull: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height - pull.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
 }

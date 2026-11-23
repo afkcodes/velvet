@@ -31,9 +31,9 @@ private val Poster =
     MetaPreview("tt1", ContentType.Movie, "Harbour Lights", "$IMG/tt1.jpg", "2025", 7.4, listOf("Drama"))
 private val NoPoster = Poster.copy(id = "tt2", name = "The Quiet Mile With A Very Long Name", poster = null)
 
-/** A title with its backdrop and logo, as Cinemeta lists it: what an art card shows. */
+/** A title with its backdrop and logo, as Cinemeta lists it: what a tile shows. */
 private val WithArt = Poster.copy(background = "$IMG/bg-tt1.jpg", logo = "$IMG/logo-tt1.png")
-private val GridCard = 175.dp
+private val GridTile = 112.dp
 
 private fun card(id: String, fraction: Float) =
     ContinueCardModel(
@@ -101,8 +101,8 @@ class TvComponentsScreenshotTest : TvScreenshotTest() {
 }
 
 /**
- * The same on the phone: an art card in a row, two in a grid (one with its backdrop and logo, one with only a poster,
- * whose top stands in with the name in words), a still, the facts line and the tab bar, its glass solid with no
+ * The same on the phone: tiles cut from a backdrop in a row (one with its logo, one with only a poster and its name in
+ * words), one in a grid and Search's top result's, a still, the facts line and the tab bar, its glass solid with no
  * backdrop.
  */
 class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
@@ -115,11 +115,12 @@ class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
     fun cardsAndTabBar() {
         compose.setContent {
             Frame(FormFactor.Phone) {
-                PhoneArtCard(WithArt, onClick = {})
-                Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PhoneGridArtCard(WithArt.art, onClick = {}, Modifier.width(GridCard), caption = "2025")
-                    PhoneGridArtCard(Poster.art, onClick = {}, Modifier.width(GridCard), caption = "2025")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PhoneArtTile(WithArt, onClick = {})
+                    PhoneArtTile(Poster, onClick = {})
+                    PhoneGridArtTile(WithArt.art, onClick = {}, Modifier.width(GridTile), caption = "2025")
                 }
+                PhoneTopArtTile(WithArt, onClick = {}, onLongClick = {}, Modifier.padding(top = 24.dp))
                 Row(Modifier.padding(top = 24.dp)) { PhoneContinueCard(card("tt3", 0.6f), onClick = {}) }
                 FactsLine(persistentListOf("2026", "Action, Adventure", "IMDb 8.4"), Modifier.padding(top = 24.dp))
                 PhoneTabBar(TabDestinations, TopDestination.Home, {}, backdrop = null, Modifier.padding(top = 24.dp))

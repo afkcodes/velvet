@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -42,6 +43,12 @@ import codes.afk.velvet.core.designsystem.frost.blurRadiusFor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+
+/**
+ * Where a hero anchors its art (`object-position: 50% 30%`, the mock's), and where every tile cut from a title's
+ * backdrop anchors it too: a tile is its title page's hero in small (the owner, 2026-11-23).
+ */
+public val HeroArtAlignment: BiasAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -.4f)
 
 /**
  * Below Android 12 the one soft copy stands for the five, from where the second begins to where the fourth is whole.

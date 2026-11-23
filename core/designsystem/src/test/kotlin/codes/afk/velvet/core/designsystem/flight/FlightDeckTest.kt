@@ -97,7 +97,7 @@ class FlightDeckTest {
 
     @Test
     fun `a card's picture flies into the hero, hiding both while it flies, and hands the hero over as it lands`() {
-        val card = FlightEnd(8.dp)
+        val card = FlightEnd(8.dp, flies = true)
         show(card)
         fly(card, hero)
         frames(TAKE_OFF_FRAMES)
@@ -126,7 +126,7 @@ class FlightDeckTest {
 
     @Test
     fun `what lands in the hero is the card's own picture, filling it`() {
-        val card = FlightEnd(8.dp)
+        val card = FlightEnd(8.dp, flies = true)
         show(card)
         fly(card, hero)
         frames(TAKE_OFF_FRAMES)
@@ -138,7 +138,7 @@ class FlightDeckTest {
 
     @Test
     fun `it flies back to the card, which is shown again in the step it lands`() {
-        val card = FlightEnd(8.dp)
+        val card = FlightEnd(8.dp, flies = true)
         show(card)
         fly(hero, card)
         frames(TAKE_OFF_FRAMES)
@@ -152,7 +152,7 @@ class FlightDeckTest {
 
     @Test
     fun `nothing composes while it flies`() {
-        val card = FlightEnd(8.dp)
+        val card = FlightEnd(8.dp, flies = true)
         show(card)
         fly(card, hero)
         frames(TAKE_OFF_FRAMES)
@@ -164,7 +164,7 @@ class FlightDeckTest {
 
     @Test
     fun `a picture that keeps its place is never hidden`() {
-        val ground = FlightEnd(0.dp, keepsPlace = true)
+        val ground = FlightEnd(0.dp, keepsPlace = true, flies = true)
         show(ground)
         fly(ground, hero)
         frames(TAKE_OFF_FRAMES)
@@ -175,7 +175,7 @@ class FlightDeckTest {
 
     @Test
     fun `under reduced motion nothing flies`() {
-        val card = FlightEnd(8.dp)
+        val card = FlightEnd(8.dp, flies = true)
         show(card)
         rule.runOnIdle { flights.enabled = false }
         fly(card, hero)
@@ -186,9 +186,9 @@ class FlightDeckTest {
 
     @Test
     fun `an end that is not there flies nothing`() {
-        val card = FlightEnd(8.dp)
+        val card = FlightEnd(8.dp, flies = true)
         show(card)
-        fly(FlightEnd(8.dp), hero)
+        fly(FlightEnd(8.dp, flies = true), hero)
         frames(TAKE_OFF_FRAMES)
         assertFalse(flights.flying)
         assertFalse(hero.hidden)
@@ -196,7 +196,7 @@ class FlightDeckTest {
 
     @Test
     fun `a finger on the page lands everything where it stands`() {
-        val card = FlightEnd(8.dp)
+        val card = FlightEnd(8.dp, flies = true)
         show(card)
         fly(card, hero)
         frames(TAKE_OFF_FRAMES)

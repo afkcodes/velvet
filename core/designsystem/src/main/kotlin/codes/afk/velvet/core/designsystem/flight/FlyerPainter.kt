@@ -30,7 +30,7 @@ internal fun CoverShadow.painter(ratio: Float = 1f): SoftShadow =
 /**
  * Draws a flyer: the card's drawing scaled into its rectangle, cut to what shows of it with a corner that travels from
  * one end's to the other's, its foot fading as far as it has come to an end that fades, and behind it its shadow. It
- * keeps what it draws with (a path, the shadow's blur, a brush): a frame makes only the rectangle that shows.
+ * keeps what it draws with (a path, the shadows' blurs, a brush): a frame makes only the rectangle that shows.
  */
 internal class FlyerPainter {
     private val clip = Path()
@@ -62,23 +62,33 @@ internal class FlyerPainter {
             val fade = flight.footFade
             val fading =
                 if (fade == null) 0f else flyerEndShare(flight.plan.from.fade != null, flight.plan.to.fade != null, p)
-            if (fade == null || fading <= 0f) drawPicture(layer, r) else drawFading(layer, r, shown, fade, fading)
+            if (fade == null || fading <= 0f) drawPicture(flight, layer, r)
+            else drawFading(flight, layer, r, shown, fade, fading)
         }
     }
 
-    /** The card's drawing, scaled whole into [r]. */
-    private fun DrawScope.drawPicture(layer: GraphicsLayer, r: Rect) {
-        translate(r.left, r.top) {
-            scale(r.width / layer.size.width, r.height / layer.size.height, pivot = Offset.Zero) { drawLayer(layer) }
+    /** The card's drawing, its picture ([Flight.pictureInLayer]) scaled into [r]. */
+    private fun DrawScope.drawPicture(flight: Flight, layer: GraphicsLayer, r: Rect) {
+        val inLayer = flight.pictureInLayer
+        val s = r.width / inLayer.width
+        translate(r.left - inLayer.left * s, r.top - inLayer.top * s) {
+            scale(s, s, pivot = Offset.Zero) { drawLayer(layer) }
         }
     }
 
     /** The picture with [share] of its foot taken out, as the mask where it rests does: one pass more. */
-    private fun DrawScope.drawFading(layer: GraphicsLayer, r: Rect, shown: Rect, fade: FootFade, share: Float) {
+    private fun DrawScope.drawFading(
+        flight: Flight,
+        layer: GraphicsLayer,
+        r: Rect,
+        shown: Rect,
+        fade: FootFade,
+        share: Float,
+    ) {
         val brush = fadeBrushFor(fade)
         drawIntoCanvas { canvas ->
             val saved = canvas.nativeCanvas.saveLayer(shown.left, shown.top, shown.right, shown.bottom, null)
-            drawPicture(layer, r)
+            drawPicture(flight, layer, r)
             // The mask in shares of what shows, so one brush serves the whole flight.
             translate(shown.left, shown.top) {
                 scale(shown.width, shown.height, pivot = Offset.Zero) {
@@ -105,19 +115,27 @@ internal class FlyerPainter {
     }
 
     /**
-     * What is behind the flyer, in its own scale ([scale] of its larger picture) as a `box-shadow` is: Uta's `.flyer`,
-     * coming on over the first 48 dp of its way and going over the last, as neither end has a shadow where it stands.
+     * What is behind the flyer, in its own scale ([scale] of its larger picture) as a `box-shadow` is: the shadow of
+     * the end it is near, and away from both Uta's `.flyer`. So an end's shadow neither goes in one frame as the flight
+     * leaves it nor comes in one as it lands.
      */
     private fun DrawScope.drawShadows(flight: Flight, shown: Rect, scale: Float, left: Float, moved: Float) {
         if (scale <= 0f) return
         val over = Poses.FlyerShadowFadeOver.toPx()
         val nearLanding = endShadowShare(left, over)
         val nearLeaving = if (flight.fromGround) endShadowShare(moved, over) else 0f
-        val ends = sharedShadowShare(nearLanding, nearLeaving) + sharedShadowShare(nearLeaving, nearLanding)
+        val landing = sharedShadowShare(nearLanding, nearLeaving)
+        val leaving = sharedShadowShare(nearLeaving, nearLanding)
+        val width = shown.width / scale
+        val height = shown.height / scale
         translate(shown.left, shown.top) {
             scale(scale, scale, pivot = Offset.Zero) {
-                val strength = (1f - ends) * Poses.FlyerShadow.alpha
-                with(flyerShadow) { drawShadowOf(shown.width / scale, shown.height / scale, strength, 0.dp) }
+                val own = (1f - landing - leaving) * Poses.FlyerShadow.alpha
+                with(flyerShadow) { drawShadowOf(width, height, own, 0.dp) }
+                val from = flight.plan.from.shadow
+                val to = flight.plan.to.shadow
+                if (from != null) flight.leavingShadow?.run { drawShadowOf(width, height, leaving * from.alpha, 0.dp) }
+                if (to != null) flight.landingShadow?.run { drawShadowOf(width, height, landing * to.alpha, 0.dp) }
             }
         }
     }
