@@ -40,6 +40,7 @@ internal class DefaultCatalogRepository
 @Inject
 constructor(
     private val addons: AddonRepository,
+    private val network: NetworkMonitor,
     private val client: AddonClient,
     private val store: CatalogStore,
     private val clock: Clock,
@@ -48,19 +49,43 @@ constructor(
 ) : CatalogRepository {
     @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
     override fun homeRows(): Flow<HomeRows> =
-        addons.addons.map { it.homeSources() }.distinctUntilChanged().flatMapLatest { rowsOf(it) }
+        combine(addons.addons.map { it.homeSources() }.distinctUntilChanged(), network.isOnline) { sources, online ->
+                sources to online
+            }
+            .distinctUntilChanged()
+            .flatMapLatest { (sources, online) -> rowsOf(sources, online) }
 
     override suspend fun loadMore(source: CatalogSource): Outcome<Int> {
-        val addon = addons.addons.first().firstOrNull { it.key == source.catalog.addon }
-        val definition =
-            addon?.manifest?.catalogs?.firstOrNull {
-                it.type == source.catalog.type && it.id == source.catalog.catalogId
-            }
-        return when {
-            addon == null || definition == null -> Outcome.Failure(DomainError.NotFound)
-            definition.extras.none { it.name == SKIP } -> Outcome.Success(0)
-            else -> fetchNextPage(addon, definition, source.catalog)
+        val (addon, definition) = find(source.catalog) ?: return Outcome.Failure(DomainError.NotFound)
+        return if (definition.extras.none { it.name == SKIP }) Outcome.Success(0)
+        else fetchNextPage(addon, definition, source.catalog)
+    }
+
+    override suspend fun info(catalog: CatalogKey): CatalogInfo? =
+        find(catalog)?.let { (addon, definition) ->
+            val genre = definition.extras.firstOrNull { it.name == GENRE }
+            CatalogInfo(
+                source = CatalogSource(catalog, addon.manifest.name, definition.name),
+                genres = genre?.options.orEmpty(),
+                genreRequired = genre?.isRequired == true,
+                canPage = definition.extras.any { it.name == SKIP },
+            )
         }
+
+    override suspend fun page(catalog: CatalogKey, genre: String?, skip: Int): Outcome<List<MetaPreview>> {
+        val (addon, definition) = find(catalog) ?: return Outcome.Failure(DomainError.NotFound)
+        val extras = buildMap {
+            genre?.let { put(GENRE, it) }
+            if (skip > 0) put(SKIP, skip.toString())
+        }
+        return client.catalog(addon, definition.type, definition.id, extras).map { it.value }
+    }
+
+    /** The installed, switched-on add-on and catalog that [catalog] names. */
+    private suspend fun find(catalog: CatalogKey): Pair<Addon, CatalogDefinition>? {
+        val addon = addons.addons.first().firstOrNull { it.key == catalog.addon } ?: return null
+        val definition = addon.manifest.catalogs.firstOrNull { it.type == catalog.type && it.id == catalog.catalogId }
+        return definition?.let { addon to it }
     }
 
     override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>> {
@@ -83,13 +108,16 @@ constructor(
      * The cache first, then each stale catalog's refresh as it lands: the rows are the cache seen through
      * [RefreshStatus]. The database is the single source; refreshing only writes to it.
      */
-    private fun rowsOf(sources: List<Source>): Flow<HomeRows> = channelFlow {
+    private fun rowsOf(sources: List<Source>, online: Boolean): Flow<HomeRows> = channelFlow {
         val status = MutableStateFlow(RefreshStatus())
         val cached = store.observeAll().first()
-        val due = sources.filter { it.needsRefresh(cached, clock.instant()) }
+        // Offline nothing is asked: what is remembered is shown as it is, and coming back online starts this again.
+        val due = if (online) sources.filter { it.needsRefresh(cached, clock.instant()) } else emptyList()
         status.value = RefreshStatus(due = due.mapTo(mutableSetOf()) { it.key })
         launch { due.mapParallel { refresh(it, status) } }
-        combine(store.observeAll(), status) { pages, state -> assemble(sources, pages, state, clock.instant()) }
+        combine(store.observeAll(), status) { pages, state ->
+                assemble(sources, pages, state, clock.instant(), offline = !online)
+            }
             .distinctUntilChanged()
             .conflate()
             .collect { send(it) }

@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.data
 
+import codes.afk.velvet.core.addons.AddonCallObserver
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -29,6 +30,15 @@ internal abstract class DataBindings {
     @Binds abstract fun searchRepository(repository: DefaultSearchRepository): SearchRepository
 
     @Binds abstract fun preferencesRepository(repository: DefaultPreferencesRepository): PreferencesRepository
+}
+
+/** What the data layer listens to: the device's connection, and every request sent to an add-on. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class ObserverBindings {
+    @Binds abstract fun networkMonitor(monitor: ConnectivityNetworkMonitor): NetworkMonitor
+
+    @Binds abstract fun addonCallObserver(recorder: AddonHealthRecorder): AddonCallObserver
 }
 
 @Module

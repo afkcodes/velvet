@@ -2,6 +2,7 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.EpisodeRef
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.model.WatchProgress
@@ -20,25 +21,30 @@ public fun hasNewEpisode(
     lastWatchedVideoId: String,
     now: Instant,
 ): Boolean {
-    val last = episodePosition(lastWatchedVideoId) ?: return false
+    val last = EpisodeRef.of(lastWatchedVideoId) ?: return false
     return videos.any { video ->
-        val season = video.season ?: return@any false
-        val number = video.episode ?: return@any false
         val released = video.released ?: return@any false
-        season > 0 && !released.isAfter(now) && (season to number) > last
+        val place = video.place() ?: return@any false
+        place.season > 0 && !released.isAfter(now) && place > last
     }
 }
 
-private operator fun Pair<Int, Int>.compareTo(other: Pair<Int, Int>): Int =
-    compareValuesBy(this, other, { it.first }, { it.second })
-
-/** `(season, episode)` of an episode id `tt:S:E`; null for a movie id or anything else. */
-private fun episodePosition(videoId: String): Pair<Int, Int>? {
-    val parts = videoId.split(':')
-    val season = parts.getOrNull(1)?.toIntOrNull()
-    val episode = parts.getOrNull(2)?.toIntOrNull()
-    return if (season != null && episode != null) season to episode else null
+/**
+ * The episode that follows [videoId] (an episode id such as `tt0903747:1:3`) in [videos], for "Play the next episode":
+ * the nearest one after it that is not a special and is not yet to come. Unlike [hasNewEpisode] an episode with no
+ * release date counts (many add-ons leave it out), a future date does not. Null when there is none, or when [videoId]
+ * is not an episode.
+ */
+public fun nextEpisodeAfter(videos: List<Video>, videoId: String, now: Instant): Video? {
+    val last = EpisodeRef.of(videoId) ?: return null
+    return videos
+        .mapNotNull { video -> video.place()?.let { it to video } }
+        .filter { (place, video) -> place.season > 0 && place > last && video.released?.isAfter(now) != true }
+        .minByOrNull { it.first }
+        ?.second
 }
+
+private fun Video.place(): EpisodeRef? = season?.let { s -> episode?.let { e -> EpisodeRef(s, e) } }
 
 /**
  * Asks the title's meta (cached, so quick for any title the viewer has seen) whether a series has an episode newer than

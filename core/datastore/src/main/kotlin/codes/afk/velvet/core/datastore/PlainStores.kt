@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import codes.afk.velvet.core.model.AddonCall
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
@@ -13,6 +15,8 @@ import codes.afk.velvet.core.model.TvFocusStyle
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -43,6 +47,22 @@ public interface RecentSearchesStore {
     /** Replaces the list with what [transform] makes of the current one. Throws [java.io.IOException] on failure. */
     public suspend fun update(transform: (List<String>) -> List<String>)
 }
+
+/**
+ * How each add-on has been answering: its recent calls, by add-on key (a hash, never the link). Plain JSON in
+ * DataStore, not Room: a small rolling record with no schema.
+ */
+public interface AddonHealthStore {
+    /** The recorded calls of every add-on, oldest first; empty when none, or when the stored file could not be read. */
+    public val calls: Flow<Map<AddonKey, List<AddonCall>>>
+
+    /** Replaces the record with what [transform] makes of the current one. Throws [java.io.IOException] on failure. */
+    public suspend fun update(transform: (Map<AddonKey, List<AddonCall>>) -> Map<AddonKey, List<AddonCall>>)
+}
+
+@Serializable internal data class StoredCall(val at: Long, val answered: Boolean, val millis: Long)
+
+@Serializable internal data class StoredHealth(val addons: Map<String, List<StoredCall>> = emptyMap())
 
 @Serializable
 internal data class StoredPreferences(
@@ -101,6 +121,26 @@ internal class DataStoreRecentSearchesStore(private val store: DataStore<StoredS
     }
 }
 
+internal class DataStoreAddonHealthStore(private val store: DataStore<StoredHealth>) : AddonHealthStore {
+    override val calls: Flow<Map<AddonKey, List<AddonCall>>> = store.data.map { it.toModel() }
+
+    override suspend fun update(transform: (Map<AddonKey, List<AddonCall>>) -> Map<AddonKey, List<AddonCall>>) {
+        store.updateData { transform(it.toModel()).toStored() }
+    }
+}
+
+private fun StoredHealth.toModel(): Map<AddonKey, List<AddonCall>> =
+    addons.entries.associate { (key, calls) ->
+        AddonKey(key) to calls.map { AddonCall(Instant.ofEpochMilli(it.at), it.answered, it.millis.milliseconds) }
+    }
+
+private fun Map<AddonKey, List<AddonCall>>.toStored(): StoredHealth =
+    StoredHealth(
+        entries.associate { (key, calls) ->
+            key.value to calls.map { StoredCall(it.at.toEpochMilli(), it.answered, it.elapsed.inWholeMilliseconds) }
+        }
+    )
+
 private val json = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
@@ -149,6 +189,9 @@ internal fun preferencesStore(produceFile: () -> File, scope: CoroutineScope, on
     DataStorePreferencesStore(
         plainDataStore(produceFile, StoredPreferences.serializer(), StoredPreferences(), scope, onReset)
     )
+
+internal fun addonHealthStore(produceFile: () -> File, scope: CoroutineScope, onReset: () -> Unit): AddonHealthStore =
+    DataStoreAddonHealthStore(plainDataStore(produceFile, StoredHealth.serializer(), StoredHealth(), scope, onReset))
 
 internal fun recentSearchesStore(
     produceFile: () -> File,

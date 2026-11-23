@@ -10,7 +10,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AddonsModule {
-    @Provides @Singleton fun addonClient(fetcher: HttpFetcher): AddonClient = AddonClient(fetcher)
+    @Provides
+    @Singleton
+    fun addonClient(fetcher: HttpFetcher, observer: AddonCallObserver): AddonClient =
+        AddonClient(fetcher, observer = observer)
 
     @Provides
     @Singleton

@@ -9,6 +9,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.testing.FakeAddonRepository
+import codes.afk.velvet.core.testing.FakeNetworkMonitor
 import codes.afk.velvet.core.testing.catalogDefinition
 import codes.afk.velvet.core.testing.metaPreview
 import kotlin.time.Duration
@@ -24,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 internal abstract class CatalogTestBase {
     protected val harness = Harness(AddonTimeouts(catalog = 600.milliseconds))
     protected val addons = FakeAddonRepository()
+    protected val network = FakeNetworkMonitor()
     protected lateinit var repository: DefaultCatalogRepository
 
     @Before
@@ -32,6 +34,7 @@ internal abstract class CatalogTestBase {
         repository =
             DefaultCatalogRepository(
                 addons = addons,
+                network = network,
                 client = harness.client,
                 store = harness.database.catalogs,
                 clock = harness.clock,

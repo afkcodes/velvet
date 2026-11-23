@@ -6,6 +6,14 @@ import java.net.URISyntaxException
 private const val MANIFEST_SUFFIX = "/manifest.json"
 private const val STREMIO_SCHEME = "stremio://"
 
+private const val MASK = "\u2022"
+private const val MASK_LENGTH = 9
+private const val TAILSCALE_DOMAIN = ".ts.net"
+
+/** An address, a name with one label, or a Tailscale name: showing any part of it would name the owner's network. */
+private fun String.revealsNetwork(): Boolean =
+    !contains('.') || contains(':') || endsWith(TAILSCALE_DOMAIN) || all { it.isDigit() || it == '.' }
+
 private fun parseUri(url: String): URI? =
     try {
         URI(url)
@@ -21,6 +29,18 @@ private fun parseUri(url: String): URI? =
 public class AddonUrl private constructor(private val base: String, public val host: String) {
     /** The base URL (no trailing slash, no query) that resource paths such as `/stream/movie/tt1.json` follow. */
     public fun reveal(): String = base
+
+    /**
+     * The only form of the link a screen may show: the scheme, the host's first label, bullets and `/manifest.json`
+     * (`https://aio.•••••••••/manifest.json`). The bullets are always the same number, so the length of the secret is
+     * not given away, and a host that identifies the owner's network (an address, a Tailscale name, one label) shows no
+     * label at all.
+     */
+    public fun masked(): String {
+        val scheme = base.substringBefore("://")
+        val label = host.substringBefore('.').takeIf { it.isNotEmpty() && !host.revealsNetwork() }
+        return "$scheme://${label?.let { "$it." }.orEmpty()}${MASK.repeat(MASK_LENGTH)}$MANIFEST_SUFFIX"
+    }
 
     override fun equals(other: Any?): Boolean = other is AddonUrl && other.base == base
 

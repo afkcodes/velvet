@@ -45,7 +45,8 @@ public fun manifest(
     )
 
 /**
- * A catalog that pages with `skip` unless [pages] is false; [requiredExtra] makes it one that can't be fetched bare.
+ * A catalog that pages with `skip` unless [pages] is false; [requiredExtra] makes it one that can't be fetched bare;
+ * [genres] are the options of its `genre` extra, which is [genreRequired] or not.
  */
 public fun catalogDefinition(
     id: String = "top",
@@ -53,6 +54,8 @@ public fun catalogDefinition(
     type: ContentType = ContentType.Movie,
     pages: Boolean = true,
     requiredExtra: String? = null,
+    genres: List<String> = emptyList(),
+    genreRequired: Boolean = false,
 ): CatalogDefinition =
     CatalogDefinition(
         type = type,
@@ -62,6 +65,7 @@ public fun catalogDefinition(
             buildList {
                 if (pages) add(CatalogExtra("skip", isRequired = false, options = emptyList()))
                 if (requiredExtra != null) add(CatalogExtra(requiredExtra, isRequired = true, options = emptyList()))
+                if (genres.isNotEmpty()) add(CatalogExtra("genre", isRequired = genreRequired, options = genres))
             },
     )
 
@@ -69,7 +73,8 @@ public fun addon(
     name: String = "Addon",
     manifest: AddonManifest = manifest(name),
     isAiostreams: Boolean = false,
-): Addon = Addon(addonUrl(name.lowercase()), manifest, isAiostreams)
+    isEnabled: Boolean = true,
+): Addon = Addon(addonUrl(name.lowercase()), manifest, isAiostreams, isEnabled)
 
 public fun metaPreview(
     id: String = "tt1",

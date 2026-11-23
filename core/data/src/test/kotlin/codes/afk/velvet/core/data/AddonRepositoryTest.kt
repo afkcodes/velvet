@@ -3,6 +3,7 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.testing.FakeAddonHealthStore
 import codes.afk.velvet.core.testing.FakeInstalledAddonsStore
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
@@ -29,8 +30,9 @@ class AddonRepositoryTest {
         harness.start()
         repository =
             DefaultAddonRepository(
-                installed = store,
+                store = store,
                 database = harness.database,
+                calls = FakeAddonHealthStore(),
                 client = harness.client,
                 clock = harness.clock,
                 logger = harness.logger,

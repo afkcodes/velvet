@@ -35,7 +35,7 @@ class FanOutTest {
         timeout: Duration = 5.seconds,
         maxConcurrent: Int = 8,
         fetch: suspend (Addon) -> Outcome<String>,
-    ) = fanOut(addons, timeout, maxConcurrent, fetch).onEach { emittedAt += currentTime }
+    ) = fanOut(addons, timeout, maxConcurrent, fetch = fetch).onEach { emittedAt += currentTime }
 
     private fun ok(addon: Addon): Outcome<String> = Outcome.Success(addon.manifest.id)
 

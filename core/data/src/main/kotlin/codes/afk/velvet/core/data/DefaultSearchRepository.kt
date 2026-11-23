@@ -4,6 +4,9 @@ import codes.afk.velvet.core.addons.AddonClient
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.addons.searchCatalogs
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.database.CatalogStore
+import codes.afk.velvet.core.database.ProgressStore
+import codes.afk.velvet.core.database.WatchlistStore
 import codes.afk.velvet.core.datastore.RecentSearchesStore
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.ContentType
@@ -27,6 +30,9 @@ constructor(
     private val addons: AddonRepository,
     private val client: AddonClient,
     private val store: RecentSearchesStore,
+    private val catalogs: CatalogStore,
+    private val watchlist: WatchlistStore,
+    private val progress: ProgressStore,
 ) : SearchRepository {
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class) // debounce; flatMapLatest cancels a stale search
     override fun results(queries: Flow<String>): Flow<SearchState> =
@@ -45,6 +51,15 @@ constructor(
     }
 
     override val recent: Flow<List<String>> = store.queries
+
+    override suspend fun suggestions(query: String): List<String> {
+        val titles =
+            catalogs.observeAll().first().flatMap { page -> page.page.value.map { it.name } } +
+                watchlist.observeAll().first().map { it.name } +
+                progress.observeWatched().first().map { it.title.name } +
+                progress.observeContinueWatching(ProgressRepository.ALL).first().map { it.title.name }
+        return didYouMean(query, store.queries.first() + titles)
+    }
 
     override suspend fun remember(query: String): Outcome<Unit> = storage {
         val trimmed = query.trim()

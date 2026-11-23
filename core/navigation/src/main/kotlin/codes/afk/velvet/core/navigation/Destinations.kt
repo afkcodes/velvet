@@ -22,6 +22,15 @@ import kotlinx.serialization.Serializable
 /** The titles the user saved. */
 @Serializable public data object Library : NavKey
 
+/**
+ * One catalog in full, filtered by genre: [addon] is the add-on's key (a hash, never its link), [type] the protocol's
+ * name for the content type and [catalogId] the catalog's id.
+ */
+@Serializable public data class SeeAll(val addon: String, val type: String, val catalogId: String) : NavKey
+
+/** One add-on's own page: [addon] is its key (a hash, never its link). */
+@Serializable public data class AddonPage(val addon: String) : NavKey
+
 /** Add-ons, playback and about. */
 @Serializable public data object Settings : NavKey
 

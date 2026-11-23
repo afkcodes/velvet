@@ -11,6 +11,7 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.flatMap
 import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonManifest
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.Cacheable
@@ -21,6 +22,8 @@ import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.Subtitle
 import codes.afk.velvet.core.network.HttpFetcher
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -37,6 +40,7 @@ public class AddonClient(
     private val fetcher: HttpFetcher,
     private val timeouts: AddonTimeouts = AddonTimeouts(),
     private val maxConcurrentRequests: Int = DEFAULT_MAX_CONCURRENT_REQUESTS,
+    private val observer: AddonCallObserver = AddonCallObserver.None,
 ) {
     init {
         require(maxConcurrentRequests > 0) { "maxConcurrentRequests must be positive" }
@@ -44,7 +48,7 @@ public class AddonClient(
 
     /** Fetches the manifest at [url], which is how an add-on is added and later refreshed. */
     public suspend fun manifest(url: AddonUrl): Outcome<AddonManifest> =
-        withDeadline(timeouts.manifest) {
+        observed(url, timeouts.manifest) {
             fetcher.getJson(manifestUrl(url), ManifestDto.serializer()).map { it.toModel() }
         }
 
@@ -58,7 +62,7 @@ public class AddonClient(
         catalogId: String,
         extras: Map<String, String> = emptyMap(),
     ): Outcome<Cacheable<List<MetaPreview>>> =
-        withDeadline(timeouts.catalog) {
+        observed(addon.url, timeouts.catalog) {
             fetcher.getJson(catalogUrl(addon.url, type, catalogId, extras), CatalogResponseDto.serializer()).map {
                 it.toModel()
             }
@@ -66,7 +70,7 @@ public class AddonClient(
 
     /** The detail of a title with its freshness; [DomainError.NotFound] when the add-on answers without one. */
     public suspend fun meta(addon: Addon, type: ContentType, id: String): Outcome<Cacheable<MetaDetail>> =
-        withDeadline(timeouts.meta) {
+        observed(addon.url, timeouts.meta) {
             fetcher.getJson(metaUrl(addon.url, type, id), MetaResponseDto.serializer()).flatMap {
                 it.toModel()?.let { meta -> Outcome.Success(meta) } ?: Outcome.Failure(DomainError.NotFound)
             }
@@ -77,7 +81,7 @@ public class AddonClient(
      * to what Velvet shows (see [shownFrom]), in the add-on's own order.
      */
     public suspend fun streams(addon: Addon, type: ContentType, videoId: String): Outcome<List<Stream>> =
-        withDeadline(timeouts.streams) { fetchStreams(addon, type, videoId) }
+        observed(addon.url, timeouts.streams) { fetchStreams(addon, type, videoId) }
 
     /**
      * Streams from every add-on in [addons] that serves [type] and [videoId], asked in parallel. Emits a snapshot each
@@ -88,7 +92,7 @@ public class AddonClient(
         type: ContentType,
         videoId: String,
     ): Flow<AddonResponses<List<Stream>>> =
-        fanOut(addons.serving(ResourceKind.Stream, type, videoId), timeouts.streams, maxConcurrentRequests) {
+        fanOut(addons.serving(ResourceKind.Stream, type, videoId), timeouts.streams, maxConcurrentRequests, ::report) {
             fetchStreams(it, type, videoId)
         }
 
@@ -110,11 +114,23 @@ public class AddonClient(
         videoId: String,
         extras: Map<String, String> = emptyMap(),
     ): Outcome<List<Subtitle>> =
-        withDeadline(timeouts.subtitles) {
+        observed(addon.url, timeouts.subtitles) {
             fetcher.getJson(subtitlesUrl(addon.url, type, videoId, extras), SubtitlesResponseDto.serializer()).map {
                 it.toModel()
             }
         }
+
+    /** [block] under [timeout], reported to the observer with how long it took. */
+    private suspend fun <T> observed(url: AddonUrl, timeout: Duration, block: suspend () -> Outcome<T>): Outcome<T> {
+        val started = TimeSource.Monotonic.markNow()
+        val outcome = withDeadline(timeout, block)
+        observer.onCall(AddonKey.of(url), outcome.answeredBy(), started.elapsedNow())
+        return outcome
+    }
+
+    private fun report(addon: Addon, outcome: Outcome<*>, elapsed: Duration) {
+        observer.onCall(AddonKey.of(addon.url), outcome.answeredBy(), elapsed)
+    }
 
     private suspend fun fetchStreams(addon: Addon, type: ContentType, videoId: String): Outcome<List<Stream>> =
         fetcher.getJson(streamUrl(addon.url, type, videoId), StreamsResponseDto.serializer()).map {

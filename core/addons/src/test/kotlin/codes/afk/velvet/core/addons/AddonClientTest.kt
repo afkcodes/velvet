@@ -3,6 +3,7 @@ package codes.afk.velvet.core.addons
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.CacheFreshness
 import codes.afk.velvet.core.model.ContentType
@@ -56,6 +57,69 @@ class AddonClientTest {
     private fun <T> Outcome<T>.value(): T = (this as Outcome.Success).value
 
     private fun <T> Outcome<T>.error(): DomainError = (this as Outcome.Failure).error
+
+    private class Observed(val key: AddonKey, val answered: Boolean, val elapsedMillis: Long)
+
+    private fun observing(into: MutableList<Observed>) =
+        AddonClient(
+            fetcher,
+            observer = { key, answered, elapsed -> into += Observed(key, answered, elapsed.inWholeMilliseconds) },
+        )
+
+    @Test
+    fun `every call to an add-on is reported by key with whether it answered`() = runBlocking {
+        val seen = mutableListOf<Observed>()
+        val observed = observing(seen)
+        respond(fixture("cinemeta-manifest.json"))
+        respond("""{"metas":[]}""")
+        respond("{}", code = 500)
+
+        observed.manifest(url())
+        observed.catalog(addon(), ContentType.Movie, "top")
+        observed.catalog(addon(), ContentType.Movie, "top")
+
+        assertEquals(listOf(true, true, false), seen.map { it.answered })
+        assertEquals(setOf(AddonKey.of(url())), seen.map { it.key }.toSet())
+    }
+
+    @Test
+    fun `an add-on that says it has nothing for the request still answered`() = runBlocking {
+        val seen = mutableListOf<Observed>()
+        respond("{}", code = 404)
+
+        observing(seen).meta(addon(), ContentType.Movie, "tt1")
+
+        assertEquals(listOf(true), seen.map { it.answered })
+    }
+
+    @Test
+    fun `a request that timed out is reported as no answer`() = runBlocking {
+        val seen = mutableListOf<Observed>()
+        server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())
+        val slow =
+            AddonClient(
+                fetcher,
+                AddonTimeouts(catalog = 200.milliseconds),
+                observer = { key, answered, elapsed ->
+                    seen += Observed(key, answered, elapsed.inWholeMilliseconds)
+                },
+            )
+
+        slow.catalog(addon(), ContentType.Movie, "top")
+
+        assertEquals(listOf(false), seen.map { it.answered })
+        assertTrue(seen.single().elapsedMillis >= 150)
+    }
+
+    @Test
+    fun `the stream fan-out reports each add-on it asked`() = runBlocking {
+        val seen = mutableListOf<Observed>()
+        respond("""{"streams":[]}""")
+
+        observing(seen).streamsFromAddons(listOf(addon()), ContentType.Movie, "tt1").last()
+
+        assertEquals(listOf(true), seen.map { it.answered })
+    }
 
     @Test
     fun `fetches and parses a manifest`() = runBlocking {

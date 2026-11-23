@@ -1,9 +1,12 @@
 package codes.afk.velvet.core.testing
 
+import codes.afk.velvet.core.datastore.AddonHealthStore
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
 import codes.afk.velvet.core.datastore.InstalledAddonsStore
 import codes.afk.velvet.core.datastore.PreferencesStore
 import codes.afk.velvet.core.datastore.RecentSearchesStore
+import codes.afk.velvet.core.model.AddonCall
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AiostreamsAccount
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.InstalledAddon
@@ -52,6 +55,21 @@ public class FakePreferencesStore(initial: AppPreferences = AppPreferences()) : 
     override val preferences: Flow<AppPreferences> = state
 
     override suspend fun update(transform: (AppPreferences) -> AppPreferences) {
+        failWith?.let { throw it }
+        state.update(transform)
+    }
+}
+
+/** An in-memory [AddonHealthStore]. Set [failWith] to make writes fail. */
+public class FakeAddonHealthStore(initial: Map<AddonKey, List<AddonCall>> = emptyMap()) : AddonHealthStore {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, every [update] throws it. */
+    public var failWith: IOException? = null
+
+    override val calls: Flow<Map<AddonKey, List<AddonCall>>> = state
+
+    override suspend fun update(transform: (Map<AddonKey, List<AddonCall>>) -> Map<AddonKey, List<AddonCall>>) {
         failWith?.let { throw it }
         state.update(transform)
     }

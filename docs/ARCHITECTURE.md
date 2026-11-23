@@ -138,6 +138,22 @@ to `VelvetTheme`.
 - **Auto-next**: the next episode's stream with the same `behaviorHints.bingeGroup` is resolved
   before the credits; without a match the picker opens instead.
 
+## Browsing pages (state and logic)
+
+- **See all** is Home's own: `feature/home/seeall` (route key `SeeAll`, carrying the add-on's key, type and catalog id). `CatalogRepository.info` gives a
+  catalog's genres (the manifest's `genre` extra) and whether it pages; `CatalogRepository.page(catalog, genre, skip)` fetches one page straight from the
+  add-on (not cached; Home's rows keep their cache). The grid asks for the next page when it shows one of its last titles.
+- **Long-press menus** are shared through the data layer, because features never depend on each other: `CardActions` works out the menu of a card
+  (Play or Resume, Go to the title, Play the next episode, Mark watched or unwatched, My List, Remove from Continue Watching) and does the edits;
+  `CardMenuHost` holds one screen's open menu; `CardMenuControls` is what every screen's actions interface extends. `ProgressRepository.latest` and
+  `forget` serve it; forgetting a video is both "mark unwatched" and "remove from Continue Watching" (no schema change).
+- **Add-on pages**: `AddonRepository.installed` lists every add-on (on or off), `addons` only those switched on, `setEnabled`, `check` and `health`.
+  `AddonClient` reports every call to an `AddonCallObserver` by add-on key; `AddonHealthRecorder` batches them into `AddonHealthStore`, a plain-JSON
+  DataStore file with a week of calls per add-on (at most 200). The link is shown only through `AddonUrl.masked()`.
+- **Offline**: `NetworkMonitor.isOnline` (ConnectivityManager). Offline, `CatalogRepository.homeRows` asks nobody and shows whatever is cached, however
+  old, with `HomeRows.isOffline`; coming back online refreshes. Home's Retry collects the rows again.
+- **Did you mean**: `didYouMean` (pure) over the recent searches and the titles met (cached rows, watchlist, watched); `SearchRepository.suggestions`.
+
 ## Data layer
 
 - **Cached first.** Repositories expose Flows that emit what is on the device and then refresh behind

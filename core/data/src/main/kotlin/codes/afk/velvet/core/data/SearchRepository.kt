@@ -57,6 +57,12 @@ public interface SearchRepository {
      */
     public fun results(queries: Flow<String>): Flow<SearchState>
 
+    /**
+     * Up to [MAX_SUGGESTIONS] alternatives to offer when [query] found nothing, best first (see [didYouMean]): from the
+     * recent searches and the titles Velvet has met (cached catalog rows, the watchlist and what was watched).
+     */
+    public suspend fun suggestions(query: String): List<String>
+
     /** The queries the user searched for before, newest first. */
     public val recent: Flow<List<String>>
 
