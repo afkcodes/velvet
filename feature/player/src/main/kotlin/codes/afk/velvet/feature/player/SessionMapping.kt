@@ -26,6 +26,15 @@ internal fun playbackRequestOf(
 
 internal fun startOf(at: StartAt): Long = (at as? StartAt.Position)?.ms ?: 0
 
+/** The top row's words for [info]: an episode by its title, over its series and number; a film by its name alone. */
+internal fun headlineOf(info: VideoInfo): Headline {
+    val episode = info.episode ?: return Headline(info.name, null)
+    val code = episodeCode(episode).ifEmpty { null }
+    val title = episode.title?.takeIf { it.isNotBlank() }
+    return if (title == null) Headline(info.name, code)
+    else Headline(title, listOfNotNull(info.name, code).joinToString(" · "))
+}
+
 /** The resume prompt's words for [info] (or the request's [fallbackTitle]) at [positionMs]. */
 internal fun resumePromptOf(info: VideoInfo?, fallbackTitle: String, positionMs: Long): ResumePrompt {
     val episode = info?.episode
@@ -38,12 +47,18 @@ internal fun resumePromptOf(info: VideoInfo?, fallbackTitle: String, positionMs:
     )
 }
 
-/** The state for a video that has just been started: nothing played yet, nothing offered, nothing failed. */
-internal fun Local.freshFor(starting: StartingUi): Local =
+/**
+ * The state for a video that has just been started in a release that is [about]: nothing played yet, nothing offered,
+ * nothing failed, no next episode known yet.
+ */
+internal fun Local.freshFor(starting: StartingUi, about: ReleaseAboutUi?): Local =
     copy(
         noStream = false,
         hasPlayed = false,
         starting = starting,
+        about = about,
+        next = null,
+        headline = null,
         resume = null,
         failure = null,
         upNext = null,

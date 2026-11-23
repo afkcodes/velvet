@@ -149,6 +149,15 @@ internal interface PlayerLive {
     /** The subtitles to draw now. */
     val cues: StateFlow<SubtitleCues>
 
-    /** The video itself. */
-    @Composable fun Video(modifier: Modifier)
+    /** The video itself, laid on the screen as [fit] says. */
+    @Composable fun Video(fit: PictureFit, modifier: Modifier)
+
+    /**
+     * The video's picture as glass over it sees it: a small copy of the latest frame where the video stands, taken a
+     * few times a second only while [wanted] (glass is shown). For a backdrop to record; on screen the video is there.
+     */
+    @Composable fun Still(wanted: Boolean, modifier: Modifier)
+
+    /** Whether [Still] has a picture; until it has, or where the video cannot be copied, glass over it is solid. */
+    val stillReady: Boolean
 }

@@ -112,7 +112,7 @@ internal fun PlayerTvScreen(
             }
             .focusable()
     ) {
-        live.Video(Modifier.fillMaxSize())
+        live.Video(state.tuning.fit, Modifier.fillMaxSize())
         SubtitleOverlay(live, FormFactor.Tv, lift = if (controlsShown) BottomLift else 0.dp)
         AnimatedVisibility(
             visible = controlsShown,
@@ -180,7 +180,6 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
     state.resume?.let {
         ResumePill(
             it.position,
-            FormFactor.Tv,
             actions.transport::onResume,
             actions.transport::onStartOver,
             Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
@@ -189,7 +188,6 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
     if (playback is PlaybackUi.Failed) {
         ErrorPanel(
             playback.kind,
-            FormFactor.Tv,
             actions.transport::onRetry,
             actions.leave::onChooseAnother,
             Modifier.align(Alignment.Center),
@@ -206,7 +204,6 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
             TrackPanel(
                 R.string.player_audio,
                 state.audioTracks,
-                FormFactor.Tv,
                 { it.id?.let(actions.transport::onSelectAudio) },
                 modifier,
             )
@@ -214,7 +211,6 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
             TrackPanel(
                 R.string.player_subtitles,
                 state.subtitleTracks,
-                FormFactor.Tv,
                 { actions.transport.onSelectSubtitle(it.id) },
                 modifier,
             )
@@ -225,6 +221,7 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
         PlayerPanel.Sleep,
         PlayerPanel.AudioDelay,
         PlayerPanel.SubtitleDelay,
+        PlayerPanel.About,
         PlayerPanel.None -> Unit
     }
 }
@@ -249,7 +246,7 @@ private fun TvControls(
                     .padding(horizontal = PanelEdge, vertical = VelvetSpacing.xl),
                 verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
-                Scrubber(live, onScrubStart = {}, onScrubEnd = {}, interactive = false)
+                Scrubber(live)
                 BottomRow(state, actions, play, tracks)
             }
         }

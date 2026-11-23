@@ -33,13 +33,10 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.phone.PhonePressable
-import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvListRow
-import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.TrackRowUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -49,7 +46,7 @@ private val PanelMaxHeight = 300.dp
 private val CheckSize = 20.dp
 
 /** A row of a panel: what it says, what it shows at its end, and whether it is the current choice. */
-@Immutable private class PanelRow(val key: String, val label: String, val selected: Boolean, val value: String? = null)
+@Immutable private class PanelRow(val key: String, val label: String, val selected: Boolean)
 
 private fun TrackRowUi.panelRow() = PanelRow(id?.let { "${it.groupIndex}-${it.trackIndex}" } ?: "off", label, selected)
 
@@ -58,42 +55,23 @@ private fun TrackRowUi.panelRow() = PanelRow(id?.let { "${it.groupIndex}-${it.tr
 internal fun TrackPanel(
     @StringRes title: Int,
     tracks: ImmutableList<TrackRowUi>,
-    formFactor: FormFactor,
     onSelect: (TrackRowUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val rows = remember(tracks) { tracks.map { it.panelRow() }.toImmutableList() }
-    PanelList(stringResource(title), rows, formFactor, { index -> onSelect(tracks[index]) }, modifier)
-}
-
-/** A panel of actions with an optional value at the end of each ([value]), such as the stats overlay's On or Off. */
-@Immutable internal class MenuItem(val key: String, val label: String, val value: String? = null)
-
-@Composable
-internal fun MenuPanel(
-    items: ImmutableList<MenuItem>,
-    formFactor: FormFactor,
-    onChoose: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val rows =
-        remember(items) {
-            items.map { PanelRow(it.key, it.label, selected = false, value = it.value) }.toImmutableList()
-        }
-    PanelList(stringResource(R.string.player_panel_options), rows, formFactor, { onChoose(items[it].key) }, modifier)
+    PanelList(stringResource(title), rows, { index -> onSelect(tracks[index]) }, modifier)
 }
 
 @Composable
 private fun PanelList(
     title: String,
     rows: ImmutableList<PanelRow>,
-    formFactor: FormFactor,
     onChoose: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val firstFocus = remember { FocusRequester() }
-    // On TV focus moves into the panel, onto the current choice.
-    LaunchedEffect(formFactor) { if (formFactor == FormFactor.Tv) firstFocus.requestFocus() }
+    // Focus moves into the panel, onto the current choice.
+    LaunchedEffect(Unit) { firstFocus.requestFocus() }
     val selected = rows.indexOfFirst { it.selected }.coerceAtLeast(0)
     // Starting the list at the current choice composes it, so that focus has something to land on.
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selected)
@@ -110,13 +88,7 @@ private fun PanelList(
             items(rows.size, key = { rows[it].key }, contentType = { "row" }) { index ->
                 val row = rows[index]
                 val focus = if (index == selected) Modifier.focusRequester(firstFocus) else Modifier
-                if (formFactor == FormFactor.Tv) {
-                    TvListRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
-                } else {
-                    PhonePressable({ onChoose(index) }, Modifier.fillMaxWidth().testTag("panel:${row.key}")) {
-                        RowContent(row)
-                    }
-                }
+                TvListRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
             }
         }
     }
@@ -140,7 +112,6 @@ private fun RowContent(row: PanelRow) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        row.value?.let { BasicText(it, style = typography.meta) }
         if (row.selected) {
             VelvetIcon(
                 RemixIcon.Check,

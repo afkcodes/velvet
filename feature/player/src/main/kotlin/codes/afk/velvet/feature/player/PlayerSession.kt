@@ -117,7 +117,8 @@ internal class PlayerSession(
         saver.save()
         saver.switchTo(videoId)
         services.chosen.set(choice)
-        local.update { it.freshFor(StartingUi(null, null, null, choice.release?.let(::releaseUiOf))) }
+        val release = choice.release
+        local.update { it.freshFor(StartingUi(null, null, null, release?.let(::releaseUiOf)), release?.let(::aboutOf)) }
         val (saved, found, info) = lookUp(choice, videoId)
         saved?.title?.let(saver::know)
         info?.let(saver::know)
@@ -153,6 +154,7 @@ internal class PlayerSession(
         local.update {
             it.copy(
                 episode = info.episode?.label,
+                headline = headlineOf(info),
                 starting =
                     it.starting?.copy(
                         what = info.episode?.let(::episodeWhat),

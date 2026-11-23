@@ -1,0 +1,241 @@
+package codes.afk.velvet.feature.player.preview
+
+import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.SubtitleCue
+import codes.afk.velvet.core.playback.TrackId
+import codes.afk.velvet.core.ui.FileSize
+import codes.afk.velvet.feature.player.AlternativeUi
+import codes.afk.velvet.feature.player.EpisodeRowUi
+import codes.afk.velvet.feature.player.EpisodeState
+import codes.afk.velvet.feature.player.EpisodesUi
+import codes.afk.velvet.feature.player.FailureKind
+import codes.afk.velvet.feature.player.FailureUi
+import codes.afk.velvet.feature.player.GestureUi
+import codes.afk.velvet.feature.player.Headline
+import codes.afk.velvet.feature.player.LevelKind
+import codes.afk.velvet.feature.player.LockUi
+import codes.afk.velvet.feature.player.PlaybackUi
+import codes.afk.velvet.feature.player.PlayerPanel
+import codes.afk.velvet.feature.player.PlayerUiState
+import codes.afk.velvet.feature.player.ReleaseAboutUi
+import codes.afk.velvet.feature.player.ReleaseUi
+import codes.afk.velvet.feature.player.ResumePrompt
+import codes.afk.velvet.feature.player.ScreenSide
+import codes.afk.velvet.feature.player.SkipIntroUi
+import codes.afk.velvet.feature.player.StartingUi
+import codes.afk.velvet.feature.player.StatRow
+import codes.afk.velvet.feature.player.StillWatchingUi
+import codes.afk.velvet.feature.player.TrackRowUi
+import codes.afk.velvet.feature.player.TuningUi
+import codes.afk.velvet.feature.player.UpNextUi
+import kotlinx.collections.immutable.persistentListOf
+
+private const val SECOND = 1_000L
+private const val MINUTE = 60 * SECOND
+
+/** The mock's frame: 18:12 into an episode of 49:16 (31:04 left), 52 % of it buffered. */
+private const val MOCK_POSITION_MS = 18 * MINUTE + 12 * SECOND
+private const val MOCK_DURATION_MS = 49 * MINUTE + 16 * SECOND
+private const val MOCK_BUFFERED_MS = MOCK_DURATION_MS * 52 / 100
+
+/** Where the credits roll under the up-next card: 92 % of the way. */
+private const val CREDITS_POSITION_MS = MOCK_DURATION_MS * 92 / 100
+
+/** The phone's made-up film, where the mock has it (or [inTheCredits]): lit, so the glass has something to blur. */
+internal fun phoneLive(cue: SubtitleCue.Text? = null, inTheCredits: Boolean = false): PreviewLive =
+    PreviewLive(
+        if (inTheCredits) CREDITS_POSITION_MS else MOCK_POSITION_MS,
+        MOCK_BUFFERED_MS,
+        MOCK_DURATION_MS,
+        cue,
+        lamps = true,
+    )
+
+/**
+ * The phone player's states with the mock's own words and numbers (`player2-body.html`): an episode of a series, its
+ * tracks, the moments. Invented for previews and screenshot tests; nothing here is a real link.
+ */
+internal object PhoneSamples {
+    private val badges = persistentListOf("4K", "Dolby Vision", "Atmos")
+
+    private val subtitles =
+        persistentListOf(
+            TrackRowUi(null, "Off", selected = false),
+            TrackRowUi(TrackId(2, 0), "English · SRT", selected = true, name = "English"),
+            TrackRowUi(TrackId(2, 1), "English · SDH · SRT", selected = false, name = "English", tag = "SDH"),
+            TrackRowUi(TrackId(2, 2), "Español · SRT", selected = false, name = "Español"),
+            TrackRowUi(TrackId(2, 3), "Français · SRT", selected = false, name = "Français"),
+        )
+
+    private val audio =
+        persistentListOf(
+            TrackRowUi(TrackId(1, 0), "English · Dolby Digital Plus 5.1 · Atmos", true, "English", "Atmos"),
+            TrackRowUi(TrackId(1, 1), "English · Dolby Digital 5.1", false, "English", "5.1"),
+            TrackRowUi(TrackId(1, 2), "English · AAC 2.0", false, "English", "Stereo"),
+            TrackRowUi(TrackId(1, 3), "Audio description", false, "Audio description"),
+            TrackRowUi(TrackId(1, 4), "Commentary", false, "Commentary"),
+        )
+
+    val playing =
+        PlayerUiState(
+            title = "Severance",
+            episode = "S2 · E3 · Who Is Alive?",
+            headline = Headline("Who Is Alive?", "Severance · S2, E3"),
+            playback = PlaybackUi.Playing,
+            durationMs = MOCK_DURATION_MS,
+            audioTracks = audio,
+            subtitleTracks = subtitles,
+            audioLabel = audio.first().label,
+            subtitleLabel = "English · SRT",
+            audioWord = "Atmos",
+            subtitleWord = "English",
+            nextEpisode = "tt11280740:2:4",
+            about =
+                ReleaseAboutUi(
+                    badges,
+                    "Severance.S02E03.2160p.ATVP.WEB-DL.DV.HDR.DDP5.1.Atmos.H.265",
+                    FileSize("14.2", "GB"),
+                    "RealDebrid",
+                    "AIOStreams",
+                ),
+        )
+
+    val paused = playing.copy(playback = PlaybackUi.Paused)
+    val bufferingWithControls = playing.copy(playback = PlaybackUi.Buffering(BUFFER))
+    val tracksPanel = playing.copy(panel = PlayerPanel.Subtitles)
+
+    val episodesPanel =
+        playing.copy(
+            panel = PlayerPanel.Episodes,
+            episodes =
+                EpisodesUi(
+                    persistentListOf(1, 2),
+                    season = 2,
+                    rows =
+                        persistentListOf(
+                            episode(1, "Hello, Ms. Cobel", EpisodeState.Watched, 1f, "49 min"),
+                            episode(2, "Goodbye, Mrs. Selvig", EpisodeState.Watched, 1f, "49 min"),
+                            episode(3, "Who Is Alive?", EpisodeState.Playing, PLAYED, "Playing · 31 min left"),
+                            episode(4, "Woe’s Hollow", EpisodeState.Unwatched, 0f, "49 min"),
+                            episode(5, "Trojan’s Horse", EpisodeState.Unwatched, 0f, "49 min"),
+                        ),
+                ),
+        )
+
+    private fun episode(number: Int, title: String, state: EpisodeState, fraction: Float, meta: String) =
+        EpisodeRowUi(
+            "tt11280740:2:$number",
+            number,
+            title,
+            "https://img.example.net/sev-2-$number-still.jpg",
+            state,
+            fraction,
+            meta,
+        )
+
+    val speed = playing.copy(panel = PlayerPanel.Speed, tuning = TuningUi(speed = FAST))
+    val fit = playing.copy(panel = PlayerPanel.Fit, tuning = TuningUi(fit = PictureFit.Fit))
+    val more = playing.copy(panel = PlayerPanel.Menu, tuning = TuningUi(subtitleDelayMs = SUBTITLE_DELAY))
+    val sleep = playing.copy(panel = PlayerPanel.Sleep)
+    val audioDelay = playing.copy(panel = PlayerPanel.AudioDelay, tuning = TuningUi(audioDelayMs = AUDIO_DELAY))
+    val about = playing.copy(panel = PlayerPanel.About)
+
+    val starting =
+        playing.copy(
+            playback = PlaybackUi.Starting(START),
+            controlsVisible = false,
+            starting =
+                StartingUi(
+                    what = "S2, E3 · Who Is Alive?",
+                    logo = "https://img.example.net/severance-logo.png",
+                    backdrop = "https://img.example.net/hero-severance.jpg",
+                    release = ReleaseUi(badges, "RealDebrid"),
+                ),
+        )
+
+    val resume =
+        playing.copy(
+            playback = PlaybackUi.Paused,
+            controlsVisible = false,
+            resume = ResumePrompt("Severance · S2, E3", "Who Is Alive?", "You stopped 18 minutes in.", "18:12"),
+        )
+
+    val buffering = playing.copy(playback = PlaybackUi.Buffering(BUFFER), controlsVisible = false)
+
+    val failed =
+        playing.copy(
+            playback = PlaybackUi.Failed(FailureKind.LinkExpired),
+            failure =
+                FailureUi(
+                    FailureKind.LinkExpired,
+                    "RealDebrid says the link has expired. The next best release is ready.",
+                    AlternativeUi(
+                        ReleaseUi(badges, "RealDebrid"),
+                        "Severance.S02E03.2160p.ATVP.WEB-DL.DV.HDR.DDP5.1.Atmos.H.265",
+                        FileSize("14.2", "GB"),
+                    ),
+                    searching = false,
+                    resumeAt = "18:12",
+                ),
+        )
+
+    val dropped =
+        playing.copy(
+            playback = PlaybackUi.Failed(FailureKind.Network),
+            failure =
+                FailureUi(
+                    FailureKind.Network,
+                    "The connection dropped and Velvet could not get it back.",
+                    null,
+                    searching = false,
+                    resumeAt = "18:12",
+                ),
+        )
+
+    val upNext =
+        playing.copy(
+            controlsVisible = false,
+            upNext =
+                UpNextUi("E4", "Woe’s Hollow", "https://img.example.net/sev-2-4-still.jpg", "49 min", true, COUNTDOWN),
+        )
+
+    val stillWatching =
+        playing.copy(
+            playback = PlaybackUi.Paused,
+            controlsVisible = false,
+            stillWatching = StillWatchingUi("Severance", "Attila", episodesInARow = 3),
+        )
+
+    val skipIntro = playing.copy(controlsVisible = false, skipIntro = SkipIntroUi("Skip intro", targetMs = MINUTE))
+
+    val locked = playing.copy(controlsVisible = false, lock = LockUi(locked = true, hintVisible = true))
+
+    val brightness = playing.copy(controlsVisible = false, gesture = GestureUi.Level(LevelKind.Brightness, LEVEL))
+
+    val jump = playing.copy(controlsVisible = false, gesture = GestureUi.Seek(ScreenSide.Right, JUMP))
+
+    val stats =
+        playing.copy(
+            controlsVisible = false,
+            stats =
+                persistentListOf(
+                    StatRow("Video", "HEVC Main10 · 3840×1606"),
+                    StatRow("Picture", "Dolby Vision 8.1 → HDR10"),
+                    StatRow("Frame rate", "23.976 · display 60 Hz"),
+                    StatRow("Audio", "E-AC-3 JOC 5.1 · stereo out"),
+                    StatRow("Bitrate", "21.4 Mb/s"),
+                    StatRow("Buffer", "48 s · 112 MB"),
+                    StatRow("Dropped", "0 frames"),
+                ),
+        )
+
+    private const val BUFFER = 43
+    private const val START = 62
+    private const val PLAYED = .37f
+    private const val FAST = 1.25f
+    private const val SUBTITLE_DELAY = 120
+    private const val AUDIO_DELAY = -40
+    private const val COUNTDOWN = 8
+    private const val LEVEL = 64
+    private const val JUMP = 20
+}
