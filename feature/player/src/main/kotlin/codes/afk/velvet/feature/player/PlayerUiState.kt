@@ -151,6 +151,8 @@ internal data class PlayerUiState(
     val resume: ResumePrompt? = null,
     /** After a release failed: what to say and the next best release; null while playback is not failed. */
     val failure: FailureUi? = null,
+    /** None of the release's audio can play here, so the film plays silent: never left unsaid. Null otherwise. */
+    val soundNotice: SoundNoticeUi? = null,
     /** The next episode, offered over the credits with its countdown. */
     val upNext: UpNextUi? = null,
     /** After three episodes with no touch: the question before the next one. */

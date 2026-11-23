@@ -28,6 +28,7 @@ import codes.afk.velvet.feature.player.FailureKind
 import codes.afk.velvet.feature.player.FailureUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.R
+import codes.afk.velvet.feature.player.SoundNoticeUi
 import codes.afk.velvet.feature.player.failureMessage
 
 // `.alt`: 14 below the words, as wide as the card, radius 16, padding 12 by 14, 10 between the words and the size.
@@ -79,6 +80,39 @@ internal fun FailureCard(
             BasicText(
                 stringResource(R.string.player_picks_up, resumeAt),
                 style = VelvetTheme.typography.player.momentNote,
+            )
+        }
+    }
+}
+
+/**
+ * A release whose sound can't play here (no decoder takes its audio): the film plays on silent under the card. Why, in
+ * one sentence under "No sound"; Choose another (the title's sources) or Keep watching, which puts the card away for
+ * this video.
+ */
+@Composable
+internal fun SoundNoticeCard(
+    notice: SoundNoticeUi,
+    actions: PlayerActions,
+    picture: Backdrop?,
+    modifier: Modifier = Modifier,
+) {
+    ChoiceCard(modifier.testTag("player:no-sound")) {
+        WarningGlyph()
+        Spacer(Modifier.height(HeadingAbove))
+        Heading(stringResource(R.string.player_no_sound), notice.message)
+        Pills {
+            LightPill(
+                stringResource(R.string.player_choose_another),
+                actions.leave::onChooseAnother,
+                Modifier.testTag("player:another"),
+                RemixIcon.Layers,
+            )
+            FrostPill(
+                stringResource(R.string.player_keep_watching),
+                actions.moments::onKeepWatchingSilent,
+                picture,
+                Modifier.testTag("player:keep-silent"),
             )
         }
     }

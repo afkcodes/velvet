@@ -133,6 +133,12 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun soundThatCantPlayHereIsSaidWithAnotherReleaseOnOffer() {
+        show(PhoneSamples.noSound)
+        capture("phone-player-no-sound")
+    }
+
+    @Test
     fun upNext() {
         show(PhoneSamples.upNext, phoneLive(inTheCredits = true))
         capture("phone-player-upnext")

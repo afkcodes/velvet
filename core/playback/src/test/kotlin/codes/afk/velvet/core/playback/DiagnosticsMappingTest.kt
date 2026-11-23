@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.playback
 
+import android.media.AudioFormat
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
@@ -122,19 +123,69 @@ class DiagnosticsMappingTest {
         assertEquals(60_000_000, video(MimeTypes.VIDEO_H265, bitrate = 60_000_000).declaredBitrate)
     }
 
-    private fun audio(mime: String, channels: Int, output: Int?, decoder: String? = null) =
+    private fun audio(
+        mime: String,
+        channels: Int,
+        output: Int?,
+        decoder: String? = null,
+        mask: Int? = null,
+        device: Int? = null,
+    ) =
         DiagnosticsMapping.audio(
             Format.Builder().setSampleMimeType(mime).setChannelCount(channels).setSampleRate(48_000).build(),
             output,
             decoder,
+            mask,
+            device,
         )
+
+    @Test
+    fun `decoded sound reaches the device with no more channels than it takes`() {
+        fun surroundOn(device: Int?) =
+            audio(MimeTypes.AUDIO_AC3, 6, C.ENCODING_PCM_16BIT, mask = AudioFormat.CHANNEL_OUT_5POINT1, device = device)
+
+        assertEquals(2, surroundOn(device = 2).outputChannels)
+        assertEquals(6, surroundOn(device = 8).outputChannels)
+        assertEquals(6, surroundOn(device = null).outputChannels)
+    }
+
+    @Test
+    fun `the stream's codec is named as engineers name it`() {
+        assertEquals("AC-3", audio(MimeTypes.AUDIO_AC3, 6, null).codec)
+        assertEquals("E-AC-3", audio(MimeTypes.AUDIO_E_AC3, 6, null).codec)
+        assertEquals("TrueHD", audio(MimeTypes.AUDIO_TRUEHD, 8, null).codec)
+        assertEquals("DTS-HD", audio(MimeTypes.AUDIO_DTS_HD, 8, null).codec)
+        assertEquals("AAC", audio(MimeTypes.AUDIO_AAC, 2, null).codec)
+    }
+
+    @Test
+    fun `FFmpeg is told apart from the device's decoders by the name Media3 gives it`() {
+        val ffmpeg = audio(MimeTypes.AUDIO_E_AC3, 6, C.ENCODING_PCM_16BIT, decoder = "ffmpegLavc60.31.102-eac3")
+        val device = audio(MimeTypes.AUDIO_AAC, 2, C.ENCODING_PCM_16BIT, decoder = "c2.android.aac.decoder")
+
+        assertTrue(ffmpeg.isFfmpeg)
+        assertFalse(device.isFfmpeg)
+        assertFalse(audio(MimeTypes.AUDIO_E_AC3, 6, C.ENCODING_E_AC3).isFfmpeg)
+    }
+
+    @Test
+    fun `decoded sound counts the output's channels, passed-through sound has none to count`() {
+        val decoded = audio(MimeTypes.AUDIO_E_AC3, 6, C.ENCODING_PCM_16BIT, mask = AudioFormat.CHANNEL_OUT_5POINT1)
+        val stereo = audio(MimeTypes.AUDIO_AAC, 2, C.ENCODING_PCM_FLOAT, mask = AudioFormat.CHANNEL_OUT_STEREO)
+        val passthrough = audio(MimeTypes.AUDIO_E_AC3, 6, C.ENCODING_E_AC3, mask = AudioFormat.CHANNEL_OUT_5POINT1)
+
+        assertEquals(6, decoded.outputChannels)
+        assertEquals(2, stereo.outputChannels)
+        assertNull(passthrough.outputChannels)
+        assertNull(audio(MimeTypes.AUDIO_AAC, 2, null).outputChannels)
+    }
 
     @Test
     fun `a bitstream output encoding is passthrough`() {
         val result = audio(MimeTypes.AUDIO_E_AC3_JOC, 6, C.ENCODING_E_AC3_JOC)
         assertTrue(result.isPassthrough)
         assertEquals("E-AC-3 JOC", result.outputEncoding)
-        assertEquals("Dolby Digital Plus", result.codec)
+        assertEquals("E-AC-3 JOC", result.codec)
         assertEquals(6, result.channels)
         assertEquals(48_000, result.sampleRateHz)
         assertNull(result.decoderName)

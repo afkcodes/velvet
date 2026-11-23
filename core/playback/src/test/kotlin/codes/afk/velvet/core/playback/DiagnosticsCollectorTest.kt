@@ -81,6 +81,20 @@ class DiagnosticsCollectorTest {
     }
 
     @Test
+    fun `decoded surround on a stereo device reaches it as stereo, as the device said when the output opened`() {
+        var device: Int? = 2
+        val collector = DiagnosticsCollector { device }
+        collector.audio.onAudioInputFormatChanged(eventTime, audio, null)
+        collector.audio.onAudioDecoderInitialized(eventTime, "ffmpegLavc60.31.102-eac3", 0, 0)
+        collector.audio.onAudioTrackInitialized(eventTime, audioTrack(C.ENCODING_PCM_16BIT))
+        device = 8
+
+        val result = collector.snapshot(bufferedDurationMs = 12_000, displayMode = mode).audio!!
+        assertEquals(2, result.outputChannels)
+        assertTrue(result.isFfmpeg)
+    }
+
+    @Test
     fun `dropped frames add up`() {
         collector.video.onDroppedVideoFrames(eventTime, 3, 1_000)
         collector.video.onDroppedVideoFrames(eventTime, 4, 1_000)

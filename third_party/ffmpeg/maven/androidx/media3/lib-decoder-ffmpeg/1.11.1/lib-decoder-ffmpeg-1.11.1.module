@@ -1,0 +1,90 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "androidx.media3",
+    "module": "lib-decoder-ffmpeg",
+    "version": "1.11.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.media3",
+          "module": "media3-decoder",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "lib-decoder-ffmpeg-1.11.1.aar",
+          "url": "lib-decoder-ffmpeg-1.11.1.aar",
+          "size": 1107835,
+          "sha512": "96996d3422058eb01dc8f4cceb48f84da96ce23738755d0a62c7c1e768f271d5c67a6bde222a426a2814c69225eb331f0cf587601f0132decc69243a5ccc397f",
+          "sha256": "a40425467c0611a8ca191a631241a6af6cd7ec485cddcefe2e37dd6ad1933248",
+          "sha1": "9adc867d54ac681a03dc116611d9f56a1f142977",
+          "md5": "d1e9367b716ad8fa4069a6d9447eb5e9"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.media3",
+          "module": "media3-exoplayer",
+          "version": {
+            "requires": "1.11.1"
+          }
+        },
+        {
+          "group": "androidx.annotation",
+          "module": "annotation",
+          "version": {
+            "requires": "1.6.0"
+          }
+        },
+        {
+          "group": "androidx.media3",
+          "module": "media3-decoder",
+          "version": {
+            "requires": "1.11.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "lib-decoder-ffmpeg-1.11.1.aar",
+          "url": "lib-decoder-ffmpeg-1.11.1.aar",
+          "size": 1107835,
+          "sha512": "96996d3422058eb01dc8f4cceb48f84da96ce23738755d0a62c7c1e768f271d5c67a6bde222a426a2814c69225eb331f0cf587601f0132decc69243a5ccc397f",
+          "sha256": "a40425467c0611a8ca191a631241a6af6cd7ec485cddcefe2e37dd6ad1933248",
+          "sha1": "9adc867d54ac681a03dc116611d9f56a1f142977",
+          "md5": "d1e9367b716ad8fa4069a6d9447eb5e9"
+        }
+      ]
+    }
+  ]
+}

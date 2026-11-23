@@ -1,0 +1,13 @@
+FFmpeg
+
+Velvet plays AC-3, E-AC-3, Dolby TrueHD and DTS sound on devices that can't with FFmpeg (https://ffmpeg.org),
+version 6.1.6, used under the GNU Lesser General Public License, version 2.1 or later (FFmpeg-LGPL-2.1.txt beside
+this file). FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.
+
+The library was built from the unmodified source release ffmpeg-6.1.6.tar.xz
+(SHA-256 d4fcb164028dd3beee5d92c0ac72e46aac6973c75ea12dc14de07bf8f407370a) as an LGPL build: no GPL or nonfree parts,
+no external libraries, and only the ac3, eac3, truehd, mlp and dca audio decoders. It is linked into libffmpegJNI.so
+with the JNI wrapper of Media3's FFmpeg decoder module (Apache License 2.0).
+
+The source, the script that builds the library and its exact configuration are in Velvet's repository under
+third_party/ffmpeg. The library can be rebuilt from a modified FFmpeg with that script and replaced in the app.

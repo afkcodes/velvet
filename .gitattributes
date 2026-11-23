@@ -6,3 +6,4 @@
 *.ttf binary
 *.jar binary
 *.so binary
+*.aar binary

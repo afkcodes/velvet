@@ -28,6 +28,7 @@ internal class PlayerStateMachine(
     private val mutableState = MutableStateFlow(PlayerState())
     private var options = TrackOptions.Empty
     private var chapters: List<Chapter> = emptyList()
+    private var unplayableAudio: List<String> = emptyList()
     private var hasPlayed = false
     private var error: PlaybackError? = null
     private var bufferingTicker: Job? = null
@@ -48,6 +49,7 @@ internal class PlayerStateMachine(
         hasPlayed = false
         options = TrackOptions.Empty
         chapters = emptyList()
+        unplayableAudio = emptyList()
         onRetry()
     }
 
@@ -59,12 +61,19 @@ internal class PlayerStateMachine(
 
     override fun onEvents(player: Player, events: Player.Events) {
         if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && player.isPlaying) hasPlayed = true
-        if (events.contains(Player.EVENT_TRACKS_CHANGED)) {
-            options = tracks.options()
-            chapters = chaptersOf(player.currentTracks)
-            tracks.applyDefaults(options)
-        }
+        if (events.contains(Player.EVENT_TRACKS_CHANGED)) readTracks()
         refresh()
+    }
+
+    private fun readTracks() {
+        options = tracks.options()
+        chapters = chaptersOf(player.currentTracks)
+        val unplayable = player.currentTracks.unplayableAudio()
+        if (unplayable.isNotEmpty() && unplayable != unplayableAudio) {
+            logger.warn(TAG, "no audio track can play here: ${unplayable.joinToString()}")
+        }
+        unplayableAudio = unplayable
+        tracks.applyDefaults(options)
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -91,6 +100,7 @@ internal class PlayerStateMachine(
                 audioTracks = options.audio,
                 subtitleTracks = options.subtitles,
                 chapters = chapters,
+                unplayableAudio = unplayableAudio,
             )
         keepBufferingProgressMoving(status)
     }

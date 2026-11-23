@@ -38,6 +38,11 @@ public data class PlayerState(
     val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
     /** The chapters the container lists, in order; empty when it lists none (Media3 reads them from few containers). */
     val chapters: List<Chapter> = emptyList(),
+    /**
+     * The media's audio formats by name ("DTS:X") when none of its audio tracks can play on this device, so the picture
+     * plays without sound; empty when one can, or when the media has no audio.
+     */
+    val unplayableAudio: List<String> = emptyList(),
 )
 
 /**

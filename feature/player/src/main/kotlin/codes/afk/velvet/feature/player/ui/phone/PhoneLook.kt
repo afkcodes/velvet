@@ -18,6 +18,9 @@ internal enum class Moment {
 
     /** "Still watching?" after three episodes with no touch. */
     StillWatching,
+
+    /** The film plays, but none of its audio can play here: why, and another release or keep watching. */
+    NoSound,
 }
 
 /**
@@ -72,6 +75,7 @@ private fun momentOf(state: PlayerUiState): Moment? =
         state.stillWatching != null -> Moment.StillWatching
         state.resume != null -> Moment.Resume
         state.starting != null -> Moment.Starting
+        state.soundNotice != null -> Moment.NoSound
         else -> null
     }
 

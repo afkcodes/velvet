@@ -34,6 +34,7 @@ class PhoneLookTest {
                 PhoneSamples.resume.copy(controlsVisible = true) to Moment.Resume,
                 PhoneSamples.failed.copy(controlsVisible = true) to Moment.Failed,
                 PhoneSamples.stillWatching to Moment.StillWatching,
+                PhoneSamples.noSound.copy(controlsVisible = true) to Moment.NoSound,
             )
         moments.forEach { (state, moment) ->
             val look = phoneLookOf(state)
@@ -56,6 +57,15 @@ class PhoneLookTest {
         val both = PhoneSamples.failed.copy(resume = PhoneSamples.resume.resume)
 
         assertEquals(Moment.Failed, phoneLookOf(both).moment)
+    }
+
+    @Test
+    fun `the no-sound notice waits for every other moment, the start included`() {
+        val notice = PhoneSamples.noSound.soundNotice
+
+        assertEquals(Moment.Starting, phoneLookOf(PhoneSamples.starting.copy(soundNotice = notice)).moment)
+        assertEquals(Moment.Resume, phoneLookOf(PhoneSamples.resume.copy(soundNotice = notice)).moment)
+        assertEquals(Moment.NoSound, phoneLookOf(PhoneSamples.noSound).moment)
     }
 
     @Test

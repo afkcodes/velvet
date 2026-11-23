@@ -75,6 +75,47 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
             }
         }
 
+    // --- sound ----------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `audio that can't play here is said while the picture plays, in the state and in the stats`() = runPlayerTest {
+        choose()
+        val model = viewModel()
+        model.state.observe {
+            assertNull(expectMostRecentItem().soundNotice)
+            controller.report(
+                controller.playerState.copy(status = PlaybackStatus.Playing, unplayableAudio = listOf("DTS:X"))
+            )
+
+            val playing = expectMostRecentItem()
+            assertEquals(PlaybackUi.Playing, playing.playback)
+            assertEquals("This release's audio (DTS:X) can't play here.", playing.soundNotice?.message)
+
+            model.controls.onToggleStats()
+            val rows = expectMostRecentItem().stats!!.associate { it.label to it.value }
+            assertEquals("DTS:X → no decoder here → no sound", rows["Audio"])
+        }
+    }
+
+    @Test
+    fun `keep watching puts the no-sound notice away, and the film plays on`() = runPlayerTest {
+        choose()
+        val model = viewModel()
+        model.state.observe {
+            expectMostRecentItem()
+            controller.report(
+                controller.playerState.copy(status = PlaybackStatus.Playing, unplayableAudio = listOf("DTS:X"))
+            )
+            expectMostRecentItem()
+
+            model.moments.onKeepWatchingSilent()
+
+            val after = expectMostRecentItem()
+            assertNull(after.soundNotice)
+            assertEquals(PlaybackUi.Playing, after.playback)
+        }
+    }
+
     @Test
     fun `the video's frame rate and size are offered once known, for the display to match`() = runPlayerTest {
         choose()

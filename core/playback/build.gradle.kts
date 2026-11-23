@@ -16,7 +16,11 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui.compose)
+    // FFmpeg's audio decoder (AC-3, E-AC-3, TrueHD, DTS) for devices without them. Media3's renderers factory finds it
+    // on the classpath by name, so nothing here compiles against it; the AAR comes from third_party/ffmpeg (ADR 0011).
+    runtimeOnly(libs.androidx.media3.decoder.ffmpeg)
 
+    testImplementation(libs.androidx.media3.decoder.ffmpeg)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.media3.test.utils)

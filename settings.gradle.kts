@@ -16,6 +16,12 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
+        // Media3's FFmpeg audio decoder is not on Google's Maven: third_party/ffmpeg/build.sh builds it from pinned
+        // sources and commits the AAR here, so a build needs no NDK (ADR 0011). Only that module comes from here.
+        exclusiveContent {
+            forRepository { maven(url = rootDir.resolve("third_party/ffmpeg/maven")) { name = "velvetFfmpeg" } }
+            filter { includeModule("androidx.media3", "lib-decoder-ffmpeg") }
+        }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")

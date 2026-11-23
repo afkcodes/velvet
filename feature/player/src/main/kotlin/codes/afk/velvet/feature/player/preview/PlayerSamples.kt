@@ -150,6 +150,8 @@ private object NoMoments : MomentActions {
 
     override fun onStopWatching() = Unit
 
+    override fun onKeepWatchingSilent() = Unit
+
     override fun onSkipIntro() = Unit
 
     override fun onPlayEpisode(videoId: String) = Unit

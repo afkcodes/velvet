@@ -27,6 +27,20 @@ internal object DiagnosticsMapping {
     private val dolbyVisionBaseCodecs =
         mapOf("dvhe" to "HEVC", "dvh1" to "HEVC", "dvav" to "H.264", "dva1" to "H.264", "dav1" to "AV1")
 
+    // The stats name a stream's codec as engineers do; track labels use the names on the box (TrackLabeler).
+    private val audioCodecNames =
+        mapOf(
+            MimeTypes.AUDIO_AC3 to "AC-3",
+            MimeTypes.AUDIO_E_AC3 to "E-AC-3",
+            MimeTypes.AUDIO_E_AC3_JOC to "E-AC-3 JOC",
+            MimeTypes.AUDIO_AC4 to "AC-4",
+            MimeTypes.AUDIO_TRUEHD to "TrueHD",
+            MimeTypes.AUDIO_DTS to "DTS",
+            MimeTypes.AUDIO_DTS_HD to "DTS-HD",
+            MimeTypes.AUDIO_DTS_EXPRESS to "DTS Express",
+            MimeTypes.AUDIO_DTS_UHD_P2 to "DTS:X",
+        )
+
     private val outputEncodingNames =
         mapOf(
             C.ENCODING_AC3 to "AC-3",
@@ -58,16 +72,34 @@ internal object DiagnosticsMapping {
         )
     }
 
-    /** @param outputEncoding the `C.ENCODING_*` the audio output was opened with, or null before it opened. */
-    fun audio(format: Format, outputEncoding: Int?, decoderName: String?): AudioDiagnostics =
-        AudioDiagnostics(
-            codec = TrackLabeler.audioCodecName(format.sampleMimeType) ?: "Unknown",
+    /**
+     * @param outputEncoding the `C.ENCODING_*` the audio output was opened with, or null before it opened.
+     * @param outputChannelMask the `AudioFormat.CHANNEL_OUT_*` mask it was opened with, or null before it opened.
+     * @param deviceChannels the most channels its device takes, or null when the system doesn't say. Decoded sound with
+     *   more channels than that is mixed down by the system, so that is what reaches the speakers.
+     */
+    fun audio(
+        format: Format,
+        outputEncoding: Int?,
+        decoderName: String?,
+        outputChannelMask: Int? = null,
+        deviceChannels: Int? = null,
+    ): AudioDiagnostics {
+        val decoded = outputEncoding != null && Util.isEncodingLinearPcm(outputEncoding)
+        val sent = outputChannelMask?.takeIf { decoded }?.let(Integer::bitCount)
+        return AudioDiagnostics(
+            codec =
+                audioCodecNames[format.sampleMimeType]
+                    ?: TrackLabeler.audioCodecName(format.sampleMimeType)
+                    ?: "Unknown",
             channels = format.channelCount.takeIf { it != Format.NO_VALUE },
             sampleRateHz = format.sampleRate.takeIf { it != Format.NO_VALUE },
-            isPassthrough = outputEncoding != null && !Util.isEncodingLinearPcm(outputEncoding),
+            isPassthrough = outputEncoding != null && !decoded,
             outputEncoding = outputEncoding?.let { outputEncodingNames[it] ?: "Encoding $it" },
             decoderName = decoderName,
+            outputChannels = sent?.let { channels -> deviceChannels?.takeIf { it in 1 until channels } ?: channels },
         )
+    }
 
     private fun videoCodecName(format: Format, dolbyVision: MatchResult?): String =
         when {

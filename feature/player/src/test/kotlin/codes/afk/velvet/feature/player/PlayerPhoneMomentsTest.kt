@@ -30,6 +30,18 @@ class PlayerPhoneMomentsTest : PhonePlayerTouchTest() {
     }
 
     @Test
+    fun soundThatCantPlayHereOffersAnotherReleaseOrKeepWatching() {
+        show(PhoneSamples.noSound)
+
+        compose.onNodeWithText("No sound").assertExists()
+        compose.onNodeWithText("This release's audio (DTS:X) can't play here.").assertExists()
+        tap("player:another")
+        tap("player:keep-silent")
+
+        assertEquals(listOf("another", "keepWatchingSilent"), recorder.calls)
+    }
+
+    @Test
     fun aLinkThatIsGoneWithNothingElseOffersOnlyAnother() {
         show(PhoneSamples.dropped.copy(playback = PlaybackUi.Failed(FailureKind.FileMissing), failure = null))
 

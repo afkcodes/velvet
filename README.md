@@ -32,7 +32,7 @@ Velvet keeps the ecosystem and replaces everything you look at:
 | Dolby Vision 5 / 8.1 | Hardware decoding through Media3; profile 8.1 falls back to HDR10 on non-DV screens |
 | Dolby Vision 7 (UHD Blu-ray remux) | RPU converted to 8.1 while playing (libdovi) |
 | HDR10, HDR10+, HLG | Passed through to the display |
-| Atmos (TrueHD, DD+ JOC), DTS-HD | Bitstream passthrough to the receiver; FFmpeg decode where the device can't |
+| Atmos (TrueHD, DD+ JOC), DTS-HD | Bitstream passthrough to the receiver; decoded with FFmpeg where the device can't (phones have no Dolby or DTS decoders) |
 | Frame rate | Display switches to the content's rate (23.976 / 24 / 25 / 50 / 59.94) and back |
 | Subtitles | SRT, PGS, VobSub, WebVTT, fully styled ASS/SSA (libass) |
 | Engines | ExoPlayer first, libmpv fallback, external player as a last resort |
@@ -83,6 +83,7 @@ AGENTS.md        rules for every coding agent (CLAUDE.md and GEMINI.md import it
 docs/            ARCHITECTURE.md, ENGINEERING_STANDARDS.md, adr/ (decision records), images/
 infra/           home server: Docker Compose, env examples, setup guide, netcheck.py
 tools/           agent skill sync, the agent guard hook and its tests
+third_party/     native libraries built from pinned sources by script (ffmpeg/: Media3's FFmpeg audio decoder)
 .agents/skills/  Velvet's agent skills (mirrored to .claude/ and .android-studio/)
 ```
 
@@ -138,6 +139,10 @@ Private, for personal use only; not licensed for redistribution.
 
 - Velvet's code is its own. Native libraries added for playback keep their licenses (libdovi MIT,
   libass ISC, FFmpeg and libmpv as LGPL builds).
+- [FFmpeg](https://ffmpeg.org) 6.1.6 (LGPL-2.1-or-later) decodes AC-3, E-AC-3, TrueHD and DTS sound through
+  [Media3's FFmpeg decoder](https://github.com/androidx/media/tree/release/libraries/decoder_ffmpeg) (Apache-2.0);
+  built unmodified from source by [third_party/ffmpeg/build.sh](third_party/ffmpeg/README.md). FFmpeg is a trademark
+  of Fabrice Bellard.
 - [Remix Icon](https://remixicon.com) (Apache-2.0) and [Figtree](https://github.com/google/fonts/tree/main/ofl/figtree) and [DM Mono](https://github.com/google/fonts/tree/main/ofl/dmmono)
   (SIL OFL 1.1).
 - Titles and artwork in these screenshots come from Cinemeta and are used only as

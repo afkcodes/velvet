@@ -36,7 +36,8 @@ native modules where Media3 stops). The player's look follows the design system 
 | --- | --- | --- |
 | Bitstream passthrough to the receiver: AC-3, E-AC-3 and E-AC-3 JOC (Atmos), TrueHD (incl. Atmos), DTS, DTS-HD, DTS:X | Media3 `AudioCapabilities`; per-format support from the device | P2 |
 | Passthrough setting: auto (default) or off (decode to PCM) | `PlayerController` option | P3 |
-| Decode formats the device can't pass through or decode (e.g. DTS-HD on a TV without it) to multichannel PCM | Media3 FFmpeg audio extension, built from source | P4 |
+| Decode formats the device can't pass through or decode to multichannel PCM: AC-3, E-AC-3 (Atmos as its bed), TrueHD, DTS and DTS-HD on phones, which have no Dolby or DTS decoders, and on a TV without them | Media3's FFmpeg audio decoder built from source (`third_party/ffmpeg`, LGPL), tried after the device's decoders and passthrough | P2 (moved from P4: ADR 0011, amended 2026-11-23) |
+| Never silent without saying so: when no audio track can play here, the player says "No sound: this release's audio (DTS:X) can't play here." with "Choose another" (the title's sources), and the stats show it | `PlayerState.unplayableAudio` + player notice | P2 |
 | Audio track choice with clear labels: language, codec, channels, Atmos badge, commentary detected and listed last | Media3 tracks + label rules | P2 |
 | Audio delay (A/V sync) adjustment in 10 ms steps, remembered per device | Audio sink offset | P3 |
 | Night mode: compressed dynamics for quiet listening (PCM paths) | `DynamicsProcessing` | P4 |
@@ -97,7 +98,7 @@ native modules where Media3 stops). The player's look follows the design system 
 
 | Feature | How | Phase |
 | --- | --- | --- |
-| Stats overlay ("stats for nerds"): video codec and resolution, HDR format and Dolby Vision profile, frame rate and display mode, audio format and whether it is passed through, decoder names, bitrate (now and average), buffer health, dropped frames | `PlayerController` diagnostics | P2 (needed to verify the gate) |
+| Stats overlay ("stats for nerds"): video codec and resolution, HDR format and Dolby Vision profile, frame rate and display mode, the audio's way out ("E-AC-3 5.1 → FFmpeg → stereo" on a phone's speakers, "AAC stereo → platform decoder → stereo", "TrueHD 7.1 → sent to the receiver as TrueHD"), decoder names, bitrate (now and average), buffer health, dropped frames | `PlayerController` diagnostics | P2 (needed to verify the gate) |
 | Media info panel: file name, size, release, source, add-on | Stream metadata | P3 |
 
 ## Testing the player
@@ -106,4 +107,5 @@ native modules where Media3 stops). The player's look follows the design system 
   progress rules on the JVM (fakes for the engine).
 - On the Fire TV (the gate): a Dolby Vision profile 8.1 or 5 file, an E-AC-3 JOC Atmos and a TrueHD
   Atmos file, a 23.976 fps file (display switches and back), SRT, PGS and ASS subtitles; the stats
-  overlay shows what actually happened. On the POCO: HDR on the phone screen, PiP from phase 3.
+  overlay shows what actually happened. On the POCO: HDR on the phone screen, PiP from phase 3, and AC-3 or E-AC-3
+  sound through FFmpeg (an AudioTrack for Velvet in `adb shell dumpsys audio`) while AAC stays on the platform decoder.

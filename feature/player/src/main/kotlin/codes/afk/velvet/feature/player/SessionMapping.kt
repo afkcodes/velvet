@@ -61,6 +61,7 @@ internal fun Local.freshFor(starting: StartingUi, about: ReleaseAboutUi?): Local
         headline = null,
         resume = null,
         failure = null,
+        silentAccepted = false,
         upNext = null,
         stillWatching = null,
         episodes = null,

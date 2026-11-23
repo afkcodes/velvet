@@ -20,7 +20,8 @@ internal object ExoPlayers {
      *   (decoder fallback). A Dolby Vision profile 8 stream on a screen without Dolby Vision plays as its HDR10 base
      *   layer: Media3 picks the HEVC decoder when the display doesn't report Dolby Vision, through this same selector.
      * - Audio is sent to the receiver as it is whenever the device reports it can take the format (Media3's default
-     *   audio sink reads the device's capabilities); otherwise it is decoded. Tunneling stays off.
+     *   audio sink reads the device's capabilities); otherwise it is decoded, by the device's decoders first and by
+     *   FFmpeg for what they lack ([renderersFactory]). Tunneling stays off.
      * - Redirects are followed, including between http and https; debrid links redirect to a CDN.
      * - The picture's frame rate is also offered to the display on Android 11+ (Media3's default strategy, seamless
      *   switches only); [FrameRateMatcher] covers the rest.
@@ -33,12 +34,7 @@ internal object ExoPlayers {
                 .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
                 .setReadTimeoutMs(READ_TIMEOUT_MS)
         val mediaSources = DefaultMediaSourceFactory(headers.wrap(http)).setLoadErrorHandlingPolicy(RetryPolicy())
-        val renderers =
-            TunedRenderersFactory(context, tuning)
-                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
-                .setMediaCodecSelector(HardwareFirstSelector)
-                .setEnableDecoderFallback(true)
-        return ExoPlayer.Builder(context, renderers)
+        return ExoPlayer.Builder(context, renderersFactory(context, tuning))
             .setMediaSourceFactory(mediaSources)
             .setLoadControl(BufferPolicy.loadControl())
             .setAudioAttributes(PlaybackAudio.attributes, /* handleAudioFocus= */ true)
@@ -47,4 +43,17 @@ internal object ExoPlayers {
             .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .build()
     }
+
+    /**
+     * The renderers, in the order the player tries them for a track: the device's own (hardware decoders first, and for
+     * audio the receiver through passthrough), then the extensions on the classpath. The one extension is Media3's
+     * FFmpeg audio decoder (third_party/ffmpeg), which plays AC-3, E-AC-3, TrueHD and DTS on devices that can neither
+     * decode them nor pass them through, such as phones without Dolby or DTS decoders. Every audio renderer writes to
+     * the same delayed sink, so the audio delay holds whichever one plays.
+     */
+    fun renderersFactory(context: Context, tuning: PlaybackTuning): DefaultRenderersFactory =
+        TunedRenderersFactory(context, tuning)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setMediaCodecSelector(HardwareFirstSelector)
+            .setEnableDecoderFallback(true)
 }
