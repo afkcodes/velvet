@@ -56,3 +56,21 @@ on the phone, and icons that change with state. Uta's frost already runs on the 
   recomposes for it. Fire OS (API 28 to 30) always gets the solid glass.
 - Screenshot tests at the POCO's size turn the platform's window blurs on, so they show the glass the phone shows.
 - Every icon call site states whether its element is active.
+
+## Amendment: the phone player (2026-11-23)
+The owner approved the player's mock (`player.html`, `player-panel.html`, `pl-*.html`, 873 x 393 dp, the POCO in
+landscape) and asked that every piece of its chrome be the same frost as Home's.
+- **Frost over the film.** The video is on a `SurfaceView` (HDR, Dolby Vision, tunneling and secure decode need it;
+  a `TextureView` is not an option), composited under the window, so a `Backdrop` of the screen holds only the hole the
+  surface punches. While any of the player's glass is shown, `:core:playback` copies the picture (`PixelCopy`) at a
+  sixth of its size, 12 times a second while it plays and once while it is paused (`VideoFrames`), and the screen
+  records that copy, under the same dim and shades as the film, as the backdrop its glass reads
+  (`backdropSource(shown = false)`: recorded, not drawn). Copying stops the moment the glass goes. Where the picture
+  cannot be copied the glass is its solid stand-in, as below Android 12. Twelve was measured on the POCO against 8 and
+  15: at 12 the frost lags the film by under 100 ms (a copy takes about 3 ms), at 8 it trails moving scenes by up to
+  130 ms, and 15 costs a tenth of a core more for nothing seen.
+- **The side panels** (the mock's `.ppanel`: blur 30, `#161619` at .74) are the sheet's glass, `GlassStyle.Sheet`, the
+  same recipe, with the mock's lit left edge and the shadow it casts left; every other piece of the player's chrome is
+  `GlassStyle.Nav`.
+- **The 10-second jumps** follow the mock: the line glyph at rest and the fill under the finger, as the player's other
+  glass buttons. Play and Pause stay solid.
