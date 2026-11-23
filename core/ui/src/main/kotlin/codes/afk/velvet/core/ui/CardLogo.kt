@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import codes.afk.velvet.core.designsystem.frost.blurRadiusFor
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -47,7 +48,13 @@ internal val CardLogoRoom: Dp = ShadowSigma * 3 + ShadowDrop
  * logo's box: the baked picture carries its shadow's room around the logo.
  */
 @Composable
-internal fun CardLogo(url: String, maxWidth: Dp, maxHeight: Dp, contentDescription: String?, modifier: Modifier) {
+internal fun CardLogo(
+    url: String,
+    maxWidth: Dp,
+    maxHeight: Dp,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalPlatformContext.current
     val density = LocalDensity.current
     val widthPx = with(density) { maxWidth.roundToPx() }
@@ -95,7 +102,7 @@ internal class CardLogoBake(private val roomPx: Int, private val dropPx: Float, 
         val pixels = IntArray(input.width * input.height)
         input.getPixels(pixels, 0, input.width, 0, 0, input.width, input.height)
         val dark = meanLogoLuminance(pixels) < DARK_LOGO_BELOW
-        val out = Bitmap.createBitmap(input.width + roomPx * 2, input.height + roomPx * 2, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(input.width + roomPx * 2, input.height + roomPx * 2)
         val canvas = Canvas(out)
         val blur = Paint().apply { maskFilter = BlurMaskFilter(blurPx.coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL) }
         val offset = IntArray(2)

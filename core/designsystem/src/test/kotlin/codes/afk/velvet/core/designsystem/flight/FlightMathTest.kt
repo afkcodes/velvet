@@ -39,7 +39,7 @@ class FlightMathTest {
     }
 
     @Test
-    fun `a tile cut from a backdrop and the hero cut from it at the same place show the same picture, the hero a little more of it`() {
+    fun `a tile and the hero cut from one backdrop at one place show the same picture, the hero a little more`() {
         val tile = Rect(16f, 600f, 144f, 792f)
         val backdrop = 16f / 9f
         val atTile = croppedPicture(tile, backdrop, anchor)

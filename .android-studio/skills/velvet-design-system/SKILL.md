@@ -65,7 +65,7 @@ above the words' first line, measured per hero (`HeroBlurBands`: 2, 5, 10, 18 sa
 0/32/65/108/162, whole at + 54/97/140/194/270), over Ink at 0 (`--bt` − 60), .22 (+ 40), .42 (+ 150), .55 (foot), all
 under one mask (solid to 64 %, clear at the foot). Paging costs nothing again: a platform blur is applied each time
 its layer is drawn, and the hero's glass draws the stage every frame, so once the art has arrived and `--bt` is known
-the piece is drawn once into a picture and that is what moves. The title page uses it at 560 dp (solid to 60 %).
+the piece is drawn once into a picture and that is what moves. The title page uses it at 540 dp too (solid to 60 %).
 `PageDots` stand 40 dp above the hero's foot, under the buttons.
 
 Nothing on a hero page moves once it is shown (the owner's word): a page waits for its title's detail
@@ -74,11 +74,12 @@ its page is on screen, and a page known to have none is laid out without it when
 
 ## The title page (the Title mocks, `title.css`)
 
-- Phone: the hero is 560 dp from the top of the screen, `FlowingBlurArt` solid to 60 % with `--bt` 27 dp above the
-  words; the words stand 14 dp above its foot, 20 in, centred: kicker, logo (at most 250 x 88), the by-line (a solid
+- Phone: the hero is 540 dp from the top of the screen, as Home's, `FlowingBlurArt` solid to 60 % with `--bt` 27 dp
+  above the words; the words stand 66 dp above its foot, where Home's do, 20 in, centred: kicker, logo (at most 240 x
+  84), the by-line (a solid
   star and the rating, then the facts), badges, then Sources (48 glass), Play (`PlayPill`) and My List 14 apart, and the
   resume line (a 64 x 3 bar). Back and "⋯" are 44 dp glass circles 4 dp under the status bar, over a tall status strip
-  (`StatusBarStrip(below = 70.dp)`). Then the story (15/22, three lines, "More"), the facts (72 dp labels, 12 apart),
+  (`StatusBarStrip(below = 70.dp)`). Then the story, pulled 42 dp up into the hero's fade (15/22, three lines, "More"), the facts (72 dp labels, 12 apart),
   the episodes (a 140 x 79 still, the words 12 to its right, 16 apart; seasons in `GlassSegments`) and "More <genre>"
   (posters). The words never move part by part: the page fades in once, as Home's hero.
 - Play's states keep the pill's size: looking is the spinner in place of the glyph ("Still looking…" after 8 s);
@@ -117,10 +118,11 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   ripple or `clickable`'s default indication. Depths are Uta's `PressScale`: controls, glass and pills .9, Play .91,
   tabs .93, cards and posters .965; rows do not move, they wash (white .07, in 50 ms, out 320 ms). Play and My List
   carry Uta's haptic; nothing else does.
-- Art radius 8: stills and art cards 236 x 133, the title and a "2023 · Drama" line under each (`CardCaption`). A card
-  that opens a title is an art card (ADR 0015, art cards): its backdrop under the card shade with its logo bottom left
-  (`PhoneArtCard`; `PhoneGridArtCard` two a line in grids; `PhoneWideArt` for Search's top result), never a poster on
-  the phone; its art comes through `TitleArtRepository.withArt`. The TV keeps its posters.
+- Art radius 8: stills 236 x 133 and tiles 128 x 192, the title and a "2023 · Drama" line under each (`CardCaption`).
+  A card that opens a title is a tile cut from its backdrop as its hero cuts it (`HeroArtAlignment`), its logo centred at
+  the foot over the tile shade (`PhoneArtTile`; `PhoneGridArtTile` three a line in grids; `PhoneTopArtTile` for Search's
+  top result), never a poster on the phone; its art comes through `TitleArtRepository.withArt` (ADR 0015, tiles). The TV
+  keeps its posters.
 - `QualityBadge`: 19 tall, padding 6, radius 4, 1 dp Bone .36 line, the release's own words ("Dolby Vision").
 - `GlassSegments`: a 36 dp capsule of glass with 30 dp segments, the chosen one lit with the chrome's 10 % (seasons,
   the sources' resolutions with their counts). `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
@@ -181,7 +183,7 @@ Uta moment and say which.
   `Press`; the hero settles on `Nav` and its words move with their page (no word turns: the owner turned them down),
   with `PageDots` under the buttons following the pager while drawing.
 - Cover flights (ADR 0016, `flight/`): a phone card that opens a title passes its `FlightKey` (the title's type and id;
-  `PhoneArtCard`, `PhoneGridArtCard` and `PhoneWideArt` take it, anything else uses `rememberCoverOrigin` with the
+  `PhoneArtTile`, `PhoneGridArtTile` and `PhoneTopArtTile` take it, anything else uses `rememberCoverOrigin` with the
   modifier inside the picture's clip and `take()` before it opens the page). Its own picture flies on `Feels.Ghost` with
   `Poses.FlyerShadow` into the title page's hero (`rememberCoverTarget` and a `FlightBedLayer` under the hero's words),
   fades over it in `Arrives` as it lands, and flies home on Back. Home's hero keeps its place (`keepsPlace`).

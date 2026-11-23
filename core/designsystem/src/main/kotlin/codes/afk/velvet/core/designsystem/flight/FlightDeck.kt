@@ -148,16 +148,6 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         flight.started = true
     }
 
-    /**
-     * A hero not yet ready to be shown (its picture still coming, its words not yet laid out) is waited for, a second
-     * and a half at most, and given its own fade in under the flyer before the flyer lets go of it.
-     */
-    private suspend fun awaitReady(hero: FlightEnd) {
-        if (hero.ready()) return
-        withTimeoutOrNull(MOST_WAIT_MS) { snapshotFlow { hero.ready() }.first { it } }
-        delay(Arrives.MS.toLong())
-    }
-
     /** It has landed on a hero: the hero is shown under it, and it fades. */
     private suspend fun handOver(flight: Flight) {
         flight.showEnds()
@@ -216,10 +206,20 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         val FLYER_REST = Rect(Poses.FLYER_REST_PX, Poses.FLYER_REST_PX, Poses.FLYER_REST_PX, Poses.FLYER_REST_PX)
         const val CORNER_REST = .25f
 
-        /** As long as a landing waits for its hero, as Home's hero waits for its title's detail. */
-        const val MOST_WAIT_MS = 1_500L
-
         /** A picture that has not drawn in this many frames is not coming: nothing flies. */
         const val MAX_FRAMES_TO_RECORD = 3
     }
 }
+
+/**
+ * A hero not yet ready to be shown (its picture still coming, its words not yet laid out) is waited for, a second and a
+ * half at most, and given its own fade in under the flyer before the flyer lets go of it.
+ */
+private suspend fun awaitReady(hero: FlightEnd) {
+    if (hero.ready()) return
+    withTimeoutOrNull(MOST_WAIT_MS) { snapshotFlow { hero.ready() }.first { it } }
+    delay(Arrives.MS.toLong())
+}
+
+/** As long as a landing waits for its hero, as Home's hero waits for its title's detail. */
+private const val MOST_WAIT_MS = 1_500L
