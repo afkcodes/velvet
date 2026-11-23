@@ -136,7 +136,8 @@ to `VelvetTheme`.
   hands a `PlaybackRequest` to `PlayerController`, and writes progress every ten seconds while playing and on pause, error, end and
   exit (a video counts as watched from 90 %); syncing to AIOStreams' Jellyfin-compatible server is phase 3.
 - **Auto-next**: the next episode's stream with the same `behaviorHints.bingeGroup` is resolved
-  before the credits; without a match the picker opens instead.
+  before the credits; without a match the best release plays (the same ranking as Play), so auto-next never stops
+  at a picker.
 
 ## Browsing pages (state and logic)
 
