@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.search.ui.phone
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,8 +14,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.phone.ArtTile
 import codes.afk.velvet.core.designsystem.phone.ArtTileHeight
+import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.search.BrowseTile
 import codes.afk.velvet.feature.search.R
@@ -37,12 +40,14 @@ private val TileWidth = 176.dp
 @Composable
 internal fun BrowseGenres(tiles: ImmutableList<BrowseTile>, actions: SearchActions, modifier: Modifier = Modifier) {
     Column(modifier.testTag("search:browse")) {
-        SectionHeader(
-            stringResource(R.string.search_browse),
-            Modifier.padding(start = Gutter, end = Gutter, top = SectionTop),
-        )
+        Box(Modifier.mockHeight(SectionTop + SectionHeadingLine + TilesTop)) {
+            SectionHeader(
+                stringResource(R.string.search_browse),
+                Modifier.padding(start = Gutter, end = Gutter, top = SectionTop),
+            )
+        }
         Column(
-            Modifier.padding(start = Gutter, end = Gutter, top = TilesTop),
+            Modifier.padding(start = Gutter, end = Gutter),
             verticalArrangement = Arrangement.spacedBy(TileGap),
         ) {
             remember(tiles) { tiles.chunked(COLUMNS) }

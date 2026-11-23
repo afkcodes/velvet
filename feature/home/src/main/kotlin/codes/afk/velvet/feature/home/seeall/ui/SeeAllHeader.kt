@@ -27,6 +27,7 @@ import codes.afk.velvet.core.designsystem.phone.rememberPillFill
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
+import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.seeall.SeeAllActions
 import codes.afk.velvet.feature.home.seeall.SeeAllUiState
@@ -35,6 +36,9 @@ import codes.afk.velvet.feature.home.seeall.SeeAllUiState
 // `.chiprow`: 14 dp under that, 8 dp between chips. `.grid3s`: the posters 16 dp under the chips.
 private val HeadingTop = 58.dp
 private val MetaTop = 6.dp
+
+/** The catalog's add-on under its name: a 14 sp line of 18. */
+private val SourceLine = 18.dp
 private val ChipsTop = 14.dp
 private val ChipGap = 8.dp
 private val GridTop = 16.dp
@@ -64,7 +68,7 @@ internal fun SeeAllHeader(
         if (state.source.isNotEmpty()) {
             BasicText(
                 state.source,
-                Modifier.padding(top = MetaTop).pagePart(1, wordsOnly = true),
+                Modifier.mockHeight(MetaTop + SourceLine).padding(top = MetaTop).pagePart(1, wordsOnly = true),
                 style = typography.detail.copy(color = VelvetColors.fg3),
             )
         }

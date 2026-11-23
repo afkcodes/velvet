@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.phone.GroupCard
-import codes.afk.velvet.core.designsystem.phone.GroupLabel
+import codes.afk.velvet.core.designsystem.phone.GroupHead
 import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.phone.GroupSwitch
 import codes.afk.velvet.core.designsystem.phone.GroupValue
@@ -33,8 +33,8 @@ internal fun SettingsGroup(
     onMenu: (Choice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.padding(start = Gutter, end = Gutter, top = GroupTop)) {
-        GroupLabel(title)
+    Column(modifier.padding(start = Gutter, end = Gutter)) {
+        GroupHead(title, GroupTop)
         GroupCard {
             rows.forEachIndexed { index, row -> PhoneRow(row, ruled = index > 0, onMenu) }
         }
