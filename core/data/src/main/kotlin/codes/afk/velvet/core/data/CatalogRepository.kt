@@ -66,6 +66,7 @@ public interface CatalogRepository {
      * installed catalog offers the genre.
      */
     public suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>>
+
     /** What [catalog] offers, or null when its add-on is not installed (or switched off) or no longer has it. */
     public suspend fun info(catalog: CatalogKey): CatalogInfo?
 

@@ -3,6 +3,7 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.model.isWatched
 import java.time.Clock
 import javax.inject.Inject
 import kotlin.time.Duration

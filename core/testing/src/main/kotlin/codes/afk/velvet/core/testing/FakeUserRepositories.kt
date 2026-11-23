@@ -113,6 +113,7 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
     override fun titleProgress(type: ContentType, titleId: String): Flow<List<WatchProgress>> = state.map { byVideo ->
         byVideo.values.filter { it.title.type == type && it.title.id == titleId }
     }
+
     override fun latest(type: ContentType, titleId: String): Flow<WatchProgress?> = state.map { byVideo ->
         byVideo.values
             .filter { it.title.type == type && it.title.id == titleId }

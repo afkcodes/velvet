@@ -3,6 +3,8 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.isInProgress
+import codes.afk.velvet.core.model.isWatched
 import kotlin.time.Duration
 
 /**
@@ -82,7 +84,7 @@ internal fun cardActionsOf(
     nextEpisodeId: String?,
 ): List<CardAction> {
     val title = subject.title
-    val inProgress = latest?.takeIf { !it.isWatched && it.position.isPositive() }
+    val inProgress = latest?.takeIf { it.isInProgress }
     return buildList {
         add(inProgress?.let { CardAction.Resume(title.type, it.videoId) } ?: CardAction.Play(title.type, title.id))
         add(CardAction.GoToTitle(title.type, title.id))

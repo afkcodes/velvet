@@ -5,6 +5,7 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.isWatched
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
