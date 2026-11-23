@@ -222,7 +222,7 @@ internal object DetailSamples {
                 ),
             episodes =
                 EpisodesUi(
-                    seasons = persistentListOf(SeasonUi(1, "Season 1"), SeasonUi(2, "Season 2")),
+                    seasons = persistentListOf(SeasonUi(1, "Season 1", 8), SeasonUi(2, "Season 2", 6)),
                     season = 2,
                     episodes = episodes,
                 ),

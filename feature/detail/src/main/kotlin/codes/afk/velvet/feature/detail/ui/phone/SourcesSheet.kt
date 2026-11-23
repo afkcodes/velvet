@@ -36,6 +36,7 @@ import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.component.sheetFoot
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
 import codes.afk.velvet.core.designsystem.phone.Segment
+import codes.afk.velvet.core.designsystem.phone.SegmentsSurface
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -126,13 +127,20 @@ private fun FoundList(found: SourcesContent.Found, actions: DetailActions, onCho
     Column(Modifier.fillMaxWidth()) {
         if (found.filters.isNotEmpty()) {
             val chosen = found.filters.indexOfFirst { it.selected }.coerceAtLeast(0)
+            val segments =
+                remember(found.filters) {
+                    found.filters
+                        .mapIndexed { index, filter -> Segment(index.toString(), filter.label, filter.count) }
+                        .toImmutableList()
+                }
+            // On the sheet's own glass: a quiet fill on it, not frost of its own. Up to four that fit are segments;
+            // more are a picker, whose list takes this sheet's place and gives it back.
             GlassSegments(
-                found.filters
-                    .mapIndexed { index, filter -> Segment(index.toString(), filter.label, filter.count) }
-                    .toImmutableList(),
+                segments,
                 selected = chosen.toString(),
                 onSelect = { actions.onSourceFilter(found.filters[it.toInt()].filter) },
-                backdrop = null,
+                surface = SegmentsSurface.OnGlass,
+                title = stringResource(R.string.detail_resolution),
                 modifier = Modifier.padding(FiltersPadding).testTag("sources:filters"),
             )
         }

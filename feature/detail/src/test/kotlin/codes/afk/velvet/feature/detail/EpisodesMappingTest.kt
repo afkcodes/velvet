@@ -35,6 +35,13 @@ class EpisodesMappingTest {
     }
 
     @Test
+    fun `each season says how many episodes it holds, for the seasons' picker`() {
+        val shown = episodes(series(perSeason = 4, extra = listOf(episode("tt5", 0, 1))))
+
+        assertEquals(listOf(4, 4, 1), shown.seasons.map { it.episodes })
+    }
+
+    @Test
     fun `the season shown is the one chosen, else the one Play plays in, else the first`() {
         assertEquals(2, episodes(chosen = 2, fallback = 1).season)
         assertEquals(2, episodes(chosen = 7, fallback = 2).season)

@@ -12,6 +12,14 @@
     <string name="detail_read_more">More</string>
     <string name="detail_read_less">Less</string>
     <string name="detail_episodes">Episodes</string>
+    <!-- The heading of the seasons' picker, and what a season holds on its row. -->
+    <string name="detail_seasons">Seasons</string>
+    <plurals name="detail_season_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <!-- The heading of the sources' resolutions where they are a picker. -->
+    <string name="detail_resolution">Resolution</string>
     <string name="detail_see_all">See all</string>
     <plurals name="detail_found">
         <item quantity="one">%1$s · %2$d found</item>

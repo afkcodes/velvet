@@ -177,6 +177,22 @@ class SheetTest : PhoneScreenshotTest() {
     }
 
     @Test
+    fun `a choice raised from a sheet that is up takes its place, and gives it back when it goes`() {
+        open(SheetContent(body = { BasicText("Sources") }, tag = "sources", onDismissed = { dismissed++ }))
+        compose.runOnIdle { sheet.showOver(choices) }
+        compose.waitForIdle()
+        assertFalse(sheet.isShowing("sources"))
+
+        compose.onNodeWithTag("sheet:choice:1080p").performClick()
+        compose.waitForIdle()
+
+        assertEquals("1080p", chosen)
+        assertTrue("the sheet under is back", sheet.isShowing("sources"))
+        assertEquals("the sheet under never went", 0, dismissed)
+        compose.onNodeWithTag("sheet").assertIsDisplayed()
+    }
+
+    @Test
     fun `an action runs and lowers the sheet`() {
         open()
         compose.onNodeWithTag("sheet:action:In My List").performClick()

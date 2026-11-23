@@ -39,12 +39,9 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
-import codes.afk.velvet.core.designsystem.phone.GlassSegments
-import codes.afk.velvet.core.designsystem.phone.Segment
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -58,10 +55,8 @@ import codes.afk.velvet.feature.detail.AboutUi
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.EpisodeProgress
 import codes.afk.velvet.feature.detail.EpisodeUi
-import codes.afk.velvet.feature.detail.EpisodesUi
 import codes.afk.velvet.feature.detail.MoreUi
 import codes.afk.velvet.feature.detail.R
-import kotlinx.collections.immutable.toImmutableList
 
 // `.about`: 18 under the hero, 20 to the sides; the story clamped to three lines, "More" 4 under it, the facts 16
 // under.
@@ -128,35 +123,6 @@ internal fun About(about: AboutUi, modifier: Modifier = Modifier) {
                     }
                 }
             }
-        }
-    }
-}
-
-/** The episodes' heading: "Episodes", and the seasons in a small piece of glass when there are several. */
-@Composable
-internal fun EpisodesHeading(
-    episodes: EpisodesUi,
-    actions: DetailActions,
-    backdrop: Backdrop,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier.fillMaxWidth().padding(start = SectionSide, end = SectionSide, top = SectionTop),
-        verticalAlignment = Alignment.Top,
-    ) {
-        BasicText(
-            stringResource(R.string.detail_episodes),
-            Modifier.weight(1f),
-            style = VelvetTheme.typography.sectionTitle,
-        )
-        if (episodes.seasons.size > 1) {
-            GlassSegments(
-                episodes.seasons.map { Segment(it.number.toString(), it.label) }.toImmutableList(),
-                selected = episodes.season.toString(),
-                onSelect = { actions.onSeason(it.toInt()) },
-                backdrop = backdrop,
-                modifier = Modifier.testTag("detail:seasons"),
-            )
         }
     }
 }
