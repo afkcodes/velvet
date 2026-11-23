@@ -53,6 +53,7 @@ internal val Licences: List<Licence> =
         Licence("Coil", "Apache-2.0"),
         Licence("Dagger and Hilt", "Apache-2.0"),
         Licence("DM Sans and DM Mono", "SIL Open Font Licence 1.1"),
+        Licence("FFmpeg (AC-3, E-AC-3, TrueHD and DTS decoders)", "LGPL-2.1-or-later"),
         Licence("Kotlin, kotlinx.coroutines, kotlinx.serialization and kotlinx.collections.immutable", "Apache-2.0"),
         Licence("Media3 (ExoPlayer)", "Apache-2.0"),
         Licence("OkHttp and Okio", "Apache-2.0"),
