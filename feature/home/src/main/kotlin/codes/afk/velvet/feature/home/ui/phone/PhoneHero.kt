@@ -60,7 +60,7 @@ import kotlinx.coroutines.flow.filterNotNull
 
 // The copy, from `.copy` and its children in the mock: centred, 20 dp from the sides, its foot 66 dp above the hero's.
 private val CopySide = 20.dp
-private val CopyFoot = 66.dp
+internal val CopyFoot = 66.dp
 private val LogoTop = 12.dp
 private val LogoMaxWidth = 240.dp
 private val LogoMaxHeight = 84.dp
@@ -87,7 +87,8 @@ private val DotsFoot = 40.dp
 
 /**
  * The hero as the list's first item: a pager of [heroes] whose pages hold the words and buttons (the art is the
- * [stage]'s, drawn behind the list), with the top row over it. The item is as tall as the hero less the first section's
+ * [stage]'s, drawn behind the list), with the top row over it, and under that, while the phone is [offline] and Home
+ * shows what it remembers, a capsule of frost that says so. The item is as tall as the hero less the first section's
  * pull, so that section starts in the fade; the hero itself draws its full 540 dp.
  *
  * A page let go settles on `Feels.Nav` with the finger's speed, as Uta's crate settles its sleeves; the words move with
@@ -101,6 +102,7 @@ internal fun PhoneHero(
     stage: Backdrop,
     tops: HeroWordTops,
     modifier: Modifier = Modifier,
+    offline: Boolean = false,
 ) {
     // The page the pager rests on is shown: the ViewModel then learns what its releases carry, for the badges.
     val shown = rememberUpdatedState(heroes)
@@ -129,6 +131,7 @@ internal fun PhoneHero(
             heroes.getOrNull(page)?.let { HeroPage(it, actions, place) }
         }
         TopRow(actions, stage, Modifier.align(Alignment.TopStart))
+        if (offline) OfflineBanner(actions, stage, Modifier.align(Alignment.TopCenter))
         if (heroes.size > 1) {
             PageDots(
                 heroes.size,

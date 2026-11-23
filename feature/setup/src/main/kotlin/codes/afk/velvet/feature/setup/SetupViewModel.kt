@@ -4,15 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.ProgressRepository
+import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.key
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,17 +32,34 @@ private data class Form(
 )
 
 @HiltViewModel
-internal class SetupViewModel @Inject constructor(private val addons: AddonRepository) : ViewModel() {
+internal class SetupViewModel
+@Inject
+constructor(
+    private val addons: AddonRepository,
+    watchlist: WatchlistRepository,
+    progress: ProgressRepository,
+) : ViewModel() {
     private val form = MutableStateFlow(Form())
 
+    /** The posters already on the device: nothing is asked of any add-on for them. */
+    private val wall: Flow<List<String>> =
+        combine(watchlist.items, progress.continueWatching(ProgressRepository.ALL), progress.watched()) {
+                saved,
+                started,
+                finished ->
+                wallOf(saved.map { it.poster } + (started + finished).map { it.title.poster })
+            }
+            .distinctUntilChanged()
+
     val state: StateFlow<SetupUiState> =
-        combine(addons.addons, form) { installed, form ->
+        combine(addons.addons, form, wall) { installed, form, posters ->
                 SetupUiState(
                     added = installed.map { it.toAdded() }.toImmutableList(),
                     // Most people start with their AIOStreams link, so it is the default until one is installed.
                     markAiostreams = form.markAiostreams ?: installed.none { it.isAiostreams },
                     isAdding = form.isAdding,
                     problem = form.problem,
+                    wall = posters.toImmutableList(),
                 )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SetupUiState())
@@ -74,3 +95,9 @@ internal class SetupViewModel @Inject constructor(private val addons: AddonRepos
 }
 
 private fun Addon.toAdded(): AddedAddon = AddedAddon(key.value, manifest.name, isAiostreams)
+
+/** The wall holds this many posters: three rows of five. */
+internal const val WALL_POSTERS = 15
+
+/** The first [WALL_POSTERS] different posters of [posters], in order, the missing ones left out. Pure. */
+internal fun wallOf(posters: List<String?>): List<String> = posters.filterNotNull().distinct().take(WALL_POSTERS)

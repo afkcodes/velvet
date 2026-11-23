@@ -1,24 +1,40 @@
 package codes.afk.velvet.feature.search
 
+import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.data.CardAction
 import codes.afk.velvet.core.data.CardSubject
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.bakeRoomGrain
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
-import codes.afk.velvet.core.testing.PhoneScreenshotTest
+import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.search.ui.phone.SearchPhoneScreen
 import codes.afk.velvet.feature.search.ui.tv.SearchTvScreen
@@ -49,7 +65,14 @@ internal object SearchSamples {
             film("tt6", "Lantern Row", "2009"),
         )
 
-    private val top = TopResult(movies.first(), "$IMG/tt1-bg.jpg", "$IMG/tt1-logo.png", logoIsDark = false)
+    private val top =
+        TopResult(
+            movies.first().copy(imdbRating = 8.4),
+            "$IMG/tt1-bg.jpg",
+            "$IMG/tt1-logo.png",
+            logoIsDark = false,
+            runtime = "2 h 47 min",
+        )
 
     private val answered =
         persistentListOf(
@@ -111,6 +134,31 @@ internal object SearchSamples {
                 ),
         )
 
+    val foundOnList =
+        found.copy(
+            content =
+                SearchContent.Found(
+                    top.copy(onList = true),
+                    movies.toImmutableList(),
+                    persistentListOf(),
+                    answered,
+                    isSearching = false,
+                )
+        )
+
+    val didYouMean =
+        SearchUiState(
+            query = "slow currnt",
+            content =
+                SearchContent.Empty(
+                    persistentListOf(
+                        AddonLine("AIOStreams", AddonLineStatus.Found, 0),
+                        AddonLine("Cinemeta", AddonLineStatus.Found, 0),
+                    ),
+                    persistentListOf("slow current", "current", "slow"),
+                ),
+        )
+
     val firstTitle: MetaPreview = movies.first()
 }
 
@@ -145,6 +193,14 @@ internal class RecordingActions : SearchActions {
         calls += "open:${title.id}"
     }
 
+    override fun onPlay(title: MetaPreview) {
+        calls += "play:${title.id}"
+    }
+
+    override fun onToggleTopList() {
+        calls += "toggleTopList"
+    }
+
     override fun onRecent(text: String) {
         calls += "recent:$text"
     }
@@ -162,19 +218,33 @@ internal class RecordingActions : SearchActions {
     }
 }
 
-/** Every state of Search on the phone (412 x 915 dp), and touch. */
-class SearchPhoneTest : PhoneScreenshotTest() {
+/**
+ * Every state of Search on the phone at the size its mocks are drawn for (the POCO: 393 x 873 dp, its insets, live
+ * glass), under the app's tab bar; and touch.
+ */
+class SearchPhoneTest : PocoScreenshotTest() {
     private val actions = RecordingActions()
 
     @Before
     fun fakeArtwork() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
+        bakeRoomGrain(ApplicationProvider.getApplicationContext<Context>().resources.displayMetrics.density)
     }
 
     private fun show(state: SearchUiState, name: String? = null) {
-        compose.setContent { SearchPhoneScreen(state, actions) }
+        showOnPoco {
+            VelvetTheme(FormFactor.Phone) {
+                val pages = rememberBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    SearchPhoneScreen(state, actions, Modifier.backdropSource(pages))
+                    PhoneTabBar(PhoneTabs, TopDestination.Search, {}, pages, Modifier.align(Alignment.BottomCenter))
+                }
+            }
+        }
+        // The top result's light crossfades in over 1.1 s.
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         compose.waitForIdle()
-        if (name != null) capture(name)
+        if (name != null) captureWindow(name)
     }
 
     @Test fun recentSearches() = show(SearchSamples.recent, "phone-search-recent")
@@ -187,9 +257,28 @@ class SearchPhoneTest : PhoneScreenshotTest() {
 
     @Test fun foundMoviesAndSeries() = show(SearchSamples.foundWithSeries, "phone-search-found-series")
 
+    @Test fun foundAndInMyList() = show(SearchSamples.foundOnList, "phone-search-found-on-list")
+
     @Test fun someAddOnsStillWorking() = show(SearchSamples.partial, "phone-search-partial")
 
     @Test fun nothingFound() = show(SearchSamples.empty, "phone-search-empty")
+
+    @Test fun nothingFoundWithDidYouMean() = show(SearchSamples.didYouMean, "phone-search-did-you-mean")
+
+    @Test
+    fun `only the movies show once Movies is chosen`() {
+        show(SearchSamples.foundWithSeries)
+
+        compose
+            .onNode(hasText("Movies") and hasAnyAncestor(hasTestTag("search:filter")), useUnmergedTree = true)
+            .performClick()
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("search:movies").assertExists()
+        compose.onNodeWithTag("search:series").assertDoesNotExist()
+        captureWindow("phone-search-found-movies-only")
+    }
 
     @Test
     fun `typing goes to the ViewModel`() {
@@ -222,13 +311,41 @@ class SearchPhoneTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun `a recent search is chosen, forgotten or all cleared`() {
+    fun `the top result plays, and goes into My List`() {
+        show(SearchSamples.found)
+
+        compose.onNodeWithTag("search:play").performClick()
+        compose.onNodeWithTag("search:my-list").performClick()
+
+        assertEquals(listOf("play:tt1", "toggleTopList"), actions.calls.filter { !it.startsWith("query") })
+    }
+
+    @Test
+    fun `a recent search is chosen, forgotten by holding it, or all cleared`() {
         show(SearchSamples.recent)
 
         compose.onNodeWithTag("search:recent:harbour").performClick()
+        compose.onNodeWithTag("search:recent:night desk").performTouchInput { longClick() }
         compose.onNodeWithTag("search:clear-recent").performClick()
 
-        assertEquals(listOf("recent:harbour", "clearRecent"), actions.calls.filter { !it.startsWith("query") })
+        assertEquals(
+            listOf("recent:harbour", "forget:night desk", "clearRecent"),
+            actions.calls.filter { !it.startsWith("query") },
+        )
+    }
+
+    @Test
+    fun `what was probably meant is searched with a tap`() {
+        show(SearchSamples.didYouMean)
+
+        compose.onNodeWithTag("search:suggestion:slow current").performClick()
+
+        assertEquals("suggestion:slow current", actions.calls.last())
+    }
+
+    private companion object {
+        const val SETTLED_MILLIS = 1_500L
+        val PhoneTabs = persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library)
     }
 }
 

@@ -22,4 +22,14 @@
     <string name="library_empty_filtered_title">Nothing matches</string>
     <string name="library_empty_filtered_body">Change the filter to see the other titles of this list.</string>
     <string name="library_remove">Remove from watchlist</string>
+    <string name="library_all">All</string>
+    <string name="library_continue_watching">Continue Watching</string>
+    <string name="library_my_list">My List</string>
+    <string name="library_new_ep">NEW EP</string>
+    <string name="library_empty_my_list_title">My List is empty</string>
+    <string name="library_empty_my_list_body">Add a title with the plus on Home and it waits for you here.</string>
+    <plurals name="library_titles">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
 </resources>

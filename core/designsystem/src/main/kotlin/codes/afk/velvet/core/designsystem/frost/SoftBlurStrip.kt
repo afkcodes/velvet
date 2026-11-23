@@ -57,6 +57,9 @@ public fun StatusBarStrip(
     Spacer(modifier.fillMaxWidth().height(height).clearAndSetSemantics {}.then(SoftStripElement(backdrop, shown)))
 }
 
+/** How far the strip reaches under the bar where a page has a top row of buttons (`.sbar.tall`): 70 dp. */
+public val StripUnderTopBar: Dp = Frost.TopBarStripBelowBar
+
 private data class SoftStripElement(private val backdrop: Backdrop, private val shown: (() -> Float)?) :
     ModifierNodeElement<SoftStripNode>() {
     override fun create() = SoftStripNode(backdrop, shown)

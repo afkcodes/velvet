@@ -1,0 +1,167 @@
+package codes.afk.velvet.feature.settings.ui.phone
+
+import androidx.annotation.StringRes
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.feature.settings.AddonRow
+import codes.afk.velvet.feature.settings.AddonStatus
+import codes.afk.velvet.feature.settings.R
+import codes.afk.velvet.feature.settings.SettingsActions
+import codes.afk.velvet.feature.settings.SettingsUiState
+import codes.afk.velvet.feature.settings.ui.Choice
+import codes.afk.velvet.feature.settings.ui.Dot
+import codes.afk.velvet.feature.settings.ui.SettingsRow
+import codes.afk.velvet.feature.settings.ui.SettingsTexts
+import codes.afk.velvet.feature.settings.ui.label
+import codes.afk.velvet.feature.settings.ui.languageLabel
+import codes.afk.velvet.feature.settings.ui.offerLine
+
+/** The groups of the phone's page, as `settings.html` has them. */
+internal enum class PhoneGroup(@StringRes val title: Int) {
+    Addons(R.string.settings_group_addons),
+    Playback(R.string.settings_group_playback),
+    Subtitles(R.string.settings_group_subtitles),
+    About(R.string.settings_group_about),
+}
+
+/**
+ * The rows of [group] on the phone, each with its glyph: an add-on's says what it is for (streams, catalogs,
+ * subtitles), the others what they set. A tap on a value calls [open] with its choice; an add-on's row also holds its
+ * order and removal for a long press.
+ */
+internal fun phoneRowsOf(
+    group: PhoneGroup,
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    open: (Choice) -> Unit,
+): List<SettingsRow> =
+    when (group) {
+        PhoneGroup.Addons ->
+            state.addons.map { it.toPhoneRow(texts, open) } +
+                SettingsRow.Value(
+                    "add",
+                    texts.string(R.string.settings_add_addon),
+                    null,
+                    "",
+                    onClick = actions::onAddAddon,
+                    icon = RemixIcon.Plus,
+                )
+        PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
+        PhoneGroup.Subtitles -> subtitleRows(state, texts, open)
+        PhoneGroup.About -> aboutRows(state, texts, open)
+    }
+
+/** Ready is "Connected" for every add-on that answered, as the mock says it, with the green dot. */
+private fun AddonRow.toPhoneRow(texts: SettingsTexts, open: (Choice) -> Unit): SettingsRow {
+    val (value, dot) =
+        when (status) {
+            AddonStatus.Ready -> texts.string(R.string.settings_status_connected) to Dot.Ok
+            AddonStatus.NeedsSetup -> texts.string(R.string.settings_status_needs_setup) to Dot.Warn
+            AddonStatus.NotAnswering -> texts.string(R.string.settings_status_not_answering) to Dot.Warn
+            AddonStatus.Off -> texts.string(R.string.settings_status_off) to null
+        }
+    val offered = offers.offerLine(texts)
+    return SettingsRow.Value(
+        key = "addon/$key",
+        title = name,
+        detail = if (isAiostreams) texts.string(R.string.settings_offers_home_server, offered) else offered,
+        value = value,
+        dot = dot,
+        onClick = { open(Choice.Addon(key)) },
+        icon = addonIcon(offers),
+        menu = Choice.Addon(key),
+    )
+}
+
+/** What an add-on is for, as a glyph: streams, else catalogs and details, else subtitles. */
+private fun addonIcon(offers: List<ResourceKind>): RemixIcon =
+    when {
+        ResourceKind.Stream in offers -> RemixIcon.Addons
+        ResourceKind.Catalog in offers || ResourceKind.Meta in offers -> RemixIcon.Movies
+        ResourceKind.Subtitles in offers -> RemixIcon.Captions
+        else -> RemixIcon.Addons
+    }
+
+private fun playbackRows(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    open: (Choice) -> Unit,
+): List<SettingsRow> {
+    val playback = state.playback
+    return listOf(
+        SettingsRow.Value(
+            "quality",
+            texts.string(R.string.settings_quality),
+            null,
+            playback.quality.label(texts),
+            onClick = { open(Choice.Quality) },
+            icon = RemixIcon.Hd,
+        ),
+        SettingsRow.Value(
+            "audio-language",
+            texts.string(R.string.settings_audio_language),
+            null,
+            playback.audioLanguage.languageLabel(texts),
+            onClick = { open(Choice.AudioLanguage) },
+            icon = RemixIcon.Audio,
+        ),
+        SettingsRow.Toggle(
+            "resume",
+            texts.string(R.string.settings_resume),
+            null,
+            playback.resume,
+            actions::onResume,
+            icon = RemixIcon.Clock,
+        ),
+        SettingsRow.Toggle(
+            "frame-rate",
+            texts.string(R.string.settings_frame_rate),
+            texts.string(R.string.settings_frame_rate_detail),
+            playback.matchFrameRate,
+            actions::onMatchFrameRate,
+            icon = RemixIcon.FrameRate,
+        ),
+    )
+}
+
+private fun subtitleRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
+    listOf(
+        SettingsRow.Value(
+            "subtitles",
+            texts.string(R.string.settings_subtitles),
+            null,
+            state.playback.subtitles.label(texts),
+            onClick = { open(Choice.SubtitleMode) },
+            icon = RemixIcon.Captions,
+        ),
+        SettingsRow.Value(
+            "subtitle-language",
+            texts.string(R.string.settings_subtitle_language),
+            null,
+            state.playback.subtitleLanguage.languageLabel(texts),
+            onClick = { open(Choice.SubtitleLanguage) },
+            icon = RemixIcon.Language,
+        ),
+    )
+
+private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
+    listOf(
+        SettingsRow.Value(
+            "version",
+            texts.string(R.string.settings_version),
+            null,
+            state.version,
+            chevron = false,
+            icon = RemixIcon.Info,
+        ),
+        SettingsRow.Value(
+            "licences",
+            texts.string(R.string.settings_licences),
+            null,
+            "",
+            onClick = { open(Choice.Licences) },
+            icon = RemixIcon.Shield,
+        ),
+    )

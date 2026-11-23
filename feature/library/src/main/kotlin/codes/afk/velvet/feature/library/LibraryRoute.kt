@@ -7,6 +7,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.data.CardMenuControls
 import codes.afk.velvet.core.data.cardMenuControls
+import codes.afk.velvet.core.ui.ContinueCardModel
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.library.ui.phone.LibraryPhoneScreen
 import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
@@ -59,6 +60,10 @@ internal fun LibraryHost(
                 override fun onNextFilter() = viewModel.onNextFilter()
 
                 override fun onNextSort() = viewModel.onNextSort()
+
+                override fun onSelectFilter(filter: LibraryFilter) = viewModel.onSelectFilter(filter)
+
+                override fun onResume(card: ContinueCardModel) = navigation.onResume(card.type, card.videoId)
 
                 override fun onOpen(poster: LibraryPoster) {
                     // What the viewer was in is resumed; anything else opens the title.

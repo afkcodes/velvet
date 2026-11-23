@@ -104,7 +104,7 @@ private fun pillInk(t: Float): Color = lerp(VelvetColors.fg2, VelvetColors.onAct
 
 /** Where a chosen pill's fill sets out from, relative to the pill. */
 @Stable
-private class PillSlide {
+internal class PillSlide {
     private val progress = Animatable(1f)
     var own: LayoutCoordinates? = null
     var fromX = 0f

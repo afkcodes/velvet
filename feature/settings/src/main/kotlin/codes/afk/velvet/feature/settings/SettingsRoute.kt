@@ -17,7 +17,7 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 public fun SettingsPhoneRoute(navigation: SettingsNavigation, modifier: Modifier = Modifier) {
     SettingsHost(navigation, modifier) { state, actions, screenModifier ->
-        SettingsPhoneScreen(state, actions, screenModifier)
+        SettingsPhoneScreen(state, actions, navigation.onBack, screenModifier)
     }
 }
 
@@ -69,6 +69,8 @@ internal fun SettingsHost(
                 override fun onFocusStyle(style: TvFocusStyle) = viewModel.onFocusStyle(style)
 
                 override fun onProblemShown() = viewModel.onProblemShown()
+
+                override val onOpenAddon: ((String) -> Unit)? = navigation.onOpenAddon
             }
         }
     screen(state, actions, modifier)

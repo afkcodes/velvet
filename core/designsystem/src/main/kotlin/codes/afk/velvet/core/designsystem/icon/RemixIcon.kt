@@ -54,7 +54,18 @@ public enum class RemixIcon(
     Bolt("flashlight", solid = true),
     Watched("checkbox-circle", solid = true),
     History("history"),
-    EyeOff("eye-off");
+    EyeOff("eye-off"),
+    ClearField("close-circle"),
+    ChevronDown("arrow-down-s"),
+    Addons("puzzle"),
+    Hd("hd"),
+    FrameRate("speed-up"),
+    Language("global"),
+    Shield("shield-keyhole"),
+    Link("links"),
+    Offline("wifi-off"),
+    Refresh("refresh"),
+    Delete("delete-bin");
 
     /** The Remix symbol drawn at rest: always the line style. */
     internal val restName: String = "$remixName-line"

@@ -1,9 +1,13 @@
 package codes.afk.velvet.core.designsystem.phone
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -18,6 +22,7 @@ import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.popOnChange
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 private val CircleSize = 48.dp
 private val CircleGlyph = 22.dp
@@ -51,6 +56,7 @@ public fun GlassCircleButton(
     popKey: Any? = null,
     haptic: Boolean = false,
     diameter: Dp = CircleSize,
+    glyph: Dp = CircleGlyph,
 ) {
     val source = remember { PressSource() }
     val pressed = rememberPressed(source)
@@ -64,7 +70,7 @@ public fun GlassCircleButton(
         VelvetIcon(
             icon,
             null,
-            Modifier.size(CircleGlyph).popOnChange(popKey, LIKE_POP_FROM),
+            Modifier.size(glyph).popOnChange(popKey, LIKE_POP_FROM),
             tint = VelvetColors.chrome,
             active = active || pressed.value,
         )
@@ -100,5 +106,50 @@ public fun GlassCapsuleButton(
         ) {
             VelvetIcon(icon, null, Modifier.size(CapsuleGlyph), tint = VelvetColors.fg, active = pressed.value)
         }
+    }
+}
+
+// `.pill2`: a pill of frost 46 tall, 22 dp each side, a 20 dp glyph 8 dp before 15 semibold words.
+private val GlassPillHeight = 46.dp
+private val GlassPillPadding = 22.dp
+private val GlassPillGap = 8.dp
+private val GlassPillGlyph = 20.dp
+
+/**
+ * A pill of frost with an [icon] and [text] (`.pill2`): the one way on from a page's message ("Try again"). The glyph
+ * is the line at rest and the fill under the finger; it goes down to 90 % when pressed.
+ */
+@Composable
+public fun GlassPillButton(
+    text: String,
+    icon: RemixIcon,
+    onClick: () -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+) {
+    val source = remember { PressSource() }
+    val pressed = rememberPressed(source)
+    // Laid out 48 tall for the thumb, the 46 dp pill centred in it.
+    Box(modifier.pressable(onClick, source = source).height(CircleSize), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.height(GlassPillHeight).frostGlass(backdrop).padding(horizontal = GlassPillPadding),
+            horizontalArrangement = Arrangement.spacedBy(GlassPillGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VelvetIcon(icon, null, Modifier.size(GlassPillGlyph), tint = VelvetColors.chrome, active = pressed.value)
+            BasicText(text, style = VelvetTheme.typography.glassPill)
+        }
+    }
+}
+
+// `.badge2`: a circle of frost 64 across with a 28 dp glyph.
+private val BadgeSize = 64.dp
+private val BadgeGlyph = 28.dp
+
+/** A circle of frost that shows what a page's message is about (`.badge2`: offline). It only says something. */
+@Composable
+public fun GlassBadge(icon: RemixIcon, backdrop: Backdrop?, modifier: Modifier = Modifier) {
+    Box(modifier.size(BadgeSize).frostGlass(backdrop), contentAlignment = Alignment.Center) {
+        VelvetIcon(icon, null, Modifier.size(BadgeGlyph), tint = VelvetColors.chrome)
     }
 }

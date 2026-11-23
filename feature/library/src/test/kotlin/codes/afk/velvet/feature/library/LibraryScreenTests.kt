@@ -1,23 +1,36 @@
 package codes.afk.velvet.feature.library
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.data.CardAction
 import codes.afk.velvet.core.data.CardSubject
-import codes.afk.velvet.core.testing.PhoneScreenshotTest
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.ui.ContinueCardModel
+import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.library.ui.phone.LibraryPhoneScreen
 import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
@@ -54,6 +67,14 @@ internal class RecordingActions : LibraryActions {
         calls += "sort"
     }
 
+    override fun onSelectFilter(filter: LibraryFilter) {
+        calls += "filter:${filter.name}"
+    }
+
+    override fun onResume(card: ContinueCardModel) {
+        calls += "resume:${card.videoId}"
+    }
+
     override fun onOpen(poster: LibraryPoster) {
         calls += "open:${poster.id}"
     }
@@ -73,8 +94,11 @@ private val TvBar =
         TopDestination.Settings,
     )
 
-/** Every state of the Library on the phone (412 x 915 dp), and touch. */
-class LibraryPhoneTest : PhoneScreenshotTest() {
+/**
+ * Every state of the Library on the phone at the size its mock is drawn for (the POCO: 393 x 873 dp, its insets, live
+ * glass), under the app's tab bar; and touch.
+ */
+class LibraryPhoneTest : PocoScreenshotTest() {
     private val actions = RecordingActions()
 
     @Before
@@ -83,16 +107,21 @@ class LibraryPhoneTest : PhoneScreenshotTest() {
     }
 
     private fun show(state: LibraryUiState, name: String? = null) {
-        compose.setContent { LibraryPhoneScreen(state, actions) }
-        compose.waitForIdle()
-        if (name != null) capture(name)
+        showOnPoco {
+            VelvetTheme(FormFactor.Phone) {
+                val pages = rememberBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    LibraryPhoneScreen(state, actions, Modifier.backdropSource(pages))
+                    PhoneTabBar(PhoneTabs, TopDestination.Library, {}, pages, Modifier.align(Alignment.BottomCenter))
+                }
+            }
+        }
+        if (name != null) captureWindow(name)
     }
 
-    @Test fun watchlist() = show(LibrarySamples.watchlistFull, "phone-library-watchlist")
+    @Test fun myList() = show(LibrarySamples.phone, "phone-library")
 
-    @Test fun continueWatching() = show(LibrarySamples.continueWatching, "phone-library-continue")
-
-    @Test fun watched() = show(LibrarySamples.watched, "phone-library-watched")
+    @Test fun myListWithNothingBeingWatched() = show(LibrarySamples.watchlistFull, "phone-library-no-continue")
 
     @Test fun sortedByTitle() = show(LibrarySamples.sortedByTitle, "phone-library-by-title")
 
@@ -102,27 +131,50 @@ class LibraryPhoneTest : PhoneScreenshotTest() {
 
     @Test fun emptyWatchlist() = show(LibrarySamples.emptyWatchlist, "phone-library-empty")
 
+    @Test fun emptyWhileWatching() = show(LibrarySamples.emptyMyListWhileWatching, "phone-library-empty-continue")
+
     @Test fun emptyBecauseOfTheFilter() = show(LibrarySamples.emptyFiltered, "phone-library-empty-filtered")
 
-    @Test fun emptyContinue() = show(LibrarySamples.emptyContinue, "phone-library-empty-continue")
-
     @Test
-    fun `the pills, the controls and a poster call their actions`() {
-        show(LibrarySamples.watchlistFull)
-
-        compose.onNodeWithTag("library:Continue").performClick()
-        compose.onNodeWithTag("library:filter").performClick()
-        compose.onNodeWithTag("library:sort").performClick()
-        compose.onNodeWithTag("library:poster:tt2").performClick()
-
-        assertEquals(listOf("list:Continue", "filter", "sort", "open:tt2"), actions.calls)
+    fun scrolled() {
+        show(LibrarySamples.phone)
+        compose.onNodeWithTag("library:grid").performScrollToIndex(LAST_POSTER)
+        compose.mainClock.advanceTimeBy(STRIP_SETTLED_MILLIS)
+        compose.waitForIdle()
+        captureWindow("phone-library-scrolled")
     }
 
     @Test
-    fun `a long press on a watchlist poster removes it, on other lists it does not`() {
-        show(LibrarySamples.watchlistFull)
+    fun `the choice, the order, a still and a poster call their actions`() {
+        show(LibrarySamples.phone)
+
+        compose
+            .onNode(hasText("Movies") and hasAnyAncestor(hasTestTag("library:filter")), useUnmergedTree = true)
+            .performClick()
+        compose.onNodeWithTag("library:sort").performClick()
+        compose.onNodeWithTag("library:continue:tt1:2:3").performClick()
+        compose.onNodeWithTag("library:poster:tt2").performClick()
+
+        assertEquals(listOf("filter:Movies", "sort", "resume:tt1:2:3", "open:tt2"), actions.calls)
+    }
+
+    @Test
+    fun `a long press on a My List poster removes it`() {
+        show(LibrarySamples.phone)
         compose.onNodeWithTag("library:poster:tt2").performTouchInput { longClick() }
         assertEquals(listOf("remove:tt2"), actions.calls)
+    }
+
+    @Test
+    fun `My List says how many titles it shows`() {
+        show(LibrarySamples.seriesOnly)
+        compose.onNodeWithTag("library:count").assertTextEquals("4 titles")
+    }
+
+    private companion object {
+        const val LAST_POSTER = 12
+        const val STRIP_SETTLED_MILLIS = 500L
+        val PhoneTabs = persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library)
     }
 }
 

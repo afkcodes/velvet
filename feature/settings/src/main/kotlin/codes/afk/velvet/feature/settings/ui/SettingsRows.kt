@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.settings.ui
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleMode
@@ -43,6 +44,10 @@ internal sealed interface SettingsRow {
         val lightTile: Boolean = false,
         val dot: Dot? = null,
         val chevron: Boolean = true,
+        /** The phone's glyph for the row. */
+        val icon: RemixIcon? = null,
+        /** What holding the row opens on the phone (an add-on's order and removal), if anything. */
+        val menu: Choice? = null,
         val onClick: () -> Unit = {},
     ) : SettingsRow
 
@@ -53,6 +58,8 @@ internal sealed interface SettingsRow {
         val detail: String?,
         val on: Boolean,
         val onToggle: (Boolean) -> Unit,
+        /** The phone's glyph for the row. */
+        val icon: RemixIcon? = null,
     ) : SettingsRow
 
     /** "Add an add-on", with a plus. */
@@ -113,7 +120,7 @@ internal fun String?.languageLabel(texts: SettingsTexts): String =
     if (this == null) texts.string(R.string.settings_device_language)
     else Locale.forLanguageTag(this).getDisplayLanguage(Locale.getDefault()).replaceFirstChar { it.titlecase() }
 
-private fun List<ResourceKind>.offerLine(texts: SettingsTexts): String {
+internal fun List<ResourceKind>.offerLine(texts: SettingsTexts): String {
     val catalogs = ResourceKind.Catalog in this
     val details = ResourceKind.Meta in this
     val parts =

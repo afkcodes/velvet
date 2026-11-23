@@ -3,8 +3,10 @@ package codes.afk.velvet.feature.library
 import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.data.CardMenu
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.ui.ContinueCardModel
 import java.time.Instant
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /** The three lists of the Library, as the pills name them. */
 internal enum class LibraryList {
@@ -89,6 +91,11 @@ internal data class LibraryUiState(
     val sort: LibrarySort = LibrarySort.Added,
     val counts: LibraryCounts = LibraryCounts(),
     val content: LibraryContent = LibraryContent.Loading,
+    /**
+     * What the viewer is in the middle of, newest first and kept to the [filter], as the phone's Continue Watching row
+     * shows it above My List: each card's still once the title's detail has arrived, its poster before.
+     */
+    val continueWatching: ImmutableList<ContinueCardModel> = persistentListOf(),
     /** The long-press menu of a card (a long OK on TV), or null while none is open. */
     val menu: CardMenu? = null,
 )

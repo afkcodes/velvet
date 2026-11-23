@@ -5,16 +5,20 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
-import codes.afk.velvet.core.testing.PhoneScreenshotTest
+import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
@@ -88,8 +92,11 @@ internal object SettingsSamples {
     val problem = default.copy(problem = SettingsProblem.CouldNotSave)
 }
 
-internal class RecordingActions : SettingsActions {
+/** [addonPages]: the app has add-on pages (the phone), so an add-on's row opens one. */
+internal class RecordingActions(addonPages: Boolean = false) : SettingsActions {
     val calls = mutableListOf<String>()
+
+    override val onOpenAddon: ((String) -> Unit)? = if (addonPages) { key: String -> calls += "addon:$key" } else null
 
     override fun onAddAddon() {
         calls += "add"
@@ -136,14 +143,16 @@ internal class RecordingActions : SettingsActions {
     }
 }
 
-/** Every state of Settings on the phone (412 x 915 dp), and touch. */
-class SettingsPhoneTest : PhoneScreenshotTest() {
-    private val actions = RecordingActions()
+/**
+ * Every state of Settings on the phone at the size its mock is drawn for (the POCO: 393 x 873 dp, its insets, live
+ * glass), and touch. It opens over Home with no tab bar.
+ */
+class SettingsPhoneTest : PocoScreenshotTest() {
+    private val actions = RecordingActions(addonPages = true)
 
     private fun show(state: SettingsUiState, name: String? = null) {
-        compose.setContent { SettingsPhoneScreen(state, actions) }
-        compose.waitForIdle()
-        if (name != null) capture(name)
+        showOnPoco { SettingsPhoneScreen(state, actions, { actions.calls += "back" }) }
+        if (name != null) captureWindow(name)
     }
 
     @Test fun defaults() = show(SettingsSamples.default, "phone-settings-default")
@@ -159,11 +168,20 @@ class SettingsPhoneTest : PhoneScreenshotTest() {
     @Test fun couldNotSave() = show(SettingsSamples.problem, "phone-settings-problem")
 
     @Test
+    fun scrolledToTheFoot() {
+        show(SettingsSamples.default)
+        compose.onNodeWithTag("settings:licences").performScrollTo()
+        compose.mainClock.advanceTimeBy(STRIP_SETTLED_MILLIS)
+        compose.waitForIdle()
+        captureWindow("phone-settings-scrolled")
+    }
+
+    @Test
     fun qualityChoice() {
         show(SettingsSamples.chosen)
         compose.onNodeWithTag("settings:quality").performClick()
         compose.waitForIdle()
-        capture("phone-settings-quality-choice")
+        captureWindow("phone-settings-quality-choice")
     }
 
     @Test
@@ -183,7 +201,7 @@ class SettingsPhoneTest : PhoneScreenshotTest() {
 
         compose.onNodeWithTag("settings:audio-language").performClick()
         compose.onNodeWithTag("option:French").performClick()
-        compose.onNodeWithTag("settings:subtitles").performClick()
+        compose.onNodeWithTag("settings:subtitles").performScrollTo().performClick()
         compose.onNodeWithTag("option:Off").performClick()
 
         assertEquals(listOf("audio:fr", "subtitles:Off"), actions.calls)
@@ -200,12 +218,22 @@ class SettingsPhoneTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun `an add-on can be moved or removed from its own choice, and a new one is added`() {
+    fun `an add-on's row opens its page`() {
         show(SettingsSamples.default)
 
         compose.onNodeWithTag("settings:addon/k2").performClick()
+
+        assertEquals(listOf("addon:k2"), actions.calls)
+        compose.onNodeWithTag("settings:dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an add-on can be moved or removed by holding it, and a new one is added`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithTag("settings:addon/k2").performTouchInput { longClick() }
         compose.onNodeWithTag("option:Move up").performClick()
-        compose.onNodeWithTag("settings:addon/k1").performClick()
+        compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
         compose.onNodeWithTag("option:Remove").performClick()
         compose.onNodeWithTag("settings:add").performClick()
 
@@ -216,7 +244,7 @@ class SettingsPhoneTest : PhoneScreenshotTest() {
     fun `the ends of the list cannot move further`() {
         show(SettingsSamples.default)
 
-        compose.onNodeWithTag("settings:addon/k1").performClick()
+        compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
 
         compose.onNodeWithTag("option:Move up").assertDoesNotExist()
         compose.onNodeWithTag("option:Move down").assertIsDisplayed()
@@ -226,9 +254,18 @@ class SettingsPhoneTest : PhoneScreenshotTest() {
     fun `the licences open as a list`() {
         show(SettingsSamples.default)
 
-        compose.onNodeWithTag("settings:licences").performClick()
+        compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
 
         compose.onNodeWithTag("option:Coil").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Back leaves Settings`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        assertEquals(listOf("back"), actions.calls)
     }
 
     @Test
@@ -238,6 +275,10 @@ class SettingsPhoneTest : PhoneScreenshotTest() {
         compose.waitForIdle()
 
         assertEquals(listOf("problemShown"), actions.calls)
+    }
+
+    private companion object {
+        const val STRIP_SETTLED_MILLIS = 500L
     }
 }
 

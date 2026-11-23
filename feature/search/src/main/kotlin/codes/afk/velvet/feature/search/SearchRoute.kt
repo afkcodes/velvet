@@ -66,6 +66,13 @@ internal fun SearchHost(
                     navigation.onOpenTitle(title.type, title.id)
                 }
 
+                override fun onPlay(title: MetaPreview) {
+                    viewModel.onOpenResult()
+                    navigation.onPlayTitle(title.type, title.id)
+                }
+
+                override fun onToggleTopList() = viewModel.onToggleTopList()
+
                 override fun onRecent(text: String) = viewModel.onRecent(text)
 
                 override fun onSuggestion(text: String) = viewModel.onQueryChange(text)

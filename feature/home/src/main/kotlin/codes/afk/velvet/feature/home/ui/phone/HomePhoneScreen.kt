@@ -1,29 +1,22 @@
 package codes.afk.velvet.feature.home.ui.phone
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
@@ -31,8 +24,6 @@ import codes.afk.velvet.core.designsystem.frost.rememberStripShown
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.motion.arrival
 import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
-import codes.afk.velvet.core.designsystem.phone.PhoneButton
-import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -41,10 +32,8 @@ import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.HomeUiState
-import codes.afk.velvet.feature.home.R
-import codes.afk.velvet.feature.home.ui.EmptyMessage
 import codes.afk.velvet.feature.home.ui.Notices
-import codes.afk.velvet.feature.home.ui.SkeletonRow
+import kotlinx.coroutines.delay
 
 private const val HERO_KEY = "hero"
 
@@ -59,15 +48,28 @@ internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier:
     val arrived = rememberArrivedAfter(state.content is HomeContent.Loading)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
+            // The still blocks stay under what took their place until it has faded in over them.
+            if (state.content is HomeContent.Loading || rememberStillFading(arrived)) PhoneLoading()
             when (val content = state.content) {
                 is HomeContent.Loaded -> PhoneLoaded(state, content, actions, Modifier.arrival(arrived))
-                HomeContent.Loading -> PhoneLoading()
-                HomeContent.NoAddons -> PhoneMessage(actions, content)
-                is HomeContent.Empty -> PhoneMessage(actions, content)
-                HomeContent.Offline -> PhoneMessage(actions, content)
+                HomeContent.Loading -> Unit
+                else -> PhoneMessage(content, actions, Modifier.arrival(arrived))
             }
         }
     }
+}
+
+/** True from when [arrived] turns true until what arrived has faded in over `Arrives`. */
+@Composable
+private fun rememberStillFading(arrived: Boolean): Boolean {
+    var fading by remember { mutableStateOf(false) }
+    LaunchedEffect(arrived) {
+        if (!arrived) return@LaunchedEffect
+        fading = true
+        delay(Arrives.MS.toLong())
+        fading = false
+    }
+    return fading
 }
 
 @Composable
@@ -88,7 +90,9 @@ private fun PhoneLoaded(
     Box(modifier.fillMaxSize().backdropSource(page)) {
         HeroStage(state.heroes, pager, tops, Modifier.followHero(list, HERO_KEY).backdropSource(stage))
         LazyColumn(Modifier.fillMaxSize().testTag("home:list"), list, PaddingValues(bottom = end)) {
-            item(key = HERO_KEY, contentType = HERO_KEY) { PhoneHero(state.heroes, pager, actions, stage, tops) }
+            item(key = HERO_KEY, contentType = HERO_KEY) {
+                PhoneHero(state.heroes, pager, actions, stage, tops, offline = content.isOffline)
+            }
             items(content.items, key = { it.key }, contentType = { it.contentType() }) {
                 PhoneSection(
                     it,
@@ -104,52 +108,4 @@ private fun PhoneLoaded(
         }
     }
     StatusBarStrip(page, shown = rememberStripShown(list))
-}
-
-/** Placeholders for the hero and two rows until the first rows arrive. */
-@Composable
-private fun PhoneLoading() {
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(HeroItemHeight).background(VelvetColors.card))
-        Column(
-            Modifier.padding(top = SectionTop),
-            verticalArrangement = Arrangement.spacedBy(SectionTop),
-        ) {
-            SkeletonRow(CardKind.Wide, CardKind.Wide.phoneWidth, VelvetSpacing.lg)
-            SkeletonRow(CardKind.Poster, CardKind.Poster.phoneWidth, VelvetSpacing.lg)
-        }
-    }
-}
-
-/** No add-ons, or add-ons that gave nothing: say so, and what to do. */
-@Composable
-private fun PhoneMessage(actions: HomeActions, content: HomeContent) {
-    Box(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = VelvetSpacing.xl),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (content is HomeContent.Empty) {
-            EmptyMessage(stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_body)) {
-                Notices(content.notices)
-            }
-        } else if (content is HomeContent.Offline) {
-            EmptyMessage(stringResource(R.string.home_offline_title), stringResource(R.string.home_offline_body)) {
-                PhoneButton(
-                    text = stringResource(R.string.home_retry),
-                    onClick = actions::onRetry,
-                    modifier = Modifier.fillMaxWidth().testTag("home:retry"),
-                    style = ButtonStyle.Primary,
-                )
-            }
-        } else {
-            EmptyMessage(stringResource(R.string.home_no_addons_title), stringResource(R.string.home_no_addons_body)) {
-                PhoneButton(
-                    text = stringResource(R.string.home_add_addon),
-                    onClick = actions::onAddAddon,
-                    modifier = Modifier.fillMaxWidth().testTag("home:add"),
-                    style = ButtonStyle.Primary,
-                )
-            }
-        }
-    }
 }

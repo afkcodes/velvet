@@ -2,45 +2,19 @@ package codes.afk.velvet.feature.home
 
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
-import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
-import codes.afk.velvet.core.ui.continueFraction
-import codes.afk.velvet.core.ui.continueLabel
+import codes.afk.velvet.core.ui.continueCardOf
 import codes.afk.velvet.core.ui.episodeOf
 import codes.afk.velvet.core.ui.formatRuntime
-import codes.afk.velvet.core.ui.timeLeftLabel
 import java.util.Locale
 
 private const val GENRES_SHOWN = 2
 private val Year = Regex("""\d{4}""")
 
-/** The episode of [progress] in [info], when the add-on lists it. */
-private fun episodeIn(progress: WatchProgress, info: TitleInfo?): Video? {
-    val (season, episode) = episodeOf(progress.videoId) ?: return null
-    return info?.detail?.videos?.let { videos ->
-        videos.firstOrNull { it.id == progress.videoId }
-            ?: videos.firstOrNull { it.season == season && it.episode == episode }
-    }
-}
-
-/**
- * The card for something being watched. Before the add-on's detail arrives it shows the poster the progress remembers;
- * with it, the episode's still (or the title's backdrop).
- */
-internal fun cardOf(progress: WatchProgress, info: TitleInfo?): ContinueCardModel {
-    val title = progress.title
-    return ContinueCardModel(
-        videoId = progress.videoId,
-        titleId = title.id,
-        type = title.type,
-        name = title.name,
-        label = continueLabel(progress),
-        timeLeft = timeLeftLabel(progress.position, progress.duration),
-        fraction = continueFraction(progress),
-        artwork = episodeIn(progress, info)?.thumbnail ?: info?.detail?.background ?: title.poster,
-    )
-}
+/** The card for something being watched (see [continueCardOf]); [info] is null until the add-on's detail arrives. */
+internal fun cardOf(progress: WatchProgress, info: TitleInfo?): ContinueCardModel =
+    continueCardOf(progress, info?.detail)
 
 private fun List<String>.genreLine(): String? = take(GENRES_SHOWN).joinToString(", ").ifEmpty { null }
 

@@ -24,4 +24,20 @@
     <string name="search_space">space</string>
     <string name="search_delete">Delete</string>
     <string name="search_loading">Searching</string>
+    <string name="search_field_placeholder">Films and shows</string>
+    <string name="search_recent_short">Recent</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_top_kind">Top result · %1$s</string>
+    <string name="search_play">Play</string>
+    <string name="search_add_to_list">Add to My List</string>
+    <string name="search_remove_from_list">Remove from My List</string>
+    <string name="search_nothing_for">Nothing for “%1$s”</string>
+    <string name="search_nothing_asked">Velvet asked %1$s. Check the spelling, or try the title as it was released.</string>
+    <string name="search_nothing_try">Check the spelling, or try the title as it was released.</string>
+    <string name="search_and">" and "</string>
+    <string name="search_did_you_mean">Did you mean</string>
+    <plurals name="search_results">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
 </resources>

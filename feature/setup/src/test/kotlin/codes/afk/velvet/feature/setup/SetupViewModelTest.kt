@@ -6,8 +6,12 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.testing.FakeAddonRepository
+import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.watchedTitle
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -24,7 +28,9 @@ class SetupViewModelTest {
     @get:Rule val main = MainDispatcherRule(UnconfinedTestDispatcher())
 
     private val repository = FakeAddonRepository()
-    private val viewModel by lazy { SetupViewModel(repository) }
+    private val watchlist = FakeWatchlistRepository()
+    private val progress = FakeProgressRepository()
+    private val viewModel by lazy { SetupViewModel(repository, watchlist, progress) }
 
     @Test
     fun `starts empty, with the first link marked as AIOStreams and nothing to continue to`() = runTest {
@@ -136,7 +142,7 @@ class SetupViewModelTest {
                 override val addons = installed
             }
         repository.addOutcome = Outcome.Success(addon("AIOStreams", isAiostreams = true))
-        val laggingModel = SetupViewModel(lagging)
+        val laggingModel = SetupViewModel(lagging, watchlist, progress)
         laggingModel.state.test {
             assertTrue(awaitItem().markAiostreams)
 
@@ -173,5 +179,30 @@ class SetupViewModelTest {
             viewModel.onToggleAiostreams()
             assertTrue(awaitItem().markAiostreams)
         }
+    }
+
+    @Test
+    fun `the wall is the posters Velvet already holds, My List first, each once`() = runTest {
+        watchlist.add(watchedTitle("tt1"))
+        progress.record("tt2", watchedTitle("tt2"), 10.minutes, 100.minutes)
+        progress.record("tt1", watchedTitle("tt1"), 95.minutes, 100.minutes)
+
+        viewModel.state.test {
+            val wall = expectMostRecentItem().wall
+
+            assertEquals(listOf(watchedTitle("tt1").poster, watchedTitle("tt2").poster), wall)
+        }
+    }
+
+    @Test
+    fun `the first run has no wall`() = runTest {
+        viewModel.state.test { assertTrue(expectMostRecentItem().wall.isEmpty()) }
+    }
+
+    @Test
+    fun `the wall keeps fifteen posters and leaves out titles without one`() {
+        val posters = (1..20).map { "p$it" } + listOf(null, "p1")
+
+        assertEquals((1..15).map { "p$it" }, wallOf(posters))
     }
 }
