@@ -3,6 +3,7 @@ package codes.afk.velvet.core.designsystem.phone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.motion.popOnChange
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -39,10 +41,12 @@ private const val LIKE_POP_FROM = .6f
 /**
  * A round button of frost over artwork (48 dp, the hero's Info and My List): its [icon] in the chrome's Bone, the line
  * at rest and the fill while [active] (a saved title) or under the finger. It goes down to 90 % when pressed, as Uta's
- * controls do. [backdrop] is what it frosts; [tracks] is read while drawing, for a button that moves across it (a
- * pager's page). [contentDescription] says what it does: there is no visible label. [popKey] pops the glyph from .6 on
- * `Feels.Press` each time it changes, never at first: Uta's like, for My List. [haptic] for the affirmative actions.
- * [diameter] is 48 on a hero, 44 in a top row (a title page's Back and ⋯).
+ * controls do, or to [scale] (a play button's 91 %). [backdrop] is what it frosts; [tracks] is read while drawing, for
+ * a button that moves across it (a pager's page). [contentDescription] says what it does: there is no visible label.
+ * [popKey] pops the glyph from .6 on `Feels.Press` each time it changes, never at first: Uta's like, for My List.
+ * [haptic] for the affirmative actions. [diameter] is 48 on a hero, 44 in a top row (a title page's Back and ⋯), and
+ * the player's mock has its own (40 in its top row, 56 for the jumps), each with its [glyph]. [content] stands in for
+ * the glyph where something else fills the circle (the player's play button, which shows the buffer's ring).
  */
 @Composable
 public fun GlassCircleButton(
@@ -57,23 +61,29 @@ public fun GlassCircleButton(
     haptic: Boolean = false,
     diameter: Dp = CircleSize,
     glyph: Dp = CircleGlyph,
+    scale: Float = PressScale.CONTROL,
+    content: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val source = remember { PressSource() }
     val pressed = rememberPressed(source)
     Box(
         modifier
-            .pressable(onClick, haptic = haptic, contentDescription = contentDescription, source = source)
+            .pressable(onClick, scale, haptic, contentDescription = contentDescription, source = source)
             .size(diameter)
             .frostGlass(backdrop, tracks = tracks),
         contentAlignment = Alignment.Center,
     ) {
-        VelvetIcon(
-            icon,
-            null,
-            Modifier.size(glyph).popOnChange(popKey, LIKE_POP_FROM),
-            tint = VelvetColors.chrome,
-            active = active || pressed.value,
-        )
+        if (content != null) {
+            content()
+        } else {
+            VelvetIcon(
+                icon,
+                null,
+                Modifier.size(glyph).popOnChange(popKey, LIKE_POP_FROM),
+                tint = VelvetColors.chrome,
+                active = active || pressed.value,
+            )
+        }
     }
 }
 

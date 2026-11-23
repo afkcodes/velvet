@@ -59,13 +59,25 @@ public enum class RemixIcon(
     ChevronDown("arrow-down-s"),
     Addons("puzzle"),
     Hd("hd"),
-    FrameRate("speed-up"),
+    // A gauge: playback speed in the player, frame-rate matching in Settings.
+    Speed("speed-up"),
     Language("global"),
     Shield("shield-keyhole"),
     Link("links"),
     Offline("wifi-off"),
     Refresh("refresh"),
-    Delete("delete-bin");
+    Delete("delete-bin"),
+
+    // The phone player (its mock): the 10-second jumps are line at rest and fill under the finger, as its other glass.
+    Replay10("replay-10"),
+    Forward10("forward-10"),
+    Episodes("play-list"),
+    NextEpisode("skip-forward"),
+    PictureFit("aspect-ratio"),
+    Timer("timer"),
+    Warning("error-warning"),
+    Stats("bar-chart-box"),
+    Minus("subtract");
 
     /** The Remix symbol drawn at rest: always the line style. */
     internal val restName: String = "$remixName-line"

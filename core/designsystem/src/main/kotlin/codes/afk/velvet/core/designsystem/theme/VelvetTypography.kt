@@ -23,10 +23,10 @@ public enum class FormFactor {
     Phone,
 }
 
-private const val REGULAR = 400
-private const val MEDIUM = 500
-private const val SEMI_BOLD = 600
-private const val BOLD = 700
+internal const val REGULAR = 400
+internal const val MEDIUM = 500
+internal const val SEMI_BOLD = 600
+internal const val BOLD = 700
 
 /** Figtree (SIL OFL 1.1, bundled variable font): a rounded geometric sans, at the four weights Velvet uses. */
 private val Figtree: FontFamily =
@@ -41,9 +41,9 @@ private val Figtree: FontFamily =
     )
 
 /** DM Mono (SIL OFL 1.1) Regular: release names only. */
-private val DmMono: FontFamily = FontFamily(Font(R.font.dm_mono_regular, FontWeight.Normal))
+internal val DmMono: FontFamily = FontFamily(Font(R.font.dm_mono_regular, FontWeight.Normal))
 
-private fun cut(
+internal fun cut(
     weight: Int,
     size: Float,
     color: Color,
@@ -66,7 +66,7 @@ private fun cut(
 private val CssLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 /** CSS's `line-height: normal` for Figtree: its ascent and descent, 0.95 + 0.25 em. */
-private const val NORMAL_LINE = 1.2f
+internal const val NORMAL_LINE = 1.2f
 
 /**
  * Figtree in Velvet's type roles: sizes are in dp (sp), so a role that differs between phone and TV is chosen once,
@@ -294,6 +294,9 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
 
     /** A secret shown masked (`.mono`, an add-on's link): DM Mono 12, tertiary. */
     public val maskedLink: TextStyle = cut(REGULAR, 12f, VelvetColors.fg3, lineHeight = NORMAL_LINE, family = DmMono)
+
+    /** The player's words on the phone, from its mock. */
+    public val player: PlayerTypography = PlayerTypography()
 }
 
 /** The typography of the current form factor, provided by [VelvetTheme]. */

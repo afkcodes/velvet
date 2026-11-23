@@ -121,7 +121,7 @@ private fun playbackRows(
             texts.string(R.string.settings_frame_rate_detail),
             playback.matchFrameRate,
             actions::onMatchFrameRate,
-            icon = RemixIcon.FrameRate,
+            icon = RemixIcon.Speed,
         ),
     )
 }
