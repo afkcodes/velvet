@@ -27,6 +27,9 @@ internal class PageSlot(
     entering: Boolean = false,
 ) {
     val key: String = place.contentKey
+
+    /** It arrives and leaves as a cross-fade, not from the side ([StageMetadata.crossFade]). */
+    val crossFades: Boolean = entry.crossFades
     var entry: NavEntry<Placed> by mutableStateOf(entry)
 
     /** 0 off to the right of the screen, 1 in place. */

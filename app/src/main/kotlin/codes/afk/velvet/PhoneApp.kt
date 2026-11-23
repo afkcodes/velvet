@@ -25,6 +25,7 @@ import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.navigation.Streams
 import codes.afk.velvet.core.navigation.stage.PageStage
+import codes.afk.velvet.core.navigation.stage.StageMetadata
 import codes.afk.velvet.core.navigation.stage.StageState
 import codes.afk.velvet.core.navigation.stage.rememberStageEntries
 import codes.afk.velvet.core.navigation.stage.rememberStageState
@@ -43,8 +44,8 @@ import codes.afk.velvet.feature.streams.StreamsPhoneRoute
  * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, and over it, on the tabs' roots, the floating
  * tab bar: a capsule of frost over a soft strip that blurs and darkens what scrolls under it. Pages push in from the
  * right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a tab's root
- * takes the tab bar under with the root. Edge to edge: the pages draw under the status bar and the tab bar themselves
- * and end with room to scroll clear of it.
+ * takes the tab bar under with the root. Pages are portrait and the player landscape ([PhoneOrientation]). Edge to
+ * edge: the pages draw under the status bar and the tab bar themselves and end with room to scroll clear of it.
  */
 @Composable
 internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
@@ -64,6 +65,7 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
             )
             val current = navigator.stacks.current
             if (showsTabBar(PhoneDestinations, current)) PhoneChrome(navigator, stage, pages)
+            PhoneOrientation(navigator.stacks.top)
         }
     }
 }
@@ -100,7 +102,8 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
         entry<Streams> { key ->
             StreamsPhoneRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(navigator, key))
         }
-        entry<Player> { key ->
+        // The player turns the screen as it opens: it cross-fades in and out rather than sliding (ADR 0016).
+        entry<Player>(metadata = StageMetadata.crossFade()) { key ->
             PlayerPhoneRoute(key.type, key.videoId, key.title, rememberPlayerNavigation(navigator, key))
         }
     }

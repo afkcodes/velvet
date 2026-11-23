@@ -156,9 +156,13 @@ private fun PageFrame(state: StageState, page: PageSlot) {
     }
 }
 
-/** Where [page] stands, in pixels. Under reduced motion a page does not go under the one above it: it only fades. */
+/**
+ * Where [page] stands, in pixels. Under reduced motion, or under a page that cross-fades, a page does not go under the
+ * one above it: that one only fades.
+ */
 internal fun StageState.pageXOf(page: PageSlot, widthPx: Float, underPx: Float): Float {
-    val above = if (reduced) 0f else page.above?.arrival?.value ?: 0f
+    val over = page.above
+    val above = if (reduced || over == null || over.crossFades) 0f else over.arrival.value
     return pageX(page.arrival.value, above, widthPx, underPx)
 }
 

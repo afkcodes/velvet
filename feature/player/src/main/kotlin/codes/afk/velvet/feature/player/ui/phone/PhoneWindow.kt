@@ -2,7 +2,6 @@ package codes.afk.velvet.feature.player.ui.phone
 
 import android.app.Activity
 import android.content.Context
-import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.provider.Settings
 import android.view.WindowManager
@@ -67,9 +66,9 @@ private fun volumeOf(context: Context): Level {
 }
 
 /**
- * Sets the window up for watching on the phone, and puts it back on leaving: landscape, the system bars hidden (a swipe
- * from the edge shows them for a moment), the picture under the camera cutout, the screen kept on, and brightness given
- * back to the system.
+ * Sets the window up for watching on the phone, and puts it back on leaving: the system bars hidden (a swipe from the
+ * edge shows them for a moment), the picture under the camera cutout, the screen kept on, and brightness given back to
+ * the system. The app turns the window to landscape for the player, as it keeps every other page portrait.
  */
 @Composable
 internal fun PhonePlayerWindow() {
@@ -77,9 +76,7 @@ internal fun PhonePlayerWindow() {
     val view = LocalView.current
     DisposableEffect(activity) {
         val window = activity.window
-        val orientation = activity.requestedOrientation
         val cutoutMode = window.attributes.layoutInDisplayCutoutMode
-        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         window.attributes =
             window.attributes.apply {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -96,7 +93,6 @@ internal fun PhonePlayerWindow() {
                     layoutInDisplayCutoutMode = cutoutMode
                     screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 }
-            activity.requestedOrientation = orientation
         }
     }
 }

@@ -152,6 +152,26 @@ class PageStageTest : PhoneScreenshotTest() {
     }
 
     @Test
+    fun `the page that turns the screen cross-fades in and out, and the page under stays where it is`() {
+        start()
+        change { push(TURNS) }
+        compose.mainClock.advanceTimeBy(TAB_MID_MS)
+        page("Player").assertIsDisplayed()
+        page("HomeTab").assertIsDisplayed()
+        assertEquals("it does not slide", 0f, left("Player"), .5f)
+        assertEquals("the page under does not go left", 0f, left("HomeTab"), .5f)
+        settle()
+        page("HomeTab").assertIsNotDisplayed()
+
+        change { goBack() }
+        compose.mainClock.advanceTimeBy(TAB_MID_MS)
+        page("HomeTab").assertIsDisplayed()
+        assertEquals(0f, left("Player"), .5f)
+        settle()
+        page("Player").assertDoesNotExist()
+    }
+
+    @Test
     fun `under reduced motion a page simply lands`() {
         start(reduced = true)
         change { push(Page("Album")) }

@@ -124,3 +124,29 @@ private const val FRAME_ON_TIME_NS = 20_000_000L
 
 /** How long a page's arrival waits for one: about a quarter of a second at the worst, at 120 Hz. */
 private const val FRAMES_TO_SETTLE = 24
+
+/**
+ * A page that turns the screen (the player) comes in as a cross-fade over the page under it, which stays where it is:
+ * the screen turns as it opens, and a page sliding across a turning screen reads as neither. Uta never turns, so this
+ * is its reduced-motion cross-fade, on [Feels.Fade].
+ */
+internal fun StageState.crossIn(from: PageSlot, to: PageSlot) {
+    from.above = to
+    to.leaving = false
+    to.above = null
+    stack = stack.filter { it !== to } + to
+    becomeTop(to)
+    starting = { launchNow { if (reduced) to.fade.snapTo(1f) else to.fade.animateTo(1f, Feels.Fade.progress()) } }
+}
+
+/** And it goes the same way: it fades from over the page under it, which is already in its place. */
+internal fun StageState.crossOut(from: PageSlot, to: PageSlot) {
+    from.opening?.cancel()
+    stack = stack.filter { it !== to && it !== from } + to + from
+    to.above = from
+    to.leaving = false
+    from.leaving = true
+    becomeTop(to)
+    handed = null
+    starting = { launchNow { if (reduced) from.fade.snapTo(0f) else from.fade.animateTo(0f, Feels.Fade.progress()) } }
+}

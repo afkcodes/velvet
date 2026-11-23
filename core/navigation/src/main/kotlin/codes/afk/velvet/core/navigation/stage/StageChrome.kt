@@ -47,21 +47,24 @@ public fun Modifier.stageChrome(state: StageState): Modifier = layout { measurab
     .graphicsLayer { chromeLayer(state) }
     .drawWithContent { drawChrome(state) }
 
-/** Where the chrome stands: with its root. Under reduced motion it fades as the page over its root does. */
+/** Where the chrome stands: with its root. Under a page that only fades over its root, it fades with it. */
 private fun GraphicsLayerScope.chromeLayer(state: StageState) {
     val root = state.chromeRoot()
     val cover = state.chromeCover()
+    val fades = cover != null && state.fadesOver(cover)
     translationX = if (root == null) 0f else state.pageXOf(root, size.width, Poses.UnderX.toPx())
-    alpha = if (state.reduced && cover != null) 1f - cover.fade.value.coerceIn(0f, 1f) else 1f
-    compositingStrategy =
-        if (cover != null && !state.reduced) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    alpha = if (cover != null && fades) 1f - cover.fade.value.coerceIn(0f, 1f) else 1f
+    compositingStrategy = if (cover != null && !fades) CompositingStrategy.Offscreen else CompositingStrategy.Auto
 }
+
+/** [cover] only fades over what is under it: under reduced motion, or a page that cross-fades. */
+private fun StageState.fadesOver(cover: PageSlot): Boolean = reduced || cover.crossFades
 
 /** The chrome cut at the edge of the page coming over it, under that page's dim and shadow. */
 private fun ContentDrawScope.drawChrome(state: StageState) {
     val root = state.chromeRoot()
     val cover = state.chromeCover()
-    if (root == null || cover == null || state.reduced) {
+    if (root == null || cover == null || state.fadesOver(cover)) {
         drawContent()
         return
     }

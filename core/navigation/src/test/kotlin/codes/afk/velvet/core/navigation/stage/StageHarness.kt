@@ -31,6 +31,9 @@ internal data object LibraryTab : NavKey
 
 internal data class Page(val name: String) : NavKey
 
+/** The page that turns the screen, as the player does: it cross-fades. */
+internal val TURNS = Page("Player")
+
 /**
  * Three tabs whose pages are colours with their names, the chrome a bar at the foot, and a back input a test drives as
  * the system's gesture would.
@@ -56,7 +59,10 @@ internal class StageHarness {
             onDispose {}
         }
         val stage = rememberStageState()
-        val entries = rememberStageEntries(stacks) { key -> NavEntry(key) { PageOf(key) } }
+        val entries =
+            rememberStageEntries(stacks) { key ->
+                NavEntry(key, metadata = if (key == TURNS) StageMetadata.crossFade() else emptyMap()) { PageOf(key) }
+            }
         Box(modifier.fillMaxSize().background(Color.Black)) {
             PageStage(stage, entries, onBack = { stacks.goBack() }, reduced = reduced)
             Box(Modifier.fillMaxSize().stageChrome(stage)) {

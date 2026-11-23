@@ -97,13 +97,13 @@ public class StageState internal constructor(private val scope: CoroutineScope) 
     private fun change(from: PageSlot, wanted: NavEntry<Placed>, next: StageEntries) {
         val kept = slotOf(wanted)
         val fresh = kept == null
-        when (changeFrom(from.place, wanted.place)) {
-            PageChange.Push -> push(from, kept ?: made(arriving(wanted, reduced)), fresh)
-            PageChange.Pop -> pop(from, kept ?: made(PageSlot(wanted, wanted.place)))
-            PageChange.Tab -> {
-                val dir = tabDirection(from.place.root, wanted.place.root, next.roots)
-                tab(from, kept ?: made(fadingIn(wanted, dir, reduced)), dir, fresh)
-            }
+        val change = changeFrom(from.place, wanted.place)
+        val dir = tabDirection(from.place.root, wanted.place.root, next.roots)
+        val to = kept ?: made(newSlot(change, wanted, dir, reduced))
+        when (change) {
+            PageChange.Push -> if (to.crossFades) crossIn(from, to) else push(from, to, fresh)
+            PageChange.Pop -> if (from.crossFades) crossOut(from, to) else pop(from, to)
+            PageChange.Tab -> tab(from, to, dir, fresh)
         }
     }
 
@@ -153,3 +153,13 @@ private fun arriving(entry: NavEntry<Placed>, reduced: Boolean): PageSlot =
 /** A tab's page about to come in: clear, and 16 dp to the side it comes from. Under reduced motion, whole. */
 private fun fadingIn(entry: NavEntry<Placed>, dir: Int, reduced: Boolean): PageSlot =
     PageSlot(entry, entry.place, fade = if (reduced) 1f else 0f, slideDp = if (reduced) 0f else dir * Poses.TabX.value)
+
+/** A page not yet on the stage, in the pose [change] starts it from. */
+private fun newSlot(change: PageChange, entry: NavEntry<Placed>, dir: Int, reduced: Boolean): PageSlot =
+    when (change) {
+        PageChange.Push ->
+            if (entry.crossFades) PageSlot(entry, entry.place, fade = if (reduced) 1f else 0f)
+            else arriving(entry, reduced)
+        PageChange.Pop -> PageSlot(entry, entry.place)
+        PageChange.Tab -> fadingIn(entry, dir, reduced)
+    }
