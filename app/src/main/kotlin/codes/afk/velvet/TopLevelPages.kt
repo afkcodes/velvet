@@ -71,38 +71,38 @@ internal fun NavBackStack<NavKey>.select(destination: TopDestination) {
  * way a play button does; looking the title up takes a moment (it is cached), so it runs off the click.
  */
 @Composable
-internal fun rememberSearchNavigation(backStack: NavBackStack<NavKey>, launcher: PlayLauncher): SearchNavigation {
+internal fun rememberSearchNavigation(navigator: AppNavigator, launcher: PlayLauncher): SearchNavigation {
     val scope = rememberCoroutineScope()
-    return remember(backStack, launcher, scope) {
+    return remember(navigator, launcher, scope) {
         SearchNavigation(
             onOpenTitle = { type: ContentType, titleId: String ->
-                scope.launch { launcher.forTitle(type, titleId)?.let(backStack::push) }
+                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
-            onSelectDestination = backStack::select,
+            onSelectDestination = navigator::select,
         )
     }
 }
 
 /** What the Library does with a poster: open the title as Search does, or resume the video the viewer was in. */
 @Composable
-internal fun rememberLibraryNavigation(backStack: NavBackStack<NavKey>, launcher: PlayLauncher): LibraryNavigation {
+internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLauncher): LibraryNavigation {
     val scope = rememberCoroutineScope()
-    return remember(backStack, launcher, scope) {
+    return remember(navigator, launcher, scope) {
         LibraryNavigation(
             onOpenTitle = { type: ContentType, titleId: String ->
-                scope.launch { launcher.forTitle(type, titleId)?.let(backStack::push) }
+                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
             onResume = { type: ContentType, videoId: String ->
-                scope.launch { backStack.push(launcher.forResume(type, videoId)) }
+                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
             },
-            onSelectDestination = backStack::select,
+            onSelectDestination = navigator::select,
         )
     }
 }
 
 /** What Settings does: adding an add-on goes through the same Setup screen as the first one. */
 @Composable
-internal fun rememberSettingsNavigation(backStack: NavBackStack<NavKey>): SettingsNavigation =
-    remember(backStack) {
-        SettingsNavigation(onAddAddon = backStack::openSetup, onSelectDestination = backStack::select)
+internal fun rememberSettingsNavigation(navigator: AppNavigator): SettingsNavigation =
+    remember(navigator) {
+        SettingsNavigation(onAddAddon = navigator::openSetup, onSelectDestination = navigator::select)
     }

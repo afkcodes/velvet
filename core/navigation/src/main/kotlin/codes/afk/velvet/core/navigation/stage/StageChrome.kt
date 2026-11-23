@@ -1,0 +1,89 @@
+package codes.afk.velvet.core.navigation.stage
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import codes.afk.velvet.core.designsystem.motion.Poses
+
+/**
+ * The tab root the chrome belongs to now: the highest root page on screen. Null when none is (a page pushed over every
+ * root has come to rest), and the chrome is not placed at all. Allocates nothing: it is read while drawing.
+ */
+internal fun StageState.chromeRoot(): PageSlot? {
+    val pages = stack
+    for (z in pages.lastIndex downTo lowestShown.coerceAtLeast(0)) {
+        if (pages[z].place.depth == 0) return pages[z]
+    }
+    return null
+}
+
+/** The page coming over the chrome's root, or going from it; null when the root is on top. */
+internal fun StageState.chromeCover(): PageSlot? = chromeRoot()?.let { stack.getOrNull(zOf(it) + 1) }
+
+/**
+ * The chrome of the tab roots (the phone's tab bar and the strip under it), drawn over the stage as though it were part
+ * of the root page it stands on. A page pushed over a root comes over the chrome too: the chrome goes to −118 dp with
+ * the root, under the same dim and the pushed page's shadow, and is cut at that page's edge; a pop brings it back the
+ * same way, under the finger on a back swipe. On a tab change it stays where it is. It stays outside the pages the
+ * glass reads, so the glass never reads itself. Put it on a box the size of the stage.
+ */
+public fun Modifier.stageChrome(state: StageState): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) {
+        // Read in placement: the chrome comes and goes with its root and composes nothing for it.
+        if (state.chromeRoot() != null) placeable.place(0, 0)
+    }
+}
+    .graphicsLayer { chromeLayer(state) }
+    .drawWithContent { drawChrome(state) }
+
+/** Where the chrome stands: with its root. Under reduced motion it fades as the page over its root does. */
+private fun GraphicsLayerScope.chromeLayer(state: StageState) {
+    val root = state.chromeRoot()
+    val cover = state.chromeCover()
+    translationX = if (root == null) 0f else state.pageXOf(root, size.width, Poses.UnderX.toPx())
+    alpha = if (state.reduced && cover != null) 1f - cover.fade.value.coerceIn(0f, 1f) else 1f
+    compositingStrategy =
+        if (cover != null && !state.reduced) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+}
+
+/** The chrome cut at the edge of the page coming over it, under that page's dim and shadow. */
+private fun ContentDrawScope.drawChrome(state: StageState) {
+    val root = state.chromeRoot()
+    val cover = state.chromeCover()
+    if (root == null || cover == null || state.reduced) {
+        drawContent()
+        return
+    }
+    val x = state.pageXOf(root, size.width, Poses.UnderX.toPx())
+    val edge = state.pageXOf(cover, size.width, Poses.UnderX.toPx()) - x
+    val arrival = cover.arrival.value
+    clipRect(right = edge) {
+        this@drawChrome.drawContent()
+        if (arrival > 0f && arrival < 1f) {
+            drawRect(Color.Black, alpha = pushDim(arrival, Poses.PUSH_DIM), blendMode = BlendMode.SrcAtop)
+            translate(left = -x) { drawPushShadow(arrival, BlendMode.SrcAtop) }
+        }
+    }
+}
+
+/** The chrome takes no touch while its root is not the page on top: it is going under, or coming back. */
+public fun Modifier.stageChromeTouch(state: StageState): Modifier =
+    pointerInput(state) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (state.chromeRoot()?.isTop != true) event.changes.forEach { it.consume() }
+            }
+        }
+    }

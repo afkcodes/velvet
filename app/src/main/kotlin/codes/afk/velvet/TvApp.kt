@@ -1,6 +1,7 @@
 package codes.afk.velvet
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -36,10 +37,11 @@ import codes.afk.velvet.feature.streams.StreamsTvRoute
 @Composable
 internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusStyle) {
     val backStack = rememberAppBackStack(start)
-    val navigation = rememberHomeNavigation(backStack, launcher)
-    val searchNavigation = rememberSearchNavigation(backStack, launcher)
-    val libraryNavigation = rememberLibraryNavigation(backStack, launcher)
-    val settingsNavigation = rememberSettingsNavigation(backStack)
+    val navigator = remember(backStack) { TvNavigator(backStack) }
+    val navigation = rememberHomeNavigation(navigator, launcher)
+    val searchNavigation = rememberSearchNavigation(navigator, launcher)
+    val libraryNavigation = rememberLibraryNavigation(navigator, launcher)
+    val settingsNavigation = rememberSettingsNavigation(navigator)
     VelvetTheme(FormFactor.Tv, focusStyle = focusStyle.toStyle()) {
         NavDisplay(
             backStack = backStack,
@@ -54,10 +56,10 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
                     entry<Library> { LibraryTvRoute(TvDestinations, libraryNavigation) }
                     entry<Settings> { SettingsTvRoute(TvDestinations, settingsNavigation) }
                     entry<Streams> { key ->
-                        StreamsTvRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(backStack, key))
+                        StreamsTvRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(navigator, key))
                     }
                     entry<Player> { key ->
-                        PlayerTvRoute(key.type, key.videoId, key.title, rememberPlayerNavigation(backStack, key))
+                        PlayerTvRoute(key.type, key.videoId, key.title, rememberPlayerNavigation(navigator, key))
                     }
                 },
         )

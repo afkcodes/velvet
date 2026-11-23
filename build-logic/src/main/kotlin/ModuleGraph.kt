@@ -35,7 +35,7 @@ private val coreModuleDependencies: Map<String, Set<String>> =
         ":core:playback" to setOf(":core:model", ":core:common"),
         ":core:designsystem" to emptySet(),
         ":core:ui" to setOf(":core:designsystem", ":core:model"),
-        ":core:navigation" to setOf(":core:model"),
+        ":core:navigation" to setOf(":core:model", ":core:designsystem"),
     )
 
 /** Modules that stay pure JVM so their tests run without Android. */

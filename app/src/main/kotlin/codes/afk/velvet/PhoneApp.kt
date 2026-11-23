@@ -6,14 +6,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
+import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.ChromeFade
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.motion.rememberReducedMotion
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -24,6 +24,12 @@ import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.navigation.Streams
+import codes.afk.velvet.core.navigation.stage.PageStage
+import codes.afk.velvet.core.navigation.stage.StageState
+import codes.afk.velvet.core.navigation.stage.rememberStageEntries
+import codes.afk.velvet.core.navigation.stage.rememberStageState
+import codes.afk.velvet.core.navigation.stage.stageChrome
+import codes.afk.velvet.core.navigation.stage.stageChromeTouch
 import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.feature.home.HomePhoneRoute
 import codes.afk.velvet.feature.library.LibraryPhoneRoute
@@ -34,65 +40,68 @@ import codes.afk.velvet.feature.setup.SetupPhoneRoute
 import codes.afk.velvet.feature.streams.StreamsPhoneRoute
 
 /**
- * The phone app: its own navigation display over an app-owned back stack, and over it, on the top-level pages (Home,
- * Search, Library), the floating tab bar: a capsule of frost over a soft strip that blurs and darkens what scrolls
- * under it (not on Setup, Settings, the stream list or the player). Edge to edge: the pages draw under the status bar
- * and the tab bar themselves and end with room to scroll clear of it. Back goes through Navigation 3's NavigationEvent
- * handling, so the predictive back gesture works.
+ * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, and over it, on the tabs' roots, the floating
+ * tab bar: a capsule of frost over a soft strip that blurs and darkens what scrolls under it. Pages push in from the
+ * right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a tab's root
+ * takes the tab bar under with the root. Edge to edge: the pages draw under the status bar and the tab bar themselves
+ * and end with room to scroll clear of it.
  */
 @Composable
 internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
-    val backStack = rememberAppBackStack(start)
-    val navigation = rememberHomeNavigation(backStack, launcher)
-    val searchNavigation = rememberSearchNavigation(backStack, launcher)
-    val libraryNavigation = rememberLibraryNavigation(backStack, launcher)
-    val settingsNavigation = rememberSettingsNavigation(backStack)
+    val navigator = rememberPhoneNavigator(start)
+    val entries = rememberStageEntries(navigator.stacks, rememberPhoneEntries(navigator, launcher))
     // The pages, which the tab bar and the strip under it frost.
     val pages = rememberBackdrop()
+    val stage = rememberStageState()
     VelvetTheme(FormFactor.Phone) {
         Box(Modifier.fillMaxSize().background(VelvetColors.page)) {
-            NavDisplay(
-                backStack = backStack,
+            PageStage(
+                stage,
+                entries,
+                onBack = navigator::back,
+                reduced = rememberReducedMotion(),
                 modifier = Modifier.fillMaxSize().backdropSource(pages),
-                onBack = { backStack.removeLastOrNull() },
-                entryDecorators =
-                    listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-                entryProvider =
-                    entryProvider {
-                        entry<Setup> { SetupPhoneRoute(onContinue = backStack::openHome) }
-                        entry<Home> { HomePhoneRoute(navigation) }
-                        entry<Search> { SearchPhoneRoute(searchNavigation) }
-                        entry<Library> { LibraryPhoneRoute(libraryNavigation) }
-                        entry<Settings> { SettingsPhoneRoute(settingsNavigation) }
-                        entry<Streams> { key ->
-                            StreamsPhoneRoute(
-                                key.type,
-                                key.videoId,
-                                key.title,
-                                rememberStreamsNavigation(backStack, key),
-                            )
-                        }
-                        entry<Player> { key ->
-                            PlayerPhoneRoute(
-                                key.type,
-                                key.videoId,
-                                key.title,
-                                rememberPlayerNavigation(backStack, key),
-                            )
-                        }
-                    },
             )
-            val current = backStack.lastOrNull()?.topDestination()
-            if (current != null && showsTabBar(PhoneDestinations, backStack.lastOrNull())) {
-                ChromeFade(pages, Modifier.align(Alignment.BottomCenter))
-                PhoneTabBar(
-                    PhoneDestinations,
-                    current = current,
-                    onSelect = backStack::select,
-                    backdrop = pages,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+            val current = navigator.stacks.current
+            if (showsTabBar(PhoneDestinations, current)) PhoneChrome(navigator, stage, pages)
+        }
+    }
+}
+
+/** The tab bar and the strip under it, standing on the tab root they belong to. */
+@Composable
+private fun PhoneChrome(navigator: PhoneNavigator, stage: StageState, pages: Backdrop) {
+    val current = navigator.stacks.current.topDestination() ?: return
+    Box(Modifier.fillMaxSize().stageChrome(stage)) {
+        ChromeFade(pages, Modifier.align(Alignment.BottomCenter))
+        PhoneTabBar(
+            PhoneDestinations,
+            current = current,
+            onSelect = navigator::select,
+            backdrop = pages,
+            modifier = Modifier.align(Alignment.BottomCenter).stageChromeTouch(stage),
+        )
+    }
+}
+
+/** Every page the phone has, and what each does. */
+@Composable
+private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLauncher): (NavKey) -> NavEntry<NavKey> {
+    val navigation = rememberHomeNavigation(navigator, launcher)
+    val searchNavigation = rememberSearchNavigation(navigator, launcher)
+    val libraryNavigation = rememberLibraryNavigation(navigator, launcher)
+    val settingsNavigation = rememberSettingsNavigation(navigator)
+    return entryProvider {
+        entry<Setup> { SetupPhoneRoute(onContinue = navigator::openHome) }
+        entry<Home> { HomePhoneRoute(navigation) }
+        entry<Search> { SearchPhoneRoute(searchNavigation) }
+        entry<Library> { LibraryPhoneRoute(libraryNavigation) }
+        entry<Settings> { SettingsPhoneRoute(settingsNavigation) }
+        entry<Streams> { key ->
+            StreamsPhoneRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(navigator, key))
+        }
+        entry<Player> { key ->
+            PlayerPhoneRoute(key.type, key.videoId, key.title, rememberPlayerNavigation(navigator, key))
         }
     }
 }
