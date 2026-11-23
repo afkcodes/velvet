@@ -135,3 +135,36 @@ Tears of Steel:
   (frames of 77 and 82 ms: 44 ms forgetting it, the window turning back), not the frost; the script now measures the
   three apart. With the controls and the Speed popover up over the playing film the app takes 37 % of a core, 40 %
   before (21 % and 20 % with no chrome).
+
+## Amendment: one choice of a few, segments or a picker (2026-11-24)
+The owner: "this segment control on the sources sheet looks weird, and in other places as well it seems to get clipped",
+and then, of a capsule that scrolled when its segments did not fit: "this scrolling segment control is not good." Two
+controls had grown apart (`GlassSegments` for the seasons and the sources, `SegmentedControl` for Library and Search),
+each with its own geometry, motion and press; the chosen pill was not concentric with its capsule; on the sources sheet
+the capsule was frost with no backdrop of its own, so it was the solid stand-in, a dark slab inside the sheet's glass;
+and four seasons or more were crushed beside "Episodes". Decided by the architect, to whom the owner delegated it:
+- **One control**, `GlassSegments`, wherever a choice of a few appears: the title page's and the player's seasons, the
+  sources' resolutions, Library's and Search's All / Movies / Series, and See all's genres (which were a row of chips
+  that scrolled, `ChoiceChip`, now removed). The player's speeds stay a row of Bone pills (`pl-speed`): a popover's
+  choices, not a segmented control in its mock.
+- **It never scrolls.** It is a segmented control for up to four short choices that fit on one line in the room it is
+  given at the current width and font scale, measured as it is laid out; otherwise it is a **picker pill**: the same
+  capsule, 36 dp, with the chosen one's label and a down line glyph ("Season 2 ⌄", "All genres ⌄"), which raises the
+  one sheet with every choice as a row (its count or detail at the end, the chosen one ticked); a row chooses and lowers
+  it. Raised from a sheet that is up (the sources' resolutions), the picker takes that sheet's place and gives it back
+  (`SheetState.showOver`): still one sheet. Where it lands: a series with one to three seasons has segments beside
+  "Episodes", four or more the seasons' picker (each season's row says how many episodes it holds); the sources'
+  resolutions are segments while they fit (All and four resolutions are five: the picker); Library's and Search's All /
+  Movies / Series are always segments (the order and the count beside them shorten first); See all's genres are the
+  genres' picker.
+- **Concentric segments.** The capsule is 36 dp tall (radius 18) and 3 dp in on all four sides, the segments 30 tall
+  (radius 15), 13 dp to each side of their words (the mock's `.seasons`; `.seg2`'s 14 is not kept), each as wide as its
+  label in semibold so a choice moves nothing. The highlight is drawn where the chosen segment is laid out, in the
+  capsule's own space, so at either end it is as far from the capsule's end as from its top. It travels on `Snap`, x
+  and width together, as the tab bar's; a segment goes down as a tab does and the capsule never moves; the pill goes down
+  as glass buttons do.
+- **Two surfaces.** Over the page the capsule is frost, its highlight the chrome's 10 %. Inside a sheet or a panel that
+  is already glass it is a quiet fill on that glass, the chrome at 6 % under the frost's rim, never a blur of its own
+  or the solid stand-in, its highlight the chrome at 12 %. The pill is the same capsule on either.
+- **Words.** The chosen one semibold chrome, the rest the chrome at 52 %; a count 5 dp after its label, tertiary, and
+  secondary on the chosen segment, where tertiary on 12 % is 4.35:1 against the 4.5 words need.

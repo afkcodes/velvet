@@ -20,7 +20,9 @@
     <string name="home_offline_banner">Offline · showing what Velvet remembers</string>
     <string name="home_offline_retry">Retry</string>
     <string name="see_all_back">Back</string>
-    <string name="see_all_all">All</string>
+    <!-- A catalog's genres as a picker: the whole catalog, and the heading of its sheet. -->
+    <string name="see_all_all_genres">All genres</string>
+    <string name="see_all_genres">Genres</string>
     <string name="see_all_more_failed">Load more</string>
     <string name="see_all_gone_title">This catalog is gone</string>
     <string name="see_all_gone_body">Its add-on was removed or switched off.</string>

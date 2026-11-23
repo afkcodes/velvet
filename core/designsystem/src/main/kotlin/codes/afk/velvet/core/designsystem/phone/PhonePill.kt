@@ -39,14 +39,14 @@ private const val COUNT_ALPHA = 0.6f
 private const val FILL_MS = 220
 private const val INK_MS = 250
 
-/** The pill a row's fill stands on, shared by the pills of one row so the fill can slide from one to the next. */
+/**
+ * The pill a row's fill stands on, shared by the pills of one row (`remember { PillFill() }`) so the fill can slide
+ * from one to the next.
+ */
 @Stable
 public class PillFill {
     internal var standsOn: LayoutCoordinates? = null
 }
-
-/** A [PillFill] for one row of pills. */
-@Composable public fun rememberPillFill(): PillFill = remember { PillFill() }
 
 /**
  * A filter pill on the phone (Watchlist, Season 2): white 10 %, or white with page-coloured text when [selected]. An

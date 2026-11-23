@@ -93,19 +93,45 @@ public class SheetState internal constructor() {
     /** How the next close moves: [Feels.SheetClose], or [Feels.DragOut] with the finger's speed after a pull. */
     internal var closing: Pair<Feel, Float> = Feels.SheetClose to 0f
 
+    /** What [showOver] put [content] in place of: it comes back when [content] goes. */
+    private var under: SheetContent? = null
+
     /** Raises the sheet with [content], over whatever sheet was up. */
     public fun show(content: SheetContent) {
-        if (open && this.content !== content) this.content?.onDismissed?.invoke()
+        if (open && this.content !== content) {
+            this.content?.onDismissed?.invoke()
+            under?.onDismissed?.invoke()
+        }
+        under = null
         this.content = content
         closing = Feels.SheetClose to 0f
         open = true
     }
 
-    /** Lowers it. */
+    /**
+     * Shows [content] on the sheet that is up, in place of what it shows, which comes back when [content] goes: a
+     * choice made from a sheet (the sources' resolutions when they are a picker). Still one sheet, which changes height
+     * on `Feels.Sheet`. With no sheet up it is [show].
+     */
+    public fun showOver(content: SheetContent) {
+        if (!open || under != null) return show(content)
+        under = this.content
+        this.content = content
+        closing = Feels.SheetClose to 0f
+    }
+
+    /** Lowers it, or brings back what [showOver] showed this in place of. */
     public fun dismiss() {
         if (!open) return
-        open = false
         content?.onDismissed?.invoke()
+        val back = under
+        if (back == null) {
+            open = false
+        } else {
+            under = null
+            content = back
+            closing = Feels.SheetClose to 0f
+        }
     }
 
     /** Whether the sheet is up. */

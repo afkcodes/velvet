@@ -2,8 +2,6 @@ package codes.afk.velvet.core.designsystem.frost
 
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
@@ -18,15 +16,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
@@ -104,9 +98,7 @@ private class FrostGlassNode(
     private val clip = Path()
     private var corner = CornerRadius.Zero
     private var sheen: Brush? = null
-    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val rimOuter = RectF()
-    private val rimInner = RectF()
+    private val rim = GlassRim()
 
     private val recipe: GlassRecipe
         get() = if (style == GlassStyle.Sheet) Frost.SheetGlass else Frost.NavGlass
@@ -140,7 +132,7 @@ private class FrostGlassNode(
         }
         drawRoundRect(color = recipe.tint, cornerRadius = corner)
         sheen?.let { drawRoundRect(brush = it, cornerRadius = corner) }
-        drawRim()
+        with(rim) { drawRim() }
         drawContent()
     }
 
@@ -151,9 +143,7 @@ private class FrostGlassNode(
         clip.rewind()
         clip.addRoundRect(RoundRect(0f, 0f, size.width, size.height, corner))
         sheen = Brush.verticalGradient(*recipe.sheen.toTypedArray())
-        rimPaint.color = recipe.rimTop.toArgb()
-        rimOuter.set(0f, 0f, size.width, size.height)
-        rimInner.set(0f, Frost.RimTopWidth.toPx(), size.width, size.height)
+        with(rim) { fit(size, recipe, corner) }
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
@@ -198,34 +188,6 @@ private class FrostGlassNode(
         }
         drawRoundRect(color = Frost.Ground, cornerRadius = corner)
         clipPath(clip) { translate(-left, -top) { scale(1f / k, 1f / k, pivot = Offset.Zero) { drawLayer(layer) } } }
-    }
-
-    private fun DrawScope.drawRim() {
-        // `inset 0 0 0 1px`: a line just inside the edge.
-        val width = Frost.RimAllWidth.toPx()
-        drawRoundRect(
-            color = recipe.rimAll,
-            topLeft = Offset(width / 2f, width / 2f),
-            size = Size(size.width - width, size.height - width),
-            cornerRadius = CornerRadius((corner.x - width / 2f).coerceAtLeast(0f)),
-            style = Stroke(width),
-        )
-        // `inset 0 1px 0`: the top edge catching light, the shape less itself moved down 1 dp. A double round rect is
-        // drawn analytically, where a path would need a mask; it arrived in Android 10.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val innerRadius = corner.x.coerceAtMost(rimInner.height() / 2f)
-            drawIntoCanvas {
-                it.nativeCanvas.drawDoubleRoundRect(
-                    rimOuter,
-                    corner.x,
-                    corner.x,
-                    rimInner,
-                    innerRadius,
-                    innerRadius,
-                    rimPaint,
-                )
-            }
-        }
     }
 }
 

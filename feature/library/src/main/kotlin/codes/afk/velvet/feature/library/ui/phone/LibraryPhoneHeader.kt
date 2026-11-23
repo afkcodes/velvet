@@ -25,13 +25,16 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.phone.SegmentedControl
+import codes.afk.velvet.core.designsystem.phone.GlassSegments
+import codes.afk.velvet.core.designsystem.phone.Segment
+import codes.afk.velvet.core.designsystem.phone.SegmentsSurface
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -53,6 +56,9 @@ import kotlinx.collections.immutable.persistentListOf
 // right.
 private val HeadingTop = 18.dp
 private val BarTop = 14.dp
+
+/** The least space between the choice and the order, which shortens before the choice does. */
+private val BarGap = 12.dp
 private val SortGap = 4.dp
 private val SortGlyph = 16.dp
 
@@ -112,25 +118,43 @@ private fun Bar(state: LibraryUiState, actions: LibraryActions, stage: Backdrop)
     val all = stringResource(R.string.library_all)
     val movies = stringResource(R.string.library_filter_movies)
     val series = stringResource(R.string.library_filter_series)
-    val labels: ImmutableList<String> = remember(all, movies, series) { persistentListOf(all, movies, series) }
+    val filters: ImmutableList<Segment> =
+        remember(all, movies, series) {
+            persistentListOf(
+                Segment(LibraryFilter.All.name, all),
+                Segment(LibraryFilter.Movies.name, movies),
+                Segment(LibraryFilter.Series.name, series),
+            )
+        }
     Row(
         Modifier.fillMaxWidth().padding(top = BarTop),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SegmentedControl(
-            labels,
-            state.filter.ordinal,
-            { actions.onSelectFilter(LibraryFilter.entries[it]) },
-            stage,
+        // The choice is always segments: it has the room it needs first, and the order shortens at large font sizes.
+        GlassSegments(
+            filters,
+            state.filter.name,
+            { actions.onSelectFilter(LibraryFilter.valueOf(it)) },
+            SegmentsSurface.OnPage(stage),
+            stringResource(R.string.library_show),
             Modifier.testTag("library:filter"),
         )
         Row(
-            Modifier.pressable(actions::onNextSort).testTag("library:sort"),
+            Modifier.padding(start = BarGap)
+                .weight(1f, fill = false)
+                .pressable(actions::onNextSort)
+                .testTag("library:sort"),
             horizontalArrangement = Arrangement.spacedBy(SortGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(state.sort.label(), style = VelvetTheme.typography.detail)
+            BasicText(
+                state.sort.label(),
+                Modifier.weight(1f, fill = false),
+                style = VelvetTheme.typography.detail,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             VelvetIcon(RemixIcon.ChevronDown, null, Modifier.size(SortGlyph), tint = VelvetColors.fg2)
         }
     }

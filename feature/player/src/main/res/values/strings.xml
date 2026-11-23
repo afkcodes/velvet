@@ -65,6 +65,7 @@
     <string name="player_service">Service</string>
     <string name="player_addon">Add-on</string>
     <string name="player_season">Season %1$d</string>
+    <string name="player_seasons">Seasons</string>
     <string name="player_up_next">Up next · %1$s</string>
     <string name="player_same_release">same release</string>
     <string name="player_play_in">Play in %1$d</string>
