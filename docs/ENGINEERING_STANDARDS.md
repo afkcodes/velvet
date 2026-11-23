@@ -217,6 +217,24 @@ Fakes before mocks; MockK only where a fake is impossible. JUnit4 throughout.
 
 Release builds use R8 and baseline profiles. Never measure a debuggable build.
 
+### Measuring with the profile variant
+
+The `profile` build type (convention plugin `velvet.android.application`) is the release build with a
+different identity: R8 and shrinking, not debuggable, `profileable` (so `dumpsys gfxinfo` and Perfetto
+work), package `codes.afk.velvet.profile`, label "Velvet Profile", signed with the debug key and never
+shipped. It installs beside the owner's debug build, which a release install could not do without
+uninstalling it and wiping its encrypted add-on setup. Like debug, it allows plain HTTP to the loopback
+only, so the sample add-on (`tools/dev-addon`) is reachable over `adb reverse`.
+
+- `tools/profile-measure.sh [--no-build] [adb-serial]` builds, installs, compiles ahead of time, clears
+  the profile package's data (never `codes.afk.velvet`), runs first-run setup (sample add-on and
+  Cinemeta) and prints p50, p90, p95, p99, janky frames and GPU p95 from `dumpsys gfxinfo` for Home
+  flings, hero swipes, tab switches, Settings push and back swipe, the title page and the player's
+  controls. Serve the sample add-on first (`tools/dev-addon/serve.sh`); the phone is a real one (1080x2400
+  coordinates), never an emulator.
+- Report profile numbers, not debug ones, in PRs that claim a frame cost. Debug runs about 2x slower.
+- Before measuring a new screen, add its journey to the script and walk it once by hand.
+
 ## Security and privacy
 
 - Secrets are stored encrypted (Tink) and never in plain preferences, logs, screenshots or bug
