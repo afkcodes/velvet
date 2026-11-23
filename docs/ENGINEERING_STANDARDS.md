@@ -229,9 +229,9 @@ only, so the sample add-on (`tools/dev-addon`) is reachable over `adb reverse`.
 - `tools/profile-measure.sh [--no-build] [adb-serial]` builds, installs, compiles ahead of time, clears
   the profile package's data (never `codes.afk.velvet`), runs first-run setup (sample add-on and
   Cinemeta) and prints p50, p90, p95, p99, janky frames and GPU p95 from `dumpsys gfxinfo` for Home
-  flings, hero swipes, tab switches, Settings push and back swipe, the title page and the player's
-  controls. Serve the sample add-on first (`tools/dev-addon/serve.sh`); the phone is a real one (1080x2400
-  coordinates), never an emulator.
+  flings, hero swipes, tab switches, Settings push and back swipe, the title page, and the player in three parts: its
+  start (the screen turns), its controls shown and hidden over the playing film, and leaving it. Serve the sample
+  add-on first (`tools/dev-addon/serve.sh`); the phone is a real one (1080x2400 coordinates), never an emulator.
 - Report profile numbers, not debug ones, in PRs that claim a frame cost. Debug runs about 2x slower.
 - Before measuring a new screen, add its journey to the script and walk it once by hand.
 
