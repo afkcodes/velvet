@@ -4,6 +4,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
@@ -32,6 +34,17 @@ class PhoneNavigatorTest {
             firstRun = TabStacks(listOf(Setup), mapOf(Setup to setup), mutableIntStateOf(0)),
             tabbed = mutableStateOf(!firstRun),
         )
+
+    @Test
+    fun `a title's page opens on the tab it was asked from, with its player over it`() {
+        val navigator = navigator()
+        navigator.select(TopDestination.Search)
+        navigator.openDetail(ContentType.Series, "tt5")
+        navigator.openPlayer("series", "tt5:2:3", "Severance")
+
+        assertEquals(listOf(Search, Detail("series", "tt5"), Player("series", "tt5:2:3", "Severance")), search.toList())
+        assertEquals(listOf(Home), home.toList())
+    }
 
     @Test
     fun `a page opens on the tab it was asked from, and the other tabs keep theirs`() {

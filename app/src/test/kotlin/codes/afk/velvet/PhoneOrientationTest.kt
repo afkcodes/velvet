@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.navigation3.runtime.NavKey
+import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
@@ -54,7 +55,7 @@ class PhoneOrientationTest {
 
     @Test
     fun `only the player turns`() {
-        listOf(Home, Search, Settings, Setup, Streams("movie", "tt1", "Dune")).forEach {
+        listOf(Home, Search, Settings, Setup, Streams("movie", "tt1", "Dune"), Detail("movie", "tt1")).forEach {
             assertEquals("$it", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, orientationFor(it))
         }
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, orientationFor(Player("movie", "tt1", "Dune")))
