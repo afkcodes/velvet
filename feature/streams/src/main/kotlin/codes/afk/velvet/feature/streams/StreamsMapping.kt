@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.streams
 
 import codes.afk.velvet.core.addons.AddonResponse
 import codes.afk.velvet.core.addons.detailsOf
+import codes.afk.velvet.core.addons.preferring
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
