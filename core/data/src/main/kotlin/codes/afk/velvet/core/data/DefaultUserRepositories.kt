@@ -35,6 +35,9 @@ constructor(private val store: ProgressStore, private val clock: Clock) : Progre
 
     override fun progress(videoId: String): Flow<WatchProgress?> = store.observe(videoId)
 
+    override fun titleProgress(type: ContentType, titleId: String): Flow<List<WatchProgress>> =
+        store.observeTitle(type, titleId)
+
     override suspend fun record(
         videoId: String,
         title: WatchedTitle,

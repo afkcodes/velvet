@@ -40,6 +40,10 @@ public class ProgressStore internal constructor(private val dao: ProgressDao) {
     /** Where the user stopped in [videoId]; null when they never played it. */
     public fun observe(videoId: String): Flow<WatchProgress?> = dao.observe(videoId).map { it?.toModel() }
 
+    /** Where the user stopped in each video of title [titleId] of [type]; empty when they never played it. */
+    public fun observeTitle(type: ContentType, titleId: String): Flow<List<WatchProgress>> =
+        dao.observeTitle(titleId, type.value).map { rows -> rows.map { it.toModel() } }
+
     /**
      * The titles to continue, most recently watched first, one per title (its latest video), without the ones watched
      * to the end.

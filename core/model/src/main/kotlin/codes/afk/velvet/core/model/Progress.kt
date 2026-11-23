@@ -17,3 +17,17 @@ public data class WatchProgress(
     val duration: Duration,
     val updatedAt: Instant,
 )
+
+/** A video counts as watched from this share of its duration, everywhere: the store, the player and the screens. */
+private const val WATCHED_PERCENT = 90
+private const val PERCENT = 100
+
+/** Watched to the end: from 90 % of a known duration. A video whose duration is unknown is never watched. */
+public val WatchProgress.isWatched: Boolean
+    get() =
+        duration.isPositive() &&
+            position.inWholeMilliseconds * PERCENT >= duration.inWholeMilliseconds * WATCHED_PERCENT
+
+/** Started and not yet watched to the end. */
+public val WatchProgress.isInProgress: Boolean
+    get() = position.isPositive() && !isWatched

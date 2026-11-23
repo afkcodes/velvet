@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import kotlin.time.Duration
@@ -22,6 +23,9 @@ public interface ProgressRepository {
 
     /** Where the user stopped in [videoId], following changes; null when they never played it. */
     public fun progress(videoId: String): Flow<WatchProgress?>
+
+    /** Where the user stopped in each video of one title (a movie, or the episodes of a series), following changes. */
+    public fun titleProgress(type: ContentType, titleId: String): Flow<List<WatchProgress>>
 
     /**
      * Records that the user is at [position] of [duration] in [videoId] (a movie id, or an episode id such as

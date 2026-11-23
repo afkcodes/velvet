@@ -6,10 +6,12 @@ import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.Cached
 import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.CatalogKey
+import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.key
 import java.time.Instant
 
 internal const val SKIP = "skip"
+internal const val GENRE = "genre"
 
 /** A catalog of an installed add-on that the home screen shows. */
 internal data class Source(val addon: Addon, val definition: CatalogDefinition) {
@@ -24,6 +26,24 @@ internal data class Source(val addon: Addon, val definition: CatalogDefinition) 
 internal fun List<Addon>.homeSources(): List<Source> = flatMap { addon ->
     addon.manifest.catalogs.filter { catalog -> catalog.extras.none { it.isRequired } }.map { Source(addon, it) }
 }
+
+/**
+ * The first catalog of [type], in add-on order, that offers [genre] through its `genre` extra (a free-text extra, or
+ * one whose options list the genre, in any case) and needs no other extra; with the genre spelled as the catalog lists
+ * it.
+ */
+internal fun List<Addon>.genreCatalog(type: ContentType, genre: String): GenreCatalog? =
+    asSequence()
+        .flatMap { addon -> addon.manifest.catalogs.asSequence().map { addon to it } }
+        .filter { (_, catalog) -> catalog.type == type && catalog.extras.none { it.isRequired && it.name != GENRE } }
+        .firstNotNullOfOrNull { (addon, catalog) ->
+            val extra = catalog.extras.firstOrNull { it.name == GENRE } ?: return@firstNotNullOfOrNull null
+            val spelled = if (extra.options.isEmpty()) genre else extra.options.firstOrNull { it.equals(genre, true) }
+            spelled?.let { GenreCatalog(addon, catalog, it) }
+        }
+
+/** A catalog that lists the titles of one genre, and the genre as it takes it. */
+internal data class GenreCatalog(val addon: Addon, val definition: CatalogDefinition, val genre: String)
 
 /**
  * What one collection of the home rows knows about its own refreshing: the catalogs that were stale when it started,

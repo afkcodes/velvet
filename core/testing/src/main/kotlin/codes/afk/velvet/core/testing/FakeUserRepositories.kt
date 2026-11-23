@@ -14,6 +14,7 @@ import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.WatchlistItem
+import codes.afk.velvet.core.model.isWatched
 import java.time.Clock
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
@@ -22,9 +23,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-
-private const val FINISHED_PERCENT = 90
-private const val PERCENT = 100
 
 /** A [StreamRepository] that emits what the test registers with [respond]; any other video has no results. */
 public class FakeStreamRepository : StreamRepository {
@@ -112,6 +110,10 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
 
     override fun progress(videoId: String): Flow<WatchProgress?> = state.map { it[videoId] }
 
+    override fun titleProgress(type: ContentType, titleId: String): Flow<List<WatchProgress>> = state.map { byVideo ->
+        byVideo.values.filter { it.title.type == type && it.title.id == titleId }
+    }
+
     override suspend fun record(
         videoId: String,
         title: WatchedTitle,
@@ -124,9 +126,7 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
                 Outcome.Success(Unit)
             }
 
-    private fun WatchProgress.isFinished() =
-        duration > Duration.ZERO &&
-            position.inWholeMilliseconds * PERCENT >= duration.inWholeMilliseconds * FINISHED_PERCENT
+    private fun WatchProgress.isFinished() = isWatched
 }
 
 /** An in-memory [PreferencesRepository]; [update] sets the choices directly, as if the viewer had made them. */
