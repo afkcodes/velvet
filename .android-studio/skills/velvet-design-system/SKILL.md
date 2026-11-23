@@ -125,8 +125,10 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
 From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) down to `maskedLink` (DM Mono 12).
 - Every page stands on `PageGlow` (the warm `.glow`), moving with the page through `followPage`; it is the backdrop
   the page's fields, chips and segmented controls of frost read. The page itself is the backdrop of what stays put
-  over it: `PageTopBar` (Back, a 44 dp circle of frost, laid out 48) and the status bar strip (`overTopBar` under a
-  top bar, `.sbar.tall`).
+  over it: `PageTopBar` (Back, a 44 dp circle of frost) and the status bar strip (`below = StripUnderTopBar` under a
+  top bar, `.sbar.tall`), shown by `rememberStripShown`.
+- A title whose line height is less than Figtree's own (30/34, 23/25, 26/30) takes `cssLineBox(style)`: Compose would
+  keep its line as tall as the font and move everything under it.
 - The page's title is 18 dp under the status bar (the mock's 52 under its 34 dp bar), 58 under it below a top bar.
 - Frost on the page: `GlassChip` (36, a line glyph at 52 %), `GlassTag` (30, says only), `ChoiceChip` (glass at rest,
   Bone when chosen, its fill sliding as Uta's pills), `SegmentedControl` (36, one highlight travelling on `Snap`),
@@ -136,8 +138,9 @@ From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) do
   mock's 25 %: icons need 3:1 and words 4.5:1.
 - One page, one message: `EmptyState` (badge, title, one sentence, one way on), a little above the middle.
 - Waiting is `Placeholder` blocks of Bone 7 %, still; what arrives fades in over them.
-- Smaller controls are drawn at the mock's size and laid out 48 for the thumb (`GlassCircleSize`, `PlayPillSize`);
-  `ActionPill` is a page's one way on at its foot (52).
+- Smaller controls are drawn at the mock's size (`GlassCircleButton`'s `diameter` and `glyph`, `PlayPillSize`), as the
+  title page draws its own; Compose's touch expansion takes them to 48. `ActionPill` is a page's one way on at its
+  foot (52).
 
 ## Navigation
 
