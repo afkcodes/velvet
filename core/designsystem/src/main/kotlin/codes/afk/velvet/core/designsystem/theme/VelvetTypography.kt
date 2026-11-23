@@ -153,6 +153,69 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
 
     /** Release names, and nothing else. */
     public val mono: TextStyle = cut(REGULAR, 12.5f, VelvetColors.fg, lineHeight = 1.3f, family = DmMono)
+
+    // ---- A title's page and the sheets (the Title mock: `title.css`, `title-tv.css`; the long-press sheet,
+    // `more.css`).
+
+    /** A title's story: 15/22 medium, secondary (on TV 14/20). */
+    public val overview: TextStyle =
+        cut(MEDIUM, pick(14f, 15f), VelvetColors.fg2, lineHeight = pick(20f / 14f, 22f / 15f))
+
+    /** A text button inline ("More"): 14 semibold. */
+    public val link: TextStyle = cut(SEMI_BOLD, 14f, VelvetColors.fg, lineHeight = NORMAL_LINE)
+
+    /** A fact's label ("Director") and its value ("Denis Villeneuve"): 13/18 medium, tertiary and secondary. */
+    public val factLabel: TextStyle = cut(MEDIUM, 13f, VelvetColors.fg3, lineHeight = 18f / 13f)
+    public val factValue: TextStyle = cut(MEDIUM, 13f, VelvetColors.fg2, lineHeight = 18f / 13f)
+
+    /** The line under Play ("S2, E3 · 31 min left"): 12.5/16 medium, secondary (on TV 13). */
+    public val resumeLine: TextStyle =
+        cut(MEDIUM, pick(13f, 12.5f), VelvetColors.fg2, lineHeight = pick(1.2f, 16f / 12.5f))
+
+    /** A segment of a glass switch (Season 2, 4K): 13 medium; the chosen one semibold. The colour is the switch's. */
+    public val segment: TextStyle = cut(MEDIUM, 13f, VelvetColors.chrome2, lineHeight = NORMAL_LINE)
+
+    /** An episode's title: 15/19 medium (on TV 13, one line under its still). */
+    public val episodeTitle: TextStyle =
+        cut(MEDIUM, pick(13f, 15f), VelvetColors.fg, lineHeight = pick(NORMAL_LINE, 19f / 15f))
+
+    /** An episode's story under its title: 13/18, tertiary. */
+    public val episodeOverview: TextStyle = cut(REGULAR, 13f, VelvetColors.fg3, lineHeight = 18f / 13f)
+
+    /** The line under a sheet's title ("Dune: Part Two · 6 found"): 13/17 medium, tertiary. */
+    public val sheetSubtitle: TextStyle = cut(MEDIUM, 13f, VelvetColors.fg3, lineHeight = 17f / 13f)
+
+    /** A release's size ("78.9"): 15 semibold, then its unit in [sourceUnit]. */
+    public val sourceSize: TextStyle = cut(SEMI_BOLD, 15f, VelvetColors.fg, lineHeight = NORMAL_LINE)
+
+    /** The unit after a release's size ("GB"): 11.5 semibold, tertiary, a thin space after the number. */
+    public val sourceUnit: SpanStyle =
+        SpanStyle(fontSize = 11.5.sp, fontWeight = FontWeight(SEMI_BOLD), color = VelvetColors.fg3)
+
+    /** A release's file name: DM Mono 11.5/16, tertiary (on TV 11/15). */
+    public val releaseName: TextStyle =
+        cut(REGULAR, pick(11f, 11.5f), VelvetColors.fg3, lineHeight = pick(15f / 11f, 16f / 11.5f), family = DmMono)
+
+    /** Whether a release is ready ("Ready to play · RealDebrid"): 12.5/16 medium, secondary (on TV 12). */
+    public val sourceStatus: TextStyle =
+        cut(MEDIUM, pick(12f, 12.5f), VelvetColors.fg2, lineHeight = pick(1.2f, 16f / 12.5f))
+
+    /** The small capitals over the pick ("Play picks this"): 10.5 semibold, +0.1 em, set uppercase by the caller. */
+    public val smallEyebrow: TextStyle =
+        cut(SEMI_BOLD, 10.5f, VelvetColors.fg2, spacing = 0.1f, lineHeight = NORMAL_LINE)
+
+    /** The name at the head of a sheet: 18/22 bold, -0.2 dp. */
+    public val sheetHeadTitle: TextStyle =
+        cut(BOLD, 18f, VelvetColors.fg, spacing = -0.2f / 18f, lineHeight = 22f / 18f)
+
+    /** The line under it: 13 medium, tertiary. */
+    public val sheetHeadLine: TextStyle = cut(MEDIUM, 13f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
+
+    /** A sheet's action ("Mark this episode watched"): 15.5 medium. */
+    public val sheetAction: TextStyle = cut(MEDIUM, 15.5f, VelvetColors.fg, lineHeight = NORMAL_LINE)
+
+    /** What an action is about, at its end ("E4", "Remove"): 13.5, tertiary. */
+    public val sheetValue: TextStyle = cut(REGULAR, 13.5f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
 }
 
 /** The typography of the current form factor, provided by [VelvetTheme]. */

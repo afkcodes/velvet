@@ -13,8 +13,12 @@ dependencies {
     api(libs.kotlinx.collections.immutable)
     // TV primitives (focus, click and long-press handling) stay an implementation detail of the TV components.
     implementation(libs.androidx.tv.material)
+    // The sheet hears Back while it is up, as every page does.
+    implementation(libs.androidx.navigationevent.compose)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(projects.core.testing)
+    // The test host activity must be the one that carries NavigationEvent's dispatcher, which the sheet hears Back on.
+    testImplementation(libs.androidx.activity.compose)
 }

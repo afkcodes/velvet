@@ -114,6 +114,21 @@ public object Feels {
     /** A page let go short of it. */
     public val BackReturn: Feel = Feel(.36f, 1f)
 
+    /** A sheet coming up. */
+    public val Sheet: Feel = Feel(.46f, .86f)
+
+    /** A sheet closing. */
+    public val SheetClose: Feel = Feel(.4f, 1f)
+
+    /** A sheet dragged down and let go past the threshold. */
+    public val DragOut: Feel = Feel(.42f, 1f)
+
+    /** A sheet let go short of it. */
+    public val SheetReturn: Feel = Feel(.38f, .84f)
+
+    /** A shared cover in flight, from a card into a title's hero. */
+    public val Ghost: Feel = Feel(.5f, .84f)
+
     /**
      * A finger's speed as the velocity to hand a spring, in the value's own units a second: its speed over what is left
      * to travel, capped as the design does. The 60 dp floor is the design's too.

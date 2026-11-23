@@ -23,6 +23,26 @@ internal object Frost {
     val Blur: Dp = 26.dp
     const val SATURATION: Float = 1.5f
 
+    /** The chrome's glass, `.frost.nav`, as the numbers above. */
+    val NavGlass: GlassRecipe =
+        GlassRecipe(Blur, SATURATION, Tint, listOf(0f to SheenTop, 1f to SheenBottom), RimAll, RimTop)
+
+    /** A sheet's glass, the mock's `.sheet`: blur 30, saturate 1.5, `#161619` .74, sheen .06 to .015 at 30 %. */
+    val SheetGlass: GlassRecipe =
+        GlassRecipe(
+            blur = 30.dp,
+            saturation = 1.5f,
+            tint = Color(0xFF161619).copy(alpha = .74f),
+            sheen =
+                listOf(
+                    0f to White.copy(alpha = .06f),
+                    .3f to White.copy(alpha = .015f),
+                    1f to White.copy(alpha = .015f),
+                ),
+            rimAll = White.copy(alpha = .05f),
+            rimTop = White.copy(alpha = .10f),
+        )
+
     /** What glass stands for where there is no live blur (Android 11 and below, or blurs turned off). */
     val Solid = Color(0xFF1C1D20)
 
@@ -68,6 +88,16 @@ internal object Frost {
     const val GRAIN_OCTAVES: Int = 2
     const val GRAIN_ALPHA: Float = .06f
 }
+
+/** One glass recipe: its blur and saturation, its tint, its sheen from the top, its rim and its top edge. */
+internal data class GlassRecipe(
+    val blur: Dp,
+    val saturation: Float,
+    val tint: Color,
+    val sheen: List<Pair<Float, Color>>,
+    val rimAll: Color,
+    val rimTop: Color,
+)
 
 /**
  * How much of a backdrop's resolution glass blurs at, at [density] pixels to the dp: as small as gives

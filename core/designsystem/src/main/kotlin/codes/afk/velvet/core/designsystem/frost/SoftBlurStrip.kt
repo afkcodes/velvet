@@ -34,6 +34,7 @@ import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.ceil
 
@@ -41,12 +42,18 @@ import kotlin.math.ceil
  * The status bar over a page that has moved: what passes under the clock is blurred (14 dp, saturation 1.3) under a
  * veil of ink at 62 % that fades out a little below the bar, with no hard edge. [shown] (0 to 1, read while drawing)
  * fades it in once the page has scrolled; at 0 it draws and blurs nothing. Put it last in the screen's box, over the
- * content [backdrop] records.
+ * content [backdrop] records. It reaches [below] under the bar: 24 dp, or 70 under a top row of buttons (a title's
+ * page's `.sbar.tall`), so they float over it too.
  */
 @Composable
-public fun StatusBarStrip(backdrop: Backdrop, modifier: Modifier = Modifier, shown: () -> Float = { 1f }) {
+public fun StatusBarStrip(
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    shown: () -> Float = { 1f },
+    below: Dp = Frost.TopStripBelowBar,
+) {
     val bar = WindowInsets.statusBars.getTop(LocalDensity.current)
-    val height = with(LocalDensity.current) { bar.toDp() } + Frost.TopStripBelowBar
+    val height = with(LocalDensity.current) { bar.toDp() } + below
     Spacer(modifier.fillMaxWidth().height(height).clearAndSetSemantics {}.then(SoftStripElement(backdrop, shown)))
 }
 

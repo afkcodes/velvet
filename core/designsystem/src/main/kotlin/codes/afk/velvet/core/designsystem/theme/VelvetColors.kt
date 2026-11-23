@@ -43,6 +43,13 @@ public object VelvetColors {
     /** Hairlines between rows, and the edge of a card's picture. */
     public val line: Color = Color.White.copy(alpha = 0.08f)
 
+    /** The hairline between the rows of a list on a sheet (the sources). */
+    public val rule: Color = Color.White.copy(alpha = 0.06f)
+
+    /** A card lifted off a sheet (the release Play picks), and its rim. */
+    public val lift: Color = chrome.copy(alpha = 0.07f)
+    public val liftRim: Color = chrome.copy(alpha = 0.08f)
+
     /** The primary button: Bone, with near-black text ([onAction]). */
     public val action: Color = bone
 

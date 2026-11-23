@@ -61,6 +61,9 @@ public object PressScale {
     /** A card, a poster. */
     public const val TILE: Float = .965f
 
+    /** A row pressed whole, its picture and words together: an episode. */
+    public const val TRACK: Float = .98f
+
     /** What does not move when pressed: a row, which washes instead (`rowPress`). */
     public const val NONE: Float = 1f
 

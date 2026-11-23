@@ -2,6 +2,7 @@ package codes.afk.velvet.core.designsystem.phone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
@@ -15,7 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
+import codes.afk.velvet.core.designsystem.frost.Backdrop
+import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
@@ -34,17 +38,39 @@ private val PillGlyph = 22.dp
 private val GlyphPull = 2.dp
 private const val SHADOW_ALPHA = .45f
 
+/** The spinner stands for the 22 dp glyph at 18: the glyph's triangle is drawn inside its box with that margin. */
+private val SpinnerInset = 2.dp
+
+/**
+ * Where the white button would be when there is nothing to start: the same pill in frost, quiet ([text] in the chrome
+ * at 52 %), taking no press. [backdrop] is what it frosts.
+ */
+@Composable
+public fun QuietPill(text: String, backdrop: Backdrop?, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .height(PillHeight)
+            .defaultMinSize(minWidth = PillMinWidth)
+            .frostGlass(backdrop)
+            .padding(horizontal = PillEnd),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = VelvetTheme.typography.button, color = { VelvetColors.chrome2 })
+    }
+}
+
 /**
  * The hero's one white button: the play glyph (always solid) and [text] ("Play", "Resume") in a Bone pill 48 dp tall
  * and at least 156 wide, 16 bold near-black, over a soft shadow (`0 8 22 -8` black at 45 %). It goes down to 91 % under
- * the finger, as Uta's play button does, with Uta's haptic for an affirmative action.
+ * the finger, as Uta's play button does, with Uta's haptic for an affirmative action. While [busy] (a release is being
+ * looked for) the glyph is Uta's spinner and the pill keeps its size and takes no press.
  */
 @Composable
-public fun PlayPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+public fun PlayPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
     val shadow = remember { SoftShadow(0.dp, 8.dp, 22.dp, (-8).dp) }
     Row(
         modifier
-            .pressable(onClick, scale = PressScale.PLAY, haptic = true)
+            .pressable(onClick, scale = PressScale.PLAY, haptic = true, enabled = !busy)
             .drawBehind { with(shadow) { drawShadow(SHADOW_ALPHA, PillHeight / 2) } }
             .background(VelvetColors.action, VelvetShapes.pill)
             .height(PillHeight)
@@ -53,18 +79,18 @@ public fun PlayPill(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(
-            RemixIcon.Play,
-            contentDescription = null,
-            modifier =
-                Modifier.layout { measurable, constraints ->
-                        val glyph = measurable.measure(constraints)
-                        val pull = GlyphPull.roundToPx()
-                        layout(glyph.width - pull, glyph.height) { glyph.place(-pull, 0) }
-                    }
-                    .size(PillGlyph),
-            tint = VelvetColors.onAction,
-        )
+        val glyph =
+            Modifier.layout { measurable, constraints ->
+                    val placed = measurable.measure(constraints)
+                    val pull = GlyphPull.roundToPx()
+                    layout(placed.width - pull, placed.height) { placed.place(-pull, 0) }
+                }
+                .size(PillGlyph)
+        if (busy) {
+            Spinner(glyph.padding(SpinnerInset), size = PillGlyph - SpinnerInset * 2, color = VelvetColors.onAction)
+        } else {
+            VelvetIcon(RemixIcon.Play, contentDescription = null, modifier = glyph, tint = VelvetColors.onAction)
+        }
         BasicText(text, style = VelvetTheme.typography.button, color = { VelvetColors.onAction })
     }
 }

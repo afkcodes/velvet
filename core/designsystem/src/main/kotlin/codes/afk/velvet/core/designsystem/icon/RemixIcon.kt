@@ -10,8 +10,9 @@ import androidx.compose.ui.unit.dp
  * Every icon Velvet draws: Remix Icon (Apache-2.0) glyphs. An icon is drawn in Remix's line style at rest ([restName],
  * `<remixName>-line`) and as its [activeName] glyph, the fill style by default, when the element it sits on is active:
  * the current page, an on or selected toggle, a pressed button, a focused TV control. [solid] icons (the transport
- * glyphs) are always the active glyph. [Search] is the one exception to line and fill: Remix's search fills are a solid
- * blob, so the active Search is Velvet's own glyph, `search-line` drawn 1.35 times as thick ([VelvetSearchBold]); its
+ * glyphs, and the marks that state a fact: a rating's star, a ready release's bolt, a watched episode's check) are
+ * always the active glyph. [Search] is the one exception to line and fill: Remix's search fills are a solid blob, so
+ * the active Search is Velvet's own glyph, `search-line` drawn 1.35 times as thick ([VelvetSearchBold]); its
  * [activeName] is the line it is drawn from.
  *
  * Show one with [VelvetIcon]. The set is closed on purpose: a new icon is a new entry here plus a run of
@@ -48,7 +49,12 @@ public enum class RemixIcon(
     More("more"),
     Lock("lock"),
     LockOpen("lock-unlock"),
-    Brightness("sun");
+    Brightness("sun"),
+    Star("star", solid = true),
+    Bolt("flashlight", solid = true),
+    Watched("checkbox-circle", solid = true),
+    History("history"),
+    EyeOff("eye-off");
 
     /** The Remix symbol drawn at rest: always the line style. */
     internal val restName: String = "$remixName-line"

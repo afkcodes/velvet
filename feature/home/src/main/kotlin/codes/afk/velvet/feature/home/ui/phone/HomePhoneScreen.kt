@@ -1,7 +1,5 @@
 package codes.afk.velvet.feature.home.ui.phone
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,24 +13,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.frost.rememberStripShown
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.motion.arrival
 import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
@@ -52,10 +47,6 @@ import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 
 private const val HERO_KEY = "hero"
-
-/** Once the page has moved this far, the status bar's strip fades in (`scrollTop > 40` in the mock), over 250 ms. */
-private val StripAfter = 40.dp
-private const val STRIP_FADE_MILLIS = 250
 
 /**
  * Home on the phone, the mock's `home-phone.html`: the hero pager full bleed from the top of the screen, standing on
@@ -113,18 +104,6 @@ private fun PhoneLoaded(
         }
     }
     StatusBarStrip(page, shown = rememberStripShown(list))
-}
-
-/** How much of the status bar's strip shows: none at the top, all once the page has moved, faded between. */
-@Composable
-private fun rememberStripShown(list: LazyListState): () -> Float {
-    val after = with(LocalDensity.current) { StripAfter.roundToPx() }
-    val moved =
-        remember(list, after) {
-            derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > after }
-        }
-    val shown = animateFloatAsState(if (moved.value) 1f else 0f, tween(STRIP_FADE_MILLIS), label = "statusStrip")
-    return remember(shown) { { shown.value } }
 }
 
 /** Placeholders for the hero and two rows until the first rows arrive. */
