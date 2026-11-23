@@ -168,6 +168,7 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
     val playback = state.playback
     if (!state.controlsVisible) {
         when (playback) {
+            is PlaybackUi.Starting -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
             is PlaybackUi.Buffering -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
             PlaybackUi.Preparing -> PreparingNote(Modifier.align(Alignment.Center))
             else -> Unit
@@ -178,8 +179,9 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
     }
     state.resume?.let {
         ResumePill(
-            it.positionLabel,
+            it.position,
             FormFactor.Tv,
+            actions.transport::onResume,
             actions.transport::onStartOver,
             Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
         )
@@ -217,6 +219,12 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
                 modifier,
             )
         PlayerPanel.Menu,
+        PlayerPanel.Episodes,
+        PlayerPanel.Speed,
+        PlayerPanel.Fit,
+        PlayerPanel.Sleep,
+        PlayerPanel.AudioDelay,
+        PlayerPanel.SubtitleDelay,
         PlayerPanel.None -> Unit
     }
 }

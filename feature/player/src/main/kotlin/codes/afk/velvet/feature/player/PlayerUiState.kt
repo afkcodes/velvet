@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.player
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.TrackId
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -10,7 +11,13 @@ internal enum class FailureKind(val canRetry: Boolean) {
     /** The connection dropped and the retries ran out. */
     Network(canRetry = true),
 
-    /** The server refused the link or no longer has the file: expired, revoked or removed. */
+    /** The server no longer accepts the link: a debrid link that expired or was revoked (401, 403, 410). */
+    LinkExpired(canRetry = false),
+
+    /** The server answered that the file is not there (404). */
+    FileMissing(canRetry = false),
+
+    /** The server refused the link for another reason. */
     SourceUnavailable(canRetry = false),
 
     /** The file is damaged. */
@@ -33,7 +40,12 @@ internal sealed interface PlaybackUi {
     /** The chosen release is not in memory (the process died since it was chosen): back to the stream list. */
     data object NoStream : PlaybackUi
 
-    /** Waiting for data: at the start, after a seek, or when the buffer ran dry. [percent] is 0 to 100. */
+    /** Filling the buffer before the first frame: the screen shows what is starting. [percent] is 0 to 100. */
+    data class Starting(val percent: Int) : PlaybackUi
+
+    /**
+     * Waiting for data after the film has been playing: at a seek, or when the buffer ran dry. [percent] is 0 to 100.
+     */
     data class Buffering(val percent: Int) : PlaybackUi
 
     data object Playing : PlaybackUi
@@ -50,7 +62,15 @@ internal enum class PlayerPanel {
     None,
     Audio,
     Subtitles,
+
+    /** "More": the sleep timer, the delays, the stats. */
     Menu,
+    Episodes,
+    Speed,
+    Fit,
+    Sleep,
+    AudioDelay,
+    SubtitleDelay,
 }
 
 /** One choice in a track picker. [id] is null for "Off" in the subtitles. */
@@ -59,12 +79,37 @@ internal enum class PlayerPanel {
 /** One line of the stats overlay: a [label] and what it says. */
 @Immutable internal data class StatRow(val label: String, val value: String)
 
-/** "Resumed at 43:22": offered for a few seconds after playback starts from a saved position. */
-@Immutable internal data class ResumeOffer(val positionLabel: String)
-
 /** What the display should match: the video's frame rate and size, once known (TV only acts on it). */
 @Immutable internal data class VideoFrame(val frameRate: Float, val widthPx: Int, val heightPx: Int)
 
+/** Where the sleep timer is. */
+internal enum class SleepChoice {
+    Off,
+    EndOfEpisode,
+    Minutes15,
+    Minutes30,
+    Minutes60,
+}
+
+/**
+ * What the viewer has set for how the film plays and looks: kept apart from the rest so a panel can read it alone. The
+ * delays are in milliseconds, in steps of [DELAY_STEP_MS].
+ */
+@Immutable
+internal data class TuningUi(
+    val speed: Float = NORMAL_SPEED,
+    val fit: PictureFit = PictureFit.Fit,
+    val sleep: SleepChoice = SleepChoice.Off,
+    /** Minutes left of a timed sleep timer, rounded up; null for off and for the end of the episode. */
+    val sleepMinutesLeft: Int? = null,
+    val audioDelayMs: Int = 0,
+    val subtitleDelayMs: Int = 0,
+)
+
+/**
+ * The player, as the screen draws it. Nothing here carries a stream's link or a manifest URL: a release is named by its
+ * badges, its source and its file name.
+ */
 @Immutable
 internal data class PlayerUiState(
     val title: String,
@@ -73,8 +118,6 @@ internal data class PlayerUiState(
     val playback: PlaybackUi = PlaybackUi.Preparing,
     val durationMs: Long? = null,
     val controlsVisible: Boolean = true,
-    /** Touches are ignored until the viewer unlocks. */
-    val locked: Boolean = false,
     val panel: PlayerPanel = PlayerPanel.None,
     val audioTracks: ImmutableList<TrackRowUi> = persistentListOf(),
     val subtitleTracks: ImmutableList<TrackRowUi> = persistentListOf(),
@@ -82,13 +125,34 @@ internal data class PlayerUiState(
     val audioLabel: String? = null,
     /** The selected subtitle track's label, or "Off". */
     val subtitleLabel: String = SUBTITLES_OFF,
-    val resume: ResumeOffer? = null,
     /** The stats overlay's lines while it is switched on, else null. */
     val stats: ImmutableList<StatRow>? = null,
     val videoFrame: VideoFrame? = null,
+    /** What is starting, until the first frame; null once something has played. */
+    val starting: StartingUi? = null,
+    /** The saved place, offered while the film waits paused on it; null when nothing is offered. */
+    val resume: ResumePrompt? = null,
+    /** After a release failed: what to say and the next best release; null while playback is not failed. */
+    val failure: FailureUi? = null,
+    /** The next episode, offered over the credits with its countdown. */
+    val upNext: UpNextUi? = null,
+    /** After three episodes with no touch: the question before the next one. */
+    val stillWatching: StillWatchingUi? = null,
+    /** The season's episodes, while the episodes panel is open. */
+    val episodes: EpisodesUi? = null,
+    val tuning: TuningUi = TuningUi(),
+    val lock: LockUi = LockUi(),
+    /** What the last gesture is changing, for its indicator; null once it fades. */
+    val gesture: GestureUi? = null,
+    /** The "Skip intro" button; null while no timing source says where the intro ends (none does yet). */
+    val skipIntro: SkipIntroUi? = null,
 ) {
     val isPlaying: Boolean
         get() = playback == PlaybackUi.Playing
+
+    /** Compatibility for screens that only ask whether touches are ignored. */
+    val locked: Boolean
+        get() = lock.locked
 
     companion object {
         const val SUBTITLES_OFF = "Off"

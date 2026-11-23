@@ -3,12 +3,15 @@ package codes.afk.velvet.feature.player
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.up
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.testing.PhoneLandscapeScreenshotTest
 import codes.afk.velvet.feature.player.preview.PlayerSamples
@@ -45,7 +48,9 @@ internal class RecordingActions {
 
                     override fun onLock() = note("lock")
 
-                    override fun onUnlock() = note("unlock")
+                    override fun onUnlockPressed() = note("unlockPressed")
+
+                    override fun onUnlockReleased() = note("unlockReleased")
                 },
             transport =
                 object : TransportActions {
@@ -57,6 +62,8 @@ internal class RecordingActions {
 
                     override fun onScrubEnd(positionMs: Long) = note("scrubEnd($positionMs)")
 
+                    override fun onResume() = note("resume")
+
                     override fun onStartOver() = note("startOver")
 
                     override fun onRetry() = note("retry")
@@ -65,6 +72,44 @@ internal class RecordingActions {
 
                     override fun onSelectSubtitle(id: TrackId?) =
                         note("subtitle(${id?.let { "${it.groupIndex}, ${it.trackIndex}" }})")
+                },
+            moments =
+                object : MomentActions {
+                    override fun onPlayAlternative() = note("playAlternative")
+
+                    override fun onPlayNext() = note("playNext")
+
+                    override fun onWatchCredits() = note("watchCredits")
+
+                    override fun onKeepWatching() = note("keepWatching")
+
+                    override fun onStopWatching() = note("stopWatching")
+
+                    override fun onSkipIntro() = note("skipIntro")
+
+                    override fun onPlayEpisode(videoId: String) = note("playEpisode($videoId)")
+
+                    override fun onSelectSeason(season: Int) = note("season($season)")
+                },
+            tuning =
+                object : TuningActions {
+                    override fun onSetSpeed(speed: Float) = note("speed($speed)")
+
+                    override fun onSetFit(fit: PictureFit) = note("fit(${fit.name})")
+
+                    override fun onSetSleep(choice: SleepChoice) = note("sleep(${choice.name})")
+
+                    override fun onNudgeAudioDelay(steps: Int) = note("audioDelay($steps)")
+
+                    override fun onNudgeSubtitleDelay(steps: Int) = note("subtitleDelay($steps)")
+                },
+            gestures =
+                object : GestureActions {
+                    override fun onTap(side: ScreenSide) = note("tap(${side.name})")
+
+                    override fun onDoubleTap(side: ScreenSide) = note("doubleTap(${side.name})")
+
+                    override fun onLevelChange(kind: LevelKind, level: Float) = note("level(${kind.name})")
                 },
             leave =
                 object : LeaveActions {
@@ -124,30 +169,29 @@ class PlayerPhoneInteractionTest : PhoneLandscapeScreenshotTest() {
         compose.onNodeWithTag("screen:player").performTouchInput { click(center) }
         compose.mainClock.advanceTimeBy(DOUBLE_TAP_WAIT_MS)
 
-        assertEquals(listOf("toggleControls"), recorder.calls)
+        assertEquals(listOf("tap(Right)"), recorder.calls)
     }
 
     @Test
-    fun aDoubleTapSeeksTenSecondsOnTheSideItLandsOn() {
+    fun aDoubleTapIsReportedWithTheSideItLandsOn() {
         show(PlayerSamples.withSubtitles)
 
         compose.onNodeWithTag("screen:player").performTouchInput { doubleClick(Offset(width * 0.8f, height / 2f)) }
         compose.onNodeWithTag("screen:player").performTouchInput { doubleClick(Offset(width * 0.2f, height / 2f)) }
 
-        assertEquals(listOf("seekBy(10000)", "seekBy(-10000)"), recorder.calls)
+        assertEquals(listOf("doubleTap(Right)", "doubleTap(Left)"), recorder.calls)
     }
 
     @Test
-    fun aDoubleTapShowsARippleThatSaysHowFar() {
-        show(PlayerSamples.withSubtitles)
-
-        compose.onNodeWithTag("screen:player").performTouchInput { doubleClick(Offset(width * 0.8f, height / 2f)) }
+    fun theRippleThatSaysHowFarIsDrawnFromTheState() {
+        show(PlayerSamples.withSubtitles.copy(gesture = GestureUi.Seek(ScreenSide.Right, 20)))
 
         compose.onNodeWithTag("player:seek-hint").assertExists()
+        compose.onNodeWithTag("player:level-hud").assertDoesNotExist()
     }
 
     @Test
-    fun swipingUpOnTheLeftHalfRaisesTheBrightness() {
+    fun swipingUpAlongTheLeftEdgeRaisesTheBrightness() {
         show(PlayerSamples.withSubtitles)
 
         compose.onNodeWithTag("screen:player").performTouchInput {
@@ -156,10 +200,11 @@ class PlayerPhoneInteractionTest : PhoneLandscapeScreenshotTest() {
 
         assertTrue("brightness $brightness", brightness > 0.5f)
         assertEquals(0.5f, volume, 0f)
+        assertEquals("level(Brightness)", recorder.calls.last())
     }
 
     @Test
-    fun swipingDownOnTheRightHalfLowersTheVolume() {
+    fun swipingDownAlongTheRightEdgeLowersTheVolume() {
         show(PlayerSamples.withSubtitles)
 
         compose.onNodeWithTag("screen:player").performTouchInput {
@@ -168,6 +213,19 @@ class PlayerPhoneInteractionTest : PhoneLandscapeScreenshotTest() {
 
         assertTrue("volume $volume", volume < 0.5f)
         assertEquals(0.5f, brightness, 0f)
+    }
+
+    @Test
+    fun swipingAcrossTheMiddleChangesNoLevel() {
+        show(PlayerSamples.withSubtitles)
+
+        compose.onNodeWithTag("screen:player").performTouchInput {
+            swipe(Offset(width * 0.5f, height * 0.8f), Offset(width * 0.5f, height * 0.4f), durationMillis = 200)
+        }
+
+        assertEquals(0.5f, brightness, 0f)
+        assertEquals(0.5f, volume, 0f)
+        assertTrue(recorder.calls.none { it.startsWith("level") })
     }
 
     @Test
@@ -188,9 +246,19 @@ class PlayerPhoneInteractionTest : PhoneLandscapeScreenshotTest() {
         compose.onNodeWithTag("player:unlock").assertDoesNotExist()
 
         compose.onNodeWithTag("player:locked").performClick()
-        compose.onNodeWithTag("player:unlock").performClick()
+        assertEquals(listOf("toggleControls"), recorder.calls)
+    }
 
-        assertEquals(listOf("unlock"), recorder.calls)
+    @Test
+    fun holdingTheUnlockButtonPressesAndReleasesIt() {
+        show(PlayerSamples.locked.copy(lock = LockUi(locked = true, hintVisible = true)))
+
+        compose.onNodeWithTag("player:unlock").performTouchInput {
+            down(center)
+            up()
+        }
+
+        assertEquals(listOf("unlockPressed", "unlockReleased"), recorder.calls)
     }
 
     @Test
@@ -264,8 +332,9 @@ class PlayerPhoneInteractionTest : PhoneLandscapeScreenshotTest() {
         show(PlayerSamples.resumed)
 
         compose.onNodeWithTag("player:start-over").performClick()
+        compose.onNodeWithTag("player:resume-from").performClick()
 
-        assertEquals(listOf("startOver"), recorder.calls)
+        assertEquals(listOf("startOver", "resume"), recorder.calls)
     }
 
     private companion object {

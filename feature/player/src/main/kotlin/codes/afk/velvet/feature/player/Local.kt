@@ -1,0 +1,30 @@
+package codes.afk.velvet.feature.player
+
+/**
+ * The parts of the screen's state the ViewModel's models own, apart from what the engine reports. Every model changes
+ * its own fields through [kotlinx.coroutines.flow.MutableStateFlow.update]; the screen's state is built from this and
+ * the engine's (see [uiStateOf]).
+ */
+internal data class Local(
+    val controlsVisible: Boolean = true,
+    val lock: LockUi = LockUi(),
+    val panel: PlayerPanel = PlayerPanel.None,
+    val statsOn: Boolean = false,
+    val scrubbing: Boolean = false,
+    val noStream: Boolean = false,
+    val episode: String? = null,
+    val videoFrame: VideoFrame? = null,
+    /** True once the film has played since it was started: tells "starting" from "buffering". */
+    val hasPlayed: Boolean = false,
+    val starting: StartingUi? = null,
+    val resume: ResumePrompt? = null,
+    val failure: FailureUi? = null,
+    val upNext: UpNextUi? = null,
+    val stillWatching: StillWatchingUi? = null,
+    val episodes: EpisodesUi? = null,
+    val tuning: TuningUi = TuningUi(),
+    val gesture: GestureUi? = null,
+    val skipIntro: SkipIntroUi? = null,
+    /** Counts touches, so each one starts the hide timer again and the "still watching?" count over. */
+    val interactions: Int = 0,
+)

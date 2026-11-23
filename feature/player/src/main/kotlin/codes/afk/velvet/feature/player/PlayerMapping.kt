@@ -1,36 +1,32 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.data.EpisodeInfo
 import codes.afk.velvet.core.model.WatchProgress
-import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerState
 
 private const val SECONDS_PER_MINUTE = 60
+private const val MINUTES_PER_HOUR = 60
 private const val SECONDS_PER_HOUR = 3_600
 private const val MS_PER_SECOND = 1_000L
 private const val WATCHED_PERCENT = 90
 private const val PERCENT = 100
 private const val MIN_RESUME_MS = 10_000L
 
-internal fun PlaybackStatus.toUi(): PlaybackUi =
+/**
+ * The engine's status as the screen shows it. Buffering is "starting" until the film has played ([hasPlayed]): then the
+ * screen shows what is coming, not a stall.
+ */
+internal fun PlaybackStatus.toUi(hasPlayed: Boolean = true): PlaybackUi =
     when (this) {
         PlaybackStatus.Idle,
         PlaybackStatus.Ready -> PlaybackUi.Preparing
-        is PlaybackStatus.Buffering -> PlaybackUi.Buffering(progressPercent)
+        is PlaybackStatus.Buffering ->
+            if (hasPlayed) PlaybackUi.Buffering(progressPercent) else PlaybackUi.Starting(progressPercent)
         PlaybackStatus.Playing -> PlaybackUi.Playing
         PlaybackStatus.Paused -> PlaybackUi.Paused
         PlaybackStatus.Ended -> PlaybackUi.Ended
         is PlaybackStatus.Error -> PlaybackUi.Failed(error.toKind())
-    }
-
-internal fun PlaybackError.toKind(): FailureKind =
-    when (this) {
-        PlaybackError.Network -> FailureKind.Network
-        is PlaybackError.SourceUnavailable -> FailureKind.SourceUnavailable
-        PlaybackError.CorruptMedia -> FailureKind.CorruptMedia
-        PlaybackError.UnsupportedFormat -> FailureKind.UnsupportedFormat
-        PlaybackError.DecoderFailure -> FailureKind.DecoderFailure
-        PlaybackError.Unknown -> FailureKind.Unknown
     }
 
 /** The track pickers and what their chips say, from the tracks the engine reports. */
@@ -62,6 +58,34 @@ internal fun timeLabel(ms: Long): String {
     val seconds = total % SECONDS_PER_MINUTE
     val tail = "${minutes.toString().padStart(if (hours > 0) 2 else 1, '0')}:${seconds.toString().padStart(2, '0')}"
     return if (hours > 0) "$hours:$tail" else tail
+}
+
+/** "S2, E3 · Who Is Alive?", or as much of that as is known: how the start screen names an episode. */
+internal fun episodeWhat(episode: EpisodeInfo): String? =
+    listOfNotNull(
+            listOfNotNull(episode.season?.let { "S$it" }, episode.number?.let { "E$it" }).joinToString(", ").ifEmpty {
+                null
+            },
+            episode.title?.takeIf { it.isNotBlank() },
+        )
+        .joinToString(" · ")
+        .ifEmpty { null }
+
+/** "S2, E3" for an episode; empty when neither is known. */
+internal fun episodeCode(episode: EpisodeInfo): String =
+    listOfNotNull(episode.season?.let { "S$it" }, episode.number?.let { "E$it" }).joinToString(", ")
+
+/** "You stopped 18 minutes in.": the resume prompt's line. Whole minutes, and hours from the sixtieth. */
+internal fun stoppedLabel(positionMs: Long): String {
+    val minutes = (positionMs / (SECONDS_PER_MINUTE * MS_PER_SECOND)).toInt()
+    val where =
+        when {
+            minutes < 1 -> "less than a minute"
+            minutes == 1 -> "1 minute"
+            minutes < MINUTES_PER_HOUR -> "$minutes minutes"
+            else -> "${minutes / MINUTES_PER_HOUR} h ${minutes % MINUTES_PER_HOUR} min"
+        }
+    return "You stopped $where in."
 }
 
 /** Where to start a video the viewer has begun: null when there is nothing worth resuming (see [MIN_RESUME_MS]). */

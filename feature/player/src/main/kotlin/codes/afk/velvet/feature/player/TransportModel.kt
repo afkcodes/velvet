@@ -21,10 +21,13 @@ internal class TransportModel(private val controller: PlayerController, private 
             }
             else -> controller.play()
         }
-        controls.local.update { it.copy(interactions = it.interactions + 1) }
+        controls.local.update { it.copy(interactions = it.interactions + 1, resume = null) }
     }
 
-    override fun onSeekBy(deltaMs: Long) = unlessLocked { controller.seekBy(deltaMs) }
+    override fun onSeekBy(deltaMs: Long) = unlessLocked {
+        controls.touch()
+        controller.seekBy(deltaMs)
+    }
 
     override fun onScrubStart() = unlessLocked { controls.scrubbing(true) }
 
@@ -33,13 +36,20 @@ internal class TransportModel(private val controller: PlayerController, private 
         controls.scrubbing(false)
     }
 
+    override fun onResume() = unlessLocked {
+        controls.local.update { it.copy(resume = null, interactions = it.interactions + 1) }
+        controller.play()
+    }
+
     override fun onStartOver() = unlessLocked {
+        controls.local.update { it.copy(resume = null, interactions = it.interactions + 1) }
         controller.seekTo(0)
-        controls.local.update { it.copy(resume = null) }
+        controller.play()
     }
 
     /** After an error that offers it: tries the same release again from where it stopped. */
     override fun onRetry() {
+        controls.touch()
         controller.retry()
         controller.play()
     }

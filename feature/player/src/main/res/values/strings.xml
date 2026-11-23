@@ -15,7 +15,7 @@
     <string name="player_info_off">Off</string>
     <string name="player_streams">Choose another release</string>
     <string name="player_start_over">Start over</string>
-    <string name="player_resumed_at">Resumed at %1$s</string>
+    <string name="player_resume_from">Resume from %1$s</string>
     <string name="player_buffering">Buffering %1$d%%</string>
     <string name="player_preparing">Getting ready</string>
     <string name="player_panel_options">Options</string>

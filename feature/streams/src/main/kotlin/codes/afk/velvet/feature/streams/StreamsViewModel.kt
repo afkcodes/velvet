@@ -2,17 +2,15 @@ package codes.afk.velvet.feature.streams
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
 import codes.afk.velvet.core.data.PreferencesRepository
+import codes.afk.velvet.core.data.Release
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.VideoInfoLoader
-import codes.afk.velvet.core.data.audioLanguageCodes
 import codes.afk.velvet.core.data.label
-import codes.afk.velvet.core.data.subtitleLanguageCodes
+import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackPreferences
-import codes.afk.velvet.core.model.Stream
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -60,7 +58,7 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, PlaybackPreferences())
 
     /** The streams the rows stand for. They stay here: a link is a secret and the state is drawn, logged and saved. */
-    @Volatile private var playable: Map<String, Stream> = emptyMap()
+    @Volatile private var playable: Map<String, Release> = emptyMap()
 
     private val view: Flow<StreamsView> =
         attempt
@@ -94,18 +92,8 @@ constructor(
      * the row is no longer in the list (then nothing happens).
      */
     fun choose(key: String): Boolean {
-        val stream = playable[key] ?: return false
-        val choices = playback.value
-        chosen.set(
-            ChosenStream(
-                videoId = request.videoId,
-                title = request.title,
-                stream = stream,
-                subtitles = stream.subtitles,
-                preferredAudioLanguages = choices.audioLanguageCodes(),
-                preferredSubtitleLanguages = choices.subtitleLanguageCodes(),
-            )
-        )
+        val release = playable[key] ?: return false
+        chosen.set(release.toChosen(request.videoId, request.title, playback.value))
         return true
     }
 

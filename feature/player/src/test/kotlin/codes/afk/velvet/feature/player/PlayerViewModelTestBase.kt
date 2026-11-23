@@ -5,6 +5,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.ReleaseFinder
 import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.playback.AudioTrackOption
@@ -17,11 +18,14 @@ import codes.afk.velvet.core.playback.SubtitleTrackOption
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.playback.VideoDiagnostics
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
 import codes.afk.velvet.core.testing.FakePlayerController
 import codes.afk.velvet.core.testing.FakePlayerControllerFactory
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
+import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.report
 import codes.afk.velvet.core.testing.stream
@@ -44,6 +48,12 @@ internal abstract class PlayerViewModelTestBase {
     val subtitles = FakeSubtitleRepository()
     val meta = FakeMetaRepository()
     val preferences = FakePreferencesRepository()
+    val streams = FakeStreamRepository()
+    val choices = FakePlayerChoicesRepository()
+    val clock = FixedClock()
+
+    /** The ranking leaves the add-ons' order alone, so a test says which release is best by listing it first. */
+    val releases = ReleaseFinder(streams, { releases, _ -> releases }, preferences)
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
 
     fun choose(videoId: String = "tt1", subtitles: List<codes.afk.velvet.core.model.Subtitle> = emptyList()) {
@@ -69,9 +79,22 @@ internal abstract class PlayerViewModelTestBase {
     var created = 0
 
     fun viewModel(request: PlayerRequest = this.request) =
-        PlayerViewModel(request, factory, holder, progress, subtitles, VideoInfoLoader(meta), preferences).also {
-            store.put("player-${created++}", it)
-        }
+        PlayerViewModel(
+                request,
+                factory,
+                PlayerServices(
+                    holder,
+                    progress,
+                    subtitles,
+                    VideoInfoLoader(meta),
+                    preferences,
+                    meta,
+                    choices,
+                    releases,
+                    clock,
+                ),
+            )
+            .also { store.put("player-${created++}", it) }
 
     /**
      * The ViewModel's timers run for as long as it lives, so a test that never ends them would never run out of virtual
