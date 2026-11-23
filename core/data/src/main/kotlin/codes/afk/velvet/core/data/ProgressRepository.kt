@@ -28,6 +28,18 @@ public interface ProgressRepository {
     public fun titleProgress(type: ContentType, titleId: String): Flow<List<WatchProgress>>
 
     /**
+     * The latest video of title [titleId] the user played (a movie, or the most recent episode), whatever its state,
+     * following changes; null when they never played one.
+     */
+    public fun latest(type: ContentType, titleId: String): Flow<WatchProgress?>
+
+    /**
+     * Forgets where the user stopped in [videoId], so it counts as never played: it leaves "continue watching" and the
+     * watched list. Forgetting a video that was never played succeeds.
+     */
+    public suspend fun forget(videoId: String): Outcome<Unit>
+
+    /**
      * Records that the user is at [position] of [duration] in [videoId] (a movie id, or an episode id such as
      * `tt0903747:1:1`) of [title], stamped with the current time. A [duration] of zero means the player didn't know it.
      */

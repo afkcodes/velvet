@@ -1,7 +1,9 @@
 package codes.afk.velvet.feature.library
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.data.CardMenu
 import codes.afk.velvet.core.model.ContentType
+import java.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 
 /** The three lists of the Library, as the pills name them. */
@@ -18,11 +20,23 @@ internal enum class LibraryFilter(val type: ContentType?) {
     Series(ContentType.Series),
 }
 
-/** How a list is ordered: newest first (added, or last watched), or by title. */
+/** How a list is ordered: by when a title was added, by title (A to Z), or by when it was last watched. */
 internal enum class LibrarySort {
-    Recent,
+    Added,
     Title,
+    Watched,
 }
+
+/**
+ * The orders [list] can be in. A title is on the Continue and Watched lists because it was watched, so "recently added"
+ * would be the same order there as "recently watched" and is not offered.
+ */
+internal fun LibraryList.sorts(): List<LibrarySort> =
+    when (this) {
+        LibraryList.Watchlist -> listOf(LibrarySort.Added, LibrarySort.Title, LibrarySort.Watched)
+        LibraryList.Continue,
+        LibraryList.Watched -> listOf(LibrarySort.Watched, LibrarySort.Title)
+    }
 
 /**
  * What a poster says besides its picture. [progress] is how far the viewer got (0 to 1), set only on the Continue list;
@@ -49,6 +63,8 @@ internal data class LibraryPoster(
     val poster: String?,
     val tags: PosterTags,
     val videoId: String? = null,
+    /** When the viewer last watched any of the title; null when they never have. */
+    val watchedAt: Instant? = null,
 )
 
 /** How many titles each list holds, whatever the filter. */
@@ -70,9 +86,11 @@ internal sealed interface LibraryContent {
 internal data class LibraryUiState(
     val list: LibraryList = LibraryList.Watchlist,
     val filter: LibraryFilter = LibraryFilter.All,
-    val sort: LibrarySort = LibrarySort.Recent,
+    val sort: LibrarySort = LibrarySort.Added,
     val counts: LibraryCounts = LibraryCounts(),
     val content: LibraryContent = LibraryContent.Loading,
+    /** The long-press menu of a card (a long OK on TV), or null while none is open. */
+    val menu: CardMenu? = null,
 )
 
 /** How many titles [list] holds. */

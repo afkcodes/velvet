@@ -13,9 +13,13 @@ private const val TAG = "Secrets"
 internal const val INSTALLED_ADDONS_FILE = "installed_addons.enc"
 internal const val AIOSTREAMS_ACCOUNT_FILE = "aiostreams_account.enc"
 
-/** The plain (non-secret) files: the viewer's choices and their recent searches and what they set in the player. */
+/**
+ * The plain (non-secret) files: the viewer's choices, their recent searches, how the add-ons answered and what they set
+ * in the player.
+ */
 internal const val PREFERENCES_FILE = "preferences.json"
 internal const val RECENT_SEARCHES_FILE = "recent_searches.json"
+internal const val ADDON_HEALTH_FILE = "addon_health.json"
 internal const val PLAYER_CHOICES_FILE = "player_choices.json"
 
 /** DataStore does all its reading and writing on this scope, on the app's injected IO dispatcher. */

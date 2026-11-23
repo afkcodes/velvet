@@ -3,6 +3,8 @@ package codes.afk.velvet.feature.home.preview
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import codes.afk.velvet.core.data.CardMenuControls
+import codes.afk.velvet.core.data.NoCardMenu
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.ContentType
@@ -31,7 +33,7 @@ private annotation class PreviewTv
 private annotation class PreviewPhone
 
 /** Does nothing: a preview shows a screen, it does not use it. */
-internal object NoActions : HomeActions {
+internal object NoActions : HomeActions, CardMenuControls by NoCardMenu {
     override fun onContinueFocused(card: ContinueCardModel) = Unit
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = Unit
@@ -47,6 +49,8 @@ internal object NoActions : HomeActions {
     override fun onResume(type: ContentType, videoId: String) = Unit
 
     override val onSeeAll: ((RowUi) -> Unit) = {}
+
+    override fun onRetry() = Unit
 
     override val onToggleWatchlist: ((ContentType, String) -> Unit) = { _, _ -> }
 

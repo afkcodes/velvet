@@ -37,7 +37,11 @@ public interface AiostreamsAccountStore {
 // These hold the secrets in the clear in memory while they are encoded, so their toString prints nothing.
 
 @Serializable
-internal data class StoredAddon(val url: String, val isAiostreams: Boolean = false) {
+internal data class StoredAddon(
+    val url: String,
+    val isAiostreams: Boolean = false,
+    val isEnabled: Boolean = true,
+) {
     override fun toString(): String = "StoredAddon(redacted)"
 }
 
@@ -62,9 +66,9 @@ internal class DataStoreInstalledAddonsStore(private val store: DataStore<Stored
     }
 
     private fun StoredAddon.toInstalled(): InstalledAddon? =
-        AddonUrl.parse(url)?.let { InstalledAddon(it, isAiostreams) }
+        AddonUrl.parse(url)?.let { InstalledAddon(it, isAiostreams, isEnabled) }
 
-    private fun InstalledAddon.toStored() = StoredAddon(url.reveal() + MANIFEST_SUFFIX, isAiostreams)
+    private fun InstalledAddon.toStored() = StoredAddon(url.reveal() + MANIFEST_SUFFIX, isAiostreams, isEnabled)
 }
 
 internal class DataStoreAiostreamsAccountStore(private val store: DataStore<StoredAccountFile>) :

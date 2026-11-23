@@ -1,11 +1,44 @@
 package codes.afk.velvet.feature.settings
 
+import androidx.annotation.StringRes
+import codes.afk.velvet.core.model.PreferredQuality
+
 /**
  * The languages a viewer can pick for audio and subtitles, as BCP 47 tags in the order the list shows them. "The
  * device's language" is not in the list: it is the choice of none (a null tag).
  */
 internal val LanguageTags: List<String> =
     listOf("en", "es", "fr", "de", "it", "pt", "nl", "sv", "pl", "tr", "ru", "ar", "hi", "ja", "ko", "zh")
+
+/**
+ * One row of the "Preferred quality" sheet: the quality, its name and what it means in one line (string resources,
+ * which the screen reads). [isDefault] shows the "Default" tag; [isSelected] the tick.
+ */
+internal data class QualityChoice(
+    val quality: PreferredQuality,
+    @StringRes val label: Int,
+    @StringRes val meaning: Int,
+    val isDefault: Boolean,
+    val isSelected: Boolean,
+)
+
+/** The qualities in the order the sheet lists them, [selected] ticked. Best available is the default. */
+internal fun qualityChoices(selected: PreferredQuality): List<QualityChoice> =
+    listOf(
+            Triple(PreferredQuality.Best, R.string.settings_quality_best, R.string.settings_quality_best_meaning),
+            Triple(PreferredQuality.Uhd, R.string.settings_quality_uhd, R.string.settings_quality_uhd_meaning),
+            Triple(PreferredQuality.FullHd, R.string.settings_quality_fhd, R.string.settings_quality_fhd_meaning),
+            Triple(PreferredQuality.Hd, R.string.settings_quality_hd, R.string.settings_quality_hd_meaning),
+        )
+        .map { (quality, label, meaning) ->
+            QualityChoice(
+                quality,
+                label,
+                meaning,
+                isDefault = quality == PreferredQuality.Best,
+                isSelected = quality == selected,
+            )
+        }
 
 /** A library the app ships with, for the licences page. */
 internal data class Licence(val library: String, val licence: String)

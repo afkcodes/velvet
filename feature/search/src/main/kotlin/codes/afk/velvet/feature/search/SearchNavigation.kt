@@ -7,6 +7,10 @@ import codes.afk.velvet.core.ui.TopDestination
 public class SearchNavigation(
     /** Opens the page of a title. */
     public val onOpenTitle: (type: ContentType, titleId: String) -> Unit,
+    /** Plays a title from a catalog (a movie, or a series' next episode). */
+    public val onPlayTitle: (type: ContentType, titleId: String) -> Unit,
+    /** Resumes the movie or episode the user was in. */
+    public val onResume: (type: ContentType, videoId: String) -> Unit,
     /** Goes to another page of the top navigation. */
     public val onSelectDestination: (TopDestination) -> Unit,
 )

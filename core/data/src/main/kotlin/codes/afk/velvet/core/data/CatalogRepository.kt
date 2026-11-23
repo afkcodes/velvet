@@ -22,8 +22,27 @@ public data class CatalogFailure(val source: CatalogSource, val error: DomainErr
 /**
  * What the home screen shows: the rows that have data (from the cache at once, replaced as add-ons answer), the
  * catalogs that failed, and whether anything is still being fetched. Some rows with some failures is a normal state.
+ * [isOffline] is true while the device has no connection: nothing is fetched then, and the rows are whatever is
+ * remembered, however old.
  */
-public data class HomeRows(val rows: List<CatalogRow>, val failures: List<CatalogFailure>, val isRefreshing: Boolean)
+public data class HomeRows(
+    val rows: List<CatalogRow>,
+    val failures: List<CatalogFailure>,
+    val isRefreshing: Boolean,
+    val isOffline: Boolean = false,
+)
+
+/**
+ * What the see-all screen knows about one catalog: its names, the genres it can be filtered by (the options of the
+ * manifest's `genre` extra; empty when it has none) and whether it can be paged. [genreRequired] is true when the
+ * add-on will not list the catalog without a genre, so there is no "All".
+ */
+public data class CatalogInfo(
+    val source: CatalogSource,
+    val genres: List<String>,
+    val genreRequired: Boolean,
+    val canPage: Boolean,
+)
 
 /** Catalogs for the home screen: cached first, refreshed behind it, honouring what each add-on said about freshness. */
 public interface CatalogRepository {
@@ -47,4 +66,14 @@ public interface CatalogRepository {
      * installed catalog offers the genre.
      */
     public suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>>
+
+    /** What [catalog] offers, or null when its add-on is not installed (or switched off) or no longer has it. */
+    public suspend fun info(catalog: CatalogKey): CatalogInfo?
+
+    /**
+     * One page of [catalog] straight from its add-on, for the see-all screen: [genre] is the add-on's `genre` extra
+     * (null for no filter) and [skip] how many titles come before the page (the `skip` extra). An empty page means the
+     * catalog has no more. Pages are not cached; the home rows keep their own cache.
+     */
+    public suspend fun page(catalog: CatalogKey, genre: String?, skip: Int): Outcome<List<MetaPreview>>
 }

@@ -16,6 +16,7 @@
     <string name="settings_offers_nothing">Add-on</string>
     <string name="settings_status_on">On</string>
     <string name="settings_status_connected">Connected</string>
+    <string name="settings_status_off">Off</string>
     <string name="settings_status_needs_setup">Needs setup</string>
     <string name="settings_status_not_answering">Not answering</string>
     <string name="settings_addon_move_up">Move up</string>
@@ -26,6 +27,12 @@
     <string name="settings_quality_uhd">4K</string>
     <string name="settings_quality_fhd">1080p</string>
     <string name="settings_quality_hd">720p</string>
+    <string name="settings_quality_best_meaning">The best the add-ons have, 4K included</string>
+    <string name="settings_quality_uhd_meaning">Up to 4K, with Dolby Vision and HDR when your screen shows them</string>
+    <string name="settings_quality_fhd_meaning">Never more than 1080p: smaller files, faster starts</string>
+    <string name="settings_quality_hd_meaning">For slow or metered connections</string>
+    <string name="settings_quality_explainer">Play picks the best release up to this, ready-to-play first. You can always choose another from Sources.</string>
+    <string name="settings_quality_default_tag">Default</string>
     <string name="settings_audio_language">Audio language</string>
     <string name="settings_subtitles">Subtitles</string>
     <string name="settings_subtitles_when_needed">When needed</string>

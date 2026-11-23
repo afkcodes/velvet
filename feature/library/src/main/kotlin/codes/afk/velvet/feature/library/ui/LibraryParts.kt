@@ -33,14 +33,14 @@ internal fun LibraryFilter.label(): String =
         }
     )
 
-/** "Recently added" on the watchlist, "Recently watched" on the others; by title is the same everywhere. */
+/** "Recently added", "A–Z" or "Recently watched". */
 @Composable
-internal fun LibrarySort.label(list: LibraryList): String =
+internal fun LibrarySort.label(): String =
     stringResource(
-        when {
-            this == LibrarySort.Title -> R.string.library_sort_title
-            list == LibraryList.Watchlist -> R.string.library_sort_added
-            else -> R.string.library_sort_watched
+        when (this) {
+            LibrarySort.Added -> R.string.library_sort_added
+            LibrarySort.Title -> R.string.library_sort_title
+            LibrarySort.Watched -> R.string.library_sort_watched
         }
     )
 

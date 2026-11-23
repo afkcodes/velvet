@@ -73,6 +73,7 @@ internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier:
                 HomeContent.Loading -> PhoneLoading()
                 HomeContent.NoAddons -> PhoneMessage(actions, content)
                 is HomeContent.Empty -> PhoneMessage(actions, content)
+                HomeContent.Offline -> PhoneMessage(actions, content)
             }
         }
     }
@@ -151,6 +152,15 @@ private fun PhoneMessage(actions: HomeActions, content: HomeContent) {
         if (content is HomeContent.Empty) {
             EmptyMessage(stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_body)) {
                 Notices(content.notices)
+            }
+        } else if (content is HomeContent.Offline) {
+            EmptyMessage(stringResource(R.string.home_offline_title), stringResource(R.string.home_offline_body)) {
+                PhoneButton(
+                    text = stringResource(R.string.home_retry),
+                    onClick = actions::onRetry,
+                    modifier = Modifier.fillMaxWidth().testTag("home:retry"),
+                    style = ButtonStyle.Primary,
+                )
             }
         } else {
             EmptyMessage(stringResource(R.string.home_no_addons_title), stringResource(R.string.home_no_addons_body)) {

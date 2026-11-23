@@ -97,6 +97,15 @@ class SecretStoresTest {
     }
 
     @Test
+    fun `an add-on that is switched off stays off, and one that is on is on by default`() = runTest {
+        val store = addonsStore()
+
+        store.update { listOf(InstalledAddon(url("a"), false, isEnabled = false), InstalledAddon(url("b"), false)) }
+
+        assertEquals(listOf(false, true), store.addons.first().map { it.isEnabled })
+    }
+
+    @Test
     fun `installed add-ons survive reopening the store`() = runTest {
         val first = scope()
         addonsStore(scope = first).update { listOf(InstalledAddon(url("a"), true)) }

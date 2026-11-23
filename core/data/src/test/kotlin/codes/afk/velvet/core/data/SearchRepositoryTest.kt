@@ -7,6 +7,7 @@ import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.CatalogExtra
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.WatchlistItem
 import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeRecentSearchesStore
 import codes.afk.velvet.core.testing.catalogDefinition
@@ -40,7 +41,15 @@ class SearchRepositoryTest {
     @Before
     fun setUp() {
         harness.start()
-        repository = DefaultSearchRepository(addons, harness.client, recents)
+        repository =
+            DefaultSearchRepository(
+                addons,
+                harness.client,
+                recents,
+                harness.database.catalogs,
+                harness.database.watchlist,
+                harness.database.progress,
+            )
     }
 
     @After fun tearDown() = harness.stop()
@@ -66,6 +75,18 @@ class SearchRepositoryTest {
         repository.results(flowOf(query)).first { it !is SearchState.Results || !it.isSearching }
 
     private fun SearchState.results() = this as SearchState.Results
+
+    @Test
+    fun `suggestions come from the recent searches and the titles the viewer has met`() = runBlocking {
+        recents.update { listOf("dune prophecy") }
+        harness.database.watchlist.put(
+            WatchlistItem(ContentType.Series, "tt1", "Severance", null, harness.clock.instant())
+        )
+
+        assertEquals(listOf("dune prophecy", "dune"), repository.suggestions("dune prophcy"))
+        assertEquals("severance", repository.suggestions("severence").first())
+        assertEquals(emptyList<String>(), repository.suggestions("qqqqqq"))
+    }
 
     @Test
     fun `an empty or one-letter query is idle at once and asks nobody`() = runBlocking {

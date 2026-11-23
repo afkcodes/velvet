@@ -1,19 +1,20 @@
 package codes.afk.velvet.feature.library
 
 import androidx.compose.runtime.Stable
+import codes.afk.velvet.core.data.CardMenuControls
 
 /**
  * Everything the user can do in the Library, as the screens call it. The route implements it with the ViewModel and the
  * app's navigation; a test implements it by recording.
  */
 @Stable
-internal interface LibraryActions {
+internal interface LibraryActions : CardMenuControls {
     fun onSelectList(list: LibraryList)
 
     /** Goes to the next filter (all, movies, series). */
     fun onNextFilter()
 
-    /** Goes to the next order (recent, title). */
+    /** Goes to the next order (added, A to Z, watched). */
     fun onNextSort()
 
     /** Opens a poster: the video the viewer was in for Continue, the title's page for the others. */

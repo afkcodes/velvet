@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.data.CardAction
+import codes.afk.velvet.core.data.CardSubject
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
@@ -26,6 +28,18 @@ import org.junit.Test
 
 /** A [LibraryActions] that writes down what the screen asked for. */
 internal class RecordingActions : LibraryActions {
+    override fun onLongPress(subject: CardSubject) {
+        calls += "longPress:${subject.title.id}"
+    }
+
+    override fun onMenuAction(action: CardAction) {
+        calls += "menuAction:${action::class.simpleName}"
+    }
+
+    override fun onDismissMenu() {
+        calls += "dismissMenu"
+    }
+
     val calls = mutableListOf<String>()
 
     override fun onSelectList(list: LibraryList) {

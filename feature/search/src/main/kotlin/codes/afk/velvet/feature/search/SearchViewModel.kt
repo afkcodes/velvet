@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonSearch
 import codes.afk.velvet.core.data.AddonSearchStatus
+import codes.afk.velvet.core.data.CardActions
+import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
@@ -14,6 +16,7 @@ import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,8 +39,12 @@ constructor(
     private val search: SearchRepository,
     private val meta: MetaRepository,
     private val analysis: ArtworkAnalysis,
+    cardActions: CardActions,
 ) : ViewModel() {
     private val query = MutableStateFlow("")
+
+    /** The long-press menu of a card; the route hands it to the screen as its menu controls. */
+    val menu = CardMenuHost(cardActions, viewModelScope)
 
     /** The still and logo found for a top result, by title, so a snapshot of the same search does not ask again. */
     private val details = mutableMapOf<String, TopResult>()
@@ -50,10 +57,16 @@ constructor(
                 SearchUiState(query, recent.toImmutableList(), results.toContent(query))
             }
             .flatMapLatest(::withTopDetail)
+            .combine(menu.menu) { state, open -> state.copy(menu = open) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SearchUiState())
 
     /** [ui] at once, and again with the top result's still and logo when its detail has arrived. */
     private fun withTopDetail(ui: SearchUiState): Flow<SearchUiState> = flow {
+        val empty = ui.content as? SearchContent.Empty
+        if (empty != null) {
+            emitWithSuggestions(ui, empty, search)
+            return@flow
+        }
         val found = ui.content as? SearchContent.Found
         val top = found?.top
         if (found == null || top == null) {
@@ -151,3 +164,14 @@ private fun AddonSearch.toLine(): AddonLine =
         AddonSearchStatus.CannotSearch -> AddonLine(addonName, AddonLineStatus.CannotSearch)
         AddonSearchStatus.DidNotAnswer -> AddonLine(addonName, AddonLineStatus.DidNotAnswer)
     }
+
+/** [ui], which found nothing, at once, and again with "Did you mean" alternatives when there are any. */
+private suspend fun FlowCollector<SearchUiState>.emitWithSuggestions(
+    ui: SearchUiState,
+    empty: SearchContent.Empty,
+    search: SearchRepository,
+) {
+    emit(ui)
+    val alternatives = search.suggestions(ui.query)
+    if (alternatives.isNotEmpty()) emit(ui.copy(content = empty.copy(suggestions = alternatives.toImmutableList())))
+}

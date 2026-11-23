@@ -1,9 +1,12 @@
 package codes.afk.velvet.feature.library
 
+import codes.afk.velvet.core.data.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.WatchlistItem
 import java.text.Collator
+import java.time.Instant
 import java.util.Locale
 
 internal fun titleKey(type: ContentType, id: String): String = "${type.value}:$id"
@@ -13,12 +16,12 @@ internal fun LibraryData.counts() = LibraryCounts(watchlist.size, continueWatchi
 /** The posters of [list], newest first, before any filter or sort. */
 internal fun LibraryData.postersOf(list: LibraryList): List<LibraryPoster> =
     when (list) {
-        LibraryList.Watchlist -> watchlist.map { it.toPoster() }
+        LibraryList.Watchlist -> watchlist.map { it.toPoster(lastWatched[titleKey(it.type, it.id)]) }
         LibraryList.Continue -> continueWatching.map { it.toPoster(list, PosterTags(progress = it.fraction())) }
         LibraryList.Watched -> watched.map { it.toPoster(list, PosterTags(watched = true)) }
     }
 
-private fun WatchlistItem.toPoster() =
+private fun WatchlistItem.toPoster(watchedAt: Instant?) =
     LibraryPoster(
         key = "watchlist/${titleKey(type, id)}",
         type = type,
@@ -27,6 +30,7 @@ private fun WatchlistItem.toPoster() =
         poster = poster,
         // The viewer has not started it, so there is no "last watched" to be newer than.
         tags = PosterTags(),
+        watchedAt = watchedAt,
     )
 
 private fun WatchProgress.toPoster(list: LibraryList, tags: PosterTags) =
@@ -38,7 +42,12 @@ private fun WatchProgress.toPoster(list: LibraryList, tags: PosterTags) =
         poster = title.poster,
         tags = tags,
         videoId = videoId,
+        watchedAt = updatedAt,
     )
+
+/** The card subject of a poster; [inContinue] is true on the Continue list, whose cards can leave it. */
+internal fun LibraryPoster.toSubject(inContinue: Boolean): CardSubject =
+    CardSubject(WatchedTitle(id, type, name, poster), inContinue)
 
 /** How far the viewer got, 0 to 1; null when the duration is not known. */
 private fun WatchProgress.fraction(): Float? =
@@ -51,11 +60,15 @@ internal fun LibraryPoster.withNewEpisodeFrom(titles: Set<String>): LibraryPoste
 internal fun List<LibraryPoster>.filtered(filter: LibraryFilter): List<LibraryPoster> =
     filter.type?.let { type -> filter { it.type == type } } ?: this
 
-/** Newest first is the order the lists come in; by title is alphabetical, ignoring case and accents. */
+/**
+ * Added is the order the lists come in (newest first); by title is alphabetical, ignoring case and accents; watched
+ * puts the most recently watched first and the titles never watched last, each group keeping the order it came in.
+ */
 internal fun List<LibraryPoster>.sorted(sort: LibrarySort): List<LibraryPoster> =
     when (sort) {
-        LibrarySort.Recent -> this
+        LibrarySort.Added -> this
         LibrarySort.Title -> sortedWith(compareBy(titleCollator) { it.name })
+        LibrarySort.Watched -> sortedWith(compareByDescending(nullsFirst<Instant>()) { it.watchedAt })
     }
 
 private val titleCollator: Collator = Collator.getInstance(Locale.ROOT).apply { strength = Collator.PRIMARY }

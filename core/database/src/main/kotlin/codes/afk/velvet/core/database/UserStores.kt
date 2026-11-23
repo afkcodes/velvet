@@ -58,6 +58,15 @@ public class ProgressStore internal constructor(private val dao: ProgressDao) {
     public fun observeWatched(): Flow<List<WatchProgress>> =
         dao.observeWatched(FINISHED_PERCENT).map { rows -> rows.map { it.toModel() } }
 
+    /** The latest video the user played of title [titleId], whatever its state; null when they never played one. */
+    public fun observeLatestOf(type: ContentType, titleId: String): Flow<WatchProgress?> =
+        dao.observeLatestOf(type.value, titleId).map { it?.toModel() }
+
+    /** Forgets where the user stopped in [videoId]; one they never played is left alone. */
+    public suspend fun delete(videoId: String) {
+        dao.delete(videoId)
+    }
+
     /** Stores [progress], replacing the earlier position in the same video. */
     public suspend fun put(progress: WatchProgress) {
         dao.upsert(

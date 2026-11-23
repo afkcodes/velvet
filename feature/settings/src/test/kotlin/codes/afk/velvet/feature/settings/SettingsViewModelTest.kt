@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.AddonBehaviorHints
+import codes.afk.velvet.core.model.AddonHealth
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleMode
@@ -14,6 +15,8 @@ import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.manifest
+import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -93,6 +96,30 @@ class SettingsViewModelTest {
 
             assertEquals(listOf(AddonStatus.NotAnswering, AddonStatus.NotAnswering), state.addons.map { it.status })
             assertFalse(state.isRefreshing)
+        }
+    }
+
+    @Test
+    fun `an add-on that did not answer when last asked is not answering, the others are not`() = runTest {
+        addons.setHealth(aio.key, AddonHealth(false, null, null, 0, null))
+        addons.setHealth(cinemeta.key, AddonHealth(true, Instant.EPOCH, 100.milliseconds, 100, 100.milliseconds))
+
+        viewModel.state.test {
+            val statuses = expectMostRecentItem().addons.map { it.status }
+
+            assertEquals(listOf(AddonStatus.NotAnswering, AddonStatus.Ready), statuses)
+        }
+    }
+
+    @Test
+    fun `a switched-off add-on is still listed, as off`() = runTest {
+        addons.setEnabled(cinemeta.url, enabled = false)
+
+        viewModel.state.test {
+            val rows = expectMostRecentItem().addons
+
+            assertEquals(listOf("AIOStreams", "Cinemeta"), rows.map { it.name })
+            assertEquals(AddonStatus.Off, rows.last().status)
         }
     }
 

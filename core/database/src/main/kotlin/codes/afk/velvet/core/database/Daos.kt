@@ -73,6 +73,14 @@ internal interface ProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: ProgressRow)
 
+    @Query("DELETE FROM watch_progress WHERE videoId = :videoId") suspend fun delete(videoId: String)
+
+    @Query(
+        "SELECT * FROM watch_progress WHERE type = :type AND titleId = :titleId " +
+            "ORDER BY updatedAt DESC, videoId DESC LIMIT 1"
+    )
+    fun observeLatestOf(type: String, titleId: String): Flow<ProgressRow?>
+
     /**
      * The latest video of each title, newest first, leaving out the ones watched to the end (at least [finishedPercent]
      * of the duration). A title whose latest video is finished is finished, even when an older episode is not. Ties on

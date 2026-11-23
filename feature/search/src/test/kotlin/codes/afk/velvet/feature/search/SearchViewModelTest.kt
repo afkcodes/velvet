@@ -4,16 +4,23 @@ import app.cash.turbine.test
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonSearch
 import codes.afk.velvet.core.data.AddonSearchStatus
+import codes.afk.velvet.core.data.CardAction
+import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.SearchState
+import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeSearchRepository
+import codes.afk.velvet.core.testing.FakeWatchlistRepository
+import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -31,7 +38,11 @@ class SearchViewModelTest {
         object : ArtworkAnalysis {
             override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
         }
-    private val viewModel by lazy { SearchViewModel(repository, meta, analysis) }
+    private val progress = FakeProgressRepository()
+    private val watchlist = FakeWatchlistRepository()
+    private val viewModel by lazy {
+        SearchViewModel(repository, meta, analysis, CardActions(progress, watchlist, meta, FixedClock()))
+    }
 
     private val dune = metaPreview("tt1", "Dune")
     private val severance = metaPreview("tt2", "Severance", ContentType.Series)
@@ -134,6 +145,65 @@ class SearchViewModelTest {
                 listOf(AddonLineStatus.Found, AddonLineStatus.CannotSearch, AddonLineStatus.DidNotAnswer),
                 content.lines.map { it.status },
             )
+        }
+    }
+
+    @Test
+    fun `nothing found offers the alternatives a moment after the empty answer`() = runTest {
+        repository.respond("dune prophcy", found("dune prophcy"))
+        repository.suggest("dune prophcy", "dune: prophecy", "dune")
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune prophcy")
+            val content = expectMostRecentItem().content as SearchContent.Empty
+
+            assertEquals(listOf("dune: prophecy", "dune"), content.suggestions.toList())
+        }
+    }
+
+    @Test
+    fun `nothing found and nothing to suggest stays plainly empty`() = runTest {
+        repository.respond("zzzz", found("zzzz"))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("zzzz")
+
+            assertEquals(
+                emptyList<String>(),
+                (expectMostRecentItem().content as SearchContent.Empty).suggestions.toList(),
+            )
+        }
+    }
+
+    @Test
+    fun `choosing a suggestion fills the field and searches for it`() = runTest {
+        repository.respond("dune prophcy", found("dune prophcy"))
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune prophcy")
+            viewModel.onQueryChange("dune")
+
+            val state = expectMostRecentItem()
+            assertEquals("dune", state.query)
+            assertEquals(listOf(dune), (state.content as SearchContent.Found).movies.toList())
+        }
+    }
+
+    @Test
+    fun `long-pressing a result opens its menu, and choosing an edit closes it and does it`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            viewModel.menu.open(dune.toSubject())
+            val menu = expectMostRecentItem().menu!!
+            assertEquals("tt1", menu.title.id)
+
+            viewModel.menu.choose(CardAction.AddToList(menu.title))
+
+            assertEquals(null, expectMostRecentItem().menu)
+            assertEquals(listOf("tt1"), watchlist.items.first().map { it.id })
         }
     }
 

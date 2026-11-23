@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.home.ui.tv
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -87,15 +88,7 @@ private fun HomeTvContent(
     Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
         TvBackdrop(if (loaded != null) state.hero?.backdrop else null)
         if (loaded != null) TvHero(state.hero, actions, targets.play, targets.content)
-        when (val content = state.content) {
-            is HomeContent.Loaded -> {
-                TvHomeRows(content, rows, actions, targets, restoreKey, RowsTop)
-                TvNotices(content.notices, Modifier.align(Alignment.TopEnd))
-            }
-            HomeContent.Loading -> LoadingRows()
-            HomeContent.NoAddons -> NoAddons(actions)
-            is HomeContent.Empty -> EmptyHome(content)
-        }
+        TvStates(state.content, rows, actions, targets, restoreKey)
         TvTopBar(
             brand = stringResource(R.string.home_brand),
             destinations = destinations,
@@ -157,6 +150,27 @@ private fun LoadingRows() {
     }
 }
 
+/** What fills the screen under the hero and the bar: the rows, or the message for the state Home is in. */
+@Composable
+private fun BoxScope.TvStates(
+    content: HomeContent,
+    rows: TvRowsState,
+    actions: HomeActions,
+    targets: RowFocusTargets,
+    restoreKey: String?,
+) {
+    when (content) {
+        is HomeContent.Loaded -> {
+            TvHomeRows(content, rows, actions, targets, restoreKey, RowsTop)
+            TvNotices(content.notices, Modifier.align(Alignment.TopEnd))
+        }
+        HomeContent.Loading -> LoadingRows()
+        HomeContent.NoAddons -> NoAddons(actions)
+        is HomeContent.Empty -> EmptyHome(content)
+        HomeContent.Offline -> Offline(actions)
+    }
+}
+
 @Composable
 private fun NoAddons(actions: HomeActions) {
     val add = remember { FocusRequester() }
@@ -171,6 +185,26 @@ private fun NoAddons(actions: HomeActions) {
                 text = stringResource(R.string.home_add_addon),
                 onClick = actions::onAddAddon,
                 modifier = Modifier.focusRequester(add).testTag("home:add"),
+                style = ButtonStyle.Primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Offline(actions: HomeActions) {
+    val retry = remember { FocusRequester() }
+    LaunchedEffect(Unit) { retry.requestFocus() }
+    Box(Modifier.fillMaxSize().padding(horizontal = VelvetSpacing.tvEdge), contentAlignment = Alignment.CenterStart) {
+        EmptyMessage(
+            title = stringResource(R.string.home_offline_title),
+            body = stringResource(R.string.home_offline_body),
+            modifier = Modifier.widthIn(max = VelvetSpacing.tvReadableWidth),
+        ) {
+            TvButton(
+                text = stringResource(R.string.home_retry),
+                onClick = actions::onRetry,
+                modifier = Modifier.focusRequester(retry).testTag("home:retry"),
                 style = ButtonStyle.Primary,
             )
         }

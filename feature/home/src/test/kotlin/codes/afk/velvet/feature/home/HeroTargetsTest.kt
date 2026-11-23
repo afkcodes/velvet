@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.home
 
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.testing.metaDetail
@@ -20,6 +22,7 @@ class HeroTargetsTest {
             source = "Cinemeta",
             titles = ids.map { metaPreview(it, type = type) }.toImmutableList(),
             canLoadMore = false,
+            catalog = CatalogKey(AddonKey("cinemeta"), type, "top"),
         )
 
     private val movies = row("Popular Movies", ContentType.Movie, "tt1", "tt2", "tt3", "tt4")

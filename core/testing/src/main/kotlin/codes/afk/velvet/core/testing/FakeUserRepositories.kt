@@ -118,6 +118,19 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
         byVideo.values.filter { it.title.type == type && it.title.id == titleId }
     }
 
+    override fun latest(type: ContentType, titleId: String): Flow<WatchProgress?> = state.map { byVideo ->
+        byVideo.values
+            .filter { it.title.type == type && it.title.id == titleId }
+            .maxWithOrNull(compareBy({ it.updatedAt }, { it.videoId }))
+    }
+
+    override suspend fun forget(videoId: String): Outcome<Unit> =
+        failWith?.let { Outcome.Failure(it) }
+            ?: run {
+                state.update { it - videoId }
+                Outcome.Success(Unit)
+            }
+
     override suspend fun record(
         videoId: String,
         title: WatchedTitle,

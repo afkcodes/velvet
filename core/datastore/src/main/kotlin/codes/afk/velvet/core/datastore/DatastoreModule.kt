@@ -59,6 +59,17 @@ internal object DatastoreModule {
 
     @Provides
     @Singleton
+    fun addonHealthStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): AddonHealthStore =
+        addonHealthStore({ context.dataStoreFile(ADDON_HEALTH_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("add-on health")
+        }
+
+    @Provides
+    @Singleton
     fun recentSearchesStore(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,

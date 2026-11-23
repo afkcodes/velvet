@@ -127,7 +127,7 @@ private fun Pills(
         }
         Box(Modifier.weight(1f))
         TvPill(state.filter.label(), false, actions::onNextFilter, Modifier.testTag("library:filter"))
-        TvPill(state.sort.label(state.list), false, actions::onNextSort, Modifier.testTag("library:sort"))
+        TvPill(state.sort.label(), false, actions::onNextSort, Modifier.testTag("library:sort"))
     }
 }
 

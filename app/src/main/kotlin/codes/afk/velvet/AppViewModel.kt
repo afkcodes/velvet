@@ -31,7 +31,7 @@ constructor(
 ) : ViewModel() {
     /** Setup when no add-on is installed, Home otherwise; null until the installed list has been read. */
     val start: StateFlow<NavKey?> = flow {
-        emit(startFor(noAddons = addons.addons.first().isEmpty()))
+        emit(startFor(noAddons = addons.installed.first().isEmpty()))
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 

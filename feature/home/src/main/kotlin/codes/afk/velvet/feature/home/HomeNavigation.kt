@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.home
 
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.ui.TopDestination
 
@@ -15,8 +16,8 @@ public class HomeNavigation(
     public val onAddAddon: () -> Unit,
     /** Goes to another page of the top navigation (Search, Library, Settings): Home's own tabs stay in Home. */
     public val onSelectDestination: (TopDestination) -> Unit,
-    /** Opens the full list of a catalog row ([rowKey]), or null while the app has no such screen. */
-    public val onSeeAll: ((rowKey: String) -> Unit)? = null,
+    /** Opens the full list of a catalog, or null while the app has no such screen. */
+    public val onSeeAll: ((catalog: CatalogKey) -> Unit)? = null,
     /** Adds a title to the watchlist or takes it off, or null while the app has no watchlist: Home then shows no +. */
     public val onToggleWatchlist: ((type: ContentType, titleId: String) -> Unit)? = null,
 )

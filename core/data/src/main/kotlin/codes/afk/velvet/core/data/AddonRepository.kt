@@ -2,6 +2,8 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonHealth
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonUrl
 import kotlinx.coroutines.flow.Flow
 
@@ -11,10 +13,26 @@ import kotlinx.coroutines.flow.Flow
  */
 public interface AddonRepository {
     /**
-     * The installed add-ons in the user's order, each with its cached manifest. An add-on whose manifest isn't cached
-     * yet is left out until [refreshManifests] has fetched it.
+     * The installed add-ons that are switched on, in the user's order, each with its cached manifest: the ones the app
+     * asks for catalogs, titles, streams and subtitles. An add-on whose manifest isn't cached yet is left out until
+     * [refreshManifests] has fetched it.
      */
     public val addons: Flow<List<Addon>>
+
+    /** Every installed add-on, switched on or off, in the user's order: what Settings lists. */
+    public val installed: Flow<List<Addon>>
+
+    /** Switches the add-on on or off. A switched-off add-on stays installed (and keeps its place) but is not asked. */
+    public suspend fun setEnabled(url: AddonUrl, enabled: Boolean): Outcome<Unit>
+
+    /**
+     * Asks the add-on for its manifest right now ("Check it now"), keeping the answer. The call is recorded in its
+     * [health] like any other. Fails with what went wrong: no answer in time, no connection, not a manifest.
+     */
+    public suspend fun check(url: AddonUrl): Outcome<Unit>
+
+    /** How the add-on has been answering lately; [AddonHealth.Unknown] until it was asked. Follows changes. */
+    public fun health(addon: AddonKey): Flow<AddonHealth>
 
     /**
      * Installs the add-on at [rawUrl] (a manifest URL, or its `stremio://` form) after fetching its manifest. Adding an

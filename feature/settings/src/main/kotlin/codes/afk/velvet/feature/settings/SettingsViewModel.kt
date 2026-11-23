@@ -14,10 +14,15 @@ import codes.afk.velvet.core.network.AppVersion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +37,7 @@ private data class Session(
     val problem: SettingsProblem? = null,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a changed add-on list replaces the health it was watching
 @HiltViewModel
 internal class SettingsViewModel
 @Inject
@@ -45,13 +51,26 @@ constructor(
     /** The links of the listed add-ons by key. They are secrets, so they stay here and never reach the state. */
     @Volatile private var urls: Map<String, AddonUrl> = emptyMap()
 
+    /** How each installed add-on last answered, by key; an add-on never asked is not in it. */
+    private val answering: Flow<Map<String, Boolean>> =
+        addons.installed.flatMapLatest { installed ->
+            if (installed.isEmpty()) flowOf(emptyMap())
+            else
+                combine(installed.map { addon -> addons.health(addon.key).map { addon.key.value to it.connected } }) {
+                    pairs ->
+                    pairs.mapNotNull { (key, connected) -> connected?.let { key to it } }.toMap()
+                }
+        }
+
     val state: StateFlow<SettingsUiState> =
-        combine(addons.addons, preferences.preferences, session) { installed, chosen, session ->
+        combine(addons.installed, preferences.preferences, session, answering) { installed, chosen, session, answers ->
                 urls = installed.associate { it.key.value to it.url }
                 SettingsUiState(
                     addons =
                         installed
-                            .mapIndexed { index, addon -> addon.toRow(index, installed.size, session) }
+                            .mapIndexed { index, addon ->
+                                addon.toRow(index, installed.size, session, answers[addon.key.value])
+                            }
                             .toImmutableList(),
                     isRefreshing = session.isRefreshing,
                     playback = chosen.playback,
@@ -112,14 +131,15 @@ constructor(
         if (outcome is Outcome.Failure) session.update { it.copy(problem = problem) }
     }
 
-    private fun Addon.toRow(index: Int, count: Int, session: Session) =
+    private fun Addon.toRow(index: Int, count: Int, session: Session, answered: Boolean?) =
         AddonRow(
             key = key.value,
             name = manifest.name,
             offers = manifest.resources.map { it.kind }.distinct().toImmutableList(),
             status =
                 when {
-                    session.noAnswers -> AddonStatus.NotAnswering
+                    !isEnabled -> AddonStatus.Off
+                    session.noAnswers || answered == false -> AddonStatus.NotAnswering
                     manifest.behaviorHints.configurationRequired -> AddonStatus.NeedsSetup
                     else -> AddonStatus.Ready
                 },

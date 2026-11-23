@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.data.CardAction
+import codes.afk.velvet.core.data.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
@@ -113,6 +115,18 @@ internal object SearchSamples {
 }
 
 internal class RecordingActions : SearchActions {
+    override fun onLongPress(subject: CardSubject) {
+        calls += "longPress:${subject.title.id}"
+    }
+
+    override fun onMenuAction(action: CardAction) {
+        calls += "menuAction:${action::class.simpleName}"
+    }
+
+    override fun onDismissMenu() {
+        calls += "dismissMenu"
+    }
+
     val calls = mutableListOf<String>()
 
     override fun onQueryChange(text: String) {
@@ -133,6 +147,10 @@ internal class RecordingActions : SearchActions {
 
     override fun onRecent(text: String) {
         calls += "recent:$text"
+    }
+
+    override fun onSuggestion(text: String) {
+        calls += "suggestion:$text"
     }
 
     override fun onForgetRecent(text: String) {

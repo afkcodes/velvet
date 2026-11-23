@@ -3,6 +3,7 @@ package codes.afk.velvet.core.testing
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.CatalogInfo
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
@@ -12,7 +13,10 @@ import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonHealth
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonUrl
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
@@ -42,7 +46,36 @@ public class FakeAddonRepository(initial: List<Addon> = emptyList()) : AddonRepo
     /** How many times [refreshManifests] was called, and with which `force`. */
     public val refreshCalls: MutableList<Boolean> = mutableListOf()
 
-    override val addons: Flow<List<Addon>> = state
+    private val healths = mutableMapOf<AddonKey, MutableStateFlow<AddonHealth>>()
+
+    /** What [check] answers. */
+    public var checkOutcome: Outcome<Unit> = Outcome.Success(Unit)
+
+    /** The add-ons [check] was asked about, by key (never the link). */
+    public val checkCalls: MutableList<AddonKey> = mutableListOf()
+
+    override val installed: Flow<List<Addon>> = state
+
+    override val addons: Flow<List<Addon>> = state.map { list -> list.filter { it.isEnabled } }
+
+    /** Says how [addon] has been answering, as the health record would. */
+    public fun setHealth(addon: AddonKey, health: AddonHealth) {
+        healthOf(addon).value = health
+    }
+
+    private fun healthOf(addon: AddonKey) = healths.getOrPut(addon) { MutableStateFlow(AddonHealth.Unknown) }
+
+    override suspend fun setEnabled(url: AddonUrl, enabled: Boolean): Outcome<Unit> {
+        state.update { list -> list.map { if (it.url == url) it.copy(isEnabled = enabled) else it } }
+        return Outcome.Success(Unit)
+    }
+
+    override suspend fun check(url: AddonUrl): Outcome<Unit> {
+        checkCalls += AddonKey.of(url)
+        return checkOutcome
+    }
+
+    override fun health(addon: AddonKey): Flow<AddonHealth> = healthOf(addon)
 
     /** Installs [added] directly, as if the user had added them. */
     public fun install(vararg added: Addon) {
@@ -105,7 +138,35 @@ public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emp
         genres[type to genre] = outcome
     }
 
-    override fun homeRows(): Flow<HomeRows> = rows
+    /** What [info] answers for each catalog; a catalog not listed is not found. */
+    public val infos: MutableMap<CatalogKey, CatalogInfo> = mutableMapOf()
+
+    private val pages = mutableMapOf<Triple<CatalogKey, String?, Int>, Outcome<List<MetaPreview>>>()
+
+    /** The `(genre, skip)` pairs [page] was asked for, per catalog. */
+    public val pageRequests: MutableList<Triple<CatalogKey, String?, Int>> = mutableListOf()
+
+    /** Makes [page] answer [outcome] for [genre] and [skip]; any other page is empty (the end). */
+    public fun respondPage(catalog: CatalogKey, genre: String?, skip: Int, outcome: Outcome<List<MetaPreview>>) {
+        pages[Triple(catalog, genre, skip)] = outcome
+    }
+
+    /** How many times [homeRows] was collected. */
+    public var homeRowsCollections: Int = 0
+        private set
+
+    override fun homeRows(): Flow<HomeRows> {
+        homeRowsCollections++
+        return rows
+    }
+
+    override suspend fun info(catalog: CatalogKey): CatalogInfo? = infos[catalog]
+
+    override suspend fun page(catalog: CatalogKey, genre: String?, skip: Int): Outcome<List<MetaPreview>> {
+        val request = Triple(catalog, genre, skip)
+        pageRequests += request
+        return pages[request] ?: Outcome.Success(emptyList())
+    }
 
     override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>> {
         genreRequests += type to genre
@@ -218,6 +279,15 @@ public class FakeSearchRepository : SearchRepository {
                             ?: listOf(SearchState.Results(query, emptyList(), emptyList(), null, emptyList(), false)))
                         .asFlow()
             }
+
+    private val alternatives = mutableMapOf<String, List<String>>()
+
+    /** Makes [suggestions] answer [alternatives] for [query]. */
+    public fun suggest(query: String, vararg alternatives: String) {
+        this.alternatives[query.trim()] = alternatives.toList()
+    }
+
+    override suspend fun suggestions(query: String): List<String> = alternatives[query.trim()].orEmpty()
 
     override val recent: Flow<List<String>> = recents
 

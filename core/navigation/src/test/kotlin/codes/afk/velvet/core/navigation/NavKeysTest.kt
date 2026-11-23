@@ -22,6 +22,8 @@ class NavKeysTest {
             Search,
             Library,
             Settings,
+            SeeAll(addon = "9f86d081884c7d65", type = "movie", catalogId = "top"),
+            AddonPage(addon = "9f86d081884c7d65"),
             Streams(type = "series", videoId = "tt0903747:1:1", title = "Breaking Bad"),
             Player(type = "movie", videoId = "tt0111161", title = "The Shawshank Redemption"),
         )

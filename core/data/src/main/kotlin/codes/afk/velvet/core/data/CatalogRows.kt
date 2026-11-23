@@ -68,29 +68,39 @@ internal fun assemble(
     pages: List<CachedCatalogPage>,
     status: RefreshStatus,
     now: Instant,
+    offline: Boolean = false,
 ): HomeRows {
     val byCatalog = pages.groupBy { it.catalog }.mapValues { (_, list) -> list.sortedBy { it.skip } }
     return HomeRows(
-        rows = sources.mapNotNull { rowOf(it, byCatalog[it.key].orEmpty(), status, now) },
+        rows = sources.mapNotNull { rowOf(it, byCatalog[it.key].orEmpty(), status, now, offline) },
         failures =
             sources.mapNotNull { source -> status.failures[source.key]?.let { CatalogFailure(source.shown, it) } },
         isRefreshing =
             sources.any { source ->
                 status.isPending(source.key, byCatalog[source.key]?.firstOrNull { it.skip == 0 }?.page)
             },
+        isOffline = offline,
     )
 }
 
 /**
  * The row for [source] from its cached [pages], or null when there is nothing to show: no first page, titles that are
- * too old to show without a refresh (unless that refresh failed within `staleError`), or an empty catalog.
+ * too old to show without a refresh (unless that refresh failed within `staleError`, or the device is [offline], when
+ * whatever is remembered is shown), or an empty catalog.
  */
-private fun rowOf(source: Source, pages: List<CachedCatalogPage>, status: RefreshStatus, now: Instant): CatalogRow? {
+private fun rowOf(
+    source: Source,
+    pages: List<CachedCatalogPage>,
+    status: RefreshStatus,
+    now: Instant,
+    offline: Boolean,
+): CatalogRow? {
     val first = pages.firstOrNull { it.skip == 0 }?.page
     val items = pages.flatMap { it.page.value }.distinctBy { it.id }
     val showable =
         first != null &&
-            (first.state(now, CacheDefaults.Catalog) != CacheState.Expired ||
+            (offline ||
+                first.state(now, CacheDefaults.Catalog) != CacheState.Expired ||
                 (source.key in status.failures && first.usableOnError(now, CacheDefaults.Catalog)))
     return if (showable && items.isNotEmpty()) {
         CatalogRow(source.shown, items, canLoadMore = source.pages && pages.last().page.value.isNotEmpty())

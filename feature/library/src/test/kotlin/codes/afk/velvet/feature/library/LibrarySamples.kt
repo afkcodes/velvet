@@ -46,7 +46,7 @@ internal object LibrarySamples {
         list: LibraryList,
         posters: List<LibraryPoster>,
         filter: LibraryFilter = LibraryFilter.All,
-        sort: LibrarySort = LibrarySort.Recent,
+        sort: LibrarySort = list.sorts().first(),
     ) = LibraryUiState(list, filter, sort, counts, LibraryContent.Loaded(posters.toImmutableList()))
 
     val watchlistFull = loaded(LibraryList.Watchlist, watchlist)
@@ -107,6 +107,7 @@ internal object LibrarySamples {
     val emptyContinue =
         LibraryUiState(
             LibraryList.Continue,
+            sort = LibrarySort.Watched,
             counts = LibraryCounts(watchlist = 12),
             content = LibraryContent.Empty(LibraryList.Continue, filtered = false),
         )

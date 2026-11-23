@@ -4,6 +4,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
 import kotlin.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -41,6 +42,7 @@ internal fun <T> fanOut(
     addons: List<Addon>,
     timeout: Duration,
     maxConcurrent: Int,
+    onAnswer: (Addon, Outcome<T>, Duration) -> Unit = { _, _, _ -> },
     fetch: suspend (Addon) -> Outcome<T>,
 ): Flow<AddonResponses<T>> = flow {
     val ordered = addons.sortedByDescending { it.isAiostreams }
@@ -48,7 +50,7 @@ internal fun <T> fanOut(
     if (ordered.isEmpty()) emit(snapshot(ordered, outcomes))
     coroutineScope {
         val arrivals = Channel<IndexedValue<Outcome<T>>>(Channel.UNLIMITED)
-        startRequests(ordered, timeout, maxConcurrent, fetch, arrivals)
+        startRequests(ordered, timeout, maxConcurrent, onAnswer, fetch, arrivals)
         repeat(ordered.size) {
             val (index, outcome) = arrivals.receive()
             outcomes[index] = outcome
@@ -61,13 +63,17 @@ private fun <T> CoroutineScope.startRequests(
     addons: List<Addon>,
     timeout: Duration,
     maxConcurrent: Int,
+    onAnswer: (Addon, Outcome<T>, Duration) -> Unit,
     fetch: suspend (Addon) -> Outcome<T>,
     arrivals: Channel<IndexedValue<Outcome<T>>>,
 ) {
     val slots = Semaphore(maxConcurrent)
     addons.forEachIndexed { index, addon ->
         launch {
-            val outcome = slots.withPermit { withDeadline(timeout) { fetch(addon) } }
+            val outcome = slots.withPermit {
+                val started = TimeSource.Monotonic.markNow()
+                withDeadline(timeout) { fetch(addon) }.also { onAnswer(addon, it, started.elapsedNow()) }
+            }
             arrivals.send(IndexedValue(index, outcome))
         }
     }

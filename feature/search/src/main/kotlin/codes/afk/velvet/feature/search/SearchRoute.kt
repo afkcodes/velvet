@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import codes.afk.velvet.core.data.CardMenuControls
+import codes.afk.velvet.core.data.cardMenuControls
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.search.ui.phone.SearchPhoneScreen
@@ -45,7 +47,14 @@ internal fun SearchHost(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions =
         remember(viewModel, navigation) {
-            object : SearchActions {
+            object :
+                SearchActions,
+                CardMenuControls by cardMenuControls(
+                    viewModel.menu,
+                    navigation.onOpenTitle,
+                    navigation.onPlayTitle,
+                    navigation.onResume,
+                ) {
                 override fun onQueryChange(text: String) = viewModel.onQueryChange(text)
 
                 override fun onClear() = viewModel.onClear()
@@ -58,6 +67,8 @@ internal fun SearchHost(
                 }
 
                 override fun onRecent(text: String) = viewModel.onRecent(text)
+
+                override fun onSuggestion(text: String) = viewModel.onQueryChange(text)
 
                 override fun onForgetRecent(text: String) = viewModel.onForgetRecent(text)
 
