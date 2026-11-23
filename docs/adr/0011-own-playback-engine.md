@@ -20,7 +20,8 @@ open-source library.
   when started (phase 4): Dolby Vision profile 7 to 8.1 conversion (libdovi), styled ASS/SSA
   subtitles (libass), FFmpeg audio decoding (Media3's FFmpeg decoder, built from source) and a
   libmpv fallback engine. Native library sources, if vendored, live in `third_party/` and are built
-  by script, never edited by hand.
+  by script, never edited by hand. FFmpeg audio decoding was moved to now (amended 2026-11-23; see
+  below).
 - Other apps (AIOStreams' Android app, Kodi, Just Player, mpv-android) may be read to learn from;
   their code is not copied.
 - The toolchain is no longer tied to anyone else's project: latest stable Gradle (9.9.2), AGP
@@ -35,3 +36,40 @@ open-source library.
 - The module-graph check (ADR 0010) enforces that only `:core:playback` depends on Media3 and the
   native player modules.
 - AIOStreams the server (ADR 0002) is unaffected; it remains the backend.
+
+## Amendment (2026-11-23): FFmpeg audio decoding now, not in phase 4
+
+### Context
+On the POCO F4, where the owner tests first, a video played with no sound. The phone's decoders
+(`/vendor/etc/media_codecs*.xml` and the software codec APEX) are AAC, MP3, FLAC, Opus, Vorbis, AMR
+and G.711; its Dolby configuration has only Dolby Vision video decoders. It has no AC-3, E-AC-3,
+TrueHD or DTS decoder and no receiver to pass them to, so Media3 found no renderer for those tracks
+and played the picture alone. Most of the owner's releases are DD+, TrueHD or DTS: phones were
+silent for nearly everything, which can't wait for phase 4.
+
+### Decision
+- Media3's FFmpeg audio decoder (`libraries/decoder_ffmpeg`) is built from source now by
+  `third_party/ffmpeg/build.sh`: Media3's module at the tag of the app's Media3 (1.11.1) and FFmpeg
+  6.1.6, both checked against pinned SHA-256s; an LGPL-2.1-or-later build with no external
+  libraries and only the ac3, eac3, truehd, mlp and dca decoders; NDK r29 at API 28, for
+  `armeabi-v7a` and `arm64-v8a`. Nothing upstream is patched. FFmpeg 6.1 rather than the 6.0 that
+  Media3's README names: the same API generation (libavcodec 60), and still maintained.
+- The script publishes an AAR to `third_party/ffmpeg/maven`, which is committed; the app's build
+  reads it through an `exclusiveContent` repository, so `./gradlew check` needs no NDK. Its catalog
+  entry takes Media3's version, so a Media3 update fails to resolve until the script is rerun.
+- `:core:playback` runs the renderers factory in `EXTENSION_RENDERER_MODE_ON`: the device's decoders
+  and passthrough come first, and FFmpeg takes only what they can't. A TV with a receiver still
+  sends Atmos and DTS to it untouched. FFmpeg writes to the same delayed sink, so the audio delay
+  holds.
+- Sound is never missing without a word: when no audio track can play (a format FFmpeg isn't built
+  for, such as Dolby AC-4 or DTS:X profile 2), `PlayerState.unplayableAudio` names it, the player says
+  "No sound: this release's audio (DTS:X) can't play here." with "Choose another", and the stats
+  show the audio's way out ("E-AC-3 5.1 → FFmpeg → stereo" on a phone's speakers).
+
+### Consequences
+- The APK grows by about 2.18 MB with both ABIs (the libraries are stored uncompressed, about 1.1 MB
+  each; one APK per ABI would carry one).
+- FFmpeg's licence text and notice ship in the app's `assets/licenses` and Settings lists FFmpeg.
+  LGPL holds because the source, the script and the configuration are in the repository and the
+  library can be rebuilt and replaced.
+- libdovi, libass, libmpv and software AV1 stay in phase 4, each with its own ADR.

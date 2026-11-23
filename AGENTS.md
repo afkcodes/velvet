@@ -46,7 +46,7 @@ app/                      entry point, Hilt root, TV/phone switch, Nav3 hosts
 feature/<name>/           one screen family: ViewModel, ui/tv/, ui/phone/, tests
 core/                     model, common, network, addons, database, datastore, data,
                           playback, designsystem, ui, navigation, testing
-third_party/              vendored native library sources, if any (phase 4): never edit by hand
+third_party/              native libraries built from pinned sources by script (ffmpeg/): never edit by hand
 benchmark/                macrobenchmarks, baseline profile
 build-logic/              convention plugins; versions only in gradle/libs.versions.toml
 docs/                     ARCHITECTURE, ENGINEERING_STANDARDS, adr/
