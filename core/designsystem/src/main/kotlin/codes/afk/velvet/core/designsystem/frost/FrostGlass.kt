@@ -49,7 +49,9 @@ public val GlassPill: Dp = 999.dp
  *
  * The backdrop is drawn small (about a twentieth on the POCO) into a layer of its own with the blur on it, a little
  * wider than the surface so what is about to pass under its edge is already in the light, and stretched back up.
- * Nothing recomposes while the content behind moves: the render thread redraws the blur from the recorded node.
+ * Nothing recomposes while the content behind moves: the render thread redraws the blur from the recorded node. Over a
+ * shared backdrop (`rememberBackdrop(shared = true)`) the glass instead draws its part of the one blur of the whole
+ * backdrop that every piece of glass over it shares.
  *
  * [tracks] is read while drawing, so the glass redraws as it changes: pass it for glass that moves across its backdrop
  * (a pager's page swiping over the art behind it). Below Android 12, with blurs turned off, or with no backdrop, the
@@ -156,6 +158,22 @@ private class FrostGlassNode(
 
     @RequiresApi(Build.VERSION_CODES.S)
     private fun ContentDrawScope.drawBackdrop(source: Backdrop, origin: Offset, bounds: IntSize) {
+        val shared = source.shared ?: return drawOwnBlur(source, origin, bounds)
+        val k = glassBlurScale(density)
+        val one = shared.of(style)
+        val inner =
+            IntSize(ceil(bounds.width * k).toInt().coerceAtLeast(1), ceil(bounds.height * k).toInt().coerceAtLeast(1))
+        one.update(this, source.layer, inner, k, recipe.blur.toPx() * k, recipe.saturation)
+        drawRoundRect(color = Frost.Ground, cornerRadius = corner)
+        // The one blur of the whole backdrop, laid back where the backdrop stands, seen through this glass's shape.
+        clipPath(clip) {
+            translate(-origin.x, -origin.y) { scale(1f / k, 1f / k, pivot = Offset.Zero) { drawLayer(one.held) } }
+        }
+    }
+
+    /** What lies behind this glass alone, drawn small into a layer of its own with the blur on it. */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun ContentDrawScope.drawOwnBlur(source: Backdrop, origin: Offset, bounds: IntSize) {
         val k = glassBlurScale(density)
         val layer = blur ?: requireGraphicsContext().createGraphicsLayer().also { blur = it }
         val sigma = recipe.blur.toPx() * k

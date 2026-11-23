@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalGraphicsContext
 
 /**
  * What lies behind frost: a part of the screen, drawn where it always was and recorded as it draws, so glass and the
@@ -28,7 +29,8 @@ import androidx.compose.ui.layout.onPlaced
  * strip reads; the app records the pages for the tab bar and the strip under it.
  */
 @Stable
-public class Backdrop internal constructor(internal val layer: GraphicsLayer) {
+public class Backdrop
+internal constructor(internal val layer: GraphicsLayer, internal val shared: SharedBlurs? = null) {
     /** False where blur is not available: the source records nothing and glass over it is solid. */
     internal var live: Boolean by mutableStateOf(false)
 
@@ -39,11 +41,19 @@ public class Backdrop internal constructor(internal val layer: GraphicsLayer) {
 /** Where this backdrop's content stands, when it can be blurred now: it is live and on screen. */
 internal fun Backdrop.blurrable(): LayoutCoordinates? = coordinates?.takeIf { live && it.isAttached }
 
-/** A [Backdrop] for one part of a screen. [live] is false where glass is solid (see [rememberGlassLive]). */
+/**
+ * A [Backdrop] for one part of a screen. [live] is false where glass is solid (see [rememberGlassLive]).
+ *
+ * [shared]: the glass over it blurs it once between them, each piece drawing its part of the one blur, instead of each
+ * blurring what lies behind it. For a backdrop that changes many times a second under several pieces of glass at once
+ * (the player's film under its controls), where blurring it once for each costs the render thread a frame's budget.
+ */
 @Composable
-public fun rememberBackdrop(live: Boolean = rememberGlassLive()): Backdrop {
+public fun rememberBackdrop(live: Boolean = rememberGlassLive(), shared: Boolean = false): Backdrop {
     val layer = rememberGraphicsLayer()
-    val backdrop = remember(layer) { Backdrop(layer) }
+    val context = LocalGraphicsContext.current
+    val blurs = if (shared) remember(context) { SharedBlurs(context) } else null
+    val backdrop = remember(layer, blurs) { Backdrop(layer, blurs) }
     SideEffect { backdrop.live = live }
     return backdrop
 }

@@ -51,7 +51,8 @@ internal fun PlayerPhoneScreen(
     modifier: Modifier = Modifier,
 ) {
     val look = remember(state) { phoneLookOf(state) }
-    val picture = rememberBackdrop()
+    // Every piece of glass over the film shares one blur of it: the film changes 12 times a second under up to a dozen.
+    val picture = rememberBackdrop(shared = true)
     val glass = picture.takeIf { live.stillReady || look.moment == Moment.Starting }
     val anchors = remember { OptionAnchors() }
     val chrome = remember(glass) { PhoneChrome(glass, anchors) }
