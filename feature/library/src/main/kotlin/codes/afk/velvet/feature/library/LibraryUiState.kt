@@ -67,6 +67,9 @@ internal data class LibraryPoster(
     val videoId: String? = null,
     /** When the viewer last watched any of the title; null when they never have. */
     val watchedAt: Instant? = null,
+    /** The backdrop and the logo its card shows, from the title's detail; null until known (the poster stands in). */
+    val background: String? = null,
+    val logo: String? = null,
 )
 
 /** How many titles each list holds, whatever the filter. */

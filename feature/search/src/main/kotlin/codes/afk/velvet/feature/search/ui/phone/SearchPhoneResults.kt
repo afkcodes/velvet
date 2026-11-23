@@ -1,13 +1,9 @@
 package codes.afk.velvet.feature.search.ui.phone
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,8 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,35 +25,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
-import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.PlayPill
 import codes.afk.velvet.core.designsystem.phone.PlayPillSize
-import codes.afk.velvet.core.designsystem.phone.PosterShadow
 import codes.afk.velvet.core.designsystem.phone.SegmentedControl
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
-import codes.afk.velvet.core.designsystem.phone.posterShadow
-import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
-import codes.afk.velvet.core.ui.PhonePosterCard
-import codes.afk.velvet.core.ui.flightKey
-import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.PhoneArtCard
+import codes.afk.velvet.core.ui.PhoneWideArt
 import codes.afk.velvet.core.ui.year
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
@@ -74,29 +59,25 @@ import kotlinx.collections.immutable.persistentListOf
 // `.bar2`: 14 dp under the field, the choice at the left and the count at the right.
 private val BarTop = 14.dp
 
-// `.topres`: 16 dp under the bar; a 104 x 156 poster, 14 dp to the words; the title 6 dp under the kicker and the meta
-// 6 under that; the buttons 12 dp under the meta, 10 apart.
+// `.topres2`: 16 dp under the bar; the kicker, 8 dp to the art across the page, and 12 dp under it the meta at the
+// left and the buttons at the right, 10 apart.
 private val TopTop = 16.dp
-private val TopPosterWidth = 104.dp
-private val TopPosterHeight = 156.dp
-private val TopGap = 14.dp
-private val TopLineGap = 6.dp
+private val KickerToArt = 8.dp
 private val RatingGap = 3.dp
 private val MetaGap = 5.dp
 private val RatingGlyph = 13.dp
-private const val TITLE_LINES = 2
 
 private val ActionsTop = 12.dp
 private val ActionsGap = 10.dp
 private val ResultCircle = 42.dp
 private val ResultGlyph = 20.dp
 
-// `.sec` and `.rail`: 32 dp above a heading, 14 dp from it to the posters, 16 dp gutters, 12 dp between posters.
+// `.sec` and `.rail`: 32 dp above a heading, 14 dp from it to the cards, 16 dp gutters, 12 dp between cards.
 private val SectionTop = 32.dp
 private val RailTop = 14.dp
 private val RailGap = 12.dp
 private val NotesTop = 24.dp
-private const val POSTER_TYPE = "poster"
+private const val CARD_TYPE = "art"
 
 /** Which of the results show: the choice of the segmented control. */
 private enum class Shown(val type: ContentType?) {
@@ -149,58 +130,32 @@ private fun Bar(count: Int, shown: Int, onShow: (Int) -> Unit, stage: Backdrop) 
     }
 }
 
-/** The best match: its poster, what it is, its name, rating, year and length, then Play and My List. */
+/**
+ * The best match (`.topres2`): what it is, its art across the page with its logo, and under it its rating, year and
+ * length at the left and Play and My List at the right. The art flies into the title page's hero.
+ */
 @Composable
 private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdrop) {
     val title = top.title
-    Row(
-        Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = TopTop).testTag("search:top-result"),
-        horizontalArrangement = Arrangement.spacedBy(TopGap),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        TopPoster(title, { actions.onOpen(title) }, { actions.onLongPress(title.toSubject()) })
-        Column(Modifier.weight(1f)) {
-            BasicText(
-                stringResource(R.string.search_top_kind, stringResource(title.kind())).uppercase(),
-                style = VelvetTheme.typography.eyebrow,
-            )
-            BasicText(
-                title.name,
-                Modifier.padding(top = TopLineGap).cssLineBox(VelvetTheme.typography.resultTitle),
-                style = VelvetTheme.typography.resultTitle,
-                maxLines = TITLE_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-            MetaLine(title, top.runtime, Modifier.padding(top = TopLineGap))
-            TopActions(top, actions, stage, Modifier.padding(top = ActionsTop))
-        }
-    }
-}
-
-/** The top result's poster, which flies with its shadow into the title page's hero. */
-@Composable
-private fun TopPoster(title: MetaPreview, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val origin = rememberCoverOrigin(title.flightKey, shadow = PosterShadow)
-    val tapped = {
-        origin.take()
-        onClick()
-    }
-    Box(
-        Modifier.pressable(tapped, PressScale.TILE, onLongClick = onLongClick, contentDescription = title.name)
-            .then(origin.shadowModifier)
-            .posterShadow()
-            .size(TopPosterWidth, TopPosterHeight)
-            .clip(VelvetShapes.art)
-            .then(origin.modifier)
-            .background(VelvetColors.card)
-            .testTag("search:top")
-    ) {
-        Image(
-            rememberArtwork(title.poster, TopPosterWidth, TopPosterHeight, arrives = true),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
+    Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = TopTop).testTag("search:top-result")) {
+        BasicText(
+            stringResource(R.string.search_top_kind, stringResource(title.kind())).uppercase(),
+            style = VelvetTheme.typography.eyebrow,
         )
+        PhoneWideArt(
+            title,
+            { actions.onOpen(title) },
+            { actions.onLongPress(title.toSubject()) },
+            Modifier.padding(top = KickerToArt).testTag("search:top"),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = ActionsTop),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MetaLine(title, top.runtime, Modifier.weight(1f, fill = false))
+            TopActions(top, actions, stage)
+        }
     }
 }
 
@@ -269,7 +224,7 @@ private fun Section(
     if (titles.isEmpty() && choice == Shown.All) return
     Column(
         if (titles.isEmpty()) Modifier
-        else Modifier.mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Poster.phoneCardHeight)
+        else Modifier.mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Wide.phoneCardHeight)
     ) {
         SectionHeader(stringResource(heading), Modifier.padding(start = Gutter, end = Gutter, top = SectionTop))
         if (titles.isEmpty()) {
@@ -291,8 +246,8 @@ private fun Rail(key: String, titles: ImmutableList<MetaPreview>, actions: Searc
         contentPadding = PaddingValues(horizontal = Gutter),
         horizontalArrangement = Arrangement.spacedBy(RailGap),
     ) {
-        items(titles, key = { it.id }, contentType = { POSTER_TYPE }) { title ->
-            PhonePosterCard(
+        items(titles, key = { it.id }, contentType = { CARD_TYPE }) { title ->
+            PhoneArtCard(
                 title,
                 { actions.onOpen(title) },
                 Modifier.testTag("search:result:${title.id}"),

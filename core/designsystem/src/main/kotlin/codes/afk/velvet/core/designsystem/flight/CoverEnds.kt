@@ -12,19 +12,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.motion.CoverShadow
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 
 /**
- * A card's side of a flight: [modifier] goes on its picture, inside the clip that rounds it; [take] is called as the
- * card is tapped, before it opens its page. A picture with a shadow drawn outside it puts [shadowModifier] before the
- * shadow, so the shadow goes with the picture while the flyer carries it.
+ * A card's side of a flight: [modifier] goes on its picture, inside the clip that rounds it, and only what it draws
+ * flies; [take] is called as the card is tapped, before it opens its page. [cardModifier] goes on the whole card where
+ * it stands (what stands on the picture: a shade, a logo, a tag): it is hidden with the picture while the picture is
+ * away.
  */
 @Stable
 public class CoverOrigin
 internal constructor(
     public val modifier: Modifier,
-    public val shadowModifier: Modifier,
+    public val cardModifier: Modifier,
     private val onTake: () -> Unit,
 ) {
     public fun take(): Unit = onTake()
@@ -37,7 +37,6 @@ private val NoOrigin = CoverOrigin(Modifier, Modifier) {}
  * a pop. Off a stage (the TV, a preview) or with no [key], it does nothing.
  *
  * @param radius the picture's corner where it stands.
- * @param shadow the shadow it has where it stands, for the flyer to carry (Search's top poster).
  * @param keepsPlace the picture is its page's ground, with words on it (Home's hero): it stays where it is and is seen
  *   flying only over the page it opens.
  */
@@ -45,7 +44,6 @@ private val NoOrigin = CoverOrigin(Modifier, Modifier) {}
 public fun rememberCoverOrigin(
     key: FlightKey?,
     radius: Dp = VelvetShapes.artRadius,
-    shadow: CoverShadow? = null,
     keepsPlace: Boolean = false,
 ): CoverOrigin {
     val page = LocalFlightPage.current
@@ -53,7 +51,7 @@ public fun rememberCoverOrigin(
     val flights = page.flights
     // Which card this is: its place in the composition, which a page composed again from its saved state has again.
     val identity = currentCompositeKeyHashCode
-    val end = remember(flights, identity) { FlightEnd(radius, shadow, keepsPlace = keepsPlace) }
+    val end = remember(flights, identity) { FlightEnd(radius, keepsPlace = keepsPlace) }
     val pressed by remember(flights, page, identity) { derivedStateOf { flights.pressed[page.key] == identity } }
     if (pressed) SideEffect { flights.card(page.key, identity, end) }
     return remember(pressed, flights, page, identity, key, end) {

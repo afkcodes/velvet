@@ -117,7 +117,10 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   ripple or `clickable`'s default indication. Depths are Uta's `PressScale`: controls, glass and pills .9, Play .91,
   tabs .93, cards and posters .965; rows do not move, they wash (white .07, in 50 ms, out 320 ms). Play and My List
   carry Uta's haptic; nothing else does.
-- Art radius 8: stills 236 x 133, posters 128 x 192, the title and a "2023 · Drama" line under each (`CardCaption`).
+- Art radius 8: stills and art cards 236 x 133, the title and a "2023 · Drama" line under each (`CardCaption`). A card
+  that opens a title is an art card (ADR 0015, art cards): its backdrop under the card shade with its logo bottom left
+  (`PhoneArtCard`; `PhoneGridArtCard` two a line in grids; `PhoneWideArt` for Search's top result), never a poster on
+  the phone; its art comes through `TitleArtRepository.withArt`. The TV keeps its posters.
 - `QualityBadge`: 19 tall, padding 6, radius 4, 1 dp Bone .36 line, the release's own words ("Dolby Vision").
 - `GlassSegments`: a 36 dp capsule of glass with 30 dp segments, the chosen one lit with the chrome's 10 % (seasons,
   the sources' resolutions with their counts). `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
@@ -178,7 +181,7 @@ Uta moment and say which.
   `Press`; the hero settles on `Nav` and its words move with their page (no word turns: the owner turned them down),
   with `PageDots` under the buttons following the pager while drawing.
 - Cover flights (ADR 0016, `flight/`): a phone card that opens a title passes its `FlightKey` (the title's type and id;
-  `PhoneCard`, `PhonePosterCard` and `PhoneGridPoster` take it, anything else uses `rememberCoverOrigin` with the
+  `PhoneArtCard`, `PhoneGridArtCard` and `PhoneWideArt` take it, anything else uses `rememberCoverOrigin` with the
   modifier inside the picture's clip and `take()` before it opens the page). Its own picture flies on `Feels.Ghost` with
   `Poses.FlyerShadow` into the title page's hero (`rememberCoverTarget` and a `FlightBedLayer` under the hero's words),
   fades over it in `Arrives` as it lands, and flies home on Back. Home's hero keeps its place (`keepsPlace`).

@@ -15,6 +15,7 @@ import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeTitleArtRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
@@ -58,6 +59,7 @@ class SeeAllViewModelTest {
         SeeAllViewModel(
             SeeAllRequest(catalog, genre),
             catalogs,
+            FakeTitleArtRepository(),
             CardActions(progress, watchlist, FakeMetaRepository(), FixedClock()),
         )
 

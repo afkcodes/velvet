@@ -74,11 +74,13 @@ internal class WordsTop {
 /**
  * What the hero stands on, drawn behind the page's list and moving with it: the room (the art blurred into light), the
  * art sharp at the top and softer and darker down to where it fades into the room ([FlowingBlurArt]), and the top
- * shade. It is the backdrop the hero's glass buttons frost, so it is drawn here, apart from them. Until the title's own
- * art has arrived it shows [cover], the picture of the card that opened the page.
+ * shade. It is the backdrop the hero's glass buttons frost, so it is drawn here, apart from them.
  *
- * The card's picture flies into the art ([flight], the page's title): the flyer is drawn in a bed over the art and
- * under the top shade, the words and the buttons, and lets go of it as it lands, so the art's blur comes in then.
+ * Its picture is [cover], the backdrop of the card that opened the page, when there was one, and otherwise the title's
+ * own [art]: the picture tapped is the picture the page opens on and keeps (the owner, 2026-11-23), never another the
+ * title's detail brings a moment later. The card's picture flies into it ([flight], the page's title): the flyer is
+ * drawn in a bed over the art and under the top shade, the words and the buttons, and lets go of it as it lands, so the
+ * art's blur comes in then.
  */
 @Composable
 internal fun TitleStage(
@@ -88,30 +90,30 @@ internal fun TitleStage(
     modifier: Modifier = Modifier,
     flight: FlightKey? = null,
 ) {
-    val rooms = rememberRoomPictures(remember(art) { art?.let { persistentListOf(it) } ?: persistentListOf() }).value
+    val picture = cover ?: art
+    val rooms =
+        rememberRoomPictures(remember(picture) { picture?.let { persistentListOf(it) } ?: persistentListOf() }).value
     val bed = remember { FlightBed() }
     val target = rememberCoverTarget(flight, ArtAlignment, bed, ArtFade)
     Box(modifier.fillMaxWidth()) {
-        Room(art?.let { rooms[it] })
+        Room(picture?.let { rooms[it] })
         BoxWithConstraints(Modifier.fillMaxWidth().height(HeroHeight).topShade()) {
-            HeroArt(art, cover, maxWidth, words::blurTop, Modifier.fillMaxSize().then(target.modifier))
+            HeroArt(picture, maxWidth, words::blurTop, Modifier.fillMaxSize().then(target.modifier))
             FlightBedLayer(bed)
         }
     }
 }
 
 @Composable
-private fun HeroArt(url: String?, cover: String?, width: Dp, blurTop: () -> Dp?, modifier: Modifier = Modifier) {
+private fun HeroArt(url: String?, width: Dp, blurTop: () -> Dp?, modifier: Modifier = Modifier) {
     val soft =
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
             rememberArtwork(url, width / SOFT_SCALE, HeroHeight / SOFT_SCALE)
         else null
-    // With a card's picture standing in, the art takes its place whole when it has come, rather than fading in over it.
-    val art = rememberArtwork(url, width, HeroHeight, ArtworkDecoding.Backdrop, arrives = cover == null)
-    val stand = rememberArtwork(cover, width, HeroHeight, ArtworkDecoding.Backdrop)
+    val art = rememberArtwork(url, width, HeroHeight, ArtworkDecoding.Backdrop, arrives = true)
     val arrived = art.hasArrived()
     FlowingBlurArt(
-        art = if (arrived || cover == null) art else stand,
+        art = art,
         blurTop = blurTop,
         modifier = modifier,
         softArt = soft,

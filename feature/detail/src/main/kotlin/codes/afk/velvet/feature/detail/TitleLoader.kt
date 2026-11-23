@@ -4,6 +4,7 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.GenreTitles
 import codes.afk.velvet.core.data.MetaRepository
+import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.ui.ArtworkAnalysis
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.onStart
 
 /** Where loading a title stands. */
@@ -36,6 +38,7 @@ constructor(
     private val meta: MetaRepository,
     private val analysis: ArtworkAnalysis,
     private val catalogs: CatalogRepository,
+    private val art: TitleArtRepository,
 ) {
     /** What each logo was found to be, so a refreshed meta never draws its logo as unknown again. */
     private val darkLogos = ConcurrentHashMap<String, Boolean>()
@@ -71,5 +74,7 @@ constructor(
 
     /** Titles of [genre] of [type] from the add-ons' catalogs; null when none offers it or the add-on failed. */
     suspend fun inGenre(type: ContentType, genre: String): GenreTitles? =
-        (catalogs.titlesInGenre(type, genre) as? Outcome.Success)?.value
+        (catalogs.titlesInGenre(type, genre) as? Outcome.Success)?.value?.let { found ->
+            found.copy(titles = art.withArt(found.titles).last())
+        }
 }

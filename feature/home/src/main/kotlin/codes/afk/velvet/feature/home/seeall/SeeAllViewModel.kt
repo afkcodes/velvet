@@ -7,6 +7,7 @@ import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.CatalogInfo
 import codes.afk.velvet.core.data.CatalogRepository
+import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.feature.home.heading
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,6 +48,7 @@ internal class SeeAllViewModel
 constructor(
     @Assisted private val request: SeeAllRequest,
     private val catalogs: CatalogRepository,
+    private val art: TitleArtRepository,
     cardActions: CardActions,
 ) : ViewModel() {
     @AssistedFactory
@@ -136,7 +139,7 @@ constructor(
         when (val outcome = catalogs.page(request.catalog, genre, skip = 0)) {
             is Outcome.Failure -> paging.update { it.copy(content = SeeAllContent.Failed) }
             is Outcome.Success -> {
-                accept(outcome.value)
+                accept(art.withArt(outcome.value).last())
                 paging.update { it.copy(content = shown(moreFailed = false, isLoadingMore = false)) }
             }
         }
@@ -150,7 +153,7 @@ constructor(
                 is Outcome.Failure ->
                     paging.update { it.copy(content = shown(moreFailed = true, isLoadingMore = false)) }
                 is Outcome.Success -> {
-                    accept(outcome.value)
+                    accept(art.withArt(outcome.value).last())
                     paging.update { it.copy(content = shown(moreFailed = false, isLoadingMore = false)) }
                 }
             }

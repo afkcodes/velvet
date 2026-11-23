@@ -18,7 +18,6 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
-import codes.afk.velvet.core.designsystem.motion.CoverShadow
 
 /**
  * Where a page stands at rest: inside the layer that moves it, so its coordinates are the same whatever that layer is
@@ -37,8 +36,6 @@ internal class FlightRoot {
  * costs a node and nothing else until it is asked to fly.
  *
  * @param radius the corner of the picture where it stands; the flyer's travels from one end's to the other's.
- * @param shadow the shadow it has where it stands, hidden with it while it flies: the flyer carries it, so it neither
- *   goes as the flight leaves nor comes as it lands.
  * @param crop null for a picture that is its own (a card's: its drawing is what flies); for a hero, how it shows any
  *   picture it is given, cropped to fill it with this alignment, as its `Image` does.
  * @param fade how its foot fades where it stands, a mask on it: the flyer comes to it as it lands.
@@ -52,7 +49,6 @@ internal class FlightRoot {
 @Stable
 internal class FlightEnd(
     val radius: Dp,
-    val shadow: CoverShadow? = null,
     val crop: BiasAlignment? = null,
     val fade: FootFade? = null,
     val bed: FlightBed? = null,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,30 +37,31 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.CardMenuSheet
-import codes.afk.velvet.core.ui.PhoneGridPoster
+import codes.afk.velvet.core.ui.PhoneGridArtCard
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.library.LibraryActions
 import codes.afk.velvet.feature.library.LibraryContent
 import codes.afk.velvet.feature.library.LibraryPoster
 import codes.afk.velvet.feature.library.LibraryUiState
+import codes.afk.velvet.feature.library.art
 import codes.afk.velvet.feature.library.toSubject
 
-/** `.grid3`: three posters a line, 12 dp apart, 16 dp between lines; each picture 168 dp tall. */
-private const val COLUMNS = 3
+/** `.grid2`: two cards a line, 12 dp apart, 16 dp between lines; each picture 16:9. */
+private const val COLUMNS = 2
 internal val Gutter = 16.dp
 private val ColumnGap = 12.dp
 private val RowGap = 16.dp
-private val PosterHeight = 168.dp
+private const val ART_ASPECT = 16f / 9f
 private const val SKELETONS = 9
 private const val HEADER_KEY = "header"
-private const val POSTER_TYPE = "poster"
+private const val CARD_TYPE = "art"
 
 /**
  * The Library on the phone, the mock's `library.html`: the page's title, All / Movies / Series and the order, then
- * Continue Watching as a row of stills and My List as a grid of posters, three a line, each with its "NEW EP" tag when
- * an episode is out after the last one watched. Everything above the grid is its first item, so the page's glow (which
- * its glass reads) moves with it for as long as it can be seen. The grid scrolls under the app's tab bar. A long press
- * on a still or a poster raises its menu as the sheet ([CardMenuSheet]), which offers taking a title off My List.
+ * Continue Watching as a row of stills and My List as a grid of the titles' art, two a line, each with its "NEW EP" tag
+ * when an episode is out after the last one watched. Everything above the grid is its first item, so the page's glow
+ * (which its glass reads) moves with it for as long as it can be seen. The grid scrolls under the app's tab bar. A long
+ * press on a still or a poster raises its menu as the sheet ([CardMenuSheet]), which offers taking a title off My List.
  */
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
@@ -101,7 +103,7 @@ private fun LazyGridScope.myList(state: LibraryUiState, actions: LibraryActions,
         LibraryContent.Loading ->
             items(SKELETONS, key = { "skeleton$it" }, contentType = { "skeleton" }) {
                 Placeholder(
-                    Modifier.padding(bottom = RowGap).fillMaxWidth().height(PosterHeight),
+                    Modifier.padding(bottom = RowGap).fillMaxWidth().aspectRatio(ART_ASPECT),
                     VelvetShapes.art,
                 )
             }
@@ -110,7 +112,7 @@ private fun LazyGridScope.myList(state: LibraryUiState, actions: LibraryActions,
                 EmptyMyList(content, Modifier.testTag("library:empty"))
             }
         is LibraryContent.Loaded ->
-            items(content.posters, key = { it.key }, contentType = { POSTER_TYPE }) { poster ->
+            items(content.posters, key = { it.key }, contentType = { CARD_TYPE }) { poster ->
                 Poster(poster, actions, Modifier.animateItem(fadeIn, null, null))
             }
     }
@@ -118,15 +120,12 @@ private fun LazyGridScope.myList(state: LibraryUiState, actions: LibraryActions,
 
 @Composable
 private fun Poster(poster: LibraryPoster, actions: LibraryActions, modifier: Modifier = Modifier) {
-    PhoneGridPoster(
-        poster = poster.poster,
-        name = poster.name,
-        caption = null,
-        height = PosterHeight,
+    PhoneGridArtCard(
+        art = poster.art,
         onClick = { actions.onOpen(poster) },
         modifier = modifier.padding(bottom = RowGap).testTag("library:poster:${poster.id}"),
         onLongClick = { actions.onLongPress(poster.toSubject(inContinue = false)) },
-        // What the viewer was in resumes; anything else opens its page, and the poster flies there.
+        // What the viewer was in resumes; anything else opens its page, and its art flies there.
         flight = if (poster.videoId == null) FlightKey(poster.type.value, poster.id) else null,
     ) {
         if (poster.tags.newEpisode) NewEpisodeTag()

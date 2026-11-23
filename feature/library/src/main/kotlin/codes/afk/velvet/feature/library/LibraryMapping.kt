@@ -2,10 +2,12 @@ package codes.afk.velvet.feature.library
 
 import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.WatchlistItem
 import codes.afk.velvet.core.ui.ContinueCardModel
+import codes.afk.velvet.core.ui.TitleArt
 import java.text.Collator
 import java.time.Instant
 import java.util.Locale
@@ -13,6 +15,26 @@ import java.util.Locale
 internal fun titleKey(type: ContentType, id: String): String = "${type.value}:$id"
 
 internal fun LibraryData.counts() = LibraryCounts(watchlist.size, continueWatching.size, watched.size)
+
+/** Every title the lists hold, once each, as a card would ask for its art. */
+internal fun LibraryData.titles(): List<MetaPreview> {
+    val saved = watchlist.map { MetaPreview(it.id, it.type, it.name, it.poster, null, null, emptyList()) }
+    val played =
+        (continueWatching + watched).map {
+            MetaPreview(it.title.id, it.title.type, it.title.name, it.title.poster, null, null, emptyList())
+        }
+    return (saved + played).distinctBy { titleKey(it.type, it.id) }
+}
+
+/** [this] poster with the backdrop and logo of its title in [art] (by [titleKey]), when there is any. */
+internal fun LibraryPoster.withArtFrom(art: Map<String, MetaPreview>): LibraryPoster {
+    val known = art[titleKey(type, id)] ?: return this
+    return copy(background = known.background, logo = known.logo)
+}
+
+/** What this poster's card shows. */
+internal val LibraryPoster.art: TitleArt
+    get() = TitleArt(name, background, logo, poster)
 
 /** The posters of [list], newest first, before any filter or sort. */
 internal fun LibraryData.postersOf(list: LibraryList): List<LibraryPoster> =

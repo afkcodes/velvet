@@ -15,6 +15,7 @@ import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
+import codes.afk.velvet.core.testing.FakeTitleArtRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
@@ -71,7 +72,7 @@ abstract class DetailViewModelTestBase {
     internal fun viewModel(type: ContentType = ContentType.Movie, id: String = "tt1", opening: Opening = Opening()) =
         DetailViewModel(
             DetailRequest(type, id, opening),
-            TitleLoader(meta, analysis, catalogs),
+            TitleLoader(meta, analysis, catalogs, FakeTitleArtRepository()),
             TitleSources(
                 streams,
                 subtitles,

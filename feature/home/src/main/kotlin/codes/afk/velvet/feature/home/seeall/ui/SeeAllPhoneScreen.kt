@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,7 +47,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.CardMenuSheet
-import codes.afk.velvet.core.ui.PhoneGridPoster
+import codes.afk.velvet.core.ui.PhoneGridArtCard
+import codes.afk.velvet.core.ui.art
 import codes.afk.velvet.core.ui.flightKey
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.core.ui.year
@@ -58,11 +60,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 
 /** `.grid3s`: three posters a line, 12 dp apart, 18 dp between lines; each picture 176 dp tall. */
-private const val COLUMNS = 3
+// `.grid2`: two cards a row, 12 dp apart and 16 dp between rows, 16:9.
+private const val COLUMNS = 2
 internal val Gutter = 16.dp
 private val ColumnGap = 12.dp
-private val RowGap = 18.dp
-private val PosterHeight = 176.dp
+private val RowGap = 16.dp
+private const val ART_ASPECT = 16f / 9f
 private const val SKELETONS = 12
 private const val HEADER_KEY = "header"
 
@@ -132,12 +135,10 @@ private fun LazyGridScope.titles(content: SeeAllContent, actions: SeeAllActions,
     when (content) {
         is SeeAllContent.Loaded -> {
             val fadeIn = if (arrived) Arrives.fade<Float>() else null
-            items(content.titles, key = { it.id }, contentType = { "poster" }) { title ->
-                PhoneGridPoster(
-                    poster = title.poster,
-                    name = title.name,
+            items(content.titles, key = { it.id }, contentType = { "art" }) { title ->
+                PhoneGridArtCard(
+                    art = title.art,
                     caption = title.year,
-                    height = PosterHeight,
                     onClick = { actions.onOpen(title) },
                     onLongClick = { actions.onLongPress(title.toSubject()) },
                     modifier =
@@ -153,7 +154,7 @@ private fun LazyGridScope.titles(content: SeeAllContent, actions: SeeAllActions,
         }
         else ->
             items(SKELETONS, key = { "skeleton$it" }, contentType = { "skeleton" }) {
-                Placeholder(Modifier.padding(bottom = RowGap).fillMaxWidth().height(PosterHeight), VelvetShapes.art)
+                Placeholder(Modifier.padding(bottom = RowGap).fillMaxWidth().aspectRatio(ART_ASPECT), VelvetShapes.art)
             }
     }
 }

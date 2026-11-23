@@ -3,7 +3,6 @@ package codes.afk.velvet.core.designsystem.flight
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
-import codes.afk.velvet.core.designsystem.focus.SoftShadow
 
 /**
  * What flies, from where to where: a card's picture to a title page's hero, or back. Both ends are hidden while it
@@ -51,10 +50,6 @@ internal class Flight(
 
     /** The flyer's own scale: its larger picture's width. Its shadow is that size's. */
     val largerWidth: Float = maxOf(start.width, rest.width)
-
-    /** The ends' shadows, each at its own end's size within the flyer's scale. */
-    val leavingShadow: SoftShadow? = plan.from.shadow?.painter(largerWidth / start.width.coerceAtLeast(1f))
-    val landingShadow: SoftShadow? = plan.to.shadow?.painter(largerWidth / rest.width.coerceAtLeast(1f))
 
     /** Its first pose has been written: nothing of it is drawn before that. */
     var started: Boolean = false

@@ -11,6 +11,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.art
 import codes.afk.velvet.feature.home.seeall.ui.SeeAllPhoneScreen
 
 /**
@@ -55,7 +56,7 @@ internal fun SeeAllPhone(
 
                 override fun onRetry() = viewModel.onRetry()
 
-                override fun onOpen(title: MetaPreview) = navigation.onOpenTitle(title.type, title.id, title.poster)
+                override fun onOpen(title: MetaPreview) = navigation.onOpenTitle(title.type, title.id, title.art.cover)
 
                 override fun onBack() = navigation.onBack()
             }

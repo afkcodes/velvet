@@ -74,3 +74,22 @@ landscape) and asked that every piece of its chrome be the same frost as Home's.
   `GlassStyle.Nav`.
 - **The 10-second jumps** follow the mock: the line glyph at rest and the fill under the finger, as the player's other
   glass buttons. Play and Pause stay solid.
+
+## Amendment: art cards (2026-11-23)
+The owner saw a card's poster turn into a backdrop on the title page ("the cover art is changing from tile to the detail
+page") and chose, from the architect's options, **wide art cards everywhere a card opens a title**: the picture tapped
+is the picture the page opens on. Posters as the title page's hero were tried and turned down.
+- **The card** (`home5/home.css` `.artcard`, `screens/base.css`, `screens/pages.css`): the title's backdrop, radius 8,
+  under a shade of `#08080A` at .62 at the foot, .18 at 46 % and clear from 70 %, with the title's logo at the bottom left
+  (12 and 11 dp in, at most 58 % wide and 38 tall, its own shape, `drop-shadow(0 2px 8px rgba(0,0,0,.45))`, a dark logo
+  as a light silhouette), and its name and line under it as the stills have them. Rows: 236 x 133 (Home's catalog rows,
+  Search's rows, the title page's "More"). Grids (`.grid2`): two a line, 12 dp apart and 16 between lines, 16:9, the
+  logo 9 and 8 dp in and at most 28 tall, the name 8 dp under (My List keeps its NEW EP tag; See all adds the year).
+  Search's top result is the art across the page (16:9, the logo 14 dp in, at most 62 % and 52 tall), the kicker over
+  it and its rating, year and length with Play and My List under it (`.topres2`).
+- **The art** is what the add-on lists with the title (Cinemeta lists `background` and `logo`); what lacks it takes it
+  from the title's cached detail, and a title never looked up is asked about (a few at a time, the first twelve of a
+  list). With no backdrop anywhere the card shows the poster's top with the name in words. Never a blank card.
+- **The title page keeps the card's picture**: its hero shows the backdrop the card showed (the cover in its key), not
+  another the title's detail brings, so the art is the same from the tap to the landing and back (ADR 0016's flight).
+- The logo's shadow and silhouette are baked once into its picture by the image loader, off the main thread.

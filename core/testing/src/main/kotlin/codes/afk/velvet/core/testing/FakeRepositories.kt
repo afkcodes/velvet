@@ -15,6 +15,7 @@ import codes.afk.velvet.core.data.QualityRepository
 import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.data.SubtitleRepository
+import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonHealth
 import codes.afk.velvet.core.model.AddonKey
@@ -215,6 +216,28 @@ public class FakeMetaRepository : MetaRepository {
 
     override fun meta(type: ContentType, id: String): Flow<Outcome<MetaDetail>> =
         responses[type to id] ?: flowOf(Outcome.Failure(DomainError.NotFound))
+}
+
+/**
+ * A [TitleArtRepository] that fills a title's art from [art] (a title's backdrop and logo by its id) where it lacks
+ * them, in one answer, and records what it was asked.
+ */
+public class FakeTitleArtRepository : TitleArtRepository {
+    /** The backdrop and the logo of each title, by its id. */
+    public val art: MutableMap<String, Pair<String?, String?>> = mutableMapOf()
+
+    /** Every list of titles asked about, in order. */
+    public val asked: MutableList<List<MetaPreview>> = mutableListOf()
+
+    override fun withArt(titles: List<MetaPreview>): Flow<List<MetaPreview>> {
+        asked += titles
+        return flowOf(
+            titles.map { title ->
+                val (background, logo) = art[title.id] ?: (null to null)
+                title.copy(background = title.background ?: background, logo = title.logo ?: logo)
+            }
+        )
+    }
 }
 
 /** A [SubtitleRepository] that answers [outcome] and records what it was asked. */

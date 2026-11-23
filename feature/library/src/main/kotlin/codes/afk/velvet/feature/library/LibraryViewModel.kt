@@ -8,9 +8,11 @@ import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.NewEpisodeChecker
 import codes.afk.velvet.core.data.ProgressRepository
+import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,6 +58,7 @@ constructor(
     progress: ProgressRepository,
     private val newEpisodes: NewEpisodeChecker,
     private val meta: MetaRepository,
+    art: TitleArtRepository,
     cardActions: CardActions,
 ) : ViewModel() {
 
@@ -81,12 +85,22 @@ constructor(
             LibraryData(items, started, finished, news)
         }
 
+    /** The backdrop and logo of every title the lists hold, by [titleKey]: the grid's cards show them as they come. */
+    private val artwork: Flow<Map<String, MetaPreview>> =
+        data
+            .map { it.titles() }
+            .distinctUntilChanged()
+            .flatMapLatest { titles -> art.withArt(titles) }
+            .map { titles -> titles.associateBy { titleKey(it.type, it.id) } }
+            .onStart { emit(emptyMap()) }
+
     /** The continue-watching cards, at once from what was remembered and again as each title's detail arrives. */
     private val cards: Flow<List<ContinueCardModel>> = started.flatMapLatest(::cardsOf)
 
     val state: StateFlow<LibraryUiState> =
-        combine(selection, data, cards) { selected, data, cards ->
-                stateOf(selected, data).copy(continueWatching = cards.admitted(selected.filter).toImmutableList())
+        combine(selection, data, cards, artwork) { selected, data, cards, artwork ->
+                stateOf(selected, data, artwork)
+                    .copy(continueWatching = cards.admitted(selected.filter).toImmutableList())
             }
             .combine(menu.menu) { state, open -> state.copy(menu = open) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LibraryUiState())
@@ -114,8 +128,8 @@ constructor(
         viewModelScope.launch { watchlist.remove(poster.type, poster.id) }
     }
 
-    private fun stateOf(selected: Selection, data: LibraryData): LibraryUiState {
-        val all = data.postersOf(selected.list).map { it.withNewEpisodeFrom(data.withNewEpisode) }
+    private fun stateOf(selected: Selection, data: LibraryData, art: Map<String, MetaPreview>): LibraryUiState {
+        val all = data.postersOf(selected.list).map { it.withNewEpisodeFrom(data.withNewEpisode).withArtFrom(art) }
         val shown = all.filtered(selected.filter).sorted(selected.sort)
         val content =
             if (shown.isEmpty()) LibraryContent.Empty(selected.list, filtered = all.isNotEmpty())

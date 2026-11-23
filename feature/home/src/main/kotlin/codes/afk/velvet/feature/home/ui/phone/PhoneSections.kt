@@ -19,8 +19,9 @@ import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.theme.mockHeight
+import codes.afk.velvet.core.ui.PhoneArtCard
 import codes.afk.velvet.core.ui.PhoneContinueCard
-import codes.afk.velvet.core.ui.PhonePosterCard
+import codes.afk.velvet.core.ui.art
 import codes.afk.velvet.core.ui.toSubject
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
@@ -28,7 +29,7 @@ import codes.afk.velvet.feature.home.RowItem
 import codes.afk.velvet.feature.home.RowUi
 
 private const val CONTINUE_TYPE = "continue"
-private const val POSTER_TYPE = "poster"
+private const val ART_TYPE = "art"
 
 // `.sec` and `.rail` in the mock: 32 dp above a heading, 14 dp from it to the cards, 16 dp gutters, 12 dp between
 // cards.
@@ -52,7 +53,7 @@ internal fun PhoneSection(item: RowItem, actions: HomeActions, modifier: Modifie
 internal fun RowItem.contentType(): String =
     when (this) {
         is RowItem.Continue -> CONTINUE_TYPE
-        is RowItem.Catalog -> POSTER_TYPE
+        is RowItem.Catalog -> ART_TYPE
     }
 
 /** A section exactly as tall as the mock's: its space, heading, gap and cards (see [mockHeight]). */
@@ -78,7 +79,7 @@ private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, modifi
 @Composable
 private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier = Modifier) {
     val seeAll = actions.onSeeAll
-    Column(modifier.sectionOf(CardKind.Poster).testTag("row:${row.key}")) {
+    Column(modifier.sectionOf(CardKind.Wide).testTag("row:${row.key}")) {
         SectionHeader(
             row.heading,
             Modifier.padding(horizontal = Gutter),
@@ -86,16 +87,15 @@ private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier 
             onSeeAll = seeAll?.let { { it(row) } },
         )
         LazyRow(Modifier.padding(top = RailTop), contentPadding = RailPadding, horizontalArrangement = CardGap) {
-            itemsIndexed(row.titles, key = { _, title -> title.id }, contentType = { _, _ -> POSTER_TYPE }) {
-                index,
-                title ->
+            itemsIndexed(row.titles, key = { _, title -> title.id }, contentType = { _, _ -> ART_TYPE }) { index, title
+                ->
                 // The last title coming into view is the signal to fetch the page after it.
                 if (index == row.titles.lastIndex && row.canLoadMore) {
                     LaunchedEffect(row.key, row.titles.size) { actions.onLoadMore(row.key) }
                 }
-                PhonePosterCard(
+                PhoneArtCard(
                     title,
-                    onClick = { actions.onOpenTitle(title.type, title.id, title.poster) },
+                    onClick = { actions.onOpenTitle(title.type, title.id, title.art.cover) },
                     onLongClick = { actions.onLongPress(title.toSubject()) },
                 )
             }
