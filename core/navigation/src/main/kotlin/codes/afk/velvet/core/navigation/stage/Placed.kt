@@ -28,7 +28,20 @@ public object StageMetadata {
      * where Uta, which never turns, has only its reduced-motion cross-fade to offer.
      */
     public fun crossFade(): Map<String, Any> = mapOf(CROSS_FADE_KEY to true)
+
+    /**
+     * The tab bar stays over the page, as over a tab's root: pushed, the page comes in under the bar, which holds still
+     * (Uta's bar never moves for a page), and a page pushed over it takes the bar under with it, as over a root. For a
+     * page that belongs to its tab (a title's page); Settings, the stream list and the player hide the bar.
+     */
+    public fun keepsTabBar(): Map<String, Any> = mapOf(KEEPS_TAB_BAR_KEY to true)
 }
+
+/** The tab bar stays over the page ([StageMetadata.keepsTabBar]). */
+internal val NavEntry<Placed>.keepsTabBar: Boolean
+    get() = metadata[KEEPS_TAB_BAR_KEY] == true
+
+private const val KEEPS_TAB_BAR_KEY = "codes.afk.velvet.keepsTabBar"
 
 /** The page arrives and leaves as a cross-fade ([StageMetadata.crossFade]). */
 internal val NavEntry<Placed>.crossFades: Boolean

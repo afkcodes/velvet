@@ -30,6 +30,9 @@ internal class PageSlot(
 
     /** It arrives and leaves as a cross-fade, not from the side ([StageMetadata.crossFade]). */
     val crossFades: Boolean = entry.crossFades
+
+    /** The tab bar stands over it as over a root ([StageMetadata.keepsTabBar]); a root always has it. */
+    val carriesChrome: Boolean = place.depth == 0 || entry.keepsTabBar
     var entry: NavEntry<Placed> by mutableStateOf(entry)
 
     /** 0 off to the right of the screen, 1 in place. */
