@@ -1,5 +1,11 @@
 package codes.afk.velvet.core.testing
 
+import codes.afk.velvet.core.addons.AddonResponse
+import codes.afk.velvet.core.addons.AddonResponses
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.SearchDetails
+import codes.afk.velvet.core.data.StreamResults
+import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AiostreamsAccount
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
@@ -13,17 +19,21 @@ public fun stream(
     name: String = "Stream",
     url: String = "https://cdn.example.net/fake-token/video.mkv",
     countryWhitelist: List<String> = emptyList(),
+    bingeGroup: String? = null,
+    description: String? = null,
+    filename: String? = null,
+    videoSize: Long? = null,
 ): Stream =
     Stream(
         source = StreamSource.Url(url),
         name = name,
-        description = null,
+        description = description,
         subtitles = emptyList(),
         hints =
             StreamHints(
-                bingeGroup = null,
-                filename = null,
-                videoSize = null,
+                bingeGroup = bingeGroup,
+                filename = filename,
+                videoSize = videoSize,
                 videoHash = null,
                 requestHeaders = emptyMap(),
                 responseHeaders = emptyMap(),
@@ -55,3 +65,11 @@ public fun searchResult(filename: String = "Movie.2024.2160p.mkv"): SearchResult
 
 public fun aiostreamsAccount(): AiostreamsAccount =
     AiostreamsAccount(serverUrl = "https://aio.example.net", uuid = "fake-uuid", password = "fake-password")
+
+/** What the stream repository says once [addon] has answered with [streams] and nobody else is asked. */
+public fun streamResults(addon: Addon, vararg streams: Stream): StreamResults =
+    StreamResults(
+        sources =
+            AddonResponses(listOf(AddonResponse(addon, Outcome.Success(streams.toList()))), pending = emptyList()),
+        details = SearchDetails.NotConfigured,
+    )

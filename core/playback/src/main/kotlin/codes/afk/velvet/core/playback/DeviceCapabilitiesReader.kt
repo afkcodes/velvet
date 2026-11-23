@@ -2,8 +2,6 @@ package codes.afk.velvet.core.playback
 
 import android.content.Context
 import android.media.MediaCodecList
-import android.os.Build
-import android.view.Display
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -35,15 +33,6 @@ public class DeviceCapabilitiesReader(context: Context, private val dispatcher: 
             currentDisplayMode = displayModes?.current,
         )
     }
-
-    private fun Display.hdrTypes(): List<Int> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            mode.supportedHdrTypes.toList()
-        } else {
-            // Display.HdrCapabilities is deprecated in API 34 in favour of Mode.supportedHdrTypes, which doesn't exist
-            // below it, and Fire OS 7 and 8 are below it.
-            @Suppress("DEPRECATION") hdrCapabilities?.supportedHdrTypes?.toList().orEmpty()
-        }
 
     private fun dolbyVisionDecoderProfiles(): List<Int> =
         MediaCodecList(MediaCodecList.REGULAR_CODECS)

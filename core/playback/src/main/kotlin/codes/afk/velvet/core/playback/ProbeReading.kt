@@ -42,10 +42,14 @@ internal val passthroughFormatByEncoding: Map<Int, PassthroughFormat> =
         C.ENCODING_DTS_UHD_P2 to PassthroughFormat.DTS_UHD,
     )
 
+/** The HDR formats a display accepts, from the `Display.HdrCapabilities.HDR_TYPE_*` constants it reports. */
+internal fun mapDisplayHdr(displayHdrTypes: Collection<Int>): Set<HdrFormat> =
+    displayHdrTypes.mapNotNull(hdrFormatsByDisplayType::get).toSet()
+
 /** Maps platform values to Velvet's types. Dolby Vision's codec profile constants are one bit per profile number. */
 internal fun mapCapabilities(reading: ProbeReading): DeviceCapabilities =
     DeviceCapabilities(
-        displayHdrFormats = reading.displayHdrTypes.mapNotNull(hdrFormatsByDisplayType::get).toSet(),
+        displayHdrFormats = mapDisplayHdr(reading.displayHdrTypes),
         dolbyVisionDecoderProfiles =
             reading.dolbyVisionCodecProfiles.filter { it > 0 }.map { Integer.numberOfTrailingZeros(it) }.toSet(),
         passthroughFormats = reading.passthroughEncodings.mapNotNull(passthroughFormatByEncoding::get).toSet(),

@@ -1,0 +1,34 @@
+package codes.afk.velvet.core.playback
+
+/**
+ * What the screen shows of a stream's HDR: null for standard dynamic range (the picture is tone-mapped down, or the
+ * stream never was HDR), else the format that reaches the screen.
+ *
+ * A format the screen accepts is shown as it is. One it does not falls back to what the player can offer instead:
+ * HDR10+ to HDR10, and Dolby Vision to its base layer, which the profile says (8.1 is HDR10, 8.4 is HLG, 7 and the bare
+ * 8 are HDR10; 8.2 is SDR, and profile 5 has no base layer at all), when the screen accepts that.
+ *
+ * @param stream the HDR format of the stream, null for SDR.
+ * @param dolbyVisionProfile the stream's Dolby Vision profile such as "8.1", when it is Dolby Vision.
+ * @param display the HDR formats the screen accepts.
+ */
+public fun hdrShownOn(stream: HdrFormat?, dolbyVisionProfile: String?, display: Set<HdrFormat>): HdrFormat? {
+    val fallback =
+        when (stream) {
+            HdrFormat.DOLBY_VISION -> dolbyVisionBaseLayer(dolbyVisionProfile)
+            HdrFormat.HDR10_PLUS -> HdrFormat.HDR10
+            HdrFormat.HDR10,
+            HdrFormat.HLG,
+            null -> null
+        }
+    return if (stream in display) stream else fallback?.takeIf { it in display }
+}
+
+private fun dolbyVisionBaseLayer(profile: String?): HdrFormat? =
+    when (profile) {
+        "7",
+        "8",
+        "8.1" -> HdrFormat.HDR10
+        "8.4" -> HdrFormat.HLG
+        else -> null
+    }

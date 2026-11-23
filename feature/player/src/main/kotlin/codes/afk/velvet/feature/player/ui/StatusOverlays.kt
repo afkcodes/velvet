@@ -75,6 +75,8 @@ internal fun BufferingIndicator(percent: Int, modifier: Modifier = Modifier) {
 private fun FailureKind.title(): Int =
     when (this) {
         FailureKind.Network -> R.string.player_error_network_title
+        FailureKind.LinkExpired,
+        FailureKind.FileMissing,
         FailureKind.SourceUnavailable -> R.string.player_error_source_title
         FailureKind.CorruptMedia -> R.string.player_error_corrupt_title
         FailureKind.UnsupportedFormat -> R.string.player_error_unsupported_title
@@ -86,6 +88,8 @@ private fun FailureKind.title(): Int =
 private fun FailureKind.body(): Int =
     when (this) {
         FailureKind.Network -> R.string.player_error_network_body
+        FailureKind.LinkExpired,
+        FailureKind.FileMissing,
         FailureKind.SourceUnavailable -> R.string.player_error_source_body
         FailureKind.CorruptMedia -> R.string.player_error_corrupt_body
         FailureKind.UnsupportedFormat -> R.string.player_error_unsupported_body
@@ -151,25 +155,27 @@ private fun ErrorButtons(kind: FailureKind, formFactor: FormFactor, onRetry: () 
     }
 }
 
-/** "Resumed at 43:22" with the way back to the beginning, for a few seconds after a resumed start. */
+/** The saved place, offered while the film waits on it: "Resume from 43:22" or "Start over". */
 @Composable
 internal fun ResumePill(
     positionLabel: String,
     formFactor: FormFactor,
+    onResume: () -> Unit,
     onStartOver: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(R.string.player_resumed_at, positionLabel)
+    val resume = stringResource(R.string.player_resume_from, positionLabel)
     val startOver = stringResource(R.string.player_start_over)
     Row(
-        modifier.glassOverVideo(VelvetShapes.pill).padding(start = VelvetSpacing.lg).testTag("player:resume"),
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+        modifier.glassOverVideo(VelvetShapes.pill).padding(VelvetSpacing.sm).testTag("player:resume"),
+        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(label, style = VelvetTheme.typography.cardTitle)
         if (formFactor == FormFactor.Tv) {
+            TvButton(resume, onResume, Modifier.testTag("player:resume-from"), ButtonStyle.Primary)
             TvButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
         } else {
+            PhoneButton(resume, onResume, Modifier.testTag("player:resume-from"), ButtonStyle.Primary)
             PhoneButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
         }
     }

@@ -79,6 +79,7 @@ constructor(
                 subtitles = release.stream.subtitles,
                 preferredAudioLanguages = playback.audioLanguageCodes(),
                 preferredSubtitleLanguages = playback.subtitleLanguageCodes(),
+                release = release,
             )
         )
     }

@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.testing
 
+import codes.afk.velvet.core.playback.PlaybackAdjustments
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlaybackRequest
@@ -102,6 +103,10 @@ public class FakePlayerController : PlayerController {
     override fun seekBy(deltaMs: Long) {
         commands += "seekBy($deltaMs)"
         positionMs = (positionMs + deltaMs).coerceAtLeast(0)
+    }
+
+    override fun adjust(adjustments: PlaybackAdjustments) {
+        commands += "adjust(${adjustments.speed}, ${adjustments.audioDelayMs}, ${adjustments.subtitleDelayMs})"
     }
 
     override fun selectAudioTrack(id: TrackId) {

@@ -60,12 +60,29 @@ class GesturesTest {
     @Test
     fun `repeated double taps on one side add up and a tap on the other side starts over`() {
         val first = nextSeekHint(null, ScreenSide.Right)
-        assertEquals(SeekHint(ScreenSide.Right, 10), first)
+        assertEquals(GestureUi.Seek(ScreenSide.Right, 10), first)
 
         val second = nextSeekHint(first, ScreenSide.Right)
-        assertEquals(SeekHint(ScreenSide.Right, 20), second)
+        assertEquals(GestureUi.Seek(ScreenSide.Right, 20), second)
+        assertEquals(GestureUi.Seek(ScreenSide.Right, 30), nextSeekHint(second, ScreenSide.Right))
 
-        assertEquals(SeekHint(ScreenSide.Left, 10), nextSeekHint(second, ScreenSide.Left))
+        assertEquals(GestureUi.Seek(ScreenSide.Left, 10), nextSeekHint(second, ScreenSide.Left))
+    }
+
+    @Test
+    fun `a level indicator is not a jump, so a tap after it starts a new one`() {
+        val level = GestureUi.Level(LevelKind.Volume, 40)
+
+        assertEquals(GestureUi.Seek(ScreenSide.Left, 10), nextSeekHint(level, ScreenSide.Left))
+    }
+
+    @Test
+    fun `a swipe changes the brightness along the left edge, the volume along the right edge, and nothing between`() {
+        assertEquals(LevelKind.Brightness, levelKindAt(x = 10f, width = 1000f))
+        assertEquals(LevelKind.Brightness, levelKindAt(x = 299f, width = 1000f))
+        assertEquals(null, levelKindAt(x = 500f, width = 1000f))
+        assertEquals(LevelKind.Volume, levelKindAt(x = 701f, width = 1000f))
+        assertEquals(LevelKind.Volume, levelKindAt(x = 990f, width = 1000f))
     }
 
     @Test

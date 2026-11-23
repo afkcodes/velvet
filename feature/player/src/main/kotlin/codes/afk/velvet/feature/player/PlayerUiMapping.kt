@@ -1,0 +1,41 @@
+package codes.afk.velvet.feature.player
+
+import codes.afk.velvet.core.playback.PlayerState
+import kotlinx.collections.immutable.toImmutableList
+
+/** Nothing has played yet and nothing is wrong or waiting for an answer: what is starting is what to show. */
+private val PlaybackUi.isStarting: Boolean
+    get() = this == PlaybackUi.Preparing || this is PlaybackUi.Starting
+
+/**
+ * The screen's state from what the models set ([local]) and what the engine reports ([engine]). The stats are only
+ * computed while the overlay is on, so [stats] is null otherwise.
+ */
+internal fun uiStateOf(title: String, local: Local, engine: PlayerState, stats: List<StatRow>?): PlayerUiState {
+    val pickers = trackPickers(engine)
+    val playback = if (local.noStream) PlaybackUi.NoStream else engine.status.toUi(local.hasPlayed)
+    return PlayerUiState(
+        title = title,
+        episode = local.episode,
+        playback = playback,
+        durationMs = engine.durationMs,
+        controlsVisible = local.controlsVisible,
+        panel = local.panel,
+        audioTracks = pickers.audio.toImmutableList(),
+        subtitleTracks = pickers.subtitles.toImmutableList(),
+        audioLabel = pickers.audioLabel,
+        subtitleLabel = pickers.subtitleLabel,
+        stats = stats?.toImmutableList(),
+        videoFrame = local.videoFrame,
+        starting = local.starting.takeIf { !local.hasPlayed && local.resume == null && playback.isStarting },
+        resume = local.resume,
+        failure = local.failure.takeIf { playback is PlaybackUi.Failed },
+        upNext = local.upNext,
+        stillWatching = local.stillWatching,
+        episodes = local.episodes.takeIf { local.panel == PlayerPanel.Episodes },
+        tuning = local.tuning,
+        lock = local.lock,
+        gesture = local.gesture,
+        skipIntro = local.skipIntro,
+    )
+}

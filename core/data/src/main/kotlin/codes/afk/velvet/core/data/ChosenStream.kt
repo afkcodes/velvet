@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.data
 
+import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.Subtitle
 import java.util.Locale
@@ -10,6 +11,10 @@ import javax.inject.Singleton
  * The release the viewer chose for [videoId], with what the player needs besides the link: [subtitles] the add-on
  * offered with it and the languages to prefer. It lives in memory only (see [ChosenStreamHolder]); printing it shows
  * neither the stream's link nor a subtitle link.
+ *
+ * @property release what is known of the release (its add-on, quality, service, size and name), when the list knew.
+ * @property creditsStartMs where the credits begin when the add-on says so (the protocol has no field for it yet, so
+ *   nothing sets it today); the player falls back to the container's chapters, then to the last 40 seconds.
  */
 public class ChosenStream(
     public val videoId: String,
@@ -18,7 +23,15 @@ public class ChosenStream(
     public val subtitles: List<Subtitle>,
     public val preferredAudioLanguages: List<String>,
     public val preferredSubtitleLanguages: List<String>,
+    public val release: Release? = null,
+    public val creditsStartMs: Long? = null,
 ) {
+    /**
+     * What ties this release to the other episodes of its series, so the next one can follow on in the same release.
+     */
+    public val bingeGroup: String?
+        get() = stream.hints.bingeGroup
+
     override fun toString(): String = "ChosenStream(videoId=$videoId, title=$title)"
 }
 

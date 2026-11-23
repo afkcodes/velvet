@@ -74,17 +74,18 @@ private fun releasesOf(response: AddonResponse<List<Stream>>, details: List<Sear
     return streams.mapIndexedNotNull { position, stream ->
         if (stream.source !is StreamSource.Url) return@mapIndexedNotNull null
         val detail = known.detailsOf(stream)
-        Described(
-            Release(
-                stream = stream,
-                addon = response.addon,
-                position = position,
-                quality = qualityOf(stream, detail),
-                availability = availabilityOf(stream, detail),
-                sizeBytes = sizeOf(stream, detail),
-                name = releaseNameOf(stream, detail),
-            ),
-            detail,
-        )
+        Described(releaseOf(response.addon, position, stream, detail), detail)
     }
 }
+
+/** What is known of [stream], the [position]th of [addon]'s answer, with the Search API's [detail] of it if any. */
+public fun releaseOf(addon: Addon, position: Int, stream: Stream, detail: SearchResult?): Release =
+    Release(
+        stream = stream,
+        addon = addon,
+        position = position,
+        quality = qualityOf(stream, detail),
+        availability = availabilityOf(stream, detail),
+        sizeBytes = sizeOf(stream, detail),
+        name = releaseNameOf(stream, detail),
+    )

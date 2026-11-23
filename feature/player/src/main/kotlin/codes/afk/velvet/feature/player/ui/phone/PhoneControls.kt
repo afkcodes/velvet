@@ -168,6 +168,7 @@ private fun PanelButton(
 @Composable
 private fun Centre(state: PlayerUiState, actions: PlayerActions) {
     when (val playback = state.playback) {
+        is PlaybackUi.Starting -> BufferingIndicator(playback.percent)
         is PlaybackUi.Buffering -> BufferingIndicator(playback.percent)
         PlaybackUi.Preparing -> PreparingNote()
         else -> Transport(state.isPlaying, actions)

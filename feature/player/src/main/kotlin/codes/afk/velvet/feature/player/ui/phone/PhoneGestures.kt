@@ -15,11 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,23 +29,19 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.phone.PhoneCircleIconButton
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.feature.player.GestureUi
+import codes.afk.velvet.feature.player.LevelKind
+import codes.afk.velvet.feature.player.LockUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.ScreenSide
-import codes.afk.velvet.feature.player.SeekHint
 import codes.afk.velvet.feature.player.levelAfterDrag
-import codes.afk.velvet.feature.player.nextSeekHint
-import codes.afk.velvet.feature.player.percentOf
-import codes.afk.velvet.feature.player.seekDeltaMs
+import codes.afk.velvet.feature.player.levelKindAt
 import codes.afk.velvet.feature.player.sideOf
-import kotlinx.coroutines.delay
 
-private const val HINT_MILLIS = 700L
-private const val HUD_MILLIS = 900L
 private const val RIPPLE_MILLIS = 450
 private const val RIPPLE_START_SCALE = 0.6f
 private const val RIPPLE_GROWTH = 0.4f
@@ -57,73 +49,68 @@ private const val RIPPLE_ALPHA = 0.3f
 private val RippleSize = 168.dp
 private val HudMargin = 56.dp
 private val HudGlyph = 22.dp
-
-/** What a vertical swipe is changing, and how far it has got. */
-private data class LevelHud(val brightness: Boolean, val percent: Int)
+private val UnlockSize = 48.dp
 
 /**
- * The touch language of the picture: a tap shows or hides the controls, a double tap on the left or right half seeks 10
- * seconds back or forward (more taps add up) with a ripple, and a vertical swipe changes the brightness on the left
- * half and the volume on the right, with a small indicator. The ripple and the indicator are ephemeral: they live here
- * and fade by themselves.
+ * The touch language of the picture, drawn from [gesture] (the ViewModel keeps its state and its timing): a tap shows
+ * or hides the controls, a double tap on the left or right half seeks 10 seconds back or forward (the taps after it add
+ * up) with a ripple, and a vertical swipe along the left edge changes the brightness and along the right edge the
+ * volume, with a small indicator.
  */
 @Composable
-internal fun PhoneGestureLayer(levels: LevelControls, actions: PlayerActions, modifier: Modifier = Modifier) {
-    var hint by remember { mutableStateOf<SeekHint?>(null) }
-    var taps by remember { mutableIntStateOf(0) }
-    var hud by remember { mutableStateOf<LevelHud?>(null) }
-    LaunchedEffect(taps) {
-        if (taps == 0) return@LaunchedEffect
-        delay(HINT_MILLIS)
-        hint = null
-    }
-    LaunchedEffect(hud) {
-        if (hud == null) return@LaunchedEffect
-        delay(HUD_MILLIS)
-        hud = null
-    }
+internal fun PhoneGestureLayer(
+    gesture: GestureUi?,
+    levels: LevelControls,
+    actions: PlayerActions,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { actions.controls.onToggleControls() },
-                    onDoubleTap = { at ->
-                        val side = sideOf(at.x, size.width.toFloat())
-                        actions.transport.onSeekBy(seekDeltaMs(side))
-                        hint = nextSeekHint(hint, side)
-                        taps++
-                    },
+                    onTap = { at -> actions.gestures.onTap(sideOf(at.x, size.width.toFloat())) },
+                    onDoubleTap = { at -> actions.gestures.onDoubleTap(sideOf(at.x, size.width.toFloat())) },
                 )
             }
             .pointerInput(Unit) {
-                var brightness = true
+                var kind: LevelKind? = null
                 var start = 0f
                 var travelled = 0f
                 detectVerticalDragGestures(
                     onDragStart = { at ->
-                        brightness = sideOf(at.x, size.width.toFloat()) == ScreenSide.Left
-                        start = (if (brightness) levels.brightness else levels.volume).read()
+                        kind = levelKindAt(at.x, size.width.toFloat())
+                        start = kind?.let { levels.of(it).read() } ?: 0f
                         travelled = 0f
                     },
                     onVerticalDrag = { _, delta ->
+                        val swiping = kind ?: return@detectVerticalDragGestures
                         travelled += delta
                         val level = levelAfterDrag(start, travelled, size.height.toFloat())
-                        (if (brightness) levels.brightness else levels.volume).write(level)
-                        hud = LevelHud(brightness, percentOf(level))
+                        levels.of(swiping).write(level)
+                        actions.gestures.onLevelChange(swiping, level)
                     },
                 )
             }
     ) {
-        hint?.let { SeekRipple(it, taps) }
-        hud?.let { LevelIndicator(it) }
+        when (gesture) {
+            is GestureUi.Seek -> SeekRipple(gesture)
+            is GestureUi.Level -> LevelIndicator(gesture)
+            null -> Unit
+        }
     }
 }
 
+private fun LevelControls.of(kind: LevelKind): Level =
+    when (kind) {
+        LevelKind.Brightness -> brightness
+        LevelKind.Volume -> volume
+    }
+
 @Composable
-private fun BoxScope.SeekRipple(hint: SeekHint, taps: Int) {
+private fun BoxScope.SeekRipple(hint: GestureUi.Seek) {
     val ripple = remember { Animatable(0f) }
-    LaunchedEffect(taps) {
+    LaunchedEffect(hint) {
         ripple.snapTo(0f)
         ripple.animateTo(1f, tween(RIPPLE_MILLIS))
     }
@@ -157,10 +144,11 @@ private fun BoxScope.SeekRipple(hint: SeekHint, taps: Int) {
 }
 
 @Composable
-private fun BoxScope.LevelIndicator(hud: LevelHud) {
-    val label = stringResource(if (hud.brightness) R.string.player_brightness else R.string.player_volume)
+private fun BoxScope.LevelIndicator(hud: GestureUi.Level) {
+    val brightness = hud.kind == LevelKind.Brightness
+    val label = stringResource(if (brightness) R.string.player_brightness else R.string.player_volume)
     Column(
-        Modifier.align(if (hud.brightness) Alignment.CenterStart else Alignment.CenterEnd)
+        Modifier.align(if (brightness) Alignment.CenterStart else Alignment.CenterEnd)
             .padding(horizontal = HudMargin)
             .glassOverVideo(VelvetShapes.pill)
             .padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.md)
@@ -171,7 +159,7 @@ private fun BoxScope.LevelIndicator(hud: LevelHud) {
     ) {
         // The indicator shows only while a finger drags the level, so the control it names is active.
         VelvetIcon(
-            if (hud.brightness) RemixIcon.Brightness else RemixIcon.Audio,
+            if (brightness) RemixIcon.Brightness else RemixIcon.Audio,
             null,
             Modifier.size(HudGlyph),
             active = true,
@@ -180,27 +168,43 @@ private fun BoxScope.LevelIndicator(hud: LevelHud) {
     }
 }
 
-/** Fills the screen while it is locked: a tap says how to get out (the unlock button), nothing else does anything. */
+/**
+ * Fills the screen while it is locked: a tap shows the hint (the ViewModel keeps it for a moment) and holding the
+ * unlock button for a second unlocks; nothing else does anything.
+ */
 @Composable
-internal fun LockedLayer(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
-    var showUnlock by remember { mutableStateOf(false) }
-    LaunchedEffect(showUnlock) {
-        if (!showUnlock) return@LaunchedEffect
-        delay(UNLOCK_VISIBLE_MILLIS)
-        showUnlock = false
-    }
+internal fun LockedLayer(lock: LockUi, actions: PlayerActions, modifier: Modifier = Modifier) {
     Box(
-        modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { showUnlock = true } }.testTag("player:locked")
+        modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { actions.controls.onToggleControls() } }
+            .testTag("player:locked")
     ) {
-        if (showUnlock) {
-            PhoneCircleIconButton(
-                RemixIcon.LockOpen,
-                stringResource(R.string.player_unlock),
-                onUnlock,
-                Modifier.align(Alignment.CenterStart).padding(horizontal = HudMargin).testTag("player:unlock"),
-            )
+        if (lock.hintVisible) {
+            Box(
+                Modifier.align(Alignment.CenterStart)
+                    .padding(horizontal = HudMargin)
+                    .size(UnlockSize)
+                    .glassOverVideo(VelvetShapes.circle)
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onPress = {
+                                actions.controls.onUnlockPressed()
+                                tryAwaitRelease()
+                                actions.controls.onUnlockReleased()
+                            }
+                        )
+                    }
+                    .testTag("player:unlock"),
+                contentAlignment = Alignment.Center,
+            ) {
+                VelvetIcon(
+                    RemixIcon.LockOpen,
+                    stringResource(R.string.player_unlock),
+                    Modifier.size(HudGlyph),
+                    active = lock.unlocking,
+                )
+            }
         }
     }
 }
-
-private const val UNLOCK_VISIBLE_MILLIS = 2_500L

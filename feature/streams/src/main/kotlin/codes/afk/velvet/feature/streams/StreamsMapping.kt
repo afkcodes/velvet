@@ -1,8 +1,10 @@
 package codes.afk.velvet.feature.streams
 
 import codes.afk.velvet.core.addons.AddonResponse
+import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.detailsOf
 import codes.afk.velvet.core.addons.preferring
+import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.addons.sizeOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.SearchDetails
@@ -21,7 +23,7 @@ private const val MAX_LINES = 3
 private const val MAX_BADGES = 6
 
 /** What the list shows and which stream each row stands for. The streams never leave the ViewModel. */
-internal data class StreamsView(val content: StreamsContent, val playable: Map<String, Stream>)
+internal data class StreamsView(val content: StreamsContent, val playable: Map<String, Release>)
 
 /**
  * The list from what has arrived. Nothing answered yet is [StreamsContent.Loading]. An add-on's releases are a section
@@ -30,7 +32,7 @@ internal data class StreamsView(val content: StreamsContent, val playable: Map<S
  */
 internal fun streamsView(results: StreamResults?, quality: PreferredQuality = PreferredQuality.Best): StreamsView {
     val sources = results?.sources
-    val playable = mutableMapOf<String, Stream>()
+    val playable = mutableMapOf<String, Release>()
     val sections = sources?.answered?.mapNotNull { sectionOf(it, results.details, quality, playable) }.orEmpty()
     val notices =
         sources
@@ -55,7 +57,7 @@ private fun sectionOf(
     response: AddonResponse<List<Stream>>,
     details: SearchDetails,
     quality: PreferredQuality,
-    playable: MutableMap<String, Stream>,
+    playable: MutableMap<String, Release>,
 ): StreamSection? {
     val key = response.addon.key
     val known = (details as? SearchDetails.Loaded)?.results.takeIf { response.addon.isAiostreams }.orEmpty()
@@ -68,7 +70,7 @@ private fun sectionOf(
     if (streams.isEmpty()) return null
     val rows = streams.mapIndexed { index, stream ->
         val rowKey = rowKey(key, index)
-        playable[rowKey] = stream
+        playable[rowKey] = releaseOf(response.addon, index, stream, known.detailsOf(stream))
         rowOf(rowKey, stream, known.detailsOf(stream))
     }
     return StreamSection(key.value, response.addon.manifest.name, rows.toImmutableList())

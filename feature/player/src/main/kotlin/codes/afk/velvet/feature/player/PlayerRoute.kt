@@ -81,7 +81,14 @@ internal fun PlayerPhone(
     val live = remember(viewModel) { ControllerLive(viewModel.progressFlow, viewModel.cues, viewModel.surface) }
     val actions =
         remember(viewModel, navigation) {
-            PlayerActions(viewModel.controls, viewModel.transport, Leave(viewModel::onLeave, navigation))
+            PlayerActions(
+                viewModel.controls,
+                viewModel.transport,
+                viewModel.moments,
+                viewModel.tuning,
+                viewModel.gestures,
+                Leave(viewModel::onLeave, navigation),
+            )
         }
     PhonePlayerWindow()
     PlayerEffects(state, actions, tv = false, onStop = viewModel::onStopped)
@@ -99,7 +106,14 @@ internal fun PlayerTv(
     val live = remember(viewModel) { ControllerLive(viewModel.progressFlow, viewModel.cues, viewModel.surface) }
     val actions =
         remember(viewModel, navigation) {
-            PlayerActions(viewModel.controls, viewModel.transport, Leave(viewModel::onLeave, navigation))
+            PlayerActions(
+                viewModel.controls,
+                viewModel.transport,
+                viewModel.moments,
+                viewModel.tuning,
+                viewModel.gestures,
+                Leave(viewModel::onLeave, navigation),
+            )
         }
     TvPlayerWindow(state.videoFrame)
     PlayerEffects(state, actions, tv = true, onStop = viewModel::onStopped)

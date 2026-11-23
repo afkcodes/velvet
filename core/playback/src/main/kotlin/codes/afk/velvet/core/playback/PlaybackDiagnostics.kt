@@ -47,6 +47,8 @@ public data class PlaybackDiagnostics(
     val droppedFrames: Int,
     /** The display mode in use right now. */
     val displayMode: DisplayModeInfo?,
+    /** The HDR formats the connected screen accepts; see [hdrShownOn] for what a stream becomes on it. */
+    val displayHdrFormats: Set<HdrFormat> = emptySet(),
 ) {
     internal companion object {
         val Empty =

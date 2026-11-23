@@ -20,7 +20,7 @@ internal const val SAVE_EVERY_MILLIS = 10_000L
 internal class ProgressSaver(
     private val controller: PlayerController,
     private val progress: ProgressRepository,
-    private val videoId: String,
+    private var videoId: String,
     type: ContentType,
     name: String,
 ) {
@@ -30,6 +30,12 @@ internal class ProgressSaver(
     /** Playback has started: from now on there is something to save. */
     fun markStarted() {
         started = true
+    }
+
+    /** Another video of the same title is starting: nothing is saved for it until it plays. */
+    fun switchTo(next: String) {
+        videoId = next
+        started = false
     }
 
     /** What the add-on's detail calls the title and its poster, once known. */
