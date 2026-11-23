@@ -20,3 +20,4 @@ Proposed. To change a decision, write a new ADR that supersedes the old one; nev
 | [0013](0013-marquee-visual-direction.md) | Marquee visual direction: graphite, Figtree, full-bleed art, no glass or blur | Superseded by 0015 |
 | [0014](0014-design-removed.md) | Design spec, mockups and design pages removed; design being redone | Accepted |
 | [0015](0015-uta-sibling-design.md) | Velvet as Uta's video sibling: Uta's tokens, Remix icons line at rest and fill when active, frost on chrome and buttons, the Home room | Accepted |
+| [0016](0016-motion-and-page-stage-from-uta.md) | Uta's motion on the phone: its springs and curves, one pressable, the tab bar, the page stage with a stack per tab and the back gesture, content arriving | Accepted |

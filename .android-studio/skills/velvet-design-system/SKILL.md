@@ -65,9 +65,13 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
 
 ## Components and shapes
 
-- Buttons are pills, icon-only buttons circles. `PlayPill` (48 tall, min 156, Bone, play fill 22 + label, soft shadow,
-  95 % when pressed); `GlassCircleButton` (48, icon 22 in chrome, 92 % when pressed); `GlassCapsuleButton` (a 44
-  capsule, 40 circle, laid out 48 for the thumb). Touch targets are at least 48 dp even where the drawing is smaller.
+- Buttons are pills, icon-only buttons circles. `PlayPill` (48 tall, min 156, Bone, play fill 22 + label, soft shadow);
+  `GlassCircleButton` (48, icon 22 in chrome); `GlassCapsuleButton` (a 44 capsule, 40 circle, laid out 48 for the
+  thumb). Touch targets are at least 48 dp even where the drawing is smaller.
+- Every tappable phone surface goes through `pressable` / `Pressable` (or `rowPress` for a row): scale only, never a
+  ripple or `clickable`'s default indication. Depths are Uta's `PressScale`: controls, glass and pills .9, Play .91,
+  tabs .93, cards and posters .965; rows do not move, they wash (white .07, in 50 ms, out 320 ms). Play and My List
+  carry Uta's haptic; nothing else does.
 - Art radius 8: stills 236 x 133, posters 128 x 192, the title and a "2023 · Drama" line under each (`CardCaption`).
 - `QualityBadge`: 19 tall, padding 6, radius 4, 1 dp Bone .36 line, the release's own words ("Dolby Vision").
 - `SectionHeader`: title and "See all ›" on one baseline.
@@ -75,17 +79,38 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
 
 ## Navigation
 
-- Phone: `PhoneTabBar`, a frost capsule (48 tall, padding 4) of Home, Search and Library, 22 dp above the bottom
-  (higher by tappable system buttons); the current tab is a pill with its fill icon and label, the others their line
-  icon at 52 %. Settings opens from Home's top row. Pages under it end with `tabBarClearance()` of space.
+- Phone: `PhoneTabBar` (over `TabBar`), a frost capsule (48 tall, padding 4) of Home, Search and Library, 22 dp above
+  the bottom (higher by tappable system buttons); the current tab is a pill with its fill icon and label, the others
+  their line icon at 52 %. Settings opens from Home's top row, pushed on Home's stack. Pages under it end with
+  `tabBarClearance()` of space.
+- Phone pages are on Uta's page stage (`PageStage` in `:core:navigation`, ADR 0016), a stack per tab (`TabStacks`):
+  never a `NavDisplay` on the phone. The tab bar is the tab roots' chrome (`stageChrome`): it goes under with its root
+  when a page is pushed over it.
 - TV: a top bar over the art (`TvTopBar`); focus is scale 1.07 and a soft shadow, never a border; cards keep the
   `FocusStyle` setting (Projector, Loupe, Depth). Overscan-safe padding 48 dp.
 
-## Motion
+## Motion (ADR 0016: Uta's, number for number)
 
-- Standard curve `CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)`; the room's crossfade uses CSS `ease`.
-- Animate in `graphicsLayer {}` and lambda modifiers so nothing recomposes per frame (see
-  `jetpack-compose-performance`).
+The phone moves as Uta does; the tokens are in `motion/` and the numbers are Uta's. Never invent one: use the nearest
+Uta moment and say which.
+
+- Springs (`Feels`, a response and a damping as iOS writes them): `Nav` (.44, 1) push, pop and the hero settling;
+  `Fade` (.3, 1) a tab's body; `Snap` (.36, .78) the tab bar's highlight and labels, a pill's fill; `Bounce` (.42, .66)
+  switches; `Press` (.32, .58) a press coming back and a glyph's pop; `Soft` (.62, 1) a page's parts and the hero's
+  words; `BackOut` (.38, 1) and `BackReturn` (.36, 1) a back swipe let go past or short of 130 dp / .45 dp per ms.
+- CSS curves (`Css`) for opacity and colour: `Ease` (tab ink .25 s, label .22 s, row wash, pill fill and ink, switch
+  track and ink), `EaseOut` (a press going down, 90 ms), `EaseOutCubic` (`Arrives`, 180 ms: a picture or data replacing
+  what stood for it). `RowsArrive`: rows 35 ms apart over 240 ms, on `Ease`.
+- Poses: a pushed page comes from the right, the page under goes to −118 dp under a .26 dim and the pushed page's
+  shadow; a tab's body slides 16 dp from its side; a pushed page's first eight parts rise 16 dp, 26 ms apart, 40 ms in.
+- Pictures fade in over `Arrives` only when they come from the disk or the network (`rememberArtwork(arrives = true)`);
+  from memory they are simply there. The hero's quality badges arrive the same way; My List's glyph pops from .6 on
+  `Press`; the hero's words come in as Uta's crate words (five parts, 22 ms apart, 9 dp, `Soft`).
+- Reduced motion (`rememberReducedMotion`, the animator scale at 0): pages land, a back swipe is a cross-fade by the
+  finger.
+- Not animated, as in Uta: no shimmer, no idle loops, no parallax, no hover lift; skeletons stand still.
+- Read moving values in `graphicsLayer {}`, layout and draw lambdas so nothing recomposes per frame, and allocate
+  nothing in them (see `jetpack-compose-performance`). TV keeps `VelvetMotion` (its focus spring and glides).
 
 ## Checking your work
 
