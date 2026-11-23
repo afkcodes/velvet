@@ -1,13 +1,9 @@
 package codes.afk.velvet.feature.search.ui.phone
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,8 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -36,30 +30,23 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
-import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.PlayPill
 import codes.afk.velvet.core.designsystem.phone.PlayPillSize
-import codes.afk.velvet.core.designsystem.phone.PosterShadow
 import codes.afk.velvet.core.designsystem.phone.SegmentedControl
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
-import codes.afk.velvet.core.designsystem.phone.posterShadow
-import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
-import codes.afk.velvet.core.ui.PhonePosterCard
-import codes.afk.velvet.core.ui.flightKey
-import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.PhoneArtTile
+import codes.afk.velvet.core.ui.PhoneTopArtTile
 import codes.afk.velvet.core.ui.year
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
@@ -74,11 +61,9 @@ import kotlinx.collections.immutable.persistentListOf
 // `.bar2`: 14 dp under the field, the choice at the left and the count at the right.
 private val BarTop = 14.dp
 
-// `.topres`: 16 dp under the bar; a 104 x 156 poster, 14 dp to the words; the title 6 dp under the kicker and the meta
+// `.topres`: 16 dp under the bar; a 104 x 156 tile, 14 dp to the words; the title 6 dp under the kicker and the meta
 // 6 under that; the buttons 12 dp under the meta, 10 apart.
 private val TopTop = 16.dp
-private val TopPosterWidth = 104.dp
-private val TopPosterHeight = 156.dp
 private val TopGap = 14.dp
 private val TopLineGap = 6.dp
 private val RatingGap = 3.dp
@@ -149,7 +134,10 @@ private fun Bar(count: Int, shown: Int, onShow: (Int) -> Unit, stage: Backdrop) 
     }
 }
 
-/** The best match: its poster, what it is, its name, rating, year and length, then Play and My List. */
+/**
+ * The best match: its picture (its backdrop cut as its title page's hero cuts it), what it is, its name, rating, year
+ * and length, then Play and My List.
+ */
 @Composable
 private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdrop) {
     val title = top.title
@@ -158,7 +146,12 @@ private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdr
         horizontalArrangement = Arrangement.spacedBy(TopGap),
         verticalAlignment = Alignment.Bottom,
     ) {
-        TopPoster(title, { actions.onOpen(title) }, { actions.onLongPress(title.toSubject()) })
+        PhoneTopArtTile(
+            title,
+            { actions.onOpen(title) },
+            { actions.onLongPress(title.toSubject()) },
+            Modifier.testTag("search:top"),
+        )
         Column(Modifier.weight(1f)) {
             BasicText(
                 stringResource(R.string.search_top_kind, stringResource(title.kind())).uppercase(),
@@ -174,33 +167,6 @@ private fun TopResultBlock(top: TopResult, actions: SearchActions, stage: Backdr
             MetaLine(title, top.runtime, Modifier.padding(top = TopLineGap))
             TopActions(top, actions, stage, Modifier.padding(top = ActionsTop))
         }
-    }
-}
-
-/** The top result's poster, which flies with its shadow into the title page's hero. */
-@Composable
-private fun TopPoster(title: MetaPreview, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val origin = rememberCoverOrigin(title.flightKey, shadow = PosterShadow)
-    val tapped = {
-        origin.take()
-        onClick()
-    }
-    Box(
-        Modifier.pressable(tapped, PressScale.TILE, onLongClick = onLongClick, contentDescription = title.name)
-            .then(origin.shadowModifier)
-            .posterShadow()
-            .size(TopPosterWidth, TopPosterHeight)
-            .clip(VelvetShapes.art)
-            .then(origin.modifier)
-            .background(VelvetColors.card)
-            .testTag("search:top")
-    ) {
-        Image(
-            rememberArtwork(title.poster, TopPosterWidth, TopPosterHeight, arrives = true),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
     }
 }
 
@@ -292,7 +258,7 @@ private fun Rail(key: String, titles: ImmutableList<MetaPreview>, actions: Searc
         horizontalArrangement = Arrangement.spacedBy(RailGap),
     ) {
         items(titles, key = { it.id }, contentType = { POSTER_TYPE }) { title ->
-            PhonePosterCard(
+            PhoneArtTile(
                 title,
                 { actions.onOpen(title) },
                 Modifier.testTag("search:result:${title.id}"),

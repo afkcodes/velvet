@@ -62,23 +62,33 @@ internal class FlyerPainter {
             val fade = flight.footFade
             val fading =
                 if (fade == null) 0f else flyerEndShare(flight.plan.from.fade != null, flight.plan.to.fade != null, p)
-            if (fade == null || fading <= 0f) drawPicture(layer, r) else drawFading(layer, r, shown, fade, fading)
+            if (fade == null || fading <= 0f) drawPicture(flight, layer, r)
+            else drawFading(flight, layer, r, shown, fade, fading)
         }
     }
 
-    /** The card's drawing, scaled whole into [r]. */
-    private fun DrawScope.drawPicture(layer: GraphicsLayer, r: Rect) {
-        translate(r.left, r.top) {
-            scale(r.width / layer.size.width, r.height / layer.size.height, pivot = Offset.Zero) { drawLayer(layer) }
+    /** The card's drawing, its picture ([Flight.pictureInLayer]) scaled into [r]. */
+    private fun DrawScope.drawPicture(flight: Flight, layer: GraphicsLayer, r: Rect) {
+        val inLayer = flight.pictureInLayer
+        val s = r.width / inLayer.width
+        translate(r.left - inLayer.left * s, r.top - inLayer.top * s) {
+            scale(s, s, pivot = Offset.Zero) { drawLayer(layer) }
         }
     }
 
     /** The picture with [share] of its foot taken out, as the mask where it rests does: one pass more. */
-    private fun DrawScope.drawFading(layer: GraphicsLayer, r: Rect, shown: Rect, fade: FootFade, share: Float) {
+    private fun DrawScope.drawFading(
+        flight: Flight,
+        layer: GraphicsLayer,
+        r: Rect,
+        shown: Rect,
+        fade: FootFade,
+        share: Float,
+    ) {
         val brush = fadeBrushFor(fade)
         drawIntoCanvas { canvas ->
             val saved = canvas.nativeCanvas.saveLayer(shown.left, shown.top, shown.right, shown.bottom, null)
-            drawPicture(layer, r)
+            drawPicture(flight, layer, r)
             // The mask in shares of what shows, so one brush serves the whole flight.
             translate(shown.left, shown.top) {
                 scale(shown.width, shown.height, pivot = Offset.Zero) {

@@ -8,7 +8,9 @@ import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.ProgressRepository
+import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.data.WatchlistRepository
+import codes.afk.velvet.core.data.withArt
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -56,6 +58,7 @@ internal class HomeViewModel
 constructor(
     addons: AddonRepository,
     private val catalogs: CatalogRepository,
+    private val art: TitleArtRepository,
     progress: ProgressRepository,
     private val watchlist: WatchlistRepository,
     private val titles: TitleDetails,
@@ -89,6 +92,7 @@ constructor(
     private val rows =
         attempt
             .flatMapLatest { catalogs.homeRows() }
+            .flatMapLatest { home -> home.withArt(art) }
             .onEach { home -> sources = home.rows.associate { it.source.rowKey to it.source } }
             .startingWithNull()
 

@@ -9,13 +9,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import codes.afk.velvet.core.designsystem.component.CardCaption
 import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.phone.PhoneCard
-import codes.afk.velvet.core.designsystem.phone.phoneHeight
-import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -47,35 +42,6 @@ public fun TvPosterCard(
         modifier = modifier,
         kind = CardKind.Poster,
         onLongClick = onLongClick,
-    ) {
-        if (artwork.isMissing()) NameInPlaceOfPicture(title.name)
-    }
-}
-
-/**
- * A poster in a catalog row on the phone (128 x 192), its name and [caption] under it ("2023 · Drama" unless said
- * otherwise): tap calls [onClick], which opens the title's page, and the poster flies into that page's hero; a long
- * press [onLongClick] (its menu). A title without a picture, or whose picture fails, shows its name on the card too.
- */
-@Composable
-public fun PhonePosterCard(
-    title: MetaPreview,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    caption: String? = title.posterLine,
-    onLongClick: (() -> Unit)? = null,
-) {
-    val width: Dp = CardKind.Poster.phoneWidth
-    val artwork = rememberAsyncArtwork(title.poster, width, CardKind.Poster.phoneHeight, arrives = true)
-    PhoneCard(
-        artwork = artwork,
-        contentDescription = title.name,
-        onClick = onClick,
-        modifier = modifier,
-        kind = CardKind.Poster,
-        onLongClick = onLongClick,
-        label = { CardCaption(title.name, caption) },
-        flight = title.flightKey,
     ) {
         if (artwork.isMissing()) NameInPlaceOfPicture(title.name)
     }

@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.art
 import codes.afk.velvet.feature.detail.ui.phone.DetailPhoneScreen
 import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 
@@ -94,7 +95,7 @@ internal fun DetailHost(
                     else viewModel.onAction(action)
 
                 override fun onOpenTitle(title: MetaPreview) =
-                    navigation.onOpenTitle(title.type, title.id, title.poster)
+                    navigation.onOpenTitle(title.type, title.id, title.art.cover)
 
                 override fun onSeeAll(target: SeeAllTarget) {
                     navigation.onSeeAll?.invoke(target.catalog, target.genre)

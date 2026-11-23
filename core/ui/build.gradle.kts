@@ -13,6 +13,8 @@ dependencies {
     api(libs.kotlinx.collections.immutable)
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.coroutines.core)
+    // A tile's logo is baked into a new bitmap (`CardLogoBake`): the catalog's core-ktx, as the design system has it.
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
 

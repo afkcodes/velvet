@@ -52,7 +52,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.ArtworkDecoding
-import codes.afk.velvet.core.ui.PhonePosterCard
+import codes.afk.velvet.core.ui.PhoneArtTile
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.detail.AboutUi
 import codes.afk.velvet.feature.detail.DetailActions
@@ -284,7 +284,7 @@ internal fun MoreRail(more: MoreUi, actions: DetailActions, seeAll: Boolean, mod
             horizontalArrangement = Arrangement.spacedBy(RailGap),
         ) {
             items(more.titles, key = { it.id }, contentType = { CardKind.Poster }) { title ->
-                PhonePosterCard(title, onClick = { actions.onOpenTitle(title) })
+                PhoneArtTile(title, onClick = { actions.onOpenTitle(title) })
             }
         }
     }

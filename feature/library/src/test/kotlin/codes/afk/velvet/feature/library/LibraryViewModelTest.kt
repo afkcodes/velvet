@@ -9,6 +9,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeTitleArtRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
@@ -38,6 +39,7 @@ class LibraryViewModelTest {
             progress,
             NewEpisodeChecker(meta, clock),
             meta,
+            FakeTitleArtRepository(),
             CardActions(progress, watchlist, meta, clock),
         )
     }

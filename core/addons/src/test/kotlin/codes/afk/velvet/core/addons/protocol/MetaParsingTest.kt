@@ -32,6 +32,13 @@ class MetaParsingTest {
     }
 
     @Test
+    fun `a catalog's title carries its backdrop and its logo, for its card`() {
+        val first = catalog("cinemeta-catalog-top.json").first()
+        assertEquals("https://images.metahub.space/background/medium/tt33764258/img", first.background)
+        assertEquals("https://images.metahub.space/logo/medium/tt33764258/img", first.logo)
+    }
+
+    @Test
     fun `an empty rating is no rating`() {
         assertNull(catalog("cinemeta-catalog-top.json").last().imdbRating)
     }

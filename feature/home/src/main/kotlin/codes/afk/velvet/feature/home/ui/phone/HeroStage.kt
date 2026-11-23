@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -28,6 +27,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.FlowingBlurArt
+import codes.afk.velvet.core.designsystem.component.HeroArtAlignment
 import codes.afk.velvet.core.designsystem.flight.CoverOrigin
 import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
@@ -55,9 +55,6 @@ private val BlurAboveWords = 27.dp
 
 /** Below Android 12 the art's soft copy is decoded this many times smaller than it is drawn: soft by itself. */
 private const val SOFT_SCALE = 10
-
-/** Where the picture is anchored: `object-position: 50% 30%`, as an alignment bias (-1 to 1). */
-private val ArtAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -0.4f)
 
 // `.topshade`: 120 dp of ink at 50 % fading out, over the art and its blur.
 private val TopShadeHeight = 120.dp
@@ -201,7 +198,7 @@ private fun HeroArt(url: String?, width: Dp, blurTop: () -> Dp?, modifier: Modif
         blurTop = blurTop,
         modifier = modifier,
         softArt = soft,
-        alignment = ArtAlignment,
+        alignment = HeroArtAlignment,
         ready = art.hasArrived() && soft?.hasArrived() != false,
     )
 }

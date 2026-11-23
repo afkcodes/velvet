@@ -18,6 +18,7 @@ import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeQualityRepository
+import codes.afk.velvet.core.testing.FakeTitleArtRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
@@ -62,6 +63,7 @@ class HomeViewModelTest {
         HomeViewModel(
             addons,
             catalogs,
+            FakeTitleArtRepository(),
             progress,
             watchlist,
             TitleDetails(meta, analysis),

@@ -9,6 +9,7 @@ import codes.afk.velvet.core.data.CardMenuControls
 import codes.afk.velvet.core.data.cardMenuControls
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.core.ui.art
 import codes.afk.velvet.feature.search.ui.phone.SearchPhoneScreen
 import codes.afk.velvet.feature.search.ui.tv.SearchTvScreen
 import kotlinx.collections.immutable.ImmutableList
@@ -63,7 +64,7 @@ internal fun SearchHost(
 
                 override fun onOpen(title: MetaPreview) {
                     viewModel.onSubmit()
-                    navigation.onOpenTitle(title.type, title.id, title.poster)
+                    navigation.onOpenTitle(title.type, title.id, title.art.cover)
                 }
 
                 override fun onPlay(title: MetaPreview) {

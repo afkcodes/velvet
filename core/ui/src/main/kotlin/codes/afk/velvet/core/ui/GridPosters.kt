@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -24,11 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.flight.CoverOrigin
-import codes.afk.velvet.core.designsystem.flight.FlightKey
-import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
-import codes.afk.velvet.core.designsystem.motion.PressScale
-import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -41,54 +35,6 @@ private val DecodeHeight = 198.dp
 /** `.grid3 .card .t`: the title 8 dp under the picture. */
 private val GridTitleTop = 8.dp
 private const val FALLBACK_LINES = 4
-
-/**
- * A poster in a grid on the phone (`.grid3 .card`): it fills the width its cell gives it and is [height] tall, radius
- * 8, with the title's [name] on the card when there is no picture; under it the [name] (13/17) and an optional
- * [caption] (a year, 12/17). [content] draws over the picture (a tag, the progress bar, the watched tick). Tap calls
- * [onClick], a long press [onLongClick]; it goes down to 96.5 % as Uta's tiles do. A poster that opens a title's page
- * says which ([flight]): tapped, its picture flies into that page's hero, and back on Back.
- */
-@Composable
-public fun PhoneGridPoster(
-    poster: String?,
-    name: String,
-    caption: String?,
-    height: Dp,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    flight: FlightKey? = null,
-    content: @Composable BoxScope.() -> Unit = {},
-) {
-    val typography = VelvetTheme.typography
-    val origin = rememberCoverOrigin(flight)
-    val tapped = {
-        origin.take()
-        onClick()
-    }
-    Column(modifier.pressable(tapped, PressScale.TILE, onLongClick = onLongClick, contentDescription = name)) {
-        PosterArt(
-            poster,
-            name,
-            Modifier.fillMaxWidth().height(height),
-            decodeHeight = height,
-            arrives = true,
-            origin = origin,
-            content = content,
-        )
-        BasicText(
-            name,
-            Modifier.padding(top = GridTitleTop),
-            style = typography.gridTitle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (caption != null) {
-            BasicText(caption, style = typography.gridMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
 
 /**
  * A poster in a grid on TV: the same card, focused by size and shadow (1.07, soft shadow; never a border. OK calls
@@ -119,12 +65,10 @@ private fun PosterArt(
     modifier: Modifier = Modifier,
     decodeHeight: Dp = DecodeHeight,
     arrives: Boolean = false,
-    origin: CoverOrigin? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val artwork = rememberAsyncArtwork(poster, decodeHeight * POSTER_ASPECT, decodeHeight, arrives = arrives)
-    val flies = origin?.modifier ?: Modifier
-    Box(modifier.clip(VelvetShapes.art).then(flies).background(VelvetColors.card)) {
+    Box(modifier.clip(VelvetShapes.art).background(VelvetColors.card)) {
         Image(artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (poster == null || artwork.isMissing()) {
             BasicText(

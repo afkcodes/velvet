@@ -12,7 +12,9 @@ import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
+import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.data.WatchlistRepository
+import codes.afk.velvet.core.data.withArt
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.WatchlistItem
 import codes.afk.velvet.core.ui.ArtworkAnalysis
@@ -47,6 +49,7 @@ constructor(
     private val search: SearchRepository,
     private val meta: MetaRepository,
     private val catalogs: CatalogRepository,
+    private val art: TitleArtRepository,
     private val analysis: ArtworkAnalysis,
     private val watchlist: WatchlistRepository,
     cardActions: CardActions,
@@ -62,7 +65,8 @@ constructor(
     private val missedRetry = MissedRetry(search, viewModelScope)
 
     // Idle until the repository has settled on a query that is worth searching: the field itself never waits.
-    private val results = missedRetry.over(search.results(query).onStart { emit(SearchState.Idle) })
+    private val results =
+        missedRetry.over(search.results(query).flatMapLatest { it.withArt(art) }.onStart { emit(SearchState.Idle) })
 
     /** The genres to browse, worked out once for the screen's life (their pages are kept a day). */
     private val browse = flow {

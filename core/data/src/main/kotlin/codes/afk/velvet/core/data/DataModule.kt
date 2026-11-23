@@ -17,6 +17,8 @@ internal abstract class DataBindings {
 
     @Binds abstract fun metaRepository(repository: DefaultMetaRepository): MetaRepository
 
+    @Binds abstract fun titleArtRepository(repository: DefaultTitleArtRepository): TitleArtRepository
+
     @Binds abstract fun streamRepository(repository: DefaultStreamRepository): StreamRepository
 
     @Binds abstract fun subtitleRepository(repository: DefaultSubtitleRepository): SubtitleRepository

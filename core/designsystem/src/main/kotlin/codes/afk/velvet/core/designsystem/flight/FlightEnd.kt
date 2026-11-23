@@ -39,12 +39,18 @@ internal class FlightRoot {
  * @param radius the corner of the picture where it stands; the flyer's travels from one end's to the other's.
  * @param shadow the shadow it has where it stands, hidden with it while it flies: the flyer carries it, so it neither
  *   goes as the flight leaves nor comes as it lands.
- * @param crop null for a picture that is its own (a card's: its drawing is what flies); for a hero, how it shows any
- *   picture it is given, cropped to fill it with this alignment, as its `Image` does.
+ * @param crop how it shows its picture, cropped to fill it with this alignment as its `Image` does (a tile of a
+ *   backdrop, a hero); null for a picture that is its box.
  * @param fade how its foot fades where it stands, a mask on it: the flyer comes to it as it lands.
  * @param bed where a flyer is drawn when things stand over this end: see [FlightBed].
  * @param keepsPlace it is the ground of its page, with words and buttons on it (Home's hero): it is never hidden, and
  *   its flyer is seen only over the page it flies to or from, under that page's words.
+ * @param flies its own drawing is what flies, both ways (a card's): draw the picture uncut inside the clip that rounds
+ *   it, so the flyer can open from what shows of it to what the other end shows.
+ * @param pictureAspect the picture's own width over height, for an end that crops it ([crop]), read as it takes off; 0
+ *   while it is not known, and the end's drawing is taken as the whole picture.
+ * @param ready a hero's picture, with all that is drawn on it, is there to be shown: a flight landing on it holds until
+ *   it is (a second and a half at most), so it never lets go of an empty hero.
  * @param alwaysRecording it draws into its own layer even while hidden, so what is inside it goes on drawing and what
  *   it keeps of that is never stale (a hero's art bakes its blur once it has arrived, which may be while a flight hides
  *   it).
@@ -57,6 +63,9 @@ internal class FlightEnd(
     val fade: FootFade? = null,
     val bed: FlightBed? = null,
     val keepsPlace: Boolean = false,
+    val flies: Boolean = false,
+    val pictureAspect: () -> Float = { 0f },
+    val ready: () -> Boolean = { true },
     private val alwaysRecording: Boolean = false,
 ) {
     var coordinates: LayoutCoordinates? = null

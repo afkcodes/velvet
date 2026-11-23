@@ -23,8 +23,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Every cover flight, one at a time (Uta's `FlightDeck`, for covers).
@@ -124,7 +126,10 @@ internal class FlightDeck(private val scope: CoroutineScope) {
                 launch { corner.animateTo(rest, Feels.Ghost.spec(CORNER_REST), corner.velocity) }
             }
             snapshotFlow(plan.carriers).first { !it }
-            if (flight.handsOver) handOver(flight)
+            if (flight.handsOver) {
+                awaitReady(flight.plan.to)
+                handOver(flight)
+            }
         } finally {
             if (!flight.superseded) {
                 land(flight, keep = null)
@@ -205,3 +210,16 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         const val MAX_FRAMES_TO_RECORD = 3
     }
 }
+
+/**
+ * A hero not yet ready to be shown (its picture still coming, its words not yet laid out) is waited for, a second and a
+ * half at most, and given its own fade in under the flyer before the flyer lets go of it.
+ */
+private suspend fun awaitReady(hero: FlightEnd) {
+    if (hero.ready()) return
+    withTimeoutOrNull(MOST_WAIT_MS) { snapshotFlow { hero.ready() }.first { it } }
+    delay(Arrives.MS.toLong())
+}
+
+/** As long as a landing waits for its hero, as Home's hero waits for its title's detail. */
+private const val MOST_WAIT_MS = 1_500L

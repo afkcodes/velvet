@@ -17,11 +17,9 @@ internal class FlightPlan(val from: FlightEnd, val to: FlightEnd, val carriers: 
     val bothThere: Boolean
         get() = from.isThere && to.isThere
 
-    /**
-     * The end whose drawing flies: the one that shows its own picture, a card's. A hero only crops what it is given.
-     */
+    /** The end whose drawing flies: the card's. A hero only shows the picture it is given. */
     val picture: FlightEnd
-        get() = if (from.crop == null) from else to
+        get() = if (from.flies) from else to
 }
 
 /**
@@ -31,6 +29,7 @@ internal class FlightPlan(val from: FlightEnd, val to: FlightEnd, val carriers: 
 internal class Flight(
     val plan: FlightPlan,
     val picture: FlightEnd,
+    val pictureInLayer: Rect,
     val start: Rect,
     val rest: Rect,
     val fromWindow: Rect,
@@ -96,12 +95,15 @@ internal fun planFlight(plan: FlightPlan, picture: FlightEnd, stage: LayoutCoord
     val fromBox = plan.from.liveRect(stage)
     val toBox = plan.to.restRect(stage)
     if (layer == null || fromBox == null || toBox == null) return null
-    val aspect = layer.size.width.toFloat() / layer.size.height
+    val drawn = Rect(0f, 0f, layer.size.width.toFloat(), layer.size.height.toFloat())
+    // The picture's own shape: a card that crops a backdrop recorded all of it, wider than the card.
+    val aspect = picture.pictureAspect().takeIf { it > 0f } ?: (drawn.width / drawn.height)
     val fromPicture = plan.from.pictureIn(fromBox, aspect)
     val toPicture = plan.to.pictureIn(toBox, aspect)
     return Flight(
         plan = plan,
         picture = picture,
+        pictureInLayer = picture.pictureIn(drawn, aspect),
         start = inAir ?: fromPicture,
         rest = toPicture,
         fromWindow = windowOf(fromBox, fromPicture),
