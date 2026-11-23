@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.playback.PlayerController
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -39,6 +40,11 @@ internal class MomentModel(
     override fun onStopWatching() {
         controls.touch()
         upNext.answerStillWatching(keep = false)
+    }
+
+    override fun onKeepWatchingSilent() {
+        controls.touch()
+        controls.local.update { it.copy(silentAccepted = true) }
     }
 
     override fun onSkipIntro() {

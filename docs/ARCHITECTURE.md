@@ -220,7 +220,8 @@ to `VelvetTheme`.
   frame rate through `FrameRateMatcher`.
 - **The phone's player screen** (`ui/phone/`, the owner's mock at 873 x 393 dp). `phoneLookOf` decides from the state, in one
   place, what is over the film: the controls (top row, transport, times and scrub bar, the options bar), the moment that holds the
-  middle (starting over the title's blurred art, resume, a failed release with the next one ready, "still watching?"), the
+  middle (starting over the title's blurred art, resume, a failed release with the next one ready, "still watching?", no
+  sound: a release whose audio can't play here, with Choose another or Keep watching), the
   up-next card and the credits, the buffer's glass, and whether any glass is shown (then the film's picture is copied for it to
   blur). Panels slide in from the right on `Feels.Nav` (Subtitles & Audio, Episodes, on the sheet's darker glass, `GlassStyle.Sheet`, with the mock's lit left edge and shadow), popovers rise over
   the button that opened them on `Feels.Snap` (speed, fit, more, sleep, the delays, about this release), the controls and the

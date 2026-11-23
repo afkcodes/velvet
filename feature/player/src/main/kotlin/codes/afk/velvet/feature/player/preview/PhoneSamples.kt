@@ -22,6 +22,7 @@ import codes.afk.velvet.feature.player.ReleaseUi
 import codes.afk.velvet.feature.player.ResumePrompt
 import codes.afk.velvet.feature.player.ScreenSide
 import codes.afk.velvet.feature.player.SkipIntroUi
+import codes.afk.velvet.feature.player.SoundNoticeUi
 import codes.afk.velvet.feature.player.StartingUi
 import codes.afk.velvet.feature.player.StatRow
 import codes.afk.velvet.feature.player.StillWatchingUi
@@ -191,6 +192,9 @@ internal object PhoneSamples {
                     resumeAt = "18:12",
                 ),
         )
+
+    /** A release whose DTS:X sound can't play on this phone: the film plays on silent under the notice. */
+    val noSound = playing.copy(soundNotice = SoundNoticeUi("This release's audio (DTS:X) can't play here."))
 
     val upNext =
         playing.copy(

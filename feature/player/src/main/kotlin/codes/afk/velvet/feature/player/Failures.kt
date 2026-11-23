@@ -54,7 +54,7 @@ internal fun failureMessage(kind: FailureKind, source: String?, hasNext: Boolean
  */
 internal fun soundNoticeOf(formats: List<String>): SoundNoticeUi? =
     if (formats.isEmpty()) null
-    else SoundNoticeUi("No sound: this release's audio (${formats.joinToString(", ")}) can't play here.")
+    else SoundNoticeUi("This release's audio (${formats.joinToString(", ")}) can't play here.")
 
 /** Whether a failed release is worth replacing with another: not for a dropped connection, which any release shares. */
 internal val FailureKind.offersAnotherRelease: Boolean

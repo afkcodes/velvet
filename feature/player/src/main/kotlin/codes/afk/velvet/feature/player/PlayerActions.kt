@@ -77,6 +77,9 @@ internal interface MomentActions {
     /** "Still watching?": no. The player stays paused where it is; the screen leaves. */
     fun onStopWatching()
 
+    /** The no-sound notice's "Keep watching": the film goes on silent and the notice stays away for this video. */
+    fun onKeepWatchingSilent()
+
     fun onSkipIntro()
 
     /** In the episodes panel: plays [videoId] in the best release. */

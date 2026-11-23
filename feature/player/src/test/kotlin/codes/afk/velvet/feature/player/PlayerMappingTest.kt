@@ -248,9 +248,9 @@ class PlayerMappingTest {
         val state =
             uiStateOf("Sintel", Local(), PlayerState(PlaybackStatus.Playing, unplayableAudio = listOf("DTS:X")), null)
 
-        assertEquals("No sound: this release's audio (DTS:X) can't play here.", state.soundNotice?.message)
+        assertEquals("This release's audio (DTS:X) can't play here.", state.soundNotice?.message)
         assertEquals(
-            "No sound: this release's audio (DTS:X, Dolby AC-4) can't play here.",
+            "This release's audio (DTS:X, Dolby AC-4) can't play here.",
             soundNoticeOf(listOf("DTS:X", "Dolby AC-4"))?.message,
         )
     }

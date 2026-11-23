@@ -19,6 +19,8 @@ internal data class Local(
     val starting: StartingUi? = null,
     val resume: ResumePrompt? = null,
     val failure: FailureUi? = null,
+    /** The viewer chose to keep watching a video whose sound can't play here: its notice stays away until the next. */
+    val silentAccepted: Boolean = false,
     val upNext: UpNextUi? = null,
     val stillWatching: StillWatchingUi? = null,
     val episodes: EpisodesUi? = null,

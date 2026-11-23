@@ -64,9 +64,10 @@ internal data class FailureUi(
 )
 
 /**
- * The film plays on without sound, because none of the release's audio can play on this device. [message] says so in
- * one sentence ("No sound: this release's audio (DTS:X) can't play here."); its button is "Choose another", which opens
- * the title's sources ([LeaveActions.onChooseAnother]).
+ * The film plays on without sound, because none of the release's audio can play on this device. Under the heading "No
+ * sound", [message] says why in one sentence ("This release's audio (DTS:X) can't play here."). "Choose another" opens
+ * the title's sources ([LeaveActions.onChooseAnother]); "Keep watching" puts the notice away for this video
+ * ([MomentActions.onKeepWatchingSilent]).
  */
 @Immutable internal data class SoundNoticeUi(val message: String)
 

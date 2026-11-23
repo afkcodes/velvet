@@ -32,7 +32,8 @@ internal fun uiStateOf(title: String, local: Local, engine: PlayerState, stats: 
         starting = local.starting.takeIf { !local.hasPlayed && local.resume == null && playback.isStarting },
         resume = local.resume,
         failure = local.failure.takeIf { playback is PlaybackUi.Failed },
-        soundNotice = soundNoticeOf(engine.unplayableAudio).takeIf { playback !is PlaybackUi.Failed },
+        soundNotice =
+            soundNoticeOf(engine.unplayableAudio).takeIf { playback !is PlaybackUi.Failed && !local.silentAccepted },
         upNext = local.upNext,
         stillWatching = local.stillWatching,
         episodes = local.episodes.takeIf { local.panel == PlayerPanel.Episodes },

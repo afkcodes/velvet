@@ -64,6 +64,8 @@ internal class RecordingActions {
 
                     override fun onStopWatching() = note("stopWatching")
 
+                    override fun onKeepWatchingSilent() = note("keepWatchingSilent")
+
                     override fun onSkipIntro() = note("skipIntro")
 
                     override fun onPlayEpisode(videoId: String) = note("playEpisode($videoId)")

@@ -30,6 +30,7 @@ import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.ResumePrompt
+import codes.afk.velvet.feature.player.SoundNoticeUi
 import codes.afk.velvet.feature.player.StartingUi
 import codes.afk.velvet.feature.player.StatRow
 import codes.afk.velvet.feature.player.StillWatchingUi
@@ -62,6 +63,8 @@ internal sealed interface MomentContent {
     data class Failed(val kind: FailureKind, val failure: FailureUi?) : MomentContent
 
     data class Still(val still: StillWatchingUi) : MomentContent
+
+    data class NoSound(val notice: SoundNoticeUi) : MomentContent
 }
 
 internal fun momentContentOf(state: PlayerUiState, moment: Moment?): MomentContent? =
@@ -73,6 +76,7 @@ internal fun momentContentOf(state: PlayerUiState, moment: Moment?): MomentConte
         Moment.Resume -> state.resume?.let(MomentContent::Resume)
         Moment.Failed -> (state.playback as? PlaybackUi.Failed)?.let { MomentContent.Failed(it.kind, state.failure) }
         Moment.StillWatching -> state.stillWatching?.let(MomentContent::Still)
+        Moment.NoSound -> state.soundNotice?.let(MomentContent::NoSound)
         null -> null
     }
 
@@ -144,6 +148,7 @@ private fun MiddleMoment(
         is MomentContent.Resume -> ResumeCard(moment.prompt, actions, picture, modifier)
         is MomentContent.Failed -> FailureCard(moment.kind, moment.failure, actions, picture, modifier)
         is MomentContent.Still -> StillWatchingCard(moment.still, actions, picture, modifier)
+        is MomentContent.NoSound -> SoundNoticeCard(moment.notice, actions, picture, modifier)
     }
 }
 
