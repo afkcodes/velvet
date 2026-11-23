@@ -10,7 +10,9 @@ import java.util.Locale
 /**
  * Turns a track's [Format] into what the viewer sees. Label rules: language name, then the codec with its channel
  * layout, then flags ("Atmos", "Commentary" on audio; "Forced", "SDH" or "CC" and the file format on subtitles), joined
- * with " · ". A track without a language is named by its title in the file, then "Unknown".
+ * with " · ". A track without a language is named by its title in the file, then "Unknown". For a short list the name
+ * stands alone with one badge: on audio "Commentary", else "Atmos", else the layout ("Stereo", "5.1"); on subtitles
+ * "Forced", else "SDH" or "CC".
  */
 @OptIn(UnstableApi::class)
 internal object TrackLabeler {
@@ -60,6 +62,11 @@ internal object TrackLabeler {
     private const val SEVEN_POINT_ONE = 8
     private val channelLayouts = mapOf(1 to "1.0", 2 to "2.0", FIVE_POINT_ONE to "5.1", SEVEN_POINT_ONE to "7.1")
 
+    /** How a short list says the layouts that have a word. */
+    private val channelBadges = mapOf(1 to "Mono", 2 to "Stereo")
+    private const val ATMOS = "Atmos"
+    private const val COMMENTARY = "Commentary"
+
     // Atmos rides on these two codecs; only E-AC-3 JOC says so in the stream itself.
     private val codecsWithAtmosTitle = setOf(MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_TRUEHD)
 
@@ -69,15 +76,18 @@ internal object TrackLabeler {
         val title = format.label.orEmpty()
         val atmos = isAtmos(format, title)
         val commentary = format.roleFlags and C.ROLE_FLAG_COMMENTARY != 0 || commentaryTitle.containsMatchIn(title)
+        val name = name(format, locale)
         val label =
-            listOfNotNull(
-                    name(format, locale),
-                    codecAndChannels(format),
-                    "Atmos".takeIf { atmos },
-                    "Commentary".takeIf { commentary },
-                )
+            listOfNotNull(name, codecAndChannels(format), ATMOS.takeIf { atmos }, COMMENTARY.takeIf { commentary })
                 .joinToString(SEPARATOR)
-        return AudioTrackOption(id, label, LanguageCodes.normalize(format.language), commentary, atmos, isSelected)
+        val badge =
+            when {
+                commentary -> COMMENTARY
+                atmos -> ATMOS
+                else -> channelBadges[format.channelCount] ?: channelLayout(format.channelCount)
+            }
+        val language = LanguageCodes.normalize(format.language)
+        return AudioTrackOption(id, label, language, commentary, atmos, isSelected, name, badge)
     }
 
     fun subtitle(format: Format, id: TrackId, isSelected: Boolean, locale: Locale): SubtitleTrackOption {
@@ -86,15 +96,14 @@ internal object TrackLabeler {
         val closedCaptions = mimeType == MimeTypes.APPLICATION_CEA608 || mimeType == MimeTypes.APPLICATION_CEA708
         val forced = format.selectionFlags and C.SELECTION_FLAG_FORCED != 0 || forcedTitle.containsMatchIn(title)
         val sdh = closedCaptions || format.roleFlags and SDH_ROLES != 0 || sdhTitle.containsMatchIn(title)
+        val name = name(format, locale)
+        val captions = (if (closedCaptions) "CC" else "SDH").takeIf { sdh }
         val label =
-            listOfNotNull(
-                    name(format, locale),
-                    "Forced".takeIf { forced },
-                    (if (closedCaptions) "CC" else "SDH").takeIf { sdh },
-                    mimeType?.let { subtitleFormatNames[it] },
-                )
+            listOfNotNull(name, "Forced".takeIf { forced }, captions, mimeType?.let { subtitleFormatNames[it] })
                 .joinToString(SEPARATOR)
-        return SubtitleTrackOption(id, label, LanguageCodes.normalize(format.language), forced, sdh, isSelected)
+        val badge = if (forced) "Forced" else captions
+        val language = LanguageCodes.normalize(format.language)
+        return SubtitleTrackOption(id, label, language, forced, sdh, isSelected, name, badge)
     }
 
     /** Commentary goes after every other track; each group keeps the order the file has. */

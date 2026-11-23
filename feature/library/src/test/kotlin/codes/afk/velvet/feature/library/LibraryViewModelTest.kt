@@ -37,6 +37,7 @@ class LibraryViewModelTest {
             watchlist,
             progress,
             NewEpisodeChecker(meta, clock),
+            meta,
             CardActions(progress, watchlist, meta, clock),
         )
     }
@@ -295,6 +296,62 @@ class LibraryViewModelTest {
             viewModel.menu.choose(mark)
 
             assertEquals(1, expectMostRecentItem().counts.watched)
+        }
+    }
+
+    @Test
+    fun `a series on My List carries the tag when an episode is out after the last one watched`() = runTest {
+        val out = clock.instant().minusSeconds(86_400)
+        val detail =
+            metaDetail("tt1", type = ContentType.Series)
+                .copy(
+                    videos =
+                        listOf(
+                            Video("tt1:1:1", "A", 1, 1, out, null, null),
+                            Video("tt1:1:2", "B", 1, 2, out, null, null),
+                        )
+                )
+        meta.respond(ContentType.Series, "tt1", Outcome.Success(detail))
+        add("tt1", ContentType.Series)
+        add("tt2", ContentType.Series)
+        watch("tt1:1:1", 30)
+
+        viewModel.state.test {
+            val posters = loaded(expectMostRecentItem()).associateBy { it.id }
+
+            assertEquals(true, posters.getValue("tt1").tags.newEpisode)
+            assertEquals(false, posters.getValue("tt2").tags.newEpisode)
+        }
+    }
+
+    @Test
+    fun `Continue Watching shows what is in progress, with the episode's still once the detail is known`() = runTest {
+        val detail =
+            metaDetail("tt1", type = ContentType.Series)
+                .copy(videos = listOf(Video("tt1:2:3", "C", 2, 3, null, "https://img.example.net/still.jpg", null)))
+        meta.respond(ContentType.Series, "tt1", Outcome.Success(detail))
+        watch("tt1:2:3", 30)
+        progress.record("tt7", watchedTitle("tt7"), 10.minutes, 100.minutes)
+        clock.advanceBy(1.minutes)
+
+        viewModel.state.test {
+            val cards = expectMostRecentItem().continueWatching
+
+            assertEquals(listOf("tt7", "tt1:2:3"), cards.map { it.videoId })
+            assertEquals("https://img.example.net/still.jpg", cards.last().artwork)
+            assertEquals("S2, E3 · 1 h 10 min left", cards.last().label)
+        }
+    }
+
+    @Test
+    fun `the filter keeps Continue Watching to the same kind`() = runTest {
+        watch("tt1:2:3", 30)
+        progress.record("tt7", watchedTitle("tt7"), 10.minutes, 100.minutes)
+
+        viewModel.onSelectFilter(LibraryFilter.Series)
+
+        viewModel.state.test {
+            assertEquals(listOf("tt1:2:3"), expectMostRecentItem().continueWatching.map { it.videoId })
         }
     }
 }

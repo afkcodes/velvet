@@ -201,4 +201,37 @@ class TrackLabelerTest {
     fun `an unrecognised subtitle format is left out of the label`() {
         assertEquals("English", subtitle("application/x-something").label)
     }
+
+    @Test
+    fun `a short list names an audio track by its language and one badge`() {
+        val atmos = audio(MimeTypes.AUDIO_E_AC3_JOC, 6)
+        assertEquals("English", atmos.name)
+        assertEquals("Atmos", atmos.badge)
+        assertEquals("5.1", audio(MimeTypes.AUDIO_AC3, 6).badge)
+        assertEquals("7.1", audio(MimeTypes.AUDIO_TRUEHD, 8).badge)
+        assertEquals("Stereo", audio(MimeTypes.AUDIO_AAC, 2).badge)
+        assertEquals("Mono", audio(MimeTypes.AUDIO_AAC, 1).badge)
+    }
+
+    @Test
+    fun `commentary says so before anything else about its sound`() {
+        val option = audio(MimeTypes.AUDIO_AC3, 2, roleFlags = C.ROLE_FLAG_COMMENTARY)
+        assertEquals("English", option.name)
+        assertEquals("Commentary", option.badge)
+    }
+
+    @Test
+    fun `an audio track with an odd layout keeps its channel count as its badge`() {
+        assertEquals("3 ch", audio(MimeTypes.AUDIO_AAC, 3).badge)
+    }
+
+    @Test
+    fun `a short list names a subtitle by its language and what kind it is`() {
+        val plain = subtitle(MimeTypes.APPLICATION_SUBRIP)
+        assertEquals("English", plain.name)
+        assertEquals(null, plain.badge)
+        assertEquals("SDH", subtitle(MimeTypes.APPLICATION_SUBRIP, label = "English SDH").badge)
+        assertEquals("CC", subtitle(MimeTypes.APPLICATION_CEA608).badge)
+        assertEquals("Forced", subtitle(MimeTypes.APPLICATION_SUBRIP, selectionFlags = C.SELECTION_FLAG_FORCED).badge)
+    }
 }

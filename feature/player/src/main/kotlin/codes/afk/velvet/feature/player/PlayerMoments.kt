@@ -30,6 +30,22 @@ internal data class StartingUi(
 @Immutable
 internal data class ResumePrompt(val kicker: String?, val heading: String, val stopped: String, val position: String)
 
+/** The top row's two lines: what plays ("Who Is Alive?") and, for an episode, its series and number. */
+@Immutable internal data class Headline(val title: String, val subtitle: String?)
+
+/**
+ * "About this release":the release playing, as the viewer would describe it. Its [fileName] and [size], the [service]
+ * it plays from ("RealDebrid") and the [addon] that offered it. Never its link.
+ */
+@Immutable
+internal data class ReleaseAboutUi(
+    val badges: ImmutableList<String>,
+    val fileName: String?,
+    val size: FileSize?,
+    val service: String?,
+    val addon: String?,
+)
+
 /** The release chosen to follow a failed one: what it is and how big, so the viewer sees what they would get. */
 @Immutable internal data class AlternativeUi(val release: ReleaseUi, val fileName: String?, val size: FileSize?)
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -31,28 +33,49 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
 
 private const val POSTER_ASPECT = 2f / 3f
-private val DecodeWidth = 132.dp
 private val DecodeHeight = 198.dp
+
+/** `.grid3 .card .t`: the title 8 dp under the picture. */
+private val GridTitleTop = 8.dp
 private const val FALLBACK_LINES = 4
 
 /**
- * A poster in a grid on the phone: it fills the width its cell gives it, 2:3, radius 10, with the title's [name] on the
- * card when there is no picture, and [caption] under it (a year, a title). [content] draws over the picture (a tag, the
- * progress bar, the watched tick). Tap calls [onClick], a long press [onLongClick].
+ * A poster in a grid on the phone (`.grid3 .card`): it fills the width its cell gives it and is [height] tall, radius
+ * 8, with the title's [name] on the card when there is no picture; under it the [name] (13/17) and an optional
+ * [caption] (a year, 12/17). [content] draws over the picture (a tag, the progress bar, the watched tick). Tap calls
+ * [onClick], a long press [onLongClick]; it goes down to 96.5 % as Uta's tiles do.
  */
 @Composable
 public fun PhoneGridPoster(
     poster: String?,
     name: String,
     caption: String?,
+    height: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
+    val typography = VelvetTheme.typography
     Column(modifier.pressable(onClick, PressScale.TILE, onLongClick = onLongClick, contentDescription = name)) {
-        PosterArt(poster, name, Modifier.fillMaxWidth(), arrives = true, content = content)
-        if (caption != null) PosterCaption(caption)
+        PosterArt(
+            poster,
+            name,
+            Modifier.fillMaxWidth().height(height),
+            decodeHeight = height,
+            arrives = true,
+            content = content,
+        )
+        BasicText(
+            name,
+            Modifier.padding(top = GridTitleTop),
+            style = typography.gridTitle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (caption != null) {
+            BasicText(caption, style = typography.gridMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -72,7 +95,7 @@ public fun TvGridPoster(
 ) {
     Column(modifier.semantics { contentDescription = name }) {
         TvLiftSurface(onClick, VelvetShapes.art, Modifier.fillMaxWidth(), onLongClick) {
-            PosterArt(poster, name, Modifier.fillMaxWidth(), content = content)
+            PosterArt(poster, name, Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT), content = content)
         }
         if (caption != null) PosterCaption(caption)
     }
@@ -83,11 +106,12 @@ private fun PosterArt(
     poster: String?,
     name: String,
     modifier: Modifier = Modifier,
+    decodeHeight: Dp = DecodeHeight,
     arrives: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val artwork = rememberAsyncArtwork(poster, DecodeWidth, DecodeHeight, arrives = arrives)
-    Box(modifier.aspectRatio(POSTER_ASPECT).clip(VelvetShapes.art).background(VelvetColors.card)) {
+    val artwork = rememberAsyncArtwork(poster, decodeHeight * POSTER_ASPECT, decodeHeight, arrives = arrives)
+    Box(modifier.clip(VelvetShapes.art).background(VelvetColors.card)) {
         Image(artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (poster == null || artwork.isMissing()) {
             BasicText(

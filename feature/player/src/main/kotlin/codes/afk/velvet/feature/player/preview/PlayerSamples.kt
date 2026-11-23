@@ -4,8 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.StyledRun
@@ -47,12 +50,32 @@ private const val SAMPLE_BUFFERING_PERCENT = 42
 private const val SAMPLE_BRIGHTNESS = 0.6f
 private const val SAMPLE_VOLUME = 0.4f
 
-/** A player with nothing behind it: a fixed position and a made-up frame where the video would be. */
+/** Two lights in the made-up frame, so that glass over it has something to blur. */
+private fun DrawScope.drawLamps() {
+    Lamps.forEach { (x, y, radius) ->
+        val centre = Offset(size.width * x, size.height * y)
+        drawCircle(
+            Brush.radialGradient(listOf(Lamp, Color.Transparent), centre, size.height * radius),
+            radius = size.height * radius,
+            center = centre,
+        )
+    }
+}
+
+private val Lamp = Color(0xFFE8F1F4).copy(alpha = .55f)
+private val Lamps =
+    listOf(Triple(.64f, .02f, .08f), Triple(.14f, .46f, .05f), Triple(.82f, .5f, .06f), Triple(.5f, .7f, .22f))
+
+/**
+ * A player with nothing behind it: a fixed position and a made-up frame where the video would be, with a few [lamps]
+ * lit in it for the phone, whose glass blurs what is under it.
+ */
 internal class PreviewLive(
     positionMs: Long = SAMPLE_POSITION_MS,
     bufferedMs: Long = SAMPLE_BUFFERED_MS,
     durationMs: Long = SAMPLE_DURATION_MS,
     cue: SubtitleCue.Text? = null,
+    private val lamps: Boolean = false,
 ) : PlayerLive {
     override val progress: StateFlow<PlaybackProgress> =
         MutableStateFlow(PlaybackProgress(positionMs, bufferedMs, durationMs))
@@ -61,9 +84,17 @@ internal class PreviewLive(
         MutableStateFlow(SubtitleCues(listOfNotNull(cue), videoAspectRatio = SAMPLE_ASPECT))
 
     @Composable
-    override fun Video(modifier: Modifier) {
-        Box(modifier.background(Brush.linearGradient(FRAME_COLOURS)))
+    override fun Video(fit: PictureFit, modifier: Modifier) {
+        Box(modifier.background(Brush.linearGradient(FRAME_COLOURS)).drawBehind { if (lamps) drawLamps() })
     }
+
+    /** The made-up frame is drawn by the screen itself, so its copy is simply the frame again. */
+    @Composable
+    override fun Still(wanted: Boolean, modifier: Modifier) {
+        Video(PictureFit.Fit, modifier)
+    }
+
+    override val stillReady: Boolean = true
 
     private companion object {
         const val SAMPLE_ASPECT = 16f / 9f

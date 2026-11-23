@@ -19,6 +19,7 @@ import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.ui.ArtworkAnalysis
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -41,7 +42,7 @@ class SearchViewModelTest {
     private val progress = FakeProgressRepository()
     private val watchlist = FakeWatchlistRepository()
     private val viewModel by lazy {
-        SearchViewModel(repository, meta, analysis, CardActions(progress, watchlist, meta, FixedClock()))
+        SearchViewModel(repository, meta, analysis, watchlist, CardActions(progress, watchlist, meta, FixedClock()))
     }
 
     private val dune = metaPreview("tt1", "Dune")
@@ -308,5 +309,50 @@ class SearchViewModelTest {
             assertEquals(dune.poster, top.backdrop)
             assertEquals(null, top.logo)
         }
+    }
+
+    @Test
+    fun `the top result says how long it runs once its detail arrives`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+        meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1", "Dune").copy(runtime = "167 min")))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            val top = (expectMostRecentItem().content as SearchContent.Found).top!!
+
+            assertEquals("2 h 47 min", top.runtime)
+        }
+    }
+
+    @Test
+    fun `the top result goes into My List and comes out of it, and says so`() = runTest {
+        repository.respond("dune", found("dune", movies = listOf(dune)))
+
+        viewModel.state.test {
+            viewModel.onQueryChange("dune")
+            assertEquals(false, (expectMostRecentItem().content as SearchContent.Found).top!!.onList)
+
+            viewModel.onToggleTopList()
+            assertEquals(true, (expectMostRecentItem().content as SearchContent.Found).top!!.onList)
+            assertEquals(listOf("tt1"), watchlist.items.first().map { it.id })
+
+            viewModel.onToggleTopList()
+            assertEquals(false, (expectMostRecentItem().content as SearchContent.Found).top!!.onList)
+            assertEquals(emptyList<String>(), watchlist.items.first().map { it.id })
+        }
+    }
+
+    @Test
+    fun `a search found counts its movies and series together`() {
+        val content =
+            SearchContent.Found(
+                null,
+                persistentListOf(dune),
+                persistentListOf(severance),
+                persistentListOf(),
+                isSearching = false,
+            )
+
+        assertEquals(2, content.count)
     }
 }

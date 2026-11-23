@@ -15,7 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
 import codes.afk.velvet.core.designsystem.frost.Backdrop
@@ -60,22 +63,44 @@ public fun QuietPill(text: String, backdrop: Backdrop?, modifier: Modifier = Mod
 }
 
 /**
- * The hero's one white button: the play glyph (always solid) and [text] ("Play", "Resume") in a Bone pill 48 dp tall
- * and at least 156 wide, 16 bold near-black, over a soft shadow (`0 8 22 -8` black at 45 %). It goes down to 91 % under
- * the finger, as Uta's play button does, with Uta's haptic for an affirmative action. While [busy] (a release is being
- * looked for) the glyph is Uta's spinner and the pill keeps its size and takes no press.
+ * How big a [PlayPill] is: [Hero] (`.pillplay`: 48 tall, at least 156 wide, 22 and 26 dp in, a 22 dp glyph, 16 bold)
+ * and [Result] (`.topres .pillplay`: 42 tall, 16 and 20 dp in, a 20 dp glyph, 15 bold).
+ */
+public enum class PlayPillSize(
+    internal val height: Dp,
+    internal val minWidth: Dp,
+    internal val start: Dp,
+    internal val end: Dp,
+    internal val glyph: Dp,
+    internal val fontSize: TextUnit,
+) {
+    Hero(48.dp, 156.dp, 22.dp, 26.dp, 22.dp, 16.sp),
+    Result(42.dp, 0.dp, 16.dp, 20.dp, 20.dp, 15.sp),
+}
+
+/**
+ * The hero's one white button: the play glyph (always solid) and [text] ("Play", "Resume") in a Bone pill as big as
+ * [size], bold near-black, over a soft shadow (`0 8 22 -8` black at 45 %). It goes down to 91 % under the finger, as
+ * Uta's play button does, with Uta's haptic for an affirmative action. While [busy] (a release is being looked for) the
+ * glyph is Uta's spinner and the pill keeps its size and takes no press.
  */
 @Composable
-public fun PlayPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+public fun PlayPill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false,
+    size: PlayPillSize = PlayPillSize.Hero,
+) {
     val shadow = remember { SoftShadow(0.dp, 8.dp, 22.dp, (-8).dp) }
     Row(
         modifier
             .pressable(onClick, scale = PressScale.PLAY, haptic = true, enabled = !busy)
-            .drawBehind { with(shadow) { drawShadow(SHADOW_ALPHA, PillHeight / 2) } }
+            .drawBehind { with(shadow) { drawShadow(SHADOW_ALPHA, size.height / 2) } }
             .background(VelvetColors.action, VelvetShapes.pill)
-            .height(PillHeight)
-            .defaultMinSize(minWidth = PillMinWidth)
-            .padding(start = PillStart, end = PillEnd),
+            .height(size.height)
+            .defaultMinSize(minWidth = size.minWidth)
+            .padding(start = size.start, end = size.end),
         horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -85,12 +110,43 @@ public fun PlayPill(text: String, onClick: () -> Unit, modifier: Modifier = Modi
                     val pull = GlyphPull.roundToPx()
                     layout(placed.width - pull, placed.height) { placed.place(-pull, 0) }
                 }
-                .size(PillGlyph)
+                .size(size.glyph)
         if (busy) {
-            Spinner(glyph.padding(SpinnerInset), size = PillGlyph - SpinnerInset * 2, color = VelvetColors.onAction)
+            Spinner(glyph.padding(SpinnerInset), size = size.glyph - SpinnerInset * 2, color = VelvetColors.onAction)
         } else {
             VelvetIcon(RemixIcon.Play, contentDescription = null, modifier = glyph, tint = VelvetColors.onAction)
         }
-        BasicText(text, style = VelvetTheme.typography.button, color = { VelvetColors.onAction })
+        BasicText(
+            text,
+            style = VelvetTheme.typography.button.copy(fontSize = size.fontSize),
+            color = { VelvetColors.onAction },
+        )
+    }
+}
+
+// `.cta .pillplay`: 52 tall, the page's width, 16.5 bold.
+private val ActionHeight = 52.dp
+private val ActionFont = 16.5.sp
+
+/**
+ * A page's one way on, at its foot (`.cta`, Setup's Continue): [text] in a Bone pill 52 tall as wide as it is given,
+ * over the Play pill's soft shadow. It goes down as Play does, without its haptic.
+ */
+@Composable
+public fun ActionPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shadow = remember { SoftShadow(0.dp, 8.dp, 22.dp, (-8).dp) }
+    Box(
+        modifier
+            .pressable(onClick, scale = PressScale.PLAY)
+            .drawBehind { with(shadow) { drawShadow(SHADOW_ALPHA, ActionHeight / 2) } }
+            .background(VelvetColors.action, VelvetShapes.pill)
+            .height(ActionHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            text,
+            style = VelvetTheme.typography.button.copy(fontSize = ActionFont),
+            color = { VelvetColors.onAction },
+        )
     }
 }

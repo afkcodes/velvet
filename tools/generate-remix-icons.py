@@ -4,8 +4,9 @@
 Reads the icons from RemixIcon.kt (the single list of icons Velvet uses), downloads the pinned remixicon release from
 the npm registry, checks its integrity hash, takes the two symbols of every icon from the symbol sheet (the line style
 drawn at rest, and the glyph drawn when active: the fill style, or the entry's own `activeName`) and writes
-RemixPaths.kt next to RemixIcon.kt. The output is deterministic and already in the project's ktfmt
-layout: running the script twice, or spotlessApply after it, changes nothing.
+them next to RemixIcon.kt: RemixRestPaths.kt, RemixActivePaths.kt and RemixPaths.kt, which joins them. The output
+is deterministic and already in the project's ktfmt layout: running the script twice, or spotlessApply after it,
+changes nothing.
 
     python3 -I tools/generate-remix-icons.py
 
@@ -31,6 +32,10 @@ SHEET = "package/fonts/remixicon.symbol.svg"
 ICON_DIR = Path(__file__).resolve().parent.parent / "core/designsystem/src/main/kotlin/codes/afk/velvet/core/designsystem/icon"
 ICON_LIST = ICON_DIR / "RemixIcon.kt"
 OUTPUT = ICON_DIR / "RemixPaths.kt"
+# The glyphs drawn at rest and those drawn when active, each in a file of its own: one file of both would pass the
+# 400 lines a source file may have (ENGINEERING_STANDARDS.md, "Clean").
+REST_OUTPUT = ICON_DIR / "RemixRestPaths.kt"
+ACTIVE_OUTPUT = ICON_DIR / "RemixActivePaths.kt"
 WIDTH = 120  # ktfmt's line limit
 CHUNK = 88  # path data is split at a space once a continuation line would pass this width
 
@@ -126,8 +131,8 @@ def entry(symbol_id: str, path: str) -> str:
     return f'        "{symbol_id}" to\n            {rendered},\n'
 
 
-def kotlin(paths: dict[str, str]) -> str:
-    lines = [HEADER, "internal val RemixPaths: Map<String, String> =\n    mapOf(\n"]
+def kotlin(name: str, paths: dict[str, str]) -> str:
+    lines = [HEADER, f"internal val {name}: Map<String, String> =\n    mapOf(\n"]
     lines.extend(entry(symbol_id, path) for symbol_id, path in paths.items())
     lines.append("    )\n")
     source = "".join(lines)
@@ -137,12 +142,21 @@ def kotlin(paths: dict[str, str]) -> str:
     return source
 
 
+JOINED = HEADER + """/** Every glyph's path data by Remix symbol: those drawn at rest and those drawn when active. */
+internal val RemixPaths: Map<String, String> = RemixRestPaths + RemixActivePaths
+"""
+
+
 def main() -> None:
     icons = icon_symbols()
     sheet = symbols(download())
-    paths = {symbol: path_data(sheet, symbol) for pair in icons for symbol in pair}
-    OUTPUT.write_text(kotlin(paths))
-    print(f"wrote {OUTPUT.name}: {len(icons)} icons, {len(paths)} paths")
+    rest = {r: path_data(sheet, r) for r, _ in icons}
+    active = {a: path_data(sheet, a) for _, a in icons if a not in rest}
+    REST_OUTPUT.write_text(kotlin("RemixRestPaths", rest))
+    ACTIVE_OUTPUT.write_text(kotlin("RemixActivePaths", active))
+    OUTPUT.write_text(JOINED)
+    print(f"wrote {REST_OUTPUT.name}, {ACTIVE_OUTPUT.name}, {OUTPUT.name}: {len(icons)} icons, "
+          f"{len(rest) + len(active)} paths")
 
 
 if __name__ == "__main__":

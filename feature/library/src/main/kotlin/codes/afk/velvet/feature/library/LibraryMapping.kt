@@ -5,6 +5,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.WatchlistItem
+import codes.afk.velvet.core.ui.ContinueCardModel
 import java.text.Collator
 import java.time.Instant
 import java.util.Locale
@@ -53,9 +54,16 @@ internal fun LibraryPoster.toSubject(inContinue: Boolean): CardSubject =
 private fun WatchProgress.fraction(): Float? =
     if (duration.isPositive()) (position / duration).coerceIn(0.0, 1.0).toFloat() else null
 
-/** [poster] with the "New episode" tag where the data says so. */
+/**
+ * [poster] with the "New episode" tag where the data says so: a series the viewer has watched, on any list (My List
+ * included), with an episode out after the last one watched.
+ */
 internal fun LibraryPoster.withNewEpisodeFrom(titles: Set<String>): LibraryPoster =
-    if (videoId != null && titleKey(type, id) in titles) copy(tags = tags.copy(newEpisode = true)) else this
+    if (titleKey(type, id) in titles) copy(tags = tags.copy(newEpisode = true)) else this
+
+/** The continue-watching cards of [filter]'s kind. */
+internal fun List<ContinueCardModel>.admitted(filter: LibraryFilter): List<ContinueCardModel> =
+    filter.type?.let { type -> filter { it.type == type } } ?: this
 
 internal fun List<LibraryPoster>.filtered(filter: LibraryFilter): List<LibraryPoster> =
     filter.type?.let { type -> filter { it.type == type } } ?: this

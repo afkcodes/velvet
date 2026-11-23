@@ -10,7 +10,11 @@ import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
+import codes.afk.velvet.core.data.WatchlistRepository
+import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.WatchlistItem
 import codes.afk.velvet.core.ui.ArtworkAnalysis
+import codes.afk.velvet.core.ui.formatRuntime
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
@@ -39,6 +43,7 @@ constructor(
     private val search: SearchRepository,
     private val meta: MetaRepository,
     private val analysis: ArtworkAnalysis,
+    private val watchlist: WatchlistRepository,
     cardActions: CardActions,
 ) : ViewModel() {
     private val query = MutableStateFlow("")
@@ -57,6 +62,7 @@ constructor(
                 SearchUiState(query, recent.toImmutableList(), results.toContent(query))
             }
             .flatMapLatest(::withTopDetail)
+            .combine(watchlist.items) { state, saved -> state.withTopOnList(saved) }
             .combine(menu.menu) { state, open -> state.copy(menu = open) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SearchUiState())
 
@@ -78,13 +84,30 @@ constructor(
         if (known != null) return@flow
         val detail = (meta.meta(top.title.type, top.title.id).first() as? Outcome.Success)?.value ?: return@flow
         val logoIsDark = detail.logo?.let { analysis.isDarkLogo(it) } ?: false
-        val loaded = TopResult(top.title, detail.background ?: top.title.poster, detail.logo, logoIsDark)
+        val loaded =
+            TopResult(
+                top.title,
+                detail.background ?: top.title.poster,
+                detail.logo,
+                logoIsDark,
+                runtime = detail.runtime?.let(::formatRuntime),
+            )
         details[top.title.id] = loaded
         emit(ui.withTop(found, loaded))
     }
 
     private fun SearchUiState.withTop(found: SearchContent.Found, top: TopResult) =
         copy(content = found.copy(top = top))
+
+    /** Puts the top result in My List, or takes it out when it is there. */
+    fun onToggleTopList() {
+        val top = (state.value.content as? SearchContent.Found)?.top ?: return
+        val title = top.title
+        viewModelScope.launch {
+            if (top.onList) watchlist.remove(title.type, title.id)
+            else watchlist.add(WatchedTitle(title.id, title.type, title.name, title.poster))
+        }
+    }
 
     /** The text of the field changed (typed, pasted, or built from the TV's letter grid). */
     fun onQueryChange(text: String) {
@@ -156,6 +179,14 @@ private fun SearchState.Results.toContent(typed: String): SearchContent =
                 isSearching = isSearching,
             )
     }
+
+/** [this] with its top result marked as in My List when [saved] holds it. */
+private fun SearchUiState.withTopOnList(saved: List<WatchlistItem>): SearchUiState {
+    val found = content as? SearchContent.Found
+    val top = found?.top ?: return this
+    val onList = saved.any { it.type == top.title.type && it.id == top.title.id }
+    return if (onList == top.onList) this else copy(content = found.copy(top = top.copy(onList = onList)))
+}
 
 private fun AddonSearch.toLine(): AddonLine =
     when (val found = status) {

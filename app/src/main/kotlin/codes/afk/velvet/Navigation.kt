@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import codes.afk.velvet.core.data.titleIdOf
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
@@ -64,12 +65,13 @@ internal fun rememberPlayerNavigation(navigator: AppNavigator, key: Player): Pla
 /**
  * What Home does with a title. A poster or card opens the title's page; Play buttons and continue-watching cards go
  * straight to the player with the best release ([PlayLauncher]). Looking the title and its releases up takes a moment,
- * so it runs off the click.
+ * so it runs off the click. [seeAll] is whether the app has the See all page (the phone); without it Home shows no "See
+ * all".
  */
 @Composable
-internal fun rememberHomeNavigation(navigator: AppNavigator, launcher: PlayLauncher): HomeNavigation {
+internal fun rememberHomeNavigation(navigator: AppNavigator, launcher: PlayLauncher, seeAll: Boolean): HomeNavigation {
     val scope = rememberCoroutineScope()
-    return remember(navigator, launcher, scope) {
+    return remember(navigator, launcher, scope, seeAll) {
         HomeNavigation(
             onOpenTitle = { type: ContentType, titleId: String, cover: String? ->
                 navigator.openDetail(type, titleId, cover)
@@ -82,6 +84,7 @@ internal fun rememberHomeNavigation(navigator: AppNavigator, launcher: PlayLaunc
             },
             onAddAddon = navigator::openSetup,
             onSelectDestination = navigator::select,
+            onSeeAll = if (seeAll) { catalog: CatalogKey -> navigator.openSeeAll(catalog) } else null,
             onToggleWatchlist = { type: ContentType, titleId: String ->
                 scope.launch { launcher.toggleWatchlist(type, titleId) }
             },

@@ -24,4 +24,7 @@ dependencies {
     api(libs.roborazzi)
     api(libs.roborazzi.compose)
     implementation(libs.coil.compose)
+    // The POCO screenshot base overrides the window's insets with `WindowInsetsCompat`, which the Compose test
+    // libraries reach only at an old androidx.core; the activity brings the one every screen runs on.
+    implementation(libs.androidx.activity.compose)
 }

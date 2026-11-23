@@ -7,30 +7,40 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.testing.PhoneScreenshotTest
+import codes.afk.velvet.core.testing.PocoScreenshotTest
+import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.setup.preview.SetupSamples
 import codes.afk.velvet.feature.setup.ui.SetupPhoneScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
-/** First run on the phone (412 x 915 dp): every state as a screenshot, and the keyboard flow by touch. */
-class SetupPhoneTest : PhoneScreenshotTest() {
+/**
+ * First run on the phone at the size its mock is drawn for (the POCO: 393 x 873 dp, its insets, live glass): every
+ * state as a screenshot, and the keyboard flow by touch.
+ */
+class SetupPhoneTest : PocoScreenshotTest() {
     private val added = mutableListOf<String>()
     private var toggles = 0
     private var edits = 0
     private var continued = false
     private val link = "stremio://addons.example.net/fake-config/manifest.json"
 
+    @Before
+    fun fakeArtwork() {
+        installFakeArtwork(ApplicationProvider.getApplicationContext())
+    }
+
     private fun show(state: SetupUiState) {
-        compose.setContent {
+        showOnPoco {
             VelvetTheme(FormFactor.Phone) {
                 SetupPhoneScreen(state, { added += it }, { toggles++ }, { edits++ }, { continued = true })
             }
         }
-        compose.waitForIdle()
     }
 
     private fun typeLink() = compose.onNodeWithTag("setup:link").performTextInput(link)
@@ -38,7 +48,7 @@ class SetupPhoneTest : PhoneScreenshotTest() {
     @Test
     fun empty() {
         show(SetupSamples.empty)
-        capture("phone-setup-empty")
+        captureWindow("phone-setup-empty")
     }
 
     @Test
@@ -46,7 +56,7 @@ class SetupPhoneTest : PhoneScreenshotTest() {
         show(SetupSamples.adding)
         typeLink()
         compose.waitForIdle()
-        capture("phone-setup-adding")
+        captureWindow("phone-setup-adding")
     }
 
     @Test
@@ -54,19 +64,19 @@ class SetupPhoneTest : PhoneScreenshotTest() {
         show(SetupSamples.failed(SetupProblem.NotAnAddon))
         typeLink()
         compose.waitForIdle()
-        capture("phone-setup-error-not-an-addon")
+        captureWindow("phone-setup-error-not-an-addon")
     }
 
     @Test
     fun unreachable() {
         show(SetupSamples.failed(SetupProblem.Unreachable))
-        capture("phone-setup-error-unreachable")
+        captureWindow("phone-setup-error-unreachable")
     }
 
     @Test
     fun oneAddonAdded() {
         show(SetupSamples.added)
-        capture("phone-setup-added")
+        captureWindow("phone-setup-added")
     }
 
     @Test
@@ -102,10 +112,27 @@ class SetupPhoneTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun everyControlIsAtLeast48DpTall() {
+    fun everyControlForAddingIsAtLeast48DpTall() {
         show(SetupSamples.added)
-        listOf("setup:link", "setup:paste", "setup:add", "setup:aiostreams", "setup:continue").forEach {
+        typeLink()
+        listOf("setup:link", "setup:paste", "setup:add", "setup:aiostreams").forEach {
             compose.onNodeWithTag(it).assertHeightIsAtLeast(48.dp)
         }
+    }
+
+    @Test
+    fun continueIsAtLeast48DpTall() {
+        show(SetupSamples.added)
+        compose.onNodeWithTag("setup:continue").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun aLinkTypedOffersToMarkItAsAiostreams() {
+        show(SetupSamples.empty)
+        compose.onNodeWithTag("setup:aiostreams").assertDoesNotExist()
+        typeLink()
+        compose.waitForIdle()
+        compose.onNodeWithTag("setup:aiostreams").assertExists()
+        captureWindow("phone-setup-typed")
     }
 }

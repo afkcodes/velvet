@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
@@ -23,6 +26,7 @@ import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.bakeRoomGrain
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.ScreenshotTest
@@ -157,9 +161,44 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
         capture("phone-home-no-addons", window())
     }
 
+    @Test
+    fun offlineWithNothingRemembered() {
+        show(HomeSamples.offline)
+        capture("phone-home-offline", window())
+    }
+
+    @Test
+    fun offlineShowingWhatIsRemembered() {
+        show(HomeSamples.offlineRemembered)
+        compose.mainClock.advanceTimeBy(FADE_SETTLED_MILLIS)
+        compose.waitForIdle()
+        capture("phone-home-offline-remembered", window())
+    }
+
+    /** The first rows have landed: they fade in over the still blocks, which then go. */
+    @Test
+    fun theRowsArriveOverTheBlocks() {
+        var state by mutableStateOf(HomeSamples.loading)
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(PocoInsets)) { Frame(state) }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        state = HomeSamples.phone
+        compose.mainClock.advanceTimeBy(Arrives.MS / 2L)
+        compose.onNodeWithTag("home:loading").assertExists()
+        capture("phone-home-arriving", window())
+        // The fade, and the frame after it that takes the blocks away.
+        compose.mainClock.advanceTimeBy(Arrives.MS + FRAME_MILLIS)
+        compose.onNodeWithTag("home:loading").assertDoesNotExist()
+    }
+
     private companion object {
         /** The room's crossfade is the longest motion on Home: 1.1 s. */
         const val FADE_SETTLED_MILLIS = 1_500L
+
+        /** A few frames, at most. */
+        const val FRAME_MILLIS = 100L
 
         val FoldScroll = 520.dp
 

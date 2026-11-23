@@ -22,6 +22,12 @@ internal interface SearchActions : CardMenuControls {
     /** A title was chosen from the results. */
     fun onOpen(title: MetaPreview)
 
+    /** Play on the top result: the best release of what it plays starts. */
+    fun onPlay(title: MetaPreview)
+
+    /** My List on the top result: it goes into the list, or out of it. */
+    fun onToggleTopList()
+
     /** A recent search was chosen: it fills the field. */
     fun onRecent(text: String)
 

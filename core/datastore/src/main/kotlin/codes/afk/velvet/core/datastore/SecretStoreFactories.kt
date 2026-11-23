@@ -21,6 +21,7 @@ internal const val PREFERENCES_FILE = "preferences.json"
 internal const val RECENT_SEARCHES_FILE = "recent_searches.json"
 internal const val ADDON_HEALTH_FILE = "addon_health.json"
 internal const val PLAYER_CHOICES_FILE = "player_choices.json"
+internal const val QUALITY_FILE = "quality.json"
 
 /** DataStore does all its reading and writing on this scope, on the app's injected IO dispatcher. */
 internal fun scopeOn(ioDispatcher: CoroutineDispatcher) = CoroutineScope(SupervisorJob() + ioDispatcher)

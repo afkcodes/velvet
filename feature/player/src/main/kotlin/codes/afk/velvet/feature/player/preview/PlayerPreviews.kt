@@ -19,8 +19,8 @@ import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
 )
 private annotation class PreviewTv
 
-/** The phone canvas of the standards, turned on its side: the player is landscape. */
-@Preview(name = "Phone", widthDp = 915, heightDp = 412, showBackground = true, backgroundColor = 0xFF000000)
+/** The POCO turned on its side, the size the player's mock is drawn for: the player is landscape. */
+@Preview(name = "Phone", widthDp = 873, heightDp = 393, showBackground = true, backgroundColor = 0xFF000000)
 private annotation class PreviewPhone
 
 @PreviewTv
@@ -32,5 +32,5 @@ private fun PlayerTvPreview() {
 @PreviewPhone
 @Composable
 private fun PlayerPhonePreview() {
-    VelvetTheme(FormFactor.Phone) { PlayerPhoneScreen(PlayerSamples.playing, PreviewLive(), NoActions, SampleLevels) }
+    VelvetTheme(FormFactor.Phone) { PlayerPhoneScreen(PhoneSamples.playing, phoneLive(), NoActions, SampleLevels) }
 }

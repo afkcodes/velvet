@@ -48,15 +48,19 @@ public fun rememberBackdrop(live: Boolean = rememberGlassLive()): Backdrop {
     return backdrop
 }
 
-/** Draws this content as it would be drawn, and records it into [backdrop] for glass elsewhere to blur. */
-public fun Modifier.backdropSource(backdrop: Backdrop): Modifier = onPlaced {
+/**
+ * Draws this content as it would be drawn, and records it into [backdrop] for glass elsewhere to blur. Content that is
+ * not [shown] is recorded and not drawn: a stand-in for what is on screen some other way, which the window cannot read
+ * (the player's video, on a surface of its own).
+ */
+public fun Modifier.backdropSource(backdrop: Backdrop, shown: Boolean = true): Modifier = onPlaced {
     backdrop.coordinates = it
 }
     .drawWithContent {
         if (!backdrop.live) {
-            drawContent()
+            if (shown) drawContent()
             return@drawWithContent
         }
         backdrop.layer.record { this@drawWithContent.drawContent() }
-        drawLayer(backdrop.layer)
+        if (shown) drawLayer(backdrop.layer)
     }

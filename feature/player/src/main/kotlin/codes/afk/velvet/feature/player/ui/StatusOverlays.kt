@@ -27,8 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
-import codes.afk.velvet.core.designsystem.phone.PhoneButton
-import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -98,13 +96,12 @@ private fun FailureKind.body(): Int =
     }
 
 /**
- * What went wrong and what to do: Try again where the same release may well work, and always Choose another release. On
- * TV the first button takes focus.
+ * What went wrong and what to do: Try again where the same release may well work, and always Choose another release.
+ * The first button takes focus.
  */
 @Composable
 internal fun ErrorPanel(
     kind: FailureKind,
-    formFactor: FormFactor,
     onRetry: () -> Unit,
     onChooseAnother: () -> Unit,
     modifier: Modifier = Modifier,
@@ -115,42 +112,23 @@ internal fun ErrorPanel(
     ) {
         BasicText(stringResource(kind.title()), style = VelvetTheme.typography.sectionTitle)
         BasicText(stringResource(kind.body()), style = VelvetTheme.typography.body.copy(color = VelvetColors.fg))
-        ErrorButtons(kind, formFactor, onRetry, onChooseAnother)
+        ErrorButtons(kind, onRetry, onChooseAnother)
     }
 }
 
 @Composable
-private fun ErrorButtons(kind: FailureKind, formFactor: FormFactor, onRetry: () -> Unit, onChooseAnother: () -> Unit) {
+private fun ErrorButtons(kind: FailureKind, onRetry: () -> Unit, onChooseAnother: () -> Unit) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(formFactor) { if (formFactor == FormFactor.Tv) first.requestFocus() }
+    LaunchedEffect(Unit) { first.requestFocus() }
     val retry = stringResource(R.string.player_retry)
     val another = stringResource(R.string.player_streams)
     Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
         val firstModifier = Modifier.focusRequester(first)
-        if (formFactor == FormFactor.Tv) {
-            if (kind.canRetry) {
-                TvButton(retry, onRetry, firstModifier.testTag("player:retry"), ButtonStyle.Primary)
-                TvButton(another, onChooseAnother, Modifier.testTag("player:another"))
-            } else {
-                TvButton(another, onChooseAnother, firstModifier.testTag("player:another"), ButtonStyle.Primary)
-            }
+        if (kind.canRetry) {
+            TvButton(retry, onRetry, firstModifier.testTag("player:retry"), ButtonStyle.Primary)
+            TvButton(another, onChooseAnother, Modifier.testTag("player:another"))
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
-                if (kind.canRetry) {
-                    PhoneButton(
-                        retry,
-                        onRetry,
-                        Modifier.width(PanelWidth - VelvetSpacing.xl * 2).testTag("player:retry"),
-                        ButtonStyle.Primary,
-                    )
-                }
-                PhoneButton(
-                    another,
-                    onChooseAnother,
-                    Modifier.width(PanelWidth - VelvetSpacing.xl * 2).testTag("player:another"),
-                    if (kind.canRetry) ButtonStyle.Secondary else ButtonStyle.Primary,
-                )
-            }
+            TvButton(another, onChooseAnother, firstModifier.testTag("player:another"), ButtonStyle.Primary)
         }
     }
 }
@@ -159,7 +137,6 @@ private fun ErrorButtons(kind: FailureKind, formFactor: FormFactor, onRetry: () 
 @Composable
 internal fun ResumePill(
     positionLabel: String,
-    formFactor: FormFactor,
     onResume: () -> Unit,
     onStartOver: () -> Unit,
     modifier: Modifier = Modifier,
@@ -171,13 +148,8 @@ internal fun ResumePill(
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (formFactor == FormFactor.Tv) {
-            TvButton(resume, onResume, Modifier.testTag("player:resume-from"), ButtonStyle.Primary)
-            TvButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
-        } else {
-            PhoneButton(resume, onResume, Modifier.testTag("player:resume-from"), ButtonStyle.Primary)
-            PhoneButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
-        }
+        TvButton(resume, onResume, Modifier.testTag("player:resume-from"), ButtonStyle.Primary)
+        TvButton(startOver, onStartOver, Modifier.testTag("player:start-over"))
     }
 }
 

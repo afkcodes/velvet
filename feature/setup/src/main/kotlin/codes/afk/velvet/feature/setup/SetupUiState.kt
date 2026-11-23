@@ -44,6 +44,11 @@ internal data class SetupUiState(
     val markAiostreams: Boolean = true,
     val isAdding: Boolean = false,
     val problem: SetupProblem? = null,
+    /**
+     * The posters Velvet already holds (My List, then what was watched), for the phone's wall over the page; none on
+     * the very first run, which stands on the page's glow alone.
+     */
+    val wall: ImmutableList<String> = persistentListOf(),
 ) {
     /** Home can open once an add-on is installed and none is being added. */
     val canContinue: Boolean

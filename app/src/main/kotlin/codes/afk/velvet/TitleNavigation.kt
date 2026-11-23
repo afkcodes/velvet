@@ -3,6 +3,7 @@ package codes.afk.velvet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Player
@@ -25,13 +26,13 @@ internal fun AppNavigator.openPlayer(type: String, videoId: String, title: Strin
 
 /**
  * What a title's page does: Play, an episode or a source opens the player over it (the page has handed the release to
- * the holder), "More" opens another title's page, the trailer opens outside the app, and Back leaves. There is no See
- * all page yet, so "More" has no "See all".
+ * the holder), "More" opens another title's page, the trailer opens outside the app, and Back leaves. Where the app has
+ * the See all page ([seeAll], the phone), "More Drama" opens the catalog on that genre.
  */
 @Composable
-internal fun rememberDetailNavigation(navigator: AppNavigator): DetailNavigation {
+internal fun rememberDetailNavigation(navigator: AppNavigator, seeAll: Boolean = false): DetailNavigation {
     val context = LocalContext.current
-    return remember(navigator, context) {
+    return remember(navigator, context, seeAll) {
         DetailNavigation(
             onOpenPlayer = { type: String, videoId: String, title: String ->
                 navigator.openPlayer(type, videoId, title)
@@ -39,6 +40,8 @@ internal fun rememberDetailNavigation(navigator: AppNavigator): DetailNavigation
             onOpenTitle = { type: ContentType, id: String, cover: String? -> navigator.openDetail(type, id, cover) },
             onOpenTrailer = { youtubeId: String -> context.openTrailer(youtubeId) },
             onBack = { navigator.back() },
+            onSeeAll =
+                if (seeAll) { catalog: CatalogKey, genre: String -> navigator.openSeeAll(catalog, genre) } else null,
         )
     }
 }

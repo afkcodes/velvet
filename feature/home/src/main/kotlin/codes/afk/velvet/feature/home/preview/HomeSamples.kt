@@ -218,4 +218,11 @@ internal object HomeSamples {
 
     /** Add-ons are installed but gave nothing to show. */
     val empty: HomeUiState = HomeUiState(content = HomeContent.Empty(notices))
+
+    /** No connection, and nothing remembered. */
+    val offline: HomeUiState = HomeUiState(content = HomeContent.Offline)
+
+    /** No connection: Home shows what it remembers, and says so. */
+    val offlineRemembered: HomeUiState =
+        phone.copy(content = (phone.content as HomeContent.Loaded).copy(isOffline = true))
 }

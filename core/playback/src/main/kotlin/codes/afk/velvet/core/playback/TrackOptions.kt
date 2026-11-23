@@ -13,7 +13,8 @@ import java.util.Locale
 public data class TrackId(val groupIndex: Int, val trackIndex: Int)
 
 /**
- * An audio track a viewer can choose, with a label that says what it is: "English · Dolby Digital Plus 5.1 · Atmos".
+ * An audio track a viewer can choose, with a label that says what it is: "English · Dolby Digital Plus 5.1 · Atmos". A
+ * short list names it by its [name] ("English") and one [badge] ("Atmos", "5.1", "Stereo", "Commentary").
  */
 public data class AudioTrackOption(
     val id: TrackId,
@@ -23,9 +24,16 @@ public data class AudioTrackOption(
     val isCommentary: Boolean,
     val isAtmos: Boolean,
     val isSelected: Boolean,
+    /** The language, else the track's title: the label's first part. */
+    val name: String = label,
+    /** What sets it apart in a word, or null when nothing does. */
+    val badge: String? = null,
 )
 
-/** A subtitle track a viewer can choose, with a label such as "English · Forced · PGS". */
+/**
+ * A subtitle track a viewer can choose, with a label such as "English · Forced · PGS". A short list names it by its
+ * [name] ("English") and one [badge] ("Forced", "SDH", "CC").
+ */
 public data class SubtitleTrackOption(
     val id: TrackId,
     val label: String,
@@ -35,6 +43,10 @@ public data class SubtitleTrackOption(
     /** Subtitles for the deaf and hard of hearing (SDH) or closed captions. */
     val isSdh: Boolean,
     val isSelected: Boolean,
+    /** The language, else the track's title: the label's first part. */
+    val name: String = label,
+    /** What sets it apart in a word, or null when nothing does. */
+    val badge: String? = null,
 )
 
 internal data class TrackOptions(val audio: List<AudioTrackOption>, val subtitles: List<SubtitleTrackOption>) {

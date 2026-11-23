@@ -25,6 +25,12 @@ internal data class Local(
     val tuning: TuningUi = TuningUi(),
     val gesture: GestureUi? = null,
     val skipIntro: SkipIntroUi? = null,
+    /** The episode after the one playing, once the series' episodes are known. */
+    val next: String? = null,
+    /** What the release playing is. */
+    val about: ReleaseAboutUi? = null,
+    /** The top row's words, once the add-on has said what the video is. */
+    val headline: Headline? = null,
     /** Counts touches, so each one starts the hide timer again and the "still watching?" count over. */
     val interactions: Int = 0,
 )

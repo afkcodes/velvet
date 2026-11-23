@@ -71,10 +71,23 @@ internal enum class PlayerPanel {
     Sleep,
     AudioDelay,
     SubtitleDelay,
+
+    /** What the release playing is: its file, size, source and add-on. */
+    About,
 }
 
-/** One choice in a track picker. [id] is null for "Off" in the subtitles. */
-@Immutable internal data class TrackRowUi(val id: TrackId?, val label: String, val selected: Boolean)
+/**
+ * One choice in a track picker. [id] is null for "Off" in the subtitles. [label] says all of it ("English · Dolby
+ * Digital Plus 5.1 · Atmos"); a short list shows its [name] ("English") and [tag] ("Atmos").
+ */
+@Immutable
+internal data class TrackRowUi(
+    val id: TrackId?,
+    val label: String,
+    val selected: Boolean,
+    val name: String = label,
+    val tag: String? = null,
+)
 
 /** One line of the stats overlay: a [label] and what it says. */
 @Immutable internal data class StatRow(val label: String, val value: String)
@@ -125,6 +138,10 @@ internal data class PlayerUiState(
     val audioLabel: String? = null,
     /** The selected subtitle track's label, or "Off". */
     val subtitleLabel: String = SUBTITLES_OFF,
+    /** The audio playing in a word, for the phone's options bar ("Atmos", "5.1", else its language). */
+    val audioWord: String? = null,
+    /** The subtitles showing in a word ("English"), or "Off". */
+    val subtitleWord: String = SUBTITLES_OFF,
     /** The stats overlay's lines while it is switched on, else null. */
     val stats: ImmutableList<StatRow>? = null,
     val videoFrame: VideoFrame? = null,
@@ -148,6 +165,14 @@ internal data class PlayerUiState(
     val gesture: GestureUi? = null,
     /** The "Skip intro" button; null while no timing source says where the intro ends (none does yet). */
     val skipIntro: SkipIntroUi? = null,
+    /**
+     * The episode after this one, by its video id, once the series' episodes are known; null for a film or the last.
+     */
+    val nextEpisode: String? = null,
+    /** What the release playing is; null when the stream list did not say (nothing to tell). */
+    val about: ReleaseAboutUi? = null,
+    /** The phone's top row: the episode's title over "Severance · S2, E3", or the film's name; null until known. */
+    val headline: Headline? = null,
 ) {
     val isPlaying: Boolean
         get() = playback == PlaybackUi.Playing

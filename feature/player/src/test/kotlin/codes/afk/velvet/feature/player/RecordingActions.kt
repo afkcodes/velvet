@@ -1,0 +1,100 @@
+package codes.afk.velvet.feature.player
+
+import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.TrackId
+
+/** Records what the viewer did on the player, in order. */
+internal class RecordingActions {
+    val calls = mutableListOf<String>()
+
+    private fun note(call: String) {
+        calls += call
+    }
+
+    val actions =
+        PlayerActions(
+            controls =
+                object : ControlsActions {
+                    override fun onToggleControls() = note("toggleControls")
+
+                    override fun onInteraction() = note("interaction")
+
+                    override fun onOpenPanel(panel: PlayerPanel) = note("open(${panel.name})")
+
+                    override fun onClosePanel() = note("closePanel")
+
+                    override fun onToggleStats() = note("stats")
+
+                    override fun onLock() = note("lock")
+
+                    override fun onUnlockPressed() = note("unlockPressed")
+
+                    override fun onUnlockReleased() = note("unlockReleased")
+                },
+            transport =
+                object : TransportActions {
+                    override fun onTogglePlayPause() = note("togglePlayPause")
+
+                    override fun onSeekBy(deltaMs: Long) = note("seekBy($deltaMs)")
+
+                    override fun onScrubStart() = note("scrubStart")
+
+                    override fun onScrubEnd(positionMs: Long) = note("scrubEnd($positionMs)")
+
+                    override fun onResume() = note("resume")
+
+                    override fun onStartOver() = note("startOver")
+
+                    override fun onRetry() = note("retry")
+
+                    override fun onSelectAudio(id: TrackId) = note("audio(${id.groupIndex}, ${id.trackIndex})")
+
+                    override fun onSelectSubtitle(id: TrackId?) =
+                        note("subtitle(${id?.let { "${it.groupIndex}, ${it.trackIndex}" }})")
+                },
+            moments =
+                object : MomentActions {
+                    override fun onPlayAlternative() = note("playAlternative")
+
+                    override fun onPlayNext() = note("playNext")
+
+                    override fun onWatchCredits() = note("watchCredits")
+
+                    override fun onKeepWatching() = note("keepWatching")
+
+                    override fun onStopWatching() = note("stopWatching")
+
+                    override fun onSkipIntro() = note("skipIntro")
+
+                    override fun onPlayEpisode(videoId: String) = note("playEpisode($videoId)")
+
+                    override fun onSelectSeason(season: Int) = note("season($season)")
+                },
+            tuning =
+                object : TuningActions {
+                    override fun onSetSpeed(speed: Float) = note("speed($speed)")
+
+                    override fun onSetFit(fit: PictureFit) = note("fit(${fit.name})")
+
+                    override fun onSetSleep(choice: SleepChoice) = note("sleep(${choice.name})")
+
+                    override fun onNudgeAudioDelay(steps: Int) = note("audioDelay($steps)")
+
+                    override fun onNudgeSubtitleDelay(steps: Int) = note("subtitleDelay($steps)")
+                },
+            gestures =
+                object : GestureActions {
+                    override fun onTap(side: ScreenSide) = note("tap(${side.name})")
+
+                    override fun onDoubleTap(side: ScreenSide) = note("doubleTap(${side.name})")
+
+                    override fun onLevelChange(kind: LevelKind, level: Float) = note("level(${kind.name})")
+                },
+            leave =
+                object : LeaveActions {
+                    override fun onChooseAnother() = note("another")
+
+                    override fun onBack() = note("back")
+                },
+        )
+}

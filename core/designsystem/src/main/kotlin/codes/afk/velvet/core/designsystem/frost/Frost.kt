@@ -63,6 +63,9 @@ internal object Frost {
 
     // ---- The status bar strip: `.sbar`, under the clock once the page has moved.
     val TopStripBelowBar: Dp = 24.dp
+
+    /** `.sbar.tall`: under a page's own top row of buttons too, 104 dp under the mock's 34 dp bar. */
+    val TopBarStripBelowBar: Dp = 70.dp
     val TopStripBlur: Dp = 14.dp
     const val TOP_STRIP_SATURATION: Float = 1.3f
     const val TOP_STRIP_INK: Float = .62f

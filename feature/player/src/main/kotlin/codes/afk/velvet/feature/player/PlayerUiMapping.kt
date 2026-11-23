@@ -25,6 +25,8 @@ internal fun uiStateOf(title: String, local: Local, engine: PlayerState, stats: 
         subtitleTracks = pickers.subtitles.toImmutableList(),
         audioLabel = pickers.audioLabel,
         subtitleLabel = pickers.subtitleLabel,
+        audioWord = pickers.audioWord,
+        subtitleWord = pickers.subtitleWord,
         stats = stats?.toImmutableList(),
         videoFrame = local.videoFrame,
         starting = local.starting.takeIf { !local.hasPlayed && local.resume == null && playback.isStarting },
@@ -38,5 +40,8 @@ internal fun uiStateOf(title: String, local: Local, engine: PlayerState, stats: 
         lock = local.lock,
         gesture = local.gesture,
         skipIntro = local.skipIntro,
+        nextEpisode = local.next,
+        about = local.about,
+        headline = local.headline,
     )
 }

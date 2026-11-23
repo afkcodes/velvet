@@ -2,14 +2,19 @@ package codes.afk.velvet.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CardMenuHost
+import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.NewEpisodeChecker
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.ui.ContinueCardModel
+import codes.afk.velvet.core.ui.continueCardOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -22,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -48,6 +54,7 @@ constructor(
     private val watchlist: WatchlistRepository,
     progress: ProgressRepository,
     private val newEpisodes: NewEpisodeChecker,
+    private val meta: MetaRepository,
     cardActions: CardActions,
 ) : ViewModel() {
 
@@ -74,8 +81,13 @@ constructor(
             LibraryData(items, started, finished, news)
         }
 
+    /** The continue-watching cards, at once from what was remembered and again as each title's detail arrives. */
+    private val cards: Flow<List<ContinueCardModel>> = started.flatMapLatest(::cardsOf)
+
     val state: StateFlow<LibraryUiState> =
-        combine(selection, data) { selected, data -> stateOf(selected, data) }
+        combine(selection, data, cards) { selected, data, cards ->
+                stateOf(selected, data).copy(continueWatching = cards.admitted(selected.filter).toImmutableList())
+            }
             .combine(menu.menu) { state, open -> state.copy(menu = open) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LibraryUiState())
 
@@ -109,6 +121,23 @@ constructor(
             if (shown.isEmpty()) LibraryContent.Empty(selected.list, filtered = all.isNotEmpty())
             else LibraryContent.Loaded(shown.toImmutableList())
         return LibraryUiState(selected.list, selected.filter, selected.sort, data.counts(), content)
+    }
+
+    /** Cards for [items] at once, then again as each title's detail (its stills and backdrop) arrives. */
+    private fun cardsOf(items: List<WatchProgress>): Flow<List<ContinueCardModel>> = channelFlow {
+        val details = MutableStateFlow<Map<String, MetaDetail>>(emptyMap())
+        items
+            .map { it.title }
+            .distinctBy { titleKey(it.type, it.id) }
+            .forEach { title ->
+                launch {
+                    val detail = (meta.meta(title.type, title.id).first() as? Outcome.Success)?.value
+                    if (detail != null) details.update { it + (titleKey(title.type, title.id) to detail) }
+                }
+            }
+        details.collect { known ->
+            send(items.map { continueCardOf(it, known[titleKey(it.title.type, it.title.id)]) })
+        }
     }
 
     /** The set of series with a new episode, growing as each series is checked; the known answers come at once. */

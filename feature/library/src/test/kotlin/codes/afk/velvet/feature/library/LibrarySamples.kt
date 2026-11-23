@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.library
 
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.ui.ContinueCardModel
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 private const val IMG = "https://img.example.net"
@@ -49,7 +51,30 @@ internal object LibrarySamples {
         sort: LibrarySort = list.sorts().first(),
     ) = LibraryUiState(list, filter, sort, counts, LibraryContent.Loaded(posters.toImmutableList()))
 
+    private fun card(id: String, name: String, label: String, fraction: Float, type: ContentType) =
+        ContinueCardModel(
+            videoId = if (type == ContentType.Series) "$id:2:3" else id,
+            titleId = id,
+            type = type,
+            name = name,
+            label = label,
+            timeLeft = null,
+            fraction = fraction,
+            artwork = "$IMG/$id-still.jpg",
+        )
+
+    /** What the phone's Continue Watching row holds. */
+    val cards =
+        persistentListOf(
+            card("tt1", "Slow Current", "S2, E3 · 31 min left", .37f, ContentType.Series),
+            card("tt3", "The Night Desk", "S3, E4 · 18 min left", .42f, ContentType.Series),
+            card("tt2", "Harbour Lights", "1 h 2 min left", .41f, ContentType.Movie),
+        )
+
     val watchlistFull = loaded(LibraryList.Watchlist, watchlist)
+
+    /** The phone's Library: Continue Watching over My List. */
+    val phone = watchlistFull.copy(continueWatching = cards)
 
     val continueWatching =
         loaded(
@@ -88,6 +113,7 @@ internal object LibrarySamples {
 
     val seriesOnly =
         loaded(LibraryList.Watchlist, watchlist.filter { it.type == ContentType.Series }, filter = LibraryFilter.Series)
+            .copy(continueWatching = cards.filter { it.type == ContentType.Series }.toImmutableList())
 
     val loading = LibraryUiState(counts = counts)
 
@@ -96,6 +122,9 @@ internal object LibrarySamples {
             counts = LibraryCounts(),
             content = LibraryContent.Empty(LibraryList.Watchlist, filtered = false),
         )
+
+    /** My List is empty, and something is being watched. */
+    val emptyMyListWhileWatching = emptyWatchlist.copy(continueWatching = cards)
 
     val emptyFiltered =
         LibraryUiState(
