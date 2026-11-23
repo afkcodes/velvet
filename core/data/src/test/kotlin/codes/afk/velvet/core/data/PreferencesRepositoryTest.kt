@@ -20,12 +20,12 @@ class PreferencesRepositoryTest {
     @Test
     fun `changing one playback choice leaves the others`() = runBlocking {
         repository.updatePlayback { it.copy(quality = PreferredQuality.Uhd) }
-        repository.updatePlayback { it.copy(resume = false) }
+        repository.updatePlayback { it.copy(askBeforeResuming = false) }
 
         val playback = repository.preferences.first().playback
 
         assertEquals(PreferredQuality.Uhd, playback.quality)
-        assertEquals(false, playback.resume)
+        assertEquals(false, playback.askBeforeResuming)
         assertEquals(true, playback.matchFrameRate)
     }
 

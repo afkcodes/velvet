@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.data
 
 import app.cash.turbine.test
+import codes.afk.velvet.core.addons.AddonClient
 import codes.afk.velvet.core.addons.AddonTimeouts
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.Addon
@@ -15,11 +16,14 @@ import codes.afk.velvet.core.testing.catalogDefinition
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -45,16 +49,18 @@ class SearchRepositoryTest {
     @Before
     fun setUp() {
         harness.start()
-        repository =
-            DefaultSearchRepository(
-                addons,
-                harness.client,
-                recents,
-                harness.database.catalogs,
-                harness.database.watchlist,
-                harness.database.progress,
-            )
+        repository = searchRepository(harness.client)
     }
+
+    private fun searchRepository(client: AddonClient) =
+        DefaultSearchRepository(
+            addons,
+            client,
+            recents,
+            harness.database.catalogs,
+            harness.database.watchlist,
+            harness.database.progress,
+        )
 
     @After fun tearDown() = harness.stop()
 
@@ -203,26 +209,39 @@ class SearchRepositoryTest {
 
     @Test
     fun `typing quickly searches only the settled query`() = runTest {
+        // Virtual end to end (issue 19): the typing is a cold flow on the test clock, and the add-on's answers come
+        // from VirtualHttp on this thread, so a loaded machine cannot change what is asked or when.
         searchableAddon("cinemeta")
-        titles("cinemeta", "movie", "Dune")
-        titles("cinemeta", "series")
-        val typed = MutableSharedFlow<String>()
+        val http =
+            VirtualHttp(
+                UnconfinedTestDispatcher(testScheduler),
+                routes =
+                    mapOf(
+                        "/cinemeta/catalog/movie/top/search=dune.json" to
+                            """{"metas":[{"id":"Dune","type":"movie","name":"Dune"}]}""",
+                        "/cinemeta/catalog/series/top/search=dune.json" to """{"metas":[]}""",
+                    ),
+            )
+        val typing = flow {
+            emit("du")
+            delay(100)
+            emit("dun")
+            delay(100)
+            emit("dune")
+            awaitCancellation()
+        }
 
-        repository.results(typed).test {
-            typed.emit("du")
-            advanceTimeBy(100)
-            typed.emit("dun")
-            advanceTimeBy(100)
-            typed.emit("dune")
-            advanceTimeBy(SearchRepository.DEBOUNCE_MILLIS + 1)
+        searchRepository(http.client).results(typing).test {
+            advanceTimeBy(100 + 100 + SearchRepository.DEBOUNCE_MILLIS + 1)
             runCurrent()
-            awaitMatching { it is SearchState.Results && !it.isSearching }
+            val settled = awaitMatching { it is SearchState.Results && !it.isSearching }
+            assertEquals(listOf("Dune"), settled.results().movies.map { it.id })
             cancelAndIgnoreRemainingEvents()
         }
 
-        assertEquals(0, harness.requestsTo("/cinemeta/catalog/movie/top/search=du.json"))
-        assertEquals(0, harness.requestsTo("/cinemeta/catalog/movie/top/search=dun.json"))
-        assertEquals(1, harness.requestsTo("/cinemeta/catalog/movie/top/search=dune.json"))
+        assertEquals(0, http.requestsTo("/cinemeta/catalog/movie/top/search=du.json"))
+        assertEquals(0, http.requestsTo("/cinemeta/catalog/movie/top/search=dun.json"))
+        assertEquals(1, http.requestsTo("/cinemeta/catalog/movie/top/search=dune.json"))
     }
 
     @Test
