@@ -1,0 +1,107 @@
+package codes.afk.velvet.core.data
+
+import codes.afk.velvet.core.addons.AddonResponse
+import codes.afk.velvet.core.addons.AddonResponses
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.testing.FakePreferencesRepository
+import codes.afk.velvet.core.testing.FakeStreamRepository
+import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.stream
+import codes.afk.velvet.core.testing.subtitle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What every Play button starts: the first ranked release, as soon as one is there. */
+class ReleasePickerTest {
+    private val streams = FakeStreamRepository()
+    private val preferences = FakePreferencesRepository()
+    private val holder = ChosenStreamHolder()
+    private val picker = ReleasePicker(streams, preferences, holder, Dispatchers.Unconfined)
+    private val aio = addon("AIOStreams", isAiostreams = true)
+    private val torrentio = addon("Torrentio")
+
+    private val ready4k = stream("[TB+] AIOStreams 4K", url = "https://cdn.example.net/a.mkv")
+    private val ready1080 = stream("[TB+] AIOStreams 1080p", url = "https://cdn.example.net/b.mkv")
+    private val slow = stream("[RD download] Torrentio 4K", url = "https://cdn.example.net/c.mkv")
+
+    private fun snapshot(vararg answers: AddonResponse<List<Stream>>, pending: List<Addon> = emptyList()) =
+        StreamResults(AddonResponses(answers.toList(), pending), SearchDetails.NotConfigured)
+
+    private fun ok(addon: Addon, vararg found: Stream) = AddonResponse(addon, Outcome.Success(found.toList()))
+
+    @Test
+    fun `the best is the first ranked release, ready ones before the rest`() = runTest {
+        streams.respond("tt1", snapshot(ok(torrentio, slow), ok(aio, ready4k, ready1080)))
+
+        assertSame(ready4k, picker.best(ContentType.Movie, "tt1")?.stream)
+    }
+
+    @Test
+    fun `the preferred quality decides among releases that are equally ready`() = runTest {
+        preferences.update { it.copy(playback = PlaybackPreferences(quality = PreferredQuality.FullHd)) }
+        streams.respond("tt1", snapshot(ok(aio, ready4k, ready1080)))
+
+        assertSame(ready1080, picker.best(ContentType.Movie, "tt1")?.stream)
+    }
+
+    @Test
+    fun `it does not wait for slower add-ons once one release is there`() = runTest {
+        // Torrentio never answers: the first release is what Play starts all the same.
+        streams.respond(
+            "tt1",
+            flow {
+                emit(snapshot(ok(aio, ready4k), pending = listOf(torrentio)))
+                awaitCancellation()
+            },
+        )
+
+        assertSame(ready4k, picker.best(ContentType.Movie, "tt1")?.stream)
+    }
+
+    @Test
+    fun `nothing playable once everyone has answered, or nobody to ask, is no release`() = runTest {
+        streams.respond("tt1", snapshot(ok(aio), AddonResponse(torrentio, Outcome.Failure(DomainError.Timeout))))
+
+        assertNull(picker.best(ContentType.Movie, "tt1"))
+        assertNull(picker.best(ContentType.Movie, "tt-unknown"))
+    }
+
+    @Test
+    fun `starting hands the release to the player with its subtitles and the viewer's languages`() = runTest {
+        preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "ja", subtitleLanguage = "en")) }
+        val own = subtitle("eng")
+        val subtitled = ready4k.copy(subtitles = listOf(own))
+        streams.respond("tt5:2:3", snapshot(ok(aio, subtitled)))
+
+        assertTrue(picker.start(ContentType.Series, "tt5:2:3", "Severance"))
+
+        val chosen = checkNotNull(holder.get("tt5:2:3"))
+        assertSame(subtitled, chosen.stream)
+        assertEquals("Severance", chosen.title)
+        assertEquals(listOf(own), chosen.subtitles)
+        assertEquals(listOf("jpn", "ja"), chosen.preferredAudioLanguages)
+        assertEquals(listOf("eng", "en"), chosen.preferredSubtitleLanguages)
+    }
+
+    @Test
+    fun `with nothing to start the player is handed nothing`() = runTest {
+        streams.respond("tt1", snapshot(ok(aio)))
+
+        assertFalse(picker.start(ContentType.Movie, "tt1", "Dune"))
+        assertNull(holder.get("tt1"))
+    }
+}
