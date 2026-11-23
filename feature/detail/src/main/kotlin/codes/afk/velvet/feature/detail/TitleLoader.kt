@@ -1,0 +1,75 @@
+package codes.afk.velvet.feature.detail
+
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CatalogRepository
+import codes.afk.velvet.core.data.MetaRepository
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.ArtworkAnalysis
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
+
+/** Where loading a title stands. */
+internal sealed interface TitleLoad {
+    data object Loading : TitleLoad
+
+    data object Failed : TitleLoad
+
+    /** [logoIsDark] is null while the logo is still being looked at. */
+    data class Loaded(val detail: MetaDetail, val logoIsDark: Boolean?) : TitleLoad
+}
+
+/**
+ * What the add-ons say about the page's title: its meta (cached first, then refreshed), whether its logo needs a light
+ * silhouette, and other titles of its genre.
+ */
+internal class TitleLoader
+@Inject
+constructor(
+    private val meta: MetaRepository,
+    private val analysis: ArtworkAnalysis,
+    private val catalogs: CatalogRepository,
+) {
+    /** What each logo was found to be, so a refreshed meta never draws its logo as unknown again. */
+    private val darkLogos = ConcurrentHashMap<String, Boolean>()
+
+    /**
+     * Title [id]: loading until an add-on (or the cache) answers, then each meta as it comes; failed when none can be
+     * shown. The page never waits for the logo's picture: it is looked at after the meta is shown.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a refreshed meta replaces the one before
+    fun title(type: ContentType, id: String): Flow<TitleLoad> =
+        meta
+            .meta(type, id)
+            .flatMapLatest { outcome ->
+                when (outcome) {
+                    is Outcome.Success -> withLogo(outcome.value)
+                    is Outcome.Failure -> flowOf(TitleLoad.Failed)
+                }
+            }
+            .onStart { emit(TitleLoad.Loading) }
+
+    private fun withLogo(detail: MetaDetail): Flow<TitleLoad> {
+        val logo = detail.logo
+        val known = if (logo == null) false else darkLogos[logo]
+        return if (logo == null || known != null) {
+            flowOf(TitleLoad.Loaded(detail, known))
+        } else {
+            flow {
+                emit(TitleLoad.Loaded(detail, logoIsDark = null))
+                emit(TitleLoad.Loaded(detail, analysis.isDarkLogo(logo).also { darkLogos[logo] = it }))
+            }
+        }
+    }
+
+    /** Titles of [genre] of [type] from the add-ons' catalogs; empty when none offers it or the add-on failed. */
+    suspend fun inGenre(type: ContentType, genre: String): List<MetaPreview> =
+        (catalogs.titlesInGenre(type, genre) as? Outcome.Success)?.value.orEmpty()
+}

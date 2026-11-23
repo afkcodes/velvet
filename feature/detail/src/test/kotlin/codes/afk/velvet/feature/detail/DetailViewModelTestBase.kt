@@ -1,0 +1,86 @@
+package codes.afk.velvet.feature.detail
+
+import app.cash.turbine.ReceiveTurbine
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.StreamResults
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.testing.FakeCatalogRepository
+import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePreferencesRepository
+import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeStreamRepository
+import codes.afk.velvet.core.testing.FakeSubtitleRepository
+import codes.afk.velvet.core.testing.FakeWatchlistRepository
+import codes.afk.velvet.core.testing.FixedClock
+import codes.afk.velvet.core.testing.MainDispatcherRule
+import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.subtitle
+import codes.afk.velvet.core.ui.ArtworkAnalysis
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.Rule
+
+/** What every ViewModel test of the title page shares: the fakes, a few releases, and ways to read the state. */
+@OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher: every emission is seen, none is conflated away
+abstract class DetailViewModelTestBase {
+    @get:Rule val main = MainDispatcherRule(UnconfinedTestDispatcher())
+
+    internal val meta = FakeMetaRepository()
+    internal val streams = FakeStreamRepository()
+    internal val subtitles = FakeSubtitleRepository()
+    internal val preferences = FakePreferencesRepository()
+    internal val holder = ChosenStreamHolder()
+    internal val catalogs = FakeCatalogRepository()
+    internal val progress = FakeProgressRepository()
+    internal val watchlist = FakeWatchlistRepository()
+    internal var darkLogos = true
+
+    /** When set, looking at a logo waits for this answer. */
+    internal var logoAnswer: CompletableDeferred<Boolean>? = null
+
+    internal val aio = addon("AIOStreams", isAiostreams = true)
+    internal val torrentio = addon("Torrentio")
+
+    internal val remux =
+        release(
+            "[RD+] AIOStreams 4K",
+            "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.7.1.Atmos\n💾 78.9 GB",
+        )
+    internal val webHd = release("[RD+] AIOStreams 1080p", "Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H.264")
+    internal val slow = release("[RD download] Torrentio\n4k", "Dune.Part.Two.2024.2160p.WEB-DL.DV.mkv")
+
+    private val analysis =
+        object : ArtworkAnalysis {
+            override suspend fun isDarkLogo(url: String): Boolean = logoAnswer?.await() ?: darkLogos
+        }
+
+    internal fun showing(detail: MetaDetail) = meta.respond(detail.type, detail.id, Outcome.Success(detail))
+
+    internal fun answering(videoId: String, vararg snapshots: StreamResults) = streams.respond(videoId, *snapshots)
+
+    internal fun withCaptions() {
+        subtitles.outcome = Outcome.Success(mapOf("eng" to listOf(subtitle("eng"))))
+    }
+
+    internal fun viewModel(type: ContentType = ContentType.Movie, id: String = "tt1") =
+        DetailViewModel(
+            DetailRequest(type, id),
+            TitleLoader(meta, analysis, catalogs),
+            TitleSources(streams, subtitles, preferences, holder, main.dispatcher),
+            progress,
+            watchlist,
+            FixedClock(),
+        )
+
+    internal suspend fun ReceiveTurbine<DetailUiState>.page(): DetailUiState.Loaded =
+        expectMostRecentItem() as DetailUiState.Loaded
+
+    internal val DetailUiState.Loaded.found: SourcesContent.Found
+        get() = sources.content as SourcesContent.Found
+
+    internal fun failure() = Outcome.Failure(DomainError.NotFound)
+}
