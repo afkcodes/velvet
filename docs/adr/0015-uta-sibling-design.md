@@ -105,3 +105,29 @@ down.
   words out. Now nothing of the art is drawn until the picture has come and the words are laid out; then the art, its
   five blurs and its shade fade in together over `Arrives` and never change. A flight landing on a hero not yet ready
   holds until it is (a second and a half at most) and lets go once it has faded in under it.
+
+## Amendment: the frost over the film, measured (2026-11-23)
+Measured on the profile build (R8, not debuggable) on the POCO at 120 Hz with Perfetto and `dumpsys gfxinfo`, over
+Tears of Steel:
+- **One blur for all the glass over the film.** Each piece of glass blurred the film for itself: with the controls up,
+  six pieces were 24 render passes a frame, 12 frames a second, and the render thread's frame took 4.7 ms on the big
+  cores and 11.2 ms whenever the scheduler woke it on a little one after the 80 ms between copies (every such frame
+  missed its deadline). The film's backdrop is now shared (`rememberBackdrop(shared = true)`): it is blurred once for
+  each recipe into a layer of its own, and each piece of glass draws its part of that one blur: 5 passes, 3.3 and
+  8.3 ms. The look is unchanged (the player's screenshots move by at most 3 of 255 on the glass). Other backdrops keep a
+  blur for each piece of glass, which reads only what lies near it.
+- **Copies recompose nothing** (`VideoFrames.ready` changes only when readiness does; derived from each copy, it made
+  every copy schedule a recomposition), and **one is taken ahead of the glass** as a finger comes down on the film
+  (`VideoFrames.prepare`), so the glass's first frame stands on the film as it is, and its first copy, which waits 2 to
+  9 ms on the GPU on the render thread, is not taken while the frames that bring the glass are drawn.
+- **Tried and left out**, each measured on the same journey: a copy at a twelfth of the size is no quicker (its time is
+  the wait for the GPU, not the pixels); asking for each copy just after a frame moved that wait onto the frame's own GPU
+  work; waiting for a frame that draws nothing was no better than copying in turn. Twelve copies a second stand.
+- **Result**, three runs each, frames past their deadline by `gfxinfo`: the controls shown and hidden twelve times over
+  the film, 2.6 % before and 1.1 % after (p99 14 and 13 ms); the journey `profile-measure.sh` measured until now, whose
+  taps after the first landed on Play and so paused and played the film with the controls up, 10.3 % and 6.3 % (p99 19
+  and 17 ms), and 10.1 % and 5.5 % counted from the title page and back. That journey's p99 of 69 to 89 ms is the
+  player's start (one frame of about 140 ms: 61 ms composing the player, 57 ms in its first effects) and leaving it
+  (frames of 77 and 82 ms: 44 ms forgetting it, the window turning back), not the frost; the script now measures the
+  three apart. With the controls and the Speed popover up over the playing film the app takes 37 % of a core, 40 %
+  before (21 % and 20 % with no chrome).
