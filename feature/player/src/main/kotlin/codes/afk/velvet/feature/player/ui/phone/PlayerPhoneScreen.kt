@@ -66,7 +66,8 @@ internal fun PlayerPhoneScreen(
         }
         Darkening(state, look, treatment, underPanels = false)
         SubtitleOverlay(live, FormFactor.Phone, lift = if (look.controls) SubtitleLift else 0.dp)
-        TouchLayer(state, levels, actions, glass)
+        // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
+        TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
         Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
             PhoneControls(state, live, actions, chrome, Modifier.graphicsLayer { alpha = shown() })
         }

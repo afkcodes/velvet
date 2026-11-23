@@ -52,6 +52,10 @@ private class ControllerLive(
 
     override val stillReady: Boolean
         get() = frames?.ready == true
+
+    override fun prepareStill() {
+        frames?.prepare()
+    }
 }
 
 private fun PlayerViewModel.live(frames: VideoFrames?) = ControllerLive(progressFlow, cues, surface, frames)

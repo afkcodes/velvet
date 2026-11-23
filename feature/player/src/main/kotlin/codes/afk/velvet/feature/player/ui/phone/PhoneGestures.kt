@@ -3,6 +3,8 @@ package codes.afk.velvet.feature.player.ui.phone
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +98,7 @@ internal fun BoxScope.TouchLayer(
     levels: LevelControls,
     actions: PlayerActions,
     picture: Backdrop?,
+    onFingerDown: () -> Unit = {},
 ) {
     if (state.lock.locked) {
         Box(
@@ -107,7 +110,7 @@ internal fun BoxScope.TouchLayer(
             LockHint(lock, actions, picture, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = shown() })
         }
     } else {
-        Box(Modifier.matchParentSize().touches(levels, actions))
+        Box(Modifier.matchParentSize().fingerDown(onFingerDown).touches(levels, actions))
         Appearing(state.gesture, Feels.Fade) { gesture, shown ->
             val fade = Modifier.graphicsLayer { alpha = shown() }
             when (gesture) {
@@ -117,6 +120,15 @@ internal fun BoxScope.TouchLayer(
         }
     }
 }
+
+/** Tells [onDown] as each touch comes down, before it is known what it will do, and takes nothing from it. */
+private fun Modifier.fingerDown(onDown: () -> Unit): Modifier =
+    pointerInput(onDown) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            onDown()
+        }
+    }
 
 private fun Modifier.touches(levels: LevelControls, actions: PlayerActions): Modifier =
     pointerInput(actions) {
