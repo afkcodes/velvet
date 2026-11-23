@@ -37,6 +37,9 @@ internal interface SearchActions : CardMenuControls {
     /** A genre's tile was chosen: its catalog opens on that genre (See all). */
     fun onBrowse(tile: BrowseTile)
 
+    /** Try again under the results: the catalogs that did not answer are asked again, and nothing else. */
+    fun onRetryMissed()
+
     fun onForgetRecent(text: String)
 
     fun onClearRecent()

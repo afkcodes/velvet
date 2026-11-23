@@ -15,6 +15,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonManifest
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.Cacheable
+import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
@@ -99,13 +100,24 @@ public class AddonClient(
     /**
      * The titles matching [query] from every add-on in [addons] that has a search catalog (see [searchCatalogs]); the
      * others are not asked. Emits a snapshot each time an add-on answers (see [AddonResponses]). An add-on's answer is
-     * the titles of all its search catalogs, in the catalog order; it fails only when every one of its catalogs failed,
-     * and a catalog that has no match is an empty answer, not a failure.
+     * the titles of all its search catalogs, in the catalog order, with the catalogs that failed ([SearchAnswer]); it
+     * fails only when every one of its catalogs failed, and a catalog that has no match is an empty answer, not a
+     * failure.
      */
-    public fun searchAddons(addons: List<Addon>, query: String): Flow<AddonResponses<List<MetaPreview>>> =
+    public fun searchAddons(addons: List<Addon>, query: String): Flow<AddonResponses<SearchAnswer>> =
         fanOut(addons.filter { it.searchCatalogs().isNotEmpty() }, timeouts.search, maxConcurrentRequests) {
-            searchOne(it, query)
+            searchOne(it, it.searchCatalogs(), query)
         }
+
+    /**
+     * Asks only [catalogs] of [addon] for [query] again, under the search deadline: what a search keeps to try again
+     * after some of its catalogs did not answer.
+     */
+    public suspend fun searchCatalogs(
+        addon: Addon,
+        catalogs: List<CatalogDefinition>,
+        query: String,
+    ): Outcome<SearchAnswer> = withDeadline(timeouts.search) { searchOne(addon, catalogs, query) }
 
     /** Subtitles [addon] offers; [extras] describe the file (`videoHash`, `videoSize`, `filename`). */
     public suspend fun subtitles(
@@ -138,16 +150,24 @@ public class AddonClient(
         }
 }
 
-/** Asks every search catalog of [addon] at once and puts their titles together. */
-private suspend fun AddonClient.searchOne(addon: Addon, query: String): Outcome<List<MetaPreview>> {
+/**
+ * Asks [catalogs] of [addon] for [query] at once and puts their titles together. Fails only when every one of them
+ * failed; a catalog that failed beside others that answered is in [SearchAnswer.missed].
+ */
+private suspend fun AddonClient.searchOne(
+    addon: Addon,
+    catalogs: List<CatalogDefinition>,
+    query: String,
+): Outcome<SearchAnswer> {
     val outcomes = coroutineScope {
-        addon
-            .searchCatalogs()
+        catalogs
             .map { catalog ->
                 async { catalog(addon, catalog.type, catalog.id, mapOf("search" to query)).map { it.value } }
             }
             .awaitAll()
     }
     val answers = outcomes.filterIsInstance<Outcome.Success<List<MetaPreview>>>()
-    return if (answers.isEmpty()) outcomes.first() else Outcome.Success(answers.flatMap { it.value })
+    if (answers.isEmpty()) return outcomes.first() as Outcome.Failure
+    val missed = catalogs.filterIndexed { i, _ -> outcomes[i] is Outcome.Failure }
+    return Outcome.Success(SearchAnswer(answers.flatMap { it.value }, missed))
 }

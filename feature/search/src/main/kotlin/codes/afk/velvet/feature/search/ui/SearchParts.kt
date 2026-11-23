@@ -12,6 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -20,10 +23,12 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.feature.search.AddonLine
 import codes.afk.velvet.feature.search.AddonLineStatus
+import codes.afk.velvet.feature.search.Missed
 import codes.afk.velvet.feature.search.R
 import kotlinx.collections.immutable.ImmutableList
 
 private val NoticeDot = VelvetSpacing.sm - VelvetSpacing.xs / 2
+private val TryGap = 6.dp
 
 /** "Movie · 2024": what the top result is, under its logo. */
 @Composable
@@ -34,32 +39,96 @@ internal fun MetaPreview.kindLine(): String {
 }
 
 /**
- * One line for each add-on that could not help: "Velvet samples has no search." in secondary text, "Cinemeta did not
- * answer." with a small amber dot, "Slow is still searching.". Add-ons that answered say nothing.
+ * Under the results, quietly: what did not answer ([missed], drawn by the caller for its form factor) and one line for
+ * each add-on that could not help ("Velvet samples has no search.", "Slow is still searching."). Nothing when nothing
+ * is amiss.
  */
 @Composable
-internal fun AddonNotes(lines: ImmutableList<AddonLine>, modifier: Modifier = Modifier) {
+internal fun ResultNotes(
+    lines: ImmutableList<AddonLine>,
+    missed: Missed,
+    modifier: Modifier = Modifier,
+    missedNote: @Composable () -> Unit,
+) {
+    if (missed.catalogs.isEmpty() && lines.all { it.status == AddonLineStatus.Found }) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
+        missedNote()
+        AddonNotes(lines)
+    }
+}
+
+@Composable
+private fun AddonNotes(lines: ImmutableList<AddonLine>, modifier: Modifier = Modifier) {
     val notes = lines.filter { it.status != AddonLineStatus.Found }
     if (notes.isEmpty()) return
     Column(modifier.testTag("search:notes"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
-        notes.forEach { line ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (line.status == AddonLineStatus.DidNotAnswer) {
-                    Spacer(Modifier.size(NoticeDot).background(VelvetColors.warn, VelvetShapes.circle))
-                }
-                BasicText(line.note(), style = VelvetTheme.typography.meta.copy(color = VelvetColors.fg3))
-            }
+        notes.forEach { line -> Note(line.note()) }
+    }
+}
+
+/** A line of the notes under the results: secondary text, with the amber dot when [warn]. */
+@Composable
+internal fun Note(text: String, modifier: Modifier = Modifier, warn: Boolean = false) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (warn) Spacer(Modifier.size(NoticeDot).background(VelvetColors.warn, VelvetShapes.circle))
+        BasicText(text, style = VelvetTheme.typography.meta.copy(color = VelvetColors.fg3))
+    }
+}
+
+/** The phone's line for what did not answer: "Movies from Cinemeta didn’t answer · Try again". */
+@Composable
+internal fun MissedNote(missed: Missed, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    if (missed.catalogs.isEmpty()) return
+    val type = VelvetTheme.typography.meta
+    Row(
+        modifier.testTag("search:missed"),
+        horizontalArrangement = Arrangement.spacedBy(TryGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.size(NoticeDot).background(VelvetColors.warn, VelvetShapes.circle))
+        BasicText(
+            "${missed.sentence()} ·",
+            Modifier.weight(1f, fill = false),
+            style = type.copy(color = VelvetColors.fg3),
+        )
+        if (missed.retrying) {
+            BasicText(stringResource(R.string.search_trying_again), style = type.copy(color = VelvetColors.fg3))
+        } else {
+            BasicText(
+                stringResource(R.string.search_try_again),
+                Modifier.pressable(onRetry).testTag("search:retry"),
+                style = type.copy(color = VelvetColors.fg, fontWeight = FontWeight.SemiBold),
+            )
         }
     }
 }
+
+/** "Movies from Cinemeta didn’t answer", "Movies from A and Series from B didn’t answer". */
+@Composable
+internal fun Missed.sentence(): String {
+    val and = stringResource(R.string.search_and)
+    val what = catalogs.map {
+        val format = if (it.type == ContentType.Series) R.string.search_missed_series else R.string.search_missed_movies
+        stringResource(format, it.addonName)
+    }
+    return stringResource(R.string.search_missed, what.spoken(and))
+}
+
+/** "AIOStreams", "AIOStreams and Cinemeta", "AIOStreams, Cinemeta and OpenSubtitles". Pure. */
+internal fun List<String>.spoken(and: String): String =
+    when (size) {
+        0 -> ""
+        1 -> first()
+        else -> dropLast(1).joinToString(", ") + and + last()
+    }
 
 @Composable
 private fun AddonLine.note(): String =
     when (status) {
         AddonLineStatus.CannotSearch -> stringResource(R.string.search_cannot_search, addonName)
-        AddonLineStatus.DidNotAnswer -> stringResource(R.string.search_did_not_answer, addonName)
         else -> stringResource(R.string.search_still_searching, addonName)
     }

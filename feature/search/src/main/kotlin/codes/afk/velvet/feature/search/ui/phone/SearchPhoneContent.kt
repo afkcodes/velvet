@@ -27,7 +27,9 @@ import codes.afk.velvet.feature.search.BrowseTile
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
 import codes.afk.velvet.feature.search.SearchContent
-import codes.afk.velvet.feature.search.ui.AddonNotes
+import codes.afk.velvet.feature.search.ui.MissedNote
+import codes.afk.velvet.feature.search.ui.ResultNotes
+import codes.afk.velvet.feature.search.ui.spoken
 import kotlinx.collections.immutable.ImmutableList
 
 // `.sub2`: 26 dp above a heading and its link, on one baseline; `.chips`: 12 dp under it, 8 dp apart each way.
@@ -174,7 +176,13 @@ internal fun NothingFound(query: String, content: SearchContent.Empty, actions: 
             )
             Chips(content.suggestions, RemixIcon.Search, actions::onSuggestion, null, stage, "search:suggestion:")
         }
-        AddonNotes(content.lines, Modifier.padding(start = NoticeSide, end = NoticeSide, top = NotesTop))
+        ResultNotes(
+            content.lines,
+            content.missed,
+            Modifier.padding(start = NoticeSide, end = NoticeSide, top = NotesTop),
+        ) {
+            MissedNote(content.missed, actions::onRetryMissed)
+        }
     }
 }
 
@@ -190,11 +198,3 @@ private fun Notice(title: String, body: String, modifier: Modifier = Modifier) {
         BasicText(body, style = typography.paragraph)
     }
 }
-
-/** "AIOStreams", "AIOStreams and Cinemeta", "AIOStreams, Cinemeta and OpenSubtitles". Pure. */
-internal fun List<String>.spoken(and: String): String =
-    when (size) {
-        0 -> ""
-        1 -> first()
-        else -> dropLast(1).joinToString(", ") + and + last()
-    }

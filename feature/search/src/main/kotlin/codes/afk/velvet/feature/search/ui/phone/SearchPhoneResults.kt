@@ -58,7 +58,8 @@ import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
 import codes.afk.velvet.feature.search.SearchContent
 import codes.afk.velvet.feature.search.TopResult
-import codes.afk.velvet.feature.search.ui.AddonNotes
+import codes.afk.velvet.feature.search.ui.MissedNote
+import codes.afk.velvet.feature.search.ui.ResultNotes
 import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -116,7 +117,9 @@ internal fun Found(content: SearchContent.Found, actions: SearchActions, stage: 
         if (choice != Shown.Movies) {
             Section("series", R.string.search_series, R.string.search_none_series, content.series, choice, actions)
         }
-        AddonNotes(content.lines, Modifier.padding(start = Gutter, end = Gutter, top = NotesTop))
+        ResultNotes(content.lines, content.missed, Modifier.padding(start = Gutter, end = Gutter, top = NotesTop)) {
+            MissedNote(content.missed, actions::onRetryMissed)
+        }
     }
 }
 

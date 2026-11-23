@@ -1,7 +1,9 @@
 package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.AddonClient
+import codes.afk.velvet.core.addons.AddonResponse
 import codes.afk.velvet.core.addons.AddonResponses
+import codes.afk.velvet.core.addons.SearchAnswer
 import codes.afk.velvet.core.addons.searchCatalogs
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.database.CatalogStore
@@ -9,11 +11,15 @@ import codes.afk.velvet.core.database.ProgressStore
 import codes.afk.velvet.core.database.WatchlistStore
 import codes.afk.velvet.core.datastore.RecentSearchesStore
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -50,6 +56,18 @@ constructor(
         emitAll(client.searchAddons(installed, query).map { snapshot -> resultsOf(query, sources, snapshot) })
     }
 
+    override suspend fun retry(results: SearchState.Results): SearchState.Results {
+        val asked = results.missed.groupBy({ it.addon }, { it.catalog })
+        val again = coroutineScope {
+            asked
+                .map { (addon, catalogs) ->
+                    async { AddonResponse(addon, client.searchCatalogs(addon, catalogs, results.query)) }
+                }
+                .awaitAll()
+        }
+        return withRetried(results, again)
+    }
+
     override val recent: Flow<List<String>> = store.queries
 
     override suspend fun suggestions(query: String): List<String> {
@@ -82,9 +100,9 @@ internal fun List<String>.withRecent(query: String): List<String> =
 internal fun resultsOf(
     query: String,
     sources: List<Addon>,
-    snapshot: AddonResponses<List<MetaPreview>>,
+    snapshot: AddonResponses<SearchAnswer>,
 ): SearchState.Results {
-    val found = snapshot.answered.mapNotNull { (it.outcome as? Outcome.Success)?.value }
+    val found = snapshot.answered.mapNotNull { (it.outcome as? Outcome.Success)?.value?.titles }
     val movies = mergeByRank(found, ContentType.Movie)
     val series = mergeByRank(found, ContentType.Series)
     return SearchState.Results(
@@ -94,8 +112,58 @@ internal fun resultsOf(
         top = topResult(query, movies, series),
         addons = linesOf(sources, snapshot),
         isSearching = !snapshot.isComplete,
+        missed = snapshot.answered.flatMap { missedBy(it.addon, it.outcome) },
     )
 }
+
+/** The catalogs of [addon] that [outcome] did not answer: the ones it names, or all [asked] when it failed. */
+private fun missedBy(
+    addon: Addon,
+    outcome: Outcome<SearchAnswer>,
+    asked: List<CatalogDefinition> = addon.searchCatalogs(),
+): List<MissedCatalog> =
+    when (outcome) {
+        is Outcome.Success -> outcome.value.missed
+        is Outcome.Failure -> asked
+    }.map { MissedCatalog(addon, it) }
+
+/**
+ * [results] with [again] (what the retried add-ons said, for the catalogs that were missed) joined in: their titles
+ * ranked against those already shown as one more list, their lines refreshed, and what failed again kept in `missed`.
+ */
+internal fun withRetried(
+    results: SearchState.Results,
+    again: List<AddonResponse<SearchAnswer>>,
+): SearchState.Results {
+    val found = again.mapNotNull { (it.outcome as? Outcome.Success)?.value?.titles }
+    val movies = mergeByRank(listOf(results.movies) + found, ContentType.Movie)
+    val series = mergeByRank(listOf(results.series) + found, ContentType.Series)
+    val answered = again.filter { it.outcome is Outcome.Success }.associate { it.addon.manifest.name to it.count() }
+    return results.copy(
+        movies = movies,
+        series = series,
+        top = topResult(results.query, movies, series),
+        addons = results.addons.map { it.after(answered[it.addonName]) },
+        missed =
+            again.flatMap { response ->
+                missedBy(
+                    response.addon,
+                    response.outcome,
+                    results.missed.filter { it.addon == response.addon }.map { it.catalog },
+                )
+            },
+    )
+}
+
+private fun AddonResponse<SearchAnswer>.count(): Int = (outcome as Outcome.Success).value.titles.size
+
+private fun AddonSearch.after(more: Int?): AddonSearch =
+    when {
+        more == null -> this
+        status is AddonSearchStatus.Found -> copy(status = AddonSearchStatus.Found(status.count + more))
+        status == AddonSearchStatus.DidNotAnswer -> copy(status = AddonSearchStatus.Found(more))
+        else -> this
+    }
 
 /**
  * The titles of [type] from every add-on, the best of each first: all the first results, then all the second ones. A
@@ -115,7 +183,7 @@ private fun topResult(query: String, movies: List<MetaPreview>, series: List<Met
 
 private fun String.letters(): String = lowercase().filter { it.isLetterOrDigit() }
 
-private fun linesOf(sources: List<Addon>, snapshot: AddonResponses<List<MetaPreview>>): List<AddonSearch> =
+private fun linesOf(sources: List<Addon>, snapshot: AddonResponses<SearchAnswer>): List<AddonSearch> =
     sources
         .sortedByDescending { it.isAiostreams }
         .map { addon ->
@@ -125,7 +193,7 @@ private fun linesOf(sources: List<Addon>, snapshot: AddonResponses<List<MetaPrev
                     else ->
                         when (val outcome = snapshot.answered.firstOrNull { it.addon == addon }?.outcome) {
                             null -> AddonSearchStatus.Searching
-                            is Outcome.Success -> AddonSearchStatus.Found(outcome.value.size)
+                            is Outcome.Success -> AddonSearchStatus.Found(outcome.value.titles.size)
                             is Outcome.Failure -> AddonSearchStatus.DidNotAnswer
                         }
                 }

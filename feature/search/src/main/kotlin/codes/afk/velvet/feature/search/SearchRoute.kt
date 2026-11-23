@@ -81,6 +81,8 @@ internal fun SearchHost(
                     navigation.onBrowse?.invoke(tile.catalog, tile.genre)
                 }
 
+                override fun onRetryMissed() = viewModel.onRetryMissed()
+
                 override fun onForgetRecent(text: String) = viewModel.onForgetRecent(text)
 
                 override fun onClearRecent() = viewModel.onClearRecent()

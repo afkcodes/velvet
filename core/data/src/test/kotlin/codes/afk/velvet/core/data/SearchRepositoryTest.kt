@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -207,6 +208,86 @@ class SearchRepositoryTest {
         assertNull(results.top)
     }
 
+    private val dune = """{"metas":[{"id":"Dune","type":"movie","name":"Dune"}]}"""
+    private val duneSeries = """{"metas":[{"id":"Dune_Prophecy","type":"series","name":"Dune Prophecy"}]}"""
+
+    /** Cinemeta's movie catalog does not answer; its series catalog does. Time is the test's, answers are inline. */
+    private fun TestScope.moviesMissing(): VirtualHttp {
+        searchableAddon("cinemeta")
+        return VirtualHttp(
+            UnconfinedTestDispatcher(testScheduler),
+            mutableMapOf("/cinemeta/catalog/series/top/search=dune.json" to duneSeries),
+        )
+    }
+
+    private suspend fun SearchRepository.settled(query: String) =
+        results(flowOf(query)).first { it is SearchState.Results && !it.isSearching }.results()
+
+    @Test
+    fun `a catalog that did not answer is named, and the others' titles stay`() = runTest {
+        val search = searchRepository(moviesMissing().client)
+
+        val results = search.settled("dune")
+
+        assertEquals(listOf("Dune_Prophecy"), results.series.map { it.id })
+        assertEquals(emptyList<String>(), results.movies.map { it.id })
+        assertEquals(listOf(ContentType.Movie), results.missed.map { it.catalog.type })
+        assertEquals(listOf("cinemeta"), results.missed.map { it.addon.manifest.name })
+    }
+
+    @Test
+    fun `an add-on whose every catalog failed misses them all`() = runTest {
+        searchableAddon("cinemeta")
+        val search = searchRepository(VirtualHttp(UnconfinedTestDispatcher(testScheduler), mutableMapOf()).client)
+
+        val results = search.settled("dune")
+
+        assertEquals(listOf(ContentType.Movie, ContentType.Series), results.missed.map { it.catalog.type })
+        assertTrue(results.isEmpty)
+    }
+
+    @Test
+    fun `an empty answer is an answer, not a miss`() = runTest {
+        searchableAddon("cinemeta")
+        val routes =
+            mutableMapOf(
+                "/cinemeta/catalog/movie/top/search=zzz.json" to """{"metas":[]}""",
+                "/cinemeta/catalog/series/top/search=zzz.json" to """{"metas":[]}""",
+            )
+        val search = searchRepository(VirtualHttp(UnconfinedTestDispatcher(testScheduler), routes).client)
+
+        assertEquals(emptyList<MissedCatalog>(), search.settled("zzz").missed)
+    }
+
+    @Test
+    fun `trying again asks only the catalog that failed and joins its titles`() = runTest {
+        val http = moviesMissing()
+        val search = searchRepository(http.client)
+        val first = search.settled("dune")
+        http.routes["/cinemeta/catalog/movie/top/search=dune.json"] = dune
+
+        val again = search.retry(first)
+
+        assertEquals(listOf("Dune"), again.movies.map { it.id })
+        assertEquals(listOf("Dune_Prophecy"), again.series.map { it.id })
+        assertEquals("Dune", again.top?.id)
+        assertEquals(emptyList<MissedCatalog>(), again.missed)
+        assertEquals(2, http.requestsTo("/cinemeta/catalog/movie/top/search=dune.json"))
+        assertEquals(1, http.requestsTo("/cinemeta/catalog/series/top/search=dune.json"))
+    }
+
+    @Test
+    fun `a catalog that fails again is still missed`() = runTest {
+        val http = moviesMissing()
+        val search = searchRepository(http.client)
+
+        val again = search.retry(search.settled("dune"))
+
+        assertEquals(listOf(ContentType.Movie), again.missed.map { it.catalog.type })
+        assertEquals(listOf("Dune_Prophecy"), again.series.map { it.id })
+        assertEquals(1, http.requestsTo("/cinemeta/catalog/series/top/search=dune.json"))
+    }
+
     @Test
     fun `typing quickly searches only the settled query`() = runTest {
         // Virtual end to end (issue 19): the typing is a cold flow on the test clock, and the add-on's answers come
@@ -216,7 +297,7 @@ class SearchRepositoryTest {
             VirtualHttp(
                 UnconfinedTestDispatcher(testScheduler),
                 routes =
-                    mapOf(
+                    mutableMapOf(
                         "/cinemeta/catalog/movie/top/search=dune.json" to
                             """{"metas":[{"id":"Dune","type":"movie","name":"Dune"}]}""",
                         "/cinemeta/catalog/series/top/search=dune.json" to """{"metas":[]}""",

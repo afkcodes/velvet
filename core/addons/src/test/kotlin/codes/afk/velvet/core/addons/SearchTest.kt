@@ -4,7 +4,6 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonUrl
-import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.network.HttpFetcher
 import codes.afk.velvet.core.network.createHttpClient
 import java.util.concurrent.ConcurrentHashMap
@@ -57,7 +56,7 @@ class SearchTest {
 
     private suspend fun search(addons: List<Addon>, query: String) = client.searchAddons(addons, query).last()
 
-    private fun Outcome<List<MetaPreview>>.titles(): List<String> = (this as Outcome.Success).value.map { it.name }
+    private fun Outcome<SearchAnswer>.titles(): List<String> = (this as Outcome.Success).value.titles.map { it.name }
 
     @Test
     fun `an add-on is searchable through its movie and series catalogs that take the search extra`() {
@@ -109,7 +108,7 @@ class SearchTest {
 
         val result = search(listOf(cinemeta()), "denis villeneuve").answered.single().outcome
 
-        assertEquals(5, (result as Outcome.Success).value.size)
+        assertEquals(5, result.titles().size)
     }
 
     @Test
@@ -121,7 +120,8 @@ class SearchTest {
         )
         answer("/cinemeta/catalog/series/top/search=denis%20villeneuve.json", """{"metas":[]}""")
 
-        val titles = (search(listOf(cinemeta()), "denis villeneuve").answered.single().outcome as Outcome.Success).value
+        val titles =
+            (search(listOf(cinemeta()), "denis villeneuve").answered.single().outcome as Outcome.Success).value.titles
 
         assertEquals("Dune: Part Two", titles.first().name)
         assertTrue(fixture("cinemeta-catalog-search-person.json").contains("\"links\": []"))
@@ -137,7 +137,35 @@ class SearchTest {
 
         val result = search(listOf(cinemeta()), "dune").answered.single().outcome
 
-        assertEquals(3, (result as Outcome.Success).value.size)
+        assertEquals(3, result.titles().size)
+        assertEquals(listOf("series"), (result as Outcome.Success).value.missed.map { it.type.value })
+    }
+
+    @Test
+    fun `a catalog with matches or without answered, so nothing is missed`() = runBlocking {
+        answer("/cinemeta/catalog/movie/top/search=dune.json", fixture("cinemeta-catalog-search-dune.json"))
+        answer("/cinemeta/catalog/series/top/search=dune.json", """{"metas":[]}""")
+
+        val result = search(listOf(cinemeta()), "dune").answered.single().outcome
+
+        assertEquals(emptyList<Any>(), (result as Outcome.Success).value.missed)
+    }
+
+    @Test
+    fun `asking again asks only the catalogs given`() = runBlocking {
+        answer(
+            "/cinemeta/catalog/series/top/search=dune.json",
+            """{"metas":[{"id":"tt1","type":"series","name":"Dune Series"}]}""",
+        )
+        val addon = cinemeta()
+
+        val result = client.searchCatalogs(addon, addon.searchCatalogs().filter { it.type.value == "series" }, "dune")
+
+        assertEquals(listOf("Dune Series"), result.titles())
+        assertEquals(
+            listOf("/cinemeta/catalog/series/top/search=dune.json"),
+            synchronized(requested) { requested.toList() },
+        )
     }
 
     @Test

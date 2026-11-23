@@ -16,13 +16,13 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 
 /**
  * HTTP with no clock and no thread of its own, for tests of what happens over time: OkHttp's calls run on the caller's
- * thread and are answered from [routes] on the spot, so the only time a test sees is its test scheduler's. A path with
- * no route answers 404. Pass the test's own dispatcher as [ioDispatcher] and a request is done as soon as the scheduler
- * runs the coroutine that made it.
+ * thread and are answered from [routes] (a test may add one later) on the spot, so the only time a test sees is its
+ * test scheduler's. A path with no route answers 404. Pass the test's own dispatcher as [ioDispatcher] and a request is
+ * done as soon as the scheduler runs the coroutine that made it.
  */
 internal class VirtualHttp(
     ioDispatcher: CoroutineDispatcher,
-    private val routes: Map<String, String>,
+    val routes: MutableMap<String, String>,
     timeouts: AddonTimeouts = AddonTimeouts(),
 ) {
     private val paths = CopyOnWriteArrayList<String>()

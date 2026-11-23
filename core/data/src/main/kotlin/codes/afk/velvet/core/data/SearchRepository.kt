@@ -1,6 +1,8 @@
 package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.MetaPreview
 import kotlinx.coroutines.flow.Flow
 
@@ -22,6 +24,9 @@ public sealed interface AddonSearchStatus {
 /** One line per add-on under the results, in the user's order (AIOStreams first). */
 public data class AddonSearch(val addonName: String, val status: AddonSearchStatus)
 
+/** A search catalog of [addon] that failed or took too long for the query: Search offers to ask it again. */
+public data class MissedCatalog(val addon: Addon, val catalog: CatalogDefinition)
+
 /** What the search screen shows for one query. */
 public sealed interface SearchState {
     /** Nothing to search for: the field is empty or too short. The screen shows the recent searches. */
@@ -30,8 +35,9 @@ public sealed interface SearchState {
     /**
      * The titles found so far for [query], merged over the add-ons. [movies] and [series] are in relevance order, the
      * same title from two add-ons once. [top] is the best match (an exact name beats the first result) and is also in
-     * its list. [isSearching] is true while an add-on has yet to answer; [addons] says who answered what. People are
-     * not searched: add-ons return titles only (the matches on a director's name carry no person), so there is no
+     * its list. [isSearching] is true while an add-on has yet to answer; [addons] says who answered what; [missed] are
+     * the catalogs that were asked and did not answer, whose titles are missing (see [SearchRepository.retry]). People
+     * are not searched: add-ons return titles only (the matches on a director's name carry no person), so there is no
      * honest person result to show.
      */
     public data class Results(
@@ -41,6 +47,7 @@ public sealed interface SearchState {
         val top: MetaPreview?,
         val addons: List<AddonSearch>,
         val isSearching: Boolean,
+        val missed: List<MissedCatalog> = emptyList(),
     ) : SearchState {
         /** Nothing matched anywhere, and every add-on that could be asked has answered. */
         val isEmpty: Boolean
@@ -56,6 +63,12 @@ public interface SearchRepository {
      * is [SearchState.Idle] at once. Each add-on's answer is emitted as it arrives.
      */
     public fun results(queries: Flow<String>): Flow<SearchState>
+
+    /**
+     * [results] with what did not answer asked again: only its [SearchState.Results.missed] catalogs are asked, and
+     * what they find joins the titles already there. What still does not answer stays in `missed`.
+     */
+    public suspend fun retry(results: SearchState.Results): SearchState.Results
 
     /**
      * Up to [MAX_SUGGESTIONS] alternatives to offer when [query] found nothing, best first (see [didYouMean]): from the

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -94,6 +95,34 @@ class SearchPhoneTest : PocoScreenshotTest() {
     @Test fun someAddOnsStillWorking() = show(SearchSamples.partial, "phone-search-partial")
 
     @Test fun nothingFound() = show(SearchSamples.empty, "phone-search-empty")
+
+    @Test fun aCatalogDidNotAnswer() = show(SearchSamples.moviesMissed, "phone-search-missed")
+
+    @Test
+    fun `a missed catalog is named under the results and Try again asks it again`() {
+        show(SearchSamples.moviesMissed)
+
+        compose.onNodeWithTag("search:missed").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Movies from Cinemeta didn’t answer ·")).assertExists()
+        compose.onNodeWithTag("search:retry").performClick()
+
+        assertEquals(listOf("retryMissed"), actions.calls.filter { it.startsWith("retry") })
+    }
+
+    @Test
+    fun `while it asks again the line says so and nothing can be pressed`() {
+        show(SearchSamples.retrying)
+
+        compose.onNode(hasText("Trying again")).assertExists()
+        compose.onNodeWithTag("search:retry").assertDoesNotExist()
+    }
+
+    @Test
+    fun `when every catalog answered there is no line about it`() {
+        show(SearchSamples.found)
+
+        compose.onNodeWithTag("search:missed").assertDoesNotExist()
+    }
 
     @Test fun nothingFoundWithDidYouMean() = show(SearchSamples.didYouMean, "phone-search-did-you-mean")
 
