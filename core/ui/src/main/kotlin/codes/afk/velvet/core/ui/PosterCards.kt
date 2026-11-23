@@ -51,6 +51,10 @@ public fun TvPosterCard(
 public val MetaPreview.flightKey: FlightKey
     get() = FlightKey(type.value, id)
 
+/** The title's page, which a card of it opens and whose hero its picture flies into. */
+public val MetaPreview.flightKey: FlightKey
+    get() = FlightKey(type.value, id)
+
 private val Year = Regex("""\d{4}""")
 
 /** What goes under a poster: its year and first genre ("2023 · Drama"), or as much as is known; null for neither. */

@@ -65,10 +65,12 @@ private fun PosterArt(
     modifier: Modifier = Modifier,
     decodeHeight: Dp = DecodeHeight,
     arrives: Boolean = false,
+    origin: CoverOrigin? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val artwork = rememberAsyncArtwork(poster, decodeHeight * POSTER_ASPECT, decodeHeight, arrives = arrives)
-    Box(modifier.clip(VelvetShapes.art).background(VelvetColors.card)) {
+    val flies = origin?.modifier ?: Modifier
+    Box(modifier.clip(VelvetShapes.art).then(flies).background(VelvetColors.card)) {
         Image(artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (poster == null || artwork.isMissing()) {
             BasicText(
