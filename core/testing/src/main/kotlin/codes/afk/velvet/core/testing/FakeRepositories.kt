@@ -2,10 +2,12 @@ package codes.afk.velvet.core.testing
 
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.CatalogInfo
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
+import codes.afk.velvet.core.data.GenreTitles
 import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.QualityRepository
@@ -128,14 +130,19 @@ public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emp
     /** The sources [loadMore] was asked for. */
     public val loadMoreRequests: MutableList<CatalogSource> = mutableListOf()
 
-    private val genres = mutableMapOf<Pair<ContentType, String>, Outcome<List<MetaPreview>>>()
+    private val genres = mutableMapOf<Pair<ContentType, String>, Outcome<GenreTitles>>()
 
     /** The `(type, genre)` pairs [titlesInGenre] was asked for. */
     public val genreRequests: MutableList<Pair<ContentType, String>> = mutableListOf()
 
-    /** Makes [titlesInGenre] answer [outcome] for [genre] of [type]. */
-    public fun respondGenre(type: ContentType, genre: String, outcome: Outcome<List<MetaPreview>>) {
-        genres[type to genre] = outcome
+    /** Makes [titlesInGenre] answer [outcome] for [genre] of [type], as listed by [catalog]. */
+    public fun respondGenre(
+        type: ContentType,
+        genre: String,
+        outcome: Outcome<List<MetaPreview>>,
+        catalog: CatalogKey = CatalogKey(AddonKey("genre-catalogs"), type, "top"),
+    ) {
+        genres[type to genre] = outcome.map { GenreTitles(catalog, genre, it) }
     }
 
     /** What [info] answers for each catalog; a catalog not listed is not found. */
@@ -168,7 +175,7 @@ public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emp
         return pages[request] ?: Outcome.Success(emptyList())
     }
 
-    override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>> {
+    override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<GenreTitles> {
         genreRequests += type to genre
         return genres[type to genre] ?: Outcome.Failure(DomainError.NotFound)
     }

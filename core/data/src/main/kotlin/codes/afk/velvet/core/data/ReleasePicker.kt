@@ -44,17 +44,7 @@ constructor(
      * with it and the viewer's languages. Call it right before opening the player.
      */
     public suspend fun hand(videoId: String, title: String, release: Release) {
-        val playback = preferences.preferences.first().playback
-        chosen.set(
-            ChosenStream(
-                videoId = videoId,
-                title = title,
-                stream = release.stream,
-                subtitles = release.stream.subtitles,
-                preferredAudioLanguages = playback.audioLanguageCodes(),
-                preferredSubtitleLanguages = playback.subtitleLanguageCodes(),
-            )
-        )
+        chosen.set(release.toChosen(videoId, title, preferences.preferences.first().playback))
     }
 
     /**

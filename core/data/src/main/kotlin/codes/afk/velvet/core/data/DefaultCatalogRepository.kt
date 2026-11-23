@@ -88,9 +88,12 @@ constructor(
         return definition?.let { addon to it }
     }
 
-    override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>> {
+    override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<GenreTitles> {
         val found = addons.addons.first().genreCatalog(type, genre) ?: return Outcome.Failure(DomainError.NotFound)
-        return client.catalog(found.addon, type, found.definition.id, mapOf(GENRE to found.genre)).map { it.value }
+        val catalog = CatalogKey(found.addon.key, type, found.definition.id)
+        return client.catalog(found.addon, type, found.definition.id, mapOf(GENRE to found.genre)).map {
+            GenreTitles(catalog, found.genre, it.value)
+        }
     }
 
     private suspend fun fetchNextPage(addon: Addon, definition: CatalogDefinition, catalog: CatalogKey): Outcome<Int> =

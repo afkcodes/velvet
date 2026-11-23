@@ -3,7 +3,9 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.CatalogExtra
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.key
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -36,9 +38,11 @@ internal class CatalogGenreTest : CatalogTestBase() {
         install(a, b)
         route("b", "tt1", "tt2", extras = "/genre=Drama")
 
-        val titles = repository.titlesInGenre(ContentType.Movie, "drama").value()
+        val answer = repository.titlesInGenre(ContentType.Movie, "drama").value()
 
-        assertEquals(listOf("tt1", "tt2"), titles.map { it.id })
+        assertEquals(listOf("tt1", "tt2"), answer.titles.map { it.id })
+        assertEquals(CatalogKey(b.key, ContentType.Movie, "top"), answer.catalog)
+        assertEquals("Drama", answer.genre)
         assertEquals(1, harness.requestsTo("/b/catalog/movie/top/genre=Drama.json"))
         assertEquals(0, harness.requestsTo("/a/"))
     }
@@ -48,7 +52,7 @@ internal class CatalogGenreTest : CatalogTestBase() {
         install(harness.addon("a", catalogs = listOf(genreCatalog("top", options = emptyList()))))
         route("a", "tt3", extras = "/genre=Science%20Fiction")
 
-        val titles = repository.titlesInGenre(ContentType.Movie, "Science Fiction").value()
+        val titles = repository.titlesInGenre(ContentType.Movie, "Science Fiction").value().titles
 
         assertEquals(listOf("tt3"), titles.map { it.id })
     }
@@ -68,7 +72,7 @@ internal class CatalogGenreTest : CatalogTestBase() {
         install(a)
         route("a", "tt4", catalog = "top", extras = "/genre=Drama")
 
-        assertEquals(listOf("tt4"), repository.titlesInGenre(ContentType.Movie, "Drama").value().map { it.id })
+        assertEquals(listOf("tt4"), repository.titlesInGenre(ContentType.Movie, "Drama").value().titles.map { it.id })
     }
 
     @Test
