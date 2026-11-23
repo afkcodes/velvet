@@ -1,102 +1,183 @@
 package codes.afk.velvet.feature.player
 
+import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.testing.PhoneLandscapeScreenshotTest
+import codes.afk.velvet.core.testing.ScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
+import codes.afk.velvet.core.testing.allowWindowBlurs
+import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.player.preview.NoActions
+import codes.afk.velvet.feature.player.preview.PhoneSamples
 import codes.afk.velvet.feature.player.preview.PlayerSamples
 import codes.afk.velvet.feature.player.preview.PreviewLive
 import codes.afk.velvet.feature.player.preview.SampleLevels
+import codes.afk.velvet.feature.player.preview.phoneLive
 import codes.afk.velvet.feature.player.ui.phone.PlayerPhoneScreen
 import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
+import org.junit.Before
 import org.junit.Test
+import org.robolectric.annotation.Config
 
-/** Every state of the player on the phone turned on its side (915 x 412 dp). */
-class PlayerPhoneScreenshotTest : PhoneLandscapeScreenshotTest() {
-    private fun show(state: PlayerUiState, live: PreviewLive = PreviewLive()) {
-        compose.setContent {
-            VelvetTheme(FormFactor.Phone) { PlayerPhoneScreen(state, live, NoActions, SampleLevels) }
-        }
+/**
+ * Every state of the player on the phone, at the size its mock is drawn for: the POCO turned on its side (873 x 393 dp
+ * at 2.75x, the bars hidden as the player hides them). Glass is live, as on the POCO, over a made-up film.
+ */
+@Config(qualifiers = "w873dp-h393dp-land-440dpi")
+class PlayerPhoneScreenshotTest : ScreenshotTest() {
+    @Before
+    fun glassAndArt() {
+        installFakeArtwork(ApplicationProvider.getApplicationContext())
+        allowWindowBlurs()
+    }
+
+    private fun show(state: PlayerUiState, live: PreviewLive = phoneLive()) {
+        compose.setContent { VelvetTheme(FormFactor.Phone) { PlayerPhoneScreen(state, live, NoActions, SampleLevels) } }
         compose.waitForIdle()
     }
 
     @Test
-    fun controlsShownWhilePlaying() {
-        show(PlayerSamples.playing)
+    fun controls() {
+        show(PhoneSamples.playing)
         capture("phone-player-controls")
     }
 
     @Test
-    fun controlsShownWhilePaused() {
-        show(PlayerSamples.paused)
+    fun controlsWhilePaused() {
+        show(PhoneSamples.paused)
         capture("phone-player-paused")
     }
 
     @Test
-    fun subtitleOverTheVideoWithControlsHidden() {
-        show(PlayerSamples.withSubtitles, PreviewLive(cue = PlayerSamples.cue))
-        capture("phone-player-subtitles")
+    fun controlsWhileTheFilmWaitsForData() {
+        show(PhoneSamples.bufferingWithControls)
+        capture("phone-player-buffering-controls")
     }
 
     @Test
-    fun bufferingWithItsPercentage() {
-        show(PlayerSamples.buffering)
-        capture("phone-player-buffering")
+    fun subtitlesAndAudio() {
+        show(PhoneSamples.tracksPanel)
+        capture("phone-player-panel")
     }
 
     @Test
-    fun bufferingWithTheControlsHidden() {
-        show(PlayerSamples.bufferingHidden)
-        capture("phone-player-buffering-hidden")
+    fun episodes() {
+        show(PhoneSamples.episodesPanel)
+        capture("phone-player-episodes")
     }
 
     @Test
-    fun networkErrorOffersToTryAgain() {
-        show(PlayerSamples.network)
+    fun speed() {
+        show(PhoneSamples.speed)
+        capture("phone-player-speed")
+    }
+
+    @Test
+    fun pictureFit() {
+        show(PhoneSamples.fit)
+        capture("phone-player-fit")
+    }
+
+    @Test
+    fun more() {
+        show(PhoneSamples.more)
+        capture("phone-player-more")
+    }
+
+    @Test
+    fun sleepTimer() {
+        show(PhoneSamples.sleep)
+        capture("phone-player-sleep")
+    }
+
+    @Test
+    fun audioDelay() {
+        show(PhoneSamples.audioDelay)
+        capture("phone-player-audio-delay")
+    }
+
+    @Test
+    fun aboutThisRelease() {
+        show(PhoneSamples.about)
+        capture("phone-player-about")
+    }
+
+    @Test
+    fun starting() {
+        show(PhoneSamples.starting)
+        capture("phone-player-start")
+    }
+
+    @Test
+    fun resume() {
+        show(PhoneSamples.resume)
+        capture("phone-player-resume")
+    }
+
+    @Test
+    fun buffering() {
+        show(PhoneSamples.buffering)
+        capture("phone-player-buffer")
+    }
+
+    @Test
+    fun aReleaseThatFailedWithTheNextOneReady() {
+        show(PhoneSamples.failed)
+        capture("phone-player-error")
+    }
+
+    @Test
+    fun aDroppedConnectionOffersToTryAgain() {
+        show(PhoneSamples.dropped)
         capture("phone-player-error-network")
     }
 
     @Test
-    fun releaseGoneOffersAnotherRelease() {
-        show(PlayerSamples.sourceGone)
-        capture("phone-player-error-source")
+    fun upNext() {
+        show(PhoneSamples.upNext, phoneLive(inTheCredits = true))
+        capture("phone-player-upnext")
     }
 
     @Test
-    fun audioPanel() {
-        show(PlayerSamples.audioPanel)
-        capture("phone-player-audio-panel")
+    fun stillWatching() {
+        show(PhoneSamples.stillWatching)
+        capture("phone-player-still")
     }
 
     @Test
-    fun subtitlesPanel() {
-        show(PlayerSamples.subtitlesPanel)
-        capture("phone-player-subtitles-panel")
+    fun skipIntro() {
+        show(PhoneSamples.skipIntro)
+        capture("phone-player-skip")
     }
 
     @Test
-    fun menuPanel() {
-        show(PlayerSamples.menuPanel)
-        capture("phone-player-menu-panel")
-    }
-
-    @Test
-    fun statsOverlay() {
-        show(PlayerSamples.statsOverlay)
-        capture("phone-player-stats")
-    }
-
-    @Test
-    fun lockedShowsNothingOverTheVideo() {
-        show(PlayerSamples.locked)
+    fun locked() {
+        show(PhoneSamples.locked)
         capture("phone-player-locked")
     }
 
     @Test
-    fun resumedStartOffersToStartOver() {
-        show(PlayerSamples.resumed)
-        capture("phone-player-resumed")
+    fun brightness() {
+        show(PhoneSamples.brightness)
+        capture("phone-player-brightness")
+    }
+
+    @Test
+    fun aDoubleTapJump() {
+        show(PhoneSamples.jump)
+        capture("phone-player-jump")
+    }
+
+    @Test
+    fun statsForNerds() {
+        show(PhoneSamples.stats)
+        capture("phone-player-stats")
+    }
+
+    @Test
+    fun subtitlesOverTheFilm() {
+        show(PhoneSamples.playing.copy(controlsVisible = false), phoneLive(PlayerSamples.cue))
+        capture("phone-player-subtitles")
     }
 }
 

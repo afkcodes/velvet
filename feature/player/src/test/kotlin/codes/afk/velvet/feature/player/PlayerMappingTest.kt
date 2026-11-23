@@ -86,6 +86,28 @@ class PlayerMappingTest {
     @Test
     fun `with no audio tracks known the chip has no label`() {
         assertNull(trackPickers(PlayerState()).audioLabel)
+        assertNull(trackPickers(PlayerState()).audioWord)
+        assertEquals("Off", trackPickers(PlayerState()).subtitleWord)
+    }
+
+    @Test
+    fun `a short list shows each track's name and tag, and the options bar a word for each`() {
+        val atmos = audio(0, "English · Dolby Digital Plus 5.1 · Atmos", true).copy(name = "English", badge = "Atmos")
+        val plain = audio(1, "French · AAC 2.0").copy(name = "French", badge = "Stereo")
+        val sdh = subtitle(0, "English · SDH · SRT", true).copy(name = "English", badge = "SDH")
+        val picker = trackPickers(PlayerState(audioTracks = listOf(atmos, plain), subtitleTracks = listOf(sdh)))
+
+        assertEquals(listOf("English" to "Atmos", "French" to "Stereo"), picker.audio.map { it.name to it.tag })
+        assertEquals(listOf("Off" to null, "English" to "SDH"), picker.subtitles.map { it.name to it.tag })
+        assertEquals("Atmos", picker.audioWord)
+        assertEquals("English", picker.subtitleWord)
+    }
+
+    @Test
+    fun `audio with nothing to tell it apart is said by its language`() {
+        val picker = trackPickers(PlayerState(audioTracks = listOf(audio(0, "Japanese", true))))
+
+        assertEquals("Japanese", picker.audioWord)
     }
 
     @Test

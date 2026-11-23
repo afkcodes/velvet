@@ -29,24 +29,33 @@ internal fun PlaybackStatus.toUi(hasPlayed: Boolean = true): PlaybackUi =
         is PlaybackStatus.Error -> PlaybackUi.Failed(error.toKind())
     }
 
-/** The track pickers and what their chips say, from the tracks the engine reports. */
+/**
+ * The track pickers and what their chips say, from the tracks the engine reports: the whole label (the TV's chips) and
+ * a word (the phone's options bar: "Atmos" for the sound, "English" for the subtitles).
+ */
 internal data class TrackPickers(
     val audio: List<TrackRowUi>,
     val subtitles: List<TrackRowUi>,
     val audioLabel: String?,
     val subtitleLabel: String,
+    val audioWord: String?,
+    val subtitleWord: String,
 )
 
 /** Audio as labelled; subtitles with "Off" first, selected when no subtitle track is. */
 internal fun trackPickers(state: PlayerState): TrackPickers {
-    val audio = state.audioTracks.map { TrackRowUi(it.id, it.label, it.isSelected) }
-    val subtitles = state.subtitleTracks.map { TrackRowUi(it.id, it.label, it.isSelected) }
+    val audio = state.audioTracks.map { TrackRowUi(it.id, it.label, it.isSelected, it.name, it.badge) }
+    val subtitles = state.subtitleTracks.map { TrackRowUi(it.id, it.label, it.isSelected, it.name, it.badge) }
     val noneSelected = subtitles.none { it.selected }
+    val playingAudio = audio.firstOrNull { it.selected }
+    val showing = subtitles.firstOrNull { it.selected }
     return TrackPickers(
         audio = audio,
         subtitles = listOf(TrackRowUi(null, PlayerUiState.SUBTITLES_OFF, noneSelected)) + subtitles,
-        audioLabel = audio.firstOrNull { it.selected }?.label,
-        subtitleLabel = subtitles.firstOrNull { it.selected }?.label ?: PlayerUiState.SUBTITLES_OFF,
+        audioLabel = playingAudio?.label,
+        subtitleLabel = showing?.label ?: PlayerUiState.SUBTITLES_OFF,
+        audioWord = playingAudio?.let { it.tag ?: it.name },
+        subtitleWord = showing?.name ?: PlayerUiState.SUBTITLES_OFF,
     )
 }
 

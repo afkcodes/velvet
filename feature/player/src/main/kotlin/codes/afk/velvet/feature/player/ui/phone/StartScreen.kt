@@ -1,0 +1,87 @@
+package codes.afk.velvet.feature.player.ui.phone
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.QualityBadge
+import codes.afk.velvet.core.designsystem.component.SoftArt
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.ui.HeroLogo
+import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.feature.player.ReleaseUi
+import codes.afk.velvet.feature.player.StartingUi
+
+// `.start`: the logo at most 260 x 72, the ring 26 below it (52 dp), the episode 16 below that and the release 6 below.
+private val LogoWidth = 260.dp
+private val LogoHeight = 72.dp
+private val RingAbove = 26.dp
+private val RingSize = 52.dp
+private val WhatAbove = 16.dp
+private val FromAbove = 6.dp
+private val FromGap = 6.dp
+
+/** The art is read about as small as `SoftArt` lays it out: an eighth of the screen and its bleed. */
+private val ArtWidth = 120.dp
+private val ArtHeight = 60.dp
+
+/**
+ * While a video starts, the title's own art fills the screen, blurred and dark (`.start .bg`). It is part of the
+ * picture, so the Back button's glass reads it.
+ */
+@Composable
+internal fun StartArt(url: String, modifier: Modifier = Modifier) {
+    SoftArt(rememberArtwork(url, ArtWidth, ArtHeight, arrives = true), modifier.fillMaxSize())
+}
+
+/**
+ * What is starting and from where (the mock's `pl-start`): the title's logo as a light silhouette (its name where it
+ * has none), the buffer's fill in a ring, the episode, and the release's badges and source. [percent] is the buffer's
+ * fill.
+ */
+@Composable
+internal fun StartWords(starting: StartingUi, title: String, percent: Int, modifier: Modifier = Modifier) {
+    val typography = VelvetTheme.typography
+    Column(modifier.testTag("player:starting"), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (starting.logo != null) {
+            HeroLogo(starting.logo, isDark = true, contentDescription = title, LogoWidth, LogoHeight)
+        } else {
+            BasicText(title, style = typography.player.momentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(RingAbove))
+        Box(Modifier.size(RingSize).ring(RingSpec.Start) { percent / PERCENT }, Alignment.Center) {
+            BasicText("$percent%", style = typography.player.startPercent)
+        }
+        starting.what?.let {
+            Spacer(Modifier.height(WhatAbove))
+            BasicText(it, style = typography.player.starting.copy(textAlign = TextAlign.Center), maxLines = 1)
+        }
+        starting.release?.let {
+            Spacer(Modifier.height(FromAbove))
+            ReleaseLine(it)
+        }
+    }
+}
+
+private const val PERCENT = 100f
+
+/** The release's badges, then "· RealDebrid". */
+@Composable
+private fun ReleaseLine(release: ReleaseUi) {
+    Row(horizontalArrangement = Arrangement.spacedBy(FromGap), verticalAlignment = Alignment.CenterVertically) {
+        release.badges.forEach { QualityBadge(it) }
+        release.source?.let { BasicText("· $it", style = VelvetTheme.typography.player.source) }
+    }
+}

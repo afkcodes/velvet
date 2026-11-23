@@ -70,10 +70,14 @@ internal class UpNextModel(
 
     private class Prepared(val up: NextUp, val creditsMs: Long)
 
-    /** Finds the next episode and its release shortly before the credits; null when there is none to offer. */
+    /**
+     * Names the next episode as soon as the series' episodes are known (the controls' Next plays it), then finds its
+     * release shortly before the credits; null when there is none to offer.
+     */
     private suspend fun prepare(playing: PlayingVideo): Prepared? {
         val detail = session.detail()
         val video = detail?.let { nextEpisodeOf(it.videos, playing.videoId, services.clock.instant()) } ?: return null
+        local.update { it.copy(next = video.id) }
         val durationMs = controller.state.map { it.durationMs }.filterNotNull().first()
         val creditsMs = creditsStartMs(controller.state.value.chapters, durationMs, playing.choice.creditsStartMs)
         controller.progress.first { it.positionMs >= creditsMs - PRELOAD_BEFORE_CREDITS_MS }
