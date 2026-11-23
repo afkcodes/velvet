@@ -19,13 +19,15 @@ internal object PlaybackAudio {
      * the stats can say when the system mixes the sound down; null when the system doesn't say (before Android 13, or a
      * device that lists no channel counts). One call to the audio service: read it when the output opens.
      */
-    fun deviceChannels(context: Context): Int? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-        val audio = context.getSystemService(AudioManager::class.java) ?: return null
-        return audio
-            .getAudioDevicesForAttributes(attributes.platformAudioAttributes)
-            .firstOrNull()
-            ?.channelCounts
-            ?.maxOrNull()
-    }
+    fun deviceChannels(context: Context): Int? =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            null
+        } else {
+            context
+                .getSystemService(AudioManager::class.java)
+                ?.getAudioDevicesForAttributes(attributes.platformAudioAttributes)
+                ?.firstOrNull()
+                ?.channelCounts
+                ?.maxOrNull()
+        }
 }

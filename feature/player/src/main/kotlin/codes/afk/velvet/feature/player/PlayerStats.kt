@@ -49,10 +49,17 @@ private fun videoRows(diagnostics: PlaybackDiagnostics): List<StatRow> {
  * "TrueHD 7.1 → sent to the receiver as TrueHD", or "DTS:X → no decoder here → no sound".
  */
 private fun audioRows(audio: AudioDiagnostics?, unplayable: List<String>): List<StatRow> {
-    if (audio == null) {
-        if (unplayable.isEmpty()) return emptyList()
-        return listOf(StatRow("Audio", listOf(unplayable.joinToString(", "), "no decoder here", "no sound").route()))
-    }
+    val steps =
+        when {
+            audio != null -> wayOut(audio)
+            unplayable.isNotEmpty() -> listOf(unplayable.joinToString(", "), "no decoder here", "no sound")
+            else -> return emptyList()
+        }
+    return listOf(StatRow("Audio", steps.joinToString(ROUTE)))
+}
+
+/** The stream, then who decodes it and what reaches the output, or the receiver it is sent to. */
+private fun wayOut(audio: AudioDiagnostics): List<String> {
     val stream = listOfNotNull(audio.codec, audio.channels?.let(::channelLayout)).joinToString(" ")
     val onward =
         if (audio.isPassthrough) {
@@ -63,10 +70,8 @@ private fun audioRows(audio: AudioDiagnostics?, unplayable: List<String>): List<
                 audio.outputChannels?.let(::channelLayout),
             )
         }
-    return listOf(StatRow("Audio", (listOf(stream) + onward).route()))
+    return listOf(stream) + onward
 }
-
-private fun List<String>.route(): String = joinToString(ROUTE)
 
 private fun channelLayout(channels: Int): String = ChannelLayouts[channels] ?: "$channels channels"
 
