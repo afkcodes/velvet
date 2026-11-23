@@ -34,12 +34,14 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.ui.CardMenuSheet
 import codes.afk.velvet.core.ui.PhoneGridPoster
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.library.LibraryActions
 import codes.afk.velvet.feature.library.LibraryContent
 import codes.afk.velvet.feature.library.LibraryPoster
 import codes.afk.velvet.feature.library.LibraryUiState
+import codes.afk.velvet.feature.library.toSubject
 
 /** `.grid3`: three posters a line, 12 dp apart, 16 dp between lines; each picture 168 dp tall. */
 private const val COLUMNS = 3
@@ -55,11 +57,13 @@ private const val POSTER_TYPE = "poster"
  * The Library on the phone, the mock's `library.html`: the page's title, All / Movies / Series and the order, then
  * Continue Watching as a row of stills and My List as a grid of posters, three a line, each with its "NEW EP" tag when
  * an episode is out after the last one watched. Everything above the grid is its first item, so the page's glow (which
- * its glass reads) moves with it for as long as it can be seen. The grid scrolls under the app's tab bar.
+ * its glass reads) moves with it for as long as it can be seen. The grid scrolls under the app's tab bar. A long press
+ * on a still or a poster raises its menu as the sheet ([CardMenuSheet]), which offers taking a title off My List.
  */
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
     val arrived = rememberArrivedAfter(state.content == LibraryContent.Loading)
+    CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         val grid = rememberLazyGridState()
         val page = rememberBackdrop()
@@ -120,7 +124,7 @@ private fun Poster(poster: LibraryPoster, actions: LibraryActions, modifier: Mod
         height = PosterHeight,
         onClick = { actions.onOpen(poster) },
         modifier = modifier.padding(bottom = RowGap).testTag("library:poster:${poster.id}"),
-        onLongClick = { actions.onRemoveFromWatchlist(poster) },
+        onLongClick = { actions.onLongPress(poster.toSubject(inContinue = false)) },
     ) {
         if (poster.tags.newEpisode) NewEpisodeTag()
     }

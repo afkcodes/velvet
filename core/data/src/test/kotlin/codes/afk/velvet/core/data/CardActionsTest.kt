@@ -2,8 +2,11 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
+import codes.afk.velvet.core.model.VideoUnderWay
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.isWatched
 import codes.afk.velvet.core.testing.FakeMetaRepository
@@ -18,6 +21,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -115,6 +119,70 @@ class CardActionsTest {
 
         assertTrue(menu(series).none { it is CardAction.PlayNext })
         assertEquals(CardAction.Resume(ContentType.Series, "tt5:1:3"), menu(series).first())
+    }
+
+    @Test
+    fun `an episode under way heads its menu with its name and where the viewer stopped`() = runTest {
+        knowSeries(1, 2, 3, 4)
+        progress.record("tt5:1:3", series, 12.minutes, 50.minutes)
+
+        assertEquals(
+            VideoUnderWay("tt5:1:3", "E3", 12.minutes, 50.minutes),
+            actions.menuFor(CardSubject(series, inContinue = true)).underWay,
+        )
+    }
+
+    @Test
+    fun `an episode the add-on lists under another id is still named, by its season and number`() = runTest {
+        meta.respond(
+            ContentType.Series,
+            "tt5",
+            Outcome.Success(
+                metaDetail("tt5", "Show", ContentType.Series)
+                    .copy(videos = listOf(Video("other-3", "Who Is Alive?", 1, 3, null, null, null)))
+            ),
+        )
+        progress.record("tt5:1:3", series, 12.minutes, 50.minutes)
+
+        assertEquals("Who Is Alive?", actions.menuFor(CardSubject(series)).underWay?.episodeName)
+    }
+
+    @Test
+    fun `a series that cannot be looked up still says where the viewer stopped, without the episode's name`() =
+        runTest {
+            progress.record("tt5:1:3", series, 12.minutes, 50.minutes)
+
+            assertEquals(
+                VideoUnderWay("tt5:1:3", null, 12.minutes, 50.minutes),
+                actions.menuFor(CardSubject(series)).underWay,
+            )
+        }
+
+    @Test
+    fun `a movie under way heads its menu with where the viewer stopped`() = runTest {
+        progress.record("tt1", movie, 20.minutes, 100.minutes)
+
+        assertEquals(
+            VideoUnderWay("tt1", null, 20.minutes, 100.minutes),
+            actions.menuFor(CardSubject(movie)).underWay,
+        )
+    }
+
+    @Test
+    fun `nothing is under way for a title never played or one finished`() = runTest {
+        assertNull(actions.menuFor(CardSubject(movie)).underWay)
+
+        progress.record("tt1", movie, 99.minutes, 100.minutes)
+
+        assertNull(actions.menuFor(CardSubject(movie)).underWay)
+    }
+
+    @Test
+    fun `the still a continue-watching card showed heads its menu, and a poster's menu has none`() = runTest {
+        progress.record("tt1", movie, 20.minutes, 100.minutes)
+
+        assertEquals("still.jpg", actions.menuFor(CardSubject(movie, inContinue = true, still = "still.jpg")).still)
+        assertNull(actions.menuFor(CardSubject(movie)).still)
     }
 
     @Test

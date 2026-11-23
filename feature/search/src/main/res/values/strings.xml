@@ -26,6 +26,8 @@
     <string name="search_loading">Searching</string>
     <string name="search_field_placeholder">Films and shows</string>
     <string name="search_recent_short">Recent</string>
+    <!-- The genres to browse with nothing typed (search.html). -->
+    <string name="search_browse">Browse</string>
     <string name="search_filter_all">All</string>
     <string name="search_top_kind">Top result · %1$s</string>
     <string name="search_play">Play</string>

@@ -1,5 +1,8 @@
 package codes.afk.velvet.core.data
 
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardMenu
+import codes.afk.velvet.core.model.CardSubject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.search
 
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.ui.TopDestination
 
@@ -13,4 +14,9 @@ public class SearchNavigation(
     public val onResume: (type: ContentType, videoId: String) -> Unit,
     /** Goes to another page of the top navigation. */
     public val onSelectDestination: (TopDestination) -> Unit,
+    /**
+     * Opens [catalog] on [genre] (See all), from a tile of Browse; null where the app has no See all (TV, whose Search
+     * shows no Browse yet).
+     */
+    public val onBrowse: ((catalog: CatalogKey, genre: String) -> Unit)? = null,
 )

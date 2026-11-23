@@ -17,6 +17,10 @@ public fun episodeOf(videoId: String): Pair<Int, Int>? {
     return if (parts.size == VIDEO_ID_PARTS && season != null && episode != null) season to episode else null
 }
 
+/** "S2, E5" for an episode's video id (`tt0903747:2:5`), as the mocks write it; null for a movie. */
+public fun episodeLabel(videoId: String): String? =
+    episodeOf(videoId)?.let { (season, episode) -> "S$season, E$episode" }
+
 /** "31 min left" or "1 h 4 min left", rounded up; null when the duration is unknown or the video is finished. */
 public fun timeLeftLabel(position: Duration, duration: Duration): String? {
     if (duration <= Duration.ZERO) return null
@@ -29,16 +33,16 @@ public fun timeLeftLabel(position: Duration, duration: Duration): String? {
  * h 4 min left" for a movie. A part that is not known is left out, so an empty label means there is nothing to add.
  */
 public fun continueLabel(progress: WatchProgress): String =
-    listOfNotNull(
-            episodeOf(progress.videoId)?.let { (season, episode) -> "S$season, E$episode" },
-            timeLeftLabel(progress.position, progress.duration),
-        )
+    listOfNotNull(episodeLabel(progress.videoId), timeLeftLabel(progress.position, progress.duration))
         .joinToString(" · ")
 
 /** How far into the video the user is, 0 to 1; zero when the duration is unknown. */
-public fun continueFraction(progress: WatchProgress): Float {
-    val total = progress.duration.inWholeMilliseconds
-    return if (total <= 0) 0f else (progress.position.inWholeMilliseconds.toFloat() / total).coerceIn(0f, 1f)
+public fun continueFraction(progress: WatchProgress): Float = fractionOf(progress.position, progress.duration)
+
+/** How far [position] is into [duration], 0 to 1; zero when the duration is unknown. */
+internal fun fractionOf(position: Duration, duration: Duration): Float {
+    val total = duration.inWholeMilliseconds
+    return if (total <= 0) 0f else (position.inWholeMilliseconds.toFloat() / total).coerceIn(0f, 1f)
 }
 
 /** The episode of [progress] in [detail], when the add-on lists it. */

@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonSearch
 import codes.afk.velvet.core.data.AddonSearchStatus
+import codes.afk.velvet.core.data.Browse
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CardMenuHost
+import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
@@ -17,6 +19,7 @@ import codes.afk.velvet.core.ui.ArtworkAnalysis
 import codes.afk.velvet.core.ui.formatRuntime
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +45,7 @@ internal class SearchViewModel
 constructor(
     private val search: SearchRepository,
     private val meta: MetaRepository,
+    private val catalogs: CatalogRepository,
     private val analysis: ArtworkAnalysis,
     private val watchlist: WatchlistRepository,
     cardActions: CardActions,
@@ -57,9 +61,15 @@ constructor(
     // Idle until the repository has settled on a query that is worth searching: the field itself never waits.
     private val results = search.results(query).onStart { emit(SearchState.Idle) }
 
+    /** The genres to browse, worked out once for the screen's life (their pages are kept a day). */
+    private val browse = flow {
+        emit(catalogs.browse()?.toTiles().orEmpty().toImmutableList())
+    }
+        .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+
     val state: StateFlow<SearchUiState> =
-        combine(query, search.recent, results) { query, recent, results ->
-                SearchUiState(query, recent.toImmutableList(), results.toContent(query))
+        combine(query, search.recent, results, browse) { query, recent, results, browse ->
+                SearchUiState(query, recent.toImmutableList(), results.toContent(query), browse = browse)
             }
             .flatMapLatest(::withTopDetail)
             .combine(watchlist.items) { state, saved -> state.withTopOnList(saved) }
@@ -187,6 +197,8 @@ private fun SearchUiState.withTopOnList(saved: List<WatchlistItem>): SearchUiSta
     val onList = saved.any { it.type == top.title.type && it.id == top.title.id }
     return if (onList == top.onList) this else copy(content = found.copy(top = top.copy(onList = onList)))
 }
+
+private fun Browse.toTiles(): List<BrowseTile> = genres.map { BrowseTile(catalog, it.genre, it.art) }
 
 private fun AddonSearch.toLine(): AddonLine =
     when (val found = status) {

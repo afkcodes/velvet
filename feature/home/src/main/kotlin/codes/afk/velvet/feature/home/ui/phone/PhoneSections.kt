@@ -15,11 +15,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.ui.PhoneContinueCard
 import codes.afk.velvet.core.ui.PhonePosterCard
+import codes.afk.velvet.core.ui.toSubject
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.RowItem
@@ -74,7 +76,11 @@ private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, modifi
         SectionHeader(stringResource(R.string.home_continue_watching), Modifier.padding(horizontal = Gutter))
         LazyRow(Modifier.padding(top = RailTop), contentPadding = RailPadding, horizontalArrangement = CardGap) {
             items(item.cards, key = { it.videoId }, contentType = { CONTINUE_TYPE }) { card ->
-                PhoneContinueCard(card, onClick = { actions.onResume(card.type, card.videoId) })
+                PhoneContinueCard(
+                    card,
+                    onClick = { actions.onResume(card.type, card.videoId) },
+                    onLongClick = { actions.onLongPress(card.toSubject()) },
+                )
             }
         }
     }
@@ -98,7 +104,11 @@ private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier 
                 if (index == row.titles.lastIndex && row.canLoadMore) {
                     LaunchedEffect(row.key, row.titles.size) { actions.onLoadMore(row.key) }
                 }
-                PhonePosterCard(title, onClick = { actions.onOpenTitle(title.type, title.id, title.poster) })
+                PhonePosterCard(
+                    title,
+                    onClick = { actions.onOpenTitle(title.type, title.id, title.poster) },
+                    onLongClick = { actions.onLongPress(title.toSubject()) },
+                )
             }
         }
     }

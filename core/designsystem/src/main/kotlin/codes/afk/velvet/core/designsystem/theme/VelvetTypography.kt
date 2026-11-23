@@ -214,8 +214,17 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
     /** A sheet's action ("Mark this episode watched"): 15.5 medium. */
     public val sheetAction: TextStyle = cut(MEDIUM, 15.5f, VelvetColors.fg, lineHeight = NORMAL_LINE)
 
-    /** What an action is about, at its end ("E4", "Remove"): 13.5, tertiary. */
-    public val sheetValue: TextStyle = cut(REGULAR, 13.5f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
+    /** What an action is about, at its end ("E4", "Remove"): 13.5 medium (the row's weight), tertiary. */
+    public val sheetValue: TextStyle = cut(MEDIUM, 13.5f, VelvetColors.fg3, lineHeight = NORMAL_LINE)
+
+    /** What a setting does, under its name on its sheet (`.sheet2 .sub`): 13.5/19 medium, tertiary. */
+    public val sheetExplainer: TextStyle = cut(MEDIUM, 13.5f, VelvetColors.fg3, lineHeight = 19f / 13.5f)
+
+    /** The name on a tile of art (a genre to browse, `.tile b`): 17 bold, -0.2 dp. */
+    public val tileLabel: TextStyle = cut(BOLD, 17f, VelvetColors.fg, spacing = -0.2f / 17f, lineHeight = NORMAL_LINE)
+
+    /** A word beside a choice's name ("Default", `.pick b em`): 10.5/18 semibold, secondary. */
+    public val sheetTag: TextStyle = cut(SEMI_BOLD, 10.5f, VelvetColors.fg2, lineHeight = 18f / 10.5f)
 
     // The phone's browsing pages (Search, Library, Settings, See all, an add-on's page, Setup), from `pages.css` and
     // `more.css`. Lines without a line height in the mock are CSS's `normal`.

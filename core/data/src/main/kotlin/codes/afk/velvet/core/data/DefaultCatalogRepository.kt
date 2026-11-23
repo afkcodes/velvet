@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "Catalogs"
 
@@ -47,6 +48,9 @@ constructor(
     private val logger: Logger,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : CatalogRepository {
+    /** Search's Browse, kept apart: it reads the same add-ons and keeps its pages in the same cache. */
+    private val browsing = GenreBrowsing(addons, network, client, store, clock)
+
     @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
     override fun homeRows(): Flow<HomeRows> =
         combine(addons.addons.map { it.homeSources() }.distinctUntilChanged(), network.isOnline) { sources, online ->
@@ -95,6 +99,8 @@ constructor(
             GenreTitles(catalog, found.genre, it.value)
         }
     }
+
+    override suspend fun browse(): Browse? = withContext(defaultDispatcher) { browsing.browse() }
 
     private suspend fun fetchNextPage(addon: Addon, definition: CatalogDefinition, catalog: CatalogKey): Outcome<Int> =
         storageOutcome {

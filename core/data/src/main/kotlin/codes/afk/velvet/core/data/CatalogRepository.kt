@@ -70,6 +70,15 @@ public interface CatalogRepository {
      */
     public suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<GenreTitles>
 
+    /**
+     * What Search offers to browse with nothing typed: up to eight genres of the first movie catalog, in add-on order,
+     * that lists its genres (Action, Sci-Fi, Drama, Comedy, Crime, Thriller, History and Mystery first when it has
+     * them), each with the backdrop of the first title the catalog lists in it that no earlier genre took (its poster
+     * when the add-on gives no backdrop). A genre's page is kept a day, so this seldom asks anyone; offline only what
+     * is kept is used, and a genre that could not be asked has no picture. Null when no catalog lists its genres.
+     */
+    public suspend fun browse(): Browse?
+
     /** What [catalog] offers, or null when its add-on is not installed (or switched off) or no longer has it. */
     public suspend fun info(catalog: CatalogKey): CatalogInfo?
 

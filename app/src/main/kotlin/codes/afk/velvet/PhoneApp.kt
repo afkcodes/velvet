@@ -105,7 +105,7 @@ private fun PhoneChrome(navigator: PhoneNavigator, stage: StageState, pages: Bac
 @Composable
 private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLauncher): (NavKey) -> NavEntry<NavKey> {
     val navigation = rememberHomeNavigation(navigator, launcher, seeAll = true)
-    val searchNavigation = rememberSearchNavigation(navigator, launcher)
+    val searchNavigation = rememberSearchNavigation(navigator, launcher, seeAll = true)
     val libraryNavigation = rememberLibraryNavigation(navigator, launcher)
     val settingsNavigation = rememberSettingsNavigation(navigator, phone = true)
     val seeAllNavigation = rememberSeeAllNavigation(navigator, launcher)
@@ -116,7 +116,8 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
         entry<Search> { SearchPhoneRoute(searchNavigation) }
         entry<Library> { LibraryPhoneRoute(libraryNavigation) }
         entry<Settings> { SettingsPhoneRoute(settingsNavigation) }
-        entry<SeeAll> { key ->
+        // See all belongs to the tab it was opened on, as a title's page does: the tab bar stays over it.
+        entry<SeeAll>(metadata = StageMetadata.keepsTabBar()) { key ->
             SeeAllPhoneRoute(key.addon, key.type, key.catalogId, seeAllNavigation, genre = key.genre)
         }
         entry<AddonPage> { key -> AddonPagePhoneRoute(key.addon, addonNavigation) }

@@ -19,4 +19,6 @@ dependencies {
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The card menu's tests raise the sheet, which hears Back: the test host activity must carry that dispatcher.
+    testImplementation(libs.androidx.activity.compose)
 }

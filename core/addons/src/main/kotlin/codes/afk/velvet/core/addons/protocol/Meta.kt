@@ -112,6 +112,7 @@ private fun MetaDto.toPreview() =
         releaseInfo = releaseInfo,
         imdbRating = rating(),
         genres = genres.ifEmpty { genre },
+        background = background,
     )
 
 private fun MetaDto.toDetail() =

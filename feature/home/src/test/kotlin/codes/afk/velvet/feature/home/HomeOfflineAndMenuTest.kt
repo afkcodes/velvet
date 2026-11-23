@@ -1,13 +1,13 @@
 package codes.afk.velvet.feature.home
 
 import app.cash.turbine.test
-import codes.afk.velvet.core.data.CardAction
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.data.toSubject
+import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.key
@@ -23,6 +23,7 @@ import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
 import codes.afk.velvet.core.ui.ArtworkAnalysis
+import codes.afk.velvet.core.ui.toSubject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -145,6 +146,9 @@ class HomeOfflineAndMenuTest {
             assertEquals("tt1", menu.title.id)
             assertTrue(menu.actions.any { it is CardAction.RemoveFromContinue })
             assertTrue(menu.actions.first() is CardAction.Resume)
+            // Its head: the still the card showed, and where the viewer stopped.
+            assertEquals(card.artwork, menu.still)
+            assertEquals(10.minutes, menu.underWay?.position)
         }
     }
 

@@ -50,8 +50,8 @@ public val CardKind.phoneCardHeight: Dp
 /**
  * The base tappable card on the phone: [artwork] in a radius-8 card of a [kind] (2:3 poster or 16:9), with [content]
  * drawn over it (progress, a logo, a badge) and an optional [label] below. It goes down to 96.5 % while pressed, as
- * Uta's tiles do. There is no focus effect: that is the TV's language. [contentDescription] is what a screen reader
- * says.
+ * Uta's tiles do; a long press calls [onLongClick] (its menu). There is no focus effect: that is the TV's language.
+ * [contentDescription] is what a screen reader says.
  */
 @Composable
 public fun PhoneCard(
@@ -60,11 +60,14 @@ public fun PhoneCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     kind: CardKind = CardKind.Poster,
+    onLongClick: (() -> Unit)? = null,
     label: (@Composable () -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     Column(
-        modifier.width(kind.phoneWidth).pressable(onClick, PressScale.TILE, contentDescription = contentDescription)
+        modifier
+            .width(kind.phoneWidth)
+            .pressable(onClick, PressScale.TILE, onLongClick = onLongClick, contentDescription = contentDescription)
     ) {
         Box(Modifier.fillMaxWidth().height(kind.phoneHeight).clip(VelvetShapes.art).background(VelvetColors.card)) {
             Image(

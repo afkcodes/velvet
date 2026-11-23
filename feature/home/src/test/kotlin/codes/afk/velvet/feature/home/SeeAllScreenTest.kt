@@ -1,16 +1,28 @@
 package codes.afk.velvet.feature.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
-import codes.afk.velvet.core.data.CardAction
-import codes.afk.velvet.core.data.CardSubject
+import codes.afk.velvet.core.designsystem.frost.backdropSource
+import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.CardAction
+import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.ui.PhoneTabBar
+import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.seeall.SeeAllActions
 import codes.afk.velvet.feature.home.seeall.SeeAllContent
 import codes.afk.velvet.feature.home.seeall.SeeAllUiState
@@ -90,7 +102,7 @@ private class RecordingSeeAll : SeeAllActions {
     }
 
     override fun onLongPress(subject: CardSubject) {
-        calls += "longPress"
+        calls += "longPress:${subject.title.id}"
     }
 
     override fun onMenuAction(action: CardAction) = Unit
@@ -98,7 +110,10 @@ private class RecordingSeeAll : SeeAllActions {
     override fun onDismissMenu() = Unit
 }
 
-/** Every state of See all on the phone at the POCO's size, and touch. It opens over Home, with no tab bar. */
+/**
+ * Every state of See all on the phone at the POCO's size, and touch. It opens over Home and keeps Home's tab bar, which
+ * the frame draws over it as the app does.
+ */
 class SeeAllPhoneTest : PocoScreenshotTest() {
     private val actions = RecordingSeeAll()
 
@@ -108,7 +123,21 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
     }
 
     private fun show(state: SeeAllUiState, name: String? = null) {
-        showOnPoco { SeeAllPhoneScreen(state, actions) }
+        showOnPoco {
+            VelvetTheme(FormFactor.Phone) {
+                val pages = rememberBackdrop()
+                Box(Modifier.fillMaxSize()) {
+                    SeeAllPhoneScreen(state, actions, Modifier.backdropSource(pages))
+                    PhoneTabBar(
+                        persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
+                        TopDestination.Home,
+                        {},
+                        pages,
+                        Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            }
+        }
         if (name != null) captureWindow(name)
     }
 
@@ -150,6 +179,15 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
             listOf("genre:Comedy", "genre:null", "open:tt1", "back", "retry"),
             actions.calls.filter { !it.startsWith("visible") },
         )
+    }
+
+    @Test
+    fun `holding a title opens its menu`() {
+        show(SeeAllSamples.loaded)
+
+        compose.onNodeWithTag("seeall:title:tt1").performTouchInput { longClick() }
+
+        assertEquals(listOf("longPress:tt1"), actions.calls.filter { it.startsWith("longPress") })
     }
 
     @Test

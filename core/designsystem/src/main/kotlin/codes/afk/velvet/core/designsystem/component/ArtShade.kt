@@ -75,4 +75,7 @@ public object ArtShades {
 
     /** Under the TV's top bar. */
     public val TvTop: List<ShadeStop> = listOf(ShadeStop(0f, 0.6f), ShadeStop(0.2f, 0f), ShadeStop(1f, 0f))
+
+    /** Under a tile's name (`.tile::after`): 78 % at the bottom edge, 10 % from 70 % up. */
+    public val Tile: List<ShadeStop> = listOf(ShadeStop(0f, 0.78f), ShadeStop(0.7f, 0.1f), ShadeStop(1f, 0.1f))
 }

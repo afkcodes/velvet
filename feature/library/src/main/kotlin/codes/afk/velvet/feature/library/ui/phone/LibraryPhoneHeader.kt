@@ -36,6 +36,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.core.ui.PhoneContinueCard
+import codes.afk.velvet.core.ui.toSubject
 import codes.afk.velvet.feature.library.LibraryActions
 import codes.afk.velvet.feature.library.LibraryContent
 import codes.afk.velvet.feature.library.LibraryFilter
@@ -152,6 +153,7 @@ private fun ContinueRow(state: LibraryUiState, actions: LibraryActions) {
                     card,
                     { actions.onResume(card) },
                     Modifier.testTag("library:continue:${card.videoId}"),
+                    onLongClick = { actions.onLongPress(card.toSubject()) },
                 )
             }
         }

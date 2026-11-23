@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -26,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.StripUnderTopBar
@@ -45,7 +45,9 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.ui.CardMenuSheet
 import codes.afk.velvet.core.ui.PhoneGridPoster
+import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.core.ui.year
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.seeall.SeeAllActions
@@ -62,15 +64,16 @@ private val RowGap = 18.dp
 private val PosterHeight = 176.dp
 private const val SKELETONS = 12
 private const val HEADER_KEY = "header"
-private val EndSpace = 24.dp
 
 /**
  * One catalog in full on the phone, the mock's `m-seeall.html`: Back of frost over the page, the catalog's name and
  * add-on, its genres as chips (All first, unless the add-on lists the catalog only by genre), then its titles three a
- * line, the next page asked for as the last lines come into view. It is opened over Home, with no tab bar.
+ * line, the next page asked for as the last lines come into view. It is opened over Home and keeps its tab bar, which
+ * the grid scrolls under. A long press on a poster raises its menu as the sheet ([CardMenuSheet]).
  */
 @Composable
 internal fun SeeAllPhoneScreen(state: SeeAllUiState, actions: SeeAllActions, modifier: Modifier = Modifier) {
+    CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         val grid = rememberLazyGridState()
         val page = rememberBackdrop()
@@ -119,7 +122,7 @@ private fun TitlesGrid(state: SeeAllUiState, actions: SeeAllActions, grid: LazyG
         }
         titles(state.content, actions, arrived)
         item(key = "end", span = { GridItemSpan(COLUMNS) }, contentType = "end") {
-            Spacer(Modifier.navigationBarsPadding().height(EndSpace))
+            Spacer(Modifier.height(tabBarClearance()))
         }
     }
 }
@@ -135,6 +138,7 @@ private fun LazyGridScope.titles(content: SeeAllContent, actions: SeeAllActions,
                     caption = title.year,
                     height = PosterHeight,
                     onClick = { actions.onOpen(title) },
+                    onLongClick = { actions.onLongPress(title.toSubject()) },
                     modifier =
                         Modifier.animateItem(fadeIn, null, null)
                             .padding(bottom = RowGap)

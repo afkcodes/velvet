@@ -37,9 +37,17 @@ public fun TvContinueCard(
     }
 }
 
-/** A continue-watching still on the phone (236 x 133), its title and what is left under it: tap resumes. */
+/**
+ * A continue-watching still on the phone (236 x 133), its title and what is left under it: tap resumes, a long press
+ * calls [onLongClick] (its menu).
+ */
 @Composable
-public fun PhoneContinueCard(model: ContinueCardModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+public fun PhoneContinueCard(
+    model: ContinueCardModel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+) {
     val width = CardKind.Wide.phoneWidth
     val artwork = rememberAsyncArtwork(model.artwork, width, CardKind.Wide.phoneHeight, arrives = true)
     PhoneCard(
@@ -48,6 +56,7 @@ public fun PhoneContinueCard(model: ContinueCardModel, onClick: () -> Unit, modi
         onClick = onClick,
         modifier = modifier,
         kind = CardKind.Wide,
+        onLongClick = onLongClick,
         label = { CardCaption(model.name, model.label) },
     ) {
         StillProgress(model.fraction)

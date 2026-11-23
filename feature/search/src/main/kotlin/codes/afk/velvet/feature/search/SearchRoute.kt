@@ -77,6 +77,10 @@ internal fun SearchHost(
 
                 override fun onSuggestion(text: String) = viewModel.onQueryChange(text)
 
+                override fun onBrowse(tile: BrowseTile) {
+                    navigation.onBrowse?.invoke(tile.catalog, tile.genre)
+                }
+
                 override fun onForgetRecent(text: String) = viewModel.onForgetRecent(text)
 
                 override fun onClearRecent() = viewModel.onClearRecent()

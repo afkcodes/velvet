@@ -26,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.min
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -58,7 +60,10 @@ public class SheetAction(
  * What a sheet shows: a [head] (what it is about: a title with its picture, or a heading), and under it either
  * [actions] (rows of what can be done with it) or a [body] of its own (a list of sources, a setting's choices).
  *
- * @param height the sheet's height, for a [body] that scrolls (the sources list); null is as tall as what is on it.
+ * Every sheet is as tall as what is on it (Uta's action sheet), up to the mock's 652 dp and never more than three
+ * quarters of the window. A [body] is given what is left under the head and wraps its content within it, so a list in
+ * it scrolls only once it is taller than that; it ends with the room the system's navigation needs ([sheetFoot]).
+ *
  * @param tag the caller's name for what the sheet is about, so it can tell whether it is still up
  *   ([SheetState.isShowing]).
  * @param onDismissed told once the sheet goes, however it goes (an action, the scrim, Back, a pull down).
@@ -68,7 +73,6 @@ public class SheetContent(
     public val head: (@Composable () -> Unit)? = null,
     public val actions: ImmutableList<SheetAction> = persistentListOf(),
     public val body: (@Composable () -> Unit)? = null,
-    public val height: Dp? = null,
     public val tag: String? = null,
     public val onDismissed: (() -> Unit)? = null,
 )
@@ -171,21 +175,24 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
         val scope = rememberCoroutineScope()
         val density = LocalDensity.current
         val pull = remember(state) { SheetPull(state, scope, density) }
+        val window = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
         // What is on the sheet finds it too (a heading's close button), wherever the app put the host.
         CompositionLocalProvider(LocalSheet provides state) {
             SheetSurface(
                 state,
                 content,
                 backdrop,
-                Modifier.align(Alignment.BottomCenter)
-                    .onHeight { pull.heightPx = it }
-                    .draggable(
-                        rememberDraggableState(pull::moved),
-                        Orientation.Vertical,
-                        enabled = state.open,
-                        onDragStarted = { pull.started() },
-                        onDragStopped = { velocity -> pull.letGo(velocity) },
-                    ),
+                tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .onHeight { pull.heightPx = it }
+                        .draggable(
+                            rememberDraggableState(pull::moved),
+                            Orientation.Vertical,
+                            enabled = state.open,
+                            onDragStarted = { pull.started() },
+                            onDragStopped = { velocity -> pull.letGo(velocity) },
+                        ),
             )
         }
     }

@@ -2,9 +2,9 @@ package codes.afk.velvet.feature.library
 
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.data.CardAction
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.NewEpisodeChecker
+import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.testing.FakeMetaRepository

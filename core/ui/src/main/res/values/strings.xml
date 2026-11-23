@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The long-press menu of a card (the mock's m-sheet.html), the same on Home, Search, the Library and See all. -->
+    <string name="card_menu_resume">Resume</string>
+    <!-- %1$s is the episode, as the cards write it: "S2, E3". -->
+    <string name="card_menu_resume_episode">Resume %1$s</string>
+    <string name="card_menu_play">Play</string>
+    <!-- %1$s is the title: "Go to Severance". -->
+    <string name="card_menu_go_to">Go to %1$s</string>
+    <string name="card_menu_play_next">Play the next episode</string>
+    <string name="card_menu_mark_watched">Mark watched</string>
+    <string name="card_menu_mark_episode_watched">Mark this episode watched</string>
+    <string name="card_menu_mark_unwatched">Mark unwatched</string>
+    <string name="card_menu_mark_episode_unwatched">Mark this episode unwatched</string>
+    <string name="card_menu_in_list">In My List</string>
+    <string name="card_menu_remove">Remove</string>
+    <string name="card_menu_add_to_list">Add to My List</string>
+    <string name="card_menu_remove_from_continue">Remove from Continue Watching</string>
+</resources>

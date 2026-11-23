@@ -1,6 +1,6 @@
 package codes.afk.velvet.feature.library
 
-import codes.afk.velvet.core.data.CardSubject
+import codes.afk.velvet.core.model.CardSubject
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
