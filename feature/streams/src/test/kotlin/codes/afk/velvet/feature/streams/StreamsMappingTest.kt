@@ -14,6 +14,8 @@ import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.searchResult
 import codes.afk.velvet.core.testing.stream
+import codes.afk.velvet.core.ui.FileSize
+import codes.afk.velvet.core.ui.fileSizeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -152,15 +154,15 @@ class StreamsMappingTest {
     fun `the size comes from the stream's hints`() {
         val row = loaded(streamsView(results(ok(aio, stream("A").sized(84_183_982_080))))).rows()[0]
 
-        assertEquals(SizeUi("84.2", "GB"), row.size)
+        assertEquals(FileSize("84.2", "GB"), row.size)
     }
 
     @Test
     fun `sizes are in gigabytes from one gigabyte up and megabytes below`() {
-        assertEquals(SizeUi("1.0", "GB"), sizeOf(1_000_000_000))
-        assertEquals(SizeUi("372", "MB"), sizeOf(372_000_000))
-        assertNull(sizeOf(null))
-        assertNull(sizeOf(0))
+        assertEquals(FileSize("1.0", "GB"), fileSizeOf(1_000_000_000))
+        assertEquals(FileSize("372", "MB"), fileSizeOf(372_000_000))
+        assertNull(fileSizeOf(null))
+        assertNull(fileSizeOf(0))
     }
 
     @Test
@@ -186,7 +188,7 @@ class StreamsMappingTest {
 
         val row = loaded(view).rows()[0]
         assertEquals(listOf("2160p", "DV", "HDR10", "TrueHD", "Atmos", "HEVC"), row.badges)
-        assertEquals(SizeUi("78.4", "GB"), row.size)
+        assertEquals(FileSize("78.4", "GB"), row.size)
         assertEquals(ReleaseStatus.Ready, row.status)
         assertEquals("Torbox · ThePirateBay · GRP", row.source)
     }

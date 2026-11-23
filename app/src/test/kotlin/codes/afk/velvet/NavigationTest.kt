@@ -2,6 +2,8 @@ package codes.afk.velvet
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
@@ -20,6 +22,30 @@ class NavigationTest {
     private val player = Player("movie", "tt1", "Dune")
 
     private fun stack(vararg keys: NavKey) = NavBackStack(*keys)
+
+    @Test
+    fun `a title's page opens over what led to it, once however often it is tapped`() {
+        val stack = stack(Home)
+
+        TvNavigator(stack).openDetail(ContentType.Movie, "tt1")
+        TvNavigator(stack).openDetail(ContentType.Movie, "tt1")
+
+        assertEquals(listOf(Home, Detail("movie", "tt1")), stack.toList())
+    }
+
+    @Test
+    fun `a title's page opens the player over itself, and another title's page over that`() {
+        val stack = stack(Home, Detail("series", "tt5"))
+        val navigator = TvNavigator(stack)
+
+        navigator.openPlayer("series", "tt5:2:3", "Severance")
+
+        assertEquals(listOf(Home, Detail("series", "tt5"), Player("series", "tt5:2:3", "Severance")), stack.toList())
+
+        navigator.back()
+        navigator.openDetail(ContentType.Movie, "tt9")
+        assertEquals(listOf(Home, Detail("series", "tt5"), Detail("movie", "tt9")), stack.toList())
+    }
 
     @Test
     fun `choosing a release opens the player over the list`() {

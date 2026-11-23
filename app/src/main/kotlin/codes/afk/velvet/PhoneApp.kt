@@ -17,6 +17,7 @@ import codes.afk.velvet.core.designsystem.motion.rememberReducedMotion
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
@@ -32,6 +33,7 @@ import codes.afk.velvet.core.navigation.stage.rememberStageState
 import codes.afk.velvet.core.navigation.stage.stageChrome
 import codes.afk.velvet.core.navigation.stage.stageChromeTouch
 import codes.afk.velvet.core.ui.PhoneTabBar
+import codes.afk.velvet.feature.detail.DetailPhoneRoute
 import codes.afk.velvet.feature.home.HomePhoneRoute
 import codes.afk.velvet.feature.library.LibraryPhoneRoute
 import codes.afk.velvet.feature.player.PlayerPhoneRoute
@@ -99,6 +101,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
         entry<Search> { SearchPhoneRoute(searchNavigation) }
         entry<Library> { LibraryPhoneRoute(libraryNavigation) }
         entry<Settings> { SettingsPhoneRoute(settingsNavigation) }
+        entry<Detail> { key -> DetailPhoneRoute(key.type, key.id, rememberDetailNavigation(navigator)) }
         entry<Streams> { key ->
             StreamsPhoneRoute(key.type, key.videoId, key.title, rememberStreamsNavigation(navigator, key))
         }

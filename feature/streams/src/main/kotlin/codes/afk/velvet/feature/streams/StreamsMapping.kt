@@ -2,6 +2,8 @@ package codes.afk.velvet.feature.streams
 
 import codes.afk.velvet.core.addons.AddonResponse
 import codes.afk.velvet.core.addons.detailsOf
+import codes.afk.velvet.core.addons.preferring
+import codes.afk.velvet.core.addons.sizeOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
@@ -11,13 +13,12 @@ import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.key
+import codes.afk.velvet.core.ui.fileSizeOf
 import java.util.Locale
 import kotlinx.collections.immutable.toImmutableList
 
 private const val MAX_LINES = 3
 private const val MAX_BADGES = 6
-private const val BYTES_PER_GB = 1_000_000_000L
-private const val BYTES_PER_MB = 1_000_000L
 
 /** What the list shows and which stream each row stands for. The streams never leave the ViewModel. */
 internal data class StreamsView(val content: StreamsContent, val playable: Map<String, Stream>)
@@ -82,7 +83,7 @@ private fun rowOf(key: String, stream: Stream, detail: SearchResult?): StreamRow
         title = title,
         lines = linesOf(stream, title).toImmutableList(),
         badges = detail?.badges().orEmpty().toImmutableList(),
-        size = sizeOf(detail?.sizeBytes ?: stream.hints.videoSize),
+        size = fileSizeOf(sizeOf(stream, detail)),
         status = detail?.cached?.let { if (it) ReleaseStatus.Ready else ReleaseStatus.NotCached },
         source = detail?.sourceLine(),
     )
@@ -102,11 +103,3 @@ private fun SearchResult.sourceLine(): String? =
     listOfNotNull(service?.replaceFirstChar { it.titlecase(Locale.ROOT) }, indexer, releaseGroup)
         .joinToString(" · ")
         .ifEmpty { null }
-
-/** "78.4 GB" from one gigabyte up, "372 MB" below; null when the size is unknown. */
-internal fun sizeOf(bytes: Long?): SizeUi? =
-    when {
-        bytes == null || bytes <= 0 -> null
-        bytes >= BYTES_PER_GB -> SizeUi(String.format(Locale.ROOT, "%.1f", bytes.toDouble() / BYTES_PER_GB), "GB")
-        else -> SizeUi((bytes / BYTES_PER_MB).toString(), "MB")
-    }

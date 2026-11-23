@@ -28,9 +28,9 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.ui.FileSize
 import codes.afk.velvet.feature.streams.R
 import codes.afk.velvet.feature.streams.ReleaseStatus
-import codes.afk.velvet.feature.streams.SizeUi
 import codes.afk.velvet.feature.streams.StreamRowUi
 import kotlinx.collections.immutable.ImmutableList
 
@@ -92,7 +92,7 @@ private fun Badges(badges: ImmutableList<String>, modifier: Modifier = Modifier)
 
 /** "9.8 GB": the number leads, the unit is smaller and dimmer. */
 @Composable
-internal fun SizeLabel(size: SizeUi, modifier: Modifier = Modifier) {
+internal fun SizeLabel(size: FileSize, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     BasicText(
         buildAnnotatedString {

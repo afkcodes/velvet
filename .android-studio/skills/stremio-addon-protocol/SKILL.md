@@ -80,6 +80,14 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
 
 ## Ranking, tiers and device fit
 
+- One order of a video's releases: `rankReleases` in `:core:addons` (`StreamResults.ranked` in
+  `:core:data`). Ready to play first, then unknown, then not cached; then the viewer's preferred
+  quality (`distanceFrom`); then the add-ons' order and each add-on's own (AIOStreams' sort stands).
+  Play starts the first, a sources list shows the same list (its first row is the pick by
+  construction), and a failed release falls to the next. Never re-rank in a feature.
+- Cached or not, the service, size and file name come from the Search API, else the add-ons'
+  conventions (`[RD+]`, `[TB download]`, `[RD⚡]`, "💾 24.6 GB"): `availabilityOf`, `sizeOf`,
+  `releaseNameOf`. Never from the link.
 - Group into tiers in the ViewModel's mapper, not in the UI: Reference (2160p remux / DV / lossless
   audio), 4K, 1080p, Smaller. Within a tier keep the add-on order.
 - Annotate each release with `DeviceCapabilities` from `:core:playback`: will this device play DV

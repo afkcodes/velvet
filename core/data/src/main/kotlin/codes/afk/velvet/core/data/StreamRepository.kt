@@ -1,8 +1,11 @@
 package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.AddonResponses
+import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.addons.rankReleases
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
 import kotlinx.coroutines.flow.Flow
@@ -22,8 +25,19 @@ public sealed interface SearchDetails {
     public data class Failed(val error: DomainError) : SearchDetails
 }
 
+/** The releases AIOStreams' Search API described, in its order; empty until it answers, or when it can't. */
+public val SearchDetails.described: List<SearchResult>
+    get() = (this as? SearchDetails.Loaded)?.results.orEmpty()
+
 /** Everything known so far about where to watch a video: the add-ons' streams and the Search API's details. */
 public data class StreamResults(val sources: AddonResponses<List<Stream>>, val details: SearchDetails)
+
+/**
+ * The playable releases that have arrived, best first for the viewer's [quality] (see `rankReleases`): the first is
+ * what Play starts by itself, and the one after it is the next best.
+ */
+public fun StreamResults.ranked(quality: PreferredQuality): List<Release> =
+    rankReleases(sources.answered, details.described, quality)
 
 /** Streams for a movie or an episode. Ranking and grouping are the stream picker's job (phase 3). */
 public interface StreamRepository {

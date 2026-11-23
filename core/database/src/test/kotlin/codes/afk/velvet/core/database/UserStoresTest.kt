@@ -177,6 +177,28 @@ class UserStoresTest {
     }
 
     @Test
+    fun `a title's progress lists each of its videos and nothing of other titles or types`() = runTest {
+        database.progress.put(progress("tt1:1:1"))
+        database.progress.put(progress("tt1:1:2", position = 100))
+        database.progress.put(progress("tt2:1:1"))
+        database.progress.put(progress("tt1", type = ContentType.Movie))
+
+        database.progress.observeTitle(ContentType.Series, "tt1").test {
+            assertEquals(listOf("tt1:1:1", "tt1:1:2"), awaitItem().map { it.videoId }.sorted())
+        }
+        database.progress.observeTitle(ContentType.Series, "tt9").test { assertEquals(emptyList<Any>(), awaitItem()) }
+    }
+
+    @Test
+    fun `a title's progress follows new positions`() = runTest {
+        database.progress.observeTitle(ContentType.Series, "tt1").test {
+            assertEquals(emptyList<Any>(), awaitItem())
+            database.progress.put(progress("tt1:1:1", position = 30))
+            assertEquals(30.minutes, awaitItem().single().position)
+        }
+    }
+
+    @Test
     fun `episodes watched at the same moment give a stable answer`() = runTest {
         database.progress.put(progress("tt1:1:1", minutesAfterStart = 5))
         database.progress.put(progress("tt1:1:2", minutesAfterStart = 5))

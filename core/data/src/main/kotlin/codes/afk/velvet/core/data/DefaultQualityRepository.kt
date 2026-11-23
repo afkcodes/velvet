@@ -5,7 +5,6 @@ import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.QualitySummary
-import codes.afk.velvet.core.model.SearchResult
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
@@ -106,7 +105,7 @@ constructor(
             }
             val subtitled = captions.isCompleted && captions.await()
             captions.cancel()
-            latest?.let { summarizeQuality(it.sources.answered, it.details.describedReleases(), subtitled) }
+            latest?.let { summarizeQuality(it.sources.answered, it.details.described, subtitled) }
         }
 
     private suspend fun hasCaptions(type: ContentType, videoId: String): Boolean =
@@ -128,5 +127,3 @@ constructor(
         data object Abandoned : Answer
     }
 }
-
-private fun SearchDetails.describedReleases(): List<SearchResult> = (this as? SearchDetails.Loaded)?.results.orEmpty()

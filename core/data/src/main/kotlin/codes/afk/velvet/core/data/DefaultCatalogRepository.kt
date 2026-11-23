@@ -6,12 +6,15 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.flatMap
+import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.database.CachedCatalogPage
 import codes.afk.velvet.core.database.CatalogStore
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.Cached
 import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.CatalogKey
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.key
 import java.time.Clock
 import java.time.Instant
@@ -58,6 +61,11 @@ constructor(
             definition.extras.none { it.name == SKIP } -> Outcome.Success(0)
             else -> fetchNextPage(addon, definition, source.catalog)
         }
+    }
+
+    override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>> {
+        val found = addons.addons.first().genreCatalog(type, genre) ?: return Outcome.Failure(DomainError.NotFound)
+        return client.catalog(found.addon, type, found.definition.id, mapOf(GENRE to found.genre)).map { it.value }
     }
 
     private suspend fun fetchNextPage(addon: Addon, definition: CatalogDefinition, catalog: CatalogKey): Outcome<Int> =

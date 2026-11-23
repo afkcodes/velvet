@@ -52,8 +52,22 @@ internal data class MetaDto(
     val genre: List<String> = emptyList(),
     val cast: List<String> = emptyList(),
     val director: List<String> = emptyList(),
+    val writer: List<String> = emptyList(),
+    /** The protocol's newer form of the people and genres: `{name, category}` entries such as "Directors". */
+    val links: List<LinkDto> = emptyList(),
     val videos: List<VideoDto> = emptyList(),
+    /** Stremio's trailer list: `source` is a YouTube id. */
+    val trailers: List<TrailerDto> = emptyList(),
+    /** Cinemeta's own list, with the YouTube id as `ytId`. */
+    val trailerStreams: List<TrailerStreamDto> = emptyList(),
 )
+
+/** A link of a meta; only its name and category are read (its URL may point anywhere). */
+@Serializable internal data class LinkDto(val name: String? = null, val category: String? = null)
+
+@Serializable internal data class TrailerDto(val source: String? = null, val type: String? = null)
+
+@Serializable internal data class TrailerStreamDto(val ytId: String? = null)
 
 @Serializable
 internal data class VideoDto(
@@ -114,10 +128,34 @@ private fun MetaDto.toDetail() =
         released = parseInstant(released),
         imdbRating = rating(),
         genres = genres.ifEmpty { genre },
-        cast = cast,
-        directors = director,
+        cast = cast.ifEmpty { linked(CAST) },
+        directors = director.ifEmpty { linked(DIRECTORS) },
         videos = videos.map { it.toModel() },
+        writers = writer.ifEmpty { linked(WRITERS) },
+        trailerYoutubeId = trailerYoutubeId(),
     )
+
+private const val CAST = "Cast"
+private const val DIRECTORS = "Directors"
+private const val WRITERS = "Writers"
+
+/**
+ * The names an add-on lists under [category] in its `links`. Add-ons that follow the protocol's newer form give the
+ * people only there, so they are read when the older `cast`, `director` and `writer` lists are empty.
+ */
+private fun MetaDto.linked(category: String): List<String> =
+    links.filter { it.category.equals(category, ignoreCase = true) }.mapNotNull { it.name?.takeIf(String::isNotBlank) }
+
+/**
+ * The first trailer with a well-formed YouTube id (the id goes into a link, so anything else is ignored). Entries typed
+ * "Trailer" come before teasers and clips.
+ */
+private fun MetaDto.trailerYoutubeId(): String? {
+    val listed = trailers.sortedBy { if (it.type.equals("Trailer", ignoreCase = true)) 0 else 1 }.map { it.source }
+    return (listed + trailerStreams.map { it.ytId }).firstOrNull { it != null && YoutubeId.matches(it) }
+}
+
+private val YoutubeId = Regex("[A-Za-z0-9_-]{11}")
 
 private fun VideoDto.toModel() =
     Video(

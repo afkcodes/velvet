@@ -3,6 +3,7 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.CatalogKey
+import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import kotlinx.coroutines.flow.Flow
 
@@ -38,4 +39,12 @@ public interface CatalogRepository {
      * row. Succeeds with the number of titles added; zero means the catalog has no more.
      */
     public suspend fun loadMore(source: CatalogSource): Outcome<Int>
+
+    /**
+     * The first page of titles of [type] in [genre] ("Drama"), for "More Drama" on a title's page: from the first
+     * catalog, in add-on order, of that type that takes the genre through its `genre` extra and needs nothing else. It
+     * is asked each time (a title's page asks once while it is open), not cached. [DomainError.NotFound] when no
+     * installed catalog offers the genre.
+     */
+    public suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>>
 }

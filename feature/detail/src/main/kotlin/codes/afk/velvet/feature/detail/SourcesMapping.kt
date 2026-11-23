@@ -1,0 +1,142 @@
+package codes.afk.velvet.feature.detail
+
+import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.StreamResults
+import codes.afk.velvet.core.model.QualitySummary
+import codes.afk.velvet.core.model.Resolution
+import codes.afk.velvet.core.model.key
+import codes.afk.velvet.core.ui.fileSizeOf
+import codes.afk.velvet.core.ui.label
+import codes.afk.velvet.core.ui.qualityBadges
+import codes.afk.velvet.core.ui.releaseBadges
+import java.util.Locale
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+
+/** A filter of the sources: every release, or those of one resolution. */
+internal sealed interface SourceFilter {
+    data object All : SourceFilter
+
+    data class Only(val resolution: Resolution) : SourceFilter
+}
+
+private fun SourceFilter.admits(release: Release): Boolean =
+    when (this) {
+        SourceFilter.All -> true
+        is SourceFilter.Only -> release.quality.resolution == resolution
+    }
+
+/**
+ * What is known so far about the releases of [videoId]: the add-ons' [results] (null until the first answers), their
+ * playable [releases] best first (see `rankReleases`), and the best they offer ([summary], with captions once an add-on
+ * offers subtitles), null while nothing playable has arrived.
+ */
+internal data class VideoSources(
+    val videoId: String,
+    val results: StreamResults?,
+    val releases: List<Release>,
+    val summary: QualitySummary?,
+) {
+    /** True once every add-on has answered or timed out. */
+    val isComplete: Boolean
+        get() = results?.sources?.isComplete == true
+
+    /** Whether Play can decide: it has a release, or it knows there is none. */
+    val isDecided: Boolean
+        get() = releases.isNotEmpty() || isComplete
+
+    /** The release of the row [key], if it is still in the list. */
+    fun release(key: String): Release? = releases.firstOrNull { it.key == key }
+}
+
+/** A release's row key: the add-on's key (a hash, never its address) and its place in the add-on's answer. */
+internal val Release.key: String
+    get() = "${addon.key.value}/$position"
+
+/** The quality badges of the video (see [qualityBadges]): the best its releases offer, and CC for subtitles. */
+internal fun badgesOf(sources: VideoSources?): ImmutableList<String> = qualityBadges(sources?.summary)
+
+/**
+ * The list of sources for [sources], showing [filter]'s rows. A filter whose resolution is no longer offered shows
+ * every release instead.
+ */
+internal fun sourcesContentOf(sources: VideoSources?, filter: SourceFilter): SourcesContent {
+    val answered = sources?.results?.sources?.answered ?: return SourcesContent.Searching
+    val notices =
+        answered
+            .filter { it.outcome is Outcome.Failure }
+            .map { "No answer from ${it.addon.manifest.name}" }
+            .toImmutableList()
+    return when {
+        sources.releases.isNotEmpty() -> found(sources, filter, notices)
+        !sources.isComplete -> SourcesContent.Searching
+        answered.isNotEmpty() && notices.size == answered.size -> SourcesContent.Failed(notices)
+        else -> SourcesContent.NoneFound(notices)
+    }
+}
+
+private fun found(sources: VideoSources, filter: SourceFilter, notices: ImmutableList<String>): SourcesContent.Found {
+    val releases = sources.releases
+    val byResolution = releases.groupingBy { it.quality.resolution }.eachCount()
+    val offered = Resolution.entries.filter { (byResolution[it] ?: 0) > 0 }
+    val shown = if (filter is SourceFilter.Only && filter.resolution !in offered) SourceFilter.All else filter
+    val filters =
+        listOf(SourceFilterUi(SourceFilter.All, ALL, releases.size, shown == SourceFilter.All)) +
+            offered.map {
+                val only = SourceFilter.Only(it)
+                SourceFilterUi(only, it.label, byResolution.getValue(it), shown == only)
+            }
+    val rows =
+        releases
+            .mapIndexed { index, release -> release to rowOf(release, isPick = index == 0) }
+            .filter { (release, _) -> shown.admits(release) }
+            .map { (_, row) -> row }
+    return SourcesContent.Found(
+        found = releases.size,
+        filters = filters.toImmutableList(),
+        rows = rows.toImmutableList(),
+        notices = notices,
+        isSearching = !sources.isComplete,
+    )
+}
+
+private const val ALL = "All"
+
+private fun rowOf(release: Release, isPick: Boolean): SourceRowUi {
+    val status =
+        when (release.availability.cached) {
+            true -> SourceStatus.Ready
+            false -> SourceStatus.NotCached
+            null -> SourceStatus.Unknown
+        }
+    val service = release.availability.service?.takeIf { status == SourceStatus.Ready }?.let(::serviceName)
+    return SourceRowUi(
+        key = release.key,
+        badges = releaseBadges(release.quality),
+        size = fileSizeOf(release.sizeBytes),
+        name = release.name,
+        status = status,
+        via = service ?: release.addon.manifest.name,
+        isPick = isPick,
+    )
+}
+
+/** How the services AIOStreams names (`realdebrid`) are written; one not listed is its name with a capital. */
+private val ServiceNames =
+    mapOf(
+        "realdebrid" to "RealDebrid",
+        "alldebrid" to "AllDebrid",
+        "premiumize" to "Premiumize",
+        "torbox" to "TorBox",
+        "debridlink" to "Debrid-Link",
+        "easydebrid" to "EasyDebrid",
+        "offcloud" to "Offcloud",
+        "pikpak" to "PikPak",
+        "putio" to "Put.io",
+        "seedr" to "Seedr",
+        "easynews" to "Easynews",
+    )
+
+internal fun serviceName(service: String): String =
+    ServiceNames[service.lowercase(Locale.ROOT)] ?: service.replaceFirstChar { it.titlecase(Locale.ROOT) }

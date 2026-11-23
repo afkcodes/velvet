@@ -46,6 +46,8 @@ internal data class DetailPayload(
     val cast: List<String> = emptyList(),
     val directors: List<String> = emptyList(),
     val videos: List<VideoPayload> = emptyList(),
+    val writers: List<String> = emptyList(),
+    val trailerYoutubeId: String? = null,
 )
 
 @Serializable
@@ -97,6 +99,8 @@ internal fun MetaDetail.toPayload() =
             videos.map {
                 VideoPayload(it.id, it.title, it.season, it.episode, it.released?.toString(), it.thumbnail, it.overview)
             },
+        writers = writers,
+        trailerYoutubeId = trailerYoutubeId,
     )
 
 internal fun DetailPayload.toModel() =
@@ -119,6 +123,8 @@ internal fun DetailPayload.toModel() =
             videos.map {
                 Video(it.id, it.title, it.season, it.episode, it.released.toInstant(), it.thumbnail, it.overview)
             },
+        writers = writers,
+        trailerYoutubeId = trailerYoutubeId,
     )
 
 private fun String?.toInstant(): Instant? =

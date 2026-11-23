@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.streams
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.ui.FileSize
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -9,9 +10,6 @@ internal enum class ReleaseStatus {
     Ready,
     NotCached,
 }
-
-/** A file size as a number and its unit, so the screen can set the unit smaller ("9.8 GB"). */
-@Immutable internal data class SizeUi(val value: String, val unit: String)
 
 /**
  * One release in the list. [lines] are what the add-on wrote about it (a file name, a size, tags), [badges] and
@@ -24,7 +22,7 @@ internal data class StreamRowUi(
     val title: String,
     val lines: ImmutableList<String>,
     val badges: ImmutableList<String>,
-    val size: SizeUi?,
+    val size: FileSize?,
     val status: ReleaseStatus?,
     val source: String?,
 )

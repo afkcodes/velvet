@@ -119,6 +119,32 @@ class FakesTest {
     }
 
     @Test
+    fun `a title's progress lists its own videos only`() = runTest {
+        val progress = FakeProgressRepository()
+
+        progress.record("tt1:1:1", watchedTitle("tt1", ContentType.Series), 10.minutes, 50.minutes)
+        progress.record("tt1:1:2", watchedTitle("tt1", ContentType.Series), 5.minutes, 50.minutes)
+        progress.record("tt1", watchedTitle("tt1"), 5.minutes, 50.minutes)
+        progress.record("tt2:1:1", watchedTitle("tt2", ContentType.Series), 5.minutes, 50.minutes)
+
+        val listed = progress.titleProgress(ContentType.Series, "tt1").first().map { it.videoId }
+        assertEquals(listOf("tt1:1:1", "tt1:1:2"), listed.sorted())
+    }
+
+    @Test
+    fun `the catalog repository answers a genre as told, not found otherwise, and records the requests`() = runTest {
+        val repository = FakeCatalogRepository()
+        repository.respondGenre(ContentType.Movie, "Drama", Outcome.Success(listOf(metaPreview("tt1"))))
+
+        assertEquals(Outcome.Success(listOf(metaPreview("tt1"))), repository.titlesInGenre(ContentType.Movie, "Drama"))
+        assertEquals(Outcome.Failure(DomainError.NotFound), repository.titlesInGenre(ContentType.Movie, "Crime"))
+        assertEquals(
+            listOf(ContentType.Movie to "Drama", ContentType.Movie to "Crime"),
+            repository.genreRequests,
+        )
+    }
+
+    @Test
     fun `the stores fail writes when told to`() = runTest {
         val addons = FakeInstalledAddonsStore().apply { failWith = IOException("full") }
         val account = FakeAiostreamsAccountStore().apply { failWith = IOException("full") }

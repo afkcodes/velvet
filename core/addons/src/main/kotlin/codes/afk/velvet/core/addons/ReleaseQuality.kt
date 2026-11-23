@@ -49,7 +49,7 @@ private val ChannelLayouts =
     )
 
 /** What a stream says about itself: its name, its description and its file name. */
-private val Stream.text: String
+internal val Stream.text: String
     get() = listOfNotNull(name, description, hints.filename).joinToString("\n")
 
 private fun resolutionIn(text: String): Resolution? =
@@ -94,16 +94,18 @@ public fun List<SearchResult>.detailsOf(stream: Stream): SearchResult? =
     firstOrNull { it.source != null && it.source == stream.source }
         ?: stream.hints.filename?.let { name -> firstOrNull { it.filename == name } }
 
-/** What one release offers. */
-private class ReleaseQuality(val resolution: Resolution?, val dynamicRange: DynamicRange?, val audio: AudioFormat?)
-
-/** Each part from AIOStreams' [detail] when it names one, else from the stream's own text. */
-private fun qualityOf(stream: Stream, detail: SearchResult?): ReleaseQuality {
+/**
+ * What one release offers: each of resolution, dynamic range and audio from AIOStreams' [detail] when it names one,
+ * else from the stream's own text (see [resolutionOf]); null where neither says. Subtitles belong to the video, not to
+ * one release, so `captions` is always false here.
+ */
+public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary {
     val text = stream.text
-    return ReleaseQuality(
+    return QualitySummary(
         resolution = resolutionOf(text, detail),
         dynamicRange = detail?.visualTags?.let { dynamicRangeIn(it.joinToString(" ")) } ?: dynamicRangeIn(text),
         audio = detail?.audioTags?.let { audioIn(it.joinToString(" ")) } ?: audioIn(text),
+        captions = false,
     )
 }
 

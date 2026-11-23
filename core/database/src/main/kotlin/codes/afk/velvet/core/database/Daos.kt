@@ -67,6 +67,10 @@ internal interface WatchlistDao {
 internal interface ProgressDao {
     @Query("SELECT * FROM watch_progress WHERE videoId = :videoId") fun observe(videoId: String): Flow<ProgressRow?>
 
+    /** Every video of one title the user has played (the episodes of a series, or the movie itself). */
+    @Query("SELECT * FROM watch_progress WHERE titleId = :titleId AND type = :type")
+    fun observeTitle(titleId: String, type: String): Flow<List<ProgressRow>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(row: ProgressRow)
 
     /**

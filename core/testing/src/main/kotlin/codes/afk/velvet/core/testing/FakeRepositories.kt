@@ -15,6 +15,7 @@ import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.Subtitle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -79,7 +80,10 @@ public class FakeAddonRepository(initial: List<Addon> = emptyList()) : AddonRepo
     }
 }
 
-/** A [CatalogRepository] that shows whatever [rows] holds and records the [loadMore] requests. */
+/**
+ * A [CatalogRepository] that shows whatever [rows] holds, answers [titlesInGenre] from what the test registers with
+ * [respondGenre] (anything else: not found), and records the requests.
+ */
 public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emptyList(), isRefreshing = false)) :
     CatalogRepository {
     /** The rows [homeRows] emits; set `value` to push new ones. */
@@ -91,7 +95,22 @@ public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emp
     /** The sources [loadMore] was asked for. */
     public val loadMoreRequests: MutableList<CatalogSource> = mutableListOf()
 
+    private val genres = mutableMapOf<Pair<ContentType, String>, Outcome<List<MetaPreview>>>()
+
+    /** The `(type, genre)` pairs [titlesInGenre] was asked for. */
+    public val genreRequests: MutableList<Pair<ContentType, String>> = mutableListOf()
+
+    /** Makes [titlesInGenre] answer [outcome] for [genre] of [type]. */
+    public fun respondGenre(type: ContentType, genre: String, outcome: Outcome<List<MetaPreview>>) {
+        genres[type to genre] = outcome
+    }
+
     override fun homeRows(): Flow<HomeRows> = rows
+
+    override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<List<MetaPreview>> {
+        genreRequests += type to genre
+        return genres[type to genre] ?: Outcome.Failure(DomainError.NotFound)
+    }
 
     override suspend fun loadMore(source: CatalogSource): Outcome<Int> {
         loadMoreRequests += source

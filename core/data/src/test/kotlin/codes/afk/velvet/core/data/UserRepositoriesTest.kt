@@ -94,6 +94,18 @@ class UserRepositoriesTest {
     }
 
     @Test
+    fun `a title's progress is every video of it the user played, following new positions`() = runBlocking {
+        progress.record("tt1:1:1", series("tt1"), 45.minutes, 50.minutes)
+        progress.record("tt2:1:1", series("tt2"), 10.minutes, 50.minutes)
+
+        progress.titleProgress(ContentType.Series, "tt1").test {
+            assertEquals(listOf("tt1:1:1"), awaitItem().map { it.videoId })
+            progress.record("tt1:1:2", series("tt1"), 5.minutes, 50.minutes)
+            assertEquals(listOf("tt1:1:1", "tt1:1:2"), awaitItem().map { it.videoId }.sorted())
+        }
+    }
+
+    @Test
     fun `progress of a video never played is null`() = runBlocking {
         progress.progress("tt404").test { assertNull(awaitItem()) }
     }
