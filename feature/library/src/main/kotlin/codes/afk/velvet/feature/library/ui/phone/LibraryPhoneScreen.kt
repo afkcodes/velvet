@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.library.ui.phone
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,15 +26,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageTitle
-import codes.afk.velvet.core.designsystem.component.PhonePill
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.motion.Arrives
+import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
+import codes.afk.velvet.core.designsystem.phone.PhonePill
+import codes.afk.velvet.core.designsystem.phone.pressable
+import codes.afk.velvet.core.designsystem.phone.rememberPillFill
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -73,6 +76,7 @@ private const val SKELETONS = 9
  */
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
+    val arrived = rememberArrivedAfter(state.content == LibraryContent.Loading)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         val backdrop = rememberBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:library")) {
@@ -84,7 +88,7 @@ internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, 
                 horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
                 header(state, actions)
-                body(state, actions)
+                body(state, actions, if (arrived) Arrives.fade() else null)
                 item(key = "end", span = { GridItemSpan(COLUMNS) }) { Spacer(Modifier.padding(VelvetSpacing.sm)) }
             }
             StatusBarStrip(backdrop)
@@ -105,6 +109,7 @@ private fun LazyGridScope.header(state: LibraryUiState, actions: LibraryActions)
 
 @Composable
 private fun Lists(state: LibraryUiState, actions: LibraryActions) {
+    val fill = rememberPillFill()
     Row(Modifier.padding(top = VelvetSpacing.lg), horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
         LibraryList.entries.forEach { list ->
             PhonePill(
@@ -113,6 +118,7 @@ private fun Lists(state: LibraryUiState, actions: LibraryActions) {
                 onClick = { actions.onSelectList(list) },
                 modifier = Modifier.testTag("library:${list.name}"),
                 count = state.counts.of(list).toString(),
+                fill = fill,
             )
         }
     }
@@ -133,7 +139,7 @@ private fun Controls(state: LibraryUiState, actions: LibraryActions) {
 @Composable
 private fun ControlLabel(text: String, icon: RemixIcon?, onClick: () -> Unit, tag: String) {
     Row(
-        Modifier.testTag(tag).heightIn(min = ControlHeight).clickable(role = Role.Button, onClick = onClick),
+        Modifier.pressable(onClick).testTag(tag).heightIn(min = ControlHeight),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -142,7 +148,7 @@ private fun ControlLabel(text: String, icon: RemixIcon?, onClick: () -> Unit, ta
     }
 }
 
-private fun LazyGridScope.body(state: LibraryUiState, actions: LibraryActions) {
+private fun LazyGridScope.body(state: LibraryUiState, actions: LibraryActions, fadeIn: FiniteAnimationSpec<Float>?) {
     when (val content = state.content) {
         LibraryContent.Loading ->
             items(SKELETONS, key = { "skeleton$it" }) {
@@ -158,19 +164,19 @@ private fun LazyGridScope.body(state: LibraryUiState, actions: LibraryActions) {
             }
         is LibraryContent.Loaded ->
             items(content.posters, key = { it.key }, contentType = { "poster" }) { poster ->
-                Poster(poster, state.list, actions)
+                Poster(poster, state.list, actions, Modifier.animateItem(fadeIn, null, null))
             }
     }
 }
 
 @Composable
-private fun Poster(poster: LibraryPoster, list: LibraryList, actions: LibraryActions) {
+private fun Poster(poster: LibraryPoster, list: LibraryList, actions: LibraryActions, modifier: Modifier = Modifier) {
     PhoneGridPoster(
         poster = poster.poster,
         name = poster.name,
         caption = poster.name,
         onClick = { actions.onOpen(poster) },
-        modifier = Modifier.padding(bottom = RowGap).testTag("library:poster:${poster.id}"),
+        modifier = modifier.padding(bottom = RowGap).testTag("library:poster:${poster.id}"),
         onLongClick = if (list == LibraryList.Watchlist) ({ actions.onRemoveFromWatchlist(poster) }) else null,
     ) {
         PosterTagsOverlay(poster.tags)

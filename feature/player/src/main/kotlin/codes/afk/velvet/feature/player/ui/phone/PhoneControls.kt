@@ -24,14 +24,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.PhoneCircleIconButton
-import codes.afk.velvet.core.designsystem.phone.PhonePressable
+import codes.afk.velvet.core.designsystem.phone.Pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -184,13 +184,16 @@ private fun Transport(playing: Boolean, actions: PlayerActions) {
             Modifier.testTag("player:seek-back"),
         )
         val label = stringResource(if (playing) R.string.player_pause else R.string.player_play)
-        PhonePressable(
+        // Uta's play button: down to 91 % under the finger, with the haptic of an affirmative action.
+        Pressable(
             actions.transport::onTogglePlayPause,
-            Modifier.size(PlayButtonSize).testTag("player:play-pause").semantics { contentDescription = label },
-            shape = VelvetShapes.circle,
-            color = VelvetColors.fg,
+            Modifier.size(PlayButtonSize).testTag("player:play-pause"),
+            scale = PressScale.PLAY,
+            haptic = true,
+            contentDescription = label,
+            contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(VelvetColors.fg, VelvetShapes.circle), Alignment.Center) {
                 VelvetIcon(
                     if (playing) RemixIcon.Pause else RemixIcon.Play,
                     null,

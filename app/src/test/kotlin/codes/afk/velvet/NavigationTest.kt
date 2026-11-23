@@ -25,7 +25,7 @@ class NavigationTest {
     fun `choosing a release opens the player over the list`() {
         val stack = stack(Home, streams)
 
-        stack.openPlayer(streams)
+        TvNavigator(stack).openPlayer(streams)
 
         assertEquals(listOf(Home, streams, player), stack.toList())
     }
@@ -34,8 +34,8 @@ class NavigationTest {
     fun `choosing twice quickly opens the player once`() {
         val stack = stack(Home, streams)
 
-        stack.openPlayer(streams)
-        stack.openPlayer(streams)
+        TvNavigator(stack).openPlayer(streams)
+        TvNavigator(stack).openPlayer(streams)
 
         assertEquals(listOf(Home, streams, player), stack.toList())
     }
@@ -44,7 +44,7 @@ class NavigationTest {
     fun `another release from the player goes back to the list under it`() {
         val stack = stack(Home, streams, player)
 
-        stack.chooseAnother(player)
+        TvNavigator(stack).chooseAnother(player)
 
         assertEquals(listOf(Home, streams), stack.toList())
     }
@@ -53,7 +53,7 @@ class NavigationTest {
     fun `another release from a player opened straight from Home puts the list in its place`() {
         val stack = stack(Home, player)
 
-        stack.chooseAnother(player)
+        TvNavigator(stack).chooseAnother(player)
 
         assertEquals(listOf(Home, streams), stack.toList())
     }

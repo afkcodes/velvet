@@ -39,7 +39,7 @@ internal fun NavBackStack<NavKey>.push(key: NavKey) {
 }
 
 /** A release was chosen in the stream list (it is in the holder, not in the key): the player opens over the list. */
-internal fun NavBackStack<NavKey>.openPlayer(from: Streams) {
+internal fun AppNavigator.openPlayer(from: Streams) {
     push(Player(from.type, from.videoId, from.title))
 }
 
@@ -47,23 +47,22 @@ internal fun NavBackStack<NavKey>.openPlayer(from: Streams) {
  * The viewer wants another release, or the one chosen is gone: the stream list of the same video replaces the player,
  * and so is where Back from the list leads on from.
  */
-internal fun NavBackStack<NavKey>.chooseAnother(from: Player) {
-    removeLastOrNull()
-    push(Streams(from.type, from.videoId, from.title))
+internal fun AppNavigator.chooseAnother(from: Player) {
+    replaceTop(Streams(from.type, from.videoId, from.title))
 }
 
 /** What the stream list does: open the player over itself, or leave. */
 @Composable
-internal fun rememberStreamsNavigation(backStack: NavBackStack<NavKey>, key: Streams): StreamsNavigation =
-    remember(backStack, key) {
-        StreamsNavigation(onPlay = { backStack.openPlayer(key) }, onBack = { backStack.removeLastOrNull() })
+internal fun rememberStreamsNavigation(navigator: AppNavigator, key: Streams): StreamsNavigation =
+    remember(navigator, key) {
+        StreamsNavigation(onPlay = { navigator.openPlayer(key) }, onBack = { navigator.back() })
     }
 
 /** What the player does: leave, or show the stream list instead. */
 @Composable
-internal fun rememberPlayerNavigation(backStack: NavBackStack<NavKey>, key: Player): PlayerNavigation =
-    remember(backStack, key) {
-        PlayerNavigation(onBack = { backStack.removeLastOrNull() }, onChooseAnother = { backStack.chooseAnother(key) })
+internal fun rememberPlayerNavigation(navigator: AppNavigator, key: Player): PlayerNavigation =
+    remember(navigator, key) {
+        PlayerNavigation(onBack = { navigator.back() }, onChooseAnother = { navigator.chooseAnother(key) })
     }
 
 /**
@@ -72,19 +71,19 @@ internal fun rememberPlayerNavigation(backStack: NavBackStack<NavKey>, key: Play
  * click leads nowhere. Looking the title up takes a moment (it is cached), so it runs off the click.
  */
 @Composable
-internal fun rememberHomeNavigation(backStack: NavBackStack<NavKey>, launcher: PlayLauncher): HomeNavigation {
+internal fun rememberHomeNavigation(navigator: AppNavigator, launcher: PlayLauncher): HomeNavigation {
     val scope = rememberCoroutineScope()
-    return remember(backStack, launcher, scope) {
+    return remember(navigator, launcher, scope) {
         HomeNavigation(
             onOpenTitle = { _: ContentType, _: String -> },
             onPlayTitle = { type: ContentType, titleId: String ->
-                scope.launch { launcher.forTitle(type, titleId)?.let(backStack::push) }
+                scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
             onResume = { type: ContentType, videoId: String ->
-                scope.launch { backStack.push(launcher.forResume(type, videoId)) }
+                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
             },
-            onAddAddon = backStack::openSetup,
-            onSelectDestination = backStack::select,
+            onAddAddon = navigator::openSetup,
+            onSelectDestination = navigator::select,
             onToggleWatchlist = { type: ContentType, titleId: String ->
                 scope.launch { launcher.toggleWatchlist(type, titleId) }
             },

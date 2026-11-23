@@ -7,17 +7,23 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import codes.afk.velvet.core.designsystem.motion.Arrives
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
+import coil3.request.crossfade
 import coil3.size.Size
 
 /**
  * The picture at [url], decoded at exactly [width] by [height] on screen, with the memory and disk caches of the app's
  * one image loader. While it loads, or when it fails, the painter draws nothing: put the card's surface colour behind
  * it. Null [url] is a title without that picture.
+ *
+ * @param arrives the picture fades in over Uta's `Arrives` (180 ms) when it comes from the disk or the network, so it
+ *   arrives rather than pops in (the phone, ADR 0016). One already in memory paints on its first frame with no fade, so
+ *   scrolling back never replays one.
  */
 @Composable
 public fun rememberArtwork(
@@ -25,7 +31,8 @@ public fun rememberArtwork(
     width: Dp,
     height: Dp,
     decoding: ArtworkDecoding = ArtworkDecoding.Software,
-): Painter = rememberAsyncArtwork(url, width, height, decoding)
+    arrives: Boolean = false,
+): Painter = rememberAsyncArtwork(url, width, height, decoding, arrives)
 
 /** [rememberArtwork] with the loading state visible, for the components here that show a title when it fails. */
 @Composable
@@ -34,17 +41,19 @@ internal fun rememberAsyncArtwork(
     width: Dp,
     height: Dp,
     decoding: ArtworkDecoding = ArtworkDecoding.Software,
+    arrives: Boolean = false,
 ): AsyncImagePainter {
     val context = LocalPlatformContext.current
     val density = LocalDensity.current
     val widthPx = with(density) { width.roundToPx() }
     val heightPx = with(density) { height.roundToPx() }
     val request =
-        remember(url, widthPx, heightPx, decoding) {
+        remember(url, widthPx, heightPx, decoding, arrives) {
             ImageRequest.Builder(context)
                 .data(url)
                 .size(Size(widthPx, heightPx))
                 .allowHardware(decoding.allowsHardware())
+                .crossfade(if (arrives) Arrives.MS else 0)
                 .build()
         }
     return rememberAsyncImagePainter(model = request, contentScale = ContentScale.Crop)

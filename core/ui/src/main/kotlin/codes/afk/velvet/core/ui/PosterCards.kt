@@ -58,7 +58,7 @@ public fun TvPosterCard(
 @Composable
 public fun PhonePosterCard(title: MetaPreview, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val width: Dp = CardKind.Poster.phoneWidth
-    val artwork = rememberAsyncArtwork(title.poster, width, CardKind.Poster.phoneHeight)
+    val artwork = rememberAsyncArtwork(title.poster, width, CardKind.Poster.phoneHeight, arrives = true)
     PhoneCard(
         artwork = artwork,
         contentDescription = title.name,

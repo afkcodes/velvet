@@ -41,7 +41,7 @@ public fun TvContinueCard(
 @Composable
 public fun PhoneContinueCard(model: ContinueCardModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val width = CardKind.Wide.phoneWidth
-    val artwork = rememberAsyncArtwork(model.artwork, width, CardKind.Wide.phoneHeight)
+    val artwork = rememberAsyncArtwork(model.artwork, width, CardKind.Wide.phoneHeight, arrives = true)
     PhoneCard(
         artwork = artwork,
         contentDescription = "${model.name}, ${model.label}",

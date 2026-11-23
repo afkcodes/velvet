@@ -49,7 +49,7 @@ public fun HeroLogo(
     maxHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val painter = rememberArtwork(url, maxWidth, maxHeight)
+    val painter = rememberArtwork(url, maxWidth, maxHeight, arrives = true)
     val filter = remember(isDark) { if (isDark) Silhouette else null }
     Box(modifier.fitted(painter, maxWidth, maxHeight)) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LogoShadow(painter)

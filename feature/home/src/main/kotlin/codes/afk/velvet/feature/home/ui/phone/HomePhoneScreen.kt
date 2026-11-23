@@ -33,6 +33,9 @@ import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.motion.Arrives
+import codes.afk.velvet.core.designsystem.motion.arrival
+import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -62,10 +65,11 @@ private const val STRIP_FADE_MILLIS = 250
  */
 @Composable
 internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
+    val arrived = rememberArrivedAfter(state.content is HomeContent.Loading)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
             when (val content = state.content) {
-                is HomeContent.Loaded -> PhoneLoaded(state, content, actions)
+                is HomeContent.Loaded -> PhoneLoaded(state, content, actions, Modifier.arrival(arrived))
                 HomeContent.Loading -> PhoneLoading()
                 HomeContent.NoAddons -> PhoneMessage(actions, content)
                 is HomeContent.Empty -> PhoneMessage(actions, content)
@@ -75,18 +79,29 @@ internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier:
 }
 
 @Composable
-private fun PhoneLoaded(state: HomeUiState, content: HomeContent.Loaded, actions: HomeActions) {
+private fun PhoneLoaded(
+    state: HomeUiState,
+    content: HomeContent.Loaded,
+    actions: HomeActions,
+    modifier: Modifier = Modifier,
+) {
     val list = rememberLazyListState()
     val pager = rememberPagerState { state.heroes.size }
     // The page, which the status bar's strip blurs; and the stage, which the hero's glass blurs.
     val page = rememberBackdrop()
     val stage = rememberBackdrop()
     val end = tabBarClearance()
-    Box(Modifier.fillMaxSize().backdropSource(page)) {
+    Box(modifier.fillMaxSize().backdropSource(page)) {
         HeroStage(state.heroes, pager, Modifier.followHero(list, HERO_KEY).backdropSource(stage))
         LazyColumn(Modifier.fillMaxSize().testTag("home:list"), list, PaddingValues(bottom = end)) {
             item(key = HERO_KEY, contentType = HERO_KEY) { PhoneHero(state.heroes, pager, actions, stage) }
-            items(content.items, key = { it.key }, contentType = { it.contentType() }) { PhoneSection(it, actions) }
+            items(content.items, key = { it.key }, contentType = { it.contentType() }) {
+                PhoneSection(
+                    it,
+                    actions,
+                    Modifier.animateItem(Arrives.fade(), placementSpec = null, fadeOutSpec = null),
+                )
+            }
             if (content.notices.isNotEmpty()) {
                 item(key = "notices", contentType = "notices") {
                     Notices(content.notices, Modifier.padding(top = SectionTop).padding(horizontal = VelvetSpacing.lg))

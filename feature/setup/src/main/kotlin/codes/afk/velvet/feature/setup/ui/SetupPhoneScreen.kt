@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneLinkField
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -58,15 +59,15 @@ internal fun SetupPhoneScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VelvetSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(VelvetSpacing.lg),
         ) {
-            Header()
+            Header(Modifier.pagePart(0))
             PhoneLinkField(
                 link,
                 stringResource(R.string.setup_link_placeholder),
                 submit,
-                Modifier.testTag("setup:link"),
+                Modifier.pagePart(1).testTag("setup:link"),
             )
             state.problem?.let { ProblemText(it) }
-            Actions(state, paste, submit, onToggleAiostreams)
+            Actions(state, paste, submit, onToggleAiostreams, Modifier.pagePart(2))
             if (state.added.isNotEmpty()) AddedList(state.added)
         }
         if (state.canContinue) {
@@ -84,17 +85,23 @@ internal fun SetupPhoneScreen(
 }
 
 @Composable
-private fun Header() {
+private fun Header(modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
-    Column(Modifier.padding(top = VelvetSpacing.xxl), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
+    Column(modifier.padding(top = VelvetSpacing.xxl), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
         BasicText(stringResource(R.string.setup_title), style = typography.pageTitle)
         BasicText(stringResource(R.string.setup_intro), style = typography.body)
     }
 }
 
 @Composable
-private fun Actions(state: SetupUiState, paste: () -> Unit, submit: () -> Unit, onToggleAiostreams: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
+private fun Actions(
+    state: SetupUiState,
+    paste: () -> Unit,
+    submit: () -> Unit,
+    onToggleAiostreams: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
             PhoneButton(
                 text = stringResource(R.string.setup_paste),
