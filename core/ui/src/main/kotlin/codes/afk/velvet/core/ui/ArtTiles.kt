@@ -38,6 +38,7 @@ import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.motion.CoverShadow
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.PosterShadow
+import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.phoneHeight
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.phone.posterShadow
@@ -88,7 +89,7 @@ public fun PhoneArtTile(
     val height = CardKind.Poster.phoneHeight
     val picture = rememberAsyncArtwork(title.art.cover, width, height, arrives = true)
     val origin = rememberTileOrigin(title.flightKey, picture)
-    Column(modifier.width(width).tapped(origin, onClick, onLongClick, title.name)) {
+    Column(modifier.width(width).tapped(origin, title.art, onClick, onLongClick)) {
         TilePicture(title.art, picture, origin, width - LogoInset * 2, Modifier.fillMaxWidth().height(height))
         CardCaption(title.name, caption)
     }
@@ -112,7 +113,7 @@ public fun PhoneGridArtTile(
     val typography = VelvetTheme.typography
     val picture = rememberAsyncArtwork(art.cover, GridWidth, GridWidth / TILE_ASPECT, arrives = true)
     val origin = rememberTileOrigin(flight, picture)
-    Column(modifier.tapped(origin, onClick, onLongClick, art.name)) {
+    Column(modifier.tapped(origin, art, onClick, onLongClick)) {
         TilePicture(
             art,
             picture,
@@ -150,7 +151,7 @@ public fun PhoneTopArtTile(
     val origin = rememberTileOrigin(title.flightKey, picture, PosterShadow)
     Box(
         modifier
-            .tapped(origin, onClick, onLongClick, title.name)
+            .tapped(origin, title.art, onClick, onLongClick)
             .then(origin.cardModifier)
             .posterShadow()
             .size(TopWidth, TopHeight)
@@ -178,9 +179,12 @@ private fun rememberTileOrigin(key: FlightKey?, picture: Painter, shadow: CoverS
     return rememberCoverOrigin(key, shadow = shadow, crop = HeroArtAlignment, pictureAspect = aspect)
 }
 
-/** Pressed as Uta's tiles are; a tap takes the picture for its flight before it opens the page. */
+/**
+ * Pressed as Uta's tiles are. As a finger lands, the title page's hero is made ready ([rememberHeroLookPrewarm]); a tap
+ * takes the picture for its flight before it opens the page.
+ */
 @Composable
-private fun Modifier.tapped(origin: CoverOrigin, onClick: () -> Unit, onLongClick: (() -> Unit)?, name: String) =
+private fun Modifier.tapped(origin: CoverOrigin, art: TitleArt, onClick: () -> Unit, onLongClick: (() -> Unit)?) =
     pressable(
         onClick = {
             origin.take()
@@ -188,13 +192,22 @@ private fun Modifier.tapped(origin: CoverOrigin, onClick: () -> Unit, onLongClic
         },
         scale = PressScale.TILE,
         onLongClick = onLongClick,
-        contentDescription = name,
+        contentDescription = art.name,
+        source = rememberPrewarmingPress(art),
     )
+
+/** A press that gets the title page's hero ready as the finger lands. */
+@Composable
+private fun rememberPrewarmingPress(art: TitleArt): PressSource {
+    val prewarm = rememberHeroLookPrewarm(art.cover, art.logo)
+    return remember(prewarm) { PressSource().apply { onPress = { down -> if (down) prewarm() } } }
+}
 
 /**
  * The picture of a tile: the backdrop cut as the hero cuts it, under the tile's shade with the logo at its foot, or the
- * poster with the name. Only the picture flies ([CoverOrigin.modifier]), drawn uncut so the flyer opens from the tile's
- * cut to the hero's; the shade, the logo and [content] go with the tile while it is away ([CoverOrigin.cardModifier]).
+ * poster with the name. All of the box flies ([CoverOrigin.modifier]), the picture drawn uncut so the flyer opens from
+ * the tile's cut to the hero's, and the shade and the logo going into the hero's look with it, and coming back out of
+ * it home: none of it pops in or out as the flyer leaves or lands. [content] (a tag) stays where it is.
  */
 @Composable
 private fun TilePicture(
@@ -205,24 +218,23 @@ private fun TilePicture(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    Box(modifier.then(origin.cardModifier).clip(VelvetShapes.art).background(VelvetColors.card)) {
-        Box(
-            Modifier.fillMaxSize()
-                .then(origin.modifier)
-                .paint(picture, alignment = HeroArtAlignment, contentScale = ContentScale.Crop)
-        )
-        Box(Modifier.fillMaxSize().tileShade())
-        val logo = art.logo
-        if (art.background != null && logo != null) {
-            TileLogo(logo, art.name, logoWidth)
-        } else {
-            BasicText(
-                art.name,
-                Modifier.align(Alignment.BottomCenter).padding(LogoInset),
-                style = VelvetTheme.typography.cardTitle.copy(color = VelvetColors.fg, textAlign = TextAlign.Center),
-                maxLines = NAME_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
+    Box(modifier.clip(VelvetShapes.art)) {
+        Box(Modifier.fillMaxSize().then(origin.modifier).background(VelvetColors.card)) {
+            Box(Modifier.fillMaxSize().paint(picture, alignment = HeroArtAlignment, contentScale = ContentScale.Crop))
+            Box(Modifier.fillMaxSize().tileShade())
+            val logo = art.logo
+            if (art.background != null && logo != null) {
+                TileLogo(logo, art.name, logoWidth)
+            } else {
+                BasicText(
+                    art.name,
+                    Modifier.align(Alignment.BottomCenter).padding(LogoInset),
+                    style =
+                        VelvetTheme.typography.cardTitle.copy(color = VelvetColors.fg, textAlign = TextAlign.Center),
+                    maxLines = NAME_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         content()
     }

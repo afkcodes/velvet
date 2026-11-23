@@ -3,7 +3,10 @@ package codes.afk.velvet.core.designsystem.flight
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -85,6 +88,9 @@ public class CoverFlights(scope: CoroutineScope) {
 
     private var taken: Taken? = null
 
+    /** The title whose page a card was just taken for: that page's hero is hidden, waiting for the flyer. */
+    private var incoming: FlightKey? by mutableStateOf(null)
+
     /** Off under reduced motion: nothing flies. */
     public var enabled: Boolean
         get() = deck.enabled
@@ -111,30 +117,43 @@ public class CoverFlights(scope: CoroutineScope) {
         pressed[pageKey] = identity
         cards[pageKey] = end
         taken = Taken(key, end)
+        incoming = key
     }
+
+    /** Whether a card's picture is on its way to [key]'s hero, which waits for it hidden. Read in the draw phase. */
+    internal fun awaits(key: FlightKey): Boolean = incoming == key
 
     /** Another tab: whatever was taken is not for a later page. */
     public fun forgetTaken() {
         taken = null
+        incoming = null
     }
 
     /** Everything comes down where it stands: a finger has taken the page. */
     public fun landNow() {
+        incoming = null
         deck.landNow()
     }
 
-    /** A page was pushed: the picture taken flies to it, once its hero is there (a few frames at the most). */
+    /**
+     * A page was pushed: the picture taken flies to it, once its hero is there (a few frames at the most). The hero,
+     * hidden for it since the tap, is then the flight's to show; with no flight, it is shown.
+     */
     public suspend fun pushed(to: FlightPage) {
         val going = taken ?: return
         taken = null
-        repeat(FRAMES_TO_FIND_THE_HERO) {
-            val hero = to.targets[going.key]
-            if (hero != null && hero.isThere) {
-                to.flew = going.key
-                deck.fly(FlightPlan(from = going.card, to = hero, carriers = to.arriving))
-                return
+        try {
+            repeat(FRAMES_TO_FIND_THE_HERO) {
+                val hero = to.targets[going.key]
+                if (hero != null && hero.isThere) {
+                    to.flew = going.key
+                    deck.fly(FlightPlan(from = going.card, to = hero, carriers = to.arriving))
+                    return
+                }
+                withFrameNanos {}
             }
-            withFrameNanos {}
+        } finally {
+            incoming = null
         }
     }
 

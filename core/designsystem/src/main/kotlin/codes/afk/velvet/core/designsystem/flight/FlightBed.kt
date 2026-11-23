@@ -3,12 +3,13 @@ package codes.afk.velvet.core.designsystem.flight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 
@@ -32,6 +33,9 @@ public class FlightBed {
 
     /** The page the bed is on: what moves it, and its frame. */
     internal var page: FlightPage? = null
+
+    /** A layer the card's drawing fades in, as a flyer drawn here goes between it and a hero's look. */
+    internal var fade: GraphicsLayer? = null
 }
 
 /**
@@ -42,7 +46,11 @@ public class FlightBed {
 public fun FlightBedLayer(bed: FlightBed, modifier: Modifier = Modifier) {
     val page = LocalFlightPage.current ?: return
     val deck = page.flights.deck
-    SideEffect { bed.page = page }
+    val fade = rememberGraphicsLayer()
+    SideEffect {
+        bed.page = page
+        bed.fade = fade
+    }
     Spacer(
         modifier
             .fillMaxSize()
@@ -51,10 +59,3 @@ public fun FlightBedLayer(bed: FlightBed, modifier: Modifier = Modifier) {
             .drawBehind { with(deck) { drawBed(bed) } }
     )
 }
-
-/**
- * How a picture's foot fades where it stands, a mask on it, in shares of the height of what shows: whole down to
- * [from], gone by [to]. A flyer has it only as far as it has come to that end: a card has no fade, and a picture that
- * fades where it rests has to come to it.
- */
-@Immutable public class FootFade(public val from: Float, public val to: Float)

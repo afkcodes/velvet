@@ -3,115 +3,169 @@ package codes.afk.velvet.core.designsystem.flight
 import android.graphics.Path.Direction
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
 import codes.afk.velvet.core.designsystem.motion.CoverShadow
 import codes.afk.velvet.core.designsystem.motion.Poses
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/** A picture drawn within this much of its own size, in pixels, is drawn at its own size: pixel for pixel. */
+private const val OWN_SIZE_PX = .5f
+
+/** A picture's scale within this of 1 is 1: where an end stands, it is drawn exactly as the end draws it. */
+private const val OWN_SCALE = 1e-3f
 
 /** A painter of [this] shadow, at [ratio] of its size: its blur is made once, the first time it draws. */
 internal fun CoverShadow.painter(ratio: Float = 1f): SoftShadow =
     SoftShadow(offsetX = 0.dp, offsetY = y * ratio, blur = blur * ratio, spread = -spread * ratio)
 
 /**
- * Draws a flyer: the card's drawing scaled into its rectangle, cut to what shows of it with a corner that travels from
- * one end's to the other's, its foot fading as far as it has come to an end that fades, and behind it its shadow. It
- * keeps what it draws with (a path, the shadows' blurs, a brush): a frame makes only the rectangle that shows.
+ * Draws a flyer: the card's drawing (its picture and all that stands on it in its box) scaled into its rectangle and
+ * the hero's look over it in the hero's place on the picture, cross-faded by how far it has come, cut to what shows of
+ * it with a corner that travels from one end's to the other's, and behind it its shadow. At the card it is the card's
+ * drawing and at the hero the hero's look, each exactly as that end draws it, so either end takes over from it, or
+ * gives way to it, in one frame. It keeps what it draws with (a path, the shadows' blurs): a frame makes only the
+ * rectangles that show.
  */
 internal class FlyerPainter {
     private val clip = Path()
     private val flyerShadow = Poses.FlyerShadow.painter()
-    private var fadeBrush: Brush? = null
-    private var fadeBrushOf: FootFade? = null
 
-    /** [flight] with its picture's rectangle at [r] and its corner [cornerPx], in the stage's pixels. */
-    fun DrawScope.drawFlyer(flight: Flight, r: Rect, cornerPx: Float) {
+    /**
+     * [flight] with its picture's rectangle at [r] and its corner [cornerPx], in the stage's pixels; [lookAtRest] is
+     * how far a look that came only once it had landed has grown in where it rests. [fade] is the bed's layer the
+     * card's drawing fades in, as the flyer goes between it and the look.
+     */
+    fun DrawScope.drawFlyer(flight: Flight, r: Rect, cornerPx: Float, lookAtRest: Float, fade: GraphicsLayer?) {
         val layer = flight.picture.layer ?: return
         if (layer.size.width <= 0 || layer.size.height <= 0 || r.width <= 0f) return
         val left = flyerDistance(r, flight.rest)
         val moved = flyerDistance(r, flight.start)
         val p = progressOf(moved, left).coerceIn(0f, 1f)
-        // What shows of the picture: what the end it left shows, opening or closing to what the other shows.
-        val shown =
-            Rect(
-                r.left + lerp(flight.fromWindow.left, flight.toWindow.left, p) * r.width,
-                r.top + lerp(flight.fromWindow.top, flight.toWindow.top, p) * r.height,
-                r.left + lerp(flight.fromWindow.right, flight.toWindow.right, p) * r.width,
-                r.top + lerp(flight.fromWindow.bottom, flight.toWindow.bottom, p) * r.height,
-            )
+        val look = flight.hero.look()
+        val share = flight.lookShareNow(look != null, p, lookAtRest)
+        val shown = shownOf(flight, r, p)
         drawShadows(flight, shown, r.width / flight.largerWidth, left, moved)
+        // The corner's spring goes a little past a hero's none, and a path given a corner below none is empty: the
+        // flyer was cut away for those frames, a flash just before it landed.
+        val corner = cornerPx.coerceAtLeast(0f)
         clip.rewind()
         clip
             .asAndroidPath()
-            .addRoundRect(shown.left, shown.top, shown.right, shown.bottom, cornerPx, cornerPx, Direction.CW)
+            .addRoundRect(shown.left, shown.top, shown.right, shown.bottom, corner, corner, Direction.CW)
         clipPath(clip) {
-            val fade = flight.footFade
-            val fading =
-                if (fade == null) 0f else flyerEndShare(flight.plan.from.fade != null, flight.plan.to.fade != null, p)
-            if (fade == null || fading <= 0f) drawPicture(flight, layer, r)
-            else drawFading(flight, layer, r, shown, fade, fading)
+            when {
+                look == null || share <= 0f || fade == null -> drawPicture(flight, layer, r)
+                share >= 1f -> drawLook(look, lookRect(flight, r))
+                else -> drawBlend(flight, r, look, shown, 1f - share, fade)
+            }
         }
     }
 
-    /** The card's drawing, its picture ([Flight.pictureInLayer]) scaled into [r]. */
+    /**
+     * How much of the hero's look to draw at [p] of the way, [lookAtRest] at the least; none while there is none. The
+     * first frame it is there to draw is where it begins to grow in from.
+     */
+    private fun Flight.lookShareNow(hasLook: Boolean, p: Float, lookAtRest: Float): Float {
+        if (!hasLook) return 0f
+        if (lookFrom < 0f) lookFrom = p
+        return max(lookShare(p), lookAtRest)
+    }
+
+    /**
+     * What shows of the picture at [r], [p] of the way: what the end it left shows, opening or closing to the other's.
+     */
+    private fun shownOf(flight: Flight, r: Rect, p: Float): Rect =
+        Rect(
+            r.left + lerp(flight.fromWindow.left, flight.toWindow.left, p) * r.width,
+            r.top + lerp(flight.fromWindow.top, flight.toWindow.top, p) * r.height,
+            r.left + lerp(flight.fromWindow.right, flight.toWindow.right, p) * r.width,
+            r.top + lerp(flight.fromWindow.bottom, flight.toWindow.bottom, p) * r.height,
+        )
+
+    /** The card's drawing, its picture ([Flight.pictureInLayer]) scaled into [r]: where it is the card's, exactly. */
     private fun DrawScope.drawPicture(flight: Flight, layer: GraphicsLayer, r: Rect) {
         val inLayer = flight.pictureInLayer
-        val s = r.width / inLayer.width
-        translate(r.left - inLayer.left * s, r.top - inLayer.top * s) {
-            scale(s, s, pivot = Offset.Zero) { drawLayer(layer) }
+        val s = (r.width / inLayer.width).let { if (abs(it - 1f) < OWN_SCALE) 1f else it }
+        val x = r.left - inLayer.left * s
+        val y = r.top - inLayer.top * s
+        if (s == 1f) {
+            translate(x.roundToInt().toFloat(), y.roundToInt().toFloat()) { drawLayer(layer) }
+        } else {
+            translate(x, y) { scale(s, s, pivot = Offset.Zero) { drawLayer(layer) } }
         }
     }
 
-    /** The picture with [share] of its foot taken out, as the mask where it rests does: one pass more. */
-    private fun DrawScope.drawFading(
+    /**
+     * The cross-fade of the two: the look, and over it the card's drawing at [cardShare], faded as one picture in a
+     * layer of its own ([fade], as large as what shows of the look). Where the look is whole that is the two mixed,
+     * `card * cardShare + look * (1 - cardShare)`; where it fades into the room, the card's drawing fades with what is
+     * left of it. Where the look does not reach (a poster's top and foot, which the hero cuts away), the card's drawing
+     * stays whole.
+     */
+    private fun DrawScope.drawBlend(
         flight: Flight,
-        layer: GraphicsLayer,
         r: Rect,
+        look: ImageBitmap,
         shown: Rect,
-        fade: FootFade,
-        share: Float,
+        cardShare: Float,
+        fade: GraphicsLayer,
     ) {
-        val brush = fadeBrushFor(fade)
-        drawIntoCanvas { canvas ->
-            val saved = canvas.nativeCanvas.saveLayer(shown.left, shown.top, shown.right, shown.bottom, null)
-            drawPicture(flight, layer, r)
-            // The mask in shares of what shows, so one brush serves the whole flight.
-            translate(shown.left, shown.top) {
-                scale(shown.width, shown.height, pivot = Offset.Zero) {
-                    drawRect(brush, size = UNIT, alpha = share, blendMode = BlendMode.DstOut)
-                }
+        val layer = flight.picture.layer ?: return
+        val at = lookRect(flight, r)
+        clipRect(at.left, at.top, at.right, at.bottom, ClipOp.Difference) { drawPicture(flight, layer, r) }
+        val inLook = shown.intersect(at)
+        if (inLook.isEmpty) return
+        clipRect(at.left, at.top, at.right, at.bottom) {
+            drawLook(look, at)
+            val left = floor(inLook.left).toInt()
+            val top = floor(inLook.top).toInt()
+            fade.topLeft = IntOffset(left, top)
+            fade.alpha = cardShare
+            fade.record(IntSize(ceil(inLook.right).toInt() - left, ceil(inLook.bottom).toInt() - top)) {
+                translate(-left.toFloat(), -top.toFloat()) { drawPicture(flight, layer, r) }
             }
-            canvas.nativeCanvas.restoreToCount(saved)
+            drawLayer(fade)
         }
     }
 
-    private fun fadeBrushFor(fade: FootFade): Brush {
-        val kept = fadeBrush
-        if (kept != null && fadeBrushOf === fade) return kept
-        return Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = 0f),
-                1f to Color.Black,
-                startY = fade.from,
-                endY = fade.to,
-            )
-            .also {
-                fadeBrush = it
-                fadeBrushOf = fade
+    /** Where the hero's look stands on a picture at [r]: the hero's window on it. */
+    private fun lookRect(flight: Flight, r: Rect): Rect =
+        Rect(
+            r.left + flight.heroWindow.left * r.width,
+            r.top + flight.heroWindow.top * r.height,
+            r.left + flight.heroWindow.right * r.width,
+            r.top + flight.heroWindow.bottom * r.height,
+        )
+
+    /** The hero's look in [at]: at its own size where that is the hero's, pixel for pixel as the hero draws it. */
+    private fun DrawScope.drawLook(look: ImageBitmap, at: Rect) {
+        val own = abs(at.width - look.width) < OWN_SIZE_PX && abs(at.height - look.height) < OWN_SIZE_PX
+        if (own) {
+            drawImage(look, Offset(at.left.roundToInt().toFloat(), at.top.roundToInt().toFloat()))
+        } else {
+            translate(at.left, at.top) {
+                scale(at.width / look.width, at.height / look.height, pivot = Offset.Zero) { drawImage(look) }
             }
+        }
     }
 
     /**
@@ -138,9 +192,5 @@ internal class FlyerPainter {
                 if (to != null) flight.landingShadow?.run { drawShadowOf(width, height, landing * to.alpha, 0.dp) }
             }
         }
-    }
-
-    private companion object {
-        val UNIT = Size(1f, 1f)
     }
 }

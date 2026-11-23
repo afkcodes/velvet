@@ -65,8 +65,10 @@ above the words' first line, measured per hero (`HeroBlurBands`: 2, 5, 10, 18 sa
 0/32/65/108/162, whole at + 54/97/140/194/270), over Ink at 0 (`--bt` − 60), .22 (+ 40), .42 (+ 150), .55 (foot), all
 under one mask (solid to 64 %, clear at the foot). Paging costs nothing again: a platform blur is applied each time
 its layer is drawn, and the hero's glass draws the stage every frame, so once the art has arrived and `--bt` is known
-the piece is drawn once into a picture and that is what moves. The title page uses it at 540 dp too (solid to 60 %).
-`PageDots` stand 40 dp above the hero's foot, under the buttons.
+the piece is drawn once into a picture and that is what moves. The title page has the same look at 540 dp (solid to
+60 %), baked in software off the main thread (`prepareHeroArt` and `bakeLook`, through `rememberHeroLook` in
+`:core:ui`; within 6 of 255 of the live one), so it can be made before its page is there and a card's picture flying in
+can turn into it. `PageDots` stand 40 dp above the hero's foot, under the buttons.
 
 Nothing on a hero page moves once it is shown (the owner's word): a page waits for its title's detail
 (`HeroUi.settled`, 1.5 s at most) and fades in once, art and words together; the badges' row keeps its place while
@@ -81,7 +83,9 @@ its page is on screen, and a page known to have none is laid out without it when
   resume line (a 64 x 3 bar). Back and "⋯" are 44 dp glass circles 4 dp under the status bar, over a tall status strip
   (`StatusBarStrip(below = 70.dp)`). Then the story, pulled 42 dp up into the hero's fade (15/22, three lines, "More"), the facts (72 dp labels, 12 apart),
   the episodes (a 140 x 79 still, the words 12 to its right, 16 apart; seasons in `GlassSegments`) and "More <genre>"
-  (posters). The words never move part by part: the page fades in once, as Home's hero.
+  (posters). The words never move part by part: the page fades in once, as Home's hero. The badges' row keeps its
+  place whether or not they have come (they fade in), and the blur is anchored to the words once their logo's shape is
+  known, and never moved after.
 - Play's states keep the pill's size: looking is the spinner in place of the glyph ("Still looking…" after 8 s);
   nothing to play is a `QuietPill` and one line under the actions, "No add-on has this yet · Try again".
 - Until the title has loaded its hero shows the picture of the card that opened it (`Detail.cover`).
@@ -184,9 +188,12 @@ Uta moment and say which.
   with `PageDots` under the buttons following the pager while drawing.
 - Cover flights (ADR 0016, `flight/`): a phone card that opens a title passes its `FlightKey` (the title's type and id;
   `PhoneArtTile`, `PhoneGridArtTile` and `PhoneTopArtTile` take it, anything else uses `rememberCoverOrigin` with the
-  modifier inside the picture's clip and `take()` before it opens the page). Its own picture flies on `Feels.Ghost` with
-  `Poses.FlyerShadow` into the title page's hero (`rememberCoverTarget` and a `FlightBedLayer` under the hero's words),
-  fades over it in `Arrives` as it lands, and flies home on Back. Home's hero keeps its place (`keepsPlace`).
+  modifier on the picture's box inside its clip, so the shade and logo fly too, and `take()` before it opens the page).
+  Its own drawing flies on `Feels.Ghost` with `Poses.FlyerShadow` into the title page's hero (`rememberCoverTarget`
+  with the hero's baked look, and a `FlightBedLayer` under the hero's words), cross-fading on its own progress into
+  that look, so it lands as exactly the hero and goes in one frame; home on Back it is the reverse, landing as exactly
+  the tile. The hero's look is made ready as a finger lands on the card (`rememberHeroLookPrewarm`). Home's hero keeps
+  its place (`keepsPlace`).
 - Reduced motion (`rememberReducedMotion`, the animator scale at 0): pages land, a back swipe is a cross-fade by the
   finger, and nothing flies.
 - Not animated, as in Uta: no shimmer, no idle loops, no parallax, no hover lift; skeletons stand still.

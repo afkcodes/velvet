@@ -44,12 +44,14 @@ import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.ui.HeroLookBaking
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.DetailUiState
 import codes.afk.velvet.feature.detail.EpisodesUi
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.Starting
+import kotlin.coroutines.CoroutineContext
 
 private const val HERO = "hero"
 
@@ -61,7 +63,8 @@ private val StripUnderButtons = 70.dp
  * with the words at its foot, the story and the people, the episodes of a series, and more of the genre, in one list
  * that scrolls under the tab bar; Back and "⋯" float over it. Until the title has loaded the hero shows [cover], the
  * card that opened it, whose picture flies into the hero ([flight], the title's). [openSources] raises the sources at
- * once (the player's "Choose another"); [seeAll] shows More's "See all".
+ * once (the player's "Choose another"); [seeAll] shows More's "See all". The hero's look is baked where [heroBaking]
+ * says.
  */
 @Composable
 internal fun DetailPhoneScreen(
@@ -72,6 +75,7 @@ internal fun DetailPhoneScreen(
     flight: FlightKey? = null,
     openSources: Boolean = false,
     seeAll: Boolean = false,
+    heroBaking: () -> CoroutineContext = { HeroLookBaking },
 ) {
     val loaded = state as? DetailUiState.Loaded
     val arrived = rememberArrivedAfter(state is DetailUiState.Loading)
@@ -92,6 +96,7 @@ internal fun DetailPhoneScreen(
                     words,
                     Modifier.followHero(list, HERO).backdropSource(stage),
                     flight = flight,
+                    baking = heroBaking(),
                 )
                 TitleList(loaded, actions, list, stage, words, openSources, seeAll, Modifier.arrival(arrived))
             }

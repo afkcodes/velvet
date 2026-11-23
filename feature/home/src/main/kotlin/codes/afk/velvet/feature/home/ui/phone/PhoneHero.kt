@@ -48,9 +48,11 @@ import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
 import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.PlayPill
+import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.HeroLogo
+import codes.afk.velvet.core.ui.rememberHeroLookPrewarm
 import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
@@ -193,6 +195,9 @@ private fun HeroPlace.openTitle(hero: HeroUi, actions: HomeActions) {
 private fun HeroPage(hero: HeroUi, actions: HomeActions, place: HeroPlace) {
     val arrived = rememberArrivedAfter(placeholder = !hero.settled)
     if (!hero.settled) return
+    // As a finger lands, the title page's hero is made ready, so the art flies into its look from the first frame.
+    val prewarm = rememberHeroLookPrewarm(hero.backdrop, hero.logo)
+    val press = remember(prewarm) { PressSource().apply { onPress = { down -> if (down) prewarm() } } }
     Box(
         Modifier.fillMaxSize()
             .arrival(arrived)
@@ -200,6 +205,7 @@ private fun HeroPage(hero: HeroUi, actions: HomeActions, place: HeroPlace) {
                 onClick = { place.openTitle(hero, actions) },
                 scale = PressScale.NONE,
                 clickLabel = stringResource(R.string.home_details),
+                source = press,
             )
             .testTag("home:hero:${hero.titleId}")
     ) {

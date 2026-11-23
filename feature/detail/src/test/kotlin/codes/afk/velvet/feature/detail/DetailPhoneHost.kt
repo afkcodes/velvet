@@ -22,6 +22,7 @@ import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.detail.ui.phone.DetailPhoneScreen
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.Dispatchers
 
 /** The POCO's own insets: a 77 px status bar, and 66 px of gesture navigation with nothing to tap in it. */
 internal val PocoInsets: WindowInsetsCompat =
@@ -32,7 +33,8 @@ internal val PocoInsets: WindowInsetsCompat =
 
 /**
  * A title's page in the phone app's frame, as `PhoneApp` hosts it: under the tab bar (Home active, the page keeps it)
- * and the one sheet, with the POCO's insets.
+ * and the one sheet, with the POCO's insets. The hero's look is baked where the test runs, so the screen it captures
+ * once idle has it.
  */
 @Composable
 internal fun DetailPhoneHost(
@@ -57,6 +59,7 @@ internal fun DetailPhoneHost(
                         cover = cover,
                         openSources = openSources,
                         seeAll = seeAll,
+                        heroBaking = { Dispatchers.Unconfined },
                     )
                     PhoneTabBar(
                         persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),

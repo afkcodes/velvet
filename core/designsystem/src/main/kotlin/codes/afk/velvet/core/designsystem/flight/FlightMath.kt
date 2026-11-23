@@ -47,15 +47,22 @@ internal fun progressOf(moved: Float, left: Float): Float {
 }
 
 /**
- * How much of what an end has a flyer has at [p] of the way: all of it at the end that has it, none at the other, on a
- * straight line, so at either end it is exactly that end's. Pure.
+ * How much of a hero's look a flyer shows at [p] of the way, on a straight line, so at either end it is exactly that
+ * end's: none at the card and all of it at the hero. Pure.
  *
- * @param fromHas the end it left has it (a fade at its foot).
- * @param toHas the end it is going to has it.
+ * @param from how far along the flyer was when the look was first there to show: 0 for a look baked before it took off;
+ *   later, and it grows in over the rest of the way; at the end or past it, it has none on the way.
+ * @param toHero it flies to the hero (a card opening its page); else it flies from the hero home to the card, and shows
+ *   the look only if it was there as it took off.
  */
-internal fun flyerEndShare(fromHas: Boolean, toHas: Boolean, p: Float): Float {
+internal fun lookShare(p: Float, from: Float, toHero: Boolean): Float {
     val at = p.coerceIn(0f, 1f)
-    return (if (fromHas) 1f - at else 0f) + (if (toHas) at else 0f)
+    return when {
+        from < 0f -> 0f
+        !toHero -> if (from > 0f) 0f else 1f - at
+        from >= 1f -> 0f
+        else -> ((at - from) / (1f - from)).coerceIn(0f, 1f)
+    }
 }
 
 /** A corner of [radiusPx] on a box whose shorter side is [shorter]: past half of it, the box is round. Pure. */

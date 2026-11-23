@@ -2,6 +2,7 @@ package codes.afk.velvet.core.navigation.stage
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
@@ -13,6 +14,7 @@ import codes.afk.velvet.core.navigation.stage.FlightHarness.Companion.CARD_HEIGH
 import codes.afk.velvet.core.navigation.stage.FlightHarness.Companion.CARD_WIDTH
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,6 +68,18 @@ class StageFlightTest : PhoneScreenshotTest() {
         return map[(at.x * density).toInt(), (at.y * density).toInt()]
     }
 
+    private fun screen(): PixelMap = compose.onRoot().captureToImage().toPixelMap()
+
+    /** How many pixels of [map] and this differ from [top] to [bottom] dp, the whole width. */
+    private fun PixelMap.differences(map: PixelMap, top: Float, bottom: Float): Int {
+        val density = compose.density.density
+        var differ = 0
+        for (y in (top * density).toInt() until (bottom * density).toInt()) {
+            for (x in 0 until width) if (this[x, y] != map[x, y]) differ++
+        }
+        return differ
+    }
+
     /** The middle of the card where it stands now, in dp. */
     private fun cardMiddle(): Offset {
         val bounds = compose.onNodeWithTag("card", useUnmergedTree = true).getBoundsInRoot()
@@ -75,7 +89,7 @@ class StageFlightTest : PhoneScreenshotTest() {
     private val heroMiddle = Offset(HERO_MIDDLE_X, HERO_MIDDLE_Y)
 
     @Test
-    fun `a card tapped flies into the title page's hero, hidden at home while it flies, and hands over as it lands`() {
+    fun `a card tapped flies into the title page's hero, hidden at home, turning into the hero's look`() {
         start()
         open()
         frames(EARLY_FRAMES)
@@ -84,13 +98,37 @@ class StageFlightTest : PhoneScreenshotTest() {
 
         frames(LATE_FRAMES)
         assertTrue(flying)
-        assertTrue("the card's picture is coming down in the hero", colourAt(heroMiddle).isWarm())
+        val coming = colourAt(heroMiddle)
+        assertTrue("coming down in the hero, mostly its look by now: $coming", coming.blue > coming.red)
         assertFalse("the card is hidden where it stood, now the flyer has left it", colourAt(cardMiddle()).isWarm())
         capture("phone-flight-push-late")
 
         settle()
-        assertFalse("landed and handed over", flying)
-        assertTrue("the hero shows its own picture", colourAt(heroMiddle).isCool())
+        assertFalse("landed", flying)
+        assertTrue("the hero shows its own look", colourAt(heroMiddle).isCool())
+    }
+
+    @Test
+    fun `it lands as the title page's hero, so the landing changes no pixel of the hero`() {
+        start()
+        open()
+        frames(EARLY_FRAMES)
+        assertTrue(flying)
+        var before = screen()
+        var after = before
+        var frame = 0
+        while (flying && frame < MOST_FRAMES) {
+            compose.mainClock.advanceTimeByFrame()
+            val now = screen()
+            if (flying) before = now else after = now
+            frame++
+        }
+        assertFalse("landed", flying)
+        assertEquals(
+            "pixels of the hero that change as it lands",
+            0,
+            before.differences(after, HERO_TOP_DP, HERO_FOOT_DP),
+        )
     }
 
     @Test
@@ -190,6 +228,11 @@ class StageFlightTest : PhoneScreenshotTest() {
         const val SETTLED_MS = 1_500L
         const val HERO_MIDDLE_X = 206f
         const val HERO_MIDDLE_Y = 200f
+
+        /** The whole of the hero, the words that stand on it included. */
+        const val HERO_TOP_DP = 0f
+        const val HERO_FOOT_DP = FlightHarness.HERO_HEIGHT
+        const val MOST_FRAMES = 200
 
         /** Past the hero's 560 dp at the phone's 3x, and its 40 dp in view. */
         const val SCROLLED_PX = 2_000

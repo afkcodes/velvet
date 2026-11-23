@@ -97,3 +97,44 @@ cards' and heroes' sides of it, because the cards live in `:core:designsystem` a
   in the bed's draw; ends hide in the draw phase. The cards that open a title carry the flight's key
   (`FlightKey`: the title's type and id), and Search and the Library now hand the title page the poster that was tapped,
   as Home does, so the hero has the picture the flyer lands on.
+
+## Amendment: the flyer becomes the hero (2026-11-24)
+The owner: "The blur in the hero around the details on the title page comes late after the navigation, which feels
+like a flash", and going home "the name of the title comes late as an overlay". Filmed on the POCO: the flyer, the
+tile's sharp picture alone, came down about 100 ms after the tap with the title's words already on it, and the hero's
+blur and low shade then faded in under them over the 180 ms hand-over; going home the flyer carried the picture alone,
+and the tile's shade and logo appeared in one frame as it landed.
+- **What flies is all of the card's picture box**: the picture uncut, its foot shade and its logo (or its name). A tag
+  over the picture and the caption under it stay where they are; only the box is hidden while it is away.
+- **The flyer carries both looks.** A hero gives its flight its look, the very bitmap it draws in its place
+  (`rememberCoverTarget(look = …)`). On the flight's own progress (`Feels.Ghost`) the flyer cross-fades, in the draw
+  phase, from the card's drawing into that look (`lookShare`: the look under, the card's drawing over it in a layer of
+  the bed's at what is left of it; where the look does not reach, a poster's top and foot, the card's drawing stays
+  whole), so it comes down as exactly what the hero draws. It is drawn one frame at rest, then the hero is shown and the
+  flyer goes in the same frame: no fade, and nothing on the page changes after. Going home it is the reverse: it leaves
+  as the hero's look and comes down as exactly the card, shade and logo and all.
+- **The hero's look is baked before take-off, off the main thread.** The title page's hero is `FlowingBlurArt`'s look
+  baked in software (`prepareHeroArt`: the art read at the hero's size, cut as the hero cuts it, and its five blurs,
+  each at the smallest size that holds it as the platform's blur does, three box blurs on premultiplied colour;
+  `bakeLook`: those composed for where the words stand, each band drawn only where it shows). It is within 5 of 255 of
+  the live look (mean under 1), so the page looks as it did. The heavy part starts as a finger presses the card
+  (`rememberHeroLookPrewarm`, as `VideoFrames.prepare` warms the player; the press, which the platform reports once it
+  is not a scroll), with the hero-sized logo, so the page's words stand where they stay from its first frame; the rest
+  is baked once the words are laid out. The flyer takes off once the card's drawing is recorded and the look is baked,
+  or one frame later without it; a look that comes later grows in over the rest of the way from wherever the flyer is,
+  one that comes only after it has landed grows in where it rests (a second and a half at most), and a hero that gets
+  none is shown under the flyer, which fades over it in `Arrives` as before. A hero waits hidden from the tap until the
+  flyer lands on it. The latest art and the latest two looks are kept, so a title opened again has its look at once.
+- **The words' anchor is final**: the blur is anchored to the words once they stand where they stay (their logo's shape
+  known) and never moved; the badges' row keeps its place whether or not they have come, and they fade in.
+- **The corner's spring** (`Feels.Ghost`) goes a little past the hero's square corner, and a path given a corner below
+  none is empty: the flyer was cut away for the last few frames before it landed, a flash of its own. The corner is held
+  at none.
+- **Measured** on the POCO, profile build, 120 Hz, `gfxinfo` over ten trips from a Home tile to its page and back with a
+  real press: before, 2.72 % and 2.43 % of frames past their deadline, p99 40 ms; now 2.04 % and 1.94 %, p99 20 ms,
+  and 1.65 %, p99 18 ms, over nine trips through three titles whose looks were not kept (GPU p95 6 ms, 4 to 5 before).
+  The hero no longer draws five live blurs in its first frames nor reads them back on the main thread. Off the main
+  thread a cold title's art is read in 17 to 34 ms, blurred in 43 to 69 and baked in 23 to 29; its look came 6 to 22 %
+  of the way into the flight and grew in from there, and a title opened again had it at take-off. Every landing was the
+  one-frame swap. Filmed at 30 ms steps: no blur comes in after the landing, and the tile's logo is on every frame of
+  its landing home.

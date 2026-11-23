@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * The geometry of a cover flight: a card's picture cropped into a hero as the hero's `Image` crops it, what of it shows
- * at each end, how far along it is, and the shares its fade and shadows take.
+ * at each end, how far along it is, how much of the hero's look it shows, and the shares its shadows take.
  */
 class FlightMathTest {
     /** The title page's hero on the POCO, and how it anchors its art (`object-position: 50% 30%`). */
@@ -93,12 +93,33 @@ class FlightMathTest {
     }
 
     @Test
-    fun `the hero's fade comes on as the flyer comes to the hero, and goes as it leaves`() {
-        assertEquals(0f, flyerEndShare(fromHas = false, toHas = true, p = 0f), 0f)
-        assertEquals(.4f, flyerEndShare(fromHas = false, toHas = true, p = .4f), 1e-6f)
-        assertEquals(1f, flyerEndShare(fromHas = false, toHas = true, p = 1.3f), 0f)
-        assertEquals(.6f, flyerEndShare(fromHas = true, toHas = false, p = .4f), 1e-6f)
-        assertEquals(1f, flyerEndShare(fromHas = true, toHas = true, p = .5f), 1e-6f)
+    fun `a look baked before take-off is none of the flyer at the card, all of it at the hero, and grows on its way`() {
+        assertEquals("the card, as it leaves", 0f, lookShare(p = 0f, from = 0f, toHero = true), 0f)
+        assertEquals(.4f, lookShare(p = .4f, from = 0f, toHero = true), 1e-6f)
+        assertEquals("the hero's look, whole, as it lands", 1f, lookShare(p = 1f, from = 0f, toHero = true), 0f)
+        assertEquals("never past it on a spring's overshoot", 1f, lookShare(p = 1.3f, from = 0f, toHero = true), 0f)
+    }
+
+    @Test
+    fun `a look baked late grows in over the rest of the way from wherever the flyer is, and is whole as it lands`() {
+        assertEquals("nothing of it before it came", 0f, lookShare(p = .2f, from = -1f, toHero = true), 0f)
+        assertEquals("none at the frame it came", 0f, lookShare(p = .3f, from = .3f, toHero = true), 0f)
+        assertEquals("half, half way through the rest", .5f, lookShare(p = .65f, from = .3f, toHero = true), 1e-6f)
+        assertEquals(1f, lookShare(p = 1f, from = .3f, toHero = true), 0f)
+        assertEquals("come only as it landed: none on the way", 0f, lookShare(p = 1f, from = 1f, toHero = true), 0f)
+    }
+
+    @Test
+    fun `going home the flyer leaves as the hero's look and comes down as the card`() {
+        assertEquals("the hero's look, whole, as it leaves", 1f, lookShare(p = 0f, from = 0f, toHero = false), 0f)
+        assertEquals(.75f, lookShare(p = .25f, from = 0f, toHero = false), 1e-6f)
+        assertEquals("the card, whole, as it lands", 0f, lookShare(p = 1f, from = 0f, toHero = false), 0f)
+        assertEquals(
+            "a hero with no look as it left: the card all the way",
+            0f,
+            lookShare(.1f, .1f, toHero = false),
+            0f,
+        )
     }
 
     @Test

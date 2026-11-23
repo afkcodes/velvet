@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.motion.arrivesWhen
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.PlayPill
 import codes.afk.velvet.core.designsystem.phone.QuietPill
@@ -37,6 +40,10 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.HeroLogo
+import codes.afk.velvet.core.ui.TitleLogoHeight
+import codes.afk.velvet.core.ui.TitleLogoWidth
+import codes.afk.velvet.core.ui.hasSettled
+import codes.afk.velvet.core.ui.rememberHeroLogo
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.DetailUiState
 import codes.afk.velvet.feature.detail.PlayStatus
@@ -50,8 +57,6 @@ import codes.afk.velvet.feature.detail.ui.SourceBadges
 private val WordsBottom = 66.dp
 private val WordsSide = 20.dp
 private val KickerToLogo = 12.dp
-private val LogoWidth = 240.dp
-private val LogoHeight = 84.dp
 private val LogoToLine = 12.dp
 private val LineGap = 5.dp
 private val RateGap = 3.dp
@@ -69,7 +74,9 @@ private val ResumeTrack = VelvetColors.track
  * The hero's words, still as Home's are: the kicker, the logo, the rating and facts, the quality badges, Sources, Play
  * and My List, and what Play plays, standing where Home's hero stands its words. The item is as tall as the hero less
  * the story's pull, so the story starts in the hero's fade as Home's first row does; the hero itself is 540 dp. Where
- * the words begin is reported to [words], which the art's blur is anchored to. The glass buttons frost [stage].
+ * the words begin is reported to [words], which the art's blur is anchored to, once they stand where they will stay:
+ * the logo's shape is known, and the badges' row keeps its place whether or not they have come. The glass buttons frost
+ * [stage].
  */
 @Composable
 internal fun TitleHero(
@@ -81,6 +88,9 @@ internal fun TitleHero(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
+    val logo = page.title.logo?.let { rememberHeroLogo(it, TitleLogoWidth, TitleLogoHeight) }
+    val settled = logo?.hasSettled() != false
+    SideEffect { words.settle(settled) }
     Box(modifier.fillMaxWidth().pulledInto(StoryPull).height(HeroHeight)) {
         Column(
             Modifier.align(Alignment.BottomCenter)
@@ -91,10 +101,15 @@ internal fun TitleHero(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BasicText(page.title.kicker.uppercase(), style = VelvetTheme.typography.eyebrow)
-            Logo(page.title, Modifier.padding(top = KickerToLogo))
+            Logo(page.title, logo, Modifier.padding(top = KickerToLogo))
             ByLine(page.title, Modifier.padding(top = LogoToLine))
-            if (page.badges.isNotEmpty()) {
-                SourceBadges(page.badges, Modifier.padding(top = LineToBadges).testTag("detail:badges"))
+            Box(Modifier.padding(top = LineToBadges)) {
+                // The row keeps its place before the badges come, and when none do: a line of their type, unseen.
+                BasicText(" ", style = VelvetTheme.typography.badge)
+                SourceBadges(
+                    page.badges,
+                    Modifier.arrivesWhen(page.badges.isNotEmpty()).testTag("detail:badges"),
+                )
             }
             HeroActions(page, actions, stage, onSources, Modifier.padding(top = BadgesToActions))
             page.play?.let { UnderPlay(it, actions, Modifier.padding(top = ActionsToLine)) }
@@ -103,9 +118,9 @@ internal fun TitleHero(
 }
 
 @Composable
-private fun Logo(title: TitleUi, modifier: Modifier = Modifier) {
+private fun Logo(title: TitleUi, painter: Painter?, modifier: Modifier = Modifier) {
     val logo = title.logo
-    if (logo == null) {
+    if (logo == null || painter == null) {
         BasicText(title.name, modifier, style = VelvetTheme.typography.heroTitle.copy(textAlign = TextAlign.Center))
     } else {
         // Drawn once it is known whether the logo needs its light silhouette, so a dark logo never shows dark.
@@ -113,9 +128,10 @@ private fun Logo(title: TitleUi, modifier: Modifier = Modifier) {
             logo,
             title.logoIsDark == true,
             title.name,
-            maxWidth = LogoWidth,
-            maxHeight = LogoHeight,
+            maxWidth = TitleLogoWidth,
+            maxHeight = TitleLogoHeight,
             modifier = modifier.alpha(if (title.logoIsDark == null) 0f else 1f),
+            painter = painter,
         )
     }
 }
