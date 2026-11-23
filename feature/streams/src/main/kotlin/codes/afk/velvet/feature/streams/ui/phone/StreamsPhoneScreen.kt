@@ -15,7 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneCircleIconButton
 import codes.afk.velvet.core.designsystem.phone.PhonePressable
@@ -68,6 +70,7 @@ private const val BACKDROP_ALPHA = 0.34f
  */
 @Composable
 internal fun StreamsPhoneScreen(state: StreamsUiState, actions: StreamsActions, modifier: Modifier = Modifier) {
+    val landing = rememberReleasesLanding(state.content)
     Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:streams")) {
         Backdrop(state.backdrop)
         LazyColumn(
@@ -75,8 +78,8 @@ internal fun StreamsPhoneScreen(state: StreamsUiState, actions: StreamsActions, 
             contentPadding = WindowInsets.systemBars.asPaddingValues(),
             verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
         ) {
-            item(key = "header", contentType = "header") { Header(state) }
-            content(state.content, actions)
+            item(key = "header", contentType = "header") { Header(state, Modifier.pagePart(0)) }
+            content(state.content, actions, landing)
         }
         PhoneCircleIconButton(
             icon = RemixIcon.ChevronLeft,
@@ -94,7 +97,7 @@ internal fun StreamsPhoneScreen(state: StreamsUiState, actions: StreamsActions, 
 @Composable
 private fun Backdrop(url: String?) {
     if (url == null) return
-    val painter = rememberArtwork(url, width = 64.dp, height = 36.dp)
+    val painter = rememberArtwork(url, width = 64.dp, height = 36.dp, arrives = true)
     Image(
         painter,
         contentDescription = null,
@@ -117,10 +120,10 @@ private fun Backdrop(url: String?) {
 }
 
 @Composable
-private fun Header(state: StreamsUiState) {
+private fun Header(state: StreamsUiState, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     Column(
-        Modifier.padding(horizontal = Gutter).padding(top = BackButtonClearance, bottom = VelvetSpacing.md),
+        modifier.padding(horizontal = Gutter).padding(top = BackButtonClearance, bottom = VelvetSpacing.md),
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs),
     ) {
         BasicText(stringResource(R.string.streams_eyebrow).uppercase(), style = typography.eyebrow)
@@ -129,13 +132,13 @@ private fun Header(state: StreamsUiState) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.content(content: StreamsContent, actions: StreamsActions) {
+private fun LazyListScope.content(content: StreamsContent, actions: StreamsActions, landing: ReleasesLanding) {
     when (content) {
         StreamsContent.Loading ->
             item(key = "loading", contentType = "loading") {
                 SkeletonRows(SKELETONS, SkeletonHeight, Modifier.padding(horizontal = Gutter))
             }
-        is StreamsContent.Loaded -> loaded(content, actions)
+        is StreamsContent.Loaded -> loaded(content, actions, landing)
         is StreamsContent.Empty ->
             item(key = "empty", contentType = "message") {
                 Message(R.string.streams_empty_title, R.string.streams_empty_body, content.notices, actions)
@@ -147,20 +150,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.content(content: Stre
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
-    content: StreamsContent.Loaded,
-    actions: StreamsActions,
-) {
+private fun LazyListScope.loaded(content: StreamsContent.Loaded, actions: StreamsActions, landing: ReleasesLanding) {
     if (content.notices.isNotEmpty()) {
         item(key = "notices", contentType = "notices") {
             Notices(content.notices, Modifier.padding(horizontal = Gutter))
         }
     }
+    // Each heading and row's place from the top, which is when it comes in.
+    var place = 0
     content.sections.forEach { section ->
-        item(key = "section/${section.key}", contentType = "section") { SectionHeading(section) }
-        items(section.rows, key = { it.key }, contentType = { "release" }) { row ->
-            ReleaseRow(row, { actions.onChoose(row.key) }, Modifier.padding(horizontal = Gutter))
+        val heading = place
+        item(key = "section/${section.key}", contentType = "section") {
+            SectionHeading(section, Modifier.landing(landing, this, section.key, heading))
         }
+        itemsIndexed(section.rows, key = { _, row -> row.key }, contentType = { _, _ -> "release" }) { index, row ->
+            val arrival = Modifier.landing(landing, this, row.key, heading + 1 + index)
+            ReleaseRow(row, { actions.onChoose(row.key) }, arrival.padding(horizontal = Gutter))
+        }
+        place += section.rows.size + 1
     }
     if (content.isSearching) {
         item(key = "searching", contentType = "searching") {
@@ -174,10 +181,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
 }
 
 @Composable
-private fun SectionHeading(section: StreamSection) {
+private fun SectionHeading(section: StreamSection, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     Row(
-        Modifier.padding(horizontal = Gutter).padding(top = VelvetSpacing.md),
+        modifier.padding(horizontal = Gutter).padding(top = VelvetSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
         verticalAlignment = Alignment.Bottom,
     ) {

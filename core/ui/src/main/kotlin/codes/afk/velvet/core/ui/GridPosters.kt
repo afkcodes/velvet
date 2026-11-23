@@ -1,9 +1,7 @@
 package codes.afk.velvet.core.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,12 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -41,7 +40,6 @@ private const val FALLBACK_LINES = 4
  * card when there is no picture, and [caption] under it (a year, a title). [content] draws over the picture (a tag, the
  * progress bar, the watched tick). Tap calls [onClick], a long press [onLongClick].
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 public fun PhoneGridPoster(
     poster: String?,
@@ -52,12 +50,8 @@ public fun PhoneGridPoster(
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    Column(
-        modifier.combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick).semantics {
-            contentDescription = name
-        }
-    ) {
-        PosterArt(poster, name, Modifier.fillMaxWidth(), content)
+    Column(modifier.pressable(onClick, PressScale.TILE, onLongClick = onLongClick, contentDescription = name)) {
+        PosterArt(poster, name, Modifier.fillMaxWidth(), arrives = true, content = content)
         if (caption != null) PosterCaption(caption)
     }
 }
@@ -78,7 +72,7 @@ public fun TvGridPoster(
 ) {
     Column(modifier.semantics { contentDescription = name }) {
         TvLiftSurface(onClick, VelvetShapes.art, Modifier.fillMaxWidth(), onLongClick) {
-            PosterArt(poster, name, Modifier.fillMaxWidth(), content)
+            PosterArt(poster, name, Modifier.fillMaxWidth(), content = content)
         }
         if (caption != null) PosterCaption(caption)
     }
@@ -89,9 +83,10 @@ private fun PosterArt(
     poster: String?,
     name: String,
     modifier: Modifier = Modifier,
+    arrives: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val artwork = rememberAsyncArtwork(poster, DecodeWidth, DecodeHeight)
+    val artwork = rememberAsyncArtwork(poster, DecodeWidth, DecodeHeight, arrives = arrives)
     Box(modifier.aspectRatio(POSTER_ASPECT).clip(VelvetShapes.art).background(VelvetColors.card)) {
         Image(artwork, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (poster == null || artwork.isMissing()) {

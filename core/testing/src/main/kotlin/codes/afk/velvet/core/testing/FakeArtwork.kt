@@ -57,7 +57,8 @@ private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
  * Makes every image Coil loads in this test a made-up picture, the same one every time: a gradient in a colour taken
  * from the address, with a light source and a dark band so a halo has something to spill. Addresses ending in
  * `logo.png` are lettering on a clear background, white unless the name contains `dark`. Loading is immediate (no
- * dispatcher hop), so a screenshot taken after the first frame shows the pictures.
+ * dispatcher hop) and answered as from the memory cache, so a picture paints on its first frame with no arrival fade
+ * and a screenshot taken after the first frame shows it whole.
  */
 @OptIn(DelicateCoilApi::class) // setUnsafe: a test swaps the singleton loader on purpose
 public fun installFakeArtwork(context: Context) {
@@ -74,7 +75,7 @@ public fun installFakeArtwork(context: Context) {
 
 private class FakeArtworkFetcher(private val url: String) : Fetcher {
     override suspend fun fetch(): FetchResult =
-        ImageFetchResult(image = artwork(url).asImage(), isSampled = false, dataSource = DataSource.MEMORY)
+        ImageFetchResult(image = artwork(url).asImage(), isSampled = false, dataSource = DataSource.MEMORY_CACHE)
 
     object Factory : Fetcher.Factory<Uri> {
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? =

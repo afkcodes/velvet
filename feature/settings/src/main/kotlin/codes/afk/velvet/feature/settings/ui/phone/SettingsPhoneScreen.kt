@@ -1,7 +1,6 @@
 package codes.afk.velvet.feature.settings.ui.phone
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +26,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageTitle
 import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.motion.pagePart
+import codes.afk.velvet.core.designsystem.phone.PressSource
+import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -58,6 +59,9 @@ private val Gutter = VelvetSpacing.xl
 private val Hairline = VelvetColors.line
 private const val PROBLEM_MILLIS = 4_000L
 
+/** A row's content stands 16 dp in from the card. */
+private val RowInset = 16.dp
+
 /** The groups of the phone's one page: the subtitle rows belong to Playback, and Appearance is for TV. */
 private val PhoneGroups =
     listOf(
@@ -81,13 +85,15 @@ internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsAction
                 item(key = "title") {
                     PageTitle(
                         stringResource(R.string.settings_title),
-                        Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = Gutter, top = 14.dp),
+                        Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(start = Gutter, top = 14.dp)
+                            .pagePart(0, wordsOnly = true),
                     )
                 }
-                PhoneGroups.forEach { (title, groups) ->
+                PhoneGroups.forEachIndexed { index, (title, groups) ->
                     item(key = "group$title") {
                         val rows = groups.flatMap { rowsOf(it, state, actions, texts) { next -> choice = next } }
-                        Group(stringResource(title), rows.toImmutableList())
+                        Group(stringResource(title), rows.toImmutableList(), Modifier.pagePart(index + 1))
                     }
                 }
                 // Settings opens from Home's top row, with no tab bar: the end clears the system navigation.
@@ -103,8 +109,8 @@ internal fun SettingsPhoneScreen(state: SettingsUiState, actions: SettingsAction
 }
 
 @Composable
-private fun Group(title: String, rows: ImmutableList<SettingsRow>) {
-    Column(Modifier.padding(start = Gutter, end = Gutter, top = 26.dp)) {
+private fun Group(title: String, rows: ImmutableList<SettingsRow>, modifier: Modifier = Modifier) {
+    Column(modifier.padding(start = Gutter, end = Gutter, top = 26.dp)) {
         BasicText(
             title.uppercase(),
             Modifier.padding(start = 4.dp, bottom = 10.dp),
@@ -126,11 +132,13 @@ private fun ListRow(row: SettingsRow, divider: Boolean) {
             is SettingsRow.Toggle -> ({ row.onToggle(!row.on) })
             is SettingsRow.Add -> row.onClick
         }
-    val tap = if (click != null) Modifier.clickable(role = Role.Button, onClick = click) else Modifier
+    val press = remember { PressSource() }
+    // A row washes as Uta's rows do, 8 dp outside its content and inside the card.
+    val tap = if (click != null) Modifier.rowPress(click, contentInset = RowInset, source = press) else Modifier
     // The hairline is drawn inside the row's 56 dp, as the mockup's border-top is, so rows keep a 56 dp pitch.
     val line =
         if (divider) Modifier.drawBehind { drawRect(Hairline, size = Size(size.width, 1.dp.toPx())) } else Modifier
-    RowContent(row, Modifier.testTag("settings:${row.key}").then(line).then(tap))
+    RowContent(row, Modifier.testTag("settings:${row.key}").then(line).then(tap), press)
 }
 
 /** A line at the bottom when something could not be saved; it goes by itself after a few seconds. */

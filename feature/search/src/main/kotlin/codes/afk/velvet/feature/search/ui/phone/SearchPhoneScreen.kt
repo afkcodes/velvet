@@ -1,8 +1,8 @@
 package codes.afk.velvet.feature.search.ui.phone
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageTitle
@@ -55,6 +54,11 @@ import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.motion.Arrives
+import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
+import codes.afk.velvet.core.designsystem.phone.pressable
+import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -103,6 +107,7 @@ private val TopShade = listOf(ShadeStop(0f, 0.85f), ShadeStop(0.6f, 0f), ShadeSt
  */
 @Composable
 internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {
+    val arrived = rememberArrivedAfter(state.content == SearchContent.Searching)
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         val backdrop = rememberBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:search")) {
@@ -120,7 +125,7 @@ internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, mod
                     )
                 }
                 item(key = "field", span = full()) { Field(state.query, actions) }
-                content(state, actions)
+                content(state, actions, if (arrived) Arrives.fade() else null)
                 item(key = "end", span = full()) { Box(Modifier.height(VelvetSpacing.lg)) }
             }
             StatusBarStrip(backdrop)
@@ -165,11 +170,11 @@ private fun Field(query: String, actions: SearchActions) {
             VelvetIcon(
                 RemixIcon.Close,
                 stringResource(R.string.search_clear_field),
-                Modifier.size(24.dp)
-                    .clickable(role = Role.Button) {
+                Modifier.pressable({
                         field.setTextAndPlaceCursorAtEnd("")
                         actions.onClear()
-                    }
+                    })
+                    .size(24.dp)
                     .testTag("search:clear"),
                 tint = VelvetColors.fg2,
             )
@@ -184,7 +189,7 @@ private fun SyncField(field: TextFieldState, query: String, actions: SearchActio
     LaunchedEffect(query) { if (field.text.toString() != query) field.setTextAndPlaceCursorAtEnd(query) }
 }
 
-private fun LazyGridScope.content(state: SearchUiState, actions: SearchActions) {
+private fun LazyGridScope.content(state: SearchUiState, actions: SearchActions, fadeIn: FiniteAnimationSpec<Float>?) {
     when (val content = state.content) {
         SearchContent.Idle -> recents(state.recent, actions)
         SearchContent.Searching -> skeleton()
@@ -198,7 +203,7 @@ private fun LazyGridScope.content(state: SearchUiState, actions: SearchActions) 
                     AddonNotes(content.lines, Modifier.padding(top = VelvetSpacing.lg))
                 }
             }
-        is SearchContent.Found -> found(content, actions)
+        is SearchContent.Found -> found(content, actions, fadeIn)
     }
 }
 
@@ -216,7 +221,11 @@ private fun LazyGridScope.skeleton() {
     }
 }
 
-private fun LazyGridScope.found(content: SearchContent.Found, actions: SearchActions) {
+private fun LazyGridScope.found(
+    content: SearchContent.Found,
+    actions: SearchActions,
+    fadeIn: FiniteAnimationSpec<Float>?,
+) {
     content.top?.let { top ->
         item(key = "top-header", span = full()) {
             SectionHeader(
@@ -224,10 +233,10 @@ private fun LazyGridScope.found(content: SearchContent.Found, actions: SearchAct
                 Modifier.padding(top = SectionTop, bottom = HeaderBottom),
             )
         }
-        item(key = "top", span = full()) { TopCard(top, actions) }
+        item(key = "top", span = full()) { TopCard(top, actions, Modifier.animateItem(fadeIn, null, null)) }
     }
-    section("movies", R.string.search_movies, R.string.search_none_movies, content.movies, actions)
-    section("series", R.string.search_series, R.string.search_none_series, content.series, actions)
+    section("movies", R.string.search_movies, R.string.search_none_movies, content.movies, actions, fadeIn)
+    section("series", R.string.search_series, R.string.search_none_series, content.series, actions, fadeIn)
     item(key = "notes", span = full()) { AddonNotes(content.lines, Modifier.padding(top = VelvetSpacing.md)) }
 }
 
@@ -237,6 +246,7 @@ private fun LazyGridScope.section(
     none: Int,
     titles: ImmutableList<MetaPreview>,
     actions: SearchActions,
+    fadeIn: FiniteAnimationSpec<Float>?,
 ) {
     item(key = "$key-header", span = full()) {
         SectionHeader(stringResource(heading), Modifier.padding(top = SectionTop, bottom = HeaderBottom))
@@ -252,25 +262,27 @@ private fun LazyGridScope.section(
             name = title.name,
             caption = title.releaseInfo,
             onClick = { actions.onOpen(title) },
-            modifier = Modifier.padding(bottom = RowGap).testTag("search:result:${title.id}"),
+            modifier =
+                Modifier.animateItem(fadeIn, null, null).padding(bottom = RowGap).testTag("search:result:${title.id}"),
         )
     }
 }
 
 /** The best match: its still, the logo at the bottom left and "Movie · 2024" at the right, over a dark shade. */
 @Composable
-private fun TopCard(top: TopResult, actions: SearchActions) {
+private fun TopCard(top: TopResult, actions: SearchActions, modifier: Modifier = Modifier) {
     Box(
-        Modifier.fillMaxWidth()
+        modifier
+            .pressable({ actions.onOpen(top.title) }, PressScale.TILE)
+            .fillMaxWidth()
             .height(TopHeight)
             .clip(VelvetShapes.group)
             .background(VelvetColors.card)
-            .clickable(role = Role.Button) { actions.onOpen(top.title) }
             .testTag("search:top")
     ) {
         top.backdrop?.let { url ->
             Image(
-                rememberArtwork(url, 360.dp, TopHeight),
+                rememberArtwork(url, 360.dp, TopHeight, arrives = true),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
@@ -283,7 +295,7 @@ private fun TopCard(top: TopResult, actions: SearchActions) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
         ) {
-            if (top.logo != null) LogoImage(top.logo, top.logoIsDark, top.title.name, 150.dp, 50.dp)
+            if (top.logo != null) LogoImage(top.logo, top.logoIsDark, top.title.name, 150.dp, 50.dp, arrives = true)
             else BasicText(top.title.name, style = VelvetTheme.typography.cardTitle)
             BasicText(top.title.kindLine(), style = VelvetTheme.typography.meta)
         }
@@ -306,7 +318,7 @@ private fun LazyGridScope.recents(recent: ImmutableList<String>, actions: Search
             BasicText(stringResource(R.string.search_recent), style = VelvetTheme.typography.sectionTitle)
             BasicText(
                 stringResource(R.string.search_clear_recent),
-                Modifier.clickable(role = Role.Button, onClick = actions::onClearRecent).testTag("search:clear-recent"),
+                Modifier.pressable(actions::onClearRecent).testTag("search:clear-recent"),
                 style = VelvetTheme.typography.facts,
             )
         }
@@ -323,7 +335,7 @@ private fun RecentRow(text: String, actions: SearchActions) {
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clickable(role = Role.Button) { actions.onRecent(text) }
+            .rowPress({ actions.onRecent(text) }, contentInset = 16.dp)
             .padding(start = 16.dp)
             .testTag("search:recent:$text"),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -332,7 +344,7 @@ private fun RecentRow(text: String, actions: SearchActions) {
         VelvetIcon(RemixIcon.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
         BasicText(text, Modifier.weight(1f), style = VelvetTheme.typography.cardTitle.copy(color = VelvetColors.fg))
         Box(
-            Modifier.size(48.dp).clickable(role = Role.Button) { actions.onForgetRecent(text) },
+            Modifier.pressable({ actions.onForgetRecent(text) }).size(48.dp),
             contentAlignment = Alignment.Center,
         ) {
             VelvetIcon(

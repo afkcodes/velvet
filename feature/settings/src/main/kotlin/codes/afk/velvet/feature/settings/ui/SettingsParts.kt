@@ -1,7 +1,6 @@
 package codes.afk.velvet.feature.settings.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,50 +25,31 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import codes.afk.velvet.core.designsystem.component.VelvetSwitch
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.phone.PressSource
+import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvListRow
 
-private val SwitchWidth = 44.dp
-private val SwitchHeight = 26.dp
-private val Knob = 20.dp
 private val TileSize = 34.dp
 private val TileShape = RoundedCornerShape(9.dp)
 private val TileFill = Color(0xFF2A2A2E)
 private val DotSize = 7.dp
 
-/** The switch of a toggle row: 44 by 26, white with a page-coloured knob when on, white 20 % with a white knob off. */
+/**
+ * What is inside a row, the same on both form factors: the tile, the title and detail, then the value and chevron, or
+ * the switch, which [press] tells when its row is pressed.
+ */
 @Composable
-internal fun SettingsSwitch(on: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(SwitchWidth, SwitchHeight)
-            .background(if (on) VelvetColors.action else VelvetColors.fg.copy(alpha = 0.2f), VelvetShapes.pill)
-            .padding(3.dp)
-            .semantics { toggleableState = if (on) ToggleableState.On else ToggleableState.Off }
-    ) {
-        Box(
-            Modifier.align(if (on) Alignment.CenterEnd else Alignment.CenterStart)
-                .size(Knob)
-                .background(if (on) VelvetColors.onAction else VelvetColors.fg, VelvetShapes.circle)
-        )
-    }
-}
-
-/** What is inside a row, the same on both form factors: the tile, the title and detail, then the value and chevron. */
-@Composable
-internal fun RowContent(row: SettingsRow, modifier: Modifier = Modifier) {
+internal fun RowContent(row: SettingsRow, modifier: Modifier = Modifier, press: PressSource? = null) {
     val typography = VelvetTheme.typography
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
@@ -90,7 +70,7 @@ internal fun RowContent(row: SettingsRow, modifier: Modifier = Modifier) {
                     BasicText(row.title, style = typography.cardTitle.copy(fontSize = 15.sp))
                     row.detail?.let { BasicText(it, style = typography.meta) }
                 }
-                SettingsSwitch(row.on)
+                VelvetSwitch(row.on, press = press)
             }
             is SettingsRow.Add -> {
                 VelvetIcon(RemixIcon.Plus, null, Modifier.size(20.dp))
@@ -186,6 +166,6 @@ private fun OptionRow(option: Option, tv: Boolean, modifier: Modifier = Modifier
     } else if (tv) {
         TvListRow(onClick = option.onPick, modifier = modifier.fillMaxWidth().then(tag)) { line() }
     } else {
-        Box(modifier.then(tag).clickable(role = Role.Button, onClick = option.onPick)) { line() }
+        Box(modifier.then(tag).rowPress(option.onPick, contentInset = 20.dp)) { line() }
     }
 }

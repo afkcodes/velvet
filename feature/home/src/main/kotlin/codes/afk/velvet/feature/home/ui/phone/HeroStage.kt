@@ -101,7 +101,7 @@ private fun HeroArts(heroes: ImmutableList<HeroUi>, pager: PagerState, modifier:
 private fun HeroArt(url: String?, width: Dp, modifier: Modifier = Modifier) {
     if (url == null) return
     Image(
-        rememberArtwork(url, width, HeroHeight, ArtworkDecoding.Backdrop),
+        rememberArtwork(url, width, HeroHeight, ArtworkDecoding.Backdrop, arrives = true),
         contentDescription = null,
         modifier = modifier,
         alignment = ArtAlignment,
