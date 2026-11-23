@@ -25,7 +25,6 @@ import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.component.CardCaption
 import codes.afk.velvet.core.designsystem.component.FactChip
 import codes.afk.velvet.core.designsystem.component.PageTitle
-import codes.afk.velvet.core.designsystem.component.PhonePill
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
@@ -39,6 +38,7 @@ import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PhoneButton
 import codes.afk.velvet.core.designsystem.phone.PhoneCard
 import codes.afk.velvet.core.designsystem.phone.PhoneIconButton
+import codes.afk.velvet.core.designsystem.phone.PhonePill
 import codes.afk.velvet.core.designsystem.phone.PhoneRoundAction
 import codes.afk.velvet.core.designsystem.phone.PhoneRoundButton
 import codes.afk.velvet.core.designsystem.theme.VelvetColors

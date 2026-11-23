@@ -1,8 +1,6 @@
 package codes.afk.velvet.core.designsystem.phone
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +39,7 @@ private val ActionCircle = 48.dp
 /**
  * A button for the phone: [text] with an optional [icon] before it and an optional [detail] line under it ("31 min
  * left"). [ButtonStyle.Primary] is the one white button; [ButtonStyle.Secondary] is white at 14 %. A squircle 52 dp
- * tall, with or without the detail. It sinks a little while pressed. Make it fill a row with `Modifier.weight` or
+ * tall, with or without the detail. It goes down a little while pressed. Make it fill a row with `Modifier.weight` or
  * `fillMaxWidth`. The icon is the fill while the button is pressed or [active] (a toggle that is on).
  */
 @Composable
@@ -170,11 +168,10 @@ public fun PhoneRoundAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed = interactions.collectIsPressedAsState().value
-    val scale = rememberPressScale(interactions)
+    val source = remember { PressSource() }
+    val pressed = rememberPressed(source)
     Column(
-        modifier.pressScale(scale).defaultMinSize(minWidth = ActionCircle).tappable(interactions, onClick),
+        modifier.pressable(onClick, source = source).defaultMinSize(minWidth = ActionCircle),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -182,7 +179,7 @@ public fun PhoneRoundAction(
             Modifier.size(ActionCircle).background(VelvetColors.secondary, VelvetShapes.circle),
             contentAlignment = Alignment.Center,
         ) {
-            VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(SquareGlyph), active = pressed)
+            VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(SquareGlyph), active = pressed.value)
         }
         BasicText(label, modifier = Modifier.clearAndSetSemantics {}, style = VelvetTheme.typography.caption)
     }
@@ -200,13 +197,12 @@ private fun PhoneButtonBox(
     modifier: Modifier = Modifier,
     content: @Composable (pressed: Boolean) -> Unit,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed = interactions.collectIsPressedAsState().value
-    val scale = rememberPressScale(interactions)
+    val source = remember { PressSource() }
+    val pressed = rememberPressed(source)
     Box(
-        modifier.pressScale(scale).clip(shape).background(fill).tappable(interactions, onClick),
+        modifier.pressable(onClick, source = source).clip(shape).background(fill),
         contentAlignment = Alignment.Center,
     ) {
-        content(pressed)
+        content(pressed.value)
     }
 }

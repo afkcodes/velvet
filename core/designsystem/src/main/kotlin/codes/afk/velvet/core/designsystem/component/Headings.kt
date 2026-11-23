@@ -1,6 +1,5 @@
 package codes.afk.velvet.core.designsystem.component
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,10 +9,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
@@ -40,7 +39,7 @@ public fun SectionHeader(
         BasicText(title, Modifier.alignByBaseline(), style = typography.sectionTitle)
         if (onSeeAll != null && seeAllLabel != null) {
             Row(
-                Modifier.alignByBaseline().padding(start = 12.dp).clickable(role = Role.Button, onClick = onSeeAll),
+                Modifier.alignByBaseline().padding(start = 12.dp).pressable(onSeeAll),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
