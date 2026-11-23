@@ -55,7 +55,7 @@ internal fun PlayerPhoneScreen(
     val glass = picture.takeIf { live.stillReady || look.moment == Moment.Starting }
     val anchors = remember { OptionAnchors() }
     val chrome = remember(glass) { PhoneChrome(glass, anchors) }
-    val treatment = rememberTreatment(state, look)
+    val treatment = rememberTreatment(state.panel.isSidePanel, look)
     Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
         live.Video(state.tuning.fit, Modifier.fillMaxSize())
         // A layer of its own, so a new copy of the film records only this, not the screen around it.
@@ -80,11 +80,10 @@ internal fun PlayerPhoneScreen(
 @Immutable private class Treatment(val dim: State<Float>, val controls: State<Float>, val panel: State<Float>)
 
 @Composable
-private fun rememberTreatment(state: PlayerUiState, look: PhoneLook): Treatment {
+private fun rememberTreatment(sidePanel: Boolean, look: PhoneLook): Treatment {
     val dim = animateFloatAsState(look.dim, Feels.Fade.progress(), label = "dim")
     val controls = animateFloatAsState(if (look.controls) 1f else 0f, Feels.Fade.progress(), label = "shade")
-    val panel =
-        animateFloatAsState(if (state.panel.isSidePanel) PANEL_DIM else 0f, Feels.Nav.progress(), label = "pdim")
+    val panel = animateFloatAsState(if (sidePanel) PANEL_DIM else 0f, Feels.Nav.progress(), label = "pdim")
     return remember(dim, controls, panel) { Treatment(dim, controls, panel) }
 }
 
