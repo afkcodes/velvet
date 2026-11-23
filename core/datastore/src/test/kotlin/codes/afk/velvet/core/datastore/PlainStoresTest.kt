@@ -53,7 +53,7 @@ class PlainStoresTest {
                     subtitleLanguage = "en",
                     subtitles = SubtitleMode.Off,
                     matchFrameRate = false,
-                    resume = false,
+                    askBeforeResuming = false,
                 ),
                 TvFocusStyle.Depth,
             )
@@ -68,11 +68,11 @@ class PlainStoresTest {
     fun `an update sees what is stored`() = runTest {
         val store = preferences()
         store.update { it.copy(focusStyle = TvFocusStyle.Loupe) }
-        store.update { it.copy(playback = it.playback.copy(resume = false)) }
+        store.update { it.copy(playback = it.playback.copy(askBeforeResuming = false)) }
 
         val now = store.preferences.first()
         assertEquals(TvFocusStyle.Loupe, now.focusStyle)
-        assertEquals(false, now.playback.resume)
+        assertEquals(false, now.playback.askBeforeResuming)
     }
 
     @Test
@@ -84,7 +84,7 @@ class PlainStoresTest {
         assertEquals(PreferredQuality.Best, loaded.playback.quality)
         assertEquals(SubtitleMode.WhenNeeded, loaded.playback.subtitles)
         assertEquals(TvFocusStyle.Projector, loaded.focusStyle)
-        assertEquals(false, loaded.playback.resume)
+        assertEquals(false, loaded.playback.askBeforeResuming)
     }
 
     @Test

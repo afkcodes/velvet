@@ -108,11 +108,11 @@ private fun playbackRows(
             icon = RemixIcon.Audio,
         ),
         SettingsRow.Toggle(
-            "resume",
-            texts.string(R.string.settings_resume),
+            "ask-before-resuming",
+            texts.string(R.string.settings_ask_before_resuming),
             null,
-            playback.resume,
-            actions::onResume,
+            playback.askBeforeResuming,
+            actions::onAskBeforeResuming,
             icon = RemixIcon.Clock,
         ),
         SettingsRow.Toggle(

@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -71,7 +72,8 @@ internal data class StoredPreferences(
     val subtitleLanguage: String? = null,
     val subtitles: String = "",
     val matchFrameRate: Boolean = true,
-    val resume: Boolean = true,
+    /** Stored as `resume` since the setting began, so a file written then reads as it was set. */
+    @SerialName("resume") val askBeforeResuming: Boolean = true,
     val focusStyle: String = "",
 )
 
@@ -89,7 +91,7 @@ internal fun StoredPreferences.toModel(): AppPreferences =
                 subtitleLanguage = subtitleLanguage,
                 subtitles = subtitles.asEnum(SubtitleMode.WhenNeeded),
                 matchFrameRate = matchFrameRate,
-                resume = resume,
+                askBeforeResuming = askBeforeResuming,
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
     )
@@ -101,7 +103,7 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         subtitleLanguage = playback.subtitleLanguage,
         subtitles = playback.subtitles.name,
         matchFrameRate = playback.matchFrameRate,
-        resume = playback.resume,
+        askBeforeResuming = playback.askBeforeResuming,
         focusStyle = focusStyle.name,
     )
 

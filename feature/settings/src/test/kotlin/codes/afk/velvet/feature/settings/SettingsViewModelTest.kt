@@ -164,7 +164,7 @@ class SettingsViewModelTest {
             viewModel.onPlayback { it.copy(subtitleLanguage = "en") }
             viewModel.onPlayback { it.copy(subtitles = SubtitleMode.Off) }
             viewModel.onPlayback { it.copy(matchFrameRate = false) }
-            viewModel.onPlayback { it.copy(resume = false) }
+            viewModel.onPlayback { it.copy(askBeforeResuming = false) }
             val playback = expectMostRecentItem().playback
 
             assertEquals(PreferredQuality.Uhd, playback.quality)
@@ -172,7 +172,7 @@ class SettingsViewModelTest {
             assertEquals("en", playback.subtitleLanguage)
             assertEquals(SubtitleMode.Off, playback.subtitles)
             assertEquals(false, playback.matchFrameRate)
-            assertEquals(false, playback.resume)
+            assertEquals(false, playback.askBeforeResuming)
         }
     }
 
@@ -203,7 +203,7 @@ class SettingsViewModelTest {
         preferences.failWith = DomainError.Storage
 
         viewModel.state.test {
-            viewModel.onPlayback { it.copy(resume = false) }
+            viewModel.onPlayback { it.copy(askBeforeResuming = false) }
             assertEquals(SettingsProblem.CouldNotSave, expectMostRecentItem().problem)
 
             viewModel.onProblemShown()
