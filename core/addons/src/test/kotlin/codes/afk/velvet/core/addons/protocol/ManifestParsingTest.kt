@@ -113,4 +113,25 @@ class ManifestParsingTest {
 
         assertEquals(emptyList<CatalogExtra>(), plain.extras)
     }
+
+    @Test
+    fun `reads Torrentio's recorded manifest, types the app does not know included`() {
+        val manifest = manifestFrom("torrentio-manifest.json")
+        val types = listOf("movie", "series", "anime", "other").map(::ContentType)
+
+        assertEquals("Torrentio", manifest.name)
+        assertEquals(types, manifest.types)
+        assertEquals(
+            listOf(
+                ResourceSupport(
+                    ResourceKind.Stream,
+                    listOf("movie", "series", "anime").map(::ContentType),
+                    listOf("tt", "kitsu"),
+                )
+            ),
+            manifest.resources,
+        )
+        assertEquals(emptyList<CatalogExtra>(), manifest.catalogs.flatMap { it.extras })
+        assertEquals(AddonBehaviorHints(configurable = true, configurationRequired = false), manifest.behaviorHints)
+    }
 }

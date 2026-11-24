@@ -14,9 +14,25 @@ private const val TAILSCALE_DOMAIN = ".ts.net"
 private fun String.revealsNetwork(): Boolean =
     !contains('.') || contains(':') || endsWith(TAILSCALE_DOMAIN) || all { it.isDigit() || it == '.' }
 
+private const val LAST_CONTROL = 0x20
+private const val DELETE = 0x7F
+private const val ILLEGAL_IN_URI = "\"<>^`{|}\\"
+
+private fun Char.isIllegalInUri(): Boolean = this.code <= LAST_CONTROL || this.code == DELETE || this in ILLEGAL_IN_URI
+
+/**
+ * Percent-encodes what a browser would encode and `java.net.URI` rejects: spaces, controls and `"<>^`{|}\`. Torrentio
+ * puts `|` between the options in the path. An existing `%XX` is left alone, so a link is never encoded twice.
+ */
+private fun String.encodeIllegalUriChars(): String = buildString {
+    for (char in this@encodeIllegalUriChars) {
+        if (char.isIllegalInUri()) append("%%%02X".format(char.code)) else append(char)
+    }
+}
+
 private fun parseUri(url: String): URI? =
     try {
-        URI(url)
+        URI(url.encodeIllegalUriChars())
     } catch (_: URISyntaxException) {
         null
     }
