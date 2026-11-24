@@ -38,6 +38,7 @@ import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.Feels
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -68,8 +69,9 @@ private val ColumnGap = 22.dp
 private val RowInset = 10.dp
 private val LabelBelow = 6.dp
 
-// `.opt`: 40 tall, radius 12, 8 between its parts; the tag 17 tall, 5 in, radius 4; the tick 18.
-private val ChoiceHeight = 40.dp
+// `.opt`: radius 12, 8 between its parts; the tag 17 tall, 5 in, radius 4; the tick 18. The mock has it 40 tall; rows
+// with no gap between them have no room for a target past their own edges, so each is 48 tall, its words centred.
+private val ChoiceHeight = MinimumTouchTarget
 private val ChoiceShape = RoundedCornerShape(12.dp)
 private val ChoiceGap = 8.dp
 private val TagHeight = 17.dp
@@ -77,9 +79,9 @@ private val TagInset = 5.dp
 private val TagLine = VelvetColors.fg.copy(alpha = .32f)
 private val TickSize = 18.dp
 
-// `.more2`: 6 below the list, 36 tall, 10 in, its glyph 15 and 6 before its words.
-private val LinkAbove = 6.dp
-private val LinkHeight = 36.dp
+// `.more2`: 10 in, its glyph 15 and 6 before its words. It is 36 tall in the mock, 6 below the list: 48 tall, with no
+// gap, puts its words where they were.
+private val LinkHeight = MinimumTouchTarget
 private val LinkGap = 6.dp
 private val LinkGlyph = 15.dp
 
@@ -208,7 +210,6 @@ private fun TrackList(
             style = VelvetTheme.typography.player.label,
         )
         rows.forEach { row -> TrackChoice(row, { onChoose(row) }) }
-        Spacer(Modifier.height(LinkAbove))
         Row(
             Modifier.fillMaxWidth()
                 .rowPress(onLink, contentInset = RowInset)

@@ -26,9 +26,11 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CardSubject
+import codes.afk.velvet.core.testing.Edge
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.testing.tapJustInsideTheTarget
 import codes.afk.velvet.core.ui.ContinueCardModel
 import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.core.ui.TopDestination
@@ -188,6 +190,14 @@ class LibraryPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("library:poster:tt2").performClick()
 
         assertEquals(listOf("filter:Movies", "sort", "resume:tt1:2:3", "open:tt2"), actions.calls)
+    }
+
+    @Test
+    fun `the order, drawn about 20 tall, answers a thumb in 48`() {
+        show(LibrarySamples.phone)
+        compose.tapJustInsideTheTarget(compose.onNodeWithTag("library:sort"), Edge.Top)
+        compose.tapJustInsideTheTarget(compose.onNodeWithTag("library:sort"), Edge.Bottom)
+        assertEquals(listOf("sort", "sort"), actions.calls)
     }
 
     @Test

@@ -56,7 +56,8 @@ private val LabelTop = 8.dp
 internal val LabelSide = 12.dp
 private val LabelFoot = 6.dp
 
-// `.mi`: 42 tall, 12 in, radius 14, 10 between its parts; its glyph 19, the tick 19.
+// `.mi`: 42 tall, 12 in, radius 14, 10 between its parts; its glyph 19, the tick 19. Kept at the mock's 42, not 48: a
+// popover with a label and five rows at 48 rises over the top bar's circles in landscape.
 private val ItemHeight = 42.dp
 private val ItemShape = RoundedCornerShape(14.dp)
 private val ItemGap = 10.dp

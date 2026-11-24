@@ -29,6 +29,7 @@ import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.FrostPill
 import codes.afk.velvet.core.designsystem.phone.LightPill
+import codes.afk.velvet.core.designsystem.phone.PillSize
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.player.PlayerActions
@@ -38,7 +39,7 @@ import codes.afk.velvet.feature.player.StillWatchingUi
 import java.util.Locale
 
 // `.choice`: 480 wide and centred; the heading 8 below the kicker, the line 8 below it (450 at most), the pills 20
-// below that and 12 apart.
+// below that and 12 apart. The pills are laid out in 48 dp (46 drawn, at the foot of the card, so the 2 dp go above).
 internal val CardWidth = 480.dp
 private val LineMax = 450.dp
 internal val HeadingAbove = 8.dp
@@ -100,7 +101,7 @@ internal fun ColumnScope.Heading(title: String, line: String?) {
 @Composable
 internal fun Pills(content: @Composable () -> Unit) {
     Row(
-        Modifier.padding(top = PillsAbove),
+        Modifier.padding(top = PillsAbove - PillSize.Large.bleed),
         horizontalArrangement = Arrangement.spacedBy(PillGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -53,6 +53,7 @@ public fun LightPill(
     Row(
         modifier
             .pressable(onClick, scale = PressScale.PLAY, haptic = true)
+            .touchTarget(size.alignment)
             .drawBehind { with(shadow) { drawShadow(SHADOW_ALPHA, corner) } }
             .clip(VelvetShapes.pill)
             .background(VelvetColors.action)
@@ -85,6 +86,7 @@ public fun FrostPill(
     Row(
         modifier
             .pressable(onClick, source = source)
+            .touchTarget(size.alignment)
             .frostGlass(backdrop)
             .height(size.height)
             .padding(horizontal = size.side),
