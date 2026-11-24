@@ -49,7 +49,7 @@ internal fun phoneRowsOf(
                 )
         PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
         PhoneGroup.Subtitles -> subtitleRows(state, texts, open)
-        PhoneGroup.About -> aboutRows(state, texts, open)
+        PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
 
 /** Ready is "Connected" for every add-on that answered, as the mock says it, with the green dot. */
@@ -145,6 +145,19 @@ private fun subtitleRows(state: SettingsUiState, texts: SettingsTexts, open: (Ch
             icon = RemixIcon.Language,
         ),
     )
+
+/** Backup, where the app has its page: one locked file of the add-ons, the settings and what was watched. */
+private fun backupRow(actions: SettingsActions, texts: SettingsTexts): SettingsRow? =
+    actions.onOpenBackup?.let { openBackup ->
+        SettingsRow.Value(
+            "backup",
+            texts.string(R.string.settings_backup),
+            null,
+            "",
+            onClick = openBackup,
+            icon = RemixIcon.Archive,
+        )
+    }
 
 private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
     listOf(

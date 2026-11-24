@@ -35,7 +35,7 @@ import org.junit.Test
  * glass), and touch. It opens over Home with no tab bar, under the app's one sheet.
  */
 class SettingsPhoneTest : PocoScreenshotTest() {
-    private val actions = RecordingActions(addonPages = true)
+    private val actions = RecordingActions(addonPages = true, backupPage = true)
     private lateinit var sheet: SheetState
 
     private fun show(state: SettingsUiState, name: String? = null) {
@@ -172,6 +172,15 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
 
         compose.onNodeWithTag("option:Coil").assertIsDisplayed()
+    }
+
+    @Test
+    fun `About offers the Backup page`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithTag("settings:backup").performScrollTo().performClick()
+
+        assertEquals(listOf("backup"), actions.calls)
     }
 
     @Test

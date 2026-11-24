@@ -1,0 +1,131 @@
+package codes.afk.velvet.core.data.backup
+
+import codes.afk.velvet.core.common.BackupFault
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.AddonCall
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PlayerChoices
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TitleChoices
+import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.model.WatchlistItem
+import codes.afk.velvet.core.testing.addonUrl
+import codes.afk.velvet.core.testing.watchProgress
+import codes.afk.velvet.core.testing.watchedTitle
+import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Every part of a backup set away from its default, so a part the payload forgets fails the round trip. */
+internal val everyPart: BackupData =
+    BackupData(
+        addons =
+            listOf(
+                InstalledAddon(addonUrl("aio"), isAiostreams = true),
+                InstalledAddon(addonUrl("cinemeta"), isAiostreams = false, isEnabled = false),
+            ),
+        preferences =
+            AppPreferences(
+                PlaybackPreferences(
+                    quality = PreferredQuality.Uhd,
+                    audioLanguage = "ja",
+                    subtitleLanguage = "en",
+                    subtitles = SubtitleMode.Off,
+                    matchFrameRate = false,
+                    askBeforeResuming = false,
+                ),
+                TvFocusStyle.Depth,
+            ),
+        playerChoices =
+            PlayerChoices(audioDelayMs = -80, titles = mapOf("tt9" to TitleChoices(PictureFit.Crop239, 250))),
+        recentSearches = listOf("severance", "dune"),
+        watchlist =
+            listOf(
+                WatchlistItem(ContentType.Series, "tt9", "Severance", null, Instant.parse("2026-11-20T08:00:00Z")),
+                WatchlistItem(ContentType.Movie, "tt2", "Dune", "https://img.example.net/tt2.jpg", Instant.EPOCH),
+            ),
+        progress =
+            listOf(
+                watchProgress("tt9:2:3", title = watchedTitle("tt9", ContentType.Series)),
+                watchProgress("tt2"),
+            ),
+        addonHealth =
+            mapOf(
+                AddonKey.of(addonUrl("aio")) to
+                    listOf(AddonCall(Instant.parse("2026-11-21T09:00:00Z"), answered = true, 420.milliseconds))
+            ),
+    )
+
+class BackupPayloadTest {
+    private val created = Instant.parse("2026-11-24T16:40:00Z")
+
+    private fun decode(json: String) = decodePayload(json.encodeToByteArray())
+
+    private fun Outcome<BackupData>.fault(): BackupFault? =
+        ((this as? Outcome.Failure)?.error as? DomainError.Backup)?.fault
+
+    @Test
+    fun `every part comes back as it went in, the add-ons in their order`() {
+        assertEquals(Outcome.Success(everyPart), decodePayload(encodePayload(everyPart, created)))
+    }
+
+    @Test
+    fun `the payload says what it is, its version and when it was made, and holds the links`() {
+        val json = encodePayload(everyPart, created).decodeToString()
+
+        assertTrue(
+            json.startsWith("""{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z","data":{""")
+        )
+        assertTrue(json.contains("https://aio.example.net/fake-config/manifest.json"))
+    }
+
+    @Test
+    fun `a payload of a later version was made by a newer Velvet`() {
+        assertEquals(
+            BackupFault.Newer,
+            decode("""{"format":"velvet-backup","version":2,"created":"x","data":{}}""").fault(),
+        )
+    }
+
+    @Test
+    fun `JSON that is not a backup's, or not JSON, is damaged`() {
+        assertEquals(BackupFault.Damaged, decode("""{"format":"other","version":1}""").fault())
+        assertEquals(BackupFault.Damaged, decode("""{"format":"velvet-backup","version":0,"data":{}}""").fault())
+        assertEquals(BackupFault.Damaged, decode("""[1,2]""").fault())
+        assertEquals(BackupFault.Damaged, decode("""{"format":"velvet-""").fault())
+    }
+
+    @Test
+    fun `a part that does not read makes the whole backup damaged`() {
+        val head = """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z","data":"""
+        assertEquals(BackupFault.Damaged, decode("""$head{"addons":[{"url":"not a link"}]}}""").fault())
+        assertEquals(BackupFault.Damaged, decode("""$head{"recentSearches":"dune"}}""").fault())
+        assertEquals(BackupFault.Damaged, decode(head.replace("2026-11-24T16:40:00Z", "yesterday") + "{}}").fault())
+    }
+
+    @Test
+    fun `within a version, what a later Velvet added is skipped and what it left out takes its default`() {
+        val json =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z","later":true,
+               "data":{"preferences":{"quality":"Uhd","subtitleStyle":{"size":"Large"},"focusStyle":"Hologram"},
+               "addons":[{"url":"https://aio.example.net/fake-config/manifest.json","colour":"red"}]}}"""
+
+        val data = (decode(json) as Outcome.Success).value
+
+        assertEquals(PreferredQuality.Uhd, data.preferences.playback.quality)
+        assertEquals(TvFocusStyle.Projector, data.preferences.focusStyle)
+        assertEquals(listOf(InstalledAddon(addonUrl("aio"), isAiostreams = false)), data.addons)
+        assertEquals(PlayerChoices(), data.playerChoices)
+        assertFalse(data.addons.single().toString().contains("aio"))
+    }
+}

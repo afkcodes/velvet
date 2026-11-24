@@ -71,4 +71,42 @@
     <string name="addon_remove">Remove %1$s</string>
     <string name="addon_remove_again">Tap again to remove %1$s</string>
     <string name="addon_remove_detail">Velvet forgets the link. Your server keeps its settings.</string>
+    <string name="settings_backup">Backup</string>
+
+    <string name="backup_title">Backup</string>
+    <string name="backup_about">Your add-ons, their links, your settings, My List and where you stopped, in one encrypted file locked with a passphrase. Use it to move Velvet to a new phone or a new build.</string>
+    <string name="backup_create">Create a backup</string>
+    <string name="backup_create_detail">Choose where to save it: Downloads, Drive, anywhere</string>
+    <string name="backup_saving">Saving the backup…</string>
+    <string name="backup_restore">Restore from a backup</string>
+    <string name="backup_restore_detail">Replaces the add-ons, settings and history on this device</string>
+    <string name="backup_last">Last backup</string>
+    <string name="backup_last_detail">%1$s · %2$s · settings</string>
+    <string name="backup_last_detail_unnamed">%1$s · settings</string>
+    <plurals name="backup_addons">
+        <item quantity="one">%d add-on</item>
+        <item quantity="other">%d add-ons</item>
+    </plurals>
+    <string name="backup_note">Velvet can\'t open a backup without its passphrase, and nobody can recover a lost one.</string>
+    <string name="backup_lock_title">Lock your backup</string>
+    <string name="backup_lock_line">Pick a passphrase you\'ll remember. You\'ll need it to restore.</string>
+    <string name="backup_passphrase">Passphrase</string>
+    <string name="backup_passphrase_again">The same again</string>
+    <string name="backup_show_passphrase">Show the passphrase</string>
+    <string name="backup_passphrases_match">Both match</string>
+    <string name="backup_hint_short">At least 10 characters.</string>
+    <string name="backup_hint_again">At least 10 characters. Now type it again.</string>
+    <string name="backup_hint_mismatch">At least 10 characters. They don\'t match yet.</string>
+    <string name="backup_hint_ready">At least 10 characters. Both match.</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_open_title">Restore this backup</string>
+    <string name="backup_open_line">It replaces the add-ons, settings and history on this device. Type the passphrase it was locked with.</string>
+    <string name="backup_open_action">Restore</string>
+    <string name="backup_problem_save">Velvet couldn\'t save the backup there. Try another place.</string>
+    <string name="backup_problem_no_picker">This device has no way to choose a file.</string>
+    <string name="backup_problem_not_a_backup">That file isn\'t a Velvet backup.</string>
+    <string name="backup_problem_damaged">This backup is damaged; try another copy of it.</string>
+    <string name="backup_problem_wrong_passphrase">That passphrase doesn\'t open this backup.</string>
+    <string name="backup_problem_newer">A newer Velvet made this backup; update Velvet to restore it.</string>
+    <string name="backup_problem_restore">Velvet couldn\'t restore this backup; nothing on this device changed.</string>
 </resources>

@@ -23,16 +23,13 @@ public class WatchlistStore internal constructor(private val dao: WatchlistDao) 
 
     /** Adds [item], replacing an earlier entry of the same title (which moves it to the front). */
     public suspend fun put(item: WatchlistItem) {
-        dao.upsert(WatchlistRow(item.type.value, item.id, item.name, item.poster, item.addedAt.toEpochMilli()))
+        dao.upsert(item.toRow())
     }
 
     /** Removes title [id] from the watchlist. */
     public suspend fun remove(type: ContentType, id: String) {
         dao.delete(type.value, id)
     }
-
-    private fun WatchlistRow.toModel() =
-        WatchlistItem(ContentType(type), id, name, poster, Instant.ofEpochMilli(addedAt))
 }
 
 /** Where the user stopped in each video. */
@@ -69,26 +66,51 @@ public class ProgressStore internal constructor(private val dao: ProgressDao) {
 
     /** Stores [progress], replacing the earlier position in the same video. */
     public suspend fun put(progress: WatchProgress) {
-        dao.upsert(
-            ProgressRow(
-                videoId = progress.videoId,
-                titleId = progress.title.id,
-                type = progress.title.type.value,
-                title = progress.title.name,
-                poster = progress.title.poster,
-                positionMs = progress.position.inWholeMilliseconds,
-                durationMs = progress.duration.inWholeMilliseconds,
-                updatedAt = progress.updatedAt.toEpochMilli(),
-            )
-        )
+        dao.upsert(progress.toRow())
     }
-
-    private fun ProgressRow.toModel() =
-        WatchProgress(
-            videoId = videoId,
-            title = WatchedTitle(titleId, ContentType(type), title, poster),
-            position = positionMs.milliseconds,
-            duration = durationMs.milliseconds,
-            updatedAt = Instant.ofEpochMilli(updatedAt),
-        )
 }
+
+/**
+ * The watchlist and the watch progress whole, as a backup takes them and gives them back (ADR 0017). The screens use
+ * [WatchlistStore] and [ProgressStore]; this reads every row and replaces every row, both tables in one transaction.
+ */
+public class LibraryStore internal constructor(private val dao: LibraryDao) {
+    /** Every title on the watchlist, in no particular order. */
+    public suspend fun watchlist(): List<WatchlistItem> = dao.watchlist().map { it.toModel() }
+
+    /** Where the user stopped in every video they played, in no particular order. */
+    public suspend fun progress(): List<WatchProgress> = dao.progress().map { it.toModel() }
+
+    /**
+     * Replaces the whole watchlist with [watchlist] and all the progress with [progress], in one transaction: should it
+     * fail, both tables are as they were.
+     */
+    public suspend fun replace(watchlist: List<WatchlistItem>, progress: List<WatchProgress>) {
+        dao.replace(watchlist.map { it.toRow() }, progress.map { it.toRow() })
+    }
+}
+
+private fun WatchlistRow.toModel() = WatchlistItem(ContentType(type), id, name, poster, Instant.ofEpochMilli(addedAt))
+
+private fun WatchlistItem.toRow() = WatchlistRow(type.value, id, name, poster, addedAt.toEpochMilli())
+
+private fun ProgressRow.toModel() =
+    WatchProgress(
+        videoId = videoId,
+        title = WatchedTitle(titleId, ContentType(type), title, poster),
+        position = positionMs.milliseconds,
+        duration = durationMs.milliseconds,
+        updatedAt = Instant.ofEpochMilli(updatedAt),
+    )
+
+private fun WatchProgress.toRow() =
+    ProgressRow(
+        videoId = videoId,
+        titleId = title.id,
+        type = title.type.value,
+        title = title.name,
+        poster = title.poster,
+        positionMs = position.inWholeMilliseconds,
+        durationMs = duration.inWholeMilliseconds,
+        updatedAt = updatedAt.toEpochMilli(),
+    )

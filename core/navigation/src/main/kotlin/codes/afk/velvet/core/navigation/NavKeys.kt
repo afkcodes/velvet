@@ -19,6 +19,7 @@ public val NavKeysConfiguration: SavedStateConfiguration = SavedStateConfigurati
             subclass(Search::class)
             subclass(Library::class)
             subclass(Settings::class)
+            subclass(Backup::class)
             subclass(SeeAll::class)
             subclass(AddonPage::class)
             subclass(Player::class)

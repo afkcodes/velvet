@@ -37,4 +37,7 @@ internal interface SettingsActions {
 
     /** Opens the page of the add-on [key], or null while there is no such page. */
     val onOpenAddon: ((key: String) -> Unit)?
+
+    /** Opens the Backup page, or null where there is none. */
+    val onOpenBackup: (() -> Unit)?
 }

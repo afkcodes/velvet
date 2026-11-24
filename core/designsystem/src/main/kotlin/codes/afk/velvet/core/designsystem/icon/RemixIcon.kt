@@ -77,7 +77,12 @@ public enum class RemixIcon(
     Timer("timer"),
     Warning("error-warning"),
     Stats("bar-chart-box"),
-    Minus("subtract");
+    Minus("subtract"),
+
+    // The backup (its mock): Settings' row, making one, and the passphrase shown (fill) or hidden (line).
+    Archive("archive"),
+    Download("download"),
+    Eye("eye");
 
     /** The Remix symbol drawn at rest: always the line style. */
     internal val restName: String = "$remixName-line"

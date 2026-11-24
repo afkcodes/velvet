@@ -63,6 +63,8 @@ internal fun DomainError.toProblem(): SetupProblem =
         DomainError.Unauthorized -> SetupProblem.Unauthorized
         DomainError.NotFound,
         DomainError.NotAnAddon -> SetupProblem.NotAnAddon
-        is DomainError.Parse -> SetupProblem.Unreadable
+        is DomainError.Parse,
+        // Adding an add-on never opens a backup; were it to fail so, it is something Velvet could not read.
+        is DomainError.Backup -> SetupProblem.Unreadable
         DomainError.Storage -> SetupProblem.Storage
     }

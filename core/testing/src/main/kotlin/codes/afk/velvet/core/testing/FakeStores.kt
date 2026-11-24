@@ -4,6 +4,7 @@ import codes.afk.velvet.core.datastore.AddonHealthStore
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
 import codes.afk.velvet.core.datastore.CachedQuality
 import codes.afk.velvet.core.datastore.InstalledAddonsStore
+import codes.afk.velvet.core.datastore.LastBackupStore
 import codes.afk.velvet.core.datastore.PlayerChoicesStore
 import codes.afk.velvet.core.datastore.PreferencesStore
 import codes.afk.velvet.core.datastore.QualityStore
@@ -13,6 +14,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AiostreamsAccount
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.LastBackup
 import codes.afk.velvet.core.model.PlayerChoices
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -121,5 +123,20 @@ public class FakeQualityStore(initial: Map<String, CachedQuality> = emptyMap()) 
     override suspend fun update(transform: (Map<String, CachedQuality>) -> Map<String, CachedQuality>) {
         failWith?.let { throw it }
         state.update(transform)
+    }
+}
+
+/** An in-memory [LastBackupStore]. Set [failWith] to make writes fail. */
+public class FakeLastBackupStore(initial: LastBackup? = null) : LastBackupStore {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, every [set] throws it. */
+    public var failWith: IOException? = null
+
+    override val last: Flow<LastBackup?> = state
+
+    override suspend fun set(backup: LastBackup) {
+        failWith?.let { throw it }
+        state.value = backup
     }
 }

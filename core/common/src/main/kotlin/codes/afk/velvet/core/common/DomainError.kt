@@ -25,4 +25,22 @@ public sealed interface DomainError {
 
     /** The device's own storage (the database or the encrypted stores) could not be read or written. */
     public data object Storage : DomainError
+
+    /** A backup file could not be opened; [fault] says why, in the terms its one sentence needs. */
+    public data class Backup(val fault: BackupFault) : DomainError
+}
+
+/** Why a backup file could not be opened (ADR 0017). */
+public enum class BackupFault {
+    /** The file is not a Velvet backup at all. */
+    NotABackup,
+
+    /** It is one, but it was cut short or changed since it was made. */
+    Damaged,
+
+    /** The passphrase does not open it. */
+    WrongPassphrase,
+
+    /** A newer Velvet made it, in a format this one does not know yet. */
+    Newer,
 }

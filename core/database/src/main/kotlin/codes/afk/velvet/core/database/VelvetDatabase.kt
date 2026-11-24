@@ -23,6 +23,8 @@ internal abstract class VelvetRoomDatabase : RoomDatabase() {
     abstract fun watchlist(): WatchlistDao
 
     abstract fun progress(): ProgressDao
+
+    abstract fun library(): LibraryDao
 }
 
 /**
@@ -35,6 +37,7 @@ public class VelvetDatabase private constructor(private val room: VelvetRoomData
     public val metas: MetaStore = MetaStore(room.metas())
     public val watchlist: WatchlistStore = WatchlistStore(room.watchlist())
     public val progress: ProgressStore = ProgressStore(room.progress())
+    public val library: LibraryStore = LibraryStore(room.library())
 
     /** Drops everything cached from [addon] (its manifest, catalog pages and metas) when the user removes it. */
     public suspend fun forgetAddon(addon: AddonKey) {

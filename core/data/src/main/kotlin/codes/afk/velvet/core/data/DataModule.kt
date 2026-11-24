@@ -1,6 +1,8 @@
 package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.AddonCallObserver
+import codes.afk.velvet.core.data.backup.BackupDocuments
+import codes.afk.velvet.core.data.backup.ContentResolverDocuments
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -32,6 +34,15 @@ internal abstract class DataBindings {
     @Binds abstract fun searchRepository(repository: DefaultSearchRepository): SearchRepository
 
     @Binds abstract fun preferencesRepository(repository: DefaultPreferencesRepository): PreferencesRepository
+}
+
+/** The backup (ADR 0017), and where it is read from and written to: the documents chosen with the system's picker. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class BackupBindings {
+    @Binds abstract fun backupRepository(repository: DefaultBackupRepository): BackupRepository
+
+    @Binds abstract fun backupDocuments(documents: ContentResolverDocuments): BackupDocuments
 }
 
 /** What the data layer listens to: the device's connection, and every request sent to an add-on. */

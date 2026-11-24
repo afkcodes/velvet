@@ -98,4 +98,15 @@ internal object DatastoreModule {
         logger: Logger,
     ): QualityStore =
         qualityStore({ context.dataStoreFile(QUALITY_FILE) }, scopeOn(ioDispatcher)) { logger.reset("video quality") }
+
+    @Provides
+    @Singleton
+    fun lastBackupStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): LastBackupStore =
+        lastBackupStore({ context.dataStoreFile(LAST_BACKUP_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("last backup")
+        }
 }

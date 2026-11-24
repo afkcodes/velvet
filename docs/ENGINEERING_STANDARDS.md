@@ -235,11 +235,27 @@ only, so the sample add-on (`tools/dev-addon`) is reachable over `adb reverse`.
 - Report profile numbers, not debug ones, in PRs that claim a frame cost. Debug runs about 2x slower.
 - Before measuring a new screen, add its journey to the script and walk it once by hand.
 
+### Release builds
+
+`release` is what the owner installs (ADR 0017, `docs/release.md`): R8 and shrinking exactly as `profile` measured them
+(`profile` is `initWith(release)`), not debuggable, not profileable, HTTPS only, package `codes.afk.velvet`.
+
+- It is signed with the owner's release key, read from four Gradle properties or environment variables
+  (`VELVET_RELEASE_STORE_FILE`, `…_STORE_PASSWORD`, `…_KEY_ALIAS`, `…_KEY_PASSWORD`) set in `~/.gradle/gradle.properties`,
+  outside the repository. Without them `assembleRelease` builds unsigned and says how to sign; `check` and CI never
+  need them; half of them stops the build. Never read, print or commit the keystore or those properties, and never put
+  them in `local.properties`.
+- Once the phone runs the release, a debug build cannot be installed over it: test on `codes.afk.velvet.profile`.
+  Never uninstall or clear `codes.afk.velvet`.
+
 ## Security and privacy
 
 - Secrets are stored encrypted (Tink) and never in plain preferences, logs, screenshots or bug
   reports. The owner's `.env`, `proton.env`, keystores and `local.properties` are never read or
   committed by agents.
+- A secret leaves the device only inside a backup's ciphertext (ADR 0017: PBKDF2-HMAC-SHA256 and AES-256-GCM from
+  `javax.crypto`, through the system's document picker, no storage permission). A passphrase is a `CharArray` that the
+  repository wipes, never part of a screen's state.
 - Network security config: HTTPS only, except hosts the owner explicitly adds as local.
 - Minimal exported components; validate every incoming intent (`android-intent-security`,
   `android-permissions-security` skills).

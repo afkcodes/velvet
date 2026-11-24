@@ -46,6 +46,9 @@ public data class SeeAll(val addon: String, val type: String, val catalogId: Str
 /** Add-ons, playback and about. */
 @Serializable public data object Settings : NavKey
 
+/** Backing Velvet up into one locked file, and restoring from one (opened from Settings). */
+@Serializable public data object Backup : NavKey
+
 /**
  * Playing one video: [videoId] is a movie id or an episode id such as `tt0903747:1:1`. The release Play picked (or the
  * one chosen in a title's sources) is handed over in memory, not through this key.
