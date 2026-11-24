@@ -192,6 +192,20 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
     }
 
     @Test
+    fun anEpisodesSourcesButtonIsDrawn36AcrossInA48TouchTargetCentredOnTheStill() {
+        show(DetailSamples.series)
+        compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:4")
+        val target = compose.onNodeWithTag("episode:sources:tt9100:2:4").getBoundsInRoot()
+        val row = compose.onNodeWithTag("episode:tt9100:2:4").getBoundsInRoot()
+        assertEquals(48f, (target.right - target.left).value, 0.1f)
+        assertEquals(48f, (target.bottom - target.top).value, 0.1f)
+        // The still is 79 dp tall from the row's top: the target is centred on it, and ends 10 dp short of the row's
+        // end.
+        assertEquals(15.5f, (target.top - row.top).value, 0.25f)
+        assertEquals(10f, (row.right - target.right).value, 0.1f)
+    }
+
+    @Test
     fun aLongPressOnAnEpisodeRaisesItsSourcesAndATapStillPlaysIt() {
         showAnsweringEpisodeSources()
         compose.onNodeWithTag("episode:tt9100:2:4").performTouchInput { longClick() }
