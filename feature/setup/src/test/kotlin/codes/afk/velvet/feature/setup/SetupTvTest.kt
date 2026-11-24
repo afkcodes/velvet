@@ -24,12 +24,20 @@ class SetupTvTest : TvScreenshotTest() {
     private val added = mutableListOf<String>()
     private var toggles = 0
     private var continued = false
+    private var settingsOpened = 0
     private val link = "stremio://addons.example.net/fake-config/manifest.json"
 
-    private fun show(state: SetupUiState) {
+    private fun show(state: SetupUiState, firstRun: Boolean = false) {
         compose.setContent {
             VelvetTheme(FormFactor.Tv) {
-                SetupTvScreen(state, { added += it }, { toggles++ }, {}, { continued = true })
+                SetupTvScreen(
+                    state,
+                    { added += it },
+                    { toggles++ },
+                    {},
+                    { continued = true },
+                    onOpenSettings = if (firstRun) ({ settingsOpened++ }) else null,
+                )
             }
         }
         compose.waitForIdle()
@@ -116,5 +124,39 @@ class SetupTvTest : TvScreenshotTest() {
         compose.onNodeWithTag("setup:continue").assertIsFocused()
         press(Key.DirectionCenter)
         assertTrue(continued)
+    }
+
+    @Test
+    fun theFirstRunShowsSettings() {
+        show(SetupSamples.empty, firstRun = true)
+        capture("tv-setup-first-run")
+    }
+
+    @Test
+    fun upFromTheFieldReachesSettingsAndOkOpensIt() {
+        show(SetupSamples.empty, firstRun = true)
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("setup:settings").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(1, settingsOpened)
+    }
+
+    @Test
+    fun downOrLeftFromSettingsReturnsToTheField() {
+        show(SetupSamples.empty, firstRun = true)
+        press(Key.DirectionUp)
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("setup:link").assertIsFocused()
+        press(Key.DirectionUp)
+        press(Key.DirectionLeft)
+        compose.onNodeWithTag("setup:link").assertIsFocused()
+    }
+
+    @Test
+    fun withoutTheFirstRunThereIsNoSettingsAndUpStaysOnTheField() {
+        show(SetupSamples.empty)
+        compose.onNodeWithTag("setup:settings").assertDoesNotExist()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("setup:link").assertIsFocused()
     }
 }

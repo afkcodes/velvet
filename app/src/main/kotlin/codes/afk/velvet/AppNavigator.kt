@@ -40,6 +40,9 @@ internal interface AppNavigator {
     /** A top-level page was chosen: a tab, or Settings from Home's top row. */
     fun select(destination: TopDestination)
 
+    /** Whether the app is still on its first run: Setup is the root of the stack, and no tabs or Home are under it. */
+    val isFirstRun: Boolean
+
     /** Another add-on is to be added: Setup opens over the page, and Back returns from it. */
     fun openSetup()
 
@@ -62,6 +65,9 @@ internal class TvNavigator(private val backStack: NavBackStack<NavKey>) : AppNav
     override fun back() {
         backStack.removeLastOrNull()
     }
+
+    override val isFirstRun: Boolean
+        get() = backStack.firstOrNull() is Setup
 
     override fun select(destination: TopDestination) = backStack.select(destination)
 
@@ -88,6 +94,9 @@ internal class PhoneNavigator(
     override val top: NavKey
         get() = stacks.top
 
+    override val isFirstRun: Boolean
+        get() = !tabbed.value
+
     override fun push(key: NavKey) = stacks.push(key)
 
     override fun replaceTop(key: NavKey) = stacks.replaceTop(key)
@@ -101,7 +110,7 @@ internal class PhoneNavigator(
         if (key == Settings) push(Settings) else stacks.selectTab(key)
     }
 
-    override fun openSetup() = push(Setup)
+    override fun openSetup() = push(Setup(another = true))
 
     override fun openHome() {
         if (!tabbed.value) {
@@ -123,14 +132,26 @@ internal fun rememberPhoneNavigator(start: NavKey): PhoneNavigator {
     val home = rememberNavBackStack(NavKeysConfiguration, Home)
     val search = rememberNavBackStack(NavKeysConfiguration, Search)
     val library = rememberNavBackStack(NavKeysConfiguration, Library)
-    val setup = rememberNavBackStack(NavKeysConfiguration, Setup)
+    val setup = rememberNavBackStack(NavKeysConfiguration, Setup())
     val selected = rememberSaveable { mutableIntStateOf(0) }
-    val tabbed = rememberSaveable { mutableStateOf(start != Setup) }
+    val tabbed = rememberSaveable { mutableStateOf(start !is Setup) }
     return remember(home, search, library, setup, selected, tabbed) {
         PhoneNavigator(
             tabs = TabStacks(PhoneTabRoots, mapOf(Home to home, Search to search, Library to library), selected),
-            firstRun = TabStacks(listOf(Setup), mapOf(Setup to setup), mutableIntStateOf(0)),
+            firstRun = TabStacks(listOf(Setup()), mapOf(Setup() to setup), mutableIntStateOf(0)),
             tabbed = tabbed,
         )
     }
+}
+
+/**
+ * The app follows whether it has an add-on (called as that changes). On the first run the viewer can leave Setup for
+ * Settings or its Backup page; the moment the first add-on is there, however it came (added in Settings, restored from
+ * a backup), the page over Setup gives way to Home, so nobody is left on Setup with add-ons installed. When it comes
+ * while Setup itself is on screen the page stays: it lists what was added and Continue is the viewer's to press
+ * (Settings from there is a choice, not bounced). Removing the last add-on later does not pull the viewer off the page
+ * they are on (Home offers to add one); the next start opens on Setup, which reaches Settings and a restore.
+ */
+internal fun AppNavigator.followAddons(hasAddons: Boolean) {
+    if (hasAddons && isFirstRun && top !is Setup) openHome()
 }

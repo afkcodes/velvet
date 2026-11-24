@@ -40,6 +40,7 @@ import codes.afk.velvet.core.designsystem.phone.GroupSwitch
 import codes.afk.velvet.core.designsystem.phone.LinkKeyboard
 import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.pressable
+import codes.afk.velvet.core.designsystem.phone.rememberPressed
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -196,5 +197,42 @@ private fun Note() {
     ) {
         VelvetIcon(RemixIcon.Shield, null, Modifier.size(NoteGlyph), tint = VelvetColors.fg3)
         BasicText(stringResource(R.string.setup_note), style = VelvetTheme.typography.note)
+    }
+}
+
+// `.restorepill`: a pill of frost 44 tall (laid out 48 for the thumb), 18 dp each side, an 18 dp glyph 8 dp before
+// 14.5 semibold words.
+private val RestoreHeight = 44.dp
+private val RestoreTarget = 48.dp
+private val RestorePadding = 18.dp
+private val RestoreGap = 8.dp
+private val RestoreGlyph = 18.dp
+
+/** "Restore from a backup": a pill of frost over the Add pill, for a phone that has nothing on it yet. */
+@Composable
+internal fun RestorePill(onClick: () -> Unit, stage: Backdrop, modifier: Modifier = Modifier) {
+    val source = remember { PressSource() }
+    val pressed = rememberPressed(source)
+    Box(
+        modifier.height(RestoreTarget).pressable(onClick, source = source),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.height(RestoreHeight).frostGlass(stage).padding(horizontal = RestorePadding),
+            horizontalArrangement = Arrangement.spacedBy(RestoreGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VelvetIcon(
+                RemixIcon.Refresh,
+                null,
+                Modifier.size(RestoreGlyph),
+                tint = VelvetColors.chrome,
+                active = pressed.value,
+            )
+            BasicText(
+                stringResource(R.string.setup_restore),
+                style = VelvetTheme.typography.strong.copy(color = VelvetColors.chrome),
+            )
+        }
     }
 }

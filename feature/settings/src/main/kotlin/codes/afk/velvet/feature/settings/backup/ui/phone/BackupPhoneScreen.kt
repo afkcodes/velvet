@@ -20,7 +20,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -79,10 +83,16 @@ private const val PROBLEM_MILLIS = 4_000L
  * a backup and Restore from a backup; the last backup made here (when, the file's name, how many add-ons: never a
  * link); and that a lost passphrase is lost. Creating raises the "Lock your backup" sheet (`m-backupsheet.html`), then
  * the system's picker for where it goes; restoring asks the picker for the file, then the sheet for its passphrase.
- * Once restored, the app goes home.
+ * Once restored, the app goes home. Opened from Setup to restore ([restoreAtOnce]), it asks the picker for the file as
+ * it comes up.
  */
 @Composable
-internal fun BackupPhoneScreen(state: BackupUiState, actions: BackupActions, modifier: Modifier = Modifier) {
+internal fun BackupPhoneScreen(
+    state: BackupUiState,
+    actions: BackupActions,
+    modifier: Modifier = Modifier,
+    restoreAtOnce: Boolean = false,
+) {
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         val scroll = rememberScrollState()
         val page = rememberBackdrop()
@@ -90,6 +100,7 @@ internal fun BackupPhoneScreen(state: BackupUiState, actions: BackupActions, mod
         val current = rememberUpdatedState(state)
         val sheets = rememberBackupSheets({ current.value }, actions)
         RestoredGoesHome(state.restored, actions)
+        if (restoreAtOnce) ChooseBackupOnce(sheets)
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:backup")) {
             Box(Modifier.fillMaxSize().backdropSource(page)) {
                 PageGlow(Modifier.followPage { scroll.value })
@@ -187,6 +198,18 @@ private fun Note(modifier: Modifier = Modifier) {
     ) {
         VelvetIcon(RemixIcon.Info, null, Modifier.padding(top = NoteGlyphDrop).size(NoteGlyph), tint = VelvetColors.fg3)
         BasicText(stringResource(R.string.backup_note), style = VelvetTheme.typography.footnote)
+    }
+}
+
+/** Opened to restore: the picker asks for the file as the page comes up, once (not again after a rotation). */
+@Composable
+private fun ChooseBackupOnce(sheets: BackupSheets) {
+    var asked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!asked) {
+            asked = true
+            sheets.chooseBackup()
+        }
     }
 }
 

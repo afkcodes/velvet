@@ -25,11 +25,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.ActionPill
+import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
 import codes.afk.velvet.core.designsystem.phone.PageGlow
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -50,14 +53,22 @@ internal val FieldTop = 22.dp
 private val ActionSide = 16.dp
 private val ActionFoot = 10.dp
 
+// Settings is where Home's is (`TopRow`): laid out 48 dp, 3 dp under the status bar, its capsule 16 dp from the edge.
+private val SettingsTop = 3.dp
+private val SettingsEnd = 14.dp
+
+// `.restorepill`: 14 dp over the Add pill, from its 44 dp capsule; it is laid out 48 dp tall, so 2 dp less here.
+private val RestoreGap = 12.dp
+
 /** Room at the foot of the page for the call to action, so the last row scrolls clear of it. */
 private val ActionClearance = 96.dp
 
 /**
  * First run on the phone, the mock's `setup.html`: a wall of the posters Velvet already holds fading into the page
  * (none on the very first run), the Velvet mark, one sentence, one field of frost with Paste, the add-ons added so far,
- * a note that the link stays here, and the one way on at the foot: Add while a link is typed, Continue once an add-on
- * is in. The keyboard's Go key adds too. The page keeps clear of the keyboard.
+ * a note that the link stays here, Settings at the top right and (while nothing is added) "Restore from a backup" over
+ * the one way on at the foot: Add while a link is typed, Continue once an add-on is in. The keyboard's Go key adds too.
+ * The page keeps clear of the keyboard.
  */
 @Composable
 internal fun SetupPhoneScreen(
@@ -67,6 +78,8 @@ internal fun SetupPhoneScreen(
     onLinkChange: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null,
+    onRestore: (() -> Unit)? = null,
 ) {
     val link = rememberLinkField(state.added.size, onLinkChange)
     val focus = LocalFocusManager.current
@@ -85,7 +98,19 @@ internal fun SetupPhoneScreen(
             LinkForm(state, link, submit, onToggleAiostreams, stage, Modifier.pagePart(1))
             Spacer(Modifier.height(ActionClearance))
         }
-        CallToAction(state, link, submit, onContinue, Modifier.align(Alignment.BottomCenter))
+        if (onOpenSettings != null) {
+            GlassCapsuleButton(
+                RemixIcon.Settings,
+                stringResource(R.string.setup_settings),
+                onOpenSettings,
+                stage,
+                Modifier.align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(top = SettingsTop, end = SettingsEnd)
+                    .testTag("setup:settings"),
+            )
+        }
+        CallToAction(state, link, submit, onContinue, onRestore, stage, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -120,6 +145,8 @@ private fun CallToAction(
     link: TextFieldState,
     submit: () -> Unit,
     onContinue: () -> Unit,
+    onRestore: (() -> Unit)?,
+    stage: Backdrop,
     modifier: Modifier = Modifier,
 ) {
     val continues = state.canContinue && link.text.isEmpty()
@@ -129,14 +156,22 @@ private fun CallToAction(
             state.isAdding -> R.string.setup_adding
             else -> R.string.setup_add_phone
         }
-    ActionPill(
-        stringResource(label),
-        if (continues) onContinue else submit,
+    Column(
         modifier
             .fillMaxWidth()
             .imePadding()
             .navigationBarsPadding()
-            .padding(start = ActionSide, end = ActionSide, bottom = ActionFoot)
-            .testTag(if (continues) "setup:continue" else "setup:add"),
-    )
+            .padding(start = ActionSide, end = ActionSide, bottom = ActionFoot),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // Restoring is for a phone with nothing on it: once an add-on is in, the pill has done its job.
+        if (onRestore != null && state.added.isEmpty()) {
+            RestorePill(onRestore, stage, Modifier.padding(bottom = RestoreGap).testTag("setup:restore"))
+        }
+        ActionPill(
+            stringResource(label),
+            if (continues) onContinue else submit,
+            Modifier.fillMaxWidth().testTag(if (continues) "setup:continue" else "setup:add"),
+        )
+    }
 }

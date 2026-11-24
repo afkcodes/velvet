@@ -97,7 +97,7 @@ class BackupPhoneTest : PocoScreenshotTest() {
     private lateinit var sheet: SheetState
     private var state by mutableStateOf(BackupSamples.made)
 
-    private fun show(shown: BackupUiState, name: String? = null) {
+    private fun show(shown: BackupUiState, name: String? = null, restoreAtOnce: Boolean = false) {
         state = shown
         showOnPoco {
             VelvetTheme(FormFactor.Phone) {
@@ -105,7 +105,7 @@ class BackupPhoneTest : PocoScreenshotTest() {
                 val pages = rememberBackdrop()
                 CompositionLocalProvider(LocalSheet provides sheet) {
                     Box(Modifier.fillMaxSize()) {
-                        BackupPhoneScreen(state, actions, Modifier.backdropSource(pages))
+                        BackupPhoneScreen(state, actions, Modifier.backdropSource(pages), restoreAtOnce)
                         SheetHost(sheet, pages)
                     }
                 }
@@ -119,6 +119,24 @@ class BackupPhoneTest : PocoScreenshotTest() {
 
     private fun type(tag: String, text: String) {
         compose.onNode(field(tag)).performTextInput(text)
+    }
+
+    /** Setup's "Restore from a backup": the page opens on the file picker, then the passphrase sheet, once. */
+    @Test
+    fun `opened to restore it asks the picker for the file at once and raises the passphrase sheet`() {
+        show(BackupSamples.none, restoreAtOnce = true)
+        compose.waitForIdle()
+
+        assertEquals(listOf("source"), actions.calls)
+        assertTrue(sheet.isShowing(RESTORE_SHEET))
+    }
+
+    @Test
+    fun `opened as usual it asks for nothing until Restore is pressed`() {
+        show(BackupSamples.none)
+        compose.waitForIdle()
+
+        assertEquals(emptyList<String>(), actions.calls)
     }
 
     @Test fun made() = show(BackupSamples.made, "phone-backup")

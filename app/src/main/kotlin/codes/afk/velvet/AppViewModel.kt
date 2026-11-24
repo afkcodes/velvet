@@ -12,6 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -35,6 +36,13 @@ constructor(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
+    /** Whether an add-on is installed, as it changes (null until read): the app leaves Setup once there is one. */
+    val hasAddons: StateFlow<Boolean?> =
+        addons.installed
+            .map { it.isNotEmpty() }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
     /** How a focused card looks on TV, as the viewer chose it in Settings. */
     val focusStyle: StateFlow<TvFocusStyle> =
         preferences.preferences
@@ -47,4 +55,4 @@ constructor(
     }
 }
 
-internal fun startFor(noAddons: Boolean): NavKey = if (noAddons) Setup else Home
+internal fun startFor(noAddons: Boolean): NavKey = if (noAddons) Setup() else Home

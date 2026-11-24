@@ -31,7 +31,7 @@ internal fun NavBackStack<NavKey>.openHome() {
 
 /** Adding another add-on from Home: Setup goes on top, and Back returns to Home. */
 internal fun NavBackStack<NavKey>.openSetup() {
-    if (lastOrNull() != Setup) add(Setup)
+    if (lastOrNull() !is Setup) add(Setup(another = true))
 }
 
 /** Goes to [key] unless it is already the screen on top (a double tap must not stack it twice). */

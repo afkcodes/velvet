@@ -36,12 +36,13 @@ class MainActivity : ComponentActivity() {
         val formFactor = detectFormFactor()
         setContent {
             val start by app.start.collectAsStateWithLifecycle()
+            val hasAddons by app.hasAddons.collectAsStateWithLifecycle()
             val focusStyle by app.focusStyle.collectAsStateWithLifecycle()
             Box(Modifier.fillMaxSize().background(VelvetColors.page)) {
                 start?.let { key ->
                     when (formFactor) {
-                        FormFactor.Tv -> TvApp(key, app.launcher, focusStyle)
-                        FormFactor.Phone -> PhoneApp(key, app.launcher)
+                        FormFactor.Tv -> TvApp(key, app.launcher, focusStyle, hasAddons == true)
+                        FormFactor.Phone -> PhoneApp(key, app.launcher, hasAddons == true)
                     }
                 }
             }

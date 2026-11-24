@@ -61,8 +61,10 @@ import codes.afk.velvet.feature.setup.SetupPhoneRoute
  * Over everything is the one sheet ([SheetHost]), which a page raises through `LocalSheet`.
  */
 @Composable
-internal fun PhoneApp(start: NavKey, launcher: PlayLauncher) {
+internal fun PhoneApp(start: NavKey, launcher: PlayLauncher, hasAddons: Boolean) {
     val navigator = rememberPhoneNavigator(start)
+    // Add-ons from Settings or a restore take the viewer off the first run.
+    LaunchedEffect(hasAddons) { navigator.followAddons(hasAddons) }
     val entries = rememberStageEntries(navigator.stacks, rememberPhoneEntries(navigator, launcher))
     // The pages, which the tab bar and the sheet frost.
     val pages = rememberBackdrop()
@@ -117,7 +119,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
     val backupNavigation = rememberBackupNavigation(navigator)
     val subtitleStyleNavigation = rememberSubtitleStyleNavigation(navigator)
     return entryProvider {
-        entry<Setup> { SetupPhoneRoute(onContinue = navigator::openHome) }
+        entry<Setup> { key -> SetupPhoneRoute(rememberSetupNavigation(navigator, key, phone = true)) }
         entry<Home> { HomePhoneRoute(navigation) }
         entry<Search> { SearchPhoneRoute(searchNavigation) }
         entry<Library> { LibraryPhoneRoute(libraryNavigation) }
@@ -127,7 +129,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
             SeeAllPhoneRoute(key.addon, key.type, key.catalogId, seeAllNavigation, genre = key.genre)
         }
         entry<AddonPage> { key -> AddonPagePhoneRoute(key.addon, addonNavigation) }
-        entry<Backup> { BackupPhoneRoute(backupNavigation) }
+        entry<Backup> { key -> BackupPhoneRoute(backupNavigation, restoreAtOnce = key.restore) }
         entry<SubtitleStylePage> { SubtitleStylePhoneRoute(subtitleStyleNavigation) }
         // A title's page belongs to the tab it was opened on: the tab bar stays over it, and holds still as it comes
         // in.

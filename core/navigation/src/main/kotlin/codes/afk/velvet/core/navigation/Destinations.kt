@@ -7,8 +7,11 @@ import kotlinx.serialization.Serializable
 // strings (a content type is its protocol name), so they stay valid when the back stack is saved and restored. A
 // stream's link is a secret and never rides in a key: the back stack is written to saved state.
 
-/** First run: the user has no add-on yet and adds one. */
-@Serializable public data object Setup : NavKey
+/**
+ * Adding add-ons. On the first run (the user has none yet) it is the root of the app and offers Settings and "Restore
+ * from a backup"; with [another] it is opened over a page to add one more, and offers neither (Back returns).
+ */
+@Serializable public data class Setup(val another: Boolean = false) : NavKey
 
 /** Home: the hero, continue watching and the catalog rows. */
 @Serializable public data object Home : NavKey
@@ -46,8 +49,11 @@ public data class SeeAll(val addon: String, val type: String, val catalogId: Str
 /** Add-ons, playback and about. */
 @Serializable public data object Settings : NavKey
 
-/** Backing Velvet up into one locked file, and restoring from one (opened from Settings). */
-@Serializable public data object Backup : NavKey
+/**
+ * Backing Velvet up into one locked file, and restoring from one (opened from Settings). With [restore] (from Setup's
+ * "Restore from a backup") it goes straight to choosing the file to restore, as the page's own Restore row does.
+ */
+@Serializable public data class Backup(val restore: Boolean = false) : NavKey
 
 /** How subtitles look, pushed over Settings from its Subtitles group. */
 @Serializable public data object SubtitleStylePage : NavKey

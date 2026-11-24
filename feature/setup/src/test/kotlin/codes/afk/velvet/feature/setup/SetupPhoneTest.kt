@@ -28,6 +28,8 @@ class SetupPhoneTest : PocoScreenshotTest() {
     private var toggles = 0
     private var edits = 0
     private var continued = false
+    private var settingsOpened = 0
+    private var restores = 0
     private val link = "stremio://addons.example.net/fake-config/manifest.json"
 
     @Before
@@ -35,10 +37,18 @@ class SetupPhoneTest : PocoScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(state: SetupUiState) {
+    private fun show(state: SetupUiState, firstRun: Boolean = false) {
         showOnPoco {
             VelvetTheme(FormFactor.Phone) {
-                SetupPhoneScreen(state, { added += it }, { toggles++ }, { edits++ }, { continued = true })
+                SetupPhoneScreen(
+                    state,
+                    { added += it },
+                    { toggles++ },
+                    { edits++ },
+                    { continued = true },
+                    onOpenSettings = if (firstRun) ({ settingsOpened++ }) else null,
+                    onRestore = if (firstRun) ({ restores++ }) else null,
+                )
             }
         }
     }
@@ -134,5 +144,53 @@ class SetupPhoneTest : PocoScreenshotTest() {
         compose.waitForIdle()
         compose.onNodeWithTag("setup:aiostreams").assertExists()
         captureWindow("phone-setup-typed")
+    }
+
+    @Test
+    fun theFirstRunOffersSettingsAndRestore() {
+        show(SetupSamples.empty, firstRun = true)
+        captureWindow("phone-setup-first-run")
+    }
+
+    @Test
+    fun theFirstRunWithALinkTypedKeepsBoth() {
+        show(SetupSamples.empty, firstRun = true)
+        typeLink()
+        compose.waitForIdle()
+        captureWindow("phone-setup-first-run-typed")
+    }
+
+    @Test
+    fun theSettingsCircleOpensSettings() {
+        show(SetupSamples.empty, firstRun = true)
+        compose.onNodeWithTag("setup:settings").performClick()
+        assertEquals(1, settingsOpened)
+    }
+
+    @Test
+    fun theRestorePillStartsARestore() {
+        show(SetupSamples.empty, firstRun = true)
+        compose.onNodeWithTag("setup:restore").performClick()
+        assertEquals(1, restores)
+    }
+
+    @Test
+    fun settingsAndRestoreAreAtLeast48DpTall() {
+        show(SetupSamples.empty, firstRun = true)
+        listOf("setup:settings", "setup:restore").forEach { compose.onNodeWithTag(it).assertHeightIsAtLeast(48.dp) }
+    }
+
+    @Test
+    fun withoutTheFirstRunThereIsNeitherSettingsNorRestore() {
+        show(SetupSamples.empty)
+        compose.onNodeWithTag("setup:settings").assertDoesNotExist()
+        compose.onNodeWithTag("setup:restore").assertDoesNotExist()
+    }
+
+    @Test
+    fun onceAnAddonIsInTheRestorePillIsGone() {
+        show(SetupSamples.added, firstRun = true)
+        compose.onNodeWithTag("setup:restore").assertDoesNotExist()
+        compose.onNodeWithTag("setup:settings").assertExists()
     }
 }

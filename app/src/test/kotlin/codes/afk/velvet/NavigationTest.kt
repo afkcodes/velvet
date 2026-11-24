@@ -9,6 +9,7 @@ import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
+import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.core.ui.TopDestination
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
@@ -153,5 +154,40 @@ class NavigationTest {
         assertEquals(null, Settings.topDestination())
         assertEquals(null, Detail("movie", "tt1").topDestination())
         assertEquals(null, player.topDestination())
+    }
+
+    @Test
+    fun `on TV Settings opens over the first Setup, Back returns and an add-on takes the app to Home`() {
+        val stack = stack(Setup())
+        val navigator = TvNavigator(stack)
+        assertTrue(navigator.isFirstRun)
+
+        navigator.push(Settings)
+        assertEquals(listOf(Setup(), Settings), stack.toList())
+        navigator.back()
+        assertEquals(listOf(Setup()), stack.toList())
+
+        navigator.push(Settings)
+        navigator.followAddons(hasAddons = true)
+        assertEquals(listOf(Home), stack.toList())
+        assertFalse(navigator.isFirstRun)
+    }
+
+    @Test
+    fun `on TV an add-on that arrives while Setup is on screen leaves it for Continue`() {
+        val stack = stack(Setup())
+        TvNavigator(stack).followAddons(hasAddons = true)
+        assertEquals(listOf(Setup()), stack.toList())
+    }
+
+    @Test
+    fun `Setup opened to add another add-on is not the first run`() {
+        val stack = stack(Home, Settings)
+        val navigator = TvNavigator(stack)
+        navigator.openSetup()
+        assertEquals(listOf(Home, Settings, Setup(another = true)), stack.toList())
+        assertFalse(navigator.isFirstRun)
+        navigator.followAddons(hasAddons = true)
+        assertEquals(listOf(Home, Settings, Setup(another = true)), stack.toList())
     }
 }

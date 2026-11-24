@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
@@ -22,7 +23,7 @@ class PhoneNavigatorTest {
     private val home = NavBackStack<NavKey>(Home)
     private val search = NavBackStack<NavKey>(Search)
     private val library = NavBackStack<NavKey>(Library)
-    private val setup = NavBackStack<NavKey>(Setup)
+    private val setup = NavBackStack<NavKey>(Setup())
     private val selected = mutableIntStateOf(0)
     private val title = Detail("movie", "tt1")
     private val player = Player("movie", "tt1", "Dune")
@@ -30,7 +31,7 @@ class PhoneNavigatorTest {
     private fun navigator(firstRun: Boolean = false) =
         PhoneNavigator(
             tabs = TabStacks(PhoneTabRoots, mapOf(Home to home, Search to search, Library to library), selected),
-            firstRun = TabStacks(listOf(Setup), mapOf(Setup to setup), mutableIntStateOf(0)),
+            firstRun = TabStacks(listOf(Setup()), mapOf(Setup() to setup), mutableIntStateOf(0)),
             tabbed = mutableStateOf(!firstRun),
         )
 
@@ -101,8 +102,8 @@ class PhoneNavigatorTest {
     @Test
     fun `the first run is Setup alone, and adding an add-on opens the tabs at Home`() {
         val navigator = navigator(firstRun = true)
-        assertEquals(Setup, navigator.stacks.top)
-        assertEquals(listOf(Setup), navigator.stacks.roots)
+        assertEquals(Setup(), navigator.stacks.top)
+        assertEquals(listOf(Setup()), navigator.stacks.roots)
 
         navigator.openHome()
         assertEquals(Home, navigator.stacks.top)
@@ -114,10 +115,59 @@ class PhoneNavigatorTest {
         val navigator = navigator()
         navigator.select(TopDestination.Settings)
         navigator.openSetup()
-        assertEquals(listOf(Home, Settings, Setup), home.toList())
+        assertEquals(listOf(Home, Settings, Setup(another = true)), home.toList())
 
         navigator.openHome()
         assertEquals(listOf(Home), home.toList())
         assertEquals(Home, navigator.stacks.current)
+    }
+
+    @Test
+    fun `Settings opens over the first Setup and Back returns to it`() {
+        val navigator = navigator(firstRun = true)
+        navigator.push(Settings)
+        assertEquals(listOf(Setup(), Settings), setup.toList())
+        navigator.back()
+        assertEquals(Setup(), navigator.stacks.top)
+    }
+
+    @Test
+    fun `an add-on that arrives while Settings is over the first Setup takes the app to Home`() {
+        val navigator = navigator(firstRun = true)
+        navigator.push(Settings)
+        navigator.followAddons(hasAddons = true)
+        assertEquals(Home, navigator.stacks.top)
+        assertEquals(PhoneTabRoots, navigator.stacks.roots)
+    }
+
+    @Test
+    fun `restoring from Setup opens the Backup page on its file picker and a restore ends at Home`() {
+        val navigator = navigator(firstRun = true)
+        navigator.push(Backup(restore = true))
+        assertEquals(Backup(restore = true), navigator.stacks.top)
+        navigator.followAddons(hasAddons = true)
+        assertEquals(Home, navigator.stacks.top)
+    }
+
+    @Test
+    fun `an add-on that arrives while Setup is on screen leaves it there for Continue`() {
+        val navigator = navigator(firstRun = true)
+        navigator.followAddons(hasAddons = true)
+        assertEquals(Setup(), navigator.stacks.top)
+        navigator.push(Settings)
+        assertEquals(Settings, navigator.stacks.top)
+    }
+
+    @Test
+    fun `no add-ons, or an app that is already past its first run, changes nothing`() {
+        val first = navigator(firstRun = true)
+        first.push(Settings)
+        first.followAddons(hasAddons = false)
+        assertEquals(Settings, first.stacks.top)
+
+        val later = navigator()
+        later.push(Settings)
+        later.followAddons(hasAddons = true)
+        assertEquals(listOf(Home, Settings), home.toList())
     }
 }
