@@ -304,6 +304,13 @@ public class VelvetTypography internal constructor(formFactor: FormFactor) {
     /** A secret shown masked (`.mono`, an add-on's link): DM Mono 12, tertiary. */
     public val maskedLink: TextStyle = cut(REGULAR, 12f, VelvetColors.fg3, lineHeight = NORMAL_LINE, family = DmMono)
 
+    /** A passphrase hidden as dots (`.pfield .dots`): 18, 2 dp apart, Bone. Shown, it is a [field]'s words. */
+    public val hiddenSecret: TextStyle =
+        cut(REGULAR, 18f, VelvetColors.fg, spacing = 2f / 18f, lineHeight = NORMAL_LINE)
+
+    /** A page's closing note beside its glyph (`.note2`, what a backup cannot do): 13/19 medium, tertiary. */
+    public val footnote: TextStyle = cut(MEDIUM, 13f, VelvetColors.fg3, lineHeight = 19f / 13f)
+
     /** The player's words on the phone, from its mock. */
     public val player: PlayerTypography = PlayerTypography()
 }

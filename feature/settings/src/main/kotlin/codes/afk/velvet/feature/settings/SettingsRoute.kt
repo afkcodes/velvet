@@ -71,6 +71,8 @@ internal fun SettingsHost(
                 override fun onProblemShown() = viewModel.onProblemShown()
 
                 override val onOpenAddon: ((String) -> Unit)? = navigation.onOpenAddon
+
+                override val onOpenBackup: (() -> Unit)? = navigation.onOpenBackup
             }
         }
     screen(state, actions, modifier)

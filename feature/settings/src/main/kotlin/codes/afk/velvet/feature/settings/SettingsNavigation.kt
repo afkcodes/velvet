@@ -12,4 +12,6 @@ public class SettingsNavigation(
     public val onBack: () -> Unit = {},
     /** Opens an add-on's own page by its key, or null while the app has no such page: its row then opens a choice. */
     public val onOpenAddon: ((key: String) -> Unit)? = null,
+    /** Opens the Backup page, or null where the app has none (the TV, with no document picker): no row offers it. */
+    public val onOpenBackup: (() -> Unit)? = null,
 )

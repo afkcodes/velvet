@@ -63,8 +63,9 @@ public fun QuietPill(text: String, backdrop: Backdrop?, modifier: Modifier = Mod
 }
 
 /**
- * How big a [PlayPill] is: [Hero] (`.pillplay`: 48 tall, at least 156 wide, 22 and 26 dp in, a 22 dp glyph, 16 bold)
- * and [Result] (`.topres .pillplay`: 42 tall, 16 and 20 dp in, a 20 dp glyph, 15 bold).
+ * How big a [PlayPill] is: [Hero] (`.pillplay`: 48 tall, at least 156 wide, 22 and 26 dp in, a 22 dp glyph, 16 bold),
+ * [Result] (`.topres .pillplay`: 42 tall, 16 and 20 dp in, a 20 dp glyph, 15 bold) and [Wide] (`.cta2 .pillplay`: a
+ * sheet's one action, 52 tall and as wide as it is laid out, otherwise the hero's).
  */
 public enum class PlayPillSize(
     internal val height: Dp,
@@ -76,13 +77,15 @@ public enum class PlayPillSize(
 ) {
     Hero(48.dp, 156.dp, 22.dp, 26.dp, 22.dp, 16.sp),
     Result(42.dp, 0.dp, 16.dp, 20.dp, 20.dp, 15.sp),
+    Wide(52.dp, 0.dp, 22.dp, 26.dp, 22.dp, 16.sp),
 }
 
 /**
- * The hero's one white button: the play glyph (always solid) and [text] ("Play", "Resume") in a Bone pill as big as
- * [size], bold near-black, over a soft shadow (`0 8 22 -8` black at 45 %). It goes down to 91 % under the finger, as
- * Uta's play button does, with Uta's haptic for an affirmative action. While [busy] (a release is being looked for) the
- * glyph is Uta's spinner and the pill keeps its size and takes no press.
+ * The one white button: the play glyph (always solid) and [text] ("Play", "Resume") in a Bone pill as big as [size],
+ * bold near-black, over a soft shadow (`0 8 22 -8` black at 45 %). It goes down to 91 % under the finger, as Uta's play
+ * button does, with Uta's haptic for an affirmative action. While [busy] (a release is being looked for) the glyph is
+ * Uta's spinner and the pill keeps its size and takes no press. A sheet's one action takes another [icon] ("Save
+ * backup"), drawn whole as Play is.
  */
 @Composable
 public fun PlayPill(
@@ -91,6 +94,7 @@ public fun PlayPill(
     modifier: Modifier = Modifier,
     busy: Boolean = false,
     size: PlayPillSize = PlayPillSize.Hero,
+    icon: RemixIcon = RemixIcon.Play,
 ) {
     val shadow = remember { SoftShadow(0.dp, 8.dp, 22.dp, (-8).dp) }
     Row(
@@ -104,17 +108,19 @@ public fun PlayPill(
         horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Only the play triangle leans right in its box; any other glyph stands as drawn.
+        val pullBy = if (icon == RemixIcon.Play) GlyphPull else 0.dp
         val glyph =
             Modifier.layout { measurable, constraints ->
                     val placed = measurable.measure(constraints)
-                    val pull = GlyphPull.roundToPx()
+                    val pull = pullBy.roundToPx()
                     layout(placed.width - pull, placed.height) { placed.place(-pull, 0) }
                 }
                 .size(size.glyph)
         if (busy) {
             Spinner(glyph.padding(SpinnerInset), size = size.glyph - SpinnerInset * 2, color = VelvetColors.onAction)
         } else {
-            VelvetIcon(RemixIcon.Play, contentDescription = null, modifier = glyph, tint = VelvetColors.onAction)
+            VelvetIcon(icon, contentDescription = null, modifier = glyph, active = true, tint = VelvetColors.onAction)
         }
         BasicText(
             text,

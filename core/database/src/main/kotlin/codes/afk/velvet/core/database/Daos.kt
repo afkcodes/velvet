@@ -101,6 +101,31 @@ internal interface ProgressDao {
     fun observeWatched(finishedPercent: Int): Flow<List<ProgressRow>>
 }
 
+/** The watchlist and the progress whole: what a backup reads and replaces (`LibraryStore`). */
+@Dao
+internal abstract class LibraryDao {
+    @Query("SELECT * FROM watchlist") abstract suspend fun watchlist(): List<WatchlistRow>
+
+    @Query("SELECT * FROM watch_progress") abstract suspend fun progress(): List<ProgressRow>
+
+    @Query("DELETE FROM watchlist") abstract suspend fun clearWatchlist()
+
+    @Query("DELETE FROM watch_progress") abstract suspend fun clearProgress()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun insertWatchlist(rows: List<WatchlistRow>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun insertProgress(rows: List<ProgressRow>)
+
+    /** Both tables replaced in one transaction: a failure part way leaves them as they were. */
+    @Transaction
+    open suspend fun replace(watchlist: List<WatchlistRow>, progress: List<ProgressRow>) {
+        clearWatchlist()
+        clearProgress()
+        insertWatchlist(watchlist)
+        insertProgress(progress)
+    }
+}
+
 /** Row `p` is the latest video of its title: no other video of the title is newer (ties broken by video id). */
 private const val LATEST =
     "NOT EXISTS (SELECT 1 FROM watch_progress AS q WHERE q.titleId = p.titleId AND q.type = p.type AND " +

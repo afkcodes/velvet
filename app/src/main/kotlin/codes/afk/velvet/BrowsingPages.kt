@@ -8,10 +8,11 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.SeeAll
 import codes.afk.velvet.feature.home.seeall.SeeAllNavigation
 import codes.afk.velvet.feature.settings.addon.AddonPageNavigation
+import codes.afk.velvet.feature.settings.backup.BackupNavigation
 import kotlinx.coroutines.launch
 
-// The pages opened over a tab's root on the phone: a catalog in full (from Home) and an add-on's own page (from
-// Settings). The TV has neither yet.
+// The pages opened over a tab's root on the phone: a catalog in full (from Home), an add-on's own page and the Backup
+// page (from Settings). The TV has none of them yet.
 
 /**
  * A catalog in full opens over the page that asked (Home's row, a title's "More Drama"), on [genre] if one is given.
@@ -42,6 +43,11 @@ internal fun rememberSeeAllNavigation(navigator: AppNavigator, launcher: PlayLau
         )
     }
 }
+
+/** What the Backup page does: leave, and once a backup is restored, go home with the add-ons it brought. */
+@Composable
+internal fun rememberBackupNavigation(navigator: AppNavigator): BackupNavigation =
+    remember(navigator) { BackupNavigation(onBack = { navigator.back() }, onRestored = navigator::openHome) }
 
 /** What an add-on's page does: leave, which it also does by itself once the add-on is removed. */
 @Composable

@@ -1,0 +1,203 @@
+package codes.afk.velvet.core.data.backup
+
+import codes.afk.velvet.core.model.AddonCall
+import codes.afk.velvet.core.model.AddonKey
+import codes.afk.velvet.core.model.AddonUrl
+import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PlayerChoices
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.TitleChoices
+import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.model.WatchlistItem
+import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.Serializable
+
+private const val MANIFEST_SUFFIX = "/manifest.json"
+
+/**
+ * Everything a backup holds (ADR 0017): the add-ons in the viewer's order with their links (secrets: they leave the
+ * device only inside the ciphertext), the preferences, the player's choices, the recent searches, the watchlist, the
+ * watch progress and how the add-ons have been answering. Not the caches (manifests, catalogs, titles, the quality
+ * videos are offered in), which fill again, and not when the last backup was made, which is about this device.
+ */
+internal data class BackupData(
+    val addons: List<InstalledAddon>,
+    val preferences: AppPreferences,
+    val playerChoices: PlayerChoices,
+    val recentSearches: List<String>,
+    val watchlist: List<WatchlistItem>,
+    val progress: List<WatchProgress>,
+    val addonHealth: Map<AddonKey, List<AddonCall>>,
+)
+
+// The payload as JSON. Its names are the file format's, not the stores': they change only with a new version.
+
+@Serializable
+internal data class PayloadJson(
+    val format: String = PAYLOAD_FORMAT,
+    val version: Int = PAYLOAD_VERSION,
+    val created: String,
+    val data: DataJson,
+)
+
+@Serializable
+internal data class DataJson(
+    val addons: List<AddonJson> = emptyList(),
+    val preferences: PreferencesJson = PreferencesJson(),
+    val playerChoices: PlayerChoicesJson = PlayerChoicesJson(),
+    val recentSearches: List<String> = emptyList(),
+    val watchlist: List<WatchlistJson> = emptyList(),
+    val progress: List<ProgressJson> = emptyList(),
+    val addonHealth: Map<String, List<CallJson>> = emptyMap(),
+)
+
+/** An add-on's manifest link in the clear: only ever inside the ciphertext. */
+@Serializable
+internal data class AddonJson(val url: String, val aiostreams: Boolean = false, val enabled: Boolean = true) {
+    override fun toString(): String = "AddonJson(redacted)"
+}
+
+@Serializable
+internal data class PreferencesJson(
+    val quality: String = PreferredQuality.Best.name,
+    val audioLanguage: String? = null,
+    val subtitleLanguage: String? = null,
+    val subtitles: String = SubtitleMode.WhenNeeded.name,
+    val matchFrameRate: Boolean = true,
+    val askBeforeResuming: Boolean = true,
+    val focusStyle: String = TvFocusStyle.Projector.name,
+)
+
+@Serializable
+internal data class PlayerChoicesJson(val audioDelayMs: Int = 0, val titles: Map<String, TitleChoicesJson> = emptyMap())
+
+@Serializable internal data class TitleChoicesJson(val fit: String = PictureFit.Fit.name, val subtitleDelayMs: Int = 0)
+
+@Serializable
+internal data class WatchlistJson(
+    val type: String,
+    val id: String,
+    val name: String,
+    val poster: String? = null,
+    val addedAt: Long,
+)
+
+@Serializable
+internal data class ProgressJson(
+    val videoId: String,
+    val titleId: String,
+    val type: String,
+    val title: String,
+    val poster: String? = null,
+    val positionMs: Long,
+    val durationMs: Long,
+    val updatedAt: Long,
+)
+
+@Serializable internal data class CallJson(val at: Long, val answered: Boolean, val ms: Long)
+
+internal fun BackupData.toJson(): DataJson =
+    DataJson(
+        addons = addons.map { AddonJson(it.url.reveal() + MANIFEST_SUFFIX, it.isAiostreams, it.isEnabled) },
+        preferences = preferences.toJson(),
+        playerChoices =
+            PlayerChoicesJson(
+                playerChoices.audioDelayMs,
+                playerChoices.titles.mapValues { (_, it) -> TitleChoicesJson(it.fit.name, it.subtitleDelayMs) },
+            ),
+        recentSearches = recentSearches,
+        watchlist =
+            watchlist.map { WatchlistJson(it.type.value, it.id, it.name, it.poster, it.addedAt.toEpochMilli()) },
+        progress = progress.map { it.toJson() },
+        addonHealth =
+            addonHealth.entries.associate { (key, calls) ->
+                key.value to calls.map { CallJson(it.at.toEpochMilli(), it.answered, it.elapsed.inWholeMilliseconds) }
+            },
+    )
+
+/** The data, or null when an add-on's link is not one (a damaged file): a backup is restored whole or not at all. */
+internal fun DataJson.toModel(): BackupData? {
+    val installed = addons.map { json ->
+        AddonUrl.parse(json.url)?.let { InstalledAddon(it, json.aiostreams, json.enabled) }
+    }
+    if (null in installed) return null
+    return BackupData(
+        addons = installed.filterNotNull(),
+        preferences = preferences.toModel(),
+        playerChoices = playerChoices.toModel(),
+        recentSearches = recentSearches,
+        watchlist =
+            watchlist.map {
+                WatchlistItem(ContentType(it.type), it.id, it.name, it.poster, Instant.ofEpochMilli(it.addedAt))
+            },
+        progress = progress.map { it.toModel() },
+        addonHealth =
+            addonHealth.entries.associate { (key, calls) ->
+                AddonKey(key) to calls.map { AddonCall(Instant.ofEpochMilli(it.at), it.answered, it.ms.milliseconds) }
+            },
+    )
+}
+
+private fun AppPreferences.toJson() =
+    PreferencesJson(
+        quality = playback.quality.name,
+        audioLanguage = playback.audioLanguage,
+        subtitleLanguage = playback.subtitleLanguage,
+        subtitles = playback.subtitles.name,
+        matchFrameRate = playback.matchFrameRate,
+        askBeforeResuming = playback.askBeforeResuming,
+        focusStyle = focusStyle.name,
+    )
+
+private fun PreferencesJson.toModel() =
+    AppPreferences(
+        playback =
+            PlaybackPreferences(
+                quality = quality.asEnum(PreferredQuality.Best),
+                audioLanguage = audioLanguage,
+                subtitleLanguage = subtitleLanguage,
+                subtitles = subtitles.asEnum(SubtitleMode.WhenNeeded),
+                matchFrameRate = matchFrameRate,
+                askBeforeResuming = askBeforeResuming,
+            ),
+        focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
+    )
+
+private fun PlayerChoicesJson.toModel() =
+    PlayerChoices(
+        audioDelayMs = audioDelayMs,
+        titles = titles.mapValues { (_, it) -> TitleChoices(it.fit.asEnum(PictureFit.Fit), it.subtitleDelayMs) },
+    )
+
+private fun WatchProgress.toJson() =
+    ProgressJson(
+        videoId = videoId,
+        titleId = title.id,
+        type = title.type.value,
+        title = title.name,
+        poster = title.poster,
+        positionMs = position.inWholeMilliseconds,
+        durationMs = duration.inWholeMilliseconds,
+        updatedAt = updatedAt.toEpochMilli(),
+    )
+
+private fun ProgressJson.toModel() =
+    WatchProgress(
+        videoId = videoId,
+        title = WatchedTitle(titleId, ContentType(type), title, poster),
+        position = positionMs.milliseconds,
+        duration = durationMs.milliseconds,
+        updatedAt = Instant.ofEpochMilli(updatedAt),
+    )
+
+/** A choice written by a later Velvet that this one does not know falls back to its default, as the stores do. */
+private inline fun <reified E : Enum<E>> String.asEnum(default: E): E =
+    enumValues<E>().firstOrNull { it.name == this } ?: default

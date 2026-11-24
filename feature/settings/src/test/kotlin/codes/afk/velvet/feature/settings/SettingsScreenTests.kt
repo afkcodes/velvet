@@ -85,11 +85,16 @@ internal object SettingsSamples {
     val problem = default.copy(problem = SettingsProblem.CouldNotSave)
 }
 
-/** [addonPages]: the app has add-on pages (the phone), so an add-on's row opens one. */
-internal class RecordingActions(addonPages: Boolean = false) : SettingsActions {
+/**
+ * [addonPages]: the app has add-on pages (the phone), so an add-on's row opens one. [backupPage]: it has the Backup
+ * page (the phone), so About offers it.
+ */
+internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean = false) : SettingsActions {
     val calls = mutableListOf<String>()
 
     override val onOpenAddon: ((String) -> Unit)? = if (addonPages) { key: String -> calls += "addon:$key" } else null
+
+    override val onOpenBackup: (() -> Unit)? = if (backupPage) ({ calls += "backup" }) else null
 
     override fun onAddAddon() {
         calls += "add"

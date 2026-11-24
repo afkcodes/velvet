@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.AddonPage
+import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
 import codes.afk.velvet.core.navigation.Search
@@ -120,7 +121,8 @@ internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLa
 
 /**
  * What Settings does: adding an add-on goes through the same Setup screen as the first one. On the phone ([phone]) it
- * also has Back and opens an add-on's own page; the TV keeps its choices.
+ * also has Back and opens an add-on's own page and the Backup page; the TV keeps its choices and has no Backup (no
+ * document picker on Fire OS).
  */
 @Composable
 internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean): SettingsNavigation =
@@ -130,5 +132,6 @@ internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean)
             onSelectDestination = navigator::select,
             onBack = { navigator.back() },
             onOpenAddon = if (phone) { key: String -> navigator.push(AddonPage(key)) } else null,
+            onOpenBackup = if (phone) ({ navigator.push(Backup) }) else null,
         )
     }

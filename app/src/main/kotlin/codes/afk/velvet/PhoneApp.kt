@@ -22,6 +22,7 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.navigation.AddonPage
+import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
@@ -46,6 +47,7 @@ import codes.afk.velvet.feature.player.PlayerPhoneRoute
 import codes.afk.velvet.feature.search.SearchPhoneRoute
 import codes.afk.velvet.feature.settings.SettingsPhoneRoute
 import codes.afk.velvet.feature.settings.addon.AddonPagePhoneRoute
+import codes.afk.velvet.feature.settings.backup.BackupPhoneRoute
 import codes.afk.velvet.feature.setup.SetupPhoneRoute
 
 /**
@@ -110,6 +112,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
     val settingsNavigation = rememberSettingsNavigation(navigator, phone = true)
     val seeAllNavigation = rememberSeeAllNavigation(navigator, launcher)
     val addonNavigation = rememberAddonPageNavigation(navigator)
+    val backupNavigation = rememberBackupNavigation(navigator)
     return entryProvider {
         entry<Setup> { SetupPhoneRoute(onContinue = navigator::openHome) }
         entry<Home> { HomePhoneRoute(navigation) }
@@ -121,6 +124,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
             SeeAllPhoneRoute(key.addon, key.type, key.catalogId, seeAllNavigation, genre = key.genre)
         }
         entry<AddonPage> { key -> AddonPagePhoneRoute(key.addon, addonNavigation) }
+        entry<Backup> { BackupPhoneRoute(backupNavigation) }
         // A title's page belongs to the tab it was opened on: the tab bar stays over it, and holds still as it comes
         // in.
         entry<Detail>(metadata = StageMetadata.keepsTabBar()) { key ->

@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -168,7 +169,7 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
  * [SheetDims.DismissDistance] or faster than [SheetDims.DISMISS_SPEED] it goes on [Feels.DragOut], else it springs back
  * on [Feels.SheetReturn], either way with the finger's speed. Pulled up it gives a fifth as much. It goes with a tap on
  * the dim, Back, a pull down, or an action. The dim takes touches only while the sheet is open, so a sheet on its way
- * down never holds the app's touches.
+ * down never holds the app's touches. While the keyboard is up (a field on the sheet) the sheet stands on it.
  *
  * Its glass reads [backdrop], which must not contain the sheet: the pages under it.
  */
@@ -191,7 +192,7 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
             onBackCompleted = { state.dismiss() },
         )
     }
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().imePadding()) {
         Spacer(
             Modifier.fillMaxSize()
                 .drawBehind { drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * SheetDims.DIM) }
