@@ -37,8 +37,10 @@ import codes.afk.velvet.feature.library.ui.tv.LibraryTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /** A [LibraryActions] that writes down what the screen asked for. */
 internal class RecordingActions : LibraryActions {
@@ -125,6 +127,31 @@ class LibraryPhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun myList() = show(LibrarySamples.phone, "phone-library")
+
+    /** A larger system font: the rows grow with their text, so nothing runs into what is under it (issue #31). */
+    @Test @Config(fontScale = 1.3f) fun largeFont130() = show(LibrarySamples.phone, "phone-library-font-130")
+
+    @Test @Config(fontScale = 2f) fun largeFont200() = show(LibrarySamples.phone, "phone-library-font-200")
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `at 200 percent the captions of Continue Watching end above the My List heading`() {
+        show(LibrarySamples.phone)
+
+        val captions =
+            listOf("Slow Current", "S2, E3 · 31 min left").map {
+                compose
+                    .onNode(
+                        hasText(it) and hasAnyAncestor(hasTestTag("library:continue:tt1:2:3")),
+                        useUnmergedTree = true,
+                    )
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .bottom
+            }
+        val heading = compose.onNode(hasText("My List"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("captions end at ${captions.max()}, My List starts at $heading", captions.max() <= heading)
+    }
 
     @Test fun myListWithNothingBeingWatched() = show(LibrarySamples.watchlistFull, "phone-library-no-continue")
 

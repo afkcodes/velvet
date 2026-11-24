@@ -52,6 +52,28 @@ class DetailPhoneScreenshotTest : ScreenshotTest() {
         capture("phone-title-movie", window())
     }
 
+    @Test @Config(fontScale = 1.3f) fun topAtFont130() = atLargeFont("phone-title-font-130", null)
+
+    @Test @Config(fontScale = 2f) fun topAtFont200() = atLargeFont("phone-title-font-200", null)
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun moreAtFont130() = atLargeFont("phone-title-more-font-130", "more", DetailSamples.movie)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun moreAtFont200() = atLargeFont("phone-title-more-font-200", "more", DetailSamples.movie)
+
+    @Test @Config(fontScale = 2f) fun episodesAtFont200() = atLargeFont("phone-title-episodes-font-200", "episodes")
+
+    /** A page as a larger system font lays it, at the top or scrolled to the section under [key]. */
+    private fun atLargeFont(name: String, key: String?, state: DetailUiState = DetailSamples.series) {
+        show(state)
+        if (key != null) compose.onNodeWithTag("detail:list").performScrollToKey(key)
+        settle()
+        capture(name, window())
+    }
+
     @Test
     fun series() {
         show(DetailSamples.series)

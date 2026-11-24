@@ -105,6 +105,18 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
         capture("phone-home-top", window())
     }
 
+    /** A larger system font: sections and captions grow with their text and nothing runs into what is under it. */
+    @Test @Config(fontScale = 1.3f) fun rowsAtFont130() = rowsAtLargeFont("phone-home-rows-font-130")
+
+    @Test @Config(fontScale = 2f) fun rowsAtFont200() = rowsAtLargeFont("phone-home-rows-font-200")
+
+    private fun rowsAtLargeFont(name: String) {
+        show(HomeSamples.phone)
+        compose.onNodeWithTag("home:list").performScrollToIndex(1)
+        compose.waitForIdle()
+        capture(name, window())
+    }
+
     @Test
     fun scrolledWithTheStatusBarStrip() {
         show(HomeSamples.phone)

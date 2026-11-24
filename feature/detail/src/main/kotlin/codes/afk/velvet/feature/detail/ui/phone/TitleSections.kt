@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -121,10 +122,12 @@ internal fun About(about: AboutUi, modifier: Modifier = Modifier) {
             }
         }
         if (about.facts.isNotEmpty()) {
+            // The label's column grows with the font, so a larger font never breaks "Director" in two.
+            val labelWidth = FactLabel * LocalDensity.current.fontScale.coerceAtLeast(1f)
             Column(Modifier.padding(top = FactsTop), verticalArrangement = Arrangement.spacedBy(FactGap)) {
                 about.facts.forEach { fact ->
                     Row {
-                        BasicText(fact.label, Modifier.width(FactLabel), style = VelvetTheme.typography.factLabel)
+                        BasicText(fact.label, Modifier.width(labelWidth), style = VelvetTheme.typography.factLabel)
                         Spacer(Modifier.width(FactLabelGap))
                         BasicText(fact.value, Modifier.weight(1f), style = VelvetTheme.typography.factValue)
                     }

@@ -39,6 +39,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /** A catalog in full in every state its page draws: made-up titles and the fake artwork. */
 private object SeeAllSamples {
@@ -152,6 +153,10 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun loaded() = show(SeeAllSamples.loaded, "phone-see-all")
+
+    @Test @Config(fontScale = 1.3f) fun largeFont130() = show(SeeAllSamples.drama, "phone-see-all-font-130")
+
+    @Test @Config(fontScale = 2f) fun largeFont200() = show(SeeAllSamples.drama, "phone-see-all-font-200")
 
     @Test fun oneGenre() = show(SeeAllSamples.drama, "phone-see-all-genre")
 

@@ -34,6 +34,7 @@ import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /**
  * Every state of Search on the phone at the size its mocks are drawn for (the POCO: 393 x 873 dp, its insets, live
@@ -65,6 +66,18 @@ class SearchPhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun recentSearches() = show(SearchSamples.recent, "phone-search-recent")
+
+    @Test @Config(fontScale = 1.3f) fun recentAtFont130() = show(SearchSamples.recent, "phone-search-recent-font-130")
+
+    @Test @Config(fontScale = 2f) fun recentAtFont200() = show(SearchSamples.recent, "phone-search-recent-font-200")
+
+    @Test
+    @Config(fontScale = 2f)
+    fun foundAtFont200() = show(SearchSamples.foundWithSeries, "phone-search-found-font-200")
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun foundAtFont130() = show(SearchSamples.foundWithSeries, "phone-search-found-font-130")
 
     @Test fun browseWithNothingRecent() = show(SearchSamples.browseOnly, "phone-search-browse")
 

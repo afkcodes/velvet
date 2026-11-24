@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -220,7 +221,7 @@ internal fun BoxScope.NewEpisodeTag() {
         stringResource(R.string.library_new_ep),
         Modifier.align(Alignment.TopStart)
             .padding(TagInset)
-            .height(TagHeight)
+            .heightIn(min = TagHeight)
             .background(VelvetColors.action, TagShape)
             .padding(horizontal = TagPadding),
         style = VelvetTheme.typography.posterTag,
