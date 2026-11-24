@@ -35,6 +35,7 @@ import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.motion.Poses
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -56,8 +57,9 @@ private val LabelTop = 8.dp
 internal val LabelSide = 12.dp
 private val LabelFoot = 6.dp
 
-// `.mi`: 42 tall, 12 in, radius 14, 10 between its parts; its glyph 19, the tick 19.
-private val ItemHeight = 42.dp
+// `.mi`: 12 in, radius 14, 10 between its parts; its glyph 19, the tick 19. The mock has it 42 tall; rows with no gap
+// between them have no room for a target past their own edges, so each is 48 tall, its words centred.
+private val ItemHeight = MinimumTouchTarget
 private val ItemShape = RoundedCornerShape(14.dp)
 private val ItemGap = 10.dp
 internal val ItemGlyph = 19.dp
