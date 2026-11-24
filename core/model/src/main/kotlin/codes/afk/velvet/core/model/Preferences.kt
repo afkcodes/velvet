@@ -34,6 +34,8 @@ public data class PlaybackPreferences(
     val subtitles: SubtitleMode = SubtitleMode.WhenNeeded,
     val matchFrameRate: Boolean = true,
     val askBeforeResuming: Boolean = true,
+    /** Ask the intro timing database for the parts of an episode to skip, when its file has no chapters for them. */
+    val findIntroTimings: Boolean = true,
 )
 
 /** Everything the viewer can set in Settings and that is not a secret. */

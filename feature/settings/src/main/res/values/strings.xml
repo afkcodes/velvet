@@ -43,6 +43,8 @@
     <string name="settings_device_language">Device language</string>
     <string name="settings_frame_rate">Match the film\'s frame rate</string>
     <string name="settings_frame_rate_detail">Plays films at their own 24 frames a second</string>
+    <string name="settings_intro_timings">Find intro timings online</string>
+    <string name="settings_intro_timings_detail">Asks TheIntroDB by the episode\'s IMDb id</string>
     <string name="settings_ask_before_resuming">Ask before resuming</string>
     <string name="settings_focus_style">Focus style</string>
     <string name="settings_focus_projector">Projector</string>

@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.model.IntroTimings
+import codes.afk.velvet.core.model.SkipSpan
 import codes.afk.velvet.core.playback.Chapter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -71,5 +73,55 @@ class SkipsTest {
         assertNull(skipAt(windows, 179_999))
         assertEquals(windows[1], skipAt(windows, 180_000))
         assertNull(skipAt(windows, 270_000))
+    }
+
+    private val database = IntroTimings(intro = SkipSpan(60_000, 140_000), recap = SkipSpan(0, 50_000))
+
+    @Test
+    fun `without chapters the database's parts are the windows`() {
+        assertEquals(
+            listOf(SkipWindow(SkipKind.Recap, 0, 50_000), SkipWindow(SkipKind.Intro, 60_000, 140_000)),
+            mergedSkipWindows(emptyList(), database, durationMs = 3_000_000),
+        )
+    }
+
+    @Test
+    fun `a kind the chapters name is theirs, and the database fills only the other`() {
+        val chapters = listOf(Chapter("Opening", 90_000), Chapter("Story", 120_000))
+
+        assertEquals(
+            listOf(SkipWindow(SkipKind.Recap, 0, 50_000), SkipWindow(SkipKind.Intro, 90_000, 120_000)),
+            mergedSkipWindows(chapters, database, durationMs = 3_000_000),
+        )
+    }
+
+    @Test
+    fun `parts that are empty, inverted or beyond the video are dropped`() {
+        val bad = IntroTimings(intro = SkipSpan(100_000, 100_000), recap = SkipSpan(3_000_000, 3_200_000))
+
+        assertEquals(emptyList<SkipWindow>(), mergedSkipWindows(emptyList(), bad, durationMs = 3_100_000))
+        assertEquals(
+            emptyList<SkipWindow>(),
+            mergedSkipWindows(emptyList(), IntroTimings(intro = SkipSpan(500, 100)), durationMs = null),
+        )
+    }
+
+    @Test
+    fun `a part with no end runs to the end of the video, once it is known`() {
+        val open = IntroTimings(intro = SkipSpan(2_000_000, null))
+
+        assertEquals(emptyList<SkipWindow>(), mergedSkipWindows(emptyList(), open, durationMs = null))
+        assertEquals(
+            listOf(SkipWindow(SkipKind.Intro, 2_000_000, 3_000_000)),
+            mergedSkipWindows(emptyList(), open, durationMs = 3_000_000),
+        )
+    }
+
+    @Test
+    fun `before the length is known a part with an end is kept`() {
+        assertEquals(
+            listOf(SkipWindow(SkipKind.Intro, 60_000, 140_000)),
+            mergedSkipWindows(emptyList(), IntroTimings(intro = database.intro), durationMs = null),
+        )
     }
 }

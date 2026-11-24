@@ -64,6 +64,7 @@ internal object SettingsSamples {
                     subtitleLanguage = "en",
                     matchFrameRate = true,
                     askBeforeResuming = false,
+                    findIntroTimings = false,
                 ),
             focusStyle = TvFocusStyle.Loupe,
         )
@@ -129,12 +130,13 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
         calls += "subtitles:$mode"
     }
 
-    override fun onMatchFrameRate(on: Boolean) {
-        calls += "frameRate:$on"
-    }
-
-    override fun onAskBeforeResuming(on: Boolean) {
-        calls += "askBeforeResuming:$on"
+    override fun onPlaybackSwitch(switch: PlaybackSwitch, on: Boolean) {
+        calls +=
+            when (switch) {
+                PlaybackSwitch.MatchFrameRate -> "frameRate:$on"
+                PlaybackSwitch.AskBeforeResuming -> "askBeforeResuming:$on"
+                PlaybackSwitch.FindIntroTimings -> "introTimings:$on"
+            }
     }
 
     override fun onFocusStyle(style: TvFocusStyle) {

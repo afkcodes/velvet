@@ -10,6 +10,7 @@ import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.GenreTitles
 import codes.afk.velvet.core.data.HomeRows
+import codes.afk.velvet.core.data.IntroTimingsRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.QualityRepository
 import codes.afk.velvet.core.data.SearchRepository
@@ -22,6 +23,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.IntroTimings
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.QualitySummary
@@ -374,5 +376,16 @@ public class FakeSearchRepository : SearchRepository {
     override suspend fun clearRecent(): Outcome<Unit> {
         recents.value = emptyList()
         return Outcome.Success(Unit)
+    }
+}
+
+/** An [IntroTimingsRepository] that answers [timings] for every episode and records what it was asked. */
+public class FakeIntroTimingsRepository(public var timings: IntroTimings = IntroTimings.None) : IntroTimingsRepository {
+    /** The video ids [timings] was asked for. */
+    public val requests: MutableList<String> = mutableListOf()
+
+    override suspend fun timings(videoId: String): IntroTimings {
+        requests += videoId
+        return timings
     }
 }

@@ -2,9 +2,11 @@ package codes.afk.velvet.feature.settings.ui.phone
 
 import androidx.annotation.StringRes
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.feature.settings.AddonRow
 import codes.afk.velvet.feature.settings.AddonStatus
+import codes.afk.velvet.feature.settings.PlaybackSwitch
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsUiState
@@ -108,12 +110,21 @@ private fun playbackRows(
             onClick = { open(Choice.AudioLanguage) },
             icon = RemixIcon.Audio,
         ),
+    ) + playbackSwitchRows(playback, actions, texts)
+}
+
+private fun playbackSwitchRows(
+    playback: PlaybackPreferences,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+): List<SettingsRow> =
+    listOf(
         SettingsRow.Toggle(
             "ask-before-resuming",
             texts.string(R.string.settings_ask_before_resuming),
             null,
             playback.askBeforeResuming,
-            actions::onAskBeforeResuming,
+            { actions.onPlaybackSwitch(PlaybackSwitch.AskBeforeResuming, it) },
             icon = RemixIcon.Clock,
         ),
         SettingsRow.Toggle(
@@ -121,11 +132,18 @@ private fun playbackRows(
             texts.string(R.string.settings_frame_rate),
             texts.string(R.string.settings_frame_rate_detail),
             playback.matchFrameRate,
-            actions::onMatchFrameRate,
+            { actions.onPlaybackSwitch(PlaybackSwitch.MatchFrameRate, it) },
             icon = RemixIcon.Speed,
         ),
+        SettingsRow.Toggle(
+            "intro-timings",
+            texts.string(R.string.settings_intro_timings),
+            texts.string(R.string.settings_intro_timings_detail),
+            playback.findIntroTimings,
+            { actions.onPlaybackSwitch(PlaybackSwitch.FindIntroTimings, it) },
+            icon = RemixIcon.Timer,
+        ),
     )
-}
 
 private fun subtitleRows(
     state: SettingsUiState,

@@ -9,6 +9,7 @@ import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.feature.settings.AddonRow
 import codes.afk.velvet.feature.settings.AddonStatus
 import codes.afk.velvet.feature.settings.Licences
+import codes.afk.velvet.feature.settings.PlaybackSwitch
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsUiState
@@ -247,14 +248,21 @@ private fun playbackRows(
             texts.string(R.string.settings_frame_rate),
             texts.string(R.string.settings_frame_rate_detail),
             playback.matchFrameRate,
-            actions::onMatchFrameRate,
+            { actions.onPlaybackSwitch(PlaybackSwitch.MatchFrameRate, it) },
         ),
         SettingsRow.Toggle(
             "ask-before-resuming",
             texts.string(R.string.settings_ask_before_resuming),
             null,
             playback.askBeforeResuming,
-            actions::onAskBeforeResuming,
+            { actions.onPlaybackSwitch(PlaybackSwitch.AskBeforeResuming, it) },
+        ),
+        SettingsRow.Toggle(
+            "intro-timings",
+            texts.string(R.string.settings_intro_timings),
+            texts.string(R.string.settings_intro_timings_detail),
+            playback.findIntroTimings,
+            { actions.onPlaybackSwitch(PlaybackSwitch.FindIntroTimings, it) },
         ),
     )
 }

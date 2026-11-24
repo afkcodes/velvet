@@ -101,6 +101,17 @@ internal object DatastoreModule {
 
     @Provides
     @Singleton
+    fun introTimingsStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): IntroTimingsStore =
+        introTimingsStore({ context.dataStoreFile(INTRO_TIMINGS_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("intro timings")
+        }
+
+    @Provides
+    @Singleton
     fun lastBackupStore(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
