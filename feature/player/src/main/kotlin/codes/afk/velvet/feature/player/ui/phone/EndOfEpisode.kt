@@ -41,6 +41,7 @@ import codes.afk.velvet.core.designsystem.phone.PillSize
 import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.phone.rememberPressed
+import codes.afk.velvet.core.designsystem.phone.touchTarget
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.rememberArtwork
@@ -99,9 +100,10 @@ internal fun UpNextCard(
         modifier
             .width(UpNextWidth)
             .frostGlass(picture, radius = UpNextRadius)
-            .padding(UpNextPad)
+            .padding(start = UpNextPad, top = UpNextPad, end = UpNextPad, bottom = UpNextPad - PillSize.Small.bleed / 2)
             .testTag("player:up-next"),
-        verticalArrangement = Arrangement.spacedBy(UpNextPad),
+        // The pills are laid out in 48 dp, their 40 drawn in the middle: the card gives the room out of its padding.
+        verticalArrangement = Arrangement.spacedBy(UpNextPad - PillSize.Small.bleed / 2),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(UpNextPad), verticalAlignment = Alignment.CenterVertically) {
             Image(
@@ -201,6 +203,8 @@ internal fun SkipPill(skip: SkipUi, actions: PlayerActions, picture: Backdrop?, 
     Row(
         modifier
             .pressable(actions.moments::onSkip, source = source)
+            // It stands on its foot line, so its 48 dp target grows upward and nothing moves.
+            .touchTarget(Alignment.BottomCenter)
             .frostGlass(picture)
             .height(SkipHeight)
             .padding(start = SkipStart, end = SkipEnd)
