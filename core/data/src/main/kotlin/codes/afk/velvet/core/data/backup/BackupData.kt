@@ -4,13 +4,19 @@ import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleColor
+import codes.afk.velvet.core.model.SubtitleEdge
+import codes.afk.velvet.core.model.SubtitleHeight
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.SubtitleSize
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
@@ -74,6 +80,18 @@ internal data class PreferencesJson(
     val matchFrameRate: Boolean = true,
     val askBeforeResuming: Boolean = true,
     val focusStyle: String = TvFocusStyle.Projector.name,
+    /** Optional within version 1: a backup made before the subtitle style restores the default style. */
+    val subtitleStyle: SubtitleStyleJson? = null,
+)
+
+@Serializable
+internal data class SubtitleStyleJson(
+    val size: String = SubtitleSize.Large.name,
+    val color: String = SubtitleColor.White.name,
+    val edge: String = SubtitleEdge.Shadow.name,
+    val boxDarkness: String = BoxDarkness.Medium.name,
+    val height: String = SubtitleHeight.Standard.name,
+    val keepClearOfControls: Boolean = true,
 )
 
 @Serializable
@@ -155,6 +173,20 @@ private fun AppPreferences.toJson() =
         matchFrameRate = playback.matchFrameRate,
         askBeforeResuming = playback.askBeforeResuming,
         focusStyle = focusStyle.name,
+        subtitleStyle = subtitleStyle.toJson(),
+    )
+
+private fun SubtitleStyle.toJson() =
+    SubtitleStyleJson(size.name, color.name, edge.name, boxDarkness.name, height.name, keepClearOfControls)
+
+private fun SubtitleStyleJson.toModel() =
+    SubtitleStyle(
+        size = size.asEnum(SubtitleSize.Large),
+        color = color.asEnum(SubtitleColor.White),
+        edge = edge.asEnum(SubtitleEdge.Shadow),
+        boxDarkness = boxDarkness.asEnum(BoxDarkness.Medium),
+        height = height.asEnum(SubtitleHeight.Standard),
+        keepClearOfControls = keepClearOfControls,
     )
 
 private fun PreferencesJson.toModel() =
@@ -169,6 +201,7 @@ private fun PreferencesJson.toModel() =
                 askBeforeResuming = askBeforeResuming,
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
+        subtitleStyle = subtitleStyle?.toModel() ?: SubtitleStyle(),
     )
 
 private fun PlayerChoicesJson.toModel() =

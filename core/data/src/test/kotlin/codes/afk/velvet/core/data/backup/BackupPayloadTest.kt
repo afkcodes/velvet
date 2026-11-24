@@ -6,13 +6,19 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleColor
+import codes.afk.velvet.core.model.SubtitleEdge
+import codes.afk.velvet.core.model.SubtitleHeight
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.SubtitleSize
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchlistItem
@@ -45,6 +51,14 @@ internal val everyPart: BackupData =
                     askBeforeResuming = false,
                 ),
                 TvFocusStyle.Depth,
+                SubtitleStyle(
+                    size = SubtitleSize.Huge,
+                    color = SubtitleColor.Cyan,
+                    edge = SubtitleEdge.Box,
+                    boxDarkness = BoxDarkness.Dark,
+                    height = SubtitleHeight.Raised,
+                    keepClearOfControls = false,
+                ),
             ),
         playerChoices =
             PlayerChoices(audioDelayMs = -80, titles = mapOf("tt9" to TitleChoices(PictureFit.Crop239, 250))),
@@ -111,6 +125,30 @@ class BackupPayloadTest {
         assertEquals(BackupFault.Damaged, decode("""$head{"addons":[{"url":"not a link"}]}}""").fault())
         assertEquals(BackupFault.Damaged, decode("""$head{"recentSearches":"dune"}}""").fault())
         assertEquals(BackupFault.Damaged, decode(head.replace("2026-11-24T16:40:00Z", "yesterday") + "{}}").fault())
+    }
+
+    @Test
+    fun `a backup made before the subtitle style restores everything else and the default style`() {
+        val json =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"quality":"Uhd","focusStyle":"Loupe"}}}"""
+
+        val preferences = (decode(json) as Outcome.Success).value.preferences
+
+        assertEquals(SubtitleStyle(), preferences.subtitleStyle)
+        assertEquals(PreferredQuality.Uhd, preferences.playback.quality)
+        assertEquals(TvFocusStyle.Loupe, preferences.focusStyle)
+    }
+
+    @Test
+    fun `a subtitle choice a later Velvet added takes its default, and the rest of the style is kept`() {
+        val json =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"subtitleStyle":{"size":"Giant","edge":"Outline","keepClearOfControls":false}}}}"""
+
+        val style = (decode(json) as Outcome.Success).value.preferences.subtitleStyle
+
+        assertEquals(SubtitleStyle(edge = SubtitleEdge.Outline, keepClearOfControls = false), style)
     }
 
     @Test

@@ -16,6 +16,7 @@ import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.LastBackup
 import codes.afk.velvet.core.model.PlayerChoices
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.testing.FakeAddonHealthStore
 import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeInstalledAddonsStore
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -145,6 +147,17 @@ class BackupRepositoryTest {
         newPhoneHolds(everyPart)
         // The restored add-ons are listed once their manifests are in: they are asked for at once.
         assertEquals(listOf(true), newPhone.addonRepository.refreshCalls)
+    }
+
+    @Test
+    fun `the subtitle style made on one phone is the style on the other`() {
+        backUpEveryPart()
+
+        assertEquals(Outcome.Success(Unit), restore())
+
+        val style = runBlocking { newPhone.preferences.preferences.first().subtitleStyle }
+        assertEquals(everyPart.preferences.subtitleStyle, style)
+        assertNotEquals(SubtitleStyle(), style)
     }
 
     @Test
