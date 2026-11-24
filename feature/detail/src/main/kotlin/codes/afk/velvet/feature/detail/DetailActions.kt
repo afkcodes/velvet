@@ -21,8 +21,11 @@ internal interface DetailActions {
     /** Show the sources of [filter]. */
     fun onSourceFilter(filter: SourceFilter)
 
-    /** The sources sheet (the TV's panel) was closed. */
-    fun onSourcesClosed()
+    /**
+     * The sources are of video [videoId] (an episode's button, or a long press) from now on, so that [onChooseSource]
+     * starts one of its releases; null when the sources sheet (the TV's panel) was closed: they are Play's again.
+     */
+    fun onSourcesOf(videoId: String?)
 
     /** Show the episodes of season [number]. */
     fun onSeason(number: Int)

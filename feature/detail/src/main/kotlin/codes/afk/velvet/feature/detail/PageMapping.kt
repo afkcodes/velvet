@@ -92,8 +92,16 @@ internal fun moreOf(genre: String, found: GenreTitles?, id: String): MoreUi? {
     return MoreUi(genre, "More $genre", others.toImmutableList(), SeeAllTarget(found.catalog, found.genre))
 }
 
-/** What the sources are for: the title, and the episode when [videoId] is one ("Severance · S2, E3"). */
+/**
+ * What the sources are for: the title for a movie; for an episode "S2 · E3 · Who Is Alive?" (its season, number and
+ * title as far as the add-on gave one), and "Special 1 · Title" for a special. The title's own name is not repeated:
+ * the page is its.
+ */
 internal fun subjectOf(detail: MetaDetail, videoId: String?): String {
-    val episode = videoId?.let { id -> numberedEpisodes(detail).firstOrNull { it.video.id == id } }
-    return episode?.let { "${detail.name} · S${it.season}, E${it.number}" } ?: detail.name
+    val episode =
+        videoId?.let { id -> numberedEpisodes(detail).firstOrNull { it.video.id == id } } ?: return detail.name
+    val place =
+        if (episode.season == SPECIALS) "Special ${episode.number}" else "S${episode.season} · E${episode.number}"
+    val title = episode.video.title.trim().takeIf { it.isNotEmpty() && it != episode.video.id }
+    return listOfNotNull(place, title).joinToString(" · ")
 }

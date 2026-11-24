@@ -86,7 +86,7 @@ internal fun DetailHost(
 
                 override fun onSourceFilter(filter: SourceFilter) = viewModel.onSourceFilter(filter)
 
-                override fun onSourcesClosed() = viewModel.onSourcesClosed()
+                override fun onSourcesOf(videoId: String?) = viewModel.onSourcesOf(videoId)
 
                 override fun onSeason(number: Int) = viewModel.onSeason(number)
 

@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,14 +56,25 @@ private val Seen = 20.dp
 private val CaptionTop = 8.dp
 private val NumberGap = 5.dp
 
-/** "Episodes", the seasons as pills that take focus, and the season's episodes in a row of stills. */
+/**
+ * "Episodes", the seasons as pills that take focus, and the season's episodes in a row of stills: OK plays one with its
+ * best release, a long press of OK asks for its sources ([onSources]). [focus] enters the row on the episode it last
+ * had focus on.
+ */
 @Composable
-internal fun TvEpisodes(episodes: EpisodesUi, actions: DetailActions, modifier: Modifier = Modifier) {
+internal fun TvEpisodes(
+    episodes: EpisodesUi,
+    actions: DetailActions,
+    focus: FocusRequester,
+    onSources: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     TvCardRow(
         count = episodes.episodes.size,
         key = { episodes.episodes[it].videoId },
         modifier = modifier.testTag("row:episodes"),
         kind = CardKind.Wide,
+        focusRequester = focus,
         heading = {
             Row(
                 Modifier.padding(horizontal = VelvetSpacing.tvEdge),
@@ -75,7 +87,13 @@ internal fun TvEpisodes(episodes: EpisodesUi, actions: DetailActions, modifier: 
         },
     ) { index ->
         val episode = episodes.episodes[index]
-        TvEpisodeCard(episode) { actions.onPlayEpisode(episode.videoId) }
+        TvEpisodeCard(
+            episode,
+            onClick = { actions.onPlayEpisode(episode.videoId) },
+            onLongClick = {
+                onSources(episode.videoId)
+            },
+        )
     }
 }
 
@@ -112,7 +130,7 @@ private fun TvSeasons(episodes: EpisodesUi, actions: DetailActions) {
 
 /** A still with a bar for an episode under way and a check for one watched, its number and title under it. */
 @Composable
-private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit) {
+private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit, onLongClick: () -> Unit) {
     val width = CardKind.Wide.tvWidth
     val watched = episode.progress == EpisodeProgress.Watched
     TvCard(
@@ -120,6 +138,7 @@ private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit) {
         contentDescription = episode.title,
         onClick = onClick,
         modifier = Modifier.testTag("episode:${episode.videoId}"),
+        onLongClick = onLongClick,
         kind = CardKind.Wide,
         label = {
             Row(Modifier.padding(top = CaptionTop)) {

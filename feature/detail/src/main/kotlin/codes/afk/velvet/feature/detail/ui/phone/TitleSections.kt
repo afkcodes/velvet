@@ -39,9 +39,12 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -87,6 +90,10 @@ private val BarHeight = 3.dp
 private val SeenInset = 6.dp
 private val Seen = 20.dp
 private const val WATCHED_STILL = .5f
+// `.ep .epsrc`: 36 across with an 18 glyph, centred on the 79 dp still, in a 48 dp target.
+private val SourcesSize = 36.dp
+private val SourcesGlyph = 18.dp
+private val SourcesBleed = (MinimumTouchTarget - SourcesSize) / 2
 private val RailTop = 14.dp
 private val RailGap = 12.dp
 
@@ -135,16 +142,25 @@ internal fun About(about: AboutUi, modifier: Modifier = Modifier) {
  * way: a bar on the still and the time left in place of its date; [notice] (no add-on has it) in place of either.
  */
 @Composable
-internal fun EpisodeRow(episode: EpisodeUi, notice: String?, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EpisodeRow(
+    episode: EpisodeUi,
+    notice: String?,
+    stage: Backdrop?,
+    onPlay: () -> Unit,
+    onSources: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The button's 48 dp target takes 6 dp each side of its 36 dp drawing out of the words' gap and the row's end.
+    val bleed = if (episode.isOut) SourcesBleed else 0.dp
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = SectionSide)
-            .pressable(onPlay, scale = PressScale.TRACK, enabled = episode.isOut)
-            .testTag("episode:${episode.videoId}"),
-        horizontalArrangement = Arrangement.spacedBy(StillToWords),
+            .padding(start = SectionSide, end = SectionSide - bleed)
+            .pressable(onPlay, scale = PressScale.TRACK, enabled = episode.isOut, onLongClick = onSources)
+            .testTag("episode:${episode.videoId}")
     ) {
         EpisodeStill(episode)
+        Spacer(Modifier.width(StillToWords))
         Column(Modifier.weight(1f).padding(top = TitleTop)) {
             EpisodeTitle(episode)
             EpisodeMeta(episode, notice, Modifier.padding(top = MetaTop))
@@ -157,6 +173,21 @@ internal fun EpisodeRow(episode: EpisodeUi, notice: String?, onPlay: () -> Unit,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        // `.epsrc`: centred on the still's middle, whatever the words need beneath it; an episode not out has nothing.
+        if (episode.isOut) {
+            Spacer(Modifier.width(StillToWords - SourcesBleed))
+            GlassCircleButton(
+                RemixIcon.Layers,
+                stringResource(R.string.detail_episode_sources, episode.number),
+                onSources,
+                stage,
+                Modifier.padding(top = (StillHeight - MinimumTouchTarget) / 2)
+                    .testTag("episode:sources:${episode.videoId}"),
+                diameter = SourcesSize,
+                glyph = SourcesGlyph,
+                touchTarget = MinimumTouchTarget,
+            )
         }
     }
 }
@@ -229,7 +260,7 @@ private fun EpisodeMeta(episode: EpisodeUi, notice: String?, modifier: Modifier 
                 }
             else -> buildAnnotatedString { append(episode.meta.orEmpty()) }
         }
-    if (text.isNotEmpty()) BasicText(text, modifier, style = meta, maxLines = 1)
+    if (text.isNotEmpty()) BasicText(text, modifier, style = meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** "More Drama": the posters of the genre, in a row that scrolls sideways; "See all" when the app has the page. */

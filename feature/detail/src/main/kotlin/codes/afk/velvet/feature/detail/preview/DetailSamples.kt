@@ -227,7 +227,7 @@ internal object DetailSamples {
                     episodes = episodes,
                 ),
             more = null,
-            sources = SourcesUi("The Night Desk · S2, E3", found),
+            sources = SourcesUi("S2 · E3 · Who Is Calling?", found),
             menu =
                 persistentListOf(
                     TitleAction.StartOver("tt9100:2:3"),
@@ -235,6 +235,10 @@ internal object DetailSamples {
                     TitleAction.RemoveFromContinue("tt9100:2:3"),
                 ),
         )
+
+    /** The series page whose sources are those of episode [number] of the season shown, as [content] says. */
+    fun episodeSources(number: Int, content: SourcesContent = found) =
+        series.copy(sources = SourcesUi("S2 · E$number · ${episodeNames[number - 1]}", content, "tt9100:2:$number"))
 
     /** Play looking for a release, past the eight seconds after which it says so. */
     val stillLooking = movie.copy(play = movie.play?.copy(status = PlayStatus.Finding(slow = true)))

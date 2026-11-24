@@ -31,8 +31,11 @@ private val CircleGlyph = 22.dp
 private val CapsuleSize = 44.dp
 private val CapsuleInset = 2.dp
 
+/** The least square a finger is given (ENGINEERING_STANDARDS): a button drawn smaller still answers in this much. */
+public val MinimumTouchTarget: Dp = 48.dp
+
 /** The capsule takes touches 2 dp past its edge all round, so its target is 48 dp. */
-private val CapsuleTarget = 48.dp
+private val CapsuleTarget = MinimumTouchTarget
 private val CapsuleGlyph = 21.dp
 
 /** Uta's like pops from .6 of its size. */
@@ -46,7 +49,10 @@ private const val LIKE_POP_FROM = .6f
  * [popKey] pops the glyph from .6 on `Feels.Press` each time it changes, never at first: Uta's like, for My List.
  * [haptic] for the affirmative actions. [diameter] is 48 on a hero, 44 in a top row (a title page's Back and ⋯), and
  * the player's mock has its own (40 in its top row, 56 for the jumps), each with its [glyph]. [content] stands in for
- * the glyph where something else fills the circle (the player's play button, which shows the buffer's ring).
+ * [touchTarget] is the square that answers a finger and that the button takes in a layout, the circle centred in it: a
+ * circle drawn smaller than 48 dp passes [MinimumTouchTarget] here, and its parent gives the margin this adds (6 dp
+ * each side of a 36 dp circle) out of its own gaps, so the drawing stays where the mock puts it. [content] stands in
+ * for the glyph where something else fills the circle (the player's play button, which shows the buffer's ring).
  */
 @Composable
 public fun GlassCircleButton(
@@ -61,6 +67,7 @@ public fun GlassCircleButton(
     haptic: Boolean = false,
     diameter: Dp = CircleSize,
     glyph: Dp = CircleGlyph,
+    touchTarget: Dp = diameter,
     scale: Float = PressScale.CONTROL,
     content: (@Composable BoxScope.() -> Unit)? = null,
 ) {
@@ -69,20 +76,21 @@ public fun GlassCircleButton(
     Box(
         modifier
             .pressable(onClick, scale, haptic, contentDescription = contentDescription, source = source)
-            .size(diameter)
-            .frostGlass(backdrop, tracks = tracks),
+            .size(touchTarget),
         contentAlignment = Alignment.Center,
     ) {
-        if (content != null) {
-            content()
-        } else {
-            VelvetIcon(
-                icon,
-                null,
-                Modifier.size(glyph).popOnChange(popKey, LIKE_POP_FROM),
-                tint = VelvetColors.chrome,
-                active = active || pressed.value,
-            )
+        Box(Modifier.size(diameter).frostGlass(backdrop, tracks = tracks), contentAlignment = Alignment.Center) {
+            if (content != null) {
+                content()
+            } else {
+                VelvetIcon(
+                    icon,
+                    null,
+                    Modifier.size(glyph).popOnChange(popKey, LIKE_POP_FROM),
+                    tint = VelvetColors.chrome,
+                    active = active || pressed.value,
+                )
+            }
         }
     }
 }

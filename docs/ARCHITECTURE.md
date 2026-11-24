@@ -95,7 +95,7 @@ the title's own art comes; on the phone the card's picture flies into the hero a
 opened on (`StageMetadata.keepsTabBar`, ADR 0016); See all keeps it too, and its grid ends clear of it (Settings and an
 add-on's page still hide it). Its sources are the shared sheet on the phone (`LocalSheet`) and a
 side panel on TV; the player's "Choose another" goes back to the title's page under it and opens its sources for that
-video (`Detail.sources`). There is no separate stream list. The TV's top bar is drawn by each screen over its own artwork; the
+video (`Detail.sources`). So does a series' episode: its row ends in a Sources circle (a long press on the row, or of OK on TV, does the same) and `DetailActions.onSourcesOf(videoId)` makes the page's one `SourcesUi` (its `videoId` and subject, "S2 · E3 · Title") that episode's until the sheet closes (`onSourcesOf(null)`); the Sources button always lists what Play would start. The ViewModel keeps one releases flow for the shown video (`flatMapLatest`), so moving between episodes never leaves a request open behind it. There is no separate stream list. The TV's top bar is drawn by each screen over its own artwork; the
 phone's tab bar belongs to `PhoneApp`, which records the pages into a `Backdrop` for it and floats it over them as the chrome of the tab roots (`stageChrome`): it goes under with its root when a page is pushed over it, and it is there only with at least two tabs (`showsTabBar`). Back is handled with the NavigationEvent library: a screen with something to undo
 (Home: the Movies or Series tab, then focus below the first row) handles it first, and the app leaves when one screen is left. See
 the `navigation-3` and `navigation-event` skills.

@@ -60,6 +60,9 @@ internal class TvTitleFocus {
     val play: FocusRequester = FocusRequester()
     val sources: FocusRequester = FocusRequester()
     val more: FocusRequester = FocusRequester()
+
+    /** The episodes' row, which remembers the episode that was focused: where a long press's panel hands focus back. */
+    val episodes: FocusRequester = FocusRequester()
 }
 
 /**

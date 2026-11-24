@@ -25,6 +25,12 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -63,6 +69,7 @@ public fun TvSidePanel(
     val focus = remember { FocusRequester() }
     val close by rememberUpdatedState(onClose)
     val holds by rememberUpdatedState(open)
+    val outside = remember { OutsidePress() }
     LaunchedEffect(open) {
         if (open) {
             withFrameNanos {}
@@ -90,6 +97,7 @@ public fun TvSidePanel(
                 .frostGlass(backdrop, radius = 0.dp, tracks = { shown.value }, style = GlassStyle.Sheet)
                 .padding(top = PanelTop)
                 .focusRequester(focus)
+                .onPreviewKeyEvent(outside::swallows)
                 // Closing, it lets focus go back to where the panel was opened from.
                 .focusProperties { onExit = { if (holds) cancelFocusChange() } }
                 .focusGroup()
@@ -98,3 +106,27 @@ public fun TvSidePanel(
         )
     }
 }
+
+/**
+ * A panel opened by a long press of OK is opened while OK is still held, and focus goes into it before the finger
+ * lifts. The release then lands on the row focus entered, which a remote's own release would click. A click needs its
+ * press inside the panel: a release of OK whose first press (not a repeat of a held key) the panel never saw is the end
+ * of the press that opened it, and goes no further.
+ */
+private class OutsidePress {
+    private var pressedHere = false
+
+    /** Whether [event] is the release of a press that began outside the panel, which the panel then swallows. */
+    fun swallows(event: KeyEvent): Boolean =
+        when {
+            event.key !in OkKeys -> false
+            event.type == KeyEventType.KeyDown -> {
+                if (event.nativeKeyEvent.repeatCount == 0) pressedHere = true
+                false
+            }
+            event.type == KeyEventType.KeyUp -> !pressedHere.also { pressedHere = false }
+            else -> false
+        }
+}
+
+private val OkKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
