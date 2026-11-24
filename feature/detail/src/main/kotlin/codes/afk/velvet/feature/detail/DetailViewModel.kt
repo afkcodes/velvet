@@ -168,9 +168,12 @@ constructor(
         filter.value = shown
     }
 
-    /** The sources sheet was closed: from now on it lists Play's releases. */
-    fun onSourcesClosed() {
-        sourcesFor.value = null
+    /**
+     * The sources list is for [videoId] (an episode's Sources button or a long press): its releases are shown, and
+     * [onChooseSource] starts one of them. Null when the sheet was closed: from now on it lists Play's releases.
+     */
+    fun onSourcesOf(videoId: String?) {
+        sourcesFor.value = videoId
     }
 
     /**

@@ -12,6 +12,7 @@ import codes.afk.velvet.core.testing.ScreenshotTest
 import codes.afk.velvet.core.testing.allowWindowBlurs
 import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.detail.preview.DetailSamples
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Before
 import org.junit.Test
@@ -30,8 +31,10 @@ class DetailPhoneScreenshotTest : ScreenshotTest() {
         bakeRoomGrain(ApplicationProvider.getApplicationContext<Context>().resources.displayMetrics.density)
     }
 
-    private fun show(state: DetailUiState, cover: String? = null) {
-        compose.setContent { DetailPhoneHost(state, RecordingDetailActions(), cover = cover) }
+    private fun show(state: DetailUiState, cover: String? = null, openSources: Boolean = false) {
+        compose.setContent {
+            DetailPhoneHost(state, RecordingDetailActions(), cover = cover, openSources = openSources)
+        }
         compose.waitForIdle()
     }
 
@@ -77,6 +80,38 @@ class DetailPhoneScreenshotTest : ScreenshotTest() {
         compose.onNodeWithTag("detail:seasons").performClick()
         settle()
         capture("phone-title-seasons-sheet", window())
+    }
+
+    /** An episode's sources, as its button or a long press raises them: the sheet's words say which episode. */
+    private fun episodeSheet(name: String, content: SourcesContent) {
+        show(DetailSamples.episodeSources(number = 4, content = content), openSources = true)
+        settle()
+        capture(name, window())
+    }
+
+    @Test fun episodeSourcesFound() = episodeSheet("phone-title-episode-sources", DetailSamples.found)
+
+    @Test fun episodeSourcesLooking() = episodeSheet("phone-title-episode-sources-looking", SourcesContent.Searching)
+
+    @Test
+    fun episodeSourcesNone() =
+        episodeSheet("phone-title-episode-sources-none", SourcesContent.NoneFound(persistentListOf()))
+
+    @Test
+    fun episodeSourcesFailed() =
+        episodeSheet(
+            "phone-title-episode-sources-failed",
+            SourcesContent.Failed(persistentListOf("No answer from Torrentio")),
+        )
+
+    /** At twice the type size the words give up their room to the button, and nothing clips or overlaps. */
+    @Test
+    @Config(qualifiers = "w393dp-h873dp-440dpi", fontScale = 2f)
+    fun seriesEpisodesAtLargeType() {
+        show(DetailSamples.series)
+        compose.onNodeWithTag("detail:list").performScrollToKey("episodes")
+        settle()
+        capture("phone-title-series-episodes-large-type", window())
     }
 
     private fun showManySeasons() {

@@ -1,13 +1,18 @@
 package codes.afk.velvet.feature.detail
 
 import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -145,6 +150,70 @@ class DetailTvTest : TvScreenshotTest() {
         assertEquals(listOf("episode tt9100:2:3"), actions.calls)
     }
 
+    /** Holds OK down past the long-press time, as the remote does, then lets go. */
+    private fun longPressOk() {
+        compose.onRoot().performKeyInput {
+            keyDown(Key.DirectionCenter)
+            advanceEventTime(LONG_PRESS_MILLIS)
+            keyUp(Key.DirectionCenter)
+        }
+        settle()
+    }
+
+    private fun showAnsweringEpisodeSources() {
+        var state by mutableStateOf<DetailUiState>(DetailSamples.series)
+        actions.onEpisodeSourcesAsked = { videoId ->
+            state = DetailSamples.episodeSources(videoId.substringAfterLast(':').toInt())
+        }
+        compose.setContent {
+            backOwner = LocalContext.current as OnBackPressedDispatcherOwner
+            VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions) }
+        }
+        settle()
+    }
+
+    private fun focusEpisode(title: String) {
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        while (!runCatching { episode(title).assertIsFocused() }.isSuccess) press(Key.DirectionRight)
+    }
+
+    @Test
+    fun aLongPressOfOkOnAnEpisodeOpensItsSourcesAndBackReturnsToIt() {
+        showAnsweringEpisodeSources()
+        focusEpisode("Deadline")
+        longPressOk()
+        compose.onNodeWithTag("source:a/0").assertIsFocused()
+        compose.onNodeWithText("S2 · E4 · Deadline · 6 found").assertIsDisplayed()
+        assertEquals(listOf("episode sources tt9100:2:4"), actions.calls)
+
+        back()
+
+        compose.onNodeWithTag("panel").assertDoesNotExist()
+        episode("Deadline").assertIsFocused()
+        assertEquals(listOf("episode sources tt9100:2:4", "sources closed"), actions.calls)
+    }
+
+    @Test
+    fun aShortOkOnAnEpisodeStillPlaysItBestRelease() {
+        showAnsweringEpisodeSources()
+        focusEpisode("Deadline")
+        press(Key.DirectionCenter)
+        assertEquals(listOf("episode tt9100:2:4"), actions.calls)
+    }
+
+    @Test
+    fun okOnAReleaseOfAnEpisodeStartsItAndFocusStaysOnTheEpisodeAfterBack() {
+        showAnsweringEpisodeSources()
+        focusEpisode("Deadline")
+        longPressOk()
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("panel").assertDoesNotExist()
+        assertEquals(listOf("episode sources tt9100:2:4", "source a/1", "sources closed"), actions.calls)
+        episode("Deadline").assertIsFocused()
+    }
+
     @Test
     fun failedOffersTryAgainFocused() {
         show(DetailUiState.Failed)
@@ -173,5 +242,6 @@ class DetailTvTest : TvScreenshotTest() {
 
     private companion object {
         const val SETTLED_MILLIS = 1_500L
+        const val LONG_PRESS_MILLIS = 700L
     }
 }

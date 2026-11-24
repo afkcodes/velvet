@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -102,10 +103,17 @@ private fun TvTitlePage(page: DetailUiState.Loaded, actions: DetailActions, open
         target.requestFocus()
         returnTo = null
     }
+    val episode = rememberEpisodeAsk(page.sources.videoId) { panel = Panel.Sources }
     val close: (Panel) -> Unit = { closing ->
         panel = null
-        if (closing == Panel.Sources) actions.onSourcesClosed()
-        returnTo = if (closing == Panel.Sources) focus.sources else focus.more
+        if (closing == Panel.Sources) actions.onSourcesOf(null)
+        returnTo =
+            when {
+                closing != Panel.Sources -> focus.more
+                episode.open -> focus.episodes
+                else -> focus.sources
+            }
+        episode.open = false
     }
     Box(Modifier.fillMaxSize().backdropSource(backdrop)) {
         TvTitleArt(page.title.art)
@@ -118,7 +126,18 @@ private fun TvTitlePage(page: DetailUiState.Loaded, actions: DetailActions, open
                 onMore = { panel = Panel.Menu }.takeIf { menu.isNotEmpty() },
                 modifier = Modifier.padding(start = VelvetSpacing.tvEdge),
             )
-            page.episodes?.let { TvEpisodes(it, actions, Modifier.padding(top = RowsTop)) }
+            page.episodes?.let { episodes ->
+                TvEpisodes(
+                    episodes,
+                    actions,
+                    focus.episodes,
+                    onSources = { videoId ->
+                        actions.onSourcesOf(videoId)
+                        episode.asked = videoId
+                    },
+                    modifier = Modifier.padding(top = RowsTop),
+                )
+            }
             page.more?.let { TvMoreRow(it, actions, Modifier.padding(top = RowsTop)) }
         }
     }
@@ -141,6 +160,31 @@ private fun TvTitlePage(page: DetailUiState.Loaded, actions: DetailActions, open
             close(Panel.Menu)
         }
     }
+}
+
+/** The episode whose sources a long press asked for until the page has them, and whether the panel is its. */
+private class EpisodeAsk {
+    var asked by mutableStateOf<String?>(null)
+    var open by mutableStateOf(false)
+}
+
+/**
+ * A long press on an episode raises its sources once the page says they are that episode's ([shown]), so the panel
+ * never shows another's; Back then returns to the episode ([EpisodeAsk.open]). [raise] opens the panel.
+ */
+@Composable
+private fun rememberEpisodeAsk(shown: String?, raise: () -> Unit): EpisodeAsk {
+    val ask = remember { EpisodeAsk() }
+    val raising = rememberUpdatedState(raise)
+    LaunchedEffect(ask.asked, shown) {
+        val episode = ask.asked ?: return@LaunchedEffect
+        if (episode == shown) {
+            ask.asked = null
+            ask.open = true
+            raising.value()
+        }
+    }
+    return ask
 }
 
 /** The art at the top right, fading into the page to its left and at its foot, behind the words. */

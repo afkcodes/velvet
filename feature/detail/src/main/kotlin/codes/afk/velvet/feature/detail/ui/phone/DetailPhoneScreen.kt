@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -125,6 +126,23 @@ private fun TitleList(
             showSources()
         }
     }
+    // An episode's sources are raised once the page says they are that episode's, so the sheet never shows another's.
+    var asked by remember { mutableStateOf<String?>(null) }
+    val raise = rememberUpdatedState(showSources)
+    LaunchedEffect(asked, page?.sources?.videoId) {
+        val episode = asked ?: return@LaunchedEffect
+        if (episode == page?.sources?.videoId) {
+            asked = null
+            raise.value?.invoke()
+        }
+    }
+    val episodeSources: (String) -> Unit =
+        remember(actions) {
+            { videoId ->
+                actions.onSourcesOf(videoId)
+                asked = videoId
+            }
+        }
     LazyColumn(
         modifier.fillMaxSize().testTag("detail:list"),
         list,
@@ -137,7 +155,7 @@ private fun TitleList(
                 TitleHero(page, actions, stage, words, showSources)
             }
         }
-        if (page != null) titleSections(page, actions, stage, seeAll)
+        if (page != null) titleSections(page, actions, stage, seeAll, episodeSources)
     }
 }
 
@@ -146,9 +164,10 @@ private fun LazyListScope.titleSections(
     actions: DetailActions,
     stage: Backdrop,
     seeAll: Boolean,
+    onEpisodeSources: (String) -> Unit,
 ) {
     item(key = "about", contentType = "about") { About(page.about) }
-    page.episodes?.let { episodes(it, page.starting, actions, stage) }
+    page.episodes?.let { episodes(it, page.starting, actions, stage, onEpisodeSources) }
     page.more?.let { more ->
         item(key = "more", contentType = "more") { MoreRail(more, actions, seeAll) }
     }
@@ -159,6 +178,7 @@ private fun LazyListScope.episodes(
     starting: Starting?,
     actions: DetailActions,
     stage: Backdrop,
+    onSources: (String) -> Unit,
 ) {
     item(key = "episodes", contentType = "episodes") { EpisodesHeading(episodes, actions, stage) }
     item(key = "episodes:gap", contentType = "gap") { EpisodesTopGap() }
@@ -171,7 +191,9 @@ private fun LazyListScope.episodes(
         EpisodeRow(
             episode,
             notice = if (nothing) stringResource(R.string.detail_nobody_has_it) else null,
+            stage = stage,
             onPlay = { actions.onPlayEpisode(episode.videoId) },
+            onSources = { onSources(episode.videoId) },
             modifier = Modifier.padding(top = if (index > 0) EpisodeGap else 0.dp),
         )
     }

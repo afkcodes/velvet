@@ -120,7 +120,7 @@ class DetailPageViewModelTest : DetailViewModelTestBase() {
             val resumed = page()
             assertEquals(PlayUi("tt5:2:3", "Resume", "S2, E3 · 32 min left", 0.36f), resumed.play)
             assertEquals(2, resumed.episodes?.season)
-            assertEquals("Severance · S2, E3", resumed.sources.subject)
+            assertEquals("S2 · E3 · Episode title 2.3", resumed.sources.subject)
         }
     }
 

@@ -5,10 +5,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.testing.ScreenshotTest
@@ -161,6 +164,66 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:4")
         compose.onNodeWithTag("episode:tt9100:2:4").performClick()
         assertEquals(listOf("season 1", "episode tt9100:2:4"), actions.calls)
+    }
+
+    /** The page as the ViewModel would answer an episode's sources: the sheet's subject and list are that episode's. */
+    private fun showAnsweringEpisodeSources(initial: DetailUiState.Loaded = DetailSamples.series) {
+        var state by mutableStateOf<DetailUiState>(initial)
+        actions.onEpisodeSourcesAsked = { videoId ->
+            state = DetailSamples.episodeSources(videoId.substringAfterLast(':').toInt())
+        }
+        compose.setContent { DetailPhoneHost(state, actions, onSheet = { sheet = it }) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:4")
+    }
+
+    @Test
+    fun anEpisodesSourcesButtonRaisesThatEpisodesSourcesAndARowStartsItsRelease() {
+        showAnsweringEpisodeSources()
+        compose.onNodeWithContentDescription("Sources for episode 4").performClick()
+        settle()
+        assertTrue(checkNotNull(sheet).isShowing(SOURCES_SHEET))
+        compose.onNodeWithText("S2 · E4 · Deadline · 6 found").assertIsDisplayed()
+        compose.onNodeWithText("PLAY PICKS THIS").assertIsDisplayed()
+        compose.onNodeWithTag("source:a/1").performClick()
+        settle()
+        assertFalse(checkNotNull(sheet).isOpen)
+        assertEquals(listOf("episode sources tt9100:2:4", "source a/1", "sources closed"), actions.calls)
+    }
+
+    @Test
+    fun aLongPressOnAnEpisodeRaisesItsSourcesAndATapStillPlaysIt() {
+        showAnsweringEpisodeSources()
+        compose.onNodeWithTag("episode:tt9100:2:4").performTouchInput { longClick() }
+        settle()
+        assertTrue(checkNotNull(sheet).isShowing(SOURCES_SHEET))
+        compose.onNodeWithText("S2 · E4 · Deadline · 6 found").assertIsDisplayed()
+        assertEquals(listOf("episode sources tt9100:2:4"), actions.calls)
+
+        compose.onNodeWithTag("sheet:close").performClick()
+        settle()
+        compose.onNodeWithTag("episode:tt9100:2:5").performClick()
+        assertEquals(listOf("episode sources tt9100:2:4", "sources closed", "episode tt9100:2:5"), actions.calls)
+    }
+
+    @Test
+    fun theSourcesButtonOfTheHeroStaysThePlayTargetsAndNamesItsEpisode() {
+        show(DetailSamples.series)
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+        compose.onNodeWithText("S2 · E3 · Who Is Calling? · 6 found").assertIsDisplayed()
+        assertEquals(emptyList<String>(), actions.calls)
+    }
+
+    @Test
+    fun anEpisodeNotOutHasNoSourcesButtonAndTakesNoLongPress() {
+        val episodes = checkNotNull(DetailSamples.series.episodes)
+        val unaired = episodes.episodes.map { if (it.number == 6) it.copy(isOut = false) else it }
+        show(DetailSamples.series.copy(episodes = episodes.copy(episodes = unaired.toPersistentList())))
+        compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:6")
+        compose.onNodeWithContentDescription("Sources for episode 6").assertDoesNotExist()
+        compose.onNodeWithTag("episode:tt9100:2:6").performTouchInput { longClick() }
+        assertEquals(emptyList<String>(), actions.calls)
     }
 
     @Test

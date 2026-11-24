@@ -150,7 +150,11 @@ internal data class MoreUi(
 /** A catalog (by its add-on's key, never its address) and the genre to open it on. */
 @Immutable internal data class SeeAllTarget(val catalog: CatalogKey, val genre: String)
 
-/** The releases of the video Play starts. [subject] names it: "Dune: Part Two", "Severance · S2, E3". */
+/**
+ * The releases of one video: what Play starts, or the episode whose sources the viewer asked for ([videoId], which is
+ * the state's record of which episode the open sheet is for). [subject] names it: "Dune: Part Two", "S2 · E3 · Who Is
+ * Alive?", "Special 1".
+ */
 @Immutable internal data class SourcesUi(val subject: String, val content: SourcesContent, val videoId: String? = null)
 
 /** What the list of sources shows. */

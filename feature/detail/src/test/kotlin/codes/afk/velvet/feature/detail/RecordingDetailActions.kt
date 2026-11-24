@@ -6,6 +6,9 @@ import codes.afk.velvet.core.model.MetaPreview
 internal class RecordingDetailActions : DetailActions {
     val calls = mutableListOf<String>()
 
+    /** What the page does when an episode's sources are asked for: a test sets the state that answers it. */
+    var onEpisodeSourcesAsked: (String) -> Unit = {}
+
     override fun onPlay() {
         calls += "play"
     }
@@ -22,8 +25,9 @@ internal class RecordingDetailActions : DetailActions {
         calls += "filter $filter"
     }
 
-    override fun onSourcesClosed() {
-        calls += "sources closed"
+    override fun onSourcesOf(videoId: String?) {
+        calls += if (videoId == null) "sources closed" else "episode sources $videoId"
+        if (videoId != null) onEpisodeSourcesAsked(videoId)
     }
 
     override fun onSeason(number: Int) {

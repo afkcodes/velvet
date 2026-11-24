@@ -5,10 +5,10 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.testing.metaPreview
 import java.time.Instant
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -136,10 +136,19 @@ class PageMappingTest {
     }
 
     @Test
-    fun `the sources name the title, and the episode when they are an episode's`() {
-        assertEquals("Severance · S2, E3", subjectOf(series(), "tt5:2:3"))
+    fun `the sources name the movie, and an episode by its season, number and title`() {
+        assertEquals("S2 · E3 · Episode title 2.3", subjectOf(series(), "tt5:2:3"))
         assertEquals("Dune: Part Two", subjectOf(movie(), "tt1"))
-        assertFalse(subjectOf(series(), null).contains("·"))
+        assertEquals("Severance", subjectOf(series(), null))
+    }
+
+    @Test
+    fun `a special says Special and its number, and an episode without a title only its place`() {
+        val special = Video("tt5:0:1", "Cold Open", 0, 1, null, null, null)
+        val untitled = Video("tt5:3:1", "tt5:3:1", 3, 1, null, null, null)
+        val detail = series(extra = listOf(special, untitled))
+        assertEquals("Special 1 · Cold Open", subjectOf(detail, "tt5:0:1"))
+        assertEquals("S3 · E1", subjectOf(detail, "tt5:3:1"))
     }
 
     private val catalog = CatalogKey(AddonKey("cinemeta"), ContentType.Movie, "top")

@@ -38,7 +38,7 @@ internal object NoDetailActions : DetailActions {
 
     override fun onSourceFilter(filter: SourceFilter) = Unit
 
-    override fun onSourcesClosed() = Unit
+    override fun onSourcesOf(videoId: String?) = Unit
 
     override fun onSeason(number: Int) = Unit
 

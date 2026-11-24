@@ -211,13 +211,13 @@ class DetailPlayViewModelTest : DetailViewModelTestBase() {
 
         model.state.test {
             val shown = page()
-            assertEquals("Severance · S2, E2", shown.sources.subject)
+            assertEquals("S2 · E2 · Episode title 2.2", shown.sources.subject)
             model.onChooseSource(shown.found.rows.single().key)
             assertEquals(Starting.Open("tt5:2:2"), page().starting)
             assertSame(remux, checkNotNull(holder.get("tt5:2:2")).stream)
 
-            model.onSourcesClosed()
-            assertEquals("Severance · S1, E1", page().sources.subject)
+            model.onSourcesOf(null)
+            assertEquals("S1 · E1 · Episode title 1.1", page().sources.subject)
         }
     }
 

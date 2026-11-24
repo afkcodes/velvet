@@ -98,7 +98,7 @@ internal fun rememberShowSources(sources: SourcesUi, actions: DetailActions): ()
                         }
                     },
                     tag = SOURCES_SHEET,
-                    onDismissed = actions::onSourcesClosed,
+                    onDismissed = { actions.onSourcesOf(null) },
                 )
             )
         }
