@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -65,6 +66,11 @@ internal class FlightDeck(private val scope: CoroutineScope) {
     private var job: Job? = null
     private var trip: Flight? by mutableStateOf(null)
     private var stage: LayoutCoordinates? = null
+
+    /**
+     * One more each frame a flyer is in the air: the bed reads it, so a scroll under a flyer at rest draws it again.
+     */
+    private var follows: Long by mutableLongStateOf(0L)
 
     /**
      * A hero hidden as a flight to it was asked for, until that flight takes off and hides its ends itself. Another in
@@ -147,14 +153,19 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         try {
             startFrom(flight)
             coroutineScope {
-                launch { rect.animateTo(flight.rest, Feels.Ghost.spec(FLYER_REST), rect.velocity) }
-                val rest = with(flight) { density.restCorner() }
-                launch { corner.animateTo(rest, Feels.Ghost.spec(CORNER_REST), corner.velocity) }
+                val following = launch { follow(flight, tick = { follows++ }, gone = ::landNow) }
+                coroutineScope {
+                    launch { rect.animateTo(flight.rest, Feels.Ghost.spec(FLYER_REST), rect.velocity) }
+                    val rest = with(flight) { density.restCorner() }
+                    launch { corner.animateTo(rest, Feels.Ghost.spec(CORNER_REST), corner.velocity) }
+                }
+                snapshotFlow(plan.carriers).first { !it }
+                // One frame drawn where it rests, as the end it lands on: the frame before it goes is that end,
+                // exactly.
+                withFrameNanos {}
+                if (flight.handsOver) landOnHero(flight)
+                following.cancel()
             }
-            snapshotFlow(plan.carriers).first { !it }
-            // One frame drawn where it rests, as the end it lands on: the frame before it goes is that end, exactly.
-            withFrameNanos {}
-            if (flight.handsOver) landOnHero(flight)
         } finally {
             if (!flight.superseded) {
                 land(flight, keep = null)
@@ -227,16 +238,24 @@ internal class FlightDeck(private val scope: CoroutineScope) {
         if (now == null || stage == null || here == null) return
         // Where the stage's origin is as the page stands this frame: read what moves it, so this draws again with it.
         bed.page?.moves?.invoke()
+        // A scroll under the end it lands on moves nothing else: read each frame's count to be drawn with it.
+        follows
+        val drift = now.drift(stage) ?: Offset.Zero
         val origin = here.localPositionOf(stage, Offset.Zero)
-        translate(origin.x, origin.y) {
+        // The flyer keeps its own spring in the frame of what it lands on: all it draws moves with that end.
+        translate(origin.x + drift.x, origin.y + drift.y) {
             val page = bed.page?.root?.coordinates?.takeIf { now.clipped && it.isAttached }
             if (page == null) {
-                with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers) }
+                with(painter) {
+                    drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers)
+                }
             } else {
                 // Over the page of the bed only: an end that keeps its place stands under its own page's words.
-                val at = stage.localPositionOf(page, Offset.Zero)
+                val at = stage.localPositionOf(page, Offset.Zero) - drift
                 clipRect(at.x, at.y, at.x + page.size.width, at.y + page.size.height) {
-                    with(painter) { drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers) }
+                    with(painter) {
+                        drawFlyer(now, rect.value, corner.value, lookAtRest.value, bed.layers)
+                    }
                 }
             }
         }
@@ -253,3 +272,16 @@ internal class FlightDeck(private val scope: CoroutineScope) {
 
 /** As long as a landing waits for its hero's look, as Home's hero waits for its title's detail. */
 private const val MOST_WAIT_MS = 1_500L
+
+/**
+ * While [flight] is in the air, each frame: [tick]s, so the flyer is drawn again, since a scroll or a layout shift
+ * under the end it lands on moves where it lands without anything else changing; and calls [gone], once, if that end is
+ * no longer there (a lazy list disposed the card): there is no place left to fly to.
+ */
+private suspend fun follow(flight: Flight, tick: () -> Unit, gone: () -> Unit) {
+    while (true) {
+        withFrameNanos {}
+        if (!flight.plan.to.isThere) return gone()
+        tick()
+    }
+}

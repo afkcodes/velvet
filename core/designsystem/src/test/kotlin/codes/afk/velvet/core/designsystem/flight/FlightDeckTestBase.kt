@@ -3,6 +3,7 @@ package codes.afk.velvet.core.designsystem.flight
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,8 +32,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -57,6 +61,15 @@ abstract class FlightDeckTestBase {
     internal val hero = FlightEnd(0.dp, crop = BiasAlignment(0f, -.4f), bed = bed, look = { look.value })
     internal var compositions = 0
 
+    /** How far the card's list has scrolled up, in dp: read as the card is placed, as a lazy list's items are. */
+    internal val scrolled = mutableFloatStateOf(0f)
+
+    /** What has been inserted above the card, in dp: a row above that changed height, a layout shift. */
+    internal val inserted = mutableFloatStateOf(0f)
+
+    /** The card is composed; false, its list has disposed it. */
+    internal val cardThere = mutableStateOf(true)
+
     /**
      * Shows [card] and the hero, whose look is baked as it is first measured unless [lookLater]; with [overlay], a band
      * of green at the card's foot stands on its picture, as a tile's shade and logo do.
@@ -80,7 +93,12 @@ abstract class FlightDeckTestBase {
                         )
                         FlightBedLayer(bed)
                     }
-                    Card(card, page, overlay)
+                    if (cardThere.value) {
+                        Column(Modifier.fillMaxSize()) {
+                            Spacer(Modifier.height((CARD_Y + inserted.floatValue).dp))
+                            Card(card, page, overlay)
+                        }
+                    }
                 }
             }
         }
@@ -96,7 +114,14 @@ abstract class FlightDeckTestBase {
      */
     @Composable
     private fun Card(card: FlightEnd, page: FlightPage, overlay: Boolean) {
-        Box(Modifier.offset(CARD_X.dp, CARD_Y.dp).size(CARD_W.dp, CARD_H.dp).clip(RoundedCornerShape(card.radius))) {
+        val density = LocalDensity.current.density
+        Box(
+            Modifier.offset {
+                    IntOffset((CARD_X * density).roundToInt(), -(scrolled.floatValue * density).roundToInt())
+                }
+                .size(CARD_W.dp, CARD_H.dp)
+                .clip(RoundedCornerShape(card.radius))
+        ) {
             Spacer(Modifier.fillMaxSize().flightEnd(card, page.root).drawBehind { drawRect(Color.Red) })
             if (overlay) {
                 Spacer(
@@ -116,8 +141,8 @@ abstract class FlightDeckTestBase {
         if (baked == null && size.width > 0) baked = madeUpLook(size.width, size.height)
     }
 
-    internal fun fly(from: FlightEnd, to: FlightEnd) {
-        rule.runOnIdle { flights.deck.fly(FlightPlan(from, to)) }
+    internal fun fly(from: FlightEnd, to: FlightEnd, carriers: () -> Boolean = { false }) {
+        rule.runOnIdle { flights.deck.fly(FlightPlan(from, to, carriers)) }
     }
 
     /**
