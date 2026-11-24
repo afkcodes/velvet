@@ -57,7 +57,9 @@ constructor(
     private val titleAttempt = MutableStateFlow(0)
     private val sourcesAttempt = MutableStateFlow(0)
     private val chosenSeason = MutableStateFlow<Int?>(null)
-    private val filter = MutableStateFlow<SourceFilter>(SourceFilter.All)
+
+    /** The resolution chosen on the sources list, and which video's list it was chosen on: it is no other's. */
+    private val filter = MutableStateFlow(FilterChoice(null, SourceFilter.All))
 
     /** The video "Choose another" asked the sources of; null once the sheet is closed, and then they are Play's. */
     private val sourcesFor = MutableStateFlow(request.opening.sourcesFor)
@@ -115,7 +117,8 @@ constructor(
 
     private val live: Flow<LiveParts> =
         combine(
-            combine(shownSources, filter) { found, shown ->
+            combine(shownSources, filter) { found, chosen ->
+                val shown = chosen.filter.takeIf { chosen.videoId == found?.videoId } ?: SourceFilter.All
                 SourcesPart(found?.videoId, sourcesContentOf(found, shown))
             },
             combine(targetSources, more, ::Pair),
@@ -164,8 +167,9 @@ constructor(
         chosenSeason.value = number
     }
 
+    /** A resolution of the list on the sources sheet: for the video that list is of, and for it alone. */
     fun onSourceFilter(shown: SourceFilter) {
-        filter.value = shown
+        filter.value = FilterChoice(shownSources.value?.videoId, shown)
     }
 
     /**
@@ -217,3 +221,6 @@ constructor(
     private val loadedName: String?
         get() = (state.value as? DetailUiState.Loaded)?.title?.name
 }
+
+/** A resolution [filter] chosen on the sources of [videoId]. */
+private class FilterChoice(val videoId: String?, val filter: SourceFilter)

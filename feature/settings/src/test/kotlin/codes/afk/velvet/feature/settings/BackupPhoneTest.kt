@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -129,6 +130,18 @@ class BackupPhoneTest : PocoScreenshotTest() {
 
         assertEquals(listOf("source"), actions.calls)
         assertTrue(sheet.isShowing(RESTORE_SHEET))
+    }
+
+    @Test
+    fun `the Back circle is 44 dp in a 48 dp target that leaves it where it was`() {
+        show(BackupSamples.made)
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+
+        assertEquals(48f, (back.right - back.left).value, 0.1f)
+        assertEquals(48f, (back.bottom - back.top).value, 0.1f)
+        // `.topbar`: the circle 16 dp in and 4 dp under the status bar (28 dp on the POCO).
+        assertEquals(16f, back.left.value + 2f, 0.3f)
+        assertEquals(28f + 4f, back.top.value + 2f, 0.3f)
     }
 
     @Test

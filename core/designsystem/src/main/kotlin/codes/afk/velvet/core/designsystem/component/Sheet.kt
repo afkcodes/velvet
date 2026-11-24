@@ -25,6 +25,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -42,6 +43,7 @@ import codes.afk.velvet.core.designsystem.motion.Feels
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -87,6 +89,13 @@ public class SheetContent(
 public class SheetState internal constructor() {
     internal var content: SheetContent? by mutableStateOf(null)
     internal var open: Boolean by mutableStateOf(false)
+
+    /**
+     * Whether what is on the sheet has been there long enough to be touched: false while it rises, and for
+     * [SheetDims.SETTLE_MILLIS] after it shows something else (a picker taking the sources' place). Until then a finger
+     * lands on a sheet that is moving or has just changed under it, and chooses nothing.
+     */
+    internal var settled: Boolean by mutableStateOf(false)
 
     /** The sheet: 0 clear of the screen, 1 at rest. Read in a layer's block: it moves without recomposing. */
     internal val progress = Animatable(0f)
@@ -169,7 +178,9 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
  * [SheetDims.DismissDistance] or faster than [SheetDims.DISMISS_SPEED] it goes on [Feels.DragOut], else it springs back
  * on [Feels.SheetReturn], either way with the finger's speed. Pulled up it gives a fifth as much. It goes with a tap on
  * the dim, Back, a pull down, or an action. The dim takes touches only while the sheet is open, so a sheet on its way
- * down never holds the app's touches. While the keyboard is up (a field on the sheet) the sheet stands on it.
+ * down never holds the app's touches; and the sheet itself takes none (they are swallowed, not passed to the page)
+ * while it rises, after what it shows changes, and as it goes down, so a second tap that comes too soon chooses
+ * nothing. While the keyboard is up (a field on the sheet) the sheet stands on it.
  *
  * Its glass reads [backdrop], which must not contain the sheet: the pages under it.
  */
@@ -178,6 +189,11 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
     val gone by remember(state) { derivedStateOf { !state.open && state.progress.value <= 0f } }
     LaunchedEffect(gone) { if (gone) state.content = null }
     val content = state.content ?: return
+    LaunchedEffect(content) {
+        state.settled = false
+        delay(SheetDims.SETTLE_MILLIS)
+        state.settled = true
+    }
     LaunchedEffect(state.open, content) {
         if (state.open) {
             state.progress.animateTo(1f, Feels.Sheet.progress())
@@ -212,6 +228,7 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
                 tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
+                        .then(if (state.open && state.settled) Modifier else Modifier.takesNoTouch())
                         .onHeight { pull.heightPx = it }
                         .draggable(
                             rememberDraggableState(pull::moved),
@@ -224,6 +241,17 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
         }
     }
 }
+
+/**
+ * Takes every touch that lands here before what is under it sees it, and does nothing with it: the sheet while it
+ * rises, changes what it shows or goes down. A button's tap is only a tap that nothing took first.
+ */
+private fun Modifier.takesNoTouch(): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
 
 private fun Modifier.tapToDismiss(state: SheetState): Modifier =
     pointerInput(state) {

@@ -27,6 +27,9 @@ internal object SheetDims {
     val Dim: Color = Color(0xFF050506)
     const val DIM: Float = .5f
 
+    /** How long the sheet takes no touch after it shows something: a little over its rise, which is at rest by then. */
+    const val SETTLE_MILLIS: Long = 300L
+
     /** A release past this far dismisses it. */
     val DismissDistance: Dp = 110.dp
 

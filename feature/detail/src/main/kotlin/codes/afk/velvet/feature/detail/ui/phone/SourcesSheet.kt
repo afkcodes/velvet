@@ -43,6 +43,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.R
+import codes.afk.velvet.feature.detail.SourceFilter
 import codes.afk.velvet.feature.detail.SourceRowUi
 import codes.afk.velvet.feature.detail.SourcesContent
 import codes.afk.velvet.feature.detail.SourcesUi
@@ -81,6 +82,8 @@ internal fun rememberShowSources(sources: SourcesUi, actions: DetailActions): ()
     val current = rememberUpdatedState(sources)
     return remember(sheet, actions) {
         {
+            // A list opens on All: what was chosen the last time it was up is not carried into this one.
+            actions.onSourceFilter(SourceFilter.All)
             sheet?.show(
                 SheetContent(
                     head = {
