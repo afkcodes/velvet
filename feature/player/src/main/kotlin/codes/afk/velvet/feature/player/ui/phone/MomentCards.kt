@@ -195,4 +195,4 @@ internal fun countWord(count: Int): String = CountWords.getOrNull(count) ?: coun
 private val CountWords = listOf("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
 
 /** Space for the moments' Back, which stands where the top row's does. */
-internal fun Modifier.backPlace(): Modifier = padding(start = EdgeStart, top = TopRowTop)
+internal fun Modifier.backPlace(): Modifier = padding(start = EdgeStart - TopBleed, top = TopRowTop - TopBleed)

@@ -19,6 +19,7 @@ import codes.afk.velvet.core.designsystem.component.SheetHead
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.R
@@ -28,10 +29,12 @@ import codes.afk.velvet.feature.detail.ui.rememberMenuItems
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-// The mock's `.topbar`: 44 dp circles of frost, 4 under the status bar, 16 in from the sides.
-private val BarTop = 4.dp
-private val BarSide = 16.dp
+// The mock's `.topbar`: 44 dp circles of frost, 4 under the status bar, 16 in from the sides. They answer in 48 dp, so
+// the padding is the mock's less the 2 dp that adds each side.
 private val TopCircle = 44.dp
+private val BarBleed = (MinimumTouchTarget - TopCircle) / 2
+private val BarTop = 4.dp - BarBleed
+private val BarSide = 16.dp - BarBleed
 private val HeadPosterWidth = 54.dp
 private val HeadPosterHeight = 80.dp
 

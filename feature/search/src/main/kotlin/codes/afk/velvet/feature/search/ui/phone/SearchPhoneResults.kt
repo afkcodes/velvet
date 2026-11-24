@@ -241,6 +241,8 @@ private fun TopActions(top: TopResult, actions: SearchActions, stage: Backdrop, 
             haptic = true,
             diameter = ResultCircle,
             glyph = ResultGlyph,
+            // Left at its 42 dp: the actions stand on the poster's foot, so a 48 dp row would lift the whole block.
+            touchTarget = ResultCircle,
         )
     }
 }

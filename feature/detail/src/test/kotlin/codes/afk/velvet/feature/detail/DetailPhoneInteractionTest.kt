@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -89,6 +90,22 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
     }
 
     @Test
+    fun theTopBarsCirclesAre44DpInA48DpTargetThatLeavesThemWhereTheyWere() {
+        show(DetailSamples.movie)
+        // The mock's `.topbar`: 44 dp circles 4 dp under the status bar (28 dp on the POCO) and 16 dp in.
+        val back = compose.onNodeWithTag("btn:back").getBoundsInRoot()
+        val more = compose.onNodeWithTag("btn:more").getBoundsInRoot()
+        val width = compose.onNodeWithTag("detail:list").getBoundsInRoot().right
+        listOf(back, more).forEach {
+            assertEquals(48f, (it.right - it.left).value, 0.1f)
+            assertEquals(48f, (it.bottom - it.top).value, 0.1f)
+        }
+        assertEquals(16f, back.left.value + 2f, 0.3f)
+        assertEquals(STATUS_BAR_DP + 4f, back.top.value + 2f, 0.3f)
+        assertEquals(16f, (width - more.right).value + 2f, 0.3f)
+    }
+
+    @Test
     fun myListToggles() {
         show(DetailSamples.movie)
         compose.onNodeWithTag("btn:list").performClick()
@@ -106,7 +123,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("source:a/1").performClick()
         settle()
         assertFalse(checkNotNull(sheet).isOpen)
-        assertEquals(listOf("source a/1", "sources closed"), actions.calls)
+        assertEquals(listOf("filter All", "source a/1", "sources closed"), actions.calls)
     }
 
     @Test
@@ -115,7 +132,45 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("btn:sources").performClick()
         settle()
         compose.onNodeWithTag("segment:1").performClick()
-        assertEquals(listOf("filter ${SourceFilter.Only(codes.afk.velvet.core.model.Resolution.Uhd)}"), actions.calls)
+        assertEquals(
+            listOf("filter All", "filter ${SourceFilter.Only(codes.afk.velvet.core.model.Resolution.Uhd)}"),
+            actions.calls,
+        )
+    }
+
+    @Test
+    fun reopeningTheSourcesAfterChoosingAResolutionStartsOnAllAgain() {
+        show(DetailSamples.movie)
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+        compose.onNodeWithTag("segment:1").performClick()
+        compose.onNodeWithTag("sheet:close").performClick()
+        settle()
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+
+        val uhd = "filter ${SourceFilter.Only(codes.afk.velvet.core.model.Resolution.Uhd)}"
+        assertEquals(listOf("filter All", uhd, "sources closed", "filter All"), actions.calls)
+    }
+
+    @Test
+    fun aRecreatedPageDoesNotCarryTheChoiceIntoTheSources() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { DetailPhoneHost(DetailSamples.movie, actions, onSheet = { sheet = it }) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+        compose.onNodeWithTag("segment:1").performClick()
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertFalse("the sheet is not restored", checkNotNull(sheet).isOpen)
+        val chosen = actions.calls.count { it.startsWith("filter Only") }
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+
+        assertEquals("the one choice made, none restored", 1, chosen)
+        assertEquals("and the list opened again on All", "filter All", actions.calls.last())
     }
 
     @Test
@@ -126,7 +181,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("sheet:close").performClick()
         settle()
         assertFalse(checkNotNull(sheet).isOpen)
-        assertEquals(listOf("sources closed"), actions.calls)
+        assertEquals(listOf("filter All", "sources closed"), actions.calls)
     }
 
     @Test
@@ -188,7 +243,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("source:a/1").performClick()
         settle()
         assertFalse(checkNotNull(sheet).isOpen)
-        assertEquals(listOf("episode sources tt9100:2:4", "source a/1", "sources closed"), actions.calls)
+        assertEquals(listOf("episode sources tt9100:2:4", "filter All", "source a/1", "sources closed"), actions.calls)
     }
 
     @Test
@@ -213,12 +268,15 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         settle()
         assertTrue(checkNotNull(sheet).isShowing(SOURCES_SHEET))
         compose.onNodeWithText("S2 · E4 · Deadline · 6 found").assertIsDisplayed()
-        assertEquals(listOf("episode sources tt9100:2:4"), actions.calls)
+        assertEquals(listOf("episode sources tt9100:2:4", "filter All"), actions.calls)
 
         compose.onNodeWithTag("sheet:close").performClick()
         settle()
         compose.onNodeWithTag("episode:tt9100:2:5").performClick()
-        assertEquals(listOf("episode sources tt9100:2:4", "sources closed", "episode tt9100:2:5"), actions.calls)
+        assertEquals(
+            listOf("episode sources tt9100:2:4", "filter All", "sources closed", "episode tt9100:2:5"),
+            actions.calls,
+        )
     }
 
     @Test
@@ -227,7 +285,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("btn:sources").performClick()
         settle()
         compose.onNodeWithText("S2 · E3 · Who Is Calling? · 6 found").assertIsDisplayed()
-        assertEquals(emptyList<String>(), actions.calls)
+        assertEquals(listOf("filter All"), actions.calls)
     }
 
     @Test
@@ -289,6 +347,9 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
 
     private companion object {
         const val SETTLED_MILLIS = 1_500L
+
+        /** The POCO's status bar: 77 px at 2.75. */
+        const val STATUS_BAR_DP = 28f
 
         /** The badges' row: 9 dp above it and a line of their type, 19. */
         const val BADGE_ROW_DP = 28f

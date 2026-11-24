@@ -49,10 +49,11 @@ private const val LIKE_POP_FROM = .6f
  * [popKey] pops the glyph from .6 on `Feels.Press` each time it changes, never at first: Uta's like, for My List.
  * [haptic] for the affirmative actions. [diameter] is 48 on a hero, 44 in a top row (a title page's Back and ⋯), and
  * the player's mock has its own (40 in its top row, 56 for the jumps), each with its [glyph]. [content] stands in for
- * [touchTarget] is the square that answers a finger and that the button takes in a layout, the circle centred in it: a
- * circle drawn smaller than 48 dp passes [MinimumTouchTarget] here, and its parent gives the margin this adds (6 dp
- * each side of a 36 dp circle) out of its own gaps, so the drawing stays where the mock puts it. [content] stands in
- * for the glyph where something else fills the circle (the player's play button, which shows the buffer's ring).
+ * [touchTarget] is the square that answers a finger and that the button takes in a layout, the circle centred in it. It
+ * is never under [MinimumTouchTarget], so a circle drawn smaller (a 44 dp top bar's, a 40 dp player's) takes the margin
+ * this adds (2 dp each side of a 44 dp circle) and its parent gives it out of its own gaps and padding: the drawing
+ * stays where the mock puts it. [content] stands in for the glyph where something else fills the circle (the player's
+ * play button, which shows the buffer's ring).
  */
 @Composable
 public fun GlassCircleButton(
@@ -67,7 +68,7 @@ public fun GlassCircleButton(
     haptic: Boolean = false,
     diameter: Dp = CircleSize,
     glyph: Dp = CircleGlyph,
-    touchTarget: Dp = diameter,
+    touchTarget: Dp = maxOf(diameter, MinimumTouchTarget),
     scale: Float = PressScale.CONTROL,
     content: (@Composable BoxScope.() -> Unit)? = null,
 ) {

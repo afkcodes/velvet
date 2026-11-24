@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -41,6 +42,9 @@ internal val AboutWidth = 330.dp
 private val StepSize = 40.dp
 private val StepGlyph = 20.dp
 private val StepperPad = 6.dp
+
+// The steppers answer in 48 dp: 4 dp more each side, which the stepper row's 6 dp padding gives up.
+private val StepBleed = (MinimumTouchTarget - StepSize) / 2
 
 // About this release: its facts as the stats lay theirs out, names 64 wide, 10 before their values, 4 apart.
 private val FactName = 64.dp
@@ -117,7 +121,7 @@ internal fun ColumnScope.DelayStepper(delay: PopContent.Delay, actions: PlayerAc
         if (delay.audio) actions.tuning::onNudgeAudioDelay else actions.tuning::onNudgeSubtitleDelay
     PopLabel(stringResource(if (delay.audio) R.string.player_audio_delay else R.string.player_subtitle_delay))
     Row(
-        Modifier.fillMaxWidth().padding(StepperPad),
+        Modifier.fillMaxWidth().padding(StepperPad - StepBleed),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Step(RemixIcon.Minus, stringResource(R.string.player_earlier), { nudge(-1) }, { nudge(-BIG_STEP) })
@@ -134,6 +138,7 @@ internal fun ColumnScope.DelayStepper(delay: PopContent.Delay, actions: PlayerAc
 private fun Step(icon: RemixIcon, description: String, onClick: () -> Unit, onLongClick: () -> Unit) {
     Box(
         Modifier.pressable(onClick, onLongClick = onLongClick, contentDescription = description)
+            .padding(StepBleed)
             .size(StepSize)
             .background(VelvetColors.chromeOn, VelvetShapes.circle)
             .testTag("player:delay-$description"),
