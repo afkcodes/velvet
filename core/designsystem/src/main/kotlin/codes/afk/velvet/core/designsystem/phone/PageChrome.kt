@@ -26,10 +26,12 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlin.math.roundToInt
 
-// `.topbar`: its 44 dp circles 4 dp under the status bar (the mock's 38 under its 34 dp bar) and 16 dp in.
-private val TopBarTop = 4.dp
-private val TopBarSide = 16.dp
+// `.topbar`: its 44 dp circles 4 dp under the status bar (the mock's 38 under its 34 dp bar) and 16 dp in. A circle
+// answers in 48 dp, so the bar's padding is the mock's less the 2 dp it adds each side: the drawing is where it was.
 private val TopBarCircle = 44.dp
+private val TopBarBleed = (MinimumTouchTarget - TopBarCircle) / 2
+private val TopBarTop = 4.dp - TopBarBleed
+private val TopBarSide = 16.dp - TopBarBleed
 
 /**
  * The top row of a page opened over another (`.topbar`): Back, a circle of frost over [backdrop] at the left, and what

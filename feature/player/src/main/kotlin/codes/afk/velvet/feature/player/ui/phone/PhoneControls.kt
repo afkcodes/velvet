@@ -26,6 +26,7 @@ import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
@@ -43,6 +44,12 @@ private val TopGap = 14.dp
 private val TopEndGap = 10.dp
 internal val TopButton = 40.dp
 internal val TopGlyph = 21.dp
+
+/**
+ * The 4 dp a 40 dp button's 48 dp target adds each side. The top row's padding and gaps are the mock's less this, so
+ * the circles and the words stand where the mock puts them.
+ */
+internal val TopBleed = (MinimumTouchTarget - TopButton) / 2
 
 // `.pmid`: centred 178 from the top; the jumps 56 (glyph 28), play 76 (glyph 36), 44 apart.
 private val TransportCentre = 178.dp
@@ -97,12 +104,13 @@ private fun TopRow(state: PlayerUiState, actions: PlayerActions, picture: Backdr
     val typography = VelvetTheme.typography.player
     val headline = state.headline
     Row(
-        Modifier.fillMaxWidth().padding(start = EdgeStart, end = EdgeEnd, top = TopRowTop),
-        horizontalArrangement = Arrangement.spacedBy(TopGap),
+        Modifier.fillMaxWidth()
+            .padding(start = EdgeStart - TopBleed, end = EdgeEnd - TopBleed, top = TopRowTop - TopBleed),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BackButton(actions, picture)
-        Column(Modifier.weight(1f)) {
+        // The title's own 4 dp above and below keep it where it stood when it is taller than the 48 dp buttons.
+        Column(Modifier.weight(1f).padding(horizontal = TopGap - TopBleed, vertical = TopBleed)) {
             BasicText(
                 headline?.title ?: state.title,
                 style = typography.title,
@@ -113,7 +121,7 @@ private fun TopRow(state: PlayerUiState, actions: PlayerActions, picture: Backdr
                 BasicText(it, style = typography.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(TopEndGap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(TopEndGap - TopBleed * 2)) {
             actions.window?.let { window ->
                 GlassCircleButton(
                     RemixIcon.PictureInPicture,
@@ -138,7 +146,10 @@ private fun TopRow(state: PlayerUiState, actions: PlayerActions, picture: Backdr
     }
 }
 
-/** The top row's Back (`.gcirc` 40), also on its own over the moments that keep the controls away (`.backonly`). */
+/**
+ * The top row's Back (`.gcirc` 40, a 48 dp target), also on its own over the moments that keep the controls away
+ * (`.backonly`).
+ */
 @Composable
 internal fun BackButton(actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
     GlassCircleButton(

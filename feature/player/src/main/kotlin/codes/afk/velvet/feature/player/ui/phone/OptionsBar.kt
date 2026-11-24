@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,11 @@ private val BarHeight = 48.dp
 private val BarInset = 4.dp
 private val ButtonGap = 2.dp
 private val ButtonHeight = 40.dp
+
+// A button answers the bar's whole 48 dp height (the 4 dp inset above and below it is its own), and the glyph-only
+// "More", 44 wide, the 4 dp of the bar's end inset: where it stands and what it draws are as they were.
+private val ButtonBleed = (BarHeight - ButtonHeight) / 2
+private val MoreBleed = 4.dp
 private val ButtonStart = 12.dp
 private val ButtonEnd = 15.dp
 private val ContentGap = 7.dp
@@ -64,8 +70,8 @@ internal class OptionAnchors {
     }
 }
 
-private fun Modifier.anchor(anchors: OptionAnchors, key: OptionKey): Modifier = onPlaced {
-    anchors.place(key, it.positionInRoot().x + it.size.width / 2f)
+private fun Modifier.anchor(anchors: OptionAnchors, key: OptionKey, trailing: Float = 0f): Modifier = onPlaced {
+    anchors.place(key, it.positionInRoot().x + (it.size.width - trailing) / 2f)
 }
 
 /**
@@ -84,7 +90,7 @@ internal fun OptionsBar(
     val buttons = remember(state.panel, anchors, open) { PanelButtons(state.panel.option, anchors, open) }
     val speed = remember(state.tuning.speed) { speedLabel(state.tuning.speed) }
     Row(
-        modifier.frostGlass(backdrop).height(BarHeight).padding(BarInset).testTag("player:options"),
+        modifier.frostGlass(backdrop).height(BarHeight).padding(start = BarInset).testTag("player:options"),
         horizontalArrangement = Arrangement.spacedBy(ButtonGap),
     ) {
         if (state.episode != null) {
@@ -127,13 +133,15 @@ private fun PanelOption(
     value: String? = null,
 ) {
     val key = checkNotNull(panel.option) { "$panel has no button" }
+    val trailing = if (label == null) MoreBleed else 0.dp
     Option(
         icon,
         label,
         value,
         buttons.lit == key,
         { buttons.open(panel) },
-        Modifier.anchor(buttons.anchors, key).testTag("player:open-${panel.name.lowercase(Locale.ROOT)}"),
+        Modifier.anchor(buttons.anchors, key, with(LocalDensity.current) { trailing.toPx() })
+            .testTag("player:open-${panel.name.lowercase(Locale.ROOT)}"),
     )
 }
 
@@ -157,6 +165,7 @@ private fun Option(
     Row(
         modifier
             .pressable(onClick, source = source, contentDescription = description)
+            .padding(top = ButtonBleed, bottom = ButtonBleed, end = if (label == null) MoreBleed else 0.dp)
             .height(ButtonHeight)
             .background(if (lit) Lit else Color.Transparent, VelvetShapes.pill)
             .padding(start = ButtonStart, end = if (label == null) ButtonStart else ButtonEnd),

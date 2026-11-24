@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -157,6 +158,17 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
     @Test @Config(fontScale = 1.3f) fun largeFont130() = show(SeeAllSamples.drama, "phone-see-all-font-130")
 
     @Test @Config(fontScale = 2f) fun largeFont200() = show(SeeAllSamples.drama, "phone-see-all-font-200")
+
+    @Test
+    fun theBackCircleIs44DpInA48DpTargetThatLeavesItWhereItWas() {
+        show(SeeAllSamples.loaded)
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+        assertEquals(48f, (back.right - back.left).value, 0.1f)
+        assertEquals(48f, (back.bottom - back.top).value, 0.1f)
+        // `.topbar`: the circle 16 dp in and 4 dp under the status bar (28 dp on the POCO).
+        assertEquals(16f, back.left.value + 2f, 0.3f)
+        assertEquals(28f + 4f, back.top.value + 2f, 0.3f)
+    }
 
     @Test fun oneGenre() = show(SeeAllSamples.drama, "phone-see-all-genre")
 

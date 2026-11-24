@@ -4,9 +4,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.down
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -58,6 +60,48 @@ class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
             ),
             recorder.calls,
         )
+    }
+
+    @Test
+    fun everyButtonOfTheControlsAnswersAThumbIn48DpAndItsDrawingStandsWhereTheMockPutsIt() {
+        show(PhoneSamples.playing)
+        val tags =
+            listOf(
+                "player:back",
+                "player:pip",
+                "player:lock",
+                "player:seek-back",
+                "player:play-pause",
+                "player:seek-forward",
+                "player:open-episodes",
+                "player:open-subtitles",
+                "player:open-audio",
+                "player:open-speed",
+                "player:open-fit",
+                "player:next",
+                "player:open-menu",
+            )
+        tags.forEach { tag ->
+            val bounds = compose.onNodeWithTag(tag).getBoundsInRoot()
+            assertTrue("$tag is ${bounds.right - bounds.left} wide", (bounds.right - bounds.left).value >= 47.9f)
+            assertTrue("$tag is ${bounds.bottom - bounds.top} tall", (bounds.bottom - bounds.top).value >= 47.9f)
+        }
+
+        // The 40 dp Back is drawn 44 from the left and 18 from the top (`.ptop`), in its 48 dp target.
+        val back = compose.onNodeWithTag("player:back").getBoundsInRoot()
+        assertEquals(44f, back.left.value + 4f, 0.3f)
+        assertEquals(18f, back.top.value + 4f, 0.3f)
+        // The lock is drawn 32 from the right; the picture-in-picture beside it 10 before it.
+        val lock = compose.onNodeWithTag("player:lock").getBoundsInRoot()
+        val pip = compose.onNodeWithTag("player:pip").getBoundsInRoot()
+        assertEquals(32f, (compose.onRoot().getBoundsInRoot().right - lock.right).value + 4f, 0.3f)
+        assertEquals(10f, (lock.left - pip.right).value + 8f, 0.3f)
+        // The options bar's buttons take the bar's whole height, and the last takes 4 dp of its end.
+        val bar = compose.onNodeWithTag("player:options").getBoundsInRoot()
+        val more = compose.onNodeWithTag("player:open-menu").getBoundsInRoot()
+        assertEquals(bar.top.value, more.top.value, 0.1f)
+        assertEquals(bar.bottom.value, more.bottom.value, 0.1f)
+        assertEquals(bar.right.value, more.right.value, 0.1f)
     }
 
     @Test

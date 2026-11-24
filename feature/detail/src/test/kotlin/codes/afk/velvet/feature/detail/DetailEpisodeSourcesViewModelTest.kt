@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.detail
 import app.cash.turbine.test
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.Video
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.minutes
@@ -113,6 +114,35 @@ class DetailEpisodeSourcesViewModelTest : DetailViewModelTestBase() {
             assertEquals("tt5:1:1", shown.sources.videoId)
             assertEquals("S1 · E1 · Episode title 1.1", shown.sources.subject)
             assertEquals(1, shown.found.found)
+        }
+    }
+
+    @Test
+    fun `a resolution chosen on one list is not carried to another video's`() = runTest {
+        showing(series())
+        answering("tt5:1:1", results(answered(aio, remux, webHd)))
+        answering("tt5:2:3", results(answered(aio, remux, webHd), answered(torrentio, slow)))
+        val model = model()
+
+        model.state.test {
+            model.onSourcesOf("tt5:2:3")
+            model.onSourceFilter(SourceFilter.Only(Resolution.Uhd))
+            val chosen = page().found
+            assertEquals(2, chosen.rows.size)
+            assertTrue(chosen.filters.single { it.label == "4K" }.selected)
+
+            // Another episode's sheet, and Play's own: each opens on all of its releases.
+            model.onSourcesOf("tt5:1:1")
+            val plays = page()
+            assertEquals("tt5:1:1", plays.sources.videoId)
+            assertEquals(2, plays.found.rows.size)
+            assertTrue(plays.found.filters.first().selected)
+
+            // The choice is still its own list's: opening a sheet is what starts a list on All again (the screen's).
+            model.onSourcesOf("tt5:2:3")
+            val again = page().found
+            assertEquals(2, again.rows.size)
+            assertTrue(again.filters.single { it.label == "4K" }.selected)
         }
     }
 
