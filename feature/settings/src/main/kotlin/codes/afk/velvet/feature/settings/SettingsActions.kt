@@ -5,6 +5,13 @@ import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 
+/** The playback choices that are a switch. */
+internal enum class PlaybackSwitch {
+    MatchFrameRate,
+    AskBeforeResuming,
+    FindIntroTimings,
+}
+
 /**
  * Everything the user can do in Settings, as the screens call it. The route implements it with the ViewModel and the
  * app's navigation; a test implements it by recording.
@@ -26,9 +33,7 @@ internal interface SettingsActions {
 
     fun onSubtitles(mode: SubtitleMode)
 
-    fun onMatchFrameRate(on: Boolean)
-
-    fun onAskBeforeResuming(on: Boolean)
+    fun onPlaybackSwitch(switch: PlaybackSwitch, on: Boolean)
 
     fun onFocusStyle(style: TvFocusStyle)
 

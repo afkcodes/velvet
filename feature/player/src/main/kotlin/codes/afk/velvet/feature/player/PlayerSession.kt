@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.IntroTimingsRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.PreferencesRepository
@@ -50,6 +51,7 @@ constructor(
     val meta: MetaRepository,
     val choices: PlayerChoicesRepository,
     val releases: ReleaseFinder,
+    val introTimings: IntroTimingsRepository,
     val clock: Clock,
 )
 

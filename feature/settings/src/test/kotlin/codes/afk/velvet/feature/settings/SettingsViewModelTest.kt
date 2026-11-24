@@ -165,6 +165,7 @@ class SettingsViewModelTest {
             viewModel.onPlayback { it.copy(subtitles = SubtitleMode.Off) }
             viewModel.onPlayback { it.copy(matchFrameRate = false) }
             viewModel.onPlayback { it.copy(askBeforeResuming = false) }
+            viewModel.onPlayback { it.copy(findIntroTimings = false) }
             val playback = expectMostRecentItem().playback
 
             assertEquals(PreferredQuality.Uhd, playback.quality)
@@ -173,6 +174,7 @@ class SettingsViewModelTest {
             assertEquals(SubtitleMode.Off, playback.subtitles)
             assertEquals(false, playback.matchFrameRate)
             assertEquals(false, playback.askBeforeResuming)
+            assertEquals(false, playback.findIntroTimings)
         }
     }
 

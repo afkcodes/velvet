@@ -59,6 +59,8 @@ internal abstract class ObserverBindings {
 @InstallIn(SingletonComponent::class)
 internal abstract class PlayerBindings {
     @Binds abstract fun playerChoicesRepository(repository: DefaultPlayerChoicesRepository): PlayerChoicesRepository
+
+    @Binds abstract fun introTimingsRepository(repository: DefaultIntroTimingsRepository): IntroTimingsRepository
 }
 
 @Module

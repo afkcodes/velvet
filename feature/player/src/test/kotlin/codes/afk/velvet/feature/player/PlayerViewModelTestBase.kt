@@ -17,6 +17,7 @@ import codes.afk.velvet.core.playback.PlayerState
 import codes.afk.velvet.core.playback.SubtitleTrackOption
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.playback.VideoDiagnostics
+import codes.afk.velvet.core.testing.FakeIntroTimingsRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
 import codes.afk.velvet.core.testing.FakePlayerController
@@ -51,6 +52,7 @@ internal abstract class PlayerViewModelTestBase {
     val streams = FakeStreamRepository()
     val choices = FakePlayerChoicesRepository()
     val clock = FixedClock()
+    val introTimings = FakeIntroTimingsRepository()
 
     val releases = ReleaseFinder(streams, preferences)
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
@@ -90,6 +92,7 @@ internal abstract class PlayerViewModelTestBase {
                     meta,
                     choices,
                     releases,
+                    introTimings,
                     clock,
                 ),
             )

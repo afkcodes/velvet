@@ -49,6 +49,7 @@ internal val everyPart: BackupData =
                     subtitles = SubtitleMode.Off,
                     matchFrameRate = false,
                     askBeforeResuming = false,
+                    findIntroTimings = false,
                 ),
                 TvFocusStyle.Depth,
                 SubtitleStyle(
@@ -138,6 +139,20 @@ class BackupPayloadTest {
         assertEquals(SubtitleStyle(), preferences.subtitleStyle)
         assertEquals(PreferredQuality.Uhd, preferences.playback.quality)
         assertEquals(TvFocusStyle.Loupe, preferences.focusStyle)
+    }
+
+    @Test
+    fun `a backup made before intro timings restores them on, and one with them off keeps them off`() {
+        val before =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"quality":"Uhd"}}}"""
+        val off =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"findIntroTimings":false}}}"""
+
+        assertTrue((decode(before) as Outcome.Success).value.preferences.playback.findIntroTimings)
+        assertFalse((decode(off) as Outcome.Success).value.preferences.playback.findIntroTimings)
+        assertTrue(encodePayload(everyPart, created).decodeToString().contains(""""findIntroTimings":false"""))
     }
 
     @Test

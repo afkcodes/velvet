@@ -61,7 +61,8 @@ constructor(
     private val upNext = UpNextModel(request, controller, services, session, local, viewModelScope)
     private val episodes = EpisodesModel(request, services, session, local, viewModelScope)
     private val tuningModel = TuningModel(controller, services, session, local, viewModelScope)
-    private val skips = SkipModel(controller, local)
+    private val skips =
+        SkipModel(controller, local, session.playing.map { it?.videoId }, services.introTimings::timings)
 
     /** Play, seek, tracks: what they do to the playback. */
     val transport: TransportActions = TransportModel(controller, controls)

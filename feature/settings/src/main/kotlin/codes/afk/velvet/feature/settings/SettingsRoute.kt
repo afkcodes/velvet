@@ -62,9 +62,13 @@ internal fun SettingsHost(
 
                 override fun onSubtitles(mode: SubtitleMode) = viewModel.onPlayback { it.copy(subtitles = mode) }
 
-                override fun onMatchFrameRate(on: Boolean) = viewModel.onPlayback { it.copy(matchFrameRate = on) }
-
-                override fun onAskBeforeResuming(on: Boolean) = viewModel.onPlayback { it.copy(askBeforeResuming = on) }
+                override fun onPlaybackSwitch(switch: PlaybackSwitch, on: Boolean) = viewModel.onPlayback {
+                    when (switch) {
+                        PlaybackSwitch.MatchFrameRate -> it.copy(matchFrameRate = on)
+                        PlaybackSwitch.AskBeforeResuming -> it.copy(askBeforeResuming = on)
+                        PlaybackSwitch.FindIntroTimings -> it.copy(findIntroTimings = on)
+                    }
+                }
 
                 override fun onFocusStyle(style: TvFocusStyle) = viewModel.onFocusStyle(style)
 

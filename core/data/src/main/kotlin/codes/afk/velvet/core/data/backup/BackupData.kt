@@ -79,6 +79,8 @@ internal data class PreferencesJson(
     val subtitles: String = SubtitleMode.WhenNeeded.name,
     val matchFrameRate: Boolean = true,
     val askBeforeResuming: Boolean = true,
+    /** Optional within version 1: a backup made before intro timings restores as on. */
+    val findIntroTimings: Boolean = true,
     val focusStyle: String = TvFocusStyle.Projector.name,
     /** Optional within version 1: a backup made before the subtitle style restores the default style. */
     val subtitleStyle: SubtitleStyleJson? = null,
@@ -172,6 +174,7 @@ private fun AppPreferences.toJson() =
         subtitles = playback.subtitles.name,
         matchFrameRate = playback.matchFrameRate,
         askBeforeResuming = playback.askBeforeResuming,
+        findIntroTimings = playback.findIntroTimings,
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toJson(),
     )
@@ -199,6 +202,7 @@ private fun PreferencesJson.toModel() =
                 subtitles = subtitles.asEnum(SubtitleMode.WhenNeeded),
                 matchFrameRate = matchFrameRate,
                 askBeforeResuming = askBeforeResuming,
+                findIntroTimings = findIntroTimings,
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
         subtitleStyle = subtitleStyle?.toModel() ?: SubtitleStyle(),

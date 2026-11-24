@@ -1,5 +1,8 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.IntroTimings
+import codes.afk.velvet.core.model.SkipSpan
 import codes.afk.velvet.core.model.SubtitleEdge
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.Chapter
@@ -71,6 +74,49 @@ internal class PlayerSkipAndWindowTest : MomentsTestBase() {
             assertNull(model.state.value.skip)
         }
     }
+
+    @Test
+    fun `a file without chapters is offered the database's intro, and never skipped by itself`() = runPlayerTest {
+        introTimings.timings = IntroTimings(intro = SkipSpan(10_000, 90_000), recap = SkipSpan(0, 8_000))
+        chooseWithOrigin(videoId = "tt1:1:3")
+        val model = viewModel(PlayerRequest(ContentType.Series, "tt1:1:3", "Severance"))
+        model.state.observe {
+            controller.positionMs = 5_000
+            controller.report(PlayerState(PlaybackStatus.Playing, durationMs = 3_000_000))
+            nextLook()
+            assertEquals(SkipUi(SkipKind.Recap, 8_000), expectMostRecentItem().skip)
+
+            controller.positionMs = 30_000
+            nextLook()
+            assertEquals(SkipUi(SkipKind.Intro, 90_000), expectMostRecentItem().skip)
+            assertEquals(listOf("tt1:1:3"), introTimings.requests)
+            assertTrue(controller.commands.none { it.startsWith("seekTo") })
+
+            model.moments.onSkip()
+            assertTrue("seekTo(90000)" in controller.commands)
+        }
+    }
+
+    @Test
+    fun `the file's chapters win over the database's intro and recap, which are not offered beside them`() =
+        runPlayerTest {
+            introTimings.timings =
+                IntroTimings(intro = SkipSpan(10_000, 50_000), recap = SkipSpan(2_900_000, 3_100_000))
+            chooseWithOrigin(videoId = "tt1:1:3")
+            viewModel(PlayerRequest(ContentType.Series, "tt1:1:3", "Severance")).state.observe {
+                playingWithChapters(positionMs = 30_000)
+                nextLook()
+                assertEquals(SkipUi(SkipKind.Recap, 45_000), expectMostRecentItem().skip)
+
+                controller.positionMs = 130_000
+                nextLook()
+                assertEquals(SkipUi(SkipKind.Intro, 200_000), expectMostRecentItem().skip)
+
+                controller.positionMs = 2_950_000
+                nextLook()
+                assertNull(expectMostRecentItem().skip)
+            }
+        }
 
     // --- picture in picture ---------------------------------------------------------------------------------------
 

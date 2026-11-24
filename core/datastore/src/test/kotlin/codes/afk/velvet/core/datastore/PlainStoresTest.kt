@@ -60,6 +60,7 @@ class PlainStoresTest {
                     subtitles = SubtitleMode.Off,
                     matchFrameRate = false,
                     askBeforeResuming = false,
+                    findIntroTimings = false,
                 ),
                 TvFocusStyle.Depth,
                 SubtitleStyle(
@@ -99,6 +100,13 @@ class PlainStoresTest {
         assertEquals(SubtitleMode.WhenNeeded, loaded.playback.subtitles)
         assertEquals(TvFocusStyle.Projector, loaded.focusStyle)
         assertEquals(false, loaded.playback.askBeforeResuming)
+    }
+
+    @Test
+    fun `a file from before intro timings reads them as on`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd","resume":false}""")
+
+        assertEquals(true, preferences().preferences.first().playback.findIntroTimings)
     }
 
     @Test

@@ -128,8 +128,9 @@ class SettingsPhoneTest : PocoScreenshotTest() {
 
         compose.onNodeWithTag("settings:frame-rate").performClick()
         compose.onNodeWithTag("settings:ask-before-resuming").performClick()
+        compose.onNodeWithTag("settings:intro-timings").performScrollTo().performClick()
 
-        assertEquals(listOf("frameRate:false", "askBeforeResuming:false"), actions.calls)
+        assertEquals(listOf("frameRate:false", "askBeforeResuming:false", "introTimings:false"), actions.calls)
     }
 
     @Test

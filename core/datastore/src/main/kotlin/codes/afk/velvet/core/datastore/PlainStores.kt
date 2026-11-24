@@ -76,6 +76,8 @@ internal data class StoredPreferences(
     /** Stored as `resume` since the setting began, so a file written then reads as it was set. */
     @SerialName("resume") val askBeforeResuming: Boolean = true,
     val focusStyle: String = "",
+    /** Absent from files written before the intro timings choice: they read as on. */
+    val findIntroTimings: Boolean = true,
     /** Absent from files written before the subtitle style page: they read as the default style. */
     val subtitleStyle: StoredSubtitleStyle = StoredSubtitleStyle(),
 )
@@ -106,6 +108,7 @@ internal fun StoredPreferences.toModel(): AppPreferences =
                 subtitles = subtitles.asEnum(SubtitleMode.WhenNeeded),
                 matchFrameRate = matchFrameRate,
                 askBeforeResuming = askBeforeResuming,
+                findIntroTimings = findIntroTimings,
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
         subtitleStyle = subtitleStyle.toModel(),
@@ -134,6 +137,7 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         subtitles = playback.subtitles.name,
         matchFrameRate = playback.matchFrameRate,
         askBeforeResuming = playback.askBeforeResuming,
+        findIntroTimings = playback.findIntroTimings,
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toStored(),
     )

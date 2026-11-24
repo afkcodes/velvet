@@ -23,6 +23,7 @@ internal const val ADDON_HEALTH_FILE = "addon_health.json"
 internal const val PLAYER_CHOICES_FILE = "player_choices.json"
 internal const val QUALITY_FILE = "quality.json"
 internal const val LAST_BACKUP_FILE = "last_backup.json"
+internal const val INTRO_TIMINGS_FILE = "intro_timings.json"
 
 /** DataStore does all its reading and writing on this scope, on the app's injected IO dispatcher. */
 internal fun scopeOn(ioDispatcher: CoroutineDispatcher) = CoroutineScope(SupervisorJob() + ioDispatcher)
