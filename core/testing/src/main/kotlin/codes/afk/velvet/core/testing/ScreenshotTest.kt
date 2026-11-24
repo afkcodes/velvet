@@ -62,10 +62,14 @@ public abstract class PocoScreenshotTest : ScreenshotTest() {
         allowWindowBlurs()
     }
 
-    /** Shows [content] in a window with the POCO's insets. */
-    protected fun showOnPoco(content: @Composable () -> Unit) {
+    /**
+     * Shows [content] in a window with the POCO's insets. A positive [keyboardPx] is a keyboard that tall (a typical
+     * one is about 800 px on this phone), open under the page.
+     */
+    protected fun showOnPoco(keyboardPx: Int = 0, content: @Composable () -> Unit) {
+        val insets = if (keyboardPx > 0) pocoInsetsWithKeyboard(keyboardPx) else PocoInsets
         compose.setContent {
-            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(PocoInsets)) { content() }
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(insets)) { content() }
         }
         compose.waitForIdle()
     }
@@ -76,11 +80,18 @@ public abstract class PocoScreenshotTest : ScreenshotTest() {
     }
 
     private companion object {
-        val PocoInsets: WindowInsetsCompat =
+        val PocoInsets: WindowInsetsCompat = pocoInsets().build()
+
+        fun pocoInsetsWithKeyboard(keyboardPx: Int): WindowInsetsCompat =
+            pocoInsets()
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboardPx))
+                .setVisible(WindowInsetsCompat.Type.ime(), true)
+                .build()
+
+        fun pocoInsets(): WindowInsetsCompat.Builder =
             WindowInsetsCompat.Builder()
                 .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, POCO_STATUS_BAR_PX, 0, 0))
                 .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, POCO_NAVIGATION_PX))
-                .build()
     }
 }
 
