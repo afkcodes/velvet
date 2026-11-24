@@ -3,9 +3,13 @@ package codes.afk.velvet.feature.search
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -139,6 +143,47 @@ class SearchPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("search:movies").assertExists()
         compose.onNodeWithTag("search:series").assertDoesNotExist()
         captureWindow("phone-search-found-movies-only")
+    }
+
+    /** The screen over a state the test changes, as the ViewModel's would arrive. */
+    private fun showLive(start: SearchUiState): (SearchUiState) -> Unit {
+        var state by mutableStateOf(start)
+        showOnPoco { VelvetTheme(FormFactor.Phone) { SearchPhoneScreen(state, actions) } }
+        compose.waitForIdle()
+        return { state = it }
+    }
+
+    @Test
+    fun `a state that lags behind fast typing never takes letters back`() {
+        val answer = showLive(SearchSamples.hint)
+        val field = compose.onNodeWithTag("search:field")
+
+        field.performTextInput("s")
+        field.performTextInput("e")
+        compose.waitForIdle()
+        // The ViewModel's state answers the first letter only now, after the second was typed.
+        answer(SearchSamples.hint.copy(query = "s"))
+        compose.waitForIdle()
+
+        field.assertTextEquals("se")
+    }
+
+    @Test
+    fun `a recent search chosen elsewhere fills the field, even one typed before`() {
+        val answer = showLive(SearchSamples.hint)
+        val field = compose.onNodeWithTag("search:field")
+        field.performTextInput("dune")
+        compose.waitForIdle()
+        answer(SearchSamples.hint.copy(query = "dune"))
+        compose.onNodeWithTag("search:clear").performClick()
+        compose.waitForIdle()
+        answer(SearchSamples.hint)
+        compose.waitForIdle()
+
+        answer(SearchSamples.hint.copy(query = "dune"))
+        compose.waitForIdle()
+
+        field.assertTextEquals("dune")
     }
 
     @Test

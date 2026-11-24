@@ -216,9 +216,28 @@ private fun ClearButton(field: TextFieldState, actions: SearchActions) {
     }
 }
 
-/** The field and the ViewModel say the same text: typing goes up, a recent search chosen elsewhere comes down. */
+/**
+ * The field and the ViewModel say the same text: typing goes up, a recent search chosen elsewhere comes down.
+ *
+ * The state answers each text the field sent a moment later, so while someone types it is behind: "s" arrives when the
+ * field already holds "se". A text the field sent itself is never written back; only one the ViewModel set (a recent
+ * search) is. Once the state answers the field's latest text it has caught up, and what was sent is forgotten.
+ */
 @Composable
 private fun SyncField(field: TextFieldState, query: String, actions: SearchActions) {
-    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(actions::onQueryChange) }
-    LaunchedEffect(query) { if (field.text.toString() != query) field.setTextAndPlaceCursorAtEnd(query) }
+    val sent = remember { ArrayList<String>() }
+    LaunchedEffect(field) {
+        snapshotFlow { field.text.toString() }
+            .collect {
+                sent += it
+                actions.onQueryChange(it)
+            }
+    }
+    LaunchedEffect(query) {
+        when {
+            query == sent.lastOrNull() -> sent.clear()
+            query in sent -> Unit
+            field.text.toString() != query -> field.setTextAndPlaceCursorAtEnd(query)
+        }
+    }
 }
