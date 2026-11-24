@@ -67,6 +67,9 @@ import codes.afk.velvet.feature.player.ui.TrackPanel
 
 private val ScrimHeight = 150.dp
 private val BottomLift = 132.dp
+
+/** While the controls are up, subtitles that keep clear of them stand at least this far up, over the scrub bar. */
+private val SubtitleClearance = 160.dp
 private val PanelEdge = VelvetSpacing.tvEdge
 
 /**
@@ -113,7 +116,12 @@ internal fun PlayerTvScreen(
             .focusable()
     ) {
         live.Video(state.tuning.fit, Modifier.fillMaxSize())
-        SubtitleOverlay(live, FormFactor.Tv, lift = if (controlsShown) BottomLift else 0.dp)
+        SubtitleOverlay(
+            live,
+            state.subtitleStyle,
+            FormFactor.Tv,
+            clearance = if (controlsShown) SubtitleClearance else 0.dp,
+        )
         AnimatedVisibility(
             visible = controlsShown,
             enter = fadeIn(tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing)),

@@ -21,8 +21,10 @@ import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.VideoFrames
 import codes.afk.velvet.core.playback.VideoStill
 import codes.afk.velvet.feature.player.ui.phone.PhonePlayerWindow
+import codes.afk.velvet.feature.player.ui.phone.PictureInPictureEffects
 import codes.afk.velvet.feature.player.ui.phone.PlayerPhoneScreen
 import codes.afk.velvet.feature.player.ui.phone.rememberLevelControls
+import codes.afk.velvet.feature.player.ui.phone.rememberPictureInPictureWindow
 import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
 import codes.afk.velvet.feature.player.ui.tv.TvPlayerWindow
 import kotlinx.coroutines.flow.StateFlow
@@ -104,8 +106,9 @@ internal fun PlayerPhone(
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val live = remember(viewModel) { viewModel.live(VideoFrames()) }
+    val pip = rememberPictureInPictureWindow()
     val actions =
-        remember(viewModel, navigation) {
+        remember(viewModel, navigation, pip) {
             PlayerActions(
                 viewModel.controls,
                 viewModel.transport,
@@ -113,9 +116,11 @@ internal fun PlayerPhone(
                 viewModel.tuning,
                 viewModel.gestures,
                 Leave(viewModel::onLeave, navigation),
+                window = pip,
             )
         }
     PhonePlayerWindow()
+    PictureInPictureEffects(pip, state, actions)
     PlayerEffects(state, actions, tv = false, onStop = viewModel::onStopped)
     PlayerPhoneScreen(state, live, actions, rememberLevelControls(), modifier)
 }

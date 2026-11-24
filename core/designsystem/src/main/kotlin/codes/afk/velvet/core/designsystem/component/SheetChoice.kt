@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.phone.Swatch
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -38,7 +40,8 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * One choice of a setting on its sheet (the mock's `.pick`): its [label], a [tag] beside it when it has one
  * ("Default"), what it means under it ([meaning]), how many it holds at the row's end ([value]: "8 episodes", "3"), and
- * the tick when it is the one [selected].
+ * the tick when it is the one [selected]. A choice of a colour shows it as a [swatch] before its label, as the row that
+ * opened the sheet does.
  */
 @Immutable
 public class SheetChoice(
@@ -48,6 +51,7 @@ public class SheetChoice(
     public val tag: String? = null,
     public val selected: Boolean = false,
     public val value: String? = null,
+    public val swatch: Color? = null,
 )
 
 /**
@@ -120,6 +124,7 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: () -> Unit) 
             ) {
                 val label =
                     if (choice.selected) type.sheetAction.copy(fontWeight = FontWeight.SemiBold) else type.sheetAction
+                choice.swatch?.let { Swatch(it) }
                 BasicText(choice.label, style = label, maxLines = 1)
                 choice.tag?.let { ChoiceTag(it) }
             }

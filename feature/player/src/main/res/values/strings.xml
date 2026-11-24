@@ -9,6 +9,7 @@
     <string name="player_audio">Audio</string>
     <string name="player_more">More</string>
     <string name="player_lock">Lock the screen</string>
+    <string name="player_pip">Picture in picture</string>
     <string name="player_info">Playback info</string>
     <string name="player_info_on">On</string>
     <string name="player_info_off">Off</string>
@@ -71,6 +72,8 @@
     <string name="player_play_in">Play in %1$d</string>
     <string name="player_watch_credits">Watch credits</string>
     <string name="player_credits">Credits</string>
+    <string name="player_skip_intro">Skip intro</string>
+    <string name="player_skip_recap">Skip recap</string>
     <string name="player_hold_to_unlock">Hold to unlock</string>
     <string name="player_keep_watching">Keep watching</string>
     <string name="player_done">I’m done</string>

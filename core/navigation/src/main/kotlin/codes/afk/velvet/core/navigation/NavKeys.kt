@@ -22,6 +22,7 @@ public val NavKeysConfiguration: SavedStateConfiguration = SavedStateConfigurati
             subclass(Backup::class)
             subclass(SeeAll::class)
             subclass(AddonPage::class)
+            subclass(SubtitleStylePage::class)
             subclass(Player::class)
         }
     }

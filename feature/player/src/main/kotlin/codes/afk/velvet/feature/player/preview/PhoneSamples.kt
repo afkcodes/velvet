@@ -21,7 +21,8 @@ import codes.afk.velvet.feature.player.ReleaseAboutUi
 import codes.afk.velvet.feature.player.ReleaseUi
 import codes.afk.velvet.feature.player.ResumePrompt
 import codes.afk.velvet.feature.player.ScreenSide
-import codes.afk.velvet.feature.player.SkipIntroUi
+import codes.afk.velvet.feature.player.SkipKind
+import codes.afk.velvet.feature.player.SkipUi
 import codes.afk.velvet.feature.player.SoundNoticeUi
 import codes.afk.velvet.feature.player.StartingUi
 import codes.afk.velvet.feature.player.StatRow
@@ -43,12 +44,12 @@ private const val MOCK_BUFFERED_MS = MOCK_DURATION_MS * 52 / 100
 private const val CREDITS_POSITION_MS = MOCK_DURATION_MS * 92 / 100
 
 /** The phone's made-up film, where the mock has it (or [inTheCredits]): lit, so the glass has something to blur. */
-internal fun phoneLive(cue: SubtitleCue.Text? = null, inTheCredits: Boolean = false): PreviewLive =
+internal fun phoneLive(vararg cues: SubtitleCue, inTheCredits: Boolean = false): PreviewLive =
     PreviewLive(
         if (inTheCredits) CREDITS_POSITION_MS else MOCK_POSITION_MS,
         MOCK_BUFFERED_MS,
         MOCK_DURATION_MS,
-        cue,
+        cues.toList(),
         lamps = true,
     )
 
@@ -210,7 +211,12 @@ internal object PhoneSamples {
             stillWatching = StillWatchingUi("Severance", "Attila", episodesInARow = 3),
         )
 
-    val skipIntro = playing.copy(controlsVisible = false, skipIntro = SkipIntroUi("Skip intro", targetMs = MINUTE))
+    val skipIntro = playing.copy(controlsVisible = false, skip = SkipUi(SkipKind.Intro, targetMs = MINUTE))
+
+    val skipRecap = playing.copy(controlsVisible = false, skip = SkipUi(SkipKind.Recap, targetMs = MINUTE))
+
+    /** In the picture-in-picture window: the film and its subtitles, whatever else the state holds. */
+    val pictureInPicture = playing.copy(controlsVisible = false, pip = true, skip = SkipUi(SkipKind.Intro, MINUTE))
 
     val locked = playing.copy(controlsVisible = false, lock = LockUi(locked = true, hintVisible = true))
 

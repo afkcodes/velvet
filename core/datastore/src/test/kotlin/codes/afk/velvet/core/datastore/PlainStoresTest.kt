@@ -1,11 +1,17 @@
 package codes.afk.velvet.core.datastore
 
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.SubtitleColor
+import codes.afk.velvet.core.model.SubtitleEdge
+import codes.afk.velvet.core.model.SubtitleHeight
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.SubtitleSize
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import java.io.File
@@ -56,6 +62,14 @@ class PlainStoresTest {
                     askBeforeResuming = false,
                 ),
                 TvFocusStyle.Depth,
+                SubtitleStyle(
+                    size = SubtitleSize.Huge,
+                    color = SubtitleColor.Yellow,
+                    edge = SubtitleEdge.Box,
+                    boxDarkness = BoxDarkness.Dark,
+                    height = SubtitleHeight.Raised,
+                    keepClearOfControls = false,
+                ),
             )
         val firstRun = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         preferencesStore({ file("p.json") }, firstRun) {}.update { chosen }
@@ -85,6 +99,25 @@ class PlainStoresTest {
         assertEquals(SubtitleMode.WhenNeeded, loaded.playback.subtitles)
         assertEquals(TvFocusStyle.Projector, loaded.focusStyle)
         assertEquals(false, loaded.playback.askBeforeResuming)
+    }
+
+    @Test
+    fun `a file from before the subtitle style reads as the default style`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd","focusStyle":"Loupe"}""")
+
+        assertEquals(SubtitleStyle(), preferences().preferences.first().subtitleStyle)
+    }
+
+    @Test
+    fun `a subtitle choice this version does not know falls back to its default, the rest are kept`() = runTest {
+        file("p.json")
+            .writeText(
+                """{"subtitleStyle":{"size":"Giant","color":"Cyan","edge":"Glow","keepClearOfControls":false}}"""
+            )
+
+        val style = preferences().preferences.first().subtitleStyle
+
+        assertEquals(SubtitleStyle(color = SubtitleColor.Cyan, keepClearOfControls = false), style)
     }
 
     @Test

@@ -146,5 +146,5 @@ internal sealed interface GestureUi {
     data class Level(val kind: LevelKind, val percent: Int) : GestureUi
 }
 
-/** "Skip intro": seeks to [targetMs]. */
-@Immutable internal data class SkipIntroUi(val label: String, val targetMs: Long)
+/** "Skip intro" or "Skip recap", while the film is in that chapter: seeks to [targetMs], where it ends. */
+@Immutable internal data class SkipUi(val kind: SkipKind, val targetMs: Long)

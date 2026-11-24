@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.TrackId
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -163,8 +164,11 @@ internal data class PlayerUiState(
     val lock: LockUi = LockUi(),
     /** What the last gesture is changing, for its indicator; null once it fades. */
     val gesture: GestureUi? = null,
-    /** The "Skip intro" button; null while no timing source says where the intro ends (none does yet). */
-    val skipIntro: SkipIntroUi? = null,
+    /**
+     * "Skip intro" or "Skip recap" while the playhead is inside a chapter of the container named so; null otherwise,
+     * and for files without chapters (no other timing source yet).
+     */
+    val skip: SkipUi? = null,
     /**
      * The episode after this one, by its video id, once the series' episodes are known; null for a film or the last.
      */
@@ -173,6 +177,12 @@ internal data class PlayerUiState(
     val about: ReleaseAboutUi? = null,
     /** The phone's top row: the episode's title over "Severance · S2, E3", or the film's name; null until known. */
     val headline: Headline? = null,
+    /** How the viewer wants subtitles to look (Settings, Subtitle style). */
+    val subtitleStyle: SubtitleStyle = SubtitleStyle(),
+    /** The picture's width over its height, once known: the picture-in-picture window takes its shape. */
+    val videoAspect: Float? = null,
+    /** The phone's player is in its picture-in-picture window: the picture and its subtitles, nothing else. */
+    val pip: Boolean = false,
 ) {
     val isPlaying: Boolean
         get() = playback == PlaybackUi.Playing

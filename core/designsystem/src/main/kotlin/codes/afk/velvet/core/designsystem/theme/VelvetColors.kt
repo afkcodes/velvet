@@ -106,4 +106,26 @@ public object VelvetColors {
 
     /** The warm light at the top of a browsing page (`.glow`): at its middle. */
     public val glow: Color = Color(red = 120, green = 96, blue = 70).copy(alpha = 0.32f)
+
+    // ---- Subtitles: the inks the viewer can choose (the subtitle style page), each light enough to read over a dark
+    // edge and over a bright picture with its shadow.
+
+    /** White, the default: Bone, as the mock's swatch is. */
+    public val subtitleWhite: Color = bone
+
+    /** A warmer white, softer on a dark room's eyes. */
+    public val subtitleWarmWhite: Color = Color(0xFFF4E4C4)
+
+    /** The classic subtitle yellow, softened. */
+    public val subtitleYellow: Color = Color(0xFFF3D84A)
+
+    public val subtitleCyan: Color = Color(0xFF7BDDEB)
+
+    public val subtitleGreen: Color = Color(0xFF8BE296)
+
+    /** What keeps the words readable: their shadow, their outline and their box (at the chosen darkness). */
+    public val subtitleEdge: Color = Color.Black
+
+    /** The ring that holds a colour's swatch apart from the card (`.sw`): black at 30 %. */
+    public val swatchRing: Color = Color.Black.copy(alpha = 0.3f)
 }

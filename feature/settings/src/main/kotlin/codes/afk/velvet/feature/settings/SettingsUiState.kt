@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.settings
 import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TvFocusStyle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -54,6 +55,8 @@ internal data class SettingsUiState(
     val isRefreshing: Boolean = false,
     val playback: PlaybackPreferences = PlaybackPreferences(),
     val focusStyle: TvFocusStyle = TvFocusStyle.Projector,
+    /** How subtitles look: what the Subtitle style row says. */
+    val subtitleStyle: SubtitleStyle = SubtitleStyle(),
     val version: String = "",
     val problem: SettingsProblem? = null,
 )

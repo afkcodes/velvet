@@ -11,6 +11,7 @@ import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TvFocusStyle
 import java.io.File
 import java.io.InputStream
@@ -75,6 +76,19 @@ internal data class StoredPreferences(
     /** Stored as `resume` since the setting began, so a file written then reads as it was set. */
     @SerialName("resume") val askBeforeResuming: Boolean = true,
     val focusStyle: String = "",
+    /** Absent from files written before the subtitle style page: they read as the default style. */
+    val subtitleStyle: StoredSubtitleStyle = StoredSubtitleStyle(),
+)
+
+/** The subtitle style by its choices' names, so a choice that no longer exists reads as its default. */
+@Serializable
+internal data class StoredSubtitleStyle(
+    val size: String = "",
+    val color: String = "",
+    val edge: String = "",
+    val boxDarkness: String = "",
+    val height: String = "",
+    val keepClearOfControls: Boolean = true,
 )
 
 @Serializable internal data class StoredSearches(val queries: List<String> = emptyList())
@@ -94,7 +108,23 @@ internal fun StoredPreferences.toModel(): AppPreferences =
                 askBeforeResuming = askBeforeResuming,
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
+        subtitleStyle = subtitleStyle.toModel(),
     )
+
+private fun StoredSubtitleStyle.toModel(): SubtitleStyle {
+    val defaults = SubtitleStyle()
+    return SubtitleStyle(
+        size = size.asEnum(defaults.size),
+        color = color.asEnum(defaults.color),
+        edge = edge.asEnum(defaults.edge),
+        boxDarkness = boxDarkness.asEnum(defaults.boxDarkness),
+        height = height.asEnum(defaults.height),
+        keepClearOfControls = keepClearOfControls,
+    )
+}
+
+private fun SubtitleStyle.toStored(): StoredSubtitleStyle =
+    StoredSubtitleStyle(size.name, color.name, edge.name, boxDarkness.name, height.name, keepClearOfControls)
 
 internal fun AppPreferences.toStored(): StoredPreferences =
     StoredPreferences(
@@ -105,6 +135,7 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         matchFrameRate = playback.matchFrameRate,
         askBeforeResuming = playback.askBeforeResuming,
         focusStyle = focusStyle.name,
+        subtitleStyle = subtitleStyle.toStored(),
     )
 
 internal class DataStorePreferencesStore(private val store: DataStore<StoredPreferences>) : PreferencesStore {

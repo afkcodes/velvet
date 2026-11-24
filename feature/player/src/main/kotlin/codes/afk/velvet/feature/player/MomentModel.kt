@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.player
 
-import codes.afk.velvet.core.playback.PlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -10,7 +9,7 @@ import kotlinx.coroutines.launch
  * handed to the model that owns the moment.
  */
 internal class MomentModel(
-    private val controller: PlayerController,
+    private val skips: SkipModel,
     private val controls: ControlsModel,
     private val failure: FailureModel,
     private val upNext: UpNextModel,
@@ -47,9 +46,9 @@ internal class MomentModel(
         controls.local.update { it.copy(silentAccepted = true) }
     }
 
-    override fun onSkipIntro() {
+    override fun onSkip() {
         controls.touch()
-        controls.local.value.skipIntro?.let { controller.seekTo(it.targetMs) }
+        skips.skip()
     }
 
     override fun onPlayEpisode(videoId: String) {

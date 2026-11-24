@@ -67,6 +67,6 @@ internal fun Local.freshFor(starting: StartingUi, about: ReleaseAboutUi?): Local
         episodes = null,
         episode = null,
         gesture = null,
-        skipIntro = null,
+        skip = null,
         panel = PlayerPanel.None,
     )

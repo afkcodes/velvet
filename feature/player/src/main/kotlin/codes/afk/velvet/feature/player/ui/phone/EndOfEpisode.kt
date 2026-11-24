@@ -48,7 +48,8 @@ import codes.afk.velvet.feature.player.COUNTDOWN_SECONDS
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.R
-import codes.afk.velvet.feature.player.SkipIntroUi
+import codes.afk.velvet.feature.player.SkipKind
+import codes.afk.velvet.feature.player.SkipUi
 import codes.afk.velvet.feature.player.UpNextUi
 import java.util.Locale
 
@@ -190,18 +191,20 @@ internal fun CreditsLine(live: PlayerLive, modifier: Modifier = Modifier) {
     }
 }
 
-/** "Skip intro" (`.skip`): one pill of glass, its glyph the line at rest and the fill under the finger. */
+/**
+ * "Skip intro" or "Skip recap" (`.skip`): one pill of glass, its glyph the line at rest and the fill under the finger.
+ */
 @Composable
-internal fun SkipPill(skip: SkipIntroUi, actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
+internal fun SkipPill(skip: SkipUi, actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
     val source = remember { PressSource() }
     val pressed = rememberPressed(source)
     Row(
         modifier
-            .pressable(actions.moments::onSkipIntro, source = source)
+            .pressable(actions.moments::onSkip, source = source)
             .frostGlass(picture)
             .height(SkipHeight)
             .padding(start = SkipStart, end = SkipEnd)
-            .testTag("player:skip-intro"),
+            .testTag("player:skip"),
         horizontalArrangement = Arrangement.spacedBy(SkipGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -212,6 +215,9 @@ internal fun SkipPill(skip: SkipIntroUi, actions: PlayerActions, picture: Backdr
             active = pressed.value,
             tint = VelvetColors.chrome,
         )
-        BasicText(skip.label, style = VelvetTheme.typography.player.skip)
+        BasicText(
+            stringResource(if (skip.kind == SkipKind.Recap) R.string.player_skip_recap else R.string.player_skip_intro),
+            style = VelvetTheme.typography.player.skip,
+        )
     }
 }

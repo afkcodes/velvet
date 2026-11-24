@@ -127,7 +127,7 @@ internal object TrackLabeler {
         channelLayouts[channels] ?: "$channels ch".takeIf { channels > 0 }
 
     // Subtitles parsed during extraction keep their real format in `codecs` and report Media3's own cue type.
-    private fun originalMimeType(format: Format): String? =
+    fun originalMimeType(format: Format): String? =
         if (format.sampleMimeType == MimeTypes.APPLICATION_MEDIA3_CUES) format.codecs else format.sampleMimeType
 
     fun audioCodecName(mimeType: String?): String? = mimeType?.let {

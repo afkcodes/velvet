@@ -26,13 +26,16 @@ internal data class Local(
     val episodes: EpisodesUi? = null,
     val tuning: TuningUi = TuningUi(),
     val gesture: GestureUi? = null,
-    val skipIntro: SkipIntroUi? = null,
+    /** Skip intro or recap, while the playhead is inside such a chapter. */
+    val skip: SkipUi? = null,
     /** The episode after the one playing, once the series' episodes are known. */
     val next: String? = null,
     /** What the release playing is. */
     val about: ReleaseAboutUi? = null,
     /** The top row's words, once the add-on has said what the video is. */
     val headline: Headline? = null,
+    /** The phone's player is in its picture-in-picture window. */
+    val pip: Boolean = false,
     /** Counts touches, so each one starts the hide timer again and the "still watching?" count over. */
     val interactions: Int = 0,
 )

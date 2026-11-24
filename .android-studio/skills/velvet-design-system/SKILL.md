@@ -104,9 +104,29 @@ while it is up moves on `Feels.Sheet`. Its head is `SheetHead` (a picture and a 
 `SheetHeading` (a section title, a line and a close button) or `SheetTitle` (a setting's name and what it does); under
 it action rows (`SheetAction`: a glyph, a verb, a value at the end, in one rounded group; the first, whole, is Resume
 or Play), a setting's choices (`SheetChoices` of `SheetChoice`: a name, a tag, its meaning, a value at the end, the
-tick; a long list scrolls) or a body of its own (the sources), which ends with `sheetFoot()`. A choice made from a sheet
+tick, a colour's `swatch` before its name; a long list scrolls) or a body of its own (the sources), which ends with
+`sheetFoot()`. A choice made from a sheet
 that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and gives it back when it goes. A
 card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your own.
+
+## Subtitles (`m-substyle.html`, ADR 0015's subtitle amendment)
+
+- One renderer, `Subtitles` in `:core:ui`: the player's text cues (phone and TV) and the subtitle style page's preview,
+  which is the same renderer at a `scale` (its Large is the mock's 19 on a 196 dp frame). Never draw subtitle text any
+  other way, so the preview cannot lie.
+- `player.cue` (Figtree semibold, lines of 25 for 19) at the viewer's size: 1, 1.2, 1.45 or 1.75 times
+  `subtitleBaseSize` (18 phone, 22 TV), Large by default; inks `VelvetColors.subtitleWhite`, `…WarmWhite`, `…Yellow`,
+  `…Cyan`, `…Green`. Edges: Shadow (`0 1px 3px` .9 and `0 0 8px` .6, the soft one from an invisible copy of the words),
+  Outline (.12 em, round joins), Box (black at 40, 60 or 80 %, .4 em to each side, .12 above and below, radius .2 em),
+  None. Copies drawn under the words are never read out.
+- They rest 12, 30 or 56 dp above the foot (Low, Standard, Raised) and, kept clear of the controls, never lower than
+  the screen's clearance while they show (read in layout, so a spring lifts them with no recomposition).
+- ASS/SSA lines (`SubtitleLine.look`, a `FileLook`) keep their colours, box and place in the video's frame
+  (`videoFrame`); only the viewer's size scales them, Large keeping the file's own. Picture cues are the file's.
+- The preview (`.preview`): 16 in, 18 under the title, 196 tall, radius 16, a .5 dp white 12 % rim, the frame at
+  brightness .8; the title watched last, else the bundled neutral frame.
+- Picture-in-picture: only the film and its subtitles, scaled with the window; its buttons are the transport's fill
+  glyphs in white, drawn once into bitmaps (`RemixIcon.toBitmap`).
 
 ## The Home room
 
@@ -160,8 +180,10 @@ From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) do
 - Frost on the page: `GlassChip` (36, a line glyph at 52 %), `GlassTag` (30, says only), `GlassSegments` (`OnPage`,
   above: segments or the picker pill, never a row of chips that scrolls), `GlassPillButton` (46, laid out 48),
   `GlassBadge` (64).
-- Grouped rows (`.cardset`, `.srow`): `GroupLabel`, `GroupCard`, `GroupRow` (56, a 21 dp glyph, a rule from 52 dp),
-  `GroupValue`, `GroupSwitch` (the 50 x 30 switch, `SwitchSize.Large`). Chevrons and the foot are tertiary, not the
+- Grouped rows (`.cardset`, `.srow`): `GroupLabel`, `GroupCard`, `GroupRow` (56, a 21 dp glyph, a rule from 52 dp; with
+  `below`, a control under its label, `.srow.col`: the row stands at its top, 13 dp in, the control 10 under the label,
+  as the subtitle style page's segments `OnGlass`), `GroupValue` (a status dot or a colour's `Swatch`, 14 dp with a ring
+  of black at 30 %), `GroupSwitch` (the 50 x 30 switch, `SwitchSize.Large`). Chevrons and the foot are tertiary, not the
   mock's 25 %: icons need 3:1 and words 4.5:1.
 - One page, one message: `EmptyState` (badge, title, one sentence, one way on), a little above the middle.
 - Waiting is `Placeholder` blocks of Bone 7 %, still; what arrives fades in over them.

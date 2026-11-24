@@ -47,7 +47,12 @@ private const val MOMENT_DIM = .45f
 /** Brightness .6 while the credits roll under the up-next card. */
 private const val CREDITS_DIM = .4f
 
-internal fun phoneLookOf(state: PlayerUiState): PhoneLook {
+/** In the picture-in-picture window there is the picture and its subtitles: nothing over them, no glass. */
+private val PictureInPicture = PhoneLook(false, null, upNext = false, buffering = null, dim = 0f, glass = false)
+
+internal fun phoneLookOf(state: PlayerUiState): PhoneLook = if (state.pip) PictureInPicture else fullScreenLookOf(state)
+
+private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
     val moment = momentOf(state)
     val free = moment == null && !state.lock.locked
     val controls = state.controlsVisible && free
@@ -57,9 +62,9 @@ internal fun phoneLookOf(state: PlayerUiState): PhoneLook {
     return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), glass)
 }
 
-/** Glass that shows whatever the controls do: a panel or popover, the stats, a gesture, the lock's hint, Skip intro. */
+/** Glass that shows whatever the controls do: a panel or popover, the stats, a gesture, the lock's hint, a skip. */
 private val PlayerUiState.hasGlassOfItsOwn: Boolean
-    get() = panel != PlayerPanel.None || stats != null || gesture != null || lock.hintVisible || skipIntro != null
+    get() = panel != PlayerPanel.None || stats != null || gesture != null || lock.hintVisible || skip != null
 
 /** How far the picture is dimmed: behind a moment's card, and a little under the up-next card. */
 private fun dimOf(moment: Moment?, upNext: Boolean): Float =

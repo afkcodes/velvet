@@ -3,8 +3,11 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.TrackId
 
-/** Records what the viewer did on the player, in order. */
-internal class RecordingActions {
+/**
+ * Records what the viewer did on the player, in order. [pip]: the device has a picture-in-picture window, so the top
+ * row offers it.
+ */
+internal class RecordingActions(pip: Boolean = true) {
     val calls = mutableListOf<String>()
 
     private fun note(call: String) {
@@ -30,6 +33,8 @@ internal class RecordingActions {
                     override fun onUnlockPressed() = note("unlockPressed")
 
                     override fun onUnlockReleased() = note("unlockReleased")
+
+                    override fun onPictureInPicture(on: Boolean) = note("pictureInPicture($on)")
                 },
             transport =
                 object : TransportActions {
@@ -66,7 +71,7 @@ internal class RecordingActions {
 
                     override fun onKeepWatchingSilent() = note("keepWatchingSilent")
 
-                    override fun onSkipIntro() = note("skipIntro")
+                    override fun onSkip() = note("skip")
 
                     override fun onPlayEpisode(videoId: String) = note("playEpisode($videoId)")
 
@@ -97,6 +102,14 @@ internal class RecordingActions {
                     override fun onChooseAnother() = note("another")
 
                     override fun onBack() = note("back")
+                },
+            window =
+                if (pip) {
+                    object : WindowActions {
+                        override fun onPictureInPicture() = note("enterPictureInPicture")
+                    }
+                } else {
+                    null
                 },
         )
 }

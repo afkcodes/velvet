@@ -1,25 +1,35 @@
 package codes.afk.velvet.core.playback
 
 import android.graphics.Bitmap
-import android.graphics.Typeface
-import android.text.Spanned
-import android.text.style.StyleSpan
 import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
-import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** A stretch of subtitle text with the emphasis the subtitle file gave it. Colours and fonts are Velvet's to choose. */
-public data class StyledRun(val text: String, val bold: Boolean = false, val italic: Boolean = false)
+/**
+ * A stretch of subtitle text with the emphasis the subtitle file gave it. [color] (ARGB) is the colour a file that
+ * styles its own text (ASS/SSA) gave it; other files' colours are Velvet's to choose, so it is null for them.
+ */
+public data class StyledRun(
+    val text: String,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val color: Int? = null,
+)
 
 /** One thing to draw as a subtitle: a block of text (SRT, WebVTT, TTML, ASS) or a picture (PGS, VobSub, DVB). */
 public sealed interface SubtitleCue {
-    /** Text, in the order it reads; the screen lays it out in Velvet's subtitle style. */
-    public data class Text(val runs: List<StyledRun>) : SubtitleCue
+    /**
+     * Text, in the order it reads. The screen lays it out in the viewer's subtitle style, unless its file styles its
+     * own text ([own], ASS/SSA): then it keeps the file's look and place, and only the viewer's size scales it.
+     */
+    public data class Text(val runs: List<StyledRun>, val own: OwnLook? = null) : SubtitleCue
 
     /**
      * A picture the file positions itself. [left], [top], [width] and [height] are fractions (0 to 1) of the video
@@ -34,11 +44,33 @@ public sealed interface SubtitleCue {
     ) : SubtitleCue
 }
 
+/** Which point of a cue stands where its file puts it: its start (left, top), its middle or its end. */
+public enum class CueAnchor {
+    Start,
+    Middle,
+    End,
+}
+
+/**
+ * How a subtitle file that styles its own text (ASS/SSA) sets one cue: its [xAnchor] point stands [x] across the video
+ * frame and its [yAnchor] point [y] down it (fractions, 0 to 1); its lines are aligned on [xAnchor]; its letters are
+ * [textHeight] of the frame's height (null when the file does not say); [box] (ARGB) is the box the file draws behind
+ * it, null for none.
+ */
+public data class OwnLook(
+    val x: Float,
+    val xAnchor: CueAnchor,
+    val y: Float,
+    val yAnchor: CueAnchor,
+    val textHeight: Float?,
+    val box: Int?,
+)
+
 /**
  * The subtitles to show right now. Empty when none is selected or nothing is said at this moment.
  *
  * @property videoAspectRatio width over height of the picture as displayed, or null until it is known; a screen needs
- *   it to find the video frame inside its own bounds when it draws [SubtitleCue.Image]s.
+ *   it to find the video frame inside its own bounds when it draws [SubtitleCue.Image]s and [OwnLook]s.
  */
 public data class SubtitleCues(val cues: List<SubtitleCue>, val videoAspectRatio: Float?) {
     public companion object {
@@ -47,100 +79,42 @@ public data class SubtitleCues(val cues: List<SubtitleCue>, val videoAspectRatio
 }
 
 /**
- * Follows the player's cues and the shape of its picture. Runs on the main thread, where the player's events arrive.
+ * Follows the player's cues, whether the subtitles showing style their own text, and the shape of its picture. Runs on
+ * the main thread, where the player's events arrive.
  */
 @OptIn(UnstableApi::class)
 internal class CueTracker : Player.Listener {
     private val mutableState = MutableStateFlow(SubtitleCues.None)
+    private var styled = false
 
     val state: StateFlow<SubtitleCues>
         get() = mutableState
 
     override fun onCues(cueGroup: CueGroup) {
-        mutableState.value = mutableState.value.copy(cues = SubtitleCueMapping.map(cueGroup.cues))
+        mutableState.value = mutableState.value.copy(cues = SubtitleCueMapping.map(cueGroup.cues, styled))
+    }
+
+    override fun onTracksChanged(tracks: Tracks) {
+        styled = tracks.showsStyledText()
     }
 
     override fun onVideoSizeChanged(videoSize: VideoSize) {
-        val ratio =
-            if (videoSize.width == 0 || videoSize.height == 0) null
-            else videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
-        mutableState.value = mutableState.value.copy(videoAspectRatio = ratio)
+        mutableState.value = mutableState.value.copy(videoAspectRatio = videoSize.displayAspect())
     }
 
     /** Forgets the cues and the picture of the last media. */
     fun reset() {
         mutableState.value = SubtitleCues.None
+        styled = false
     }
 }
 
-/** Media3's cues as Velvet's: only text and pictures with the placement a screen needs. */
+/** Whether the subtitle track showing is one that styles and places its own text: ASS/SSA. */
 @OptIn(UnstableApi::class)
-internal object SubtitleCueMapping {
-    fun map(cues: List<Cue>): List<SubtitleCue> = cues.mapNotNull(::cueOf)
-
-    private fun cueOf(cue: Cue): SubtitleCue? {
-        val bitmap = cue.bitmap
-        val text = cue.text
-        return when {
-            bitmap != null -> imageOf(cue, bitmap)
-            text != null && text.isNotEmpty() -> SubtitleCue.Text(runsOf(text))
-            else -> null
+internal fun Tracks.showsStyledText(): Boolean = groups.any { group ->
+    group.type == C.TRACK_TYPE_TEXT &&
+        (0 until group.length).any { index ->
+            group.isTrackSelected(index) &&
+                TrackLabeler.originalMimeType(group.getTrackFormat(index)) == MimeTypes.TEXT_SSA
         }
-    }
-
-    private fun imageOf(cue: Cue, bitmap: Bitmap): SubtitleCue.Image {
-        val aspect = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1)
-        val height = cue.bitmapHeight.takeIf { it != Cue.DIMEN_UNSET } ?: DEFAULT_PICTURE_HEIGHT
-        val width = cue.size.takeIf { it != Cue.DIMEN_UNSET } ?: (height * aspect).coerceAtMost(1f)
-        val left = placed(cue.position, cue.positionAnchor, width) ?: ((1f - width) / 2f)
-        val top =
-            if (cue.lineType == Cue.LINE_TYPE_FRACTION) placed(cue.line, cue.lineAnchor, height) ?: (1f - height)
-            else 1f - height
-        return SubtitleCue.Image(bitmap, left, top, width, height)
-    }
-
-    /** The start of an extent of [extent] whose [anchor] point sits at [at]; null when the file gave no position. */
-    private fun placed(at: Float, anchor: Int, extent: Float): Float? =
-        if (at == Cue.DIMEN_UNSET) {
-            null
-        } else {
-            when (anchor) {
-                Cue.ANCHOR_TYPE_MIDDLE -> at - extent / 2f
-                Cue.ANCHOR_TYPE_END -> at - extent
-                else -> at
-            }
-        }
-
-    /** The text split wherever its emphasis changes, with neighbours of the same emphasis joined. */
-    private fun runsOf(text: CharSequence): List<StyledRun> {
-        val plain = text.toString()
-        val spans = (text as? Spanned)?.getSpans(0, text.length, StyleSpan::class.java).orEmpty()
-        if (spans.isEmpty()) return listOf(StyledRun(plain))
-        val spanned = text as Spanned
-        val edges =
-            (listOf(0, plain.length) + spans.flatMap { listOf(spanned.getSpanStart(it), spanned.getSpanEnd(it)) })
-                .filter { it in 0..plain.length }
-                .distinct()
-                .sorted()
-        val runs = mutableListOf<StyledRun>()
-        for ((start, end) in edges.zipWithNext()) {
-            val covering = spans.filter { spanned.getSpanStart(it) <= start && spanned.getSpanEnd(it) >= end }
-            val run =
-                StyledRun(
-                    plain.substring(start, end),
-                    bold = covering.any { it.style == Typeface.BOLD || it.style == Typeface.BOLD_ITALIC },
-                    italic = covering.any { it.style == Typeface.ITALIC || it.style == Typeface.BOLD_ITALIC },
-                )
-            val last = runs.lastOrNull()
-            if (last != null && last.bold == run.bold && last.italic == run.italic) {
-                runs[runs.lastIndex] = last.copy(text = last.text + run.text)
-            } else {
-                runs += run
-            }
-        }
-        return runs
-    }
-
-    /** A picture that says nothing about its size is shown at a tenth of the frame's height. */
-    private const val DEFAULT_PICTURE_HEIGHT = 0.1f
 }

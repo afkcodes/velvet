@@ -40,4 +40,7 @@ internal interface SettingsActions {
 
     /** Opens the Backup page, or null where there is none. */
     val onOpenBackup: (() -> Unit)?
+
+    /** Opens the subtitle style page, or null while there is no such page. */
+    val onOpenSubtitleStyle: (() -> Unit)?
 }

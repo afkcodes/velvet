@@ -17,6 +17,10 @@ internal class SettingsTexts(private val resources: Resources) {
     fun string(@StringRes id: Int): String = resources.getString(id)
 
     fun string(@StringRes id: Int, argument: String): String = resources.getString(id, argument)
+
+    fun string(@StringRes id: Int, number: Int): String = resources.getString(id, number)
+
+    fun string(@StringRes id: Int, first: String, second: String): String = resources.getString(id, first, second)
 }
 
 @Composable

@@ -43,6 +43,8 @@ public data class PlayerState(
      * plays without sound; empty when one can, or when the media has no audio.
      */
     val unplayableAudio: List<String> = emptyList(),
+    /** The picture's width over its height as it is shown (its pixels' own shape applied); null until known. */
+    val videoAspectRatio: Float? = null,
 )
 
 /**

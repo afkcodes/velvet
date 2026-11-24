@@ -8,6 +8,7 @@ import codes.afk.velvet.feature.settings.AddonStatus
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsUiState
+import codes.afk.velvet.feature.settings.subtitles.label
 import codes.afk.velvet.feature.settings.ui.Choice
 import codes.afk.velvet.feature.settings.ui.Dot
 import codes.afk.velvet.feature.settings.ui.SettingsRow
@@ -48,7 +49,7 @@ internal fun phoneRowsOf(
                     icon = RemixIcon.Plus,
                 )
         PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
-        PhoneGroup.Subtitles -> subtitleRows(state, texts, open)
+        PhoneGroup.Subtitles -> subtitleRows(state, actions, texts, open)
         PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
 
@@ -126,8 +127,13 @@ private fun playbackRows(
     )
 }
 
-private fun subtitleRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
-    listOf(
+private fun subtitleRows(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    open: (Choice) -> Unit,
+): List<SettingsRow> =
+    listOfNotNull(
         SettingsRow.Value(
             "subtitles",
             texts.string(R.string.settings_subtitles),
@@ -144,6 +150,24 @@ private fun subtitleRows(state: SettingsUiState, texts: SettingsTexts, open: (Ch
             onClick = { open(Choice.SubtitleLanguage) },
             icon = RemixIcon.Language,
         ),
+        actions.onOpenSubtitleStyle?.let { openStyle ->
+            SettingsRow.Value(
+                "subtitle-style",
+                texts.string(R.string.settings_subtitle_style),
+                null,
+                styleSummary(state, texts),
+                onClick = openStyle,
+                icon = RemixIcon.Palette,
+            )
+        },
+    )
+
+/** "Large · White": the style's size and colour, what most viewers change. */
+private fun styleSummary(state: SettingsUiState, texts: SettingsTexts): String =
+    texts.string(
+        R.string.settings_subtitle_style_value,
+        texts.string(state.subtitleStyle.size.label),
+        texts.string(state.subtitleStyle.color.label),
     )
 
 /** Backup, where the app has its page: one locked file of the add-ons, the settings and what was watched. */

@@ -101,6 +101,7 @@ internal class PlayerStateMachine(
                 subtitleTracks = options.subtitles,
                 chapters = chapters,
                 unplayableAudio = unplayableAudio,
+                videoAspectRatio = player.videoSize.displayAspect(),
             )
         keepBufferingProgressMoving(status)
     }

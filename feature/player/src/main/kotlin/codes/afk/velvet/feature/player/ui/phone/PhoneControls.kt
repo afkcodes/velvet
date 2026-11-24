@@ -34,11 +34,13 @@ import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SEEK_STEP_MS
 
-// `.ptop`: 18 from the top, 44 from the left and 32 from the right, its parts 14 apart.
+// `.ptop`: 18 from the top, 44 from the left and 32 from the right, its parts 14 apart; picture-in-picture and the lock
+// 10 apart at its end (`.ptop .r`).
 internal val TopRowTop = 18.dp
 internal val EdgeStart = 44.dp
 internal val EdgeEnd = 32.dp
 private val TopGap = 14.dp
+private val TopEndGap = 10.dp
 internal val TopButton = 40.dp
 internal val TopGlyph = 21.dp
 
@@ -62,9 +64,9 @@ internal val ControlsFoot = 112.dp
 @Stable internal class PhoneChrome(val picture: Backdrop?, val anchors: OptionAnchors)
 
 /**
- * The controls over the picture (the mock's `player.html`): back, the title and the lock along the top; the two jumps
- * and play in the middle (stepping aside while a popover is open); the times, the scrub bar and the options bar at the
- * foot. Every button is glass over the picture.
+ * The controls over the picture (the mock's `player.html`): back, the title, picture-in-picture (where the device has
+ * it) and the lock along the top; the two jumps and play in the middle (stepping aside while a popover is open); the
+ * times, the scrub bar and the options bar at the foot. Every button is glass over the picture.
  */
 @Composable
 internal fun PhoneControls(
@@ -111,15 +113,28 @@ private fun TopRow(state: PlayerUiState, actions: PlayerActions, picture: Backdr
                 BasicText(it, style = typography.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        GlassCircleButton(
-            RemixIcon.Lock,
-            stringResource(R.string.player_lock),
-            actions.controls::onLock,
-            picture,
-            Modifier.testTag("player:lock"),
-            diameter = TopButton,
-            glyph = TopGlyph,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(TopEndGap)) {
+            actions.window?.let { window ->
+                GlassCircleButton(
+                    RemixIcon.PictureInPicture,
+                    stringResource(R.string.player_pip),
+                    window::onPictureInPicture,
+                    picture,
+                    Modifier.testTag("player:pip"),
+                    diameter = TopButton,
+                    glyph = TopGlyph,
+                )
+            }
+            GlassCircleButton(
+                RemixIcon.Lock,
+                stringResource(R.string.player_lock),
+                actions.controls::onLock,
+                picture,
+                Modifier.testTag("player:lock"),
+                diameter = TopButton,
+                glyph = TopGlyph,
+            )
+        }
     }
 }
 

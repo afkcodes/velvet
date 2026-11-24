@@ -31,7 +31,8 @@ is never backed up, so a restored copy would be unreadable), and nothing may lea
   its own names (`AddonJson`, `PreferencesJson`, …), not the stores'. Within version 1 it is read leniently: an unknown
   field is skipped, a missing one takes its default, an unknown choice falls back as the stores' do. A later version is
   refused ("a newer Velvet made this backup"); a part that does not read (a link that is not one) makes the whole
-  backup damaged. A new preference (the subtitle style, when it lands) is a new optional field, and the version stays 1.
+  backup damaged. A new preference is a new optional field, and the version stays 1: the subtitle style is
+  `PreferencesJson.subtitleStyle`, and a backup made before it restores the default style.
 - **The file** (`.velvet`), with the JDK's `javax.crypto` only (no new dependency; Tink stays for the secrets at rest):
   ```
   "VELVETBK" (8) · version 1 (1) · KDF 1 = PBKDF2-HMAC-SHA256 (1) · iterations (4, big-endian) ·

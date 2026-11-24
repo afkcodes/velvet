@@ -5,6 +5,7 @@ import codes.afk.velvet.core.datastore.PreferencesStore
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TvFocusStyle
 import java.util.Locale
 import javax.inject.Inject
@@ -20,6 +21,9 @@ public interface PreferencesRepository {
 
     /** Chooses how a focused card looks on TV. */
     public suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit>
+
+    /** Changes how subtitles look to what [change] makes of the current style. */
+    public suspend fun updateSubtitleStyle(change: (SubtitleStyle) -> SubtitleStyle): Outcome<Unit>
 }
 
 internal class DefaultPreferencesRepository @Inject constructor(private val store: PreferencesStore) :
@@ -32,6 +36,10 @@ internal class DefaultPreferencesRepository @Inject constructor(private val stor
 
     override suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit> = storage {
         store.update { it.copy(focusStyle = style) }
+    }
+
+    override suspend fun updateSubtitleStyle(change: (SubtitleStyle) -> SubtitleStyle): Outcome<Unit> = storage {
+        store.update { it.copy(subtitleStyle = change(it.subtitleStyle)) }
     }
 }
 

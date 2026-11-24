@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.player.ui.phone
 
+import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
@@ -27,9 +29,10 @@ import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.ui.SubtitleOverlay
+import kotlin.math.min
 
-/** Subtitles stand this far above the controls' foot while the controls are up. */
-private val SubtitleLift = ControlsFoot + 8.dp
+/** While the controls are up, subtitles that keep clear of them stand at least this far up: 8 above their foot. */
+private val SubtitleClearance = ControlsFoot + 8.dp
 
 /**
  * The player on the phone, full screen in landscape, to the owner's mock (`player.html`, `player2-body.html`).
@@ -41,6 +44,9 @@ private val SubtitleLift = ControlsFoot + 8.dp
  * latest frame ([PlayerLive.Still]) under the same darkening, recorded as the [Backdrop] it reads and not drawn. Until
  * there is a copy, or where the film cannot be copied, the glass is its solid stand-in. [levels] are the screen's
  * brightness and the volume that the swipes change.
+ *
+ * In the picture-in-picture window there is the film and its subtitles alone, as small as the window is against the
+ * screen: no chrome, no moment, no glass, and no copy of the film for it.
  */
 @Composable
 internal fun PlayerPhoneScreen(
@@ -64,8 +70,13 @@ internal fun PlayerPhoneScreen(
             live.Still(look.glass, Modifier.fillMaxSize())
             Darkening(state, look, treatment, underPanels = true)
         }
+        if (state.pip) {
+            SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance = 0.dp, scale = windowScale())
+            return@Box
+        }
         Darkening(state, look, treatment, underPanels = false)
-        SubtitleOverlay(live, FormFactor.Phone, lift = if (look.controls) SubtitleLift else 0.dp)
+        val clearance = if (look.controls) SubtitleClearance else 0.dp
+        SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance)
         // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
         TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
         Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
@@ -77,6 +88,20 @@ internal fun PlayerPhoneScreen(
         Popovers(state, actions, glass, chrome.anchors)
     }
 }
+
+/**
+ * How small the picture-in-picture window is against the full screen the player had: its height over the screen's short
+ * side, so the subtitles shrink with the picture and keep their place on it.
+ */
+@Composable
+private fun windowScale(): Float {
+    val window = LocalWindowInfo.current.containerSize.height.toFloat()
+    val screen = Resources.getSystem().displayMetrics.let { min(it.widthPixels, it.heightPixels) }.toFloat()
+    return if (screen > 0f) (window / screen).coerceIn(MIN_WINDOW_SCALE, 1f) else 1f
+}
+
+/** Smaller than this and the window's subtitles could not be read at all. */
+private const val MIN_WINDOW_SCALE = .2f
 
 /** How far each darkening stands, each moving on its own spring and read while drawing. */
 @Immutable private class Treatment(val dim: State<Float>, val controls: State<Float>, val panel: State<Float>)
