@@ -202,7 +202,8 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         // The still is 79 dp tall from the row's top: the target is centred on it, and ends 10 dp short of the row's
         // end.
         assertEquals(15.5f, (target.top - row.top).value, 0.25f)
-        assertEquals(10f, (row.right - target.right).value, 0.1f)
+        // The row ends 10 dp in; the 36 dp drawing, 6 dp inside the target, stands 16 dp from the end, as in the mock.
+        assertEquals(0f, (row.right - target.right).value, 0.1f)
     }
 
     @Test
