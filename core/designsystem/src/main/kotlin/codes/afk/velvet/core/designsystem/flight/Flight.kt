@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.designsystem.flight
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
@@ -36,6 +37,8 @@ internal class Flight(
     val pictureInLayer: Rect,
     val start: Rect,
     val rest: Rect,
+    /** Where the end it lands on stood at rest when this took off: what it has moved since is followed ([drift]). */
+    val landingBox: Rect,
     val fromWindow: Rect,
     val toWindow: Rect,
     val fromGround: Boolean,
@@ -81,6 +84,14 @@ internal class Flight(
     /** It has landed and is fading over the hero it landed on. */
     var handingOver: Boolean = false
 
+    /**
+     * How far the end it lands on has moved since take-off, in the stage's coordinates: a scroll, a fling, a row above
+     * it changing height. The flyer is drawn this far along, so it comes down exactly where that end is. Null if the
+     * end is no longer there. Read in the draw phase.
+     */
+    fun drift(stage: LayoutCoordinates): Offset? =
+        plan.to.restRect(stage)?.let { Offset(it.left - landingBox.left, it.top - landingBox.top) }
+
     /** Its ends are hidden while it flies, but for one that keeps its place. */
     fun hideEnds() {
         if (!plan.from.keepsPlace) plan.from.hidden = true
@@ -123,6 +134,7 @@ internal fun planFlight(plan: FlightPlan, picture: FlightEnd, stage: LayoutCoord
         pictureInLayer = picture.pictureIn(drawn, aspect),
         start = inAir ?: fromPicture,
         rest = toPicture,
+        landingBox = toBox,
         fromWindow = windowOf(fromBox, fromPicture),
         toWindow = windowOf(toBox, toPicture),
         fromGround = inAir == null,

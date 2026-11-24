@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.designsystem.flight
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.unit.dp
@@ -122,8 +123,7 @@ class FlightDeckTest : FlightDeckTestBase() {
         show(card, lookLater = true)
         fly(card, hero)
         frames(TAKE_OFF_FRAMES)
-        rule.mainClock.advanceTimeBy(LANDED_MS)
-        frames(1)
+        repeat((LANDED_MS / FRAME_MS).toInt()) { frames(1) }
         assertTrue("still over the hero", flights.flying)
         assertTrue("the hero is not shown yet", hero.hidden)
 
@@ -217,5 +217,78 @@ class FlightDeckTest : FlightDeckTestBase() {
         assertFalse(hero.hidden)
     }
 
+    @Test
+    fun `going home it lands where the card is when its list has scrolled under it`() {
+        val card = FlightEnd(8.dp, flies = true)
+        show(card)
+        fly(hero, card)
+        frames(TAKE_OFF_FRAMES)
+        assertTrue("in the air", flights.flying)
+        rule.runOnIdle { scrolled.floatValue = SCROLL_DP }
+        val (before, after) = landing()
+        val top = CARD_Y - SCROLL_DP
+        assertTrue("the card is where the list put it", after.at(CARD_X + CARD_W / 2, top + CARD_H / 2).isRed())
+        assertEquals("pixels of the card changed as it landed", 0, before.differences(after, top, top + CARD_H))
+    }
+
+    @Test
+    fun `a scroll alone redraws a flyer that waits for its page, and it stays on the card`() {
+        val card = FlightEnd(8.dp, flies = true)
+        show(card)
+        val holding = mutableStateOf(true)
+        fly(hero, card) { holding.value }
+        repeat((LANDED_MS / FRAME_MS).toInt()) { frames(1) }
+        assertTrue("waiting, in the air", flights.flying)
+        assertTrue("on the card", screen().at(CARD_X + CARD_W / 2, CARD_Y + CARD_H / 2).isRed())
+        rule.runOnIdle { scrolled.floatValue = SCROLL_DP }
+        frames(1)
+        val now = screen()
+        assertTrue("on the card where it is now", now.at(CARD_X + CARD_W / 2, CARD_Y - SCROLL_DP + CARD_H / 2).isRed())
+        assertFalse("not where the card was", now.at(CARD_X + CARD_W / 2, CARD_Y + CARD_H - 4f).isRed())
+        rule.runOnIdle { holding.value = false }
+        landing()
+        assertFalse(flights.flying)
+    }
+
+    @Test
+    fun `going home it lands where the card is when a row above it changed height`() {
+        val card = FlightEnd(8.dp, flies = true)
+        show(card)
+        fly(hero, card)
+        frames(TAKE_OFF_FRAMES)
+        rule.runOnIdle { inserted.floatValue = INSERT_DP }
+        val (before, after) = landing()
+        val top = CARD_Y + INSERT_DP
+        assertTrue("the card is where the page put it", after.at(CARD_X + CARD_W / 2, top + CARD_H / 2).isRed())
+        assertEquals("pixels of the card changed as it landed", 0, before.differences(after, top, top + CARD_H))
+    }
+
+    @Test
+    fun `a card that its list disposes mid-flight lands the flight at once, ends shown`() {
+        val card = FlightEnd(8.dp, flies = true)
+        show(card)
+        fly(hero, card)
+        frames(TAKE_OFF_FRAMES)
+        assertTrue("in the air", flights.flying)
+        rule.runOnIdle { cardThere.value = false }
+        frames(2)
+        assertFalse("landed at once", flights.flying)
+        assertFalse(hero.hidden)
+        assertFalse(card.hidden)
+    }
+
+    @Test
+    fun `with nothing moving the flight lands on the card it left, as before`() {
+        val card = FlightEnd(8.dp, flies = true)
+        show(card)
+        fly(hero, card)
+        frames(TAKE_OFF_FRAMES)
+        val (before, after) = landing()
+        assertEquals(0, before.differences(after, CARD_Y, CARD_Y + CARD_H))
+    }
+
     private fun Color.isRed(): Boolean = red > .8f && blue < .2f
 }
+
+private const val SCROLL_DP = 30f
+private const val INSERT_DP = 40f
