@@ -45,6 +45,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.setup.AddedAddon
+import codes.afk.velvet.feature.setup.AddedOffer
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupUiState
 
@@ -181,17 +182,26 @@ private fun AddedRow(addon: AddedAddon) {
         Column {
             BasicText(addon.name, style = typography.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(
-                stringResource(if (addon.isAiostreams) R.string.setup_added_aiostreams else R.string.setup_added_line),
+                stringResource(addon.offers.line()),
                 style = typography.note,
             )
         }
     }
 }
 
+private fun AddedOffer.line(): Int =
+    when (this) {
+        AddedOffer.FilmsAndShows -> R.string.setup_added_films_shows
+        AddedOffer.Shows -> R.string.setup_added_shows
+        AddedOffer.Films -> R.string.setup_added_films
+        AddedOffer.CatalogsAndDetails -> R.string.setup_added_catalogs
+        AddedOffer.Nothing -> R.string.setup_added_line
+    }
+
 @Composable
 private fun Note() {
     Row(
-        Modifier.padding(top = NoteTop),
+        Modifier.padding(top = NoteTop).testTag("setup:note"),
         horizontalArrangement = Arrangement.spacedBy(NoteGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

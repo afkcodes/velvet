@@ -7,7 +7,12 @@ import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonManifest
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.key
+import codes.afk.velvet.core.model.offeredKinds
+import codes.afk.velvet.core.model.serves
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
@@ -25,7 +30,7 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 /** What the user has done on the screen so far, apart from what is installed. */
 private data class Form(
-    /** The user's choice; null until they make one, when the default (the first add-on is AIOStreams) applies. */
+    /** The user's choice on TV; null until they make one, when the add-on's manifest decides. */
     val markAiostreams: Boolean? = null,
     val isAdding: Boolean = false,
     val problem: SetupProblem? = null,
@@ -55,8 +60,7 @@ constructor(
         combine(addons.addons, form, wall) { installed, form, posters ->
                 SetupUiState(
                     added = installed.map { it.toAdded() }.toImmutableList(),
-                    // Most people start with their AIOStreams link, so it is the default until one is installed.
-                    markAiostreams = form.markAiostreams ?: installed.none { it.isAiostreams },
+                    markAiostreams = form.markAiostreams ?: false,
                     isAdding = form.isAdding,
                     problem = form.problem,
                     wall = posters.toImmutableList(),
@@ -81,20 +85,33 @@ constructor(
             form.update { it.copy(problem = SetupProblem.EmptyLink) }
             return
         }
-        val asAiostreams = state.value.markAiostreams
+        val choice = form.value.markAiostreams
         form.update { it.copy(isAdding = true, problem = null) }
         viewModelScope.launch {
-            when (val outcome = addons.add(link, asAiostreams)) {
-                // The add-on may not be in the installed list yet. Once AIOStreams is added the next link is not it,
-                // whatever the list says for a moment; otherwise the default (from the list) applies again.
-                is Outcome.Success -> form.value = Form(markAiostreams = if (asAiostreams) false else null)
+            when (val outcome = addons.add(link, choice)) {
+                // A choice is for one add; the next link is decided by its manifest again.
+                is Outcome.Success -> form.value = Form()
                 is Outcome.Failure -> form.update { it.copy(isAdding = false, problem = outcome.error.toProblem()) }
             }
         }
     }
 }
 
-private fun Addon.toAdded(): AddedAddon = AddedAddon(key.value, manifest.name, isAiostreams)
+private fun Addon.toAdded(): AddedAddon = AddedAddon(key.value, manifest.name, isAiostreams, manifest.addedOffer())
+
+/** What the line under an added add-on says it offers: streams first, for the kinds of title it has them for. */
+internal fun AddonManifest.addedOffer(): AddedOffer {
+    val films = serves(ResourceKind.Stream, ContentType.Movie)
+    val shows = serves(ResourceKind.Stream, ContentType.Series)
+    val kinds = offeredKinds()
+    return when {
+        films && shows -> AddedOffer.FilmsAndShows
+        shows -> AddedOffer.Shows
+        films -> AddedOffer.Films
+        ResourceKind.Catalog in kinds && ResourceKind.Meta in kinds -> AddedOffer.CatalogsAndDetails
+        else -> AddedOffer.Nothing
+    }
+}
 
 /** The wall holds this many posters: three rows of five. */
 internal const val WALL_POSTERS = 15
