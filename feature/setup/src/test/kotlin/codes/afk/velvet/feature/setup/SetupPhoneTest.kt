@@ -1,10 +1,14 @@
 package codes.afk.velvet.feature.setup
 
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -37,8 +41,8 @@ class SetupPhoneTest : PocoScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(state: SetupUiState, firstRun: Boolean = false) {
-        showOnPoco {
+    private fun show(state: SetupUiState, firstRun: Boolean = false, keyboardPx: Int = 0) {
+        showOnPoco(keyboardPx) {
             VelvetTheme(FormFactor.Phone) {
                 SetupPhoneScreen(
                     state,
@@ -192,5 +196,44 @@ class SetupPhoneTest : PocoScreenshotTest() {
         show(SetupSamples.added, firstRun = true)
         compose.onNodeWithTag("setup:restore").assertDoesNotExist()
         compose.onNodeWithTag("setup:settings").assertExists()
+    }
+
+    @Test
+    fun withTheKeyboardUpNothingIsUnderTheAddPill() {
+        show(SetupSamples.addedByOffer, firstRun = true, keyboardPx = KEYBOARD_PX)
+        typeLink()
+        compose.waitForIdle()
+        captureWindow("phone-setup-keyboard")
+
+        val pillTop = compose.onNodeWithTag("setup:add").fetchSemanticsNode().boundsInRoot.top
+        // Scroll to the end of the page (the note), then measure the last row where it really is (its layout position
+        // is not clipped).
+        compose.onNodeWithTag("setup:note").performScrollTo()
+        compose.waitForIdle()
+        val row = compose.onNodeWithTag("setup:added:a4").fetchSemanticsNode().layoutInfo.coordinates
+        val lastRow = row.positionInRoot().y + row.size.height
+        assertTrue("the last row ($lastRow) ends above the pill ($pillTop)", lastRow <= pillTop)
+        captureWindow("phone-setup-keyboard-scrolled")
+    }
+
+    @Test
+    fun withTheKeyboardUpTheAddPillStaysAboveIt() {
+        show(SetupSamples.empty, keyboardPx = KEYBOARD_PX)
+        val root = compose.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().boundsInRoot.height
+        val pillBottom = compose.onNodeWithTag("setup:add").fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(
+            "the pill ($pillBottom) is above the keyboard (${root - KEYBOARD_PX})",
+            pillBottom <= root - KEYBOARD_PX,
+        )
+    }
+
+    @Test
+    fun addedAddonsSayWhatTheirManifestsOffer() {
+        show(SetupSamples.addedByOffer)
+        captureWindow("phone-setup-added-offers")
+    }
+
+    private companion object {
+        const val KEYBOARD_PX = 800
     }
 }

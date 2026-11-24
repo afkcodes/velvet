@@ -1,6 +1,8 @@
 package codes.afk.velvet.core.addons
 
+import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.ContentType
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -94,6 +96,29 @@ class RequestUrlsTest {
         assertEquals(
             "$base/subtitles/series/tt0903747:1:1.json",
             subtitlesUrl(addon, ContentType.Series, "tt0903747:1:1", emptyMap()),
+        )
+    }
+
+    @Test
+    fun `a configuration with pipes reaches the server as the same configuration`() {
+        val config = "providers=yts,eztv|qualityfilter=cam|limit=1|torbox=00000000-0000-0000-0000-000000000000"
+        val torrentio = checkNotNull(AddonUrl.parse("https://torrentio.strem.fun/$config/manifest.json"))
+
+        val urls =
+            listOf(
+                streamUrl(torrentio, ContentType.Movie, "tt1160419"),
+                metaUrl(torrentio, ContentType.Series, "tt0903747"),
+                catalogUrl(torrentio, ContentType.Movie, "top", mapOf("skip" to "100")),
+            )
+
+        urls.forEach { url ->
+            val parsed = url.toHttpUrl()
+            assertEquals(config, parsed.pathSegments.first())
+            assertEquals(config.replace("|", "%7C"), parsed.encodedPathSegments.first())
+        }
+        assertEquals(
+            "https://torrentio.strem.fun/${config.replace("|", "%7C")}/stream/movie/tt1160419.json",
+            streamUrl(torrentio, ContentType.Movie, "tt1160419"),
         )
     }
 }

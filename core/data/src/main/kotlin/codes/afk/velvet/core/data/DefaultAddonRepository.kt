@@ -16,6 +16,7 @@ import codes.afk.velvet.core.model.AddonManifest
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.health
+import codes.afk.velvet.core.model.looksLikeAiostreams
 import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -66,7 +67,7 @@ constructor(
     override fun health(addon: AddonKey): Flow<AddonHealth> =
         calls.calls.map { it[addon].orEmpty().health(clock.instant()) }.distinctUntilChanged()
 
-    override suspend fun add(rawUrl: String, isAiostreams: Boolean): Outcome<Addon> {
+    override suspend fun add(rawUrl: String, isAiostreams: Boolean?): Outcome<Addon> {
         val url = AddonUrl.parse(rawUrl) ?: return Outcome.Failure(DomainError.NotAnAddon)
         return fetchUsableManifest(url).flatMap { manifest -> install(url, manifest, isAiostreams) }
     }
@@ -96,11 +97,16 @@ constructor(
         if (due.isNotEmpty() && failures.size == due.size) failures.first() else Outcome.Success(Unit)
     }
 
-    private suspend fun install(url: AddonUrl, manifest: AddonManifest, isAiostreams: Boolean): Outcome<Addon> =
+    private suspend fun install(url: AddonUrl, manifest: AddonManifest, isAiostreams: Boolean?): Outcome<Addon> =
         storage {
             // The manifest goes in first so the add-on is never listed without one.
             database.manifests.put(AddonKey.of(url), manifest, clock.instant())
-            store.update { list -> list.withInstalled(url, isAiostreams) }
+            store.update { list ->
+                list.withInstalled(
+                    url,
+                    isAiostreams ?: (manifest.looksLikeAiostreams() && list.none { it.isAiostreams }),
+                )
+            }
             val marked = store.addons.first().first { it.url == url }.isAiostreams
             Addon(url, manifest, marked)
         }

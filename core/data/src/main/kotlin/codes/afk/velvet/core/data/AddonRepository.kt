@@ -36,10 +36,13 @@ public interface AddonRepository {
 
     /**
      * Installs the add-on at [rawUrl] (a manifest URL, or its `stremio://` form) after fetching its manifest. Adding an
-     * add-on that is already installed refreshes it. [isAiostreams] makes it the user's AIOStreams add-on, replacing
-     * any earlier one. Fails with [codes.afk.velvet.core.common.DomainError.NotAnAddon] when the link isn't a manifest.
+     * add-on that is already installed refreshes it. [isAiostreams] true makes it the user's AIOStreams add-on,
+     * replacing any earlier one; false does not mark it; null (no choice made) lets its manifest decide
+     * ([looksLikeAiostreams][codes.afk.velvet.core.model.looksLikeAiostreams]), and never takes the mark from an add-on
+     * that already has it. Fails with [codes.afk.velvet.core.common.DomainError.NotAnAddon] when the link isn't a
+     * manifest.
      */
-    public suspend fun add(rawUrl: String, isAiostreams: Boolean = false): Outcome<Addon>
+    public suspend fun add(rawUrl: String, isAiostreams: Boolean? = null): Outcome<Addon>
 
     /** Uninstalls the add-on and forgets everything cached from it. Removing one that isn't installed succeeds. */
     public suspend fun remove(url: AddonUrl): Outcome<Unit>

@@ -10,6 +10,7 @@ import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.key
+import codes.afk.velvet.core.model.offeredKinds
 import codes.afk.velvet.core.network.AppVersion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -136,7 +137,7 @@ constructor(
         AddonRow(
             key = key.value,
             name = manifest.name,
-            offers = manifest.resources.map { it.kind }.distinct().toImmutableList(),
+            offers = manifest.offeredKinds().toImmutableList(),
             status =
                 when {
                     !isEnabled -> AddonStatus.Off

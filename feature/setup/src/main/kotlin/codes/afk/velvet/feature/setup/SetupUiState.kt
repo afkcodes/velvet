@@ -6,7 +6,22 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /** An add-on in the list of what is installed. The link is never here: it is a secret, and the name says enough. */
-@Immutable internal data class AddedAddon(val key: String, val name: String, val isAiostreams: Boolean)
+@Immutable
+internal data class AddedAddon(
+    val key: String,
+    val name: String,
+    val isAiostreams: Boolean,
+    val offers: AddedOffer = AddedOffer.Nothing,
+)
+
+/** What an installed add-on offers, for the line under its name; read from its manifest. */
+internal enum class AddedOffer {
+    FilmsAndShows,
+    Shows,
+    Films,
+    CatalogsAndDetails,
+    Nothing,
+}
 
 /** Why adding an add-on did not work, in the terms the screen explains. */
 @Immutable
@@ -40,8 +55,8 @@ internal sealed interface SetupProblem {
 @Immutable
 internal data class SetupUiState(
     val added: ImmutableList<AddedAddon> = persistentListOf(),
-    /** Whether the link being entered is the user's AIOStreams add-on. */
-    val markAiostreams: Boolean = true,
+    /** The user's choice that the link being entered is their AIOStreams add-on; off, its manifest decides. */
+    val markAiostreams: Boolean = false,
     val isAdding: Boolean = false,
     val problem: SetupProblem? = null,
     /**

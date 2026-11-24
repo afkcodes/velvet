@@ -3,8 +3,9 @@ package codes.afk.velvet.feature.setup
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.data.AddonRepository
-import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonManifest
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
@@ -13,7 +14,6 @@ import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.watchedTitle
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,11 +33,11 @@ class SetupViewModelTest {
     private val viewModel by lazy { SetupViewModel(repository, watchlist, progress) }
 
     @Test
-    fun `starts empty, with the first link marked as AIOStreams and nothing to continue to`() = runTest {
+    fun `starts empty, with no choice made about AIOStreams and nothing to continue to`() = runTest {
         viewModel.state.test {
             val first = awaitItem()
             assertTrue(first.added.isEmpty())
-            assertTrue(first.markAiostreams)
+            assertFalse(first.markAiostreams)
             assertFalse(first.isAdding)
             assertNull(first.problem)
             assertFalse(first.canContinue)
@@ -45,32 +45,38 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `adding an add-on shows progress, then the add-on, and the next link defaults to another add-on`() = runTest {
-        repository.addOutcome = Outcome.Success(addon("AIOStreams", isAiostreams = true))
-        viewModel.state.test {
-            awaitItem()
-            viewModel.onAdd("https://example.net/manifest.json")
-            val adding = awaitItem()
-            assertTrue(adding.isAdding)
-            assertFalse(adding.canContinue)
-            val done = expectMostRecentItem()
-            assertFalse(done.isAdding)
-            assertEquals(listOf("AIOStreams"), done.added.map { it.name })
-            assertTrue(done.added.single().isAiostreams)
-            assertTrue(done.canContinue)
-            assertFalse("a second add-on is not AIOStreams by default", done.markAiostreams)
+    fun `adding an add-on shows progress, then the add-on, and leaves the AIOStreams decision to its manifest`() =
+        runTest {
+            repository.addOutcome = Outcome.Success(addon("AIOStreams", isAiostreams = true))
+            viewModel.state.test {
+                awaitItem()
+                viewModel.onAdd("https://example.net/manifest.json")
+                val adding = awaitItem()
+                assertTrue(adding.isAdding)
+                assertFalse(adding.canContinue)
+                val done = expectMostRecentItem()
+                assertFalse(done.isAdding)
+                assertEquals(listOf("AIOStreams"), done.added.map { it.name })
+                assertTrue(done.added.single().isAiostreams)
+                assertTrue(done.canContinue)
+                assertFalse(done.markAiostreams)
+                assertEquals(
+                    "no choice was made, so the manifest decides",
+                    listOf<Boolean?>(null),
+                    repository.addRequests,
+                )
+            }
         }
-    }
 
     @Test
-    fun `the AIOStreams choice can be switched off and on`() = runTest {
+    fun `the AIOStreams choice can be switched on and off`() = runTest {
         repository.addOutcome = Outcome.Success(addon("Cinemeta"))
         viewModel.state.test {
             awaitItem()
             viewModel.onToggleAiostreams()
-            assertFalse(awaitItem().markAiostreams)
-            viewModel.onToggleAiostreams()
             assertTrue(awaitItem().markAiostreams)
+            viewModel.onToggleAiostreams()
+            assertFalse(awaitItem().markAiostreams)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -135,41 +141,52 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `after AIOStreams is added the switch is off even before the installed list shows it`() = runTest {
-        val installed = MutableStateFlow<List<Addon>>(emptyList())
-        val lagging =
-            object : AddonRepository by repository {
-                override val addons = installed
-            }
-        repository.addOutcome = Outcome.Success(addon("AIOStreams", isAiostreams = true))
-        val laggingModel = SetupViewModel(lagging, watchlist, progress)
-        laggingModel.state.test {
+    fun `a choice made on the switch is passed on and is for one add only`() = runTest {
+        repository.addOutcome = Outcome.Success(addon("Cinemeta"))
+        viewModel.state.test {
+            assertFalse(awaitItem().markAiostreams)
+            viewModel.onToggleAiostreams()
             assertTrue(awaitItem().markAiostreams)
 
-            laggingModel.onAdd("https://example.net/manifest.json")
-            val justAdded = expectMostRecentItem()
-            assertFalse("the list has not caught up yet", justAdded.added.isNotEmpty())
-            assertFalse("the switch fell back on while the list lagged", justAdded.markAiostreams)
-
-            installed.value = listOf(addon("AIOStreams", isAiostreams = true))
+            viewModel.onAdd("https://example.net/manifest.json")
             assertFalse(expectMostRecentItem().markAiostreams)
+
+            viewModel.onAdd("https://example.net/manifest.json")
+            cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(listOf<Boolean?>(true, null), repository.addRequests)
     }
 
     @Test
-    fun `a choice is for one add, and the default applies again after it`() = runTest {
-        repository.addOutcome = Outcome.Success(addon("Cinemeta"))
+    fun `an add-on that offers streams for both kinds of title says so, and one with only catalogs and details too`() {
+        assertEquals(AddedOffer.FilmsAndShows, manifest("stream", movie = true, series = true).addedOffer())
+        assertEquals(AddedOffer.Shows, manifest("stream", series = true).addedOffer())
+        assertEquals(AddedOffer.Films, manifest("stream", movie = true).addedOffer())
+        assertEquals(AddedOffer.Nothing, manifest("stream").addedOffer())
+        assertEquals(AddedOffer.CatalogsAndDetails, manifest("catalog", "meta", movie = true).addedOffer())
+        assertEquals(AddedOffer.Nothing, manifest("catalog", movie = true).addedOffer())
+        assertEquals(AddedOffer.Nothing, manifest("subtitles", movie = true).addedOffer())
+    }
+
+    @Test
+    fun `the installed list says what each add-on offers`() = runTest {
+        repository.install(
+            addon("Torrentio", manifest = manifest("stream", movie = true, series = true)),
+            addon("Shows", manifest = manifest("stream", series = true)),
+        )
         viewModel.state.test {
-            assertTrue(awaitItem().markAiostreams)
-            viewModel.onToggleAiostreams()
-            assertFalse(awaitItem().markAiostreams)
-
-            viewModel.onAdd("https://example.net/manifest.json")
-
-            // No AIOStreams is installed yet, so the next link is still taken to be it.
-            assertTrue(expectMostRecentItem().markAiostreams)
+            assertEquals(
+                listOf(AddedOffer.FilmsAndShows, AddedOffer.Shows),
+                expectMostRecentItem().added.map { it.offers },
+            )
         }
     }
+
+    private fun manifest(vararg kinds: String, movie: Boolean = false, series: Boolean = false): AddonManifest =
+        codes.afk.velvet.core.testing.manifest(
+            resources = kinds.map { ResourceKind.valueOf(it.replaceFirstChar(Char::uppercase)) },
+            types = listOfNotNull(ContentType.Movie.takeIf { movie }, ContentType.Series.takeIf { series }),
+        )
 
     @Test
     fun `with AIOStreams installed the switch starts off and can still be turned on`() = runTest {

@@ -60,15 +60,15 @@ private val SettingsEnd = 14.dp
 // `.restorepill`: 14 dp over the Add pill, from its 44 dp capsule; it is laid out 48 dp tall, so 2 dp less here.
 private val RestoreGap = 12.dp
 
-/** Room at the foot of the page for the call to action, so the last row scrolls clear of it. */
-private val ActionClearance = 96.dp
+/** Air under the last row, so it does not end against the call to action when scrolled to the end. */
+private val ContentFoot = 16.dp
 
 /**
  * First run on the phone, the mock's `setup.html`: a wall of the posters Velvet already holds fading into the page
  * (none on the very first run), the Velvet mark, one sentence, one field of frost with Paste, the add-ons added so far,
  * a note that the link stays here, Settings at the top right and (while nothing is added) "Restore from a backup" over
  * the one way on at the foot: Add while a link is typed, Continue once an add-on is in. The keyboard's Go key adds too.
- * The page keeps clear of the keyboard.
+ * The call to action rides over the keyboard and the page scrolls in the room above it.
  */
 @Composable
 internal fun SetupPhoneScreen(
@@ -93,10 +93,15 @@ internal fun SetupPhoneScreen(
             PageGlow()
             PosterWall(state.wall)
         }
-        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
-            Header(Modifier.pagePart(0))
-            LinkForm(state, link, submit, onToggleAiostreams, stage, Modifier.pagePart(1))
-            Spacer(Modifier.height(ActionClearance))
+        // The page lives in the room above the call to action, which rides over the keyboard: it scrolls when it does
+        // not fit, and nothing is ever under the pill.
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Header(Modifier.pagePart(0))
+                LinkForm(state, link, submit, onToggleAiostreams, stage, Modifier.pagePart(1))
+                Spacer(Modifier.height(ContentFoot))
+            }
+            CallToAction(state, link, submit, onContinue, onRestore, stage)
         }
         if (onOpenSettings != null) {
             GlassCapsuleButton(
@@ -110,7 +115,6 @@ internal fun SetupPhoneScreen(
                     .testTag("setup:settings"),
             )
         }
-        CallToAction(state, link, submit, onContinue, onRestore, stage, Modifier.align(Alignment.BottomCenter))
     }
 }
 

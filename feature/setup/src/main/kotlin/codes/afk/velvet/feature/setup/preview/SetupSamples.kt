@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.setup.preview
 
 import codes.afk.velvet.feature.setup.AddedAddon
+import codes.afk.velvet.feature.setup.AddedOffer
 import codes.afk.velvet.feature.setup.SetupProblem
 import codes.afk.velvet.feature.setup.SetupUiState
 import kotlinx.collections.immutable.persistentListOf
@@ -21,7 +22,10 @@ internal object SetupSamples {
     /** One add-on is installed; the next is an ordinary one. Velvet holds some posters, for the wall. */
     val added: SetupUiState =
         SetupUiState(
-            added = persistentListOf(AddedAddon("a1", "AIOStreams", isAiostreams = true)),
+            added =
+                persistentListOf(
+                    AddedAddon("a1", "AIOStreams", isAiostreams = true, offers = AddedOffer.FilmsAndShows)
+                ),
             markAiostreams = false,
             wall = (1..WALL_SAMPLES).map { "https://img.example.net/wall$it.jpg" }.toImmutableList(),
         )
@@ -31,9 +35,21 @@ internal object SetupSamples {
         SetupUiState(
             added =
                 persistentListOf(
-                    AddedAddon("a1", "AIOStreams", isAiostreams = true),
-                    AddedAddon("a2", "Cinemeta", isAiostreams = false),
+                    AddedAddon("a1", "AIOStreams", isAiostreams = true, offers = AddedOffer.FilmsAndShows),
+                    AddedAddon("a2", "Cinemeta", isAiostreams = false, offers = AddedOffer.CatalogsAndDetails),
                 ),
             markAiostreams = false,
+        )
+
+    /** Add-ons that are not AIOStreams, each saying what its manifest offers. */
+    val addedByOffer: SetupUiState =
+        SetupUiState(
+            added =
+                persistentListOf(
+                    AddedAddon("a1", "Series only", isAiostreams = false, offers = AddedOffer.Shows),
+                    AddedAddon("a2", "Films only", isAiostreams = false, offers = AddedOffer.Films),
+                    AddedAddon("a3", "Cinemeta", isAiostreams = false, offers = AddedOffer.CatalogsAndDetails),
+                    AddedAddon("a4", "Subtitles", isAiostreams = false, offers = AddedOffer.Nothing),
+                )
         )
 }

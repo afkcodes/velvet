@@ -13,6 +13,24 @@ public data class AddonManifest(
     val behaviorHints: AddonBehaviorHints,
 )
 
+private const val AIOSTREAMS_ID_MARK = "aiostreams"
+
+/**
+ * Whether the manifest is an AIOStreams add-on's. AIOStreams publishes `id` as its configured `ADDON_ID`
+ * (`com.aiostreams.viren070` by default, `aiostreams.viren070.com` in older releases) plus a suffix for the user's
+ * configuration, so every instance that keeps the default carries "aiostreams" in it. The `name` can be set by the user
+ * and tells nothing. An instance whose operator changed `ADDON_ID` is not recognised: mark it by hand.
+ */
+public fun AddonManifest.looksLikeAiostreams(): Boolean = id.contains(AIOSTREAMS_ID_MARK, ignoreCase = true)
+
+/** What the add-on can serve, once each, in the order its manifest lists them: the one reading of "what it offers". */
+public fun AddonManifest.offeredKinds(): List<ResourceKind> = resources.map { it.kind }.distinct()
+
+/** Whether the add-on serves [kind] for titles of [type]. */
+public fun AddonManifest.serves(kind: ResourceKind, type: ContentType): Boolean = resources.any {
+    it.kind == kind && type in it.types
+}
+
 /** The resources an add-on can serve, as the protocol names them. Resources we don't use are dropped on parsing. */
 public enum class ResourceKind {
     Catalog,
