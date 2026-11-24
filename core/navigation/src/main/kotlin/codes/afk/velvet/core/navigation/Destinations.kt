@@ -48,6 +48,8 @@ public data class SeeAll(val addon: String, val type: String, val catalogId: Str
 
 /** Backing Velvet up into one locked file, and restoring from one (opened from Settings). */
 @Serializable public data object Backup : NavKey
+/** How subtitles look, pushed over Settings from its Subtitles group. */
+@Serializable public data object SubtitleStylePage : NavKey
 
 /**
  * Playing one video: [videoId] is a movie id or an episode id such as `tt0903747:1:1`. The release Play picked (or the

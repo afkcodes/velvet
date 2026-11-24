@@ -14,4 +14,6 @@ public class SettingsNavigation(
     public val onOpenAddon: ((key: String) -> Unit)? = null,
     /** Opens the Backup page, or null where the app has none (the TV, with no document picker): no row offers it. */
     public val onOpenBackup: (() -> Unit)? = null,
+    /** Opens the subtitle style page, or null while the app has none (the TV): there is no row for it then. */
+    public val onOpenSubtitleStyle: (() -> Unit)? = null,
 )

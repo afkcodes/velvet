@@ -73,6 +73,8 @@ internal fun SettingsHost(
                 override val onOpenAddon: ((String) -> Unit)? = navigation.onOpenAddon
 
                 override val onOpenBackup: (() -> Unit)? = navigation.onOpenBackup
+
+                override val onOpenSubtitleStyle: (() -> Unit)? = navigation.onOpenSubtitleStyle
             }
         }
     screen(state, actions, modifier)

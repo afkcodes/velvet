@@ -40,4 +40,5 @@ public data class PlaybackPreferences(
 public data class AppPreferences(
     val playback: PlaybackPreferences = PlaybackPreferences(),
     val focusStyle: TvFocusStyle = TvFocusStyle.Projector,
+    val subtitleStyle: SubtitleStyle = SubtitleStyle(),
 )

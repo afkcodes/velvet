@@ -166,6 +166,16 @@ class SettingsPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
+    fun `Subtitle style says the size and colour, and opens its page`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithText("Large · White").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings:subtitle-style").performClick()
+
+        assertEquals(listOf("subtitle-style"), actions.calls)
+    }
+
+    @Test
     fun `the licences open as a list`() {
         show(SettingsSamples.default)
 

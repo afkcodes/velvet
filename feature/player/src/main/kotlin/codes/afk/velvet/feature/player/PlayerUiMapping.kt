@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.PlayerState
 import kotlinx.collections.immutable.toImmutableList
 
@@ -8,10 +9,17 @@ private val PlaybackUi.isStarting: Boolean
     get() = this == PlaybackUi.Preparing || this is PlaybackUi.Starting
 
 /**
- * The screen's state from what the models set ([local]) and what the engine reports ([engine]). The stats are only
- * computed while the overlay is on, so [stats] is null otherwise.
+ * The screen's state from what the models set ([local]), what the engine reports ([engine]) and how the viewer wants
+ * subtitles to look ([subtitleStyle]). The stats are only computed while the overlay is on, so [stats] is null
+ * otherwise.
  */
-internal fun uiStateOf(title: String, local: Local, engine: PlayerState, stats: List<StatRow>?): PlayerUiState {
+internal fun uiStateOf(
+    title: String,
+    local: Local,
+    engine: PlayerState,
+    stats: List<StatRow>?,
+    subtitleStyle: SubtitleStyle = SubtitleStyle(),
+): PlayerUiState {
     val pickers = trackPickers(engine)
     val playback = if (local.noStream) PlaybackUi.NoStream else engine.status.toUi(local.hasPlayed)
     return PlayerUiState(
@@ -40,9 +48,12 @@ internal fun uiStateOf(title: String, local: Local, engine: PlayerState, stats: 
         tuning = local.tuning,
         lock = local.lock,
         gesture = local.gesture,
-        skipIntro = local.skipIntro,
+        skip = local.skip,
         nextEpisode = local.next,
         about = local.about,
         headline = local.headline,
+        subtitleStyle = subtitleStyle,
+        videoAspect = engine.videoAspectRatio,
+        pip = local.pip,
     )
 }

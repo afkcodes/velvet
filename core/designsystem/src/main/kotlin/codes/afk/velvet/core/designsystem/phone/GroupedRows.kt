@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,13 +54,20 @@ private val RowEnd = 14.dp
 private val RowGap = 14.dp
 private val RowGlyph = 21.dp
 
+// `.srow.col`: a row with a control under its label stands at the top, 13 dp above and below, the control 10 under.
+private val ColumnRowVertical = 13.dp
+private val UnderLabel = 10.dp
+
 /** `.srow + .srow::before`: the rule between rows starts under the words, 52 dp in, and is 1 dp. */
 private val RuleStart = 52.dp
 private val RuleHeight = 1.dp
 
-// `.srow .v`: 6 dp between the dot and the value; the dot is 7 dp; the chevron 16 dp.
+// `.srow .v`: 6 dp between the dot and the value; the dot is 7 dp; the chevron 16 dp; a colour's swatch 14 dp with a
+// 1 dp ring of black at 30 % inside its edge (`.sw`).
 private val ValueGap = 6.dp
 private val DotSize = 7.dp
+private val SwatchSize = 14.dp
+private val SwatchRing = 1.dp
 private val ChevronSize = 16.dp
 private const val DETAIL_LINES = 3
 
@@ -99,6 +107,9 @@ public fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnS
  * end what [trailing] puts there (a [GroupValue], a [GroupSwitch]). [ruled] draws the rule above it, for every row but
  * the first; [detailStyle] sets the detail in another style (a masked link in DM Mono). A row with [onClick] washes
  * when pressed, as Uta's rows do ([rowPress]); [press] is told of its presses (a switch's thumb widens with them).
+ *
+ * A row with a control of its own under the label ([below]: a segmented choice, the mock's `.srow.col`) stands at the
+ * top of its height, 13 dp in from its top and foot, the control 10 dp under the label.
  */
 @Composable
 public fun GroupRow(
@@ -111,9 +122,11 @@ public fun GroupRow(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     press: PressSource? = null,
+    below: (@Composable () -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val typography = VelvetTheme.typography
+    val vertical = if (below != null) ColumnRowVertical else RowVertical
     val tap =
         if (onClick != null) {
             Modifier.rowPress(onClick, onLongClick = onLongClick, contentInset = RowStart, source = press)
@@ -126,28 +139,39 @@ public fun GroupRow(
             .then(if (ruled) Modifier.rule() else Modifier)
             .then(tap)
             .heightIn(min = RowHeight)
-            .padding(start = RowStart, end = RowEnd, top = RowVertical, bottom = RowVertical),
+            .padding(start = RowStart, end = RowEnd, top = vertical, bottom = vertical),
         horizontalArrangement = Arrangement.spacedBy(RowGap),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (below != null) Alignment.Top else Alignment.CenterVertically,
     ) {
         if (icon != null) VelvetIcon(icon, null, Modifier.size(RowGlyph), tint = VelvetColors.fg2)
         Column(Modifier.weight(1f)) {
             BasicText(label, style = typography.rowLabel)
             if (detail != null) BasicText(detail, style = detailStyle ?: typography.rowDetail, maxLines = DETAIL_LINES)
+            if (below != null) {
+                Spacer(Modifier.height(UnderLabel))
+                below()
+            }
         }
         trailing()
     }
 }
 
 /**
- * The end of a row that opens something or says something (`.srow .v`): an optional status [dot], the [value] in
- * tertiary words, and the chevron when the row leads somewhere.
+ * The end of a row that opens something or says something (`.srow .v`): an optional status [dot] or a colour's
+ * [swatch], the [value] in tertiary words, and the chevron when the row leads somewhere.
  */
 @Composable
-public fun GroupValue(value: String?, modifier: Modifier = Modifier, dot: Color? = null, chevron: Boolean = true) {
+public fun GroupValue(
+    value: String?,
+    modifier: Modifier = Modifier,
+    dot: Color? = null,
+    swatch: Color? = null,
+    chevron: Boolean = true,
+) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy(ValueGap), verticalAlignment = Alignment.CenterVertically) {
             if (dot != null) Spacer(Modifier.size(DotSize).background(dot, VelvetShapes.circle))
+            if (swatch != null) Swatch(swatch)
             if (!value.isNullOrEmpty()) BasicText(value, style = VelvetTheme.typography.rowValue, maxLines = 1)
         }
         if (chevron) {
@@ -160,6 +184,17 @@ public fun GroupValue(value: String?, modifier: Modifier = Modifier, dot: Color?
             )
         }
     }
+}
+
+/** A colour as a small round sample (`.sw`), held apart from what it stands on by a faint dark ring. */
+@Composable
+public fun Swatch(color: Color, modifier: Modifier = Modifier) {
+    Spacer(
+        modifier
+            .size(SwatchSize)
+            .background(color, VelvetShapes.circle)
+            .border(SwatchRing, VelvetColors.swatchRing, VelvetShapes.circle)
+    )
 }
 
 /** The switch at the end of a row (`.tog`), pressed with its row ([press]). */

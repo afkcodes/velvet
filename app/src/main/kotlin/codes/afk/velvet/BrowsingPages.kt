@@ -9,10 +9,11 @@ import codes.afk.velvet.core.navigation.SeeAll
 import codes.afk.velvet.feature.home.seeall.SeeAllNavigation
 import codes.afk.velvet.feature.settings.addon.AddonPageNavigation
 import codes.afk.velvet.feature.settings.backup.BackupNavigation
+import codes.afk.velvet.feature.settings.subtitles.SubtitleStyleNavigation
 import kotlinx.coroutines.launch
 
-// The pages opened over a tab's root on the phone: a catalog in full (from Home), an add-on's own page and the Backup
-// page (from Settings). The TV has none of them yet.
+// The pages opened over a tab's root on the phone: a catalog in full (from Home), an add-on's own page, the Backup
+// page and the subtitle style (from Settings). The TV has none of them yet.
 
 /**
  * A catalog in full opens over the page that asked (Home's row, a title's "More Drama"), on [genre] if one is given.
@@ -53,3 +54,8 @@ internal fun rememberBackupNavigation(navigator: AppNavigator): BackupNavigation
 @Composable
 internal fun rememberAddonPageNavigation(navigator: AppNavigator): AddonPageNavigation =
     remember(navigator) { AddonPageNavigation(onBack = { navigator.back() }) }
+
+/** What the subtitle style page does: leave. */
+@Composable
+internal fun rememberSubtitleStyleNavigation(navigator: AppNavigator): SubtitleStyleNavigation =
+    remember(navigator) { SubtitleStyleNavigation(onBack = { navigator.back() }) }

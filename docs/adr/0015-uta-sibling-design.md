@@ -168,3 +168,24 @@ and four seasons or more were crushed beside "Episodes". Decided by the architec
   or the solid stand-in, its highlight the chrome at 12 %. The pill is the same capsule on either.
 - **Words.** The chosen one semibold chrome, the rest the chrome at 52 %; a count 5 dp after its label, tertiary, and
   secondary on the chosen segment, where tertiary on 12 % is 4.35:1 against the 4.5 words need.
+
+## Amendment: subtitles, one renderer and the viewer's style (2026-11-24)
+The owner approved the subtitle style page's mock (`m-substyle.html`, `more.css`'s `.preview`, `.seg3`, `.srow.col`), and
+the architect, to whom they delegated the rest, decided:
+- **One renderer.** `Subtitles` in `:core:ui` draws every subtitle's text: the player's, on the phone and the TV, and the
+  page's live preview, which is the same renderer scaled to its frame (so its Large is the mock's 19 on 196 dp), over the
+  title watched last (an episode's still, else the backdrop) or Velvet's own neutral frame (drawn by
+  `tools/draw-subtitle-preview-frame.py`). The preview cannot show anything the film will not.
+- **The look.** Figtree semibold on lines of 25 for 19. Shadow, the default, is the mock's two shadows (`0 1px 3px` black .9
+  and `0 0 8px` black .6, the soft one drawn by an invisible copy of the words under them); Outline a dark line of .12 em;
+  Box a box of black at 40, 60 or 80 %, .4 em to each side of the words; None. Sizes are 1, 1.2, 1.45 and 1.75 times
+  today's base (18 on the phone, 22 on TV), Large by default; the inks are white (Bone), a warm white, yellow, cyan and
+  green, each light enough for the dark edge. The words rest 12, 30 or 56 dp above the picture's foot, and while the
+  controls show they keep clear of them (8 above the phone's controls, over the TV's scrub bar) unless the viewer turns
+  that off. Picture subtitles (PGS, VobSub) are left as their file places them.
+- **ASS/SSA keep their own look.** Text from an ASS track keeps its colours, its box and its file's place and size in the
+  video's frame; the viewer's size scales it (Large keeps the file's own), nothing else does. Where the file draws no box,
+  its words take the outline, as ASS draws by default (Media3 does not report the file's own outline). A styled file's
+  cues at the very same place are one block, a line each.
+- **Picture-in-picture** shows the film and its subtitles alone, the subtitles scaled with the window; its three buttons
+  are the transport's glyphs, white, drawn into bitmaps once (`RemixIcon.toBitmap`).

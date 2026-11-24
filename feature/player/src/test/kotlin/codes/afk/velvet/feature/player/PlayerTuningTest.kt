@@ -242,13 +242,13 @@ internal class PlayerTuningTest : MomentsTestBase() {
     // --- skip intro and stats -------------------------------------------------------------------------------------
 
     @Test
-    fun `no timing source says where an intro ends, so the skip button never shows`() = runPlayerTest {
+    fun `a video without chapters has no timing for its intro, so the skip pill never shows`() = runPlayerTest {
         chooseWithOrigin()
         viewModel().state.observe {
             playing()
             testScheduler.advanceTimeBy(60_000)
 
-            assertNull(expectMostRecentItem().skipIntro)
+            assertNull(expectMostRecentItem().skip)
         }
     }
 

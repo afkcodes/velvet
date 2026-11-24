@@ -31,6 +31,9 @@ internal interface ControlsActions {
 
     /** The lock is let go before the hold was over. */
     fun onUnlockReleased()
+
+    /** The phone's player went into its picture-in-picture window ([on]) or came back to full screen. */
+    fun onPictureInPicture(on: Boolean)
 }
 
 /** What the viewer can do with the playback: play, seek, choose tracks, try again. */
@@ -80,7 +83,8 @@ internal interface MomentActions {
     /** The no-sound notice's "Keep watching": the film goes on silent and the notice stays away for this video. */
     fun onKeepWatchingSilent()
 
-    fun onSkipIntro()
+    /** Skip intro or recap: to the end of the chapter the playhead is in. */
+    fun onSkip()
 
     /** In the episodes panel: plays [videoId] in the best release. */
     fun onPlayEpisode(videoId: String)
@@ -126,9 +130,17 @@ internal interface LeaveActions {
     fun onBack()
 }
 
+/** What the player asks of the window it is in. */
+@Stable
+internal interface WindowActions {
+    /** The phone's top row: the film goes into its picture-in-picture window. */
+    fun onPictureInPicture()
+}
+
 /**
  * Everything the viewer can do on the player, as the screens call it, in groups. The route hands the ViewModel's own
- * models and the app's navigation to it; a test hands recorders.
+ * models, the app's navigation and the activity's picture-in-picture window ([window]: null on TV and where the device
+ * has none, and then there is no button for it) to it; a test hands recorders.
  */
 @Stable
 internal class PlayerActions(
@@ -138,6 +150,7 @@ internal class PlayerActions(
     val tuning: TuningActions,
     val gestures: GestureActions,
     val leave: LeaveActions,
+    val window: WindowActions? = null,
 )
 
 /**

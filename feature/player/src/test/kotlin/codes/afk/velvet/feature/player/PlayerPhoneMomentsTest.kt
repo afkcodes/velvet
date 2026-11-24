@@ -95,9 +95,25 @@ class PlayerPhoneMomentsTest : PhonePlayerTouchTest() {
     fun skipIntroSkips() {
         show(PhoneSamples.skipIntro)
 
-        tap("player:skip-intro")
+        compose.onNodeWithText("Skip intro").assertExists()
+        tap("player:skip")
 
-        assertEquals(listOf("skipIntro"), recorder.calls)
+        assertEquals(listOf("skip"), recorder.calls)
+    }
+
+    @Test
+    fun aRecapChapterOffersSkipRecap() {
+        show(PhoneSamples.skipRecap)
+
+        compose.onNodeWithText("Skip recap").assertExists()
+    }
+
+    @Test
+    fun theSkipPillStepsAsideWhileTheControlsAreUp() {
+        show(PhoneSamples.skipIntro.copy(controlsVisible = true))
+
+        compose.onNodeWithTag("player:skip").assertDoesNotExist()
+        compose.onNodeWithTag("player:play-pause").assertExists()
     }
 
     @Test

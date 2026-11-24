@@ -34,6 +34,7 @@ import codes.afk.velvet.feature.player.StatRow
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TransportActions
 import codes.afk.velvet.feature.player.TuningActions
+import codes.afk.velvet.feature.player.WindowActions
 import codes.afk.velvet.feature.player.ui.phone.Level
 import codes.afk.velvet.feature.player.ui.phone.LevelControls
 import kotlinx.collections.immutable.persistentListOf
@@ -74,14 +75,13 @@ internal class PreviewLive(
     positionMs: Long = SAMPLE_POSITION_MS,
     bufferedMs: Long = SAMPLE_BUFFERED_MS,
     durationMs: Long = SAMPLE_DURATION_MS,
-    cue: SubtitleCue.Text? = null,
+    cues: List<SubtitleCue> = emptyList(),
     private val lamps: Boolean = false,
 ) : PlayerLive {
     override val progress: StateFlow<PlaybackProgress> =
         MutableStateFlow(PlaybackProgress(positionMs, bufferedMs, durationMs))
 
-    override val cues: StateFlow<SubtitleCues> =
-        MutableStateFlow(SubtitleCues(listOfNotNull(cue), videoAspectRatio = SAMPLE_ASPECT))
+    override val cues: StateFlow<SubtitleCues> = MutableStateFlow(SubtitleCues(cues, videoAspectRatio = SAMPLE_ASPECT))
 
     @Composable
     override fun Video(fit: PictureFit, modifier: Modifier) {
@@ -120,6 +120,8 @@ private object NoControls : ControlsActions {
     override fun onUnlockPressed() = Unit
 
     override fun onUnlockReleased() = Unit
+
+    override fun onPictureInPicture(on: Boolean) = Unit
 }
 
 private object NoTransport : TransportActions {
@@ -155,7 +157,7 @@ private object NoMoments : MomentActions {
 
     override fun onKeepWatchingSilent() = Unit
 
-    override fun onSkipIntro() = Unit
+    override fun onSkip() = Unit
 
     override fun onPlayEpisode(videoId: String) = Unit
 
@@ -188,8 +190,14 @@ private object NoLeave : LeaveActions {
     override fun onBack() = Unit
 }
 
-/** Does nothing: a preview shows a screen, it does not use it. */
-internal val NoActions = PlayerActions(NoControls, NoTransport, NoMoments, NoTuning, NoGestures, NoLeave)
+/** The phone's picture-in-picture window, as a device that has one offers it. */
+private object NoWindow : WindowActions {
+    override fun onPictureInPicture() = Unit
+}
+
+/** Does nothing: a preview shows a screen, it does not use it. Its device has a picture-in-picture window. */
+internal val NoActions =
+    PlayerActions(NoControls, NoTransport, NoMoments, NoTuning, NoGestures, NoLeave, window = NoWindow)
 
 /** The swipe gestures' levels in a preview: a brightness and a volume that stay where they are. */
 internal val SampleLevels = LevelControls(Level({ SAMPLE_BRIGHTNESS }, {}), Level({ SAMPLE_VOLUME }, {}))

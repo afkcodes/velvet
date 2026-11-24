@@ -75,6 +75,7 @@ constructor(
                     isRefreshing = session.isRefreshing,
                     playback = chosen.playback,
                     focusStyle = chosen.focusStyle,
+                    subtitleStyle = chosen.subtitleStyle,
                     version = version,
                     problem = session.problem,
                 )

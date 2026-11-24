@@ -82,7 +82,13 @@ public enum class RemixIcon(
     // The backup (its mock): Settings' row, making one, and the passphrase shown (fill) or hidden (line).
     Archive("archive"),
     Download("download"),
-    Eye("eye");
+    Eye("eye"),
+
+    // The phone player's top row: picture-in-picture.
+    PictureInPicture("picture-in-picture-2"),
+
+    // The subtitle style page (its mock): the colour row.
+    Palette("palette");
 
     /** The Remix symbol drawn at rest: always the line style. */
     internal val restName: String = "$remixName-line"

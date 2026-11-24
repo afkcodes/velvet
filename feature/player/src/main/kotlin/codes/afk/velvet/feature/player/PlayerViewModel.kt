@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerController
@@ -13,6 +14,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
@@ -58,12 +61,13 @@ constructor(
     private val upNext = UpNextModel(request, controller, services, session, local, viewModelScope)
     private val episodes = EpisodesModel(request, services, session, local, viewModelScope)
     private val tuningModel = TuningModel(controller, services, session, local, viewModelScope)
+    private val skips = SkipModel(controller, local)
 
     /** Play, seek, tracks: what they do to the playback. */
     val transport: TransportActions = TransportModel(controller, controls)
 
     /** The moments the player offers something: a failed release, the next episode, the episodes. */
-    val moments: MomentActions = MomentModel(controller, controls, failure, upNext, episodes, viewModelScope)
+    val moments: MomentActions = MomentModel(skips, controls, failure, upNext, episodes, viewModelScope)
 
     /** Speed, picture fit, sleep timer and delays. */
     val tuning: TuningActions = tuningModel
@@ -89,9 +93,12 @@ constructor(
     private fun liveStats(): Flow<List<StatRow>> =
         combine(controller.diagnostics, controller.state.map { it.unplayableAudio }.distinctUntilChanged(), ::statsOf)
 
+    private val subtitleStyle: Flow<SubtitleStyle> =
+        services.preferences.preferences.map { it.subtitleStyle }.distinctUntilChanged()
+
     val state: StateFlow<PlayerUiState> =
-        combine(local, controller.state, stats) { local, engine, stats ->
-                uiStateOf(request.title, local, engine, stats)
+        combine(local, controller.state, stats, subtitleStyle) { local, engine, stats, style ->
+                uiStateOf(request.title, local, engine, stats, style)
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlayerUiState(request.title))
 
@@ -109,6 +116,7 @@ constructor(
         viewModelScope.launch { episodes.run() }
         viewModelScope.launch { tuningModel.run() }
         viewModelScope.launch { tuningModel.clearSleepAtTheEnd() }
+        viewModelScope.launch { skips.run() }
     }
 
     /**
@@ -142,10 +150,14 @@ constructor(
             }
     }
 
-    /** The screen left the foreground: nobody is watching, so pause, and save where they were. */
+    /**
+     * The screen left the foreground (or its picture-in-picture window was closed): nobody is watching, so pause, and
+     * save where they were. The save is finished even if the screen goes away meanwhile, as it does when the system
+     * removes a closed picture-in-picture window's task.
+     */
     fun onStopped() {
         controller.pause()
-        viewModelScope.launch { saver.save() }
+        viewModelScope.launch { withContext(NonCancellable) { saver.save() } }
     }
 
     /** The viewer is leaving: pause and save first, so the position is written before the screen goes. */

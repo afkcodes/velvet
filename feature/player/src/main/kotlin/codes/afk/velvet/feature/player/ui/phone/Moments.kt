@@ -50,9 +50,6 @@ private val StatGap = 10.dp
 private val StatRowGap = 4.dp
 private val StatsLabelBelow = 6.dp
 
-/** The skip pill stands 12 above the controls' foot while they are up. */
-private val SkipLifted = ControlsFoot + 12.dp
-
 /** What a moment shows, kept whole so that it fades out as it was even after the state has moved on. */
 @Immutable
 internal sealed interface MomentContent {
@@ -83,7 +80,7 @@ internal fun momentContentOf(state: PlayerUiState, moment: Moment?): MomentConte
 /**
  * The moments over the picture, each fading in and out on Uta's `Fade`: the one that holds the middle (starting,
  * resume, a failure, "still watching?") with Back beside it; the up-next card and the credits; the buffer's own glass;
- * Skip intro; the stats.
+ * Skip intro or recap; the stats.
  */
 @Composable
 internal fun BoxScope.Moments(
@@ -121,13 +118,17 @@ internal fun BoxScope.Moments(
             BufferRing(percent)
         }
     }
-    Appearing(state.skipIntro.takeIf { look.moment == null && !state.lock.locked }, Feels.Fade) { skip, shown ->
-        val foot = if (look.controls) SkipLifted else CreditsFoot
+    // Skip intro or recap while the playhead is in it, and the controls are away: they have their own way through.
+    Appearing(state.skip.takeIf { look.moment == null && !look.controls && !state.lock.locked }, Feels.Fade) {
+        skip,
+        shown ->
         SkipPill(
             skip,
             actions,
             picture,
-            Modifier.align(Alignment.BottomEnd).padding(end = EdgeEnd, bottom = foot).graphicsLayer { alpha = shown() },
+            Modifier.align(Alignment.BottomEnd).padding(end = EdgeEnd, bottom = CreditsFoot).graphicsLayer {
+                alpha = shown()
+            },
         )
     }
     // The stats stand where the transport does: they step aside while the controls are up, as the mock shows them.

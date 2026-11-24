@@ -3,6 +3,12 @@ package codes.afk.velvet.feature.player
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.BoxDarkness
+import codes.afk.velvet.core.model.SubtitleColor
+import codes.afk.velvet.core.model.SubtitleEdge
+import codes.afk.velvet.core.model.SubtitleHeight
+import codes.afk.velvet.core.model.SubtitleSize
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.testing.ScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.allowWindowBlurs
@@ -157,6 +163,18 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun skipRecap() {
+        show(PhoneSamples.skipRecap)
+        capture("phone-player-skip-recap")
+    }
+
+    @Test
+    fun inThePictureInPictureWindowOnlyTheFilmAndItsSubtitles() {
+        show(PhoneSamples.pictureInPicture, phoneLive(PlayerSamples.cue))
+        capture("phone-player-pip")
+    }
+
+    @Test
     fun locked() {
         show(PhoneSamples.locked)
         capture("phone-player-locked")
@@ -185,6 +203,40 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
         show(PhoneSamples.playing.copy(controlsVisible = false), phoneLive(PlayerSamples.cue))
         capture("phone-player-subtitles")
     }
+
+    @Test
+    fun subtitlesKeepClearOfTheControls() {
+        show(PhoneSamples.playing, phoneLive(PlayerSamples.cue))
+        capture("phone-player-subtitles-controls")
+    }
+
+    @Test
+    fun subtitlesInTheViewersOwnStyle() {
+        val style =
+            SubtitleStyle(
+                size = SubtitleSize.Huge,
+                color = SubtitleColor.Yellow,
+                edge = SubtitleEdge.Box,
+                boxDarkness = BoxDarkness.Dark,
+                height = SubtitleHeight.Raised,
+            )
+        show(PhoneSamples.playing.copy(controlsVisible = false, subtitleStyle = style), phoneLive(PlayerSamples.cue))
+        capture("phone-player-subtitles-styled")
+    }
+
+    @Test
+    fun subtitlesWithAnOutlineAtTheirSmallest() {
+        val style = SubtitleStyle(size = SubtitleSize.Small, edge = SubtitleEdge.Outline, height = SubtitleHeight.Low)
+        show(PhoneSamples.playing.copy(controlsVisible = false, subtitleStyle = style), phoneLive(PlayerSamples.cue))
+        capture("phone-player-subtitles-outline")
+    }
+
+    @Test
+    fun styledSubtitlesKeepTheirOwnLookAndPlaceAndTakeOnlyTheSize() {
+        val style = SubtitleStyle(size = SubtitleSize.Huge, color = SubtitleColor.Cyan, edge = SubtitleEdge.None)
+        show(PhoneSamples.playing.copy(controlsVisible = false, subtitleStyle = style), phoneLive(*AssSamples.cues))
+        capture("phone-player-subtitles-ass")
+    }
 }
 
 /** The player on TV (960 x 540 dp). */
@@ -202,7 +254,7 @@ class PlayerTvScreenshotTest : TvScreenshotTest() {
 
     @Test
     fun subtitleOverTheVideoWithControlsHidden() {
-        show(PlayerSamples.withSubtitles, PreviewLive(cue = PlayerSamples.cue))
+        show(PlayerSamples.withSubtitles, PreviewLive(cues = listOf(PlayerSamples.cue)))
         capture("tv-player-subtitles")
     }
 

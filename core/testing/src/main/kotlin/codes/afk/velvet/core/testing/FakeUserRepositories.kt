@@ -13,6 +13,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
+import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
@@ -150,7 +151,7 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
 public class FakePreferencesRepository(initial: AppPreferences = AppPreferences()) : PreferencesRepository {
     private val state = MutableStateFlow(initial)
 
-    /** When set, [updatePlayback] and [setFocusStyle] answer it as a failure. */
+    /** When set, every change ([updatePlayback], [setFocusStyle], [updateSubtitleStyle]) answers it as a failure. */
     public var failWith: DomainError? = null
 
     override val preferences: Flow<AppPreferences> = state
@@ -171,6 +172,13 @@ public class FakePreferencesRepository(initial: AppPreferences = AppPreferences(
         failWith?.let { Outcome.Failure(it) }
             ?: run {
                 state.update { it.copy(focusStyle = style) }
+                Outcome.Success(Unit)
+            }
+
+    override suspend fun updateSubtitleStyle(change: (SubtitleStyle) -> SubtitleStyle): Outcome<Unit> =
+        failWith?.let { Outcome.Failure(it) }
+            ?: run {
+                state.update { it.copy(subtitleStyle = change(it.subtitleStyle)) }
                 Outcome.Success(Unit)
             }
 }

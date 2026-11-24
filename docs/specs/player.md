@@ -3,8 +3,9 @@
 The owner's bar: the player is as feature-rich as the best players there are, with the best possible
 picture and sound on the Fire TV and the phone. This is the complete list. Each feature says how
 Velvet does it and when: **P2** = phase 2 M6 (needed for the gates; the phone is tested first, then the Fire TV), **P3** = phase 3 (everyday use),
-**P4** = phase 4 (polish and advanced playback). Decisions: ADR 0011 (our own engine on Media3;
-native modules where Media3 stops). The player's look follows the design system in `:core:designsystem`.
+**P4** = phase 4 (polish and advanced playback); "built" marks a row that is in the app. Decisions: ADR 0011 (our own
+engine on Media3; native modules where Media3 stops). The player's look follows the design system in
+`:core:designsystem`.
 
 ## Engine
 
@@ -50,7 +51,7 @@ native modules where Media3 stops). The player's look follows the design system 
 | Embedded text and image subtitles: SRT/SubRip, WebVTT, TTML, SSA/ASS (basic), PGS, VobSub, DVB, CEA-608/708 | Media3 text renderers | P2 |
 | External subtitles from add-ons (OpenSubtitles and others), merged by language | `SubtitleRepository` + side-loaded tracks | P2 |
 | Fully styled ASS/SSA (karaoke, typesetting, fonts in MKV attachments) | Own native module over libass | P4 |
-| Subtitle style: size, colour, background, edge, vertical position; Mona Sans by default | Velvet subtitle view | P3 |
+| Subtitle style: size (Small, Medium, Large, Huge: 1, 1.2, 1.45 and 1.75 times the base; Large by default), colour (white, warm white, yellow, cyan, green), edge (shadow by default, outline, a box of 40, 60 or 80 % black, none), height on screen (low, standard, raised), keeping clear of the controls; Figtree semibold. ASS/SSA keep their own colours, box and place, and take only the size | Settings › Subtitle style (a live preview drawn by the player's own renderer); one renderer, `Subtitles` in `:core:ui` | P3 · built |
 | Subtitle delay adjustment, remembered per title | Track offset | P3 |
 | Defaults: preferred languages, forced subtitles shown automatically, remembered choice per title | Track selection rules | P3 |
 | Dual subtitles (two languages at once) | Second text track view | P4 |
@@ -65,7 +66,7 @@ native modules where Media3 stops). The player's look follows the design system 
 | Playback speed 0.5×–2× | Media3 `PlaybackParameters` | P3 |
 | Auto-next with the same release (`bingeGroup`), up-next card at the credits, "Still watching?" after a few episodes | `StreamRepository` + player | P3 |
 | Preload the next episode's stream before the credits | Media3 preload | P3 |
-| Skip intro and skip credits, where the timings are known | Chapter names and a timing source (decided in phase 3) | P3 |
+| Skip intro and skip recap, where the timings are known: the skip pill while the playhead is in such a chapter (and the controls are away), to the chapter's end | The container's chapters named in English, whole words, any case: intro, opening, opening credits, OP; recap, previously. Credits chapters feed up-next. A timing source for files without chapters is still to decide ([#34](https://github.com/afkcodes/velvet/issues/34)) | P3 · built (chapters) |
 | Chapters list and chapter skip | Container chapters (Media3 where exposed; mpv engine otherwise) | P4 |
 | Seek preview thumbnails on the scrub bar | Generated on device at low resolution while playing | P4 |
 | Frame step while paused | Seek by one frame | P4 |
@@ -89,7 +90,7 @@ native modules where Media3 stops). The player's look follows the design system 
 | Audio focus and becoming-noisy handling (pause when headphones unplug) | Media3 | P2 |
 | Keep the screen on while playing | Window flag | P2 |
 | Phone: landscape, full screen (system bars hidden), tap to show controls, lock controls | Activity setup + Velvet controls | P2 (phone first) |
-| Phone: Picture-in-Picture | Platform PiP | P3 |
+| Phone: Picture-in-Picture: the top row's button, and going home while the film plays; in the window the film at its shape with its subtitles, play/pause and ±10 s; back to full screen brings the controls; closing it stops, saves and leaves the player | Platform PiP on the one activity (`setAutoEnterEnabled` from Android 12, `onUserLeaveHint` before) | P3 · built |
 | Phone gestures: double-tap seek, swipe for brightness and volume | Velvet controls | P2 (phone first) |
 | Phone gesture: pinch to zoom | Velvet controls | P3 |
 | Cast to a Chromecast | Media3 Cast | P4 (optional) |

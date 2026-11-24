@@ -8,6 +8,11 @@ private fun MutableStateFlow<Local>.showLockHint() {
     update { it.copy(lock = it.lock.copy(hintVisible = true), interactions = it.interactions + 1) }
 }
 
+/** Does [action] unless the screen is locked, which only shows the lock's hint. */
+private inline fun ControlsModel.unlessLocked(action: () -> Unit) {
+    if (locked) local.showLockHint() else action()
+}
+
 /**
  * The controls: whether they are shown, which panel is open, the lock and the stats overlay. A locked screen ignores
  * every touch but shows its hint, and unlocks when the lock is held for [UNLOCK_HOLD_MILLIS].
@@ -21,10 +26,6 @@ internal class ControlsModel : ControlsActions {
     /** Counts as a touch: the controls' hide timer starts again, and so does the wait that asks "still watching?". */
     fun touch() {
         local.update { it.copy(interactions = it.interactions + 1) }
-    }
-
-    private inline fun unlessLocked(action: () -> Unit) {
-        if (locked) local.showLockHint() else action()
     }
 
     override fun onToggleControls() = unlessLocked {
@@ -57,6 +58,17 @@ internal class ControlsModel : ControlsActions {
 
     override fun onUnlockReleased() {
         local.update { it.copy(lock = it.lock.copy(unlocking = false)) }
+    }
+
+    /**
+     * The phone's player went into its picture-in-picture window ([on]) or back to full screen. In the window there is
+     * only the picture: no panel, no controls. Back on the full screen the controls are there, as after a touch.
+     */
+    override fun onPictureInPicture(on: Boolean) {
+        local.update {
+            if (on) it.copy(pip = true, panel = PlayerPanel.None, controlsVisible = false)
+            else it.copy(pip = false, controlsVisible = true, interactions = it.interactions + 1)
+        }
     }
 
     /** A scrub is under way (or over): the controls stay while it is. */

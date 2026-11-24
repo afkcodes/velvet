@@ -96,6 +96,11 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
 
     override val onOpenBackup: (() -> Unit)? = if (backupPage) ({ calls += "backup" }) else null
 
+    override val onOpenSubtitleStyle: (() -> Unit)? =
+        if (addonPages) {
+            { calls += "subtitle-style" }
+        } else null
+
     override fun onAddAddon() {
         calls += "add"
     }

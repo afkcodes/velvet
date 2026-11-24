@@ -145,4 +145,12 @@ public class PlayerTypography internal constructor() {
 
     /** The buffer's percentage, inside its glass: 13 semibold. */
     public val bufferPercent: TextStyle = cut(SEMI_BOLD, 13f, VelvetColors.fg, lineHeight = NORMAL_LINE)
+
+    // ---- Subtitles.
+
+    /**
+     * A subtitle (the subtitle style page's `.cue`): semibold on lines of 25 for 19; the size and colour are the
+     * viewer's, set by the one renderer of subtitles.
+     */
+    public val cue: TextStyle = cut(SEMI_BOLD, 19f, VelvetColors.subtitleWhite, lineHeight = 25f / 19f)
 }
