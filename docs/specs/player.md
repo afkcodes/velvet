@@ -14,6 +14,7 @@ engine on Media3; native modules where Media3 stops). The player's look follows 
 | `PlayerController` API: the only way features talk to playback (state as a `StateFlow`, commands as functions) | `:core:playback` | P2 |
 | Media3 ExoPlayer engine with hardware decoders, renderers chosen per device capability | Media3 | P2 |
 | Containers: MKV, MP4/MOV, TS/M2TS, WebM, AVI, FLV | Media3 extractors | P2 |
+| HLS links (`.m3u8`), which some add-ons serve; any other streaming kind (DASH, Smooth Streaming, RTSP) ends on "Can't play this release" with Choose another, never a crash | Media3's HLS module; the controller checks the link's kind before the player sees it | P2 · built |
 | Video codecs: H.264, HEVC 8/10-bit, VP9, AV1 (hardware where present), MPEG-2, VC-1 where the device decodes it | Media3 + device decoders | P2 |
 | Software AV1 when the device has no hardware decoder | Media3 AV1 extension (libgav1/dav1d), built from source | P4 |
 | mpv fallback engine for files ExoPlayer can't play (odd codecs, anime typesetting), behind the same `PlayerController` | Own JNI module over libmpv (LGPL build) | P4 |

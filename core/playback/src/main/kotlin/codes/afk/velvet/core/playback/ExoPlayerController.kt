@@ -83,9 +83,18 @@ internal class ExoPlayerController(
         tracks.reset(request)
         collector.reset()
         cueTracker.reset()
-        player.setMediaItem(MediaItems.of(request), request.startPositionMs)
-        player.prepare()
-        machine.onNewMedia()
+        val item = MediaItems.of(request)
+        if (ExoPlayers.canPlay(item)) {
+            player.setMediaItem(item, request.startPositionMs)
+            player.prepare()
+            machine.onNewMedia()
+        } else {
+            // Never the link itself: it carries credentials.
+            logger.warn(TAG, "prepare: the player has no module for this kind of link")
+            player.clearMediaItems()
+            machine.onNewMedia()
+            machine.onRefused(PlaybackError.UnsupportedFormat)
+        }
     }
 
     override fun play() = player.play()
