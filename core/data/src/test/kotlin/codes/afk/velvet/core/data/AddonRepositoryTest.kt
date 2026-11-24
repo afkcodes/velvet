@@ -42,11 +42,16 @@ class AddonRepositoryTest {
 
     @After fun tearDown() = harness.stop()
 
-    private fun manifestJson(name: String, resources: String = """["catalog","stream"]""") =
-        """{"id":"org.example.$name","name":"$name","version":"1.0.0","types":["movie"],"resources":$resources,""" +
+    private fun manifestJson(
+        name: String,
+        resources: String = """["catalog","stream"]""",
+        id: String = "org.example.$name",
+    ) =
+        """{"id":"$id","name":"$name","version":"1.0.0","types":["movie"],"resources":$resources,""" +
             """"catalogs":[{"type":"movie","id":"top","name":"Popular"}]}"""
 
-    private fun serve(name: String) = harness.route("/$name/manifest.json", manifestJson(name))
+    private fun serve(name: String, id: String = "org.example.$name") =
+        harness.route("/$name/manifest.json", manifestJson(name, id = id))
 
     private fun link(name: String) = harness.urlOf(name).reveal() + "/manifest.json"
 
@@ -133,6 +138,41 @@ class AddonRepositoryTest {
 
         assertEquals(listOf(false, true), installed().map { it.isAiostreams })
         assertEquals(listOf("b"), repository.addons.first().filter { it.isAiostreams }.map { it.manifest.name })
+    }
+
+    @Test
+    fun `with no choice made the manifest decides, not the order the add-ons come in`() = runBlocking {
+        serve("torrentio", id = "com.stremio.torrentio.addon")
+        serve("aio", id = "com.aiostreams.viren070.0a1b2c3d4e5f")
+
+        assertSuccess(repository.add(link("torrentio")))
+        assertEquals(listOf(false), installed().map { it.isAiostreams })
+
+        assertSuccess(repository.add(link("aio")))
+        assertEquals(listOf(false, true), installed().map { it.isAiostreams })
+    }
+
+    @Test
+    fun `a second add-on that looks like AIOStreams does not take the mark`() = runBlocking {
+        serve("one", id = "com.aiostreams.viren070.aaaaaaaaaaaa")
+        serve("two", id = "com.aiostreams.viren070.bbbbbbbbbbbb")
+
+        assertSuccess(repository.add(link("one")))
+        assertSuccess(repository.add(link("two")))
+
+        assertEquals(listOf(true, false), installed().map { it.isAiostreams })
+    }
+
+    @Test
+    fun `an explicit no keeps an AIOStreams manifest unmarked, and an explicit yes marks any add-on`() = runBlocking {
+        serve("aio", id = "aiostreams.viren070.com.0a1b2c3d4e5f")
+        serve("other")
+
+        assertSuccess(repository.add(link("aio"), isAiostreams = false))
+        assertEquals(listOf(false), installed().map { it.isAiostreams })
+
+        assertSuccess(repository.add(link("other"), isAiostreams = true))
+        assertEquals(listOf(false, true), installed().map { it.isAiostreams })
     }
 
     @Test

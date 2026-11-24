@@ -52,6 +52,9 @@ public class FakeAddonRepository(initial: List<Addon> = emptyList()) : AddonRepo
     /** How many times [refreshManifests] was called, and with which `force`. */
     public val refreshCalls: MutableList<Boolean> = mutableListOf()
 
+    /** The AIOStreams choice passed to each [add]: null when the caller left it to the manifest. */
+    public val addRequests: MutableList<Boolean?> = mutableListOf()
+
     private val healths = mutableMapOf<AddonKey, MutableStateFlow<AddonHealth>>()
 
     /** What [check] answers. */
@@ -88,7 +91,8 @@ public class FakeAddonRepository(initial: List<Addon> = emptyList()) : AddonRepo
         state.update { it + added }
     }
 
-    override suspend fun add(rawUrl: String, isAiostreams: Boolean): Outcome<Addon> {
+    override suspend fun add(rawUrl: String, isAiostreams: Boolean?): Outcome<Addon> {
+        addRequests += isAiostreams
         val outcome = addOutcome
         if (outcome is Outcome.Success) state.update { it + outcome.value }
         return outcome
