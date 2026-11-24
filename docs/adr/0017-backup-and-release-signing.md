@@ -65,6 +65,15 @@ is never backed up, so a restored copy would be unreadable), and nothing may lea
 - R8 stays as the profile variant proved it: `profile` is `initWith(release)`, so release has exactly its shrinking,
   optimisation and keep rules, without the profile's identity, `profileable` and loopback cleartext.
 
+### Restore on a new device (2026-11-24)
+- A fresh install opens on Setup, which would otherwise lead nowhere: it now has Settings (top right, the same circle as
+  Home's) and, on the phone, a frost pill, *Restore from a backup*, over Add. The pill opens the Backup page on its
+  file picker (`Backup(restore = true)`), then the passphrase sheet; a restore ends on Home as from Settings. The TV
+  has Settings only (no Backup page). A Setup opened to add one more add-on has neither.
+- The app follows whether add-ons exist: the first add-on arriving (added or restored) while Settings or Backup is
+  over the first Setup takes the app to Home. Removing every add-on does not move the viewer; the next start opens on
+  Setup, which reaches Settings and a restore, so nobody is trapped.
+
 ## Consequences
 - The switch to the release key is one uninstall, done by the owner with a backup in hand (`docs/release.md`). After
   it, a debug-signed build can no longer be installed over `codes.afk.velvet`: agents test on

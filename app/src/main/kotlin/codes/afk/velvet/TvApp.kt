@@ -1,6 +1,7 @@
 package codes.afk.velvet
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -35,9 +36,11 @@ import codes.afk.velvet.feature.setup.SetupTvRoute
  * when one screen is left. Each screen draws its own top navigation over its artwork.
  */
 @Composable
-internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusStyle) {
+internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusStyle, hasAddons: Boolean) {
     val backStack = rememberAppBackStack(start)
     val navigator = remember(backStack) { TvNavigator(backStack) }
+    // Add-ons from Settings take the viewer off the first run.
+    LaunchedEffect(hasAddons) { navigator.followAddons(hasAddons) }
     // The TV has no See all or add-on pages yet: Home shows no "See all", Settings keeps its choices.
     val navigation = rememberHomeNavigation(navigator, launcher, seeAll = false)
     val searchNavigation = rememberSearchNavigation(navigator, launcher)
@@ -51,7 +54,7 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
                 listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
             entryProvider =
                 entryProvider {
-                    entry<Setup> { SetupTvRoute(onContinue = backStack::openHome) }
+                    entry<Setup> { key -> SetupTvRoute(rememberSetupNavigation(navigator, key, phone = false)) }
                     entry<Home> { HomeTvRoute(TvDestinations, navigation) }
                     entry<Search> { SearchTvRoute(TvDestinations, searchNavigation) }
                     entry<Library> { LibraryTvRoute(TvDestinations, libraryNavigation) }

@@ -15,6 +15,8 @@
     <string name="setup_add_phone">Add</string>
     <string name="setup_added_aiostreams">Added · streams for films and shows</string>
     <string name="setup_added_line">Added</string>
+    <string name="setup_settings">Settings</string>
+    <string name="setup_restore">Restore from a backup</string>
     <string name="setup_note">The link stays on this phone, encrypted.</string>
 
     <string name="setup_problem_empty">Paste or type an add-on link first.</string>

@@ -54,9 +54,10 @@ class PhoneOrientationTest {
 
     @Test
     fun `only the player turns`() {
-        listOf(Home, Search, Settings, Setup, Detail("movie", "tt1", sources = "tt1")).forEach {
-            assertEquals("$it", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, orientationFor(it))
-        }
+        listOf(Home, Search, Settings, Setup(), Setup(another = true), Detail("movie", "tt1", sources = "tt1"))
+            .forEach {
+                assertEquals("$it", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, orientationFor(it))
+            }
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, orientationFor(Player("movie", "tt1", "Dune")))
     }
 }

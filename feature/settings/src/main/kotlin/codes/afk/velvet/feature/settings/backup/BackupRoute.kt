@@ -13,16 +13,24 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.feature.settings.backup.ui.phone.BackupPhoneScreen
 
-/** The Backup page on the phone, opened from Settings. */
+/**
+ * The Backup page on the phone, opened from Settings. With [restoreAtOnce] (from Setup's "Restore from a backup") it
+ * goes straight to choosing the file to restore.
+ */
 @Composable
-public fun BackupPhoneRoute(navigation: BackupNavigation, modifier: Modifier = Modifier) {
-    BackupPhone(navigation, modifier)
+public fun BackupPhoneRoute(
+    navigation: BackupNavigation,
+    modifier: Modifier = Modifier,
+    restoreAtOnce: Boolean = false,
+) {
+    BackupPhone(navigation, restoreAtOnce, modifier)
 }
 
 // The ViewModel is internal, so the public route above hands it over as a default argument of this.
 @Composable
 internal fun BackupPhone(
     navigation: BackupNavigation,
+    restoreAtOnce: Boolean,
     modifier: Modifier = Modifier,
     viewModel: BackupViewModel = hiltViewModel(),
 ) {
@@ -50,7 +58,7 @@ internal fun BackupPhone(
                 override fun onBack() = navigation.onBack()
             }
         }
-    BackupPhoneScreen(state, actions, modifier)
+    BackupPhoneScreen(state, actions, modifier, restoreAtOnce)
 }
 
 /** A backup is any file to the picker: `.velvet` is no type it knows, and Drive or USB may relabel it anyway. */

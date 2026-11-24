@@ -27,7 +27,7 @@ class AppStartTest {
 
     @Test
     fun `the app starts at Setup without an add-on and at Home with one`() {
-        assertEquals(Setup, startFor(noAddons = true))
+        assertEquals(Setup(), startFor(noAddons = true))
         assertEquals(Home, startFor(noAddons = false))
     }
 

@@ -7,22 +7,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.feature.setup.ui.SetupPhoneScreen
 import codes.afk.velvet.feature.setup.ui.SetupTvScreen
 
-/** The first-run screen on TV. [onContinue] is called when the user is done adding add-ons: open Home. */
+/** The first-run screen on TV. */
 @Composable
-public fun SetupTvRoute(onContinue: () -> Unit, modifier: Modifier = Modifier) {
-    SetupTv(onContinue, modifier)
+public fun SetupTvRoute(navigation: SetupNavigation, modifier: Modifier = Modifier) {
+    SetupTv(navigation, modifier)
 }
 
-/** The first-run screen on the phone. [onContinue] is called when the user is done adding add-ons: open Home. */
+/** The first-run screen on the phone. */
 @Composable
-public fun SetupPhoneRoute(onContinue: () -> Unit, modifier: Modifier = Modifier) {
-    SetupPhone(onContinue, modifier)
+public fun SetupPhoneRoute(navigation: SetupNavigation, modifier: Modifier = Modifier) {
+    SetupPhone(navigation, modifier)
 }
 
 // The ViewModel is internal, so the public routes above hand it over as a default argument of these.
 @Composable
 internal fun SetupTv(
-    onContinue: () -> Unit,
+    navigation: SetupNavigation,
     modifier: Modifier = Modifier,
     viewModel: SetupViewModel = hiltViewModel(),
 ) {
@@ -32,14 +32,15 @@ internal fun SetupTv(
         onAdd = viewModel::onAdd,
         onToggleAiostreams = viewModel::onToggleAiostreams,
         onLinkChange = viewModel::onLinkChange,
-        onContinue = onContinue,
+        onContinue = navigation.onContinue,
+        onOpenSettings = navigation.onOpenSettings,
         modifier = modifier,
     )
 }
 
 @Composable
 internal fun SetupPhone(
-    onContinue: () -> Unit,
+    navigation: SetupNavigation,
     modifier: Modifier = Modifier,
     viewModel: SetupViewModel = hiltViewModel(),
 ) {
@@ -49,7 +50,9 @@ internal fun SetupPhone(
         onAdd = viewModel::onAdd,
         onToggleAiostreams = viewModel::onToggleAiostreams,
         onLinkChange = viewModel::onLinkChange,
-        onContinue = onContinue,
+        onContinue = navigation.onContinue,
+        onOpenSettings = navigation.onOpenSettings,
+        onRestore = navigation.onRestore,
         modifier = modifier,
     )
 }

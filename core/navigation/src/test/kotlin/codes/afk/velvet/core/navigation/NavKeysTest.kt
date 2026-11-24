@@ -16,7 +16,8 @@ class NavKeysTest {
 
     private val everyKey: List<NavKey> =
         listOf(
-            Setup,
+            Setup(),
+            Setup(another = true),
             Home,
             Detail(type = "series", id = "tt0903747"),
             Detail(
@@ -28,7 +29,8 @@ class NavKeysTest {
             Search,
             Library,
             Settings,
-            Backup,
+            Backup(),
+            Backup(restore = true),
             SeeAll(addon = "9f86d081884c7d65", type = "movie", catalogId = "top"),
             AddonPage(addon = "9f86d081884c7d65"),
             SubtitleStylePage,

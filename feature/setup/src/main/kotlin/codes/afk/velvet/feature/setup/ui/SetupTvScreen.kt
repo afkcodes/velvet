@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.setup.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,12 +12,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -30,6 +33,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvLinkField
+import codes.afk.velvet.core.designsystem.tv.TvRoundButton
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupUiState
 
@@ -39,7 +43,8 @@ private val ListWidth = VelvetSpacing.tvReadableWidth / 2
 /**
  * First run on TV, D-pad first: the link field has focus when the screen opens (OK starts typing with the system
  * keyboard), Down reaches the AIOStreams switch and Add, and Right from there reaches Continue once an add-on is
- * installed. Add-ons are listed at the right as they are installed.
+ * installed. Add-ons are listed at the right as they are installed. Up from the field reaches Settings (a round button
+ * at the top right, on the first screen only); Back leaves, as it does from any first screen.
  */
 @Composable
 internal fun SetupTvScreen(
@@ -49,12 +54,52 @@ internal fun SetupTvScreen(
     onLinkChange: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val link = rememberLinkField(state.added.size, onLinkChange)
     val fieldFocus = remember { FocusRequester() }
+    val settingsFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { fieldFocus.requestFocus() }
+    Box(modifier.fillMaxSize().background(VelvetColors.page).padding(VelvetSpacing.tvOverscan)) {
+        SetupTvContent(
+            state,
+            link,
+            fieldFocus,
+            settingsFocus.takeIf { onOpenSettings != null },
+            onAdd,
+            onToggleAiostreams,
+            onContinue,
+        )
+        if (onOpenSettings != null) {
+            // Up from the link field reaches it, and Down or Left comes back to the field.
+            TvRoundButton(
+                RemixIcon.Settings,
+                stringResource(R.string.setup_settings),
+                onOpenSettings,
+                Modifier.align(Alignment.TopEnd)
+                    .focusRequester(settingsFocus)
+                    .focusProperties {
+                        down = fieldFocus
+                        left = fieldFocus
+                    }
+                    .testTag("setup:settings"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetupTvContent(
+    state: SetupUiState,
+    link: TextFieldState,
+    fieldFocus: FocusRequester,
+    settingsFocus: FocusRequester?,
+    onAdd: (String) -> Unit,
+    onToggleAiostreams: () -> Unit,
+    onContinue: () -> Unit,
+) {
     Row(
-        modifier.fillMaxSize().background(VelvetColors.page).padding(VelvetSpacing.tvOverscan),
+        Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xxl),
     ) {
         Column(Modifier.width(FormWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
@@ -64,7 +109,9 @@ internal fun SetupTvScreen(
                 link,
                 stringResource(R.string.setup_link_placeholder),
                 { onAdd(link.text.toString()) },
-                Modifier.focusRequester(fieldFocus).testTag("setup:link"),
+                Modifier.focusRequester(fieldFocus)
+                    .focusProperties { if (settingsFocus != null) up = settingsFocus }
+                    .testTag("setup:link"),
             )
             state.problem?.let { ProblemText(it, Modifier.padding(top = VelvetSpacing.md)) }
             Row(
