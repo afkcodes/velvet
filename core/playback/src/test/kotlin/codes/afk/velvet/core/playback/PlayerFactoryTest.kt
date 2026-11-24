@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,5 +38,29 @@ class PlayerFactoryTest {
         assertEquals(PlayerState(), controller.state.value)
         controller.release()
         assertTrue(controller.state.value.audioTracks.isEmpty())
+    }
+
+    @Test
+    fun `an HLS link is handed to the player`() = runTest {
+        val controller = createPlayerController(RuntimeEnvironment.getApplication(), backgroundScope, RecordingLogger())
+        controller.prepare(PlaybackRequest(url = "https://cdn.example/live/master.m3u8", title = "Live"))
+        assertFalse(controller.state.value.status is PlaybackStatus.Error)
+        controller.release()
+    }
+
+    @Test
+    fun `a link no player module can read ends as an unsupported format, not a crash`() = runTest {
+        val controller = createPlayerController(RuntimeEnvironment.getApplication(), backgroundScope, RecordingLogger())
+        controller.prepare(PlaybackRequest(url = "https://cdn.example/film/manifest.mpd", title = "Film"))
+        assertEquals(PlaybackStatus.Error(PlaybackError.UnsupportedFormat), controller.state.value.status)
+        controller.release()
+    }
+
+    @Test
+    fun `a debrid link with no extension is handed to the player as a file`() = runTest {
+        val controller = createPlayerController(RuntimeEnvironment.getApplication(), backgroundScope, RecordingLogger())
+        controller.prepare(PlaybackRequest(url = "https://dl.debrid.example/d/AbC123xyz", title = "Film"))
+        assertFalse(controller.state.value.status is PlaybackStatus.Error)
+        controller.release()
     }
 }

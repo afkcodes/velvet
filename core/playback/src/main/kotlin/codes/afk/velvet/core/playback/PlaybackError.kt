@@ -30,8 +30,8 @@ public sealed interface PlaybackError {
     }
 
     /**
-     * No extractor or decoder on this device handles the stream: an HLS or DASH link, an exotic container or codec, or
-     * a stream beyond what the decoder can do.
+     * No extractor or decoder on this device handles the stream: a DASH, Smooth Streaming or RTSP link, an exotic
+     * container or codec, or a stream beyond what the decoder can do.
      */
     public data object UnsupportedFormat : PlaybackError {
         override val recovery: Recovery = Recovery.CHOOSE_ANOTHER_RELEASE

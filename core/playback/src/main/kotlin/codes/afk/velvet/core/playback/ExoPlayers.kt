@@ -2,7 +2,9 @@ package codes.afk.velvet.core.playback
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -14,6 +16,21 @@ internal object ExoPlayers {
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 20_000
     private const val SEEK_INCREMENT_MS = 10_000L
+
+    /**
+     * The kinds of link (`C.CONTENT_TYPE_*`) the player has a module for: a file in any container, and HLS. Media3
+     * finds its modules on the classpath by name and throws when it is handed a kind it has none for (DASH, Smooth
+     * Streaming, RTSP), so a link is checked with [canPlay] before the player sees it.
+     */
+    private val playableKinds: Set<Int> by lazy {
+        DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()).supportedTypes.toSet()
+    }
+
+    /** Whether the player has a module for [item]'s kind of link, as Media3 infers it from the link and its type. */
+    fun canPlay(item: MediaItem): Boolean {
+        val link = item.localConfiguration ?: return false
+        return Util.inferContentTypeForUriAndMimeType(link.uri, link.mimeType) in playableKinds
+    }
 
     /**
      * - Hardware decoders come first ([HardwareFirstSelector]) and, when one fails to start, the next decoder is tried

@@ -53,6 +53,12 @@ internal class PlayerStateMachine(
         onRetry()
     }
 
+    /** The media was refused before the player saw it, for [error]: the screen says why at once. */
+    fun onRefused(error: PlaybackError) {
+        this.error = error
+        refresh()
+    }
+
     /** The same media is being prepared again after an error. */
     fun onRetry() {
         error = null

@@ -19,6 +19,8 @@ dependencies {
     // FFmpeg's audio decoder (AC-3, E-AC-3, TrueHD, DTS) for devices without them. Media3's renderers factory finds it
     // on the classpath by name, so nothing here compiles against it; the AAR comes from third_party/ffmpeg (ADR 0011).
     runtimeOnly(libs.androidx.media3.decoder.ffmpeg)
+    // HLS (.m3u8), which some add-ons serve. Media3's media source factory also finds it on the classpath by name.
+    runtimeOnly(libs.androidx.media3.exoplayer.hls)
 
     testImplementation(libs.androidx.media3.decoder.ffmpeg)
     testImplementation(libs.junit)
