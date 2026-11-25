@@ -66,6 +66,26 @@ class ReleaseQualityTest {
     }
 
     @Test
+    fun `4320p and 8K are 8K`() {
+        assertEach(
+            Resolution.EightK,
+            listOf(
+                "Obsession (2025) 4320p HDR Ai Upscale 7.1 Atmos + 5.1 Multidub/Sub MKV -Mesc",
+                "Torrentio\n4320p HDR",
+                "Movie.2024.8K.HDR.HEVC-GRP",
+                "Movie 2024 8K UHD HEVC",
+            ),
+        ) {
+            it.resolution
+        }
+    }
+
+    @Test
+    fun `a height in pixels wins over the 8K of its master`() {
+        assertEquals(Resolution.Uhd, of("Movie.1962.2160p.8K.Remaster.BluRay.x265").resolution)
+    }
+
+    @Test
     fun `lower resolutions are known as what they are`() {
         assertEquals(Resolution.Hd, of("Movie.2019.720p.WEB-DL.x264").resolution)
         assertEquals(Resolution.Sd, of("Movie.2019.480p.DVDRip").resolution)
@@ -73,7 +93,18 @@ class ReleaseQualityTest {
 
     @Test
     fun `a resolution tag inside another word is not one`() {
-        assertEach(null, listOf("The.4Kids.Hour.mkv", "Halo.2160.mkv", "Movie.21080p.mkv", "Some stream")) {
+        assertEach(
+            null,
+            listOf(
+                "The.4Kids.Hour.mkv",
+                "Halo.2160.mkv",
+                "Movie.21080p.mkv",
+                "Some stream",
+                "Movie.FLAC.8Khz.mkv",
+                "Movie.14320p.mkv",
+                "Movie.48K.mkv",
+            ),
+        ) {
             it.resolution
         }
     }

@@ -128,6 +128,17 @@ class QualitySummaryTest {
     }
 
     @Test
+    fun `AIOStreams' 2160p does not hide a release that says it is 8K, as it rounds 4320p down to 2160p`() {
+        val link = StreamSource.Url("https://aio.example.net/api/v1/proxy/fake-token-eeee/Obsession.mkv")
+        val upscale =
+            release("[RD+] AIOStreams 4K", "Obsession (2025) 4320p HDR Ai Upscale 7.1 Atmos -Mesc", source = link)
+        val known = details(link, "2160p", listOf("HDR"))
+
+        assertEquals(Resolution.EightK, summary(answer(aiostreams, upscale), details = listOf(known))?.resolution)
+        assertEquals(Resolution.EightK, resolutionOf(upscale, known))
+    }
+
+    @Test
     fun `details are matched by file name when the links differ`() {
         val stream = release("[TB+] AIOStreams", filename = "Movie.2024.mkv")
         val known = details(StreamSource.Url("https://aio.example.net/other"), "1080p", filename = "Movie.2024.mkv")

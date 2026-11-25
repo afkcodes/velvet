@@ -18,8 +18,12 @@ private const val AFTER = """(?![\p{L}\p{N}])"""
 
 internal fun word(pattern: String) = Regex("$BEFORE(?:$pattern)$AFTER", RegexOption.IGNORE_CASE)
 
-/** A height in pixels; it says more than "4K" or "UHD", which also tag 1080p encodes of a UHD source. */
-private val PixelHeights = word("2160p|1080p|720p|480p")
+/**
+ * A height in pixels; it says more than "4K" or "UHD", which also tag 1080p encodes of a UHD source, and "8K", which
+ * also tags 4K releases of an 8K master.
+ */
+private val PixelHeights = word("4320p|2160p|1080p|720p|480p")
+private val EightKWords = word("8k")
 private val UhdWords = word("4k|uhd")
 
 internal val DolbyVisionWords = word("""(?:DV|DoVi)[578]?|Dolby[ ._-]?Vision""")
@@ -52,8 +56,10 @@ private val ChannelLayouts =
 internal val Stream.text: String
     get() = listOfNotNull(name, description, hints.filename).joinToString("\n")
 
+// 8K is asked before 4K and UHD: it is sold as "8K UHD".
 private fun resolutionIn(text: String): Resolution? =
     PixelHeights.find(text)?.let { match -> Resolution.entries.first { "${it.height}p".equals(match.value, true) } }
+        ?: Resolution.EightK.takeIf { EightKWords.containsMatchIn(text) }
         ?: Resolution.Uhd.takeIf { UhdWords.containsMatchIn(text) }
 
 private fun dynamicRangeIn(text: String): DynamicRange? =
@@ -77,12 +83,17 @@ private fun audioIn(text: String): AudioFormat? =
             .minOrNull()
     }
 
-private fun resolutionOf(text: String, detail: SearchResult?): Resolution? =
-    detail?.resolution?.let(::resolutionIn) ?: resolutionIn(text)
+// AIOStreams knows no height above 2160p and rounds 4320p down to it, so its details can't tell 8K from 4K.
+private fun resolutionOf(text: String, detail: SearchResult?): Resolution? {
+    val own = resolutionIn(text)
+    if (own == Resolution.EightK) return own
+    return detail?.resolution?.let(::resolutionIn) ?: own
+}
 
 /**
  * The resolution [stream] says it has: the one AIOStreams' [detail] names, or else the one its own text (name,
- * description, file name) names; null when neither does. A height in pixels ("1080p") wins over "4K" or "UHD".
+ * description, file name) names; null when neither does. A height in pixels ("1080p") wins over "8K", "4K" or "UHD".
+ * The text saying 8K wins over the details, which stop at 2160p.
  */
 public fun resolutionOf(stream: Stream, detail: SearchResult?): Resolution? = resolutionOf(stream.text, detail)
 

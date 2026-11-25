@@ -3,6 +3,7 @@ package codes.afk.velvet.core.model
 // What a release offers, as facts rather than words: each screen chooses how to say them ("4K" on Home's hero, "2160p"
 // in a release row). Every enum lists its values best first, so the best of several is the smallest.
 
+private const val EIGHT_K_LINES = 4320
 private const val UHD_LINES = 2160
 private const val FULL_HD_LINES = 1080
 private const val HD_LINES = 720
@@ -10,6 +11,7 @@ private const val SD_LINES = 480
 
 /** How many lines of picture a release has. */
 public enum class Resolution(public val height: Int) {
+    EightK(EIGHT_K_LINES),
     Uhd(UHD_LINES),
     FullHd(FULL_HD_LINES),
     Hd(HD_LINES),

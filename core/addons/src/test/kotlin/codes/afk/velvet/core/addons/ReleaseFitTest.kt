@@ -90,6 +90,31 @@ class ReleaseFitTest {
     }
 
     @Test
+    fun `8K on a device whose decoders stop at 4K does not play, whether or not it names its codec`() {
+        assertEquals(PlaybackFit.WontPlay, fitOf(traits(VideoCodec.Hevc, Resolution.EightK), Phone))
+        assertEquals(PlaybackFit.WontPlay, fitOf(traits(null, Resolution.EightK), Phone))
+        assertEquals(PlaybackFit.AsMade, fitOf(traits(null, Resolution.Uhd), Phone))
+    }
+
+    @Test
+    fun `8K plays where a decoder takes it, and a codec the name leaves out counts as that one`() {
+        val eightK = FakeDevice(maxHeight = mapOf(VideoCodec.Hevc to Resolution.EightK.height))
+
+        assertEquals(PlaybackFit.AsMade, fitOf(traits(VideoCodec.Hevc, Resolution.EightK), eightK))
+        assertEquals(PlaybackFit.AsMade, fitOf(traits(null, Resolution.EightK), eightK))
+        assertEquals(PlaybackFit.WontPlay, fitOf(traits(VideoCodec.Av1, Resolution.EightK), eightK))
+    }
+
+    @Test
+    fun `an unsaid codec does not play only where no codec plays its height`() {
+        val fullHdOnly = FakeDevice(maxHeight = VideoCodec.entries.associateWith { Resolution.FullHd.height })
+
+        assertEquals(PlaybackFit.WontPlay, fitOf(traits(null, Resolution.Uhd), fullHdOnly))
+        assertEquals(PlaybackFit.AsMade, fitOf(traits(null, Resolution.FullHd), fullHdOnly))
+        assertEquals(PlaybackFit.AsMade, fitOf(traits(null, null), fullHdOnly))
+    }
+
+    @Test
     fun `an unsaid resolution is not held against the codec that plays at any size`() {
         assertEquals(PlaybackFit.AsMade, fitOf(traits(VideoCodec.Hevc, null), Phone))
     }

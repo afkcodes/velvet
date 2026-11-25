@@ -174,6 +174,22 @@ class DevicePlaybackCapabilitiesTest {
 
         assertTrue(phone.decodes(VideoCodec.Hevc, Resolution.Uhd))
         assertTrue(phone.decodes(VideoCodec.Hevc, Resolution.FullHd))
+        assertFalse(phone.decodes(VideoCodec.Hevc, Resolution.EightK))
+    }
+
+    @Test
+    fun `a decoder that advertises 8K decodes 8K`() {
+        decoder(
+            "c2.hw.hevc.decoder",
+            "video/hevc",
+            CodecProfileLevel.HEVCProfileMain10 to CodecProfileLevel.HEVCMainTierLevel61,
+            size = 7680 to 4320,
+        )
+        val tv = device()
+
+        assertTrue(tv.decodes(VideoCodec.Hevc, Resolution.EightK))
+        assertTrue(tv.decodes(VideoCodec.Hevc, Resolution.Uhd))
+        assertFalse(tv.decodes(VideoCodec.Avc, Resolution.EightK))
     }
 
     @Test
