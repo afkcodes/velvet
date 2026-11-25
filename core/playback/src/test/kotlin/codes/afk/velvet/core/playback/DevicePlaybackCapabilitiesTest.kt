@@ -81,7 +81,9 @@ class DevicePlaybackCapabilitiesTest {
             )
     }
 
-    private fun device(): PlaybackCapabilities = deviceCapabilities(context, selector)
+    // libdovi loads on a phone or a TV; on the JVM running these tests it doesn't, so whether it does is given.
+    private fun device(libdoviLoads: Boolean = true): PlaybackCapabilities =
+        deviceCapabilities(context, selector) { libdoviLoads }
 
     private fun showScreen(vararg hdrTypes: Int) {
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(0)
@@ -98,13 +100,30 @@ class DevicePlaybackCapabilitiesTest {
         )
 
     @Test
-    fun `a phone whose decoder takes 5 and 8 plays profile 7 as its base layer`() {
+    fun `a phone whose decoder takes 5 and 8 plays profile 7 as Dolby Vision, converted to 8_1`() {
         phoneDolbyVision()
         val phone = device()
 
         assertEquals(DolbyVisionPlayback.DolbyVision, phone.dolbyVision(DolbyVisionProfile.Profile5))
         assertEquals(DolbyVisionPlayback.DolbyVision, phone.dolbyVision(DolbyVisionProfile.Profile8))
+        assertEquals(DolbyVisionPlayback.DolbyVision, phone.dolbyVision(DolbyVisionProfile.Profile7))
+    }
+
+    @Test
+    fun `where libdovi doesn't load, profile 7 plays its base layer, and it is asked only about profile 7`() {
+        phoneDolbyVision()
+        var asked = 0
+        val phone =
+            deviceCapabilities(context, selector) {
+                asked++
+                false
+            }
+
+        assertEquals(DolbyVisionPlayback.DolbyVision, phone.dolbyVision(DolbyVisionProfile.Profile8))
+        assertEquals(0, asked)
         assertEquals(DolbyVisionPlayback.BaseLayer, phone.dolbyVision(DolbyVisionProfile.Profile7))
+        assertEquals(DolbyVisionPlayback.BaseLayer, phone.dolbyVision(DolbyVisionProfile.Profile7))
+        assertEquals(1, asked)
     }
 
     @Test

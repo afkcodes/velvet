@@ -29,27 +29,31 @@ internal data class VideoDecoding(val hardwareMaxHeight: Int, val hasSoftware: B
 }
 
 /**
- * How a Dolby Vision [profile] plays given the device's Dolby Vision [decoders]: as Dolby Vision when a decoder takes
- * it, else as its HEVC base layer (profiles 7 and 8, which `VideoRenderer` plays as HDR10), else not at all (profile 5,
- * which has no base layer).
- *
- * The profile 7 to 8.1 converter (libdovi, `docs/specs/player.md`) changes this one function: once it lands, profile 7
- * is decoded as profile 8, so [decodedAs] maps 7 to 8 and profile 7 plays as Dolby Vision on every device whose decoder
- * takes 8. Nothing else here needs to change.
+ * How a Dolby Vision [profile] plays given the device's Dolby Vision [decoders], decided by the player's own route
+ * ([DolbyVisionFallback.route], at the lowest level, as a release doesn't say its own): as Dolby Vision when a decoder
+ * takes it, or for profile 7 when a decoder takes profile 8 and [canConvert] (libdovi loads here), as it is then
+ * converted to 8.1 while it plays; else as its HEVC base layer (profiles 7 and 8, which `VideoRenderer` plays as
+ * HDR10); else not at all (profile 5, which has no base layer). The player converts only on a screen that shows Dolby
+ * Vision, which is asked apart ([PlaybackCapabilities.showsHdr]), as for profile 8 on such a screen.
  */
-internal fun dolbyVisionPlayback(profile: DolbyVisionProfile, decoders: List<DolbyVisionDecoder>): DolbyVisionPlayback {
-    val decoded = decodedAs(profile)
-    return when {
-        decoders.any { decoder -> decoder.supports.any { it.profile == decoded.number } } ->
-            DolbyVisionPlayback.DolbyVision
-        DolbyVisionStream(DolbyVisionStream.BaseCodec.HEVC, profile.number, level = 1).hasHevcBaseLayer ->
-            DolbyVisionPlayback.BaseLayer
-        else -> DolbyVisionPlayback.None
+internal fun dolbyVisionPlayback(
+    profile: DolbyVisionProfile,
+    decoders: List<DolbyVisionDecoder>,
+    canConvert: () -> Boolean,
+): DolbyVisionPlayback {
+    val stream = DolbyVisionStream(DolbyVisionStream.BaseCodec.HEVC, profile.number, level = 1)
+    return when (DolbyVisionFallback.route(stream, decoders, canConvert)) {
+        VideoRoute.CONVERT_TO_8_1 -> DolbyVisionPlayback.DolbyVision
+        VideoRoute.BASE_LAYER -> DolbyVisionPlayback.BaseLayer
+        // The stream goes to the decoder as it is: a Dolby Vision decoder takes it, or it has no base layer to play.
+        VideoRoute.AS_IS ->
+            if (decoders.any { decoder -> decoder.supports.any { it.profile == profile.number } }) {
+                DolbyVisionPlayback.DolbyVision
+            } else {
+                DolbyVisionPlayback.None
+            }
     }
 }
-
-/** The profile the decoder is given for [profile]. Today every profile goes to the decoder as it is. */
-private fun decodedAs(profile: DolbyVisionProfile): DolbyVisionProfile = profile
 
 /**
  * What this device does with a release's traits, from what the app already reads: the screen's HDR formats, the Dolby
@@ -60,13 +64,16 @@ internal class DevicePlaybackCapabilities(
     displayHdr: () -> Set<HdrFormat>,
     dolbyVisionDecoders: () -> List<DolbyVisionDecoder>,
     videoDecoding: (VideoCodec) -> VideoDecoding,
+    profile7Converts: () -> Boolean,
 ) : PlaybackCapabilities {
     private val displayHdr by lazy(displayHdr)
     private val dolbyVisionDecoders by lazy(dolbyVisionDecoders)
     private val decoding = VideoCodec.entries.associateWith { codec -> lazy { videoDecoding(codec) } }
+    // Asked only for profile 7 where a decoder takes profile 8, so libdovi loads only where it would be used.
+    private val profile7Converts by lazy(profile7Converts)
 
     override fun dolbyVision(profile: DolbyVisionProfile): DolbyVisionPlayback =
-        dolbyVisionPlayback(profile, dolbyVisionDecoders)
+        dolbyVisionPlayback(profile, dolbyVisionDecoders) { profile7Converts }
 
     override fun showsHdr(format: DynamicRange): Boolean =
         when (format) {
@@ -79,16 +86,21 @@ internal class DevicePlaybackCapabilities(
         decoding.getValue(codec).value.decodes(resolution)
 }
 
-/** This device's capabilities, asked of [context]'s display and of the decoders [selector] lists. */
+/**
+ * This device's capabilities, asked of [context]'s display, of the decoders [selector] lists and, for profile 7, of
+ * whether libdovi loads here ([profile7Converts]).
+ */
 @OptIn(UnstableApi::class)
 internal fun deviceCapabilities(
     context: Context,
     selector: MediaCodecSelector = HardwareFirstSelector,
+    profile7Converts: () -> Boolean = { LibDoviConverter.load() != null },
 ): PlaybackCapabilities =
     DevicePlaybackCapabilities(
         displayHdr = { displayHdrFormats(context) },
         dolbyVisionDecoders = { DolbyVisionFallback.decodersOf(selector) },
         videoDecoding = { codec -> videoDecodingOf(selector, codec) },
+        profile7Converts = profile7Converts,
     )
 
 private fun mimeOf(codec: VideoCodec): String =
