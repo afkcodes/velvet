@@ -1,6 +1,10 @@
 package codes.afk.velvet.feature.detail.ui.tv
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +17,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +42,7 @@ import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
 import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.R
+import codes.afk.velvet.feature.detail.SourceFilterUi
 import codes.afk.velvet.feature.detail.SourceRowUi
 import codes.afk.velvet.feature.detail.SourcesContent
 import codes.afk.velvet.feature.detail.SourcesUi
@@ -110,36 +119,61 @@ internal fun ColumnScope.TvSourcesPanel(
     }
 }
 
+/** Brings a focused item into view with [room] beyond it on either side, as far as the scroll goes. */
+@OptIn(ExperimentalFoundationApi::class)
+private class KeepRoom(private val room: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val before = offset - room
+        val after = offset + size + room - containerSize
+        return when {
+            before < 0f -> before
+            after > 0f -> after
+            else -> 0f
+        }
+    }
+}
+
+// A title offered in every resolution has more filters than the panel is wide: they scroll, and focus brings each into
+// view with the panel's side beyond it (inside the scroll), so a pill's light is never cut at the panel's edge.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TvFilters(found: SourcesContent.Found, actions: DetailActions) {
-    Row(Modifier.padding(FiltersPadding).testTag("sources:filters")) {
-        found.filters.forEachIndexed { index, filter ->
-            TvLiftSurface(
-                onClick = { actions.onSourceFilter(filter.filter) },
-                shape = VelvetShapes.pill,
-                modifier = Modifier.testTag("segment:$index"),
-            ) {
-                val type = VelvetTheme.typography.segment
-                Row(
-                    Modifier.then(
-                            if (filter.selected) Modifier.background(VelvetColors.chromeOn, VelvetShapes.pill)
-                            else Modifier
-                        )
-                        .height(SegmentHeight)
-                        .padding(horizontal = SegmentSide),
-                    horizontalArrangement = Arrangement.spacedBy(CountGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicText(
-                        filter.label,
-                        style =
-                            if (filter.selected)
-                                type.copy(color = VelvetColors.chrome, fontWeight = FontWeight.SemiBold)
-                            else type,
-                    )
-                    BasicText(filter.count.toString(), style = type.copy(color = VelvetColors.fg3))
-                }
+    val room = with(LocalDensity.current) { PanelSide.toPx() }
+    val keepRoom = remember(room) { KeepRoom(room) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides keepRoom) {
+        Row(
+            Modifier.fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(FiltersPadding)
+                .testTag("sources:filters")
+        ) {
+            found.filters.forEachIndexed { index, filter ->
+                TvFilter(filter, { actions.onSourceFilter(filter.filter) }, Modifier.testTag("segment:$index"))
             }
+        }
+    }
+}
+
+@Composable
+private fun TvFilter(filter: SourceFilterUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TvLiftSurface(onClick = onClick, shape = VelvetShapes.pill, modifier = modifier) {
+        val type = VelvetTheme.typography.segment
+        Row(
+            Modifier.then(
+                    if (filter.selected) Modifier.background(VelvetColors.chromeOn, VelvetShapes.pill) else Modifier
+                )
+                .height(SegmentHeight)
+                .padding(horizontal = SegmentSide),
+            horizontalArrangement = Arrangement.spacedBy(CountGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(
+                filter.label,
+                style =
+                    if (filter.selected) type.copy(color = VelvetColors.chrome, fontWeight = FontWeight.SemiBold)
+                    else type,
+            )
+            BasicText(filter.count.toString(), style = type.copy(color = VelvetColors.fg3))
         }
     }
 }
