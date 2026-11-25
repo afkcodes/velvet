@@ -1,0 +1,4 @@
+# The JVM finds LibDovi's native methods in libvelvet_dovi.so by their class and method names.
+-keepclasseswithmembernames,includedescriptorclasses class codes.afk.velvet.dovi.LibDovi {
+    native <methods>;
+}

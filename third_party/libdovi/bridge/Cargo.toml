@@ -1,0 +1,24 @@
+# Velvet's JNI bridge to libdovi: one shared library, libvelvet_dovi.so, built for Android only by ../build.sh
+# (and on the host by `cargo test`). Every dependency is pinned exactly here and in Cargo.lock.
+[package]
+name = "velvet_dovi"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dolby_vision = { version = "=3.4.0", default-features = false }
+jni = { version = "=0.22.4", default-features = false }
+
+[profile.release]
+# "s": a fifth smaller than 3 and as fast on an RPU (about 3 to 4 µs each on the build machine); "z" is 3 to 5 times slower.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"
+# panic stays "unwind": each native method catches a panic and returns null. With "abort", a parser panic on one
+# malformed frame would kill the app instead.
