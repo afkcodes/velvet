@@ -32,6 +32,7 @@ class ReleaseQualityTest {
                 listOf(AddonResponse(addon("torrentio"), Outcome.Success(listOf(release(text))))),
                 emptyList(),
                 false,
+                PlaysEverything,
             )
         )
 
@@ -113,6 +114,19 @@ class ReleaseQualityTest {
     fun `the file name counts as much as the name`() {
         assertEquals(Resolution.Uhd, resolutionOf(release("Torrentio", filename = "Dune.2024.2160p.mkv"), null))
         assertEquals(Resolution.FullHd, resolutionOf(release("Torrentio", "Dune.2024.1080p.WEB-DL"), null))
+    }
+
+    @Test
+    fun `the file name's height wins over the name's, and a file name with none leaves it to the name`() {
+        assertEquals(
+            Resolution.FullHd,
+            resolutionOf(release("Torrentio\n2160p", filename = "Movie.2024.1080p.WEB-DL.mkv"), null),
+        )
+        assertEquals(
+            Resolution.Uhd,
+            resolutionOf(release("Torrentio\n2160p", filename = "Movie.2024.WEB-DL.mkv"), null),
+        )
+        assertEquals(Resolution.Uhd, resolutionOf(release("Torrentio\n4k", "Movie.2024.WEB-DL", "Movie.mkv"), null))
     }
 
     @Test

@@ -3,14 +3,15 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.QualitySummary
 
-/** The best quality a video is offered in, for the quality badges on Home's hero. */
+/** The best quality a video is offered in on this device, for the quality badges on Home's hero. */
 public interface QualityRepository {
     /**
      * The best [videoId] (a movie id, or an episode id such as `tt0903747:1:1`) is offered in: its releases from every
      * add-on ([StreamRepository.streams], with AIOStreams' Search API details) summed up by
-     * `codes.afk.velvet.core.addons.summarizeQuality`, with captions when an add-on offers at least one subtitle for
-     * it. Waits until every add-on has answered or timed out, but never more than 20 seconds, and sums up what arrived
-     * by then. Null when no playable release arrived.
+     * `codes.afk.velvet.core.addons.summarizeQuality`, leaving out those this device won't play (an 8K release where
+     * the decoders stop at 4K), with captions when an add-on offers at least one subtitle for it. Waits until every
+     * add-on has answered or timed out, but never more than 20 seconds, and sums up what arrived by then. Null when no
+     * release the player can open (a link) arrived.
      *
      * An answer is kept in memory (for the last few dozen videos) and on the device (the last 200), and trusted for 24
      * hours: a fresh one is returned at once with no request, a stale one is returned at once and asked for again in

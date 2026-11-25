@@ -7,6 +7,7 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.datastore.CachedQuality
 import codes.afk.velvet.core.datastore.QualityStore
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.QualitySummary
 import java.io.IOException
 import java.time.Clock
@@ -47,6 +48,7 @@ constructor(
     private val streams: StreamRepository,
     private val subtitles: SubtitleRepository,
     private val store: QualityStore,
+    private val device: PlaybackCapabilities,
     private val clock: Clock,
     private val logger: Logger,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
@@ -172,7 +174,7 @@ constructor(
             }
             val subtitled = captions.isCompleted && captions.await()
             captions.cancel()
-            latest?.let { summarizeQuality(it.sources.answered, it.details.described, subtitled) }
+            latest?.let { summarizeQuality(it.sources.answered, it.details.described, subtitled, device) }
         }
 
     private suspend fun hasCaptions(type: ContentType, videoId: String): Boolean =
