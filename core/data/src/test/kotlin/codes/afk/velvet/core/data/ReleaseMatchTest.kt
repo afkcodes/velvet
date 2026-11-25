@@ -5,6 +5,7 @@ import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.addon
@@ -107,7 +108,9 @@ class ReleaseMatchTest {
         val fresh = stream("new", url = "https://cdn.example.net/new", bingeGroup = "g", filename = "Dune.2160p.mkv")
         streams.respond("tt1", streamResults(aio, stream("other", bingeGroup = "z"), fresh))
 
-        val again = ReleaseFinder(streams, FakePreferencesRepository()).again(ContentType.Movie, "tt1", failed)
+        val again =
+            ReleaseFinder(streams, FakePreferencesRepository(), FakePlaybackCapabilities())
+                .again(ContentType.Movie, "tt1", failed)
 
         assertEquals(fresh.source, again?.stream?.source)
     }
