@@ -13,6 +13,7 @@ import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.data.described
 import codes.afk.velvet.core.data.ranked
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.ui.qualityBadges
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -37,6 +38,7 @@ constructor(
     private val preferences: PreferencesRepository,
     private val picker: ReleasePicker,
     private val quality: QualityRepository,
+    private val device: PlaybackCapabilities,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
     /** What [knownToHaveNoBadges] first said for each video: the page's words are laid out once for it. */
@@ -68,7 +70,7 @@ constructor(
                 VideoSources(
                     videoId = videoId,
                     results = answered,
-                    releases = answered?.ranked(preferred).orEmpty(),
+                    releases = answered?.ranked(preferred, device).orEmpty(),
                     summary =
                         answered?.let {
                             summarizeQuality(it.sources.answered, it.details.described, subtitled)

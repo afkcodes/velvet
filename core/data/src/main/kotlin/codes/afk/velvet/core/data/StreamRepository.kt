@@ -5,6 +5,7 @@ import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.rankReleases
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
@@ -33,11 +34,11 @@ public val SearchDetails.described: List<SearchResult>
 public data class StreamResults(val sources: AddonResponses<List<Stream>>, val details: SearchDetails)
 
 /**
- * The playable releases that have arrived, best first for the viewer's [quality] (see `rankReleases`): the first is
- * what Play starts by itself, and the one after it is the next best.
+ * The playable releases that have arrived, best first for the viewer's [quality] and what [device] plays (see
+ * `rankReleases`): the first is what Play starts by itself, and the one after it is the next best.
  */
-public fun StreamResults.ranked(quality: PreferredQuality): List<Release> =
-    rankReleases(sources.answered, details.described, quality)
+public fun StreamResults.ranked(quality: PreferredQuality, device: PlaybackCapabilities): List<Release> =
+    rankReleases(sources.answered, details.described, quality, device)
 
 /** Streams for a movie or an episode. Ranking and grouping are the stream picker's job (phase 3). */
 public interface StreamRepository {

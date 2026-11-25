@@ -15,6 +15,7 @@ import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
@@ -39,7 +40,13 @@ class PlayLauncherTest {
         PlayLauncher(
             VideoInfoLoader(meta),
             holder,
-            ReleasePicker(streams, FakePreferencesRepository(), holder, Dispatchers.Unconfined),
+            ReleasePicker(
+                streams,
+                FakePreferencesRepository(),
+                holder,
+                FakePlaybackCapabilities(),
+                Dispatchers.Unconfined,
+            ),
             watchlist,
         )
     private val aio = addon("AIOStreams", isAiostreams = true)

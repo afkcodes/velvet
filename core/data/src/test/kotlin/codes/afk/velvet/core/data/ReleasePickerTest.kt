@@ -6,9 +6,14 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.DolbyVisionPlayback
+import codes.afk.velvet.core.model.DolbyVisionProfile
+import codes.afk.velvet.core.model.DynamicRange
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.VideoCodec
+import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.addon
@@ -30,7 +35,7 @@ class ReleasePickerTest {
     private val streams = FakeStreamRepository()
     private val preferences = FakePreferencesRepository()
     private val holder = ChosenStreamHolder()
-    private val picker = ReleasePicker(streams, preferences, holder, Dispatchers.Unconfined)
+    private val picker = ReleasePicker(streams, preferences, holder, FakePlaybackCapabilities(), Dispatchers.Unconfined)
     private val aio = addon("AIOStreams", isAiostreams = true)
     private val torrentio = addon("Torrentio")
 
@@ -56,6 +61,43 @@ class ReleasePickerTest {
         streams.respond("tt1", snapshot(ok(aio, ready4k, ready1080)))
 
         assertSame(ready1080, picker.best(ContentType.Movie, "tt1")?.stream)
+    }
+
+    // A phone whose Dolby Vision decoder takes 5 and 8 but not 7 (the POCO F4), and one that cannot decode AV1.
+    private fun pickerOn(device: FakePlaybackCapabilities) =
+        ReleasePicker(streams, preferences, holder, device, Dispatchers.Unconfined)
+
+    private val phone =
+        FakePlaybackCapabilities(dolbyVision = mapOf(DolbyVisionProfile.Profile7 to DolbyVisionPlayback.BaseLayer))
+    private val remux =
+        stream(
+            "[TB+] Dune.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.TrueHD.Atmos-GRP",
+            url = "https://cdn.example.net/r.mkv",
+        )
+    private val webDl =
+        stream("[TB+] Dune.2021.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR10.H.265-FLUX", url = "https://cdn.example.net/w.mkv")
+
+    @Test
+    fun `a phone that cannot decode Dolby Vision 7 picks the 8_1 release of the same title`() = runTest {
+        streams.respond("tt1", snapshot(ok(aio, remux, webDl)))
+
+        assertSame(webDl, pickerOn(phone).best(ContentType.Movie, "tt1")?.stream)
+    }
+
+    @Test
+    fun `a device that plays Dolby Vision 7 keeps the add-ons' order`() = runTest {
+        streams.respond("tt1", snapshot(ok(aio, remux, webDl)))
+
+        assertSame(remux, pickerOn(FakePlaybackCapabilities()).best(ContentType.Movie, "tt1")?.stream)
+    }
+
+    @Test
+    fun `when nothing plays here one is still picked, the add-ons' first`() = runTest {
+        val noHevc =
+            FakePlaybackCapabilities(maxHeight = mapOf(VideoCodec.Hevc to 0), screen = DynamicRange.entries.toSet())
+        streams.respond("tt1", snapshot(ok(aio, remux, webDl)))
+
+        assertSame(remux, pickerOn(noHevc).best(ContentType.Movie, "tt1")?.stream)
     }
 
     @Test

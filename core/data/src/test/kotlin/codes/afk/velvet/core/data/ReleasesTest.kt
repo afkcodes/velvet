@@ -5,6 +5,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StreamSource
+import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePlayerChoicesStore
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
@@ -26,7 +27,7 @@ class ReleasesTest {
     private val aio = addon("AIOStreams")
     private val first = stream("Show 2160p", url = "https://cdn.example.net/a", bingeGroup = "g1")
     private val second = stream("Show 1080p", url = "https://cdn.example.net/b", bingeGroup = "g2")
-    private val finder = ReleaseFinder(streams, preferences)
+    private val finder = ReleaseFinder(streams, preferences, FakePlaybackCapabilities())
 
     @Test
     fun `another release is the best one that is not the one that failed`() = runBlocking {

@@ -1,0 +1,23 @@
+package codes.afk.velvet.core.testing
+
+import codes.afk.velvet.core.model.DolbyVisionPlayback
+import codes.afk.velvet.core.model.DolbyVisionProfile
+import codes.afk.velvet.core.model.DynamicRange
+import codes.afk.velvet.core.model.PlaybackCapabilities
+import codes.afk.velvet.core.model.Resolution
+import codes.afk.velvet.core.model.VideoCodec
+
+/** A device that is told what it can do; by default it plays every release as made. */
+public class FakePlaybackCapabilities(
+    private val dolbyVision: Map<DolbyVisionProfile, DolbyVisionPlayback> = emptyMap(),
+    private val screen: Set<DynamicRange> = DynamicRange.entries.toSet(),
+    private val maxHeight: Map<VideoCodec, Int> = emptyMap(),
+) : PlaybackCapabilities {
+    override fun dolbyVision(profile: DolbyVisionProfile): DolbyVisionPlayback =
+        dolbyVision[profile] ?: DolbyVisionPlayback.DolbyVision
+
+    override fun showsHdr(format: DynamicRange): Boolean = format in screen
+
+    override fun decodes(codec: VideoCodec, resolution: Resolution): Boolean =
+        resolution.height <= (maxHeight[codec] ?: Resolution.Uhd.height)
+}

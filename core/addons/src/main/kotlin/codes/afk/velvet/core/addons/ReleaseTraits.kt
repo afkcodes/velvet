@@ -1,0 +1,93 @@
+package codes.afk.velvet.core.addons
+
+import codes.afk.velvet.core.model.DolbyVisionProfile
+import codes.afk.velvet.core.model.DolbyVisionTrait
+import codes.afk.velvet.core.model.DynamicRange
+import codes.afk.velvet.core.model.ReleaseTraits
+import codes.afk.velvet.core.model.SearchResult
+import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.VideoCodec
+
+// What playing a release takes, read the way [qualityOf] reads it: from the release's name, description and file name
+// and AIOStreams' Search API details. Only the Dolby Vision profile is inferred, because names almost never say it.
+
+private val Codecs =
+    listOf(
+        VideoCodec.Av1 to word("AV1"),
+        VideoCodec.Hevc to word("""x265|H[ .]?265|HEVC"""),
+        VideoCodec.Avc to word("""x264|H[ .]?264|AVC"""),
+    )
+
+// A profile the name states: "P7", "Profile.8", "P8.1", "DV7", "dvhe.07", and the two layers only a profile 7 disc
+// has, "FEL" and "MEL". A word on its own ("P5"), so "DDP5.1" is not one.
+private val StatedProfiles =
+    listOf(
+        DolbyVisionProfile.Profile7 to word("""P(?:rofile)?[ ._-]?7|(?:DV|DoVi)7|dvhe\.0?7|FEL|MEL"""),
+        DolbyVisionProfile.Profile8 to word("""P(?:rofile)?[ ._-]?8(?:\.[14])?|(?:DV|DoVi)8|dvh[e1]\.0?8"""),
+        DolbyVisionProfile.Profile5 to word("""P(?:rofile)?[ ._-]?5|(?:DV|DoVi)5|dvhe\.0?5"""),
+    )
+
+// A disc as it was pressed. A BluRay with an encoder named (x264, x265) is a re-encode, which keeps no enhancement
+// layer, so it is not one.
+private val DiscWords = word("""REMUX|BD[ ._-]?Remux|UHD[ ._-]?BD|BDMV|BD""")
+private val BluRayWords = word("""Blu[ ._-]?Ray""")
+private val EncoderWords = word("""x26[45]""")
+private val WebWords = word("""WEB[ ._-]?DL|WEB[ ._-]?Rip|WEB""")
+private val HdrWords = Regex("${Hdr10Words.pattern}|${Hdr10PlusWords.pattern}", RegexOption.IGNORE_CASE)
+
+/** Everything a release says about itself in words, for the traits to be read from. */
+private fun descriptionOf(stream: Stream, detail: SearchResult?): String =
+    listOfNotNull(
+            stream.text,
+            detail?.filename,
+            detail?.quality,
+            detail?.encode,
+            detail?.visualTags?.joinToString(" "),
+        )
+        .joinToString("\n")
+
+private fun codecIn(text: String): VideoCodec? =
+    Codecs.mapNotNull { (codec, pattern) -> pattern.find(text)?.let { codec to it.range.first } }
+        .minByOrNull { it.second }
+        ?.first
+
+/**
+ * The Dolby Vision profile of a release that is Dolby Vision. A profile the [text] states wins (see [StatedProfiles]).
+ * Otherwise it is a guess from what the profiles usually come with:
+ * - a disc (a remux, "UHD BD", a BluRay that is not an x264/x265 re-encode) is profile 7;
+ * - with HDR10 named ("DV HDR10", "HDR10+DV", "DV.HDR"), it is an 8.1 hybrid: profile 8;
+ * - a web release (WEB-DL, WEBRip) with no HDR10 named is profile 5, which has no base layer;
+ * - anything else (no source named, a re-encode) is profile 8, the most common of the three.
+ */
+private fun dolbyVisionIn(text: String): DolbyVisionTrait {
+    StatedProfiles.firstOrNull { (_, pattern) -> pattern.containsMatchIn(text) }
+        ?.let {
+            return DolbyVisionTrait(it.first, stated = true)
+        }
+    val disc =
+        DiscWords.containsMatchIn(text) || (BluRayWords.containsMatchIn(text) && !EncoderWords.containsMatchIn(text))
+    val profile =
+        when {
+            disc -> DolbyVisionProfile.Profile7
+            HdrWords.containsMatchIn(text) -> DolbyVisionProfile.Profile8
+            WebWords.containsMatchIn(text) -> DolbyVisionProfile.Profile5
+            else -> DolbyVisionProfile.Profile8
+        }
+    return DolbyVisionTrait(profile, stated = false)
+}
+
+/**
+ * What playing [stream] takes, as far as its name, description, file name and AIOStreams' [detail] say: its codec, its
+ * resolution and its dynamic range (the latter two as [qualityOf] reads them), and when it is Dolby Vision, the
+ * profile, which is a guess unless the name states it (see [DolbyVisionTrait.stated]).
+ */
+public fun traitsOf(stream: Stream, detail: SearchResult?): ReleaseTraits {
+    val quality = qualityOf(stream, detail)
+    val text = descriptionOf(stream, detail)
+    return ReleaseTraits(
+        videoCodec = codecIn(text),
+        resolution = quality.resolution,
+        dynamicRange = quality.dynamicRange,
+        dolbyVision = if (quality.dynamicRange == DynamicRange.DolbyVision) dolbyVisionIn(text) else null,
+    )
+}
