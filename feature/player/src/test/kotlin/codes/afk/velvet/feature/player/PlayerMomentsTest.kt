@@ -103,7 +103,7 @@ internal class PlayerMomentsTest : MomentsTestBase() {
         chooseWithOrigin()
         viewModel().state.observe {
             playing(positionMs = 18 * 60_000L)
-            controller.report(PlaybackStatus.Error(PlaybackError.SourceUnavailable(403)))
+            refuseLinkForGood(403)
 
             val failure = expectMostRecentItem().failure
             assertEquals(FailureKind.LinkExpired, failure?.kind)
@@ -127,12 +127,13 @@ internal class PlayerMomentsTest : MomentsTestBase() {
         val model = viewModel()
         model.state.observe {
             playing(positionMs = 18 * 60_000L)
-            controller.report(PlaybackStatus.Error(PlaybackError.SourceUnavailable(403)))
+            refuseLinkForGood(403)
             expectMostRecentItem()
 
             model.moments.onPlayAlternative()
 
-            assertEquals(2, controller.prepared.size)
+            // The first start, the quiet retry of the refused link, and the next best release.
+            assertEquals(3, controller.prepared.size)
             assertEquals(18 * 60_000L, controller.prepared.last().startPositionMs)
             assertEquals("play", controller.commands.last())
             assertNull(expectMostRecentItem().failure)
@@ -145,7 +146,7 @@ internal class PlayerMomentsTest : MomentsTestBase() {
         chooseWithOrigin()
         viewModel().state.observe {
             playing()
-            controller.report(PlaybackStatus.Error(PlaybackError.SourceUnavailable(404)))
+            refuseLinkForGood(404)
 
             val failure = expectMostRecentItem().failure
             assertEquals("RealDebrid no longer has this file.", failure?.message)

@@ -11,6 +11,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.playback.AudioTrackOption
 import codes.afk.velvet.core.playback.HdrFormat
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
+import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerState
@@ -115,6 +116,16 @@ internal abstract class PlayerViewModelTestBase {
     fun playing(positionMs: Long = 0, durationMs: Long = 100_000) {
         controller.report(PlayerState(PlaybackStatus.Playing, durationMs))
         controller.report(PlaybackProgress(positionMs, positionMs, durationMs))
+    }
+
+    /**
+     * The link is refused ([code]) and stays refused: the quiet retry fails, and so does the re-fetch (when nothing
+     * matches there is none), so the failure screen is what is left.
+     */
+    fun refuseLinkForGood(code: Int = 403) {
+        val refused = PlaybackStatus.Error(PlaybackError.SourceUnavailable(code))
+        controller.report(refused)
+        controller.report(refused)
     }
 
     suspend fun saved() = progress.progress("tt1").first()

@@ -83,7 +83,7 @@ engine on Media3; native modules where Media3 stops). The player's look follows 
 | Request headers from the add-on (`proxyHeaders`) sent with every request | Media3 `DataSource` headers | P2 |
 | Buffering tuned for 4K remuxes (large forward buffer within Fire TV memory limits) and a clear buffering indicator with percentage | `LoadControl` | P2 |
 | Retry and reconnect on network drops without losing position | Media3 error handling + retry policy | P2 |
-| Expired debrid link: re-resolve the stream and continue at the same position | `StreamRepository` + player | P3 |
+| Expired debrid link: re-resolve the stream and continue at the same position | When playback fails with a refused link (`PlaybackError.SourceUnavailable`: 401, 403, 404, 410...) and only then: once, the same release is prepared again at the same second (a `/resolve/` link redirects to a fresh debrid link on each open); if that is refused too, `ReleaseFinder.again` asks the add-ons for the video again and plays the same release (same add-on first; same `bingeGroup` and file name, or same release name and size) from its fresh link at the same second; with no match, or a second refusal, the usual failure screen. The audio and subtitle choices and the speed are kept, the screen shows its buffering indicator throughout, and nothing is saved at a recovering error. Never more than one retry and one re-fetch per failure; playing five seconds clears the count. `LinkRecoveryModel` in the player feature | P3 · built |
 | Clear error states with what to do next (try another release, open the picker) | Player UI + `DomainError` | P2 |
 
 ## System integration
