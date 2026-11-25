@@ -2,6 +2,7 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
@@ -88,4 +89,18 @@ public interface CatalogRepository {
      * catalog has no more. Pages are not cached; the home rows keep their own cache.
      */
     public suspend fun page(catalog: CatalogKey, genre: String?, skip: Int): Outcome<List<MetaPreview>>
+
+    /**
+     * The posters of the titles already cached on the device, at most [limit] different ones: the first pages Home
+     * shows, in add-on and catalog order, whatever their age. Emits again as the cache changes. It only reads the cache
+     * and never asks an add-on for anything.
+     */
+    public fun cachedPosters(limit: Int): Flow<List<String>>
+
+    /**
+     * Caches the first page of the first catalog Home shows for the installed [addon], the request Home would make
+     * first anyway, unless that page is already cached or the device is offline. It never fails: a catalog that does
+     * not answer leaves the cache as it was.
+     */
+    public suspend fun cacheFirstPage(addon: AddonKey)
 }

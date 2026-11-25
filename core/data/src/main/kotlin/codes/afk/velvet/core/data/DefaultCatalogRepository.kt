@@ -7,9 +7,9 @@ import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.flatMap
 import codes.afk.velvet.core.common.map
-import codes.afk.velvet.core.database.CachedCatalogPage
 import codes.afk.velvet.core.database.CatalogStore
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.Cached
 import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.CatalogKey
@@ -17,7 +17,6 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.key
 import java.time.Clock
-import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,14 +58,34 @@ constructor(
             .distinctUntilChanged()
             .flatMapLatest { (sources, online) -> rowsOf(sources, online) }
 
+    override fun cachedPosters(limit: Int): Flow<List<String>> =
+        combine(addons.addons.map { it.homeSources() }.distinctUntilChanged(), store.observeAll()) { sources, pages ->
+                postersOf(sources, pages, limit)
+            }
+            .distinctUntilChanged()
+            .flowOn(defaultDispatcher)
+
+    override suspend fun cacheFirstPage(addon: AddonKey) {
+        val source = addons.addons.first().homeSources().firstOrNull { it.addon.key == addon } ?: return
+        if (!network.isOnline.first() || store.firstPage(source.key) != null) return
+        val fetchedAt = clock.instant()
+        val outcome =
+            client.catalog(source.addon, source.definition.type, source.definition.id).flatMap { page ->
+                storage { store.replaceCatalog(source.key, Cached(page.value, fetchedAt, page.freshness)) }
+            }
+        if (outcome is Outcome.Failure) {
+            logger.warn(TAG, "${source.shown.catalogName} of ${source.shown.addonName} failed: ${outcome.error}")
+        }
+    }
+
     override suspend fun loadMore(source: CatalogSource): Outcome<Int> {
-        val (addon, definition) = find(source.catalog) ?: return Outcome.Failure(DomainError.NotFound)
+        val (addon, definition) = addons.find(source.catalog) ?: return Outcome.Failure(DomainError.NotFound)
         return if (definition.extras.none { it.name == SKIP }) Outcome.Success(0)
         else fetchNextPage(addon, definition, source.catalog)
     }
 
     override suspend fun info(catalog: CatalogKey): CatalogInfo? =
-        find(catalog)?.let { (addon, definition) ->
+        addons.find(catalog)?.let { (addon, definition) ->
             val genre = definition.extras.firstOrNull { it.name == GENRE }
             CatalogInfo(
                 source = CatalogSource(catalog, addon.manifest.name, definition.name),
@@ -77,19 +96,12 @@ constructor(
         }
 
     override suspend fun page(catalog: CatalogKey, genre: String?, skip: Int): Outcome<List<MetaPreview>> {
-        val (addon, definition) = find(catalog) ?: return Outcome.Failure(DomainError.NotFound)
+        val (addon, definition) = addons.find(catalog) ?: return Outcome.Failure(DomainError.NotFound)
         val extras = buildMap {
             genre?.let { put(GENRE, it) }
             if (skip > 0) put(SKIP, skip.toString())
         }
         return client.catalog(addon, definition.type, definition.id, extras).map { it.value }
-    }
-
-    /** The installed, switched-on add-on and catalog that [catalog] names. */
-    private suspend fun find(catalog: CatalogKey): Pair<Addon, CatalogDefinition>? {
-        val addon = addons.addons.first().firstOrNull { it.key == catalog.addon } ?: return null
-        val definition = addon.manifest.catalogs.firstOrNull { it.type == catalog.type && it.id == catalog.catalogId }
-        return definition?.let { addon to it }
     }
 
     override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<GenreTitles> {
@@ -146,10 +158,5 @@ constructor(
                 status.update { it.copy(failures = it.failures + (source.key to outcome.error)) }
             }
         }
-    }
-
-    private fun Source.needsRefresh(cached: List<CachedCatalogPage>, now: Instant): Boolean {
-        val first = cached.firstOrNull { it.catalog == key && it.skip == 0 }
-        return first == null || first.page.state(now, CacheDefaults.Catalog) != CacheState.Fresh
     }
 }

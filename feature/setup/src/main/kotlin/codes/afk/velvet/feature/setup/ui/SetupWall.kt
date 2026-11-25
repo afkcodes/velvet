@@ -20,14 +20,16 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.feature.setup.WALL_COLUMNS
 import kotlinx.collections.immutable.ImmutableList
 
 // `.wall`: 30 dp past each side, from 20 dp above the top, 420 dp tall; five columns 10 dp apart of 2:3 posters, the
-// second and fourth raised 40 dp; at half strength, fading out from solid at the top, .6 at 45 %, to nothing.
+// second and fourth raised 40 dp, the three rows stretched over the 420 dp as CSS grid does; at half strength, fading
+// out from solid at the top, .6 at 45 %, to nothing.
 private val WallOutset = 30.dp
 private val WallTop = (-20).dp
 private val WallHeight = 420.dp
-private const val WALL_COLUMNS = 5
+private const val WALL_ROWS = 3
 private val WallGap = 10.dp
 private val Raised = 40.dp
 private const val WALL_ALPHA = .5f
@@ -63,15 +65,18 @@ internal fun PosterWall(posters: ImmutableList<String>, modifier: Modifier = Mod
         val width = (constraints.maxWidth + outset * 2 - gap * (WALL_COLUMNS - 1)) / WALL_COLUMNS
         val height = (width * POSTER_ASPECT).toInt()
         val fixed = Constraints.fixed(width, height)
+        // CSS grid rows stretch to fill the 420 dp: each row's track is (height - gaps) / rows, the poster at its top.
+        val wallHeight = WallHeight.roundToPx()
+        val pitch = (wallHeight - gap * (WALL_ROWS - 1)) / WALL_ROWS + gap
         val placeables = measurables.map { it.measure(fixed) }
-        layout(constraints.maxWidth, WallHeight.roundToPx()) {
+        layout(constraints.maxWidth, wallHeight) {
             placeables.forEachIndexed { index, poster ->
                 val column = index % WALL_COLUMNS
                 val row = index / WALL_COLUMNS
                 val raise = if (column % 2 == 1) Raised.roundToPx() else 0
                 poster.place(
                     x = -outset + column * (width + gap),
-                    y = row * (height + gap) - raise,
+                    y = row * pitch - raise,
                 )
             }
         }

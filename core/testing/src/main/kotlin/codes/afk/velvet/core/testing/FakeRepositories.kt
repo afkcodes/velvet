@@ -4,12 +4,6 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.data.AddonRepository
-import codes.afk.velvet.core.data.Browse
-import codes.afk.velvet.core.data.CatalogInfo
-import codes.afk.velvet.core.data.CatalogRepository
-import codes.afk.velvet.core.data.CatalogSource
-import codes.afk.velvet.core.data.GenreTitles
-import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.IntroTimingsRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.QualityRepository
@@ -21,7 +15,6 @@ import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonHealth
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonUrl
-import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.IntroTimings
 import codes.afk.velvet.core.model.MetaDetail
@@ -120,89 +113,6 @@ public class FakeAddonRepository(initial: List<Addon> = emptyList()) : AddonRepo
     override suspend fun refreshManifests(force: Boolean): Outcome<Unit> {
         refreshCalls += force
         return refreshOutcome
-    }
-}
-
-/**
- * A [CatalogRepository] that shows whatever [rows] holds, answers [titlesInGenre] from what the test registers with
- * [respondGenre] (anything else: not found), and records the requests.
- */
-public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emptyList(), isRefreshing = false)) :
-    CatalogRepository {
-    /** The rows [homeRows] emits; set `value` to push new ones. */
-    public val rows: MutableStateFlow<HomeRows> = MutableStateFlow(initial)
-
-    /** What [loadMore] answers. */
-    public var loadMoreOutcome: Outcome<Int> = Outcome.Success(0)
-
-    /** The sources [loadMore] was asked for. */
-    public val loadMoreRequests: MutableList<CatalogSource> = mutableListOf()
-
-    private val genres = mutableMapOf<Pair<ContentType, String>, Outcome<GenreTitles>>()
-
-    /** The `(type, genre)` pairs [titlesInGenre] was asked for. */
-    public val genreRequests: MutableList<Pair<ContentType, String>> = mutableListOf()
-
-    /** Makes [titlesInGenre] answer [outcome] for [genre] of [type], as listed by [catalog]. */
-    public fun respondGenre(
-        type: ContentType,
-        genre: String,
-        outcome: Outcome<List<MetaPreview>>,
-        catalog: CatalogKey = CatalogKey(AddonKey("genre-catalogs"), type, "top"),
-    ) {
-        genres[type to genre] = outcome.map { GenreTitles(catalog, genre, it) }
-    }
-
-    /** What [info] answers for each catalog; a catalog not listed is not found. */
-    public val infos: MutableMap<CatalogKey, CatalogInfo> = mutableMapOf()
-
-    private val pages = mutableMapOf<Triple<CatalogKey, String?, Int>, Outcome<List<MetaPreview>>>()
-
-    /** The `(genre, skip)` pairs [page] was asked for, per catalog. */
-    public val pageRequests: MutableList<Triple<CatalogKey, String?, Int>> = mutableListOf()
-
-    /** Makes [page] answer [outcome] for [genre] and [skip]; any other page is empty (the end). */
-    public fun respondPage(catalog: CatalogKey, genre: String?, skip: Int, outcome: Outcome<List<MetaPreview>>) {
-        pages[Triple(catalog, genre, skip)] = outcome
-    }
-
-    /** How many times [homeRows] was collected. */
-    public var homeRowsCollections: Int = 0
-        private set
-
-    override fun homeRows(): Flow<HomeRows> {
-        homeRowsCollections++
-        return rows
-    }
-
-    override suspend fun info(catalog: CatalogKey): CatalogInfo? = infos[catalog]
-
-    override suspend fun page(catalog: CatalogKey, genre: String?, skip: Int): Outcome<List<MetaPreview>> {
-        val request = Triple(catalog, genre, skip)
-        pageRequests += request
-        return pages[request] ?: Outcome.Success(emptyList())
-    }
-
-    override suspend fun titlesInGenre(type: ContentType, genre: String): Outcome<GenreTitles> {
-        genreRequests += type to genre
-        return genres[type to genre] ?: Outcome.Failure(DomainError.NotFound)
-    }
-
-    override suspend fun loadMore(source: CatalogSource): Outcome<Int> {
-        loadMoreRequests += source
-        return loadMoreOutcome
-    }
-
-    /** What [browse] answers: null, no catalog lists its genres, until the test says otherwise. */
-    public var browse: Browse? = null
-
-    /** How many times [browse] was asked. */
-    public var browseRequests: Int = 0
-        private set
-
-    override suspend fun browse(): Browse? {
-        browseRequests++
-        return browse
     }
 }
 

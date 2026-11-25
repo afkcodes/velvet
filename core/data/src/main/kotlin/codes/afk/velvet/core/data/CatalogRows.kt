@@ -9,6 +9,7 @@ import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.key
 import java.time.Instant
+import kotlinx.coroutines.flow.first
 
 internal const val SKIP = "skip"
 internal const val GENRE = "genre"
@@ -81,6 +82,31 @@ internal fun assemble(
             },
         isOffline = offline,
     )
+}
+
+/** The installed, switched-on add-on and catalog that [catalog] names. */
+internal suspend fun AddonRepository.find(catalog: CatalogKey): Pair<Addon, CatalogDefinition>? {
+    val addon = addons.first().firstOrNull { it.key == catalog.addon } ?: return null
+    val definition = addon.manifest.catalogs.firstOrNull { it.type == catalog.type && it.id == catalog.catalogId }
+    return definition?.let { addon to it }
+}
+
+/** Whether [this] catalog has no usable fresh first page in [cached] at [now]. */
+internal fun Source.needsRefresh(cached: List<CachedCatalogPage>, now: Instant): Boolean {
+    val first = cached.firstOrNull { it.catalog == key && it.skip == 0 }
+    return first == null || first.page.state(now, CacheDefaults.Catalog) != CacheState.Fresh
+}
+
+/** The first [limit] different posters of the cached first pages of [sources], in the order Home shows them. */
+internal fun postersOf(sources: List<Source>, pages: List<CachedCatalogPage>, limit: Int): List<String> {
+    val firstPages = pages.filter { it.skip == 0 }.associateBy { it.catalog }
+    return sources
+        .asSequence()
+        .flatMap { source -> firstPages[source.key]?.page?.value.orEmpty() }
+        .mapNotNull { it.poster }
+        .distinct()
+        .take(limit)
+        .toList()
 }
 
 /**

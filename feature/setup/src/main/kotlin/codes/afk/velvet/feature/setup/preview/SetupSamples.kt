@@ -4,6 +4,7 @@ import codes.afk.velvet.feature.setup.AddedAddon
 import codes.afk.velvet.feature.setup.AddedOffer
 import codes.afk.velvet.feature.setup.SetupProblem
 import codes.afk.velvet.feature.setup.SetupUiState
+import codes.afk.velvet.feature.setup.filledWall
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -27,8 +28,14 @@ internal object SetupSamples {
                     AddedAddon("a1", "AIOStreams", isAiostreams = true, offers = AddedOffer.FilmsAndShows)
                 ),
             markAiostreams = false,
-            wall = (1..WALL_SAMPLES).map { "https://img.example.net/wall$it.jpg" }.toImmutableList(),
+            wall = samplePosters(WALL_SAMPLES),
         )
+
+    /** First run with a full wall: fifteen different posters, as the mock draws it. */
+    val walled: SetupUiState = SetupUiState(wall = samplePosters(WALL_SAMPLES))
+
+    /** Three posters repeated to fill the wall, as the wall of a new library is. */
+    val walledThree: SetupUiState = SetupUiState(wall = filledWall(samplePosters(3)).toImmutableList())
 
     /** A second add-on has been added after the first. */
     val addedTwo: SetupUiState =
@@ -52,4 +59,6 @@ internal object SetupSamples {
                     AddedAddon("a4", "Subtitles", isAiostreams = false, offers = AddedOffer.Nothing),
                 )
         )
+
+    private fun samplePosters(count: Int) = (1..count).map { "https://img.example.net/wall$it.jpg" }.toImmutableList()
 }

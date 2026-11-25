@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.Addon
@@ -41,18 +42,24 @@ internal class SetupViewModel
 @Inject
 constructor(
     private val addons: AddonRepository,
+    private val catalogs: CatalogRepository,
     watchlist: WatchlistRepository,
     progress: ProgressRepository,
 ) : ViewModel() {
     private val form = MutableStateFlow(Form())
 
-    /** The posters already on the device: nothing is asked of any add-on for them. */
+    /**
+     * The posters already on the device, the library's first, then the cached catalogs', repeated to fill the wall:
+     * nothing is asked of any add-on for them.
+     */
     private val wall: Flow<List<String>> =
-        combine(watchlist.items, progress.continueWatching(ProgressRepository.ALL), progress.watched()) {
-                saved,
-                started,
-                finished ->
-                wallOf(saved.map { it.poster } + (started + finished).map { it.title.poster })
+        combine(
+                watchlist.items,
+                progress.continueWatching(ProgressRepository.ALL),
+                progress.watched(),
+                catalogs.cachedPosters(WALL_POSTERS),
+            ) { saved, started, finished, cached ->
+                filledWall(wallOf(saved.map { it.poster } + (started + finished).map { it.title.poster } + cached))
             }
             .distinctUntilChanged()
 
@@ -90,7 +97,11 @@ constructor(
         viewModelScope.launch {
             when (val outcome = addons.add(link, choice)) {
                 // A choice is for one add; the next link is decided by its manifest again.
-                is Outcome.Success -> form.value = Form()
+                is Outcome.Success -> {
+                    form.value = Form()
+                    // The first page Home will ask for anyway, so the wall can fill in; it never shows a problem.
+                    catalogs.cacheFirstPage(outcome.value.key)
+                }
                 is Outcome.Failure -> form.update { it.copy(isAdding = false, problem = outcome.error.toProblem()) }
             }
         }
@@ -112,9 +123,3 @@ internal fun AddonManifest.addedOffer(): AddedOffer {
         else -> AddedOffer.Nothing
     }
 }
-
-/** The wall holds this many posters: three rows of five. */
-internal const val WALL_POSTERS = 15
-
-/** The first [WALL_POSTERS] different posters of [posters], in order, the missing ones left out. Pure. */
-internal fun wallOf(posters: List<String?>): List<String> = posters.filterNotNull().distinct().take(WALL_POSTERS)

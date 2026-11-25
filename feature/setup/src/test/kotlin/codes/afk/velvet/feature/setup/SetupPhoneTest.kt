@@ -94,6 +94,18 @@ class SetupPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
+    fun theFirstRunWithAFullWall() {
+        show(SetupSamples.walled, firstRun = true)
+        captureWindow("phone-setup-wall-full")
+    }
+
+    @Test
+    fun theFirstRunWithThreePostersRepeatedToFillTheWall() {
+        show(SetupSamples.walledThree, firstRun = true)
+        captureWindow("phone-setup-wall-repeated")
+    }
+
+    @Test
     fun theKeyboardsGoKeySubmitsTheLink() {
         show(SetupSamples.empty)
         typeLink()

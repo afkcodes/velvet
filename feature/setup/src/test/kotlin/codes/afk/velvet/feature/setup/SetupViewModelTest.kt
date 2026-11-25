@@ -6,7 +6,9 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.AddonManifest
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.testing.FakeAddonRepository
+import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
@@ -18,6 +20,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,7 +33,8 @@ class SetupViewModelTest {
     private val repository = FakeAddonRepository()
     private val watchlist = FakeWatchlistRepository()
     private val progress = FakeProgressRepository()
-    private val viewModel by lazy { SetupViewModel(repository, watchlist, progress) }
+    private val catalogs = FakeCatalogRepository()
+    private val viewModel by lazy { SetupViewModel(repository, catalogs, watchlist, progress) }
 
     @Test
     fun `starts empty, with no choice made about AIOStreams and nothing to continue to`() = runTest {
@@ -199,16 +203,61 @@ class SetupViewModelTest {
     }
 
     @Test
-    fun `the wall is the posters Velvet already holds, My List first, each once`() = runTest {
+    fun `the wall takes the library's posters first, then the cached catalogs', each once, repeated to fill`() =
+        runTest {
+            watchlist.add(watchedTitle("tt1"))
+            progress.record("tt2", watchedTitle("tt2"), 10.minutes, 100.minutes)
+            progress.record("tt1", watchedTitle("tt1"), 95.minutes, 100.minutes)
+            catalogs.cached.value = listOf("c1", watchedTitle("tt2").poster!!, "c2")
+
+            viewModel.state.test {
+                val wall = expectMostRecentItem().wall
+
+                assertEquals(WALL_POSTERS, wall.size)
+                assertEquals(
+                    listOf(watchedTitle("tt1").poster, watchedTitle("tt2").poster, "c1", "c2"),
+                    wall.distinct(),
+                )
+            }
+        }
+
+    @Test
+    fun `with enough different posters the wall is the first fifteen, library before cache`() = runTest {
         watchlist.add(watchedTitle("tt1"))
-        progress.record("tt2", watchedTitle("tt2"), 10.minutes, 100.minutes)
-        progress.record("tt1", watchedTitle("tt1"), 95.minutes, 100.minutes)
+        catalogs.cached.value = (1..30).map { "c$it" }
 
         viewModel.state.test {
             val wall = expectMostRecentItem().wall
 
-            assertEquals(listOf(watchedTitle("tt1").poster, watchedTitle("tt2").poster), wall)
+            assertEquals(listOf(watchedTitle("tt1").poster) + (1..14).map { "c$it" }, wall)
         }
+    }
+
+    @Test
+    fun `cached posters alone fill the wall on a fresh install with add-ons`() = runTest {
+        catalogs.cached.value = listOf("c1", "c2", "c3")
+
+        viewModel.state.test {
+            val wall = expectMostRecentItem().wall
+
+            assertEquals(WALL_POSTERS, wall.size)
+            assertEquals(listOf("c1", "c2", "c3"), wall.distinct())
+        }
+    }
+
+    @Test
+    fun `an add-on added asks for its first page once, and a failure to add asks for none`() = runTest {
+        val added = addon("Cinemeta")
+        repository.addOutcome = Outcome.Success(added)
+        viewModel.state.test {
+            awaitItem()
+            viewModel.onAdd("https://example.net/manifest.json")
+            assertTrue(expectMostRecentItem().problem == null)
+            repository.addOutcome = Outcome.Failure(DomainError.Network)
+            viewModel.onAdd("https://example.net/manifest.json")
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(listOf(added.key), catalogs.cacheFirstPageRequests)
     }
 
     @Test
@@ -221,5 +270,45 @@ class SetupViewModelTest {
         val posters = (1..20).map { "p$it" } + listOf(null, "p1")
 
         assertEquals((1..15).map { "p$it" }, wallOf(posters))
+    }
+
+    @Test
+    fun `fifteen or more different posters fill the wall as they are, and none leaves it empty`() {
+        val fifteen = (1..15).map { "p$it" }
+
+        assertEquals(fifteen, filledWall(fifteen))
+        assertEquals(emptyList<String>(), filledWall(emptyList()))
+    }
+
+    @Test
+    fun `fewer posters are repeated to fill the wall, evenly, in the same order every time`() {
+        listOf(1, 2, 3, 5, 14).forEach { count ->
+            val posters = (1..count).map { "p$it" }
+            val wall = filledWall(posters)
+
+            assertEquals("$count posters", WALL_POSTERS, wall.size)
+            assertEquals("$count posters, all shown", posters, wall.distinct().sortedBy { it.drop(1).toInt() })
+            assertEquals("$count posters, deterministic", wall, filledWall(posters))
+            val uses = wall.groupingBy { it }.eachCount().values
+            assertTrue("$count posters, used evenly: $uses", uses.max() - uses.min() <= 1)
+        }
+    }
+
+    @Test
+    fun `a poster is never beside or under itself while there are two or more`() {
+        (2..14).forEach { count ->
+            val wall = filledWall((1..count).map { "p$it" })
+            wall.forEachIndexed { slot, poster ->
+                if (slot % WALL_COLUMNS != 0)
+                    assertNotEquals("$count posters, slot $slot beside", wall[slot - 1], poster)
+                if (slot >= WALL_COLUMNS)
+                    assertNotEquals("$count posters, slot $slot under", wall[slot - WALL_COLUMNS], poster)
+            }
+        }
+    }
+
+    @Test
+    fun `one poster fills every slot`() {
+        assertEquals(List(WALL_POSTERS) { "p1" }, filledWall(listOf("p1")))
     }
 }
