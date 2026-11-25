@@ -35,6 +35,7 @@ private const val LOGO_HEIGHT = 90
 private const val WIDE_LOGO_WIDTH = 450
 private const val TALL_LOGO_WIDTH = 90
 private const val TALL_LOGO_HEIGHT = 180
+private const val MARGIN_Y = 45
 private const val HUES = 360
 private const val BAND_TOP = 0.62f
 private const val BAND_HEIGHT = 0.12f
@@ -46,11 +47,11 @@ private const val MID_VALUE = 0.45f
 private const val LIGHT_X = 0.7f
 private const val LIGHT_Y = 0.28f
 private const val LIGHT_RADIUS = 0.28f
-private const val FIRST_BAR_TOP = 0.1f
+private const val FIRST_BAR_TOP = 0f
 private const val FIRST_BAR_BOTTOM = 0.45f
-private const val FIRST_BAR_WIDTH = 0.9f
+private const val FIRST_BAR_WIDTH = 1f
 private const val SECOND_BAR_TOP = 0.58f
-private const val SECOND_BAR_BOTTOM = 0.9f
+private const val SECOND_BAR_BOTTOM = 1f
 private const val SECOND_BAR_WIDTH = 0.6f
 
 /** Near-black lettering, as on the logos that vanish on the black ground. */
@@ -60,8 +61,10 @@ private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
  * Makes every image Coil loads in this test a made-up picture, the same one every time: a gradient in a colour taken
  * from the address, with a light source and a dark band so a halo has something to spill. Addresses ending in
  * `logo.png` are lettering on a clear background, white unless the name contains `dark`; 4:1 unless it contains `wide`
- * (5:1) or `tall` (1:2). Loading is immediate (no dispatcher hop) and answered as from the memory cache, so a picture
- * paints on its first frame with no arrival fade and a screenshot taken after the first frame shows it whole.
+ * (5:1) or `tall` (1:2); the lettering fills the picture edge to edge, except in `margins`: 4:1 lettering with a clear
+ * band of 45 px above and below it, as the real logos have. Loading is immediate (no dispatcher hop) and answered as
+ * from the memory cache, so a picture paints on its first frame with no arrival fade and a screenshot taken after the
+ * first frame shows it whole.
  */
 @OptIn(DelicateCoilApi::class) // setUnsafe: a test swaps the singleton loader on purpose
 public fun installFakeArtwork(context: Context) {
@@ -89,12 +92,7 @@ private class FakeArtworkFetcher(private val url: String) : Fetcher {
 private fun artwork(url: String): Bitmap {
     val name = url.substringAfterLast('/')
     return when {
-        name.endsWith("logo.png") ->
-            when {
-                "wide" in name -> logo(dark = "dark" in name, WIDE_LOGO_WIDTH, LOGO_HEIGHT)
-                "tall" in name -> logo(dark = "dark" in name, TALL_LOGO_WIDTH, TALL_LOGO_HEIGHT)
-                else -> logo(dark = "dark" in name, LOGO_WIDTH, LOGO_HEIGHT)
-            }
+        name.endsWith("logo.png") -> namedLogo(name)
         "still" in name || name.startsWith("hero") ->
             picture(
                 url,
@@ -102,6 +100,16 @@ private fun artwork(url: String): Bitmap {
                 if ("still" in name) WIDE_HEIGHT else BACKDROP_HEIGHT,
             )
         else -> picture(url, POSTER_WIDTH, POSTER_HEIGHT)
+    }
+}
+
+private fun namedLogo(name: String): Bitmap {
+    val dark = "dark" in name
+    return when {
+        "wide" in name -> logo(dark, WIDE_LOGO_WIDTH, LOGO_HEIGHT)
+        "tall" in name -> logo(dark, TALL_LOGO_WIDTH, TALL_LOGO_HEIGHT)
+        "margins" in name -> logo(dark, LOGO_WIDTH, LOGO_HEIGHT, marginY = MARGIN_Y)
+        else -> logo(dark, LOGO_WIDTH, LOGO_HEIGHT)
     }
 }
 
@@ -132,11 +140,12 @@ private fun picture(seed: String, width: Int, height: Int): Bitmap {
     return bitmap
 }
 
-private fun logo(dark: Boolean, width: Int, height: Int): Bitmap {
+private fun logo(dark: Boolean, width: Int, height: Int, marginY: Int = 0): Bitmap {
     val w = width.toFloat()
     val h = height.toFloat()
-    val bitmap = createBitmap(width, height)
+    val bitmap = createBitmap(width, height + 2 * marginY)
     val canvas = Canvas(bitmap)
+    canvas.translate(0f, marginY.toFloat())
     val paint = Paint()
     paint.color = if (dark) DARK_LETTERING else AndroidColor.WHITE
     // Two bars of "lettering": enough shape to see whether the logo is drawn as a silhouette.

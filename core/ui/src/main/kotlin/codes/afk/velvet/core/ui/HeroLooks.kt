@@ -118,7 +118,8 @@ public fun rememberHeroLookPrewarm(cover: String?, logo: String?): () -> Unit {
                 val key = HeroArtKey(cover, window.containerSize.width, height, density.density)
                 HeroLooks.prepare(scope, context, key, HeroLookBaking)
             }
-            if (onStage && logo != null) prefetchArtwork(context, density, logo, TitleLogoWidth, TitleLogoHeight)
+            if (onStage && logo != null)
+                prefetchArtwork(context, density, logo, TitleLogoWidth, TitleLogoHeight, trimmed = true)
         }
     }
 }

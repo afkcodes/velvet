@@ -70,6 +70,17 @@ class StartWordsTest : ScreenshotTest() {
     }
 
     @Test
+    fun aLogoWithClearMarginsIsMeasuredFromItsLettering() {
+        show(MARGINS_LOGO, what = null)
+        // 360 x 180 with the lettering in the middle 90: trimmed (and one pixel kept) it is 360 x 92, which fits the
+        // 260 width at 260 x 66, not the 144 x 72 its whole picture would.
+        val logo = bounds("player:starting:logo")
+        assertDp(260.dp, logo.right - logo.left)
+        assertDp(66.dp, logo.bottom - logo.top)
+        assertDp(26.dp, bounds("player:starting:ring").top - logo.bottom)
+    }
+
+    @Test
     fun aFilmsReleaseStandsWhereTheEpisodeWould() {
         show(WIDE_LOGO, what = null)
         assertDp(16.dp, bounds("player:starting:release").top - bounds("player:starting:ring").bottom)
@@ -96,6 +107,7 @@ class StartWordsTest : ScreenshotTest() {
 
     private companion object {
         const val WIDE_LOGO = "https://img.example.net/wide-logo.png"
+        const val MARGINS_LOGO = "https://img.example.net/margins-logo.png"
         const val TALL_LOGO = "https://img.example.net/tall-logo.png"
         const val TOLERANCE = 0.6f
     }

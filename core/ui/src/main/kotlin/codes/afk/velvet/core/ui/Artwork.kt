@@ -17,6 +17,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
+import coil3.request.transformations
 import coil3.size.Size
 
 /**
@@ -37,6 +38,14 @@ public fun rememberArtwork(
     arrives: Boolean = false,
 ): Painter = rememberAsyncArtwork(url, width, height, decoding, arrives)
 
+/**
+ * A title's logo at [url], decoded to fit [width] by [height] with its transparent margins cut off ([TrimLogoMargins]),
+ * so its size is the lettering's and a layout measures from the lettering. Otherwise as [rememberArtwork].
+ */
+@Composable
+internal fun rememberLogoArtwork(url: String?, width: Dp, height: Dp, arrives: Boolean = false): Painter =
+    rememberAsyncArtwork(url, width, height, ArtworkDecoding.Software, arrives, trimmed = true)
+
 /** [rememberArtwork] with the loading state visible, for the components here that show a title when it fails. */
 @Composable
 internal fun rememberAsyncArtwork(
@@ -45,14 +54,15 @@ internal fun rememberAsyncArtwork(
     height: Dp,
     decoding: ArtworkDecoding = ArtworkDecoding.Software,
     arrives: Boolean = false,
+    trimmed: Boolean = false,
 ): AsyncImagePainter {
     val context = LocalPlatformContext.current
     val density = LocalDensity.current
     val widthPx = with(density) { width.roundToPx() }
     val heightPx = with(density) { height.roundToPx() }
     val request =
-        remember(url, widthPx, heightPx, decoding, arrives) {
-            artworkRequest(context, url, widthPx, heightPx, decoding, arrives)
+        remember(url, widthPx, heightPx, decoding, arrives, trimmed) {
+            artworkRequest(context, url, widthPx, heightPx, decoding, arrives, trimmed)
         }
     return rememberAsyncImagePainter(model = request, contentScale = ContentScale.Crop)
 }
@@ -68,16 +78,25 @@ internal fun artworkRequest(
     heightPx: Int,
     decoding: ArtworkDecoding,
     arrives: Boolean,
+    trimmed: Boolean = false,
 ): ImageRequest =
     ImageRequest.Builder(context)
         .data(url)
         .size(Size(widthPx, heightPx))
         .allowHardware(decoding.allowsHardware())
         .crossfade(if (arrives) Arrives.MS else 0)
+        .apply { if (trimmed) transformations(TrimLogoMargins) }
         .build()
 
-/** Loads [url] as [rememberArtwork] would at [width] by [height], into the memory cache, ahead of the screen asking. */
-internal fun prefetchArtwork(context: PlatformContext, density: Density, url: String, width: Dp, height: Dp) {
+/** Loads [url] as [rememberArtwork] (or, when [trimmed], [rememberLogoArtwork]) would, into the memory cache. */
+internal fun prefetchArtwork(
+    context: PlatformContext,
+    density: Density,
+    url: String,
+    width: Dp,
+    height: Dp,
+    trimmed: Boolean = false,
+) {
     val request =
         with(density) {
             artworkRequest(
@@ -87,6 +106,7 @@ internal fun prefetchArtwork(context: PlatformContext, density: Density, url: St
                 height.roundToPx(),
                 ArtworkDecoding.Software,
                 arrives = true,
+                trimmed = trimmed,
             )
         }
     SingletonImageLoader.get(context).enqueue(request)
