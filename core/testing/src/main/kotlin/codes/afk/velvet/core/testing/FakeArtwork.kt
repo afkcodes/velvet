@@ -32,6 +32,9 @@ private const val BACKDROP_WIDTH = 960
 private const val BACKDROP_HEIGHT = 540
 private const val LOGO_WIDTH = 360
 private const val LOGO_HEIGHT = 90
+private const val WIDE_LOGO_WIDTH = 450
+private const val TALL_LOGO_WIDTH = 90
+private const val TALL_LOGO_HEIGHT = 180
 private const val HUES = 360
 private const val BAND_TOP = 0.62f
 private const val BAND_HEIGHT = 0.12f
@@ -56,9 +59,9 @@ private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
 /**
  * Makes every image Coil loads in this test a made-up picture, the same one every time: a gradient in a colour taken
  * from the address, with a light source and a dark band so a halo has something to spill. Addresses ending in
- * `logo.png` are lettering on a clear background, white unless the name contains `dark`. Loading is immediate (no
- * dispatcher hop) and answered as from the memory cache, so a picture paints on its first frame with no arrival fade
- * and a screenshot taken after the first frame shows it whole.
+ * `logo.png` are lettering on a clear background, white unless the name contains `dark`; 4:1 unless it contains `wide`
+ * (5:1) or `tall` (1:2). Loading is immediate (no dispatcher hop) and answered as from the memory cache, so a picture
+ * paints on its first frame with no arrival fade and a screenshot taken after the first frame shows it whole.
  */
 @OptIn(DelicateCoilApi::class) // setUnsafe: a test swaps the singleton loader on purpose
 public fun installFakeArtwork(context: Context) {
@@ -86,7 +89,12 @@ private class FakeArtworkFetcher(private val url: String) : Fetcher {
 private fun artwork(url: String): Bitmap {
     val name = url.substringAfterLast('/')
     return when {
-        name.endsWith("logo.png") -> logo(dark = "dark" in name)
+        name.endsWith("logo.png") ->
+            when {
+                "wide" in name -> logo(dark = "dark" in name, WIDE_LOGO_WIDTH, LOGO_HEIGHT)
+                "tall" in name -> logo(dark = "dark" in name, TALL_LOGO_WIDTH, TALL_LOGO_HEIGHT)
+                else -> logo(dark = "dark" in name, LOGO_WIDTH, LOGO_HEIGHT)
+            }
         "still" in name || name.startsWith("hero") ->
             picture(
                 url,
@@ -124,10 +132,10 @@ private fun picture(seed: String, width: Int, height: Int): Bitmap {
     return bitmap
 }
 
-private fun logo(dark: Boolean): Bitmap {
-    val w = LOGO_WIDTH.toFloat()
-    val h = LOGO_HEIGHT.toFloat()
-    val bitmap = createBitmap(LOGO_WIDTH, LOGO_HEIGHT)
+private fun logo(dark: Boolean, width: Int, height: Int): Bitmap {
+    val w = width.toFloat()
+    val h = height.toFloat()
+    val bitmap = createBitmap(width, height)
     val canvas = Canvas(bitmap)
     val paint = Paint()
     paint.color = if (dark) DARK_LETTERING else AndroidColor.WHITE

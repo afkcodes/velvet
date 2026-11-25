@@ -25,12 +25,16 @@ import codes.afk.velvet.feature.player.ReleaseUi
 import codes.afk.velvet.feature.player.StartingUi
 
 // `.start`: the logo at most 260 x 72, the ring 26 below it (52 dp), the episode 16 below that and the release 6 below.
+// A film has no episode line: its release stands where the episode would, 16 below the ring.
 private val LogoWidth = 260.dp
 private val LogoHeight = 72.dp
 private val RingAbove = 26.dp
 private val RingSize = 52.dp
 private val WhatAbove = 16.dp
 private val FromAbove = 6.dp
+private const val LOGO_TAG = "player:starting:logo"
+private const val RING_TAG = "player:starting:ring"
+private const val RELEASE_TAG = "player:starting:release"
 private val FromGap = 6.dp
 
 /** The art is read about as small as `SoftArt` lays it out: an eighth of the screen and its bleed. */
@@ -56,12 +60,19 @@ internal fun StartWords(starting: StartingUi, title: String, percent: Int, modif
     val typography = VelvetTheme.typography
     Column(modifier.testTag("player:starting"), horizontalAlignment = Alignment.CenterHorizontally) {
         if (starting.logo != null) {
-            HeroLogo(starting.logo, isDark = true, contentDescription = title, LogoWidth, LogoHeight)
+            HeroLogo(
+                starting.logo,
+                isDark = true,
+                contentDescription = title,
+                LogoWidth,
+                LogoHeight,
+                Modifier.testTag(LOGO_TAG),
+            )
         } else {
             BasicText(title, style = typography.player.momentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(RingAbove))
-        Box(Modifier.size(RingSize).ring(RingSpec.Start) { percent / PERCENT }, Alignment.Center) {
+        Box(Modifier.testTag(RING_TAG).size(RingSize).ring(RingSpec.Start) { percent / PERCENT }, Alignment.Center) {
             BasicText("$percent%", style = typography.player.startPercent)
         }
         starting.what?.let {
@@ -69,7 +80,8 @@ internal fun StartWords(starting: StartingUi, title: String, percent: Int, modif
             BasicText(it, style = typography.player.starting.copy(textAlign = TextAlign.Center), maxLines = 1)
         }
         starting.release?.let {
-            Spacer(Modifier.height(FromAbove))
+            // Under the episode it is a caption (6); with no episode it takes the episode's place (16).
+            Spacer(Modifier.height(if (starting.what != null) FromAbove else WhatAbove))
             ReleaseLine(it)
         }
     }
@@ -80,7 +92,11 @@ private const val PERCENT = 100f
 /** The release's badges, then "· RealDebrid". */
 @Composable
 private fun ReleaseLine(release: ReleaseUi) {
-    Row(horizontalArrangement = Arrangement.spacedBy(FromGap), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.testTag(RELEASE_TAG),
+        horizontalArrangement = Arrangement.spacedBy(FromGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         release.badges.forEach { QualityBadge(it) }
         release.source?.let { BasicText("· $it", style = VelvetTheme.typography.player.source) }
     }

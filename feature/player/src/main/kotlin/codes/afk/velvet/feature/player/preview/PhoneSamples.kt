@@ -155,6 +155,9 @@ internal object PhoneSamples {
                 ),
         )
 
+    /** A film: no episode line, so the release stands where the episode would. */
+    val startingFilm = starting.copy(starting = starting.starting?.copy(what = null))
+
     val resume =
         playing.copy(
             playback = PlaybackUi.Paused,

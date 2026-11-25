@@ -115,6 +115,12 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun startingAFilm() {
+        show(PhoneSamples.startingFilm)
+        capture("phone-player-start-film")
+    }
+
+    @Test
     fun resume() {
         show(PhoneSamples.resume)
         capture("phone-player-resume")
