@@ -100,7 +100,9 @@ internal sealed interface SourceBehavior {
 /**
  * A controller over Media3's test player: fake renderers, a fake clock and a fake media source with the given tracks.
  * [FakeSourceFactory.behavior] says what the next preparation of the media does and can be changed between attempts.
- * The audio renderer refuses the MIME types in [unsupportedAudio], as a device without that decoder does.
+ * The audio renderer refuses the MIME types in [unsupportedAudio], as a device without that decoder does. With
+ * [rendersPicture] false the video renderer takes the video and never draws a frame, as a decoder that accepts a stream
+ * it can't play does.
  */
 @OptIn(UnstableApi::class)
 internal class ControllerHarness(
@@ -109,6 +111,7 @@ internal class ControllerHarness(
     behavior: SourceBehavior = SourceBehavior.Plays,
     durationMs: Long = 100_000,
     unsupportedAudio: Set<String> = emptySet(),
+    rendersPicture: Boolean = true,
 ) {
     val clock = FakeClock(/* isAutoAdvancing= */ true)
     val logger = RecordingLogger()
@@ -121,7 +124,7 @@ internal class ControllerHarness(
             .setRenderersFactory { handler, video, audio, _, _ ->
                 val clockHandler = clock.createHandler(handler.looper, null)
                 arrayOf(
-                    FakeVideoRenderer(clockHandler, video),
+                    if (rendersPicture) FakeVideoRenderer(clockHandler, video) else FakeRenderer(C.TRACK_TYPE_VIDEO),
                     object : FakeAudioRenderer(clockHandler, audio) {
                         override fun supportsFormat(format: Format): Int =
                             if (format.sampleMimeType in unsupportedAudio) {
