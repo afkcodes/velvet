@@ -4,6 +4,7 @@ import codes.afk.velvet.core.playback.AudioDiagnostics
 import codes.afk.velvet.core.playback.HdrFormat
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.VideoDiagnostics
+import codes.afk.velvet.core.playback.dolbyVisionBaseLayer
 import codes.afk.velvet.core.playback.hdrShownOn
 import java.util.Locale
 import kotlin.math.abs
@@ -77,13 +78,26 @@ private fun channelLayout(channels: Int): String = ChannelLayouts[channels] ?: "
 
 /**
  * The picture's dynamic range and what this screen shows of it: "HDR10" when the screen takes it as it is, "Dolby
- * Vision 8.1 → HDR10" when the player falls back to what the screen accepts, "... → SDR" when it has to tone-map.
+ * Vision 8.1 → HDR10" when the player falls back to what the screen accepts, "... → SDR" when it has to tone-map. A
+ * Dolby Vision stream no Dolby Vision decoder plays says so: "Dolby Vision 7 → HDR10 base layer".
  */
 private fun pictureLabel(video: VideoDiagnostics, display: Set<HdrFormat>): String {
     val stream = hdrLabel(video.hdr, video.dolbyVisionProfile)
-    if (video.hdr == null) return stream
-    val shown = hdrShownOn(video.hdr, video.dolbyVisionProfile, display)
-    return if (shown == video.hdr) stream else "$stream → ${hdrLabel(shown, null)}"
+    return when {
+        video.hdr == null -> stream
+        video.baseLayerOnly && video.hdr == HdrFormat.DOLBY_VISION -> baseLayerLabel(stream, video, display)
+        else -> {
+            val shown = hdrShownOn(video.hdr, video.dolbyVisionProfile, display)
+            if (shown == video.hdr) stream else "$stream$ROUTE${hdrLabel(shown, null)}"
+        }
+    }
+}
+
+private fun baseLayerLabel(stream: String, video: VideoDiagnostics, display: Set<HdrFormat>): String {
+    val base = dolbyVisionBaseLayer(video.dolbyVisionProfile)
+    val shown = hdrShownOn(video.hdr, video.dolbyVisionProfile, display, baseLayerOnly = true)
+    val label = "$stream$ROUTE${hdrLabel(base, null)} base layer"
+    return if (shown == base) label else "$label$ROUTE${hdrLabel(shown, null)}"
 }
 
 private fun hdrLabel(hdr: HdrFormat?, dolbyVisionProfile: String?): String =

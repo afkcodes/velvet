@@ -13,10 +13,15 @@ import androidx.media3.exoplayer.audio.AudioSink
  * Listens to the player's analytics events and keeps what the stats overlay shows, in three parts that each follow one
  * kind of event. Events arrive on the application (main) thread, and so does [snapshot].
  *
+ * @param dolbyVisionDecoders reads the names of the device's Dolby Vision decoders: a Dolby Vision stream that another
+ *   decoder plays is playing its base layer.
  * @param deviceChannels reads the most channels the audio's output device takes ([PlaybackAudio.deviceChannels]).
  */
 @OptIn(UnstableApi::class)
-internal class DiagnosticsCollector(deviceChannels: () -> Int? = { null }) {
+internal class DiagnosticsCollector(
+    private val dolbyVisionDecoders: () -> Set<String> = { emptySet() },
+    deviceChannels: () -> Int? = { null },
+) {
     val video = VideoTrace()
     val audio = AudioTrace(deviceChannels)
     val bandwidth = BandwidthTrace()
@@ -37,7 +42,7 @@ internal class DiagnosticsCollector(deviceChannels: () -> Int? = { null }) {
         displayHdrFormats: Set<HdrFormat> = emptySet(),
     ): PlaybackDiagnostics =
         PlaybackDiagnostics(
-            video = video.format?.let { DiagnosticsMapping.video(it, video.decoder) },
+            video = video.format?.let { DiagnosticsMapping.video(it, video.decoder, dolbyVisionDecoders()) },
             audio =
                 audio.format?.let {
                     DiagnosticsMapping.audio(

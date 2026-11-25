@@ -17,6 +17,11 @@ public data class VideoDiagnostics(
     val declaredBitrate: Int?,
     /** Name of the decoder in use, such as `c2.amlogic.hevc.decoder`; null before it starts. */
     val decoderName: String?,
+    /**
+     * True when a Dolby Vision stream plays through a decoder that is not a Dolby Vision one, so its HDR10 (or HLG)
+     * base layer is what plays: no Dolby Vision decoder on the device plays the profile, or the screen takes none.
+     */
+    val baseLayerOnly: Boolean = false,
 )
 
 /** How Media3's FFmpeg audio decoder names itself: "ffmpeg", the library's version and the codec. */

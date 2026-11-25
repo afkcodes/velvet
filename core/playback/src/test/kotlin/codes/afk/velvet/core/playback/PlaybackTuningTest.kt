@@ -101,4 +101,18 @@ class PlaybackTuningTest {
     fun `HDR10 plus falls back to HDR10`() {
         assertEquals(HdrFormat.HDR10, hdrShownOn(HdrFormat.HDR10_PLUS, null, hdr10Screen))
     }
+
+    @Test
+    fun `a Dolby Vision stream on its base layer is never shown as Dolby Vision, even on a Dolby Vision screen`() {
+        val screen = setOf(HdrFormat.DOLBY_VISION, HdrFormat.HDR10)
+        assertEquals(HdrFormat.HDR10, hdrShownOn(HdrFormat.DOLBY_VISION, "7", screen, baseLayerOnly = true))
+        assertEquals(HdrFormat.DOLBY_VISION, hdrShownOn(HdrFormat.DOLBY_VISION, "7", screen))
+    }
+
+    @Test
+    fun `a base layer the screen does not take, or that is SDR, is shown as SDR`() {
+        assertEquals(null, hdrShownOn(HdrFormat.DOLBY_VISION, "7", setOf(HdrFormat.DOLBY_VISION), baseLayerOnly = true))
+        assertEquals(null, hdrShownOn(HdrFormat.DOLBY_VISION, "8.2", hdr10Screen, baseLayerOnly = true))
+        assertEquals(null, hdrShownOn(HdrFormat.DOLBY_VISION, "5", hdr10Screen, baseLayerOnly = true))
+    }
 }

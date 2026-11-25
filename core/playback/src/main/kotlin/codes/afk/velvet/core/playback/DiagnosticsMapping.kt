@@ -22,10 +22,12 @@ internal object DiagnosticsMapping {
             MimeTypes.VIDEO_VC1 to "VC-1",
         )
 
-    // The codec string of a Dolby Vision stream: profile and level, behind a prefix that names the codec under it.
-    private val dolbyVisionCodecString = Regex("""\b(dvhe|dvh1|dvav|dva1|dav1)\.(\d{2})\.(\d{2})""")
     private val dolbyVisionBaseCodecs =
-        mapOf("dvhe" to "HEVC", "dvh1" to "HEVC", "dvav" to "H.264", "dva1" to "H.264", "dav1" to "AV1")
+        mapOf(
+            DolbyVisionStream.BaseCodec.HEVC to "HEVC",
+            DolbyVisionStream.BaseCodec.AVC to "H.264",
+            DolbyVisionStream.BaseCodec.AV1 to "AV1",
+        )
 
     // The stats name a stream's codec as engineers do; track labels use the names on the box (TrackLabeler).
     private val audioCodecNames =
@@ -57,8 +59,11 @@ internal object DiagnosticsMapping {
             C.ENCODING_PCM_FLOAT to "PCM float",
         )
 
-    fun video(format: Format, decoderName: String?): VideoDiagnostics {
-        val dolbyVision = dolbyVisionCodecString.find(format.codecs.orEmpty())
+    /**
+     * @param dolbyVisionDecoders the names of the device's Dolby Vision decoders, to tell which one plays the stream.
+     */
+    fun video(format: Format, decoderName: String?, dolbyVisionDecoders: Set<String> = emptySet()): VideoDiagnostics {
+        val dolbyVision = DolbyVisionStream.of(format)
         val isDolbyVision = format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION || dolbyVision != null
         return VideoDiagnostics(
             codec = videoCodecName(format, dolbyVision),
@@ -66,9 +71,10 @@ internal object DiagnosticsMapping {
             heightPx = format.height,
             frameRate = format.frameRate.takeIf { it != Format.NO_VALUE.toFloat() && it > 0f },
             hdr = if (isDolbyVision) HdrFormat.DOLBY_VISION else hdrOf(format),
-            dolbyVisionProfile = dolbyVision?.let { dolbyVisionProfile(it.groupValues[2].toInt(), format) },
+            dolbyVisionProfile = dolbyVision?.let { dolbyVisionProfile(it.profile, format) },
             declaredBitrate = format.bitrate.takeIf { it != Format.NO_VALUE },
             decoderName = decoderName,
+            baseLayerOnly = isDolbyVision && decoderName != null && decoderName !in dolbyVisionDecoders,
         )
     }
 
@@ -101,9 +107,9 @@ internal object DiagnosticsMapping {
         )
     }
 
-    private fun videoCodecName(format: Format, dolbyVision: MatchResult?): String =
+    private fun videoCodecName(format: Format, dolbyVision: DolbyVisionStream?): String =
         when {
-            dolbyVision != null -> dolbyVisionBaseCodecs.getValue(dolbyVision.groupValues[1])
+            dolbyVision != null -> dolbyVisionBaseCodecs.getValue(dolbyVision.baseCodec)
             format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION -> "Dolby Vision"
             else -> videoCodecNames[format.sampleMimeType] ?: format.sampleMimeType.orEmpty().substringAfter('/')
         }
