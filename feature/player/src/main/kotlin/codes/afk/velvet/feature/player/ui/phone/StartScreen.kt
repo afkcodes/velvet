@@ -52,25 +52,24 @@ internal fun StartArt(url: String, modifier: Modifier = Modifier) {
 
 /**
  * What is starting and from where (the mock's `pl-start`): the title's logo as a light silhouette (its name where it
- * has none), the buffer's fill in a ring, the episode, and the release's badges and source. [percent] is the buffer's
- * fill.
+ * has none or it cannot be loaded), the buffer's fill in a ring, the episode, and the release's badges and source.
+ * [percent] is the buffer's fill.
  */
 @Composable
 internal fun StartWords(starting: StartingUi, title: String, percent: Int, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
     Column(modifier.testTag("player:starting"), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (starting.logo != null) {
-            HeroLogo(
-                starting.logo,
-                isDark = true,
-                contentDescription = title,
-                LogoWidth,
-                LogoHeight,
-                Modifier.testTag(LOGO_TAG),
-            )
-        } else {
-            BasicText(title, style = typography.player.momentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        HeroLogo(
+            starting.logo,
+            isDark = true,
+            contentDescription = title,
+            LogoWidth,
+            LogoHeight,
+            name = {
+                BasicText(title, style = typography.player.momentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            modifier = Modifier.testTag(LOGO_TAG),
+        )
         Spacer(Modifier.height(RingAbove))
         Box(Modifier.testTag(RING_TAG).size(RingSize).ring(RingSpec.Start) { percent / PERCENT }, Alignment.Center) {
             BasicText("$percent%", style = typography.player.startPercent)

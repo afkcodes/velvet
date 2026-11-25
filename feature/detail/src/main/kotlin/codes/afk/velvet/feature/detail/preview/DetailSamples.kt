@@ -243,6 +243,12 @@ internal object DetailSamples {
     /** Play looking for a release, past the eight seconds after which it says so. */
     val stillLooking = movie.copy(play = movie.play?.copy(status = PlayStatus.Finding(slow = true)))
 
+    /**
+     * A film whose logo the add-on names but cannot be loaded, as metahub answers many films' logos with a 404: its
+     * name stands in the logo's place. A logo that cannot be loaded is not dark.
+     */
+    val missingLogo = movie.copy(title = movie.title.copy(logo = "$IMG/missing-logo.png", logoIsDark = false))
+
     /** Every add-on answered and none has it; what Play plays was known to carry no badges, so it keeps no row. */
     val nothingToPlay =
         movie.copy(

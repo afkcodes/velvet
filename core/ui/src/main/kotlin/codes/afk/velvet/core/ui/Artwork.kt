@@ -118,9 +118,15 @@ internal fun ArtworkDecoding.allowsHardware(): Boolean =
         ArtworkDecoding.Backdrop -> true
     }
 
-/** True when this picture is missing or could not be loaded, so the component can say the title in its place. */
+/**
+ * True when this picture is missing or could not be loaded, so the component can say the title in its place: never
+ * while it loads. A painter that is not loaded from the network never is.
+ */
 @Composable
-internal fun AsyncImagePainter.isMissing(): Boolean = state.collectAsState().value is AsyncImagePainter.State.Error
+internal fun Painter.isMissing(): Boolean {
+    val async = this as? AsyncImagePainter ?: return false
+    return async.state.collectAsState().value is AsyncImagePainter.State.Error
+}
 
 /** True once this artwork's picture has arrived: a painter that is not loaded from the network always has. */
 @Composable

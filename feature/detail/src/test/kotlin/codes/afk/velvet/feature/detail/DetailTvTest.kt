@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -249,6 +250,13 @@ class DetailTvTest : TvScreenshotTest() {
     fun sourcesScreenshot() {
         show(openSources = true)
         capture("tv-title-sources")
+    }
+
+    @Test
+    fun aLogoThatCannotBeLoadedGivesWayToTheTitlesName() {
+        show(DetailSamples.missingLogo)
+        compose.onNode(hasText("The Long Shore") and hasAnyAncestor(hasTestTag("detail:words"))).assertIsDisplayed()
+        capture("tv-title-missing-logo")
     }
 
     /**

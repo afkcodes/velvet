@@ -38,29 +38,35 @@ private val ShadowTint = ColorFilter.tint(Color.Black.copy(alpha = .35f), BlendM
  * A hero's title logo, as large as fits in [maxWidth] by [maxHeight] at its own shape and no larger (the mock's
  * `max-width: 240px; max-height: 84px; object-fit: contain`), with a soft shadow under it. A dark logo ([isDark], see
  * `ArtworkAnalysis.isDarkLogo`) is drawn as a white silhouette. Until the picture arrives it takes the whole box.
- * [contentDescription] is the title. A page that waits on the logo's shape (where its words stand) makes [painter]
- * itself with [rememberHeroLogo] and asks it whether it has settled.
+ * [contentDescription] is the title. A title with no logo ([url] null), or whose logo could not be loaded, shows [name]
+ * in its place, in the caller's style; while the picture loads, the name does not show. A page that waits on the logo's
+ * shape (where its words stand) makes [painter] itself with [rememberHeroLogo] and asks it whether it has settled.
  */
 @Composable
 public fun HeroLogo(
-    url: String,
+    url: String?,
     isDark: Boolean,
     contentDescription: String?,
     maxWidth: Dp,
     maxHeight: Dp,
+    name: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    painter: Painter = rememberHeroLogo(url, maxWidth, maxHeight),
+    painter: Painter? = url?.let { rememberHeroLogo(it, maxWidth, maxHeight) },
 ) {
-    val filter = remember(isDark) { if (isDark) Silhouette else null }
-    Box(modifier.fitted(painter, maxWidth, maxHeight)) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LogoShadow(painter)
-        Image(
-            painter,
-            contentDescription,
-            Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
-            colorFilter = filter,
-        )
+    if (painter == null || painter.isMissing()) {
+        Box(modifier) { name() }
+    } else {
+        val filter = remember(isDark) { if (isDark) Silhouette else null }
+        Box(modifier.fitted(painter, maxWidth, maxHeight)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LogoShadow(painter)
+            Image(
+                painter,
+                contentDescription,
+                Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                colorFilter = filter,
+            )
+        }
     }
 }
 

@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -87,6 +90,12 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         val none = compose.onNodeWithTag("detail:words").getBoundsInRoot().top
         compose.onNodeWithTag("detail:badges").assertDoesNotExist()
         assertEquals("the words stand a badges' row lower", BADGE_ROW_DP, (none - reserved).value, 1f)
+    }
+
+    @Test
+    fun aLogoThatCannotBeLoadedGivesWayToTheTitlesName() {
+        show(DetailSamples.missingLogo)
+        compose.onNode(hasText("The Long Shore") and hasAnyAncestor(hasTestTag("detail:words"))).assertIsDisplayed()
     }
 
     @Test
