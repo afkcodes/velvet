@@ -100,14 +100,42 @@ class ReleaseRankingTest {
     }
 
     @Test
-    fun `how well it plays comes before the preferred quality`() {
+    fun `a release that plays reduced does not beat a taller one, nor a shorter one the add-ons listed after it`() {
         val remux4k = "[RD+] Dune.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC-GRP"
         val web1080 = "[RD+] Dune.2021.1080p.WEB-DL.H.264-FLUX"
 
+        assertEquals(listOf(remux4k, web1080), names(ok(aio, release(remux4k), release(web1080)), device = Phone))
         assertEquals(
-            listOf(web1080, remux4k),
+            listOf(remux4k, web1080),
             names(ok(aio, release(remux4k), release(web1080)), quality = PreferredQuality.Uhd, device = Phone),
         )
+    }
+
+    @Test
+    fun `reduced moves behind as made only among releases of its own height, the rest keeps the add-ons' order`() {
+        val remux4k = "[RD+] A.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC-GRP"
+        val web1080 = "[RD+] B.2021.1080p.WEB-DL.H.264-FLUX"
+        val web4k = "[RD+] C.2021.2160p.WEB-DL.DV.HDR10.H.265-FLUX"
+        val remux1080 = "[RD+] D.2021.1080p.BluRay.REMUX.DV.HDR.HEVC-GRP"
+        val sdr1080 = "[RD+] E.2021.1080p.WEB-DL.H.264-FLUX"
+
+        assertEquals(
+            listOf(web4k, web1080, remux4k, sdr1080, remux1080),
+            names(
+                ok(aio, release(remux4k), release(web1080), release(web4k), release(remux1080), release(sdr1080)),
+                device = Phone,
+            ),
+        )
+    }
+
+    @Test
+    fun `releases whose height is not said are one group of their own`() {
+        val remux = "[RD+] Dune.BluRay.REMUX.DV.HDR.HEVC-GRP"
+        val web = "[RD+] Dune.WEB-DL.DV.HDR10.H.265-FLUX"
+        val web4k = "[RD+] Dune.2160p.WEB-DL.DV.HDR10.H.265-FLUX"
+
+        assertEquals(listOf(web, remux), names(ok(aio, release(remux), release(web)), device = Phone))
+        assertEquals(listOf(remux, web4k), names(ok(aio, release(remux), release(web4k)), device = Phone))
     }
 
     @Test

@@ -51,10 +51,16 @@ private val ReleaseAvailability.rank: Int
  *
  * Only links the player can open count. They are ordered by, in turn:
  * 1. whether they can start at once: ready to play, then unknown, then not cached (it may take minutes, or never);
- * 2. how well they play on [device]: as made, then reduced (Dolby Vision 7 as its HDR10 base layer, HDR on an SDR
- *    screen), then not at all (see [fitOf]). This only orders: when nothing plays, the first still is picked;
+ * 2. whether they play here at all: those that can't ([PlaybackFit.WontPlay], see [fitOf]: no decoder for the codec or
+ *    height, Dolby Vision 5 with no decoder) go behind those that can. This only orders: when nothing plays, the first
+ *    still is picked;
  * 3. the viewer's preferred quality (see [distanceFrom]; with [PreferredQuality.Best] this changes nothing);
  * 4. the add-ons' order, and within an add-on its own order, which for AIOStreams is the owner's configured sort.
+ *
+ * Then, among releases equal in all of the above and of the same height (an unsaid height is a height of its own),
+ * those that play reduced ([PlaybackFit.Reduced]: Dolby Vision 7 as its HDR10 base layer, HDR on an SDR screen) move
+ * behind those that play as made, each keeping its order. A reduced release never moves behind one of another height,
+ * so a 4K release that loses its Dolby Vision still comes before a 1080p one the add-ons listed after it.
  */
 public fun rankReleases(
     answers: List<AddonResponse<List<Stream>>>,
@@ -64,8 +70,39 @@ public fun rankReleases(
 ): List<Release> =
     answers
         .flatMap { response -> releasesOf(response, details, device) }
-        .sortedWith(compareBy({ it.availability.rank }, { it.fit }, { distanceFrom(quality, it.stream, it.detail) }))
-        .map { it.release }
+        .map { Ranked(it, distanceFrom(quality, it.stream, it.detail)) }
+        .sortedWith(compareBy({ it.described.availability.rank }, { it.described.fit.wontPlay }, { it.distance }))
+        .reducedBehindMadeOfTheirHeight()
+        .map { it.described.release }
+
+private val PlaybackFit.wontPlay: Boolean
+    get() = this == PlaybackFit.WontPlay
+
+/** A release with how far it is from the preferred quality. */
+private class Ranked(val described: Described, val distance: Int)
+
+private val Ranked.group: Triple<Int, Boolean, Int>
+    get() = Triple(described.availability.rank, described.fit.wontPlay, distance)
+
+/**
+ * Within each run of equally ranked releases, those of one height are put as-made first, then reduced, each keeping its
+ * order, into the places that height held. The rest of the run stays where it was.
+ */
+private fun List<Ranked>.reducedBehindMadeOfTheirHeight(): List<Ranked> {
+    val result = toMutableList()
+    var start = 0
+    while (start < size) {
+        var end = start + 1
+        while (end < size && this[end].group == this[start].group) end++
+        val slotsByHeight = (start until end).groupBy { this[it].described.release.quality.resolution?.height }
+        for (slots in slotsByHeight.values) {
+            val ordered = slots.map { this[it] }.sortedBy { it.described.fit == PlaybackFit.Reduced }
+            slots.forEachIndexed { i, slot -> result[slot] = ordered[i] }
+        }
+        start = end
+    }
+    return result
+}
 
 /** A release and the Search API's details of it, which ranking needs once more. */
 private class Described(val release: Release, val detail: SearchResult?, val fit: PlaybackFit) {

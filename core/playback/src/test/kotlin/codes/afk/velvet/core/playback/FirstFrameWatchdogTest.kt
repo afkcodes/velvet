@@ -35,6 +35,14 @@ class FirstFrameWatchdogTest {
         ShadowLooper.idleMainLooper()
     }
 
+    // The player runs its commands on its own thread and reports back through the main looper. Waiting only for the
+    // main
+    // looper to be idle races that thread, so a command may land after the clock has moved; wait for it instead.
+    private fun ControllerHarness.settle() {
+        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
+        ShadowLooper.idleMainLooper()
+    }
+
     private fun ControllerHarness.error() = (controller.state.value.status as? PlaybackStatus.Error)?.error
 
     // Starts the media and asks to play, the way the player screen does once it is ready.
@@ -42,7 +50,7 @@ class FirstFrameWatchdogTest {
         h.controller.prepare(request)
         TestPlayerRunHelper.runUntilPlaybackState(h.player, Player.STATE_READY)
         h.controller.play()
-        ShadowLooper.idleMainLooper()
+        h.settle()
         testScheduler.runCurrent()
         return h
     }
@@ -95,11 +103,13 @@ class FirstFrameWatchdogTest {
         val h = started(ControllerHarness(backgroundScope, rendersPicture = false))
         after(4_000)
         h.controller.pause()
+        h.settle()
         after(60_000)
         assertEquals(null, h.error())
 
         h.controller.play()
-        ShadowLooper.idleMainLooper()
+        h.settle()
+        testScheduler.runCurrent()
         after(5_999)
         assertEquals(null, h.error())
         after(2)
