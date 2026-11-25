@@ -67,7 +67,7 @@ public fun HeroLogo(
 /** The picture of a hero's logo at [url], as [HeroLogo] draws it in a box of [maxWidth] by [maxHeight]. */
 @Composable
 public fun rememberHeroLogo(url: String, maxWidth: Dp, maxHeight: Dp): Painter =
-    rememberArtwork(url, maxWidth, maxHeight, arrives = true)
+    rememberLogoArtwork(url, maxWidth, maxHeight, arrives = true)
 
 /** Sized to the picture's own shape fitted into the box, read while measuring: nothing recomposes when it arrives. */
 private fun Modifier.fitted(painter: Painter, maxWidth: Dp, maxHeight: Dp): Modifier = layout { measurable, _ ->

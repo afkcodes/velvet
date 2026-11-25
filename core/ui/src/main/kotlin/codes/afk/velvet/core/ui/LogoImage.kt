@@ -31,7 +31,7 @@ public fun LogoImage(
     modifier: Modifier = Modifier,
     arrives: Boolean = false,
 ) {
-    val painter = rememberArtwork(url, width, height, arrives = arrives)
+    val painter = rememberLogoArtwork(url, width, height, arrives = arrives)
     val filter = remember(isDark) { if (isDark) LightSilhouette else null }
     Image(
         painter,

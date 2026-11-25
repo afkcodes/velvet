@@ -92,29 +92,31 @@ internal fun CardLogo(
 
 /**
  * A logo baked for a card: [roomPx] of room on every side, the logo's shadow (its shape in black at .45, [dropPx]
- * lower, blurred by [blurPx]) and the logo over it, a light silhouette when it is dark ([DARK_LOGO_BELOW]).
+ * lower, blurred by [blurPx]) and the logo over it, a light silhouette when it is dark ([DARK_LOGO_BELOW]). The logo's
+ * transparent margins are cut off first ([trimmedTo]), from the same pixels the darkness is read from.
  */
 internal class CardLogoBake(private val roomPx: Int, private val dropPx: Float, private val blurPx: Float) :
     Transformation() {
-    override val cacheKey: String = "velvet.cardLogo.v2:$roomPx:$dropPx:$blurPx"
+    override val cacheKey: String = "velvet.cardLogo.v3:$roomPx:$dropPx:$blurPx"
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
         val pixels = IntArray(input.width * input.height)
         input.getPixels(pixels, 0, input.width, 0, 0, input.width, input.height)
         val dark = meanLogoLuminance(pixels) < DARK_LOGO_BELOW
-        val out = createBitmap(input.width + roomPx * 2, input.height + roomPx * 2)
+        val logo = input.trimmedTo(pixels)
+        val out = createBitmap(logo.width + roomPx * 2, logo.height + roomPx * 2)
         val canvas = Canvas(out)
         val blur = Paint().apply { maskFilter = BlurMaskFilter(blurPx.coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL) }
         val offset = IntArray(2)
-        val shape = input.extractAlpha(blur, offset)
+        val shape = logo.extractAlpha(blur, offset)
         val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.Black.copy(alpha = SHADOW_ALPHA).toArgb() }
         canvas.drawBitmap(shape, roomPx + offset[0].toFloat(), roomPx + offset[1] + ceil(dropPx), shadow)
         shape.recycle()
-        val logo =
+        val paint =
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
                 if (dark) colorFilter = PorterDuffColorFilter(VelvetColors.silhouette.toArgb(), PorterDuff.Mode.SRC_IN)
             }
-        canvas.drawBitmap(input, roomPx.toFloat(), roomPx.toFloat(), logo)
+        canvas.drawBitmap(logo, roomPx.toFloat(), roomPx.toFloat(), paint)
         return out
     }
 }
