@@ -19,6 +19,9 @@ dependencies {
     // FFmpeg's audio decoder (AC-3, E-AC-3, TrueHD, DTS) for devices without them. Media3's renderers factory finds it
     // on the classpath by name, so nothing here compiles against it; the AAR comes from third_party/ffmpeg (ADR 0011).
     runtimeOnly(libs.androidx.media3.decoder.ffmpeg)
+    // libdovi through Velvet's own JNI bridge, which turns Dolby Vision profile 7 into 8.1 while it plays; the AAR
+    // comes from third_party/libdovi (ADR 0011).
+    implementation(libs.velvet.libdovi)
     // HLS (.m3u8), which some add-ons serve. Media3's media source factory also finds it on the classpath by name.
     runtimeOnly(libs.androidx.media3.exoplayer.hls)
 

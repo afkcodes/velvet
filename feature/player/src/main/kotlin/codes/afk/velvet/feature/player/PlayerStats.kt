@@ -26,6 +26,7 @@ internal fun statsOf(diagnostics: PlaybackDiagnostics, unplayableAudio: List<Str
         addAll(videoRows(diagnostics))
         addAll(audioRows(diagnostics.audio, unplayableAudio))
         diagnostics.video?.decoderName?.let { add(StatRow("Video decoder", it)) }
+        diagnostics.video?.dolbyVisionConversion?.let { add(StatRow("Converter", it.converter)) }
         diagnostics.audio?.decoderName?.let { add(StatRow("Audio decoder", it)) }
         bitrateLine(diagnostics)?.let { add(StatRow("Bitrate", it)) }
         add(StatRow("Buffer", "${diagnostics.bufferedDurationMs / MS_PER_SECOND} s ahead"))
@@ -79,16 +80,19 @@ private fun channelLayout(channels: Int): String = ChannelLayouts[channels] ?: "
 /**
  * The picture's dynamic range and what this screen shows of it: "HDR10" when the screen takes it as it is, "Dolby
  * Vision 8.1 → HDR10" when the player falls back to what the screen accepts, "... → SDR" when it has to tone-map. A
- * Dolby Vision stream no Dolby Vision decoder plays says so: "Dolby Vision 7 → HDR10 base layer".
+ * Dolby Vision stream no Dolby Vision decoder plays says so: "Dolby Vision 7 → HDR10 base layer", and one converted for
+ * a decoder that does says that: "Dolby Vision 7 → 8.1 (converted)".
  */
 private fun pictureLabel(video: VideoDiagnostics, display: Set<HdrFormat>): String {
     val stream = hdrLabel(video.hdr, video.dolbyVisionProfile)
+    val conversion = video.dolbyVisionConversion
     return when {
         video.hdr == null -> stream
         video.baseLayerOnly && video.hdr == HdrFormat.DOLBY_VISION -> baseLayerLabel(stream, video, display)
         else -> {
+            val played = if (conversion == null) stream else "$stream$ROUTE${conversion.toProfile} (converted)"
             val shown = hdrShownOn(video.hdr, video.dolbyVisionProfile, display)
-            if (shown == video.hdr) stream else "$stream$ROUTE${hdrLabel(shown, null)}"
+            if (shown == video.hdr) played else "$played$ROUTE${hdrLabel(shown, null)}"
         }
     }
 }

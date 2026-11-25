@@ -295,4 +295,32 @@ internal class PlayerTuningTest : MomentsTestBase() {
             picture(setOf(codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION))["Picture"],
         )
     }
+
+    @Test
+    fun `the stats say a profile 7 stream is converted to 8_1, and by which libdovi`() {
+        fun stats(display: Set<codes.afk.velvet.core.playback.HdrFormat>) =
+            statsOf(
+                    diagnostics.copy(
+                        video =
+                            diagnostics.video?.copy(
+                                hdr = codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION,
+                                dolbyVisionProfile = "7",
+                                decoderName = "c2.dolby.decoder.hevc",
+                                dolbyVisionConversion =
+                                    codes.afk.velvet.core.playback.DolbyVisionConversion("8.1", "libdovi 3.4.0"),
+                            ),
+                        displayHdrFormats = display,
+                    )
+                )
+                .associate { it.label to it.value }
+
+        val dolbyVisionScreen = stats(setOf(codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION))
+        assertEquals("Dolby Vision 7 → 8.1 (converted)", dolbyVisionScreen["Picture"])
+        assertEquals("libdovi 3.4.0", dolbyVisionScreen["Converter"])
+        assertEquals(
+            "Dolby Vision 7 → 8.1 (converted) → HDR10",
+            stats(setOf(codes.afk.velvet.core.playback.HdrFormat.HDR10))["Picture"],
+        )
+        assertNull(statsOf(diagnostics).associate { it.label to it.value }["Converter"])
+    }
 }

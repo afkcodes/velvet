@@ -22,6 +22,19 @@ public data class VideoDiagnostics(
      * base layer is what plays: no Dolby Vision decoder on the device plays the profile, or the screen takes none.
      */
     val baseLayerOnly: Boolean = false,
+    /**
+     * Set while the stream is converted as it plays so that a Dolby Vision decoder here takes it: profile 7, whose
+     * every frame reaches the decoder as profile 8.1. [dolbyVisionProfile] stays the stream's own.
+     */
+    val dolbyVisionConversion: DolbyVisionConversion? = null,
+)
+
+/** How a Dolby Vision stream is converted while it plays. */
+public data class DolbyVisionConversion(
+    /** The profile the decoder is given, such as "8.1". */
+    val toProfile: String,
+    /** What converts each frame, with its version, such as "libdovi 3.4.0". */
+    val converter: String,
 )
 
 /** How Media3's FFmpeg audio decoder names itself: "ffmpeg", the library's version and the codec. */

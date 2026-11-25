@@ -83,7 +83,8 @@ each other, choose the simpler design that keeps the module seams intact.
 | Gradle / AGP | 9.9.2 (wrapper) / 9.5.2 | Latest stable |
 | Kotlin | 2.4.21 (K2), KSP 2.3.14 | Latest stable |
 | compileSdk / targetSdk / minSdk | 37.2 / 37 / 28 | Latest platform (Compose needs 37.1+ to compile); min 28 = Fire OS 7 |
-| NDK | r29 (29.0.14206865), latest stable | Only for the build scripts in `third_party/` (FFmpeg now); the app's build uses their committed AARs and needs none |
+| NDK | r29 (29.0.14206865), latest stable | Only for the build scripts in `third_party/` (FFmpeg and libdovi now); the app's build uses their committed AARs and needs none |
+| Rust | 1.99.1 with cargo-ndk, latest stable | Only for `third_party/libdovi/build.sh`, which refuses another version; the app's build needs none |
 | ABIs | `armeabi-v7a` (Fire TV sticks), `arm64-v8a` (phones, Shield) | One APK per ABI; testing is on real devices only |
 
 Library versions live only in `gradle/libs.versions.toml`. Bumping AGP, Kotlin or the SDK levels is

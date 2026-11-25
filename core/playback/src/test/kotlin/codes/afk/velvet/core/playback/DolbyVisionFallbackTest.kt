@@ -70,6 +70,41 @@ class DolbyVisionFallbackTest {
     }
 
     @Test
+    fun `profile 7 is converted to 8_1 where a decoder takes profile 8 at its level and it can be converted`() {
+        assertEquals(VideoRoute.CONVERT_TO_8_1, DolbyVisionFallback.route(stream("dvhe.07.06"), phone) { true })
+        assertEquals(VideoRoute.CONVERT_TO_8_1, DolbyVisionFallback.route(stream("dvh1.07.09"), phone) { true })
+    }
+
+    @Test
+    fun `profile 7 that can't be converted plays its base layer`() {
+        assertEquals(VideoRoute.BASE_LAYER, DolbyVisionFallback.route(stream("dvhe.07.06"), phone) { false })
+    }
+
+    @Test
+    fun `whether profile 7 can be converted is asked only when a decoder would take it as profile 8`() {
+        val neverAsked = { error("asked") }
+        val profile8AtLevel5 = listOf(decoder(8 to 5))
+
+        assertEquals(
+            VideoRoute.BASE_LAYER,
+            DolbyVisionFallback.route(stream("dvhe.07.06"), profile8AtLevel5, neverAsked),
+        )
+        assertEquals(VideoRoute.BASE_LAYER, DolbyVisionFallback.route(stream("dvhe.07.06"), emptyList(), neverAsked))
+        assertEquals(
+            VideoRoute.AS_IS,
+            DolbyVisionFallback.route(stream("dvhe.07.06"), listOf(decoder(7 to 9)), neverAsked),
+        )
+    }
+
+    @Test
+    fun `profiles 8_1 and 5 go as before, whatever can be converted`() {
+        assertEquals(VideoRoute.AS_IS, DolbyVisionFallback.route(stream("dvhe.08.06"), phone) { true })
+        assertEquals(VideoRoute.AS_IS, DolbyVisionFallback.route(stream("dvhe.05.06"), phone) { true })
+        assertEquals(VideoRoute.AS_IS, DolbyVisionFallback.route(stream("dvhe.05.06"), emptyList()) { true })
+        assertEquals(VideoRoute.BASE_LAYER, DolbyVisionFallback.route(stream("dvhe.08.06"), emptyList()) { true })
+    }
+
+    @Test
     fun `a decoder that reports nothing takes nothing`() {
         assertEquals(VideoRoute.BASE_LAYER, DolbyVisionFallback.route(stream("dvhe.07.06"), listOf(decoder())))
     }

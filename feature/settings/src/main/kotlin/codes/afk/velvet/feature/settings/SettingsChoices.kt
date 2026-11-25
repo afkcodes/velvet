@@ -55,6 +55,7 @@ internal val Licences: List<Licence> =
         Licence("DM Sans and DM Mono", "SIL Open Font Licence 1.1"),
         Licence("FFmpeg (AC-3, E-AC-3, TrueHD and DTS decoders)", "LGPL-2.1-or-later"),
         Licence("Kotlin, kotlinx.coroutines, kotlinx.serialization and kotlinx.collections.immutable", "Apache-2.0"),
+        Licence("libdovi and its Rust crates (Dolby Vision profile 7 to 8.1)", "MIT"),
         Licence("Media3 (ExoPlayer)", "Apache-2.0"),
         Licence("OkHttp and Okio", "Apache-2.0"),
         Licence("Remix Icon", "Apache-2.0"),

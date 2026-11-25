@@ -240,5 +240,26 @@ class DiagnosticsMappingTest {
     fun `before a decoder starts nothing is said about the base layer, and a plain stream has none`() {
         assertFalse(dolbyVisionOn(null, emptySet()).baseLayerOnly)
         assertFalse(video(MimeTypes.VIDEO_H265, colorInfo = pq()).baseLayerOnly)
+        assertNull(dolbyVisionOn(null, emptySet()).dolbyVisionConversion)
+    }
+
+    @Test
+    fun `a profile 7 stream converted for a Dolby Vision decoder is profile 7 played as 8_1 by libdovi`() {
+        val converted =
+            Profile7Conversion.asProfile81(
+                DolbyVisionFormats.profile7.buildUpon().setColorInfo(pq()).build(),
+                "libdovi 3.4.0",
+            )
+
+        val result = DiagnosticsMapping.video(converted, "c2.dolby.decoder.hevc", setOf("c2.dolby.decoder.hevc"))
+
+        assertEquals("HEVC", result.codec)
+        assertEquals(HdrFormat.DOLBY_VISION, result.hdr)
+        assertEquals("7", result.dolbyVisionProfile)
+        assertEquals(
+            DolbyVisionConversion(toProfile = "8.1", converter = "libdovi 3.4.0"),
+            result.dolbyVisionConversion,
+        )
+        assertFalse(result.baseLayerOnly)
     }
 }

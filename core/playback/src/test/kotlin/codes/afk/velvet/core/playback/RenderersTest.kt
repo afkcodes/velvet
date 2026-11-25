@@ -1,5 +1,7 @@
 package codes.afk.velvet.core.playback
 
+import android.media.MediaCodecInfo.CodecCapabilities
+import android.media.MediaCodecInfo.CodecProfileLevel
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
@@ -8,6 +10,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
@@ -139,5 +142,52 @@ class RenderersTest {
     @Test
     fun `a profile 5 stream is only ever looked up as Dolby Vision`() {
         assertEquals(listOf(MimeTypes.VIDEO_DOLBY_VISION), askedFor("dvhe.05.06").distinct())
+    }
+
+    // A phone's Dolby Vision decoder: profile 8 up to 4K at 60.
+    private val dolbyVisionDecoder =
+        MediaCodecInfo.newInstance(
+            "c2.dolby.decoder.hevc",
+            MimeTypes.VIDEO_DOLBY_VISION,
+            MimeTypes.VIDEO_DOLBY_VISION,
+            CodecCapabilities().apply {
+                profileLevels =
+                    arrayOf(
+                        CodecProfileLevel().apply {
+                            profile = CodecProfileLevel.DolbyVisionProfileDvheSt
+                            level = CodecProfileLevel.DolbyVisionLevelUhd60
+                        }
+                    )
+            },
+            /* hardwareAccelerated= */ true,
+            /* softwareOnly= */ false,
+            /* vendor= */ true,
+            /* forceDisableAdaptive= */ false,
+            /* forceSecure= */ false,
+        )
+
+    @Test
+    fun `a converted track that goes back to its base layer leaves its Dolby Vision decoder for the HEVC one`() {
+        val renderer =
+            VideoRenderer.create(
+                RuntimeEnvironment.getApplication(),
+                DefaultMediaCodecAdapterFactory(RuntimeEnvironment.getApplication()),
+                { mime, _, _ -> if (mime == MimeTypes.VIDEO_DOLBY_VISION) listOf(dolbyVisionDecoder) else emptyList() },
+                /* enableDecoderFallback= */ true,
+                Handler(Looper.getMainLooper()),
+                object : VideoRendererEventListener {},
+                /* allowedJoiningTimeMs= */ 0,
+            )
+        val converted = Profile7Conversion.asProfile81(DolbyVisionFormats.profile7, "libdovi 3.4.0")
+
+        val asConverted = renderer.routed(converted)
+        val asBaseLayer = renderer.routed(DolbyVisionFormats.profile7)
+
+        assertSame(converted, asConverted)
+        assertEquals(MimeTypes.VIDEO_H265, asBaseLayer.sampleMimeType)
+        assertEquals(
+            DecoderReuseEvaluation.REUSE_RESULT_NO,
+            dolbyVisionDecoder.canReuseCodec(asConverted, asBaseLayer).result,
+        )
     }
 }

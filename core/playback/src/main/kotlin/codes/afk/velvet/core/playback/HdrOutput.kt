@@ -8,11 +8,16 @@ package codes.afk.velvet.core.playback
  * HDR10+ to HDR10, and Dolby Vision to its base layer, which the profile says (8.1 is HDR10, 8.4 is HLG, 7 and the bare
  * 8 are HDR10; 8.2 is SDR, and profile 5 has no base layer at all), when the screen accepts that.
  *
+ * A profile 7 stream converted to 8.1 while it plays ([VideoDiagnostics.dolbyVisionConversion]) is played by a Dolby
+ * Vision decoder, so it is Dolby Vision on a screen that accepts it, and its HDR10 base layer on one that doesn't, like
+ * any other: pass its own profile ("7") and `baseLayerOnly` false.
+ *
  * @param stream the HDR format of the stream, null for SDR.
  * @param dolbyVisionProfile the stream's Dolby Vision profile such as "8.1", when it is Dolby Vision.
  * @param display the HDR formats the screen accepts.
  * @param baseLayerOnly whether the decoder plays a Dolby Vision stream's base layer, as when the device has no Dolby
- *   Vision decoder for the profile: the screen then never gets Dolby Vision, whatever it accepts.
+ *   Vision decoder for the profile and doesn't convert it: the screen then never gets Dolby Vision, whatever it
+ *   accepts.
  */
 public fun hdrShownOn(
     stream: HdrFormat?,

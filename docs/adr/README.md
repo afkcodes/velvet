@@ -15,7 +15,7 @@ Proposed. To change a decision, write a new ADR that supersedes the old one; nev
 | [0008](0008-velvet-design-system.md) | Velvet design system rules | Accepted; its look superseded by 0015 |
 | [0009](0009-agent-first-workflow.md) | Agent-first workflow: AGENTS.md, shared skills, guard hooks | Accepted |
 | [0010](0010-quality-gates.md) | Quality gates in the build: thresholds, warnings as errors, module graph, stability | Accepted |
-| [0011](0011-own-playback-engine.md) | Velvet's own playback engine on Media3; latest stable toolchain; FFmpeg audio decoding now (amended 2026-11-23) | Accepted |
+| [0011](0011-own-playback-engine.md) | Velvet's own playback engine on Media3; latest stable toolchain; FFmpeg audio decoding now (amended 2026-11-23); Dolby Vision profile 7 to 8.1 with libdovi now (amended 2026-11-25) | Accepted |
 | [0012](0012-frost-stage-flight-from-uta.md) | Frost material, Room ground, page stage and flight transitions ported from Uta | Superseded by 0013 |
 | [0013](0013-marquee-visual-direction.md) | Marquee visual direction: graphite, Figtree, full-bleed art, no glass or blur | Superseded by 0015 |
 | [0014](0014-design-removed.md) | Design spec, mockups and design pages removed; design being redone | Accepted |

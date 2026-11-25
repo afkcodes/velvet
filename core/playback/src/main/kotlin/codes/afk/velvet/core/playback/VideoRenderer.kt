@@ -7,6 +7,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Format
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -16,9 +17,12 @@ import androidx.media3.exoplayer.video.VideoRendererEventListener
 /**
  * Media3's video renderer, taught to play a Dolby Vision stream that no Dolby Vision decoder here can play as its HEVC
  * base layer ([DolbyVisionFallback]). The decision is taken from the format, the same way wherever Media3 asks about
- * it: whether the track is supported, which decoders to try, how big the input buffers are and how the decoder is
- * configured (as HEVC, with no Dolby Vision profile). Decoders are still ordered by [selector], which this renderer
- * only asks.
+ * it: whether the track is supported, which decoders to try, whether a running decoder can go on with a new format, how
+ * big the input buffers are and how the decoder is configured (as HEVC, with no Dolby Vision profile). Decoders are
+ * still ordered by [selector], which this renderer only asks.
+ *
+ * Profile 7 that a Dolby Vision decoder here takes as profile 8 arrives already converted, as profile 8
+ * ([Profile7TrackOutput]); profile 7 that reaches the renderer was not converted, so it plays its base layer.
  */
 @OptIn(UnstableApi::class)
 internal class VideoRenderer(builder: Builder, private val selector: MediaCodecSelector) :
@@ -26,11 +30,20 @@ internal class VideoRenderer(builder: Builder, private val selector: MediaCodecS
     // What the device can decode doesn't change while it plays.
     private val dolbyVisionDecoders by lazy { DolbyVisionFallback.decodersOf(selector) }
 
-    private fun routed(format: Format): Format =
-        when (DolbyVisionFallback.route(DolbyVisionStream.of(format), dolbyVisionDecoders)) {
-            VideoRoute.AS_IS -> format
-            VideoRoute.BASE_LAYER -> DolbyVisionFallback.asBaseLayer(format)
-        }
+    /** [format] as the decoder is told about it. */
+    internal fun routed(format: Format): Format =
+        if (DolbyVisionFallback.route(DolbyVisionStream.of(format), dolbyVisionDecoders) == VideoRoute.AS_IS) format
+        else DolbyVisionFallback.asBaseLayer(format)
+
+    // A converted track that goes back to its base layer mid-stream keeps its Dolby Vision codec string but needs the
+    // HEVC decoder: compared as routed, the change of decoder shows.
+    override fun canReuseCodec(
+        codecInfo: MediaCodecInfo,
+        oldFormat: Format,
+        newFormat: Format,
+        isAdaptiveFormatChange: Boolean,
+    ): DecoderReuseEvaluation =
+        super.canReuseCodec(codecInfo, routed(oldFormat), routed(newFormat), isAdaptiveFormatChange)
 
     override fun supportsFormat(mediaCodecSelector: MediaCodecSelector, format: Format): Int =
         super.supportsFormat(mediaCodecSelector, routed(format))

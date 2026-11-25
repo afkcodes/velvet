@@ -1,0 +1,58 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "codes.afk.velvet.thirdparty",
+    "module": "libdovi",
+    "version": "3.4.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "libdovi-3.4.0.aar",
+          "url": "libdovi-3.4.0.aar",
+          "size": 482897,
+          "sha512": "5c43733d36c9195f5839e2e5bee836785671f61349a3103944bb5edbc8f30bc0d08e52651eeec624e92bc05b8fc38ad2aa7ad87d2112d5aa93196677e5448ce1",
+          "sha256": "ca004a50c7557fc8ceade18dff4bbd1decd35762e4a9612ba2d68891956dc4ae",
+          "sha1": "5255dba542340288d00852625b11665091cdec90",
+          "md5": "a98d6fdf1f173f85d95a7e9e700befc4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "libdovi-3.4.0.aar",
+          "url": "libdovi-3.4.0.aar",
+          "size": 482897,
+          "sha512": "5c43733d36c9195f5839e2e5bee836785671f61349a3103944bb5edbc8f30bc0d08e52651eeec624e92bc05b8fc38ad2aa7ad87d2112d5aa93196677e5448ce1",
+          "sha256": "ca004a50c7557fc8ceade18dff4bbd1decd35762e4a9612ba2d68891956dc4ae",
+          "sha1": "5255dba542340288d00852625b11665091cdec90",
+          "md5": "a98d6fdf1f173f85d95a7e9e700befc4"
+        }
+      ]
+    }
+  ]
+}

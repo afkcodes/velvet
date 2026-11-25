@@ -53,35 +53,54 @@ internal enum class VideoRoute {
     /** Whatever Media3 does with the format: the stream is not Dolby Vision, or a Dolby Vision decoder plays it. */
     AS_IS,
 
+    /**
+     * Profile 7 made into 8.1 while it plays ([Profile7TrackOutput]): no Dolby Vision decoder here takes profile 7, one
+     * takes profile 8 at the stream's level, and libdovi converts.
+     */
+    CONVERT_TO_8_1,
+
     /** The stream's HEVC base layer, as HDR10: no Dolby Vision decoder on the device plays the stream. */
     BASE_LAYER,
 }
 
 /**
- * Plays what a device cannot decode as Dolby Vision as its base layer. Media3 picks the device's Dolby Vision decoder
- * for any Dolby Vision stream, even one whose profile it does not support (a phone's decoder takes profiles 4, 5, 8 and
- * 9, not the 7 of a UHD Blu-ray remux), and then nothing is ever shown; it falls back to HEVC only for profiles 4 and
- * 8, and only when the screen is not Dolby Vision. A profile 7 stream plays here as HDR10 until the profile 7 to 8.1
- * conversion (P4, libdovi).
+ * Plays what a device cannot decode as Dolby Vision some other way. Media3 picks the device's Dolby Vision decoder for
+ * any Dolby Vision stream, even one whose profile it does not support (a phone's decoder takes profiles 4, 5, 8 and 9,
+ * not the 7 of a UHD Blu-ray remux), and then nothing is ever shown; it falls back to HEVC only for profiles 4 and 8,
+ * and only when the screen is not Dolby Vision. Profile 7 is converted to 8.1 where a decoder takes profile 8
+ * ([Profile7Conversion]); anything else no decoder plays, and profile 7 where it can't be converted, plays its base
+ * layer as HDR10.
  */
 internal object DolbyVisionFallback {
     // The decoder is told about a base layer with this HEVC Main 10, level 5.1 string: a 4K HDR10 stream.
     private const val HEVC_MAIN_10_LEVEL_5_1 = "hvc1.2.4.L153.B0"
+    private const val PROFILE_7 = 7
+    private const val PROFILE_8 = 8
 
     /**
      * @param stream the stream's Dolby Vision profile and level, null when it is not Dolby Vision.
      * @param decoders the device's Dolby Vision decoders and what each can play.
+     * @param canConvert whether profile 7 can be converted here (libdovi loads, and the screen shows Dolby Vision);
+     *   asked only for a profile 7 stream that a decoder would take as profile 8, so libdovi is loaded only where it is
+     *   needed.
      */
-    fun route(stream: DolbyVisionStream?, decoders: List<DolbyVisionDecoder>): VideoRoute =
+    fun route(
+        stream: DolbyVisionStream?,
+        decoders: List<DolbyVisionDecoder>,
+        canConvert: () -> Boolean = { false },
+    ): VideoRoute =
         when {
             stream == null || !stream.hasHevcBaseLayer -> VideoRoute.AS_IS
-            decoders.any { supports(it.supports, stream) } -> VideoRoute.AS_IS
+            decoders.any { supports(it.supports, stream.profile, stream.level) } -> VideoRoute.AS_IS
+            stream.profile == PROFILE_7 &&
+                decoders.any { supports(it.supports, PROFILE_8, stream.level) } &&
+                canConvert() -> VideoRoute.CONVERT_TO_8_1
             else -> VideoRoute.BASE_LAYER
         }
 
     // Levels grow with the number: a decoder that plays level 9 plays level 6 too.
-    private fun supports(decoder: List<DolbyVisionSupport>, stream: DolbyVisionStream): Boolean = decoder.any {
-        it.profile == stream.profile && it.level >= stream.level
+    private fun supports(decoder: List<DolbyVisionSupport>, profile: Int, level: Int): Boolean = decoder.any {
+        it.profile == profile && it.level >= level
     }
 
     /** The format as an HEVC stream, which is all the decoder is told about a base layer. */

@@ -217,6 +217,7 @@ class SettingsViewModelTest {
     fun `the licences list every family and the font`() {
         assertTrue(Licences.any { it.library.contains("DM Sans") && it.licence.contains("Open Font") })
         assertTrue(Licences.any { it.library.startsWith("FFmpeg") && it.licence == "LGPL-2.1-or-later" })
+        assertTrue(Licences.any { it.library.startsWith("libdovi") && it.licence == "MIT" })
         assertEquals(Licences.size, Licences.map { it.library }.toSet().size)
     }
 }

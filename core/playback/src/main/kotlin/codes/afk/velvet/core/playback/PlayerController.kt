@@ -89,7 +89,7 @@ public fun createPlayerController(context: Context, scope: CoroutineScope, logge
     val tuning = PlaybackTuning()
     return ExoPlayerController(
         appContext,
-        ExoPlayers.create(appContext, headers, tuning),
+        ExoPlayers.create(appContext, headers, logger, tuning),
         headers,
         scope,
         logger,

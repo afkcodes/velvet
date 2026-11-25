@@ -65,16 +65,21 @@ internal object DiagnosticsMapping {
     fun video(format: Format, decoderName: String?, dolbyVisionDecoders: Set<String> = emptySet()): VideoDiagnostics {
         val dolbyVision = DolbyVisionStream.of(format)
         val isDolbyVision = format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION || dolbyVision != null
+        // A converted stream's format names the profile its decoder is given; the stats name the stream's own too.
+        val converted = format.conversionToProfile81()
+        val profile = dolbyVision?.let { dolbyVisionProfile(it.profile, format) }
         return VideoDiagnostics(
             codec = videoCodecName(format, dolbyVision),
             widthPx = format.width,
             heightPx = format.height,
             frameRate = format.frameRate.takeIf { it != Format.NO_VALUE.toFloat() && it > 0f },
             hdr = if (isDolbyVision) HdrFormat.DOLBY_VISION else hdrOf(format),
-            dolbyVisionProfile = dolbyVision?.let { dolbyVisionProfile(it.profile, format) },
+            dolbyVisionProfile = converted?.fromProfile?.toString() ?: profile,
             declaredBitrate = format.bitrate.takeIf { it != Format.NO_VALUE },
             decoderName = decoderName,
             baseLayerOnly = isDolbyVision && decoderName != null && decoderName !in dolbyVisionDecoders,
+            dolbyVisionConversion =
+                converted?.let { DolbyVisionConversion(toProfile = profile.orEmpty(), converter = it.library) },
         )
     }
 

@@ -22,6 +22,12 @@ dependencyResolutionManagement {
             forRepository { maven(url = rootDir.resolve("third_party/ffmpeg/maven")) { name = "velvetFfmpeg" } }
             filter { includeModule("androidx.media3", "lib-decoder-ffmpeg") }
         }
+        // Velvet's bridge to libdovi (Dolby Vision profile 7 to 8.1), built and kept the same way by
+        // third_party/libdovi/build.sh. Only that module comes from here.
+        exclusiveContent {
+            forRepository { maven(url = rootDir.resolve("third_party/libdovi/maven")) { name = "velvetLibdovi" } }
+            filter { includeModule("codes.afk.velvet.thirdparty", "libdovi") }
+        }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")

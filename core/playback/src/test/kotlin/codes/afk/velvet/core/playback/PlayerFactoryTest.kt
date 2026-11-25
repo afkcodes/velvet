@@ -18,7 +18,7 @@ import org.robolectric.RuntimeEnvironment
 class PlayerFactoryTest {
     @Test
     fun `the engine's player skips 10 seconds`() {
-        val player = ExoPlayers.create(RuntimeEnvironment.getApplication(), StreamHeaders())
+        val player = ExoPlayers.create(RuntimeEnvironment.getApplication(), StreamHeaders(), RecordingLogger())
         assertEquals(10_000L, player.seekForwardIncrement)
         assertEquals(10_000L, player.seekBackIncrement)
         player.release()
@@ -26,7 +26,7 @@ class PlayerFactoryTest {
 
     @Test
     fun `the engine's audio is described as movie playback`() {
-        val player = ExoPlayers.create(RuntimeEnvironment.getApplication(), StreamHeaders())
+        val player = ExoPlayers.create(RuntimeEnvironment.getApplication(), StreamHeaders(), RecordingLogger())
         assertEquals(C.USAGE_MEDIA, player.audioAttributes.usage)
         assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, player.audioAttributes.contentType)
         player.release()

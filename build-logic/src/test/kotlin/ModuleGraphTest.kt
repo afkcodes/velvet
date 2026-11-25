@@ -55,6 +55,13 @@ class ModuleGraphTest {
     }
 
     @Test
+    fun `only playback may use the native player modules`() {
+        val native = setOf("codes.afk.velvet.thirdparty")
+        assertEquals(emptyList<String>(), violations(":core:playback", external = native))
+        assertEquals(1, violations(":feature:player", external = native).size)
+    }
+
+    @Test
     fun `pure JVM modules may not apply Android`() {
         assertEquals(1, violations(":core:addons", isAndroid = true).size)
     }

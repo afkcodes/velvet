@@ -19,6 +19,8 @@ kotlinx-serialization = "1.13.0"
 okhttp = "5.5.1"
 # One Media3 release for every androidx.media3 artifact; only :core:playback may use them (ADR 0011).
 androidx-media3 = "1.11.1"
+# dovi_tool's dolby_vision crate in Velvet's JNI bridge, built from pinned sources by third_party/libdovi/build.sh.
+libdovi = "3.4.0"
 androidx-tv-material = "1.1.0"
 # Navigation 3 and the lifecycle, Hilt and NavigationEvent pieces that go with it (ADR 0006).
 androidx-navigation3 = "1.2.2"
@@ -58,6 +60,8 @@ androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", versi
 androidx-media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "androidx-media3" }
 # Built from source by third_party/ffmpeg/build.sh (not on Google's Maven); a Media3 bump fails here until it is rebuilt.
 androidx-media3-decoder-ffmpeg = { module = "androidx.media3:lib-decoder-ffmpeg", version.ref = "androidx-media3" }
+# Dolby Vision profile 7 to 8.1: libvelvet_dovi.so and its binding, not on any public Maven; only :core:playback uses it.
+velvet-libdovi = { module = "codes.afk.velvet.thirdparty:libdovi", version.ref = "libdovi" }
 androidx-media3-session = { module = "androidx.media3:media3-session", version.ref = "androidx-media3" }
 androidx-media3-ui-compose = { module = "androidx.media3:media3-ui-compose", version.ref = "androidx-media3" }
 androidx-media3-test-utils = { module = "androidx.media3:media3-test-utils", version.ref = "androidx-media3" }

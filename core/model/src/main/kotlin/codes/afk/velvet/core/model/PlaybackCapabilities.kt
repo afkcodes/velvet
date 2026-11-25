@@ -43,7 +43,7 @@ public data class ReleaseTraits(
 
 /** How this device plays a Dolby Vision profile. */
 public enum class DolbyVisionPlayback {
-    /** A decoder takes the profile, so its Dolby Vision is decoded. */
+    /** A decoder takes the profile (profile 7 converted to 8.1 while it plays), so its Dolby Vision is decoded. */
     DolbyVision,
 
     /** No decoder takes it, but its HEVC base layer plays as HDR10. */
