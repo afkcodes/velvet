@@ -157,6 +157,94 @@ class ReleaseRankingTest {
         assertEquals(listOf(first, second), names(ok(aio, release(first), release(second)), device = noAv1))
     }
 
+    // Obsession (tt37287335) as Torrentio names it: an AI upscale to 8K (HEVC, which the names don't say) listed first,
+    // above 4K releases a phone plays.
+    private val upscale8k =
+        described(
+            "Torrentio\n4320p HDR",
+            "Obsession (2025) 4320p HDR Ai Upscale 7.1 Atmos + 5.1 Multidub/Sub MKV -Mesc\n👤 4 💾 18.34 GB",
+            "Obsession (2025) 4320p HDR Ai Upscale -Mesc.mkv",
+        )
+    private val webDl4k =
+        described(
+            "Torrentio\n4k DV | HDR10+",
+            "Obsession.2026.2160p.WEB-DL.UNRATED.DV.HDR10+.MULTi.FRE.LAT.Atmos.H265.MP4-BTM\n👤 554 💾 21.74 GB",
+            "Obsession.2026.2160p.iT.WEB-DL.UNRATED.DV.HDR10+.MULTi[Ben The Men].mp4",
+        )
+    private val remux4k =
+        described(
+            "Torrentio\n4k DV | HDR",
+            "Obsession.2025.2026.2160p.UHD.BluRay.Remux.DV.P7.HDR.MULTi.TrueH…\n👤 281 💾 55.46 GB",
+            "Obsession.2026.2160p.UHD.BluRay.Remux.DV.P7.HDR.MULTi[Ben The Men].mkv",
+        )
+    private val web4k = described("Torrentio\n4k HDR", "Obsession.2025.HDR.2160p.WEB.h265-TRB\n👤 60 💾 19.3 GB", null)
+    private val rip1080 =
+        described(
+            "Torrentio\n1080p HDR",
+            "Obsession.2026.1080p.DS4K.BRRip.HDR10.HEVC.AAC.mSubs-HeCviCu\n👤 285 💾 654.83 MB",
+            "Obsession.2026.1080p.DS4K.BRRip.HDR10.HEVC.AAC.mSubs-HeCviCu.mkv",
+        )
+
+    private fun described(name: String, description: String, filename: String?) =
+        Stream(
+            StreamSource.Url("https://cdn.example.net/${name.hashCode()}/${description.hashCode()}.mkv"),
+            name,
+            description,
+            emptyList(),
+            hints.copy(filename = filename),
+        )
+
+    @Test
+    fun `an 8K release ranks behind every 2160p one on a device that does not decode 8K`() {
+        val ranked = names(ok(torrentio, upscale8k, webDl4k, remux4k, web4k), device = Phone)
+
+        assertEquals(listOf(webDl4k, web4k, remux4k, upscale8k).map { it.name }, ranked)
+    }
+
+    @Test
+    fun `AIOStreams' 2160p for an 8K file does not hide that it is 8K`() {
+        // AIOStreams knows no height above 2160p and rounds 4320p down to it.
+        val aioUpscale = upscale8k.copy(name = "[RD+] AIOStreams 4K")
+        val aioWeb = webDl4k.copy(name = "[RD+] AIOStreams 4K")
+        val details = listOf(detailOf(aioUpscale, "2160p"), detailOf(aioWeb, "2160p"))
+
+        val ranked = rankReleases(listOf(ok(aio, aioUpscale, aioWeb)), details, PreferredQuality.Best, Phone)
+
+        assertEquals(listOf(aioWeb, aioUpscale), ranked.map { it.stream })
+        assertEquals(Resolution.EightK, ranked.last().quality.resolution)
+    }
+
+    @Test
+    fun `on a device that decodes 8K it is the tallest release, next above 4K for a viewer who prefers 4K`() {
+        val eightK = FakeDevice(maxHeight = mapOf(VideoCodec.Hevc to Resolution.EightK.height))
+        val answer = ok(torrentio, upscale8k, rip1080, web4k)
+
+        assertEquals(listOf(upscale8k, rip1080, web4k).map { it.name }, names(answer, device = eightK))
+        assertEquals(
+            listOf(web4k, rip1080, upscale8k).map { it.name },
+            names(answer, quality = PreferredQuality.Uhd, device = eightK),
+        )
+    }
+
+    private fun detailOf(stream: Stream, resolution: String) =
+        SearchResult(
+            stream.source,
+            stream.hints.filename,
+            null,
+            resolution,
+            null,
+            null,
+            emptyList(),
+            emptyList(),
+            null,
+            null,
+            null,
+            null,
+            "realdebrid",
+            true,
+            null,
+        )
+
     @Test
     fun `only links the player can open are releases`() {
         val ranked =

@@ -5,6 +5,7 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AudioFormat
 import codes.afk.velvet.core.model.DynamicRange
+import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.SearchResult
@@ -61,7 +62,8 @@ class QualitySummaryTest {
         vararg answers: AddonResponse<List<Stream>>,
         details: List<SearchResult> = emptyList(),
         captions: Boolean = false,
-    ) = summarizeQuality(answers.toList(), details, captions)
+        device: PlaybackCapabilities = PlaysEverything,
+    ) = summarizeQuality(answers.toList(), details, captions, device)
 
     private fun quality(resolution: Resolution?, range: DynamicRange?, audio: AudioFormat?, captions: Boolean = false) =
         QualitySummary(resolution, range, audio, captions)
@@ -125,6 +127,71 @@ class QualitySummaryTest {
         val result = summary(answer(aiostreams, release("[TB+] AIOStreams", source = link)), details = listOf(known))
 
         assertEquals(DynamicRange.Hdr10, result?.dynamicRange)
+    }
+
+    @Test
+    fun `AIOStreams' 2160p does not hide a release that says it is 8K, as it rounds 4320p down to 2160p`() {
+        val link = StreamSource.Url("https://aio.example.net/api/v1/proxy/fake-token-eeee/Obsession.mkv")
+        val upscale =
+            release("[RD+] AIOStreams 4K", "Obsession (2025) 4320p HDR Ai Upscale 7.1 Atmos -Mesc", source = link)
+        val known = details(link, "2160p", listOf("HDR"))
+
+        assertEquals(Resolution.EightK, summary(answer(aiostreams, upscale), details = listOf(known))?.resolution)
+        assertEquals(Resolution.EightK, resolutionOf(upscale, known))
+    }
+
+    @Test
+    fun `a file name's 4320p wins over a formatted name's 2160p, with or without AIOStreams' 2160p`() {
+        val link = StreamSource.Url("https://aio.example.net/api/v1/proxy/fake-token-ffff/Obsession.mkv")
+        val upscale =
+            release(
+                "[RD+] AIOStreams 2160p",
+                "HDR | Atmos",
+                filename = "Obsession (2025) 4320p HDR Ai Upscale -Mesc.mkv",
+                source = link,
+            )
+        val known = details(link, "2160p", listOf("HDR"))
+
+        assertEquals(Resolution.EightK, resolutionOf(upscale, null))
+        assertEquals(Resolution.EightK, resolutionOf(upscale, known))
+        assertEquals(Resolution.EightK, summary(answer(aiostreams, upscale), details = listOf(known))?.resolution)
+    }
+
+    // Obsession (tt37287335) as Torrentio names it: an 8K AI upscale that names no codec, and 4K releases.
+    private val upscale8k =
+        release(
+            "Torrentio\n4320p HDR",
+            "Obsession (2025) 4320p HDR Ai Upscale 7.1 Atmos + 5.1 Multidub/Sub MKV -Mesc",
+            "Obsession (2025) 4320p HDR Ai Upscale -Mesc.mkv",
+        )
+    private val remux4k =
+        release(
+            "Torrentio\n4k DV | HDR",
+            "Obsession.2025.2026.2160p.UHD.BluRay.Remux.DV.P7.HDR.MULTi.TrueH…",
+            "Obsession.2026.2160p.UHD.BluRay.Remux.DV.P7.HDR.MULTi[Ben The Men].mkv",
+        )
+    private val web4k = release("Torrentio\n4k HDR", "Obsession.2025.HDR.2160p.WEB.h265-TRB")
+
+    @Test
+    fun `a release that won't play here is left out, one that plays reduced still counts`() {
+        // On the phone the 8K upscale doesn't decode, and the Dolby Vision 7 remux plays as its HDR10 base layer.
+        val result = summary(answer(torrentio, upscale8k, remux4k, web4k), device = Phone)
+
+        assertEquals(quality(Resolution.Uhd, DynamicRange.DolbyVision, null), result)
+    }
+
+    @Test
+    fun `on a device that decodes 8K the upscale counts`() {
+        val result = summary(answer(torrentio, upscale8k, remux4k, web4k), device = PlaysEverything)
+
+        assertEquals(quality(Resolution.EightK, DynamicRange.DolbyVision, AudioFormat.Atmos), result)
+    }
+
+    @Test
+    fun `a video whose only release won't play here is summed up with nothing in it`() {
+        val result = summary(answer(torrentio, upscale8k), captions = true, device = Phone)
+
+        assertEquals(quality(null, null, null, captions = true), result)
     }
 
     @Test

@@ -158,6 +158,16 @@ class ReleaseTraitsTest {
     }
 
     @Test
+    fun `4320p and a whole-word 8K are 8K, and the upscale names no codec`() {
+        val upscale = traits("Obsession (2025) 4320p HDR Ai Upscale -Mesc.mkv")
+
+        assertEquals(Resolution.EightK, upscale.resolution)
+        assertNull(upscale.videoCodec)
+        assertEquals(Resolution.EightK, traits("Movie.2024.8K.HDR.HEVC-GRP").resolution)
+        assertNull(traits("Movie.2024.FLAC.8Khz.mkv").resolution)
+    }
+
+    @Test
     fun `the Search API's tags count as much as the name`() {
         val detail =
             SearchResult(

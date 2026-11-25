@@ -7,7 +7,10 @@ import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.VideoCodec
 
-/** A device that is told what it can do; by default it plays every release as made. */
+/**
+ * A device that is told what it can do; by default it plays every release as made up to 4K, and 8K for a codec only
+ * when its [maxHeight] says so, as most devices do.
+ */
 public class FakePlaybackCapabilities(
     private val dolbyVision: Map<DolbyVisionProfile, DolbyVisionPlayback> = emptyMap(),
     private val screen: Set<DynamicRange> = DynamicRange.entries.toSet(),

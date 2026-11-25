@@ -7,7 +7,7 @@ import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.VideoCodec
 
-/** A device that is told what it can do; by default it plays everything as made. */
+/** A device that is told what it can do; by default it plays everything up to 4K as made, as most devices do. */
 class FakeDevice(
     private val dolbyVision: Map<DolbyVisionProfile, DolbyVisionPlayback> = emptyMap(),
     private val screen: Set<DynamicRange> = DynamicRange.entries.toSet(),
@@ -21,9 +21,13 @@ class FakeDevice(
         resolution.height <= (maxHeight[codec] ?: Resolution.Uhd.height)
 }
 
-/** Everything plays as made. */
-val PlaysEverything: PlaybackCapabilities = FakeDevice()
+/** Everything plays as made, 8K included. */
+val PlaysEverything: PlaybackCapabilities =
+    FakeDevice(maxHeight = VideoCodec.entries.associateWith { Resolution.EightK.height })
 
-/** The POCO F4: a Dolby Vision decoder that takes 5 and 8 but not 7, and a screen with every HDR format. */
+/**
+ * The POCO F4: a Dolby Vision decoder that takes 5 and 8 but not 7, decoders that stop at 4K, and a screen with every
+ * HDR format.
+ */
 val Phone: PlaybackCapabilities =
     FakeDevice(dolbyVision = mapOf(DolbyVisionProfile.Profile7 to DolbyVisionPlayback.BaseLayer))

@@ -3,6 +3,8 @@ package codes.afk.velvet.core.addons
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.AudioFormat
 import codes.afk.velvet.core.model.DynamicRange
+import codes.afk.velvet.core.model.PlaybackCapabilities
+import codes.afk.velvet.core.model.PlaybackFit
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.SearchResult
@@ -18,8 +20,12 @@ private const val AFTER = """(?![\p{L}\p{N}])"""
 
 internal fun word(pattern: String) = Regex("$BEFORE(?:$pattern)$AFTER", RegexOption.IGNORE_CASE)
 
-/** A height in pixels; it says more than "4K" or "UHD", which also tag 1080p encodes of a UHD source. */
-private val PixelHeights = word("2160p|1080p|720p|480p")
+/**
+ * A height in pixels; it says more than "4K" or "UHD", which also tag 1080p encodes of a UHD source, and "8K", which
+ * also tags 4K releases of an 8K master.
+ */
+private val PixelHeights = word("4320p|2160p|1080p|720p|480p")
+private val EightKWords = word("8k")
 private val UhdWords = word("4k|uhd")
 
 internal val DolbyVisionWords = word("""(?:DV|DoVi)[578]?|Dolby[ ._-]?Vision""")
@@ -52,8 +58,10 @@ private val ChannelLayouts =
 internal val Stream.text: String
     get() = listOfNotNull(name, description, hints.filename).joinToString("\n")
 
+// 8K is asked before 4K and UHD: it is sold as "8K UHD".
 private fun resolutionIn(text: String): Resolution? =
     PixelHeights.find(text)?.let { match -> Resolution.entries.first { "${it.height}p".equals(match.value, true) } }
+        ?: Resolution.EightK.takeIf { EightKWords.containsMatchIn(text) }
         ?: Resolution.Uhd.takeIf { UhdWords.containsMatchIn(text) }
 
 private fun dynamicRangeIn(text: String): DynamicRange? =
@@ -77,14 +85,24 @@ private fun audioIn(text: String): AudioFormat? =
             .minOrNull()
     }
 
-private fun resolutionOf(text: String, detail: SearchResult?): Resolution? =
-    detail?.resolution?.let(::resolutionIn) ?: resolutionIn(text)
+/**
+ * The resolution [stream]'s own words say: its file name's, which is the release's own name, else its name's and
+ * description's. An add-on's formatted name can carry AIOStreams' rounded "2160p" ahead of the file's "4320p".
+ */
+private fun ownResolutionOf(stream: Stream): Resolution? =
+    stream.hints.filename?.let(::resolutionIn)
+        ?: resolutionIn(listOfNotNull(stream.name, stream.description).joinToString("\n"))
 
 /**
- * The resolution [stream] says it has: the one AIOStreams' [detail] names, or else the one its own text (name,
- * description, file name) names; null when neither does. A height in pixels ("1080p") wins over "4K" or "UHD".
+ * The resolution [stream] says it has: the one AIOStreams' [detail] names, or else the one its own words name (its file
+ * name's, else its name's and description's); null when none does. A height in pixels ("1080p") wins over "8K", "4K" or
+ * "UHD". Its own 8K wins over the details: AIOStreams knows no height above 2160p and rounds 4320p down to it.
  */
-public fun resolutionOf(stream: Stream, detail: SearchResult?): Resolution? = resolutionOf(stream.text, detail)
+public fun resolutionOf(stream: Stream, detail: SearchResult?): Resolution? {
+    val own = ownResolutionOf(stream)
+    if (own == Resolution.EightK) return own
+    return detail?.resolution?.let(::resolutionIn) ?: own
+}
 
 /**
  * The Search API's details of [stream]: the result with the same link, or else the one with the same file name; null
@@ -102,7 +120,7 @@ public fun List<SearchResult>.detailsOf(stream: Stream): SearchResult? =
 public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary {
     val text = stream.text
     return QualitySummary(
-        resolution = resolutionOf(text, detail),
+        resolution = resolutionOf(stream, detail),
         dynamicRange = detail?.visualTags?.let { dynamicRangeIn(it.joinToString(" ")) } ?: dynamicRangeIn(text),
         audio = detail?.audioTags?.let { audioIn(it.joinToString(" ")) } ?: audioIn(text),
         captions = false,
@@ -110,27 +128,34 @@ public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary {
 }
 
 /**
- * The best quality one video is offered in, from what the add-ons answered for it ([answers]): for each of resolution,
- * dynamic range and audio, the best any playable release (a link, as the stream list shows) says it has, chosen on its
- * own. AIOStreams' releases are described by its Search API [details] where they name a part, every release otherwise
- * by its own text (see [resolutionOf]; a bare "HDR" counts as HDR10). Nothing is guessed: a part no release names is
- * null. Whether subtitles exist is not in the streams, so the caller passes [captions]. Null when no add-on offered a
- * playable release.
+ * The best quality one video is offered in on [device], from what the add-ons answered for it ([answers]): for each of
+ * resolution, dynamic range and audio, the best any release that plays here says it has, chosen on its own. A release
+ * is a link (as the stream list shows); one that won't play here ([fitOf]: no decoder for its codec or height, Dolby
+ * Vision 5 with none) is left out, as Play picks it only when nothing else plays, while one that plays reduced counts
+ * (Dolby Vision 7 shown as HDR10 is still Dolby Vision). AIOStreams' releases are described by its Search API [details]
+ * where they name a part, every release otherwise by its own text (see [resolutionOf]; a bare "HDR" counts as HDR10).
+ * Nothing is guessed: a part no release names is null. Whether subtitles exist is not in the streams, so the caller
+ * passes [captions]. Null when no add-on offered a link; when none of them plays here, every part is null.
  */
 public fun summarizeQuality(
     answers: List<AddonResponse<List<Stream>>>,
     details: List<SearchResult>,
     captions: Boolean,
+    device: PlaybackCapabilities,
 ): QualitySummary? {
-    val releases = answers.flatMap { response ->
+    val links = answers.flatMap { response ->
         val known = if (response.addon.isAiostreams) details else emptyList()
         (response.outcome as? Outcome.Success)
             ?.value
             .orEmpty()
             .filter { it.source is StreamSource.Url }
-            .map { qualityOf(it, known.detailsOf(it)) }
+            .map { it to known.detailsOf(it) }
     }
-    if (releases.isEmpty()) return null
+    if (links.isEmpty()) return null
+    val releases =
+        links
+            .filter { (stream, detail) -> fitOf(traitsOf(stream, detail), device) != PlaybackFit.WontPlay }
+            .map { (stream, detail) -> qualityOf(stream, detail) }
     return QualitySummary(
         resolution = releases.mapNotNull { it.resolution }.minOrNull(),
         dynamicRange = releases.mapNotNull { it.dynamicRange }.minOrNull(),

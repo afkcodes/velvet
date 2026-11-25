@@ -125,7 +125,10 @@ internal fun videoDecodingOf(selector: MediaCodecSelector, codec: VideoCodec): V
     )
 }
 
-/** The tallest of the resolutions the decoder takes at a widescreen shape; a decoder that does not say takes any. */
+/**
+ * The tallest of the resolutions the decoder takes at a widescreen shape (7680x4320 for 8K, 3840x2160 for 4K). A
+ * decoder that does not say is taken to play up to 4K, as nearly every hardware decoder does: 8K only when it says so.
+ */
 @OptIn(UnstableApi::class)
 private fun tallestPlayedBy(decoder: MediaCodecInfo): Int {
     val sizes = decoder.capabilities?.videoCapabilities ?: return Resolution.Uhd.height
