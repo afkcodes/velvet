@@ -5,6 +5,7 @@ import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.test.utils.robolectric.RobolectricUtil
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -36,8 +37,7 @@ class FirstFrameWatchdogTest {
     }
 
     // The player runs its commands on its own thread and reports back through the main looper. Waiting only for the
-    // main
-    // looper to be idle races that thread, so a command may land after the clock has moved; wait for it instead.
+    // main looper to be idle races that thread, so a command may land after the clock has moved; wait for it instead.
     private fun ControllerHarness.settle() {
         TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
         ShadowLooper.idleMainLooper()
@@ -88,9 +88,20 @@ class FirstFrameWatchdogTest {
     @Test
     fun `a video that draws its first frame never fails`() = runTest {
         val h = ControllerHarness(backgroundScope)
+        var drawn = false
+        h.player.addListener(
+            object : Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    drawn = true
+                }
+            }
+        )
         h.player.setVideoSurface(Surface(SurfaceTexture(0)))
         started(h)
-        TestPlayerRunHelper.playUntilPosition(h.player, 0, 1_000)
+        // The first frame itself, the event that disarms the watchdog, heard from the start: the fake renderer may draw
+        // it as soon as the player is ready. Playing on to a later position only added work that could outlast the
+        // helper's real-time timeout while the whole build loads the machine.
+        RobolectricUtil.runMainLooperUntil { drawn }
         ShadowLooper.idleMainLooper()
 
         after(60_000)
