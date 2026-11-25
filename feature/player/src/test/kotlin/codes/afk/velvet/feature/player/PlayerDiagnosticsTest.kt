@@ -36,7 +36,7 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
         choose()
         viewModel().state.observe {
             expectMostRecentItem()
-            controller.report(PlaybackStatus.Error(PlaybackError.SourceUnavailable(404)))
+            refuseLinkForGood(404)
 
             val failed = expectMostRecentItem().playback as PlaybackUi.Failed
             assertFalse(failed.kind.canRetry)

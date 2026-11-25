@@ -61,6 +61,7 @@ internal fun Local.freshFor(starting: StartingUi, about: ReleaseAboutUi?): Local
         headline = null,
         resume = null,
         failure = null,
+        linkStage = LinkStage.Fresh,
         silentAccepted = false,
         upNext = null,
         stillWatching = null,

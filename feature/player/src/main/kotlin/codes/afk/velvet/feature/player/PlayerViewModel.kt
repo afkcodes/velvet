@@ -57,6 +57,7 @@ constructor(
 
     private val local = controls.local
     private val session = PlayerSession(request, controller, services, local, viewModelScope, saver)
+    private val linkRecovery = LinkRecoveryModel(request, controller, services, session, local, viewModelScope)
     private val failure = FailureModel(request, controller, services, session, local)
     private val upNext = UpNextModel(request, controller, services, session, local, viewModelScope)
     private val episodes = EpisodesModel(request, services, session, local, viewModelScope)
@@ -111,6 +112,7 @@ constructor(
         viewModelScope.launch { controls.hideLockHintWhenIdle() }
         viewModelScope.launch { saver.saveWhilePlaying() }
         viewModelScope.launch { learnVideoFrame() }
+        viewModelScope.launch { linkRecovery.run() }
         viewModelScope.launch { failure.run() }
         viewModelScope.launch { upNext.run() }
         viewModelScope.launch { upNext.resetOnTouch() }
@@ -136,8 +138,8 @@ constructor(
      */
     private suspend fun watchStatus() {
         var last: PlaybackStatus = PlaybackStatus.Idle
-        controller.state
-            .map { it.status }
+        // A refused link being mended by itself is not an error to save at or to bring the controls back for.
+        combine(controller.state.map { it.status }, local.map { it.linkStage }, PlaybackStatus::shownAt)
             .distinctUntilChanged()
             .collect { status ->
                 val wasPlaying = last == PlaybackStatus.Playing

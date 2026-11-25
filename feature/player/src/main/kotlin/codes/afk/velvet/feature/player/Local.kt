@@ -36,6 +36,8 @@ internal data class Local(
     val headline: Headline? = null,
     /** The phone's player is in its picture-in-picture window. */
     val pip: Boolean = false,
+    /** How far a refused link has been mended by itself (see [LinkRecoveryModel]). */
+    val linkStage: LinkStage = LinkStage.Fresh,
     /** Counts touches, so each one starts the hide timer again and the "still watching?" count over. */
     val interactions: Int = 0,
 )

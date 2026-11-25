@@ -8,6 +8,7 @@ import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.ui.fileSizeOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -30,8 +31,12 @@ internal class FailureModel(
 
     /** Follows the engine's status for as long as it is collected: a failure is explained, a recovery clears it. */
     suspend fun run() {
-        controller.state
-            .map { (it.status as? PlaybackStatus.Error)?.error }
+        // A refused link that is still being mended by itself is no failure yet (see LinkRecoveryModel).
+        combine(controller.state.map { (it.status as? PlaybackStatus.Error)?.error }, local.map { it.linkStage }) {
+                error,
+                stage ->
+                error?.takeUnless(stage::recovers)
+            }
             .distinctUntilChanged()
             .collectLatest { error ->
                 if (error == null) clear() else explain(error)

@@ -21,7 +21,8 @@ internal fun uiStateOf(
     subtitleStyle: SubtitleStyle = SubtitleStyle(),
 ): PlayerUiState {
     val pickers = trackPickers(engine)
-    val playback = if (local.noStream) PlaybackUi.NoStream else engine.status.toUi(local.hasPlayed)
+    val playback =
+        if (local.noStream) PlaybackUi.NoStream else engine.status.shownAt(local.linkStage).toUi(local.hasPlayed)
     return PlayerUiState(
         title = title,
         episode = local.episode,

@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
@@ -14,6 +15,7 @@ import codes.afk.velvet.core.data.VideoInfo
 import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.data.label
 import codes.afk.velvet.core.data.titleIdOf
+import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
@@ -88,6 +90,7 @@ internal class PlayerSession(
     private val saver: ProgressSaver,
 ) {
     private val current = MutableStateFlow<PlayingVideo?>(null)
+    private var addOnSubtitles: Map<String, List<Subtitle>>? = null
     private var starting: Job? = null
     private val detail = scope.async(start = CoroutineStart.LAZY) { loadDetail() }
 
@@ -130,10 +133,36 @@ internal class PlayerSession(
         info?.let(saver::know)
         val resumeAt = (at as? StartAt.Prompt)?.let { resumePositionMs(saved) }
         val askAt = resumeAt?.takeIf { services.preferences.preferences.first().playback.askBeforeResuming }
+        addOnSubtitles = found
         controller.prepare(playbackRequestOf(choice, source, found, resumeAt ?: startOf(at)))
         current.value = PlayingVideo(videoId, choice)
         if (askAt != null) local.update { it.copy(resume = resumePromptOf(info, request.title, askAt)) }
         else controller.play()
+    }
+
+    /**
+     * Opens what is playing again at [positionMs], with its subtitles: its link is asked for anew, and nothing else on
+     * the screen changes. The engine keeps the speed and the playing or paused wish.
+     */
+    fun reopen(positionMs: Long) {
+        val playing = current.value ?: return
+        prepareAgain(playing.choice, positionMs)
+    }
+
+    /** Plays [release] (the failed one offered again, with a fresh link) from [positionMs] in its place. */
+    suspend fun swap(release: Release, positionMs: Long) {
+        val playing = current.value ?: return
+        val playback = services.preferences.preferences.first().playback
+        val choice = release.toChosen(playing.videoId, playing.choice.title, playback)
+        services.chosen.set(choice)
+        current.value = PlayingVideo(playing.videoId, choice)
+        local.update { it.copy(about = aboutOf(release)) }
+        prepareAgain(choice, positionMs)
+    }
+
+    private fun prepareAgain(choice: ChosenStream, positionMs: Long) {
+        val source = choice.stream.source as? StreamSource.Url ?: return
+        controller.prepare(playbackRequestOf(choice, source, addOnSubtitles, positionMs))
     }
 
     private data class Found(
