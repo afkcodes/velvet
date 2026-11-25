@@ -16,6 +16,7 @@ import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
 import codes.afk.velvet.core.testing.FakeLogger
+import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakeQualityStore
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
@@ -54,11 +55,13 @@ class QualityRepositoryTest {
     private val saved = FakeQualityStore()
     private val clock = FixedClock()
 
+    // The device's decoders, like the phone's, stop at 4K.
     private fun TestScope.repository(subtitleSource: SubtitleRepository = subtitles, store: QualityStore = saved) =
         DefaultQualityRepository(
             streams,
             subtitleSource,
             store,
+            FakePlaybackCapabilities(),
             clock,
             FakeLogger(),
             StandardTestDispatcher(testScheduler),
@@ -105,6 +108,15 @@ class QualityRepositoryTest {
         )
         assertEquals(listOf(ContentType.Movie to "tt1"), streams.requests)
         assertEquals(listOf("tt1"), subtitles.requests)
+    }
+
+    @Test
+    fun `a release this device won't play is left out of the summary`() = runTest {
+        // Obsession's 8K AI upscale names no codec, and no decoder here takes 8K.
+        val upscale = stream("Torrentio\n4320p HDR", filename = "Obsession (2025) 4320p HDR Ai Upscale -Mesc.mkv")
+        streams.respond("tt1", results(ok(torrentio, upscale, stream("Torrentio\n4k HDR"))))
+
+        assertEquals(Resolution.Uhd, repository().quality(ContentType.Movie, "tt1")?.resolution)
     }
 
     @Test

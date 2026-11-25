@@ -73,7 +73,7 @@ constructor(
                     releases = answered?.ranked(preferred, device).orEmpty(),
                     summary =
                         answered?.let {
-                            summarizeQuality(it.sources.answered, it.details.described, subtitled)
+                            summarizeQuality(it.sources.answered, it.details.described, subtitled, device)
                         },
                 )
             }

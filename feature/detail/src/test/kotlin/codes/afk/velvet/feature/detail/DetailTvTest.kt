@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -19,14 +21,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.ui.label
 import codes.afk.velvet.feature.detail.preview.DetailSamples
 import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -248,6 +257,52 @@ class DetailTvTest : TvScreenshotTest() {
         show(DetailSamples.missingLogo)
         compose.onNode(hasText("The Long Shore") and hasAnyAncestor(hasTestTag("detail:words"))).assertIsDisplayed()
         capture("tv-title-missing-logo")
+    }
+
+    /**
+     * A title offered in all five resolutions, as many as Torrentio has for some: more filters than the panel is wide.
+     */
+    private val everyResolution: DetailUiState
+        get() {
+            val counts = listOf(3, 128, 96, 41, 7)
+            val filters =
+                listOf(SourceFilterUi(SourceFilter.All, "All", counts.sum(), selected = true)) +
+                    Resolution.entries.zip(counts) { resolution, count ->
+                        SourceFilterUi(SourceFilter.Only(resolution), resolution.label, count, selected = false)
+                    }
+            val found = DetailSamples.found.copy(found = counts.sum(), filters = filters.toPersistentList())
+            return DetailSamples.series.copy(sources = DetailSamples.series.sources.copy(content = found))
+        }
+
+    private fun filter(index: Int) =
+        compose.onNode(hasTestTag("segment:$index") and hasAnyAncestor(hasTestTag("sources:filters")))
+
+    /** Up from the releases to the filters, then Right to the last, 480p. */
+    private fun focusTheLastFilter() {
+        show(everyResolution, openSources = true)
+        press(Key.DirectionUp)
+        repeat(Resolution.entries.size) { press(Key.DirectionRight) }
+    }
+
+    @Test
+    fun withEveryResolutionTheFiltersScrollToTheLastWholeAndOkChoosesIt() {
+        focusTheLastFilter()
+        val last = filter(Resolution.entries.size)
+        last.assertIsFocused().assertIsDisplayed()
+        // Scrolled into view whole, not squeezed into what the panel has left (a pill is never narrower than tall), and
+        // with room beyond it for its light before the panel's edge.
+        val bounds = last.getUnclippedBoundsInRoot()
+        val row = compose.onNodeWithTag("sources:filters").getBoundsInRoot()
+        assertTrue("$bounds", bounds.width >= bounds.height)
+        assertTrue("$bounds in $row", row.right - bounds.right >= 16.dp)
+        press(Key.DirectionCenter)
+        assertEquals(listOf("filter ${SourceFilter.Only(Resolution.Sd)}"), actions.calls)
+    }
+
+    @Test
+    fun everyResolutionSourcesScreenshot() {
+        focusTheLastFilter()
+        capture("tv-title-sources-every-resolution")
     }
 
     private companion object {

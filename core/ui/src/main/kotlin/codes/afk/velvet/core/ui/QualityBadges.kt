@@ -14,7 +14,7 @@ import kotlinx.collections.immutable.toImmutableList
 private const val CAPTIONS = "CC"
 
 /**
- * The badges of a title, for what the video its Play button starts is offered in: resolution (4K or 1080p; anything
+ * The badges of a title, for what the video its Play button starts is offered in: resolution (8K, 4K or 1080p; anything
  * lower has none), dynamic range, audio, then CC when there are subtitles. Empty when nothing is known.
  */
 public fun qualityBadges(summary: QualitySummary?): ImmutableList<String> =
@@ -37,10 +37,11 @@ public fun qualityBadges(summary: QualitySummary?): ImmutableList<String> =
 public fun releaseBadges(quality: QualitySummary): ImmutableList<String> =
     listOfNotNull(quality.resolution?.label, quality.dynamicRange?.label, quality.audio?.label).toImmutableList()
 
-/** "4K", "1080p", "720p", "480p": how a resolution is written on a badge or a filter. */
+/** "8K", "4K", "1080p", "720p", "480p": how a resolution is written on a badge or a filter. */
 public val Resolution.label: String
     get() =
         when (this) {
+            Resolution.EightK -> "8K"
             Resolution.Uhd -> "4K"
             Resolution.FullHd -> "1080p"
             Resolution.Hd -> "720p"

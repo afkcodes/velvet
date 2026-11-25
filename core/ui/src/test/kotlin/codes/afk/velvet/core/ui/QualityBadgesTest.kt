@@ -42,7 +42,16 @@ class QualityBadgesTest {
 
     @Test
     fun `resolutions are written as filters and badges show them`() {
-        assertEquals(listOf("4K", "1080p", "720p", "480p"), Resolution.entries.map { it.label })
+        assertEquals(listOf("8K", "4K", "1080p", "720p", "480p"), Resolution.entries.map { it.label })
+    }
+
+    @Test
+    fun `a title offered in 8K says 8K`() {
+        assertEquals(
+            listOf("8K", "HDR10"),
+            qualityBadges(QualitySummary(Resolution.EightK, DynamicRange.Hdr10, null, false)),
+        )
+        assertEquals(listOf("8K"), releaseBadges(QualitySummary(Resolution.EightK, null, null, captions = false)))
     }
 
     @Test
