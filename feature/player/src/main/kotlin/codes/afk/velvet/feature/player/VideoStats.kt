@@ -71,12 +71,17 @@ private fun frameRateRow(video: VideoDiagnostics, display: DisplayModeInfo?): St
     return listOfNotNull(rate, screen).takeIf { it.isNotEmpty() }?.let { StatRow("Frame rate", it.joinToString(" · ")) }
 }
 
-/** "1000 nits max · < 1 min": Media3 keeps the mastering light in whole nits, so a black of 0 is under half a nit. */
+/**
+ * "peak 1000 nits · black < 1 nit": the mastering display's light. Media3 keeps it in whole nits (from Matroska and MP4
+ * alike), so a black of 0 is under half a nit, never none.
+ */
 private fun masteringRow(mastering: HdrMastering): StatRow? {
-    val max = mastering.maxNits ?: return null
-    val min = mastering.minNits?.let { if (it == 0) "< 1" else "$it" }
-    return StatRow("Mastering", listOfNotNull("$max nits max", min?.let { "$it min" }).joinToString(STAT_SEPARATOR))
+    val peak = mastering.maxNits ?: return null
+    val black = mastering.minNits?.let { if (it == 0) "black < 1 nit" else "black ${nits(it)}" }
+    return StatRow("Mastering", listOfNotNull("peak ${nits(peak)}", black).joinToString(STAT_SEPARATOR))
 }
+
+private fun nits(value: Int): String = if (value == 1) "1 nit" else "$value nits"
 
 /** "MaxCLL 1400 · MaxFALL 400". */
 private fun lightRow(mastering: HdrMastering): StatRow? =

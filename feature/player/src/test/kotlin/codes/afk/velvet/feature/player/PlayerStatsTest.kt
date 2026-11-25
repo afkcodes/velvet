@@ -83,7 +83,7 @@ class PlayerStatsTest {
         assertEquals("3840 × 2160 · PAR 1.333 · shown 2400 × 1350 (Fill)", rows["Size"])
         assertEquals("10-bit", rows["Bit depth"])
         assertEquals("BT.2020 · PQ · Limited", rows["Colour"])
-        assertEquals("1000 nits max · < 1 min", rows["Mastering"])
+        assertEquals("peak 1000 nits · black < 1 nit", rows["Mastering"])
         assertEquals("MaxCLL 1412 · MaxFALL 386", rows["Light"])
         assertEquals("c2.qti.hevc.decoder · hardware · 38 ms to start", rows["Decoder"])
         assertEquals("41,232 shown · 7 dropped (4 in a row) · 2 skipped", rows["Frames"])
@@ -96,6 +96,17 @@ class PlayerStatsTest {
         assertEquals("3840\u00A0×\u00A02160 · PAR\u00A01.333 · shown\u00A02400\u00A0×\u00A01350\u00A0(Fill)", size)
         assertEquals("TrueHD\u00A07.1 → FFmpeg → stereo", partsKeptWhole("TrueHD 7.1 → FFmpeg → stereo"))
         assertEquals("142\u00A0Mb\u2060/\u2060s · 4\u00A0GB", partsKeptWhole("142 Mb/s · 4 GB"))
+    }
+
+    @Test
+    fun `the mastering light says its peak and black in nits, a black under one nit as such`() {
+        fun mastering(value: HdrMastering) =
+            video(hevc.copy(details = hevc.details.copy(mastering = value)))["Mastering"]
+
+        assertEquals("peak 4000 nits · black 1 nit", mastering(HdrMastering(maxNits = 4000, minNits = 1)))
+        assertEquals("peak 1000 nits · black 5 nits", mastering(HdrMastering(maxNits = 1000, minNits = 5)))
+        assertEquals("peak 1000 nits", mastering(HdrMastering(maxNits = 1000)))
+        assertNull(mastering(HdrMastering(maxContentLight = 800)))
     }
 
     @Test
