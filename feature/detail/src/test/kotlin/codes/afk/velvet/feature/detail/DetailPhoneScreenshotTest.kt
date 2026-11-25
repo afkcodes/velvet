@@ -80,6 +80,13 @@ class DetailPhoneScreenshotTest : ScreenshotTest() {
         capture("phone-title-series", window())
     }
 
+    /** A logo that cannot be loaded (metahub's 404): the title's name stands in its place, the blur under it. */
+    @Test
+    fun missingLogo() {
+        show(DetailSamples.missingLogo)
+        capture("phone-title-missing-logo", window())
+    }
+
     @Test
     fun seriesEpisodes() {
         show(DetailSamples.series)

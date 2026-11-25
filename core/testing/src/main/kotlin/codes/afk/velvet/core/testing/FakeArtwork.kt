@@ -19,10 +19,14 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.request.Options
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 
 /** Where the fake artwork lives: no real server answers on this host, so a test never needs the network. */
 public const val FAKE_ARTWORK_HOST: String = "img.example.net"
+
+/** An address whose name holds this fails to load, as a logo metahub answers with a 404 does. */
+private const val MISSING = "missing"
 
 private const val POSTER_WIDTH = 212
 private const val POSTER_HEIGHT = 318
@@ -62,7 +66,8 @@ private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
  * from the address, with a light source and a dark band so a halo has something to spill. Addresses ending in
  * `logo.png` are lettering on a clear background, white unless the name contains `dark`; 4:1 unless it contains `wide`
  * (5:1) or `tall` (1:2); the lettering fills the picture edge to edge, except in `margins`: 4:1 lettering with a clear
- * band of 45 px above and below it, as the real logos have. Loading is immediate (no dispatcher hop) and answered as
+ * band of 45 px above and below it, as the real logos have. An address whose name contains `missing` fails to load, as
+ * one metahub answers with a 404 does (`missing-logo.png`). Loading is immediate (no dispatcher hop) and answered as
  * from the memory cache, so a picture paints on its first frame with no arrival fade and a screenshot taken after the
  * first frame shows it whole.
  */
@@ -80,8 +85,10 @@ public fun installFakeArtwork(context: Context) {
 }
 
 private class FakeArtworkFetcher(private val url: String) : Fetcher {
-    override suspend fun fetch(): FetchResult =
-        ImageFetchResult(image = artwork(url).asImage(), isSampled = false, dataSource = DataSource.MEMORY_CACHE)
+    override suspend fun fetch(): FetchResult {
+        if (MISSING in url.substringAfterLast('/')) throw IOException("HTTP 404: $url")
+        return ImageFetchResult(image = artwork(url).asImage(), isSampled = false, dataSource = DataSource.MEMORY_CACHE)
+    }
 
     object Factory : Fetcher.Factory<Uri> {
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? =

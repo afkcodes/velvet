@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
@@ -81,6 +82,13 @@ class StartWordsTest : ScreenshotTest() {
     }
 
     @Test
+    fun aLogoThatCannotBeLoadedGivesWayToTheTitlesNameTwentySixAboveTheRing() {
+        show(MISSING_LOGO, what = null)
+        compose.onNodeWithText("Obsession").assertIsDisplayed()
+        assertDp(26.dp, bounds("player:starting:ring").top - bounds("player:starting:logo").bottom)
+    }
+
+    @Test
     fun aFilmsReleaseStandsWhereTheEpisodeWould() {
         show(WIDE_LOGO, what = null)
         assertDp(16.dp, bounds("player:starting:release").top - bounds("player:starting:ring").bottom)
@@ -109,6 +117,7 @@ class StartWordsTest : ScreenshotTest() {
         const val WIDE_LOGO = "https://img.example.net/wide-logo.png"
         const val MARGINS_LOGO = "https://img.example.net/margins-logo.png"
         const val TALL_LOGO = "https://img.example.net/tall-logo.png"
+        const val MISSING_LOGO = "https://img.example.net/missing-logo.png"
         const val TOLERANCE = 0.6f
     }
 }

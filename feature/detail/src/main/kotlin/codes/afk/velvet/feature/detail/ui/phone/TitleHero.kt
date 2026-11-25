@@ -111,23 +111,23 @@ internal fun TitleHero(
     }
 }
 
+/** The title's logo, or its name where it has none or it cannot be loaded. */
 @Composable
 private fun Logo(title: TitleUi, painter: Painter?, modifier: Modifier = Modifier) {
-    val logo = title.logo
-    if (logo == null || painter == null) {
-        BasicText(title.name, modifier, style = VelvetTheme.typography.heroTitle.copy(textAlign = TextAlign.Center))
-    } else {
-        // Drawn once it is known whether the logo needs its light silhouette, so a dark logo never shows dark.
-        HeroLogo(
-            logo,
-            title.logoIsDark == true,
-            title.name,
-            maxWidth = TitleLogoWidth,
-            maxHeight = TitleLogoHeight,
-            modifier = modifier.alpha(if (title.logoIsDark == null) 0f else 1f),
-            painter = painter,
-        )
-    }
+    // Drawn once it is known whether the logo needs its light silhouette, so a dark logo never shows dark. A title
+    // with no logo, or one that cannot be loaded, is known not to.
+    HeroLogo(
+        title.logo,
+        title.logoIsDark == true,
+        title.name,
+        maxWidth = TitleLogoWidth,
+        maxHeight = TitleLogoHeight,
+        name = {
+            BasicText(title.name, style = VelvetTheme.typography.heroTitle.copy(textAlign = TextAlign.Center))
+        },
+        modifier = modifier.alpha(if (title.logoIsDark == null) 0f else 1f),
+        painter = painter,
+    )
 }
 
 /**

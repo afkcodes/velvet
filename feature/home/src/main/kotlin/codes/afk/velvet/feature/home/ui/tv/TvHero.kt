@@ -80,17 +80,22 @@ private fun HeroText(hero: HeroUi) {
     val typography = VelvetTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
         hero.eyebrowOrResume()?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
-        if (hero.logo != null) {
-            LogoImage(hero.logo, hero.logoIsDark, hero.name, LogoBox.first, LogoBox.second)
-        } else {
-            BasicText(
-                hero.name,
-                modifier = Modifier.height(LogoBox.second),
-                style = typography.pageTitle,
-                maxLines = TITLE_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        LogoImage(
+            hero.logo,
+            hero.logoIsDark,
+            hero.name,
+            LogoBox.first,
+            LogoBox.second,
+            name = {
+                BasicText(
+                    hero.name,
+                    modifier = Modifier.height(LogoBox.second),
+                    style = typography.pageTitle,
+                    maxLines = TITLE_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+        )
         if (hero.facts.isNotEmpty()) FactsLine(hero.facts)
         hero.overview?.let {
             BasicText(it, style = typography.body, maxLines = OVERVIEW_LINES, overflow = TextOverflow.Ellipsis)

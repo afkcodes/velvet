@@ -165,7 +165,9 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   (4.5:1 on 12 %). Where it shares a row (Library's order, Search's count), the other side shortens first.
   `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
 - `SectionHeader`: title and "See all ›" on one baseline.
-- Logos: `HeroLogo` fits 240 x 84 at the logo's own shape with a soft shadow; a dark logo is a white silhouette.
+- Logos: `HeroLogo` fits 240 x 84 at the logo's own shape with a soft shadow; a dark logo is a white silhouette. A
+  title with no logo, or whose logo cannot be loaded (metahub 404s many), shows its name in its place: `HeroLogo` and
+  `LogoImage` (TV) take the name, in the caller's style; while the picture loads, the box keeps its size.
 
 ## The browsing pages (Search, Library, Settings, See all, an add-on's page, Setup)
 
