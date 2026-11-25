@@ -143,6 +143,46 @@ class Profile7TrackOutputTest {
         assertEquals(1, logger.lines.count { it.contains("from the next key frame") })
     }
 
+    /**
+     * A sample as Matroska writes one of a track with block additions (many Dolby Vision remuxes): its frame's size in
+     * four bytes, the frame, then the supplemental data, here empty unless [extra] is given.
+     */
+    private fun withSupplemental(frame: ByteArray, extra: ByteArray = ByteArray(0), size: Int = frame.size) =
+        byteArrayOf((size ushr 24).toByte(), (size ushr 16).toByte(), (size ushr 8).toByte(), size.toByte()) +
+            frame +
+            extra
+
+    @Test
+    fun `a sample with supplemental data has its frame converted, its size field rewritten and its data kept`() {
+        track.format(profile7)
+        val extra = byteArrayOf(0x0B, 0x0E, 0x0E, 0x0F)
+        val supplemental = C.BUFFER_FLAG_HAS_SUPPLEMENTAL_DATA
+
+        sample(withSupplemental(keyFrame), 0, C.BUFFER_FLAG_KEY_FRAME or supplemental)
+        sample(withSupplemental(frame(), extra), 1, supplemental)
+
+        assertArrayEquals(withSupplemental(unit(nal(SPS), slice(IDR, 500), convertedRpu)), output.getSampleData(0))
+        assertEquals(C.BUFFER_FLAG_KEY_FRAME or supplemental, output.getSampleFlags(0))
+        assertArrayEquals(withSupplemental(converted(), extra), output.getSampleData(1))
+        assertEquals(supplemental, output.getSampleFlags(1))
+        assertEquals(0, logger.lines.count { it.contains("base layer") })
+    }
+
+    @Test
+    fun `a sample with supplemental data whose size field doesn't fit it goes as it came, and so does the track`() {
+        track.format(profile7)
+        val broken = withSupplemental(keyFrame, size = keyFrame.size + 1)
+        val flags = C.BUFFER_FLAG_KEY_FRAME or C.BUFFER_FLAG_HAS_SUPPLEMENTAL_DATA
+
+        sample(broken, 0, flags)
+        sample(frame(), 1)
+
+        assertArrayEquals(broken, output.getSampleData(0))
+        assertArrayEquals(frame(), output.getSampleData(1))
+        assertSame(profile7, output.lastFormat)
+        assertEquals(1, logger.lines.count { it.contains("a sample it can't read") })
+    }
+
     @Test
     fun `an encrypted sample passes through unconverted, and the track goes back to its base layer with it`() {
         track.format(profile7)

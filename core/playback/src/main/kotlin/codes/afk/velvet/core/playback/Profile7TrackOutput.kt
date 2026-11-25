@@ -8,6 +8,7 @@ import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.TrackOutput
 import java.io.EOFException
+import java.nio.ByteBuffer
 
 /**
  * A video track's samples on their way from the extractor to the sample queue. While [conversion] converts the track
@@ -15,17 +16,23 @@ import java.io.EOFException
  * whatever chunks, and at its metadata written to [output] in its profile 8.1 form ([Profile81AccessUnit]) with its new
  * size. Any other track passes straight through: every call goes on to [output] as it came, with no copy.
  *
+ * A sample with supplemental data is its frame's size in four bytes, the frame, then the data (how Media3's sample
+ * queue reads it). Matroska writes every sample of a track with block additions so, as many Dolby Vision remuxes have,
+ * mostly with no data: its frame is converted, its size field says the new size, and the data goes on as it came.
+ *
  * Mid-stream, one switch can be made, and only at a key frame: when libdovi fails on [MAX_FAILURES] RPUs in a row, or a
- * sample can't be read (encrypted, or with supplemental data), the track goes back to its HDR10 base layer: its
- * original format again (which [VideoRenderer] plays as the base layer, on a new decoder) and its samples as they come.
- * Until that key frame it stays converted, a frame whose RPU failed playing without one. The samples queued before stay
- * as they were written, and a track never goes from its base layer back to Dolby Vision.
+ * sample can't be read (encrypted, or with a size field that doesn't fit it), the track goes back to its HDR10 base
+ * layer: its original format again (which [VideoRenderer] plays as the base layer, on a new decoder) and its samples as
+ * they come. Until that key frame it stays converted, a frame whose RPU failed playing without one. The samples queued
+ * before stay as they were written, and a track never goes from its base layer back to Dolby Vision.
  */
 @OptIn(UnstableApi::class)
 internal class Profile7TrackOutput(private val output: TrackOutput, private val conversion: Profile7Conversion) :
     TrackOutput {
     private val pending = SampleBytes()
     private val view = ParsableByteArray()
+    private val sizeField = ParsableByteArray(SIZE_FIELD)
+    private val sizeBytes = ByteBuffer.wrap(sizeField.data)
     // Set while the track is converted, with the format the extractor gave it.
     private var unit: Profile81AccessUnit? = null
     private var original: Format? = null
@@ -69,18 +76,28 @@ internal class Profile7TrackOutput(private val output: TrackOutput, private val 
         // The sample's bytes end [offset] bytes before the last one written: those already belong to the next sample.
         val end = pending.size - offset
         val start = end - size
-        val readable = cryptoData == null && flags and UNREADABLE == 0
+        val encrypted = cryptoData != null || flags and C.BUFFER_FLAG_ENCRYPTED != 0
+        val frameEnd = pending.frameEnd(view, flags, encrypted, start, end)
+        val readable = frameEnd >= 0
         if (!readable) leave("a sample it can't read")
         when {
             leaving && flags and C.BUFFER_FLAG_KEY_FRAME != 0 -> backToBaseLayer(timeUs, flags, start, end, cryptoData)
-            readable && start >= 0 -> converted(unit, timeUs, flags, start, end)
+            readable && start >= 0 -> converted(unit, timeUs, flags, start, end, frameEnd)
             else -> asItIs(timeUs, flags, start, end, cryptoData)
         }
     }
 
-    private fun converted(unit: Profile81AccessUnit, timeUs: Long, flags: Int, start: Int, end: Int) {
-        val size = unit.plan(pending.data, start, end)
+    private fun converted(unit: Profile81AccessUnit, timeUs: Long, flags: Int, start: Int, end: Int, frameEnd: Int) {
+        val supplemental = flags and C.BUFFER_FLAG_HAS_SUPPLEMENTAL_DATA != 0
+        val frame = unit.plan(pending.data, if (supplemental) start + SIZE_FIELD else start, frameEnd)
+        if (supplemental) {
+            sizeBytes.putInt(0, frame)
+            sizeField.position = 0
+            output.sampleData(sizeField, SIZE_FIELD)
+        }
         unit.write(pending.data, output)
+        if (supplemental) output.writeRange(view, pending.data, frameEnd, end)
+        val size = if (supplemental) SIZE_FIELD + frame + (end - frameEnd) else frame
         output.sampleMetadata(timeUs, flags, size, 0, null)
         pending.discard(end)
         when (unit.rpu) {
@@ -127,10 +144,30 @@ internal class Profile7TrackOutput(private val output: TrackOutput, private val 
     companion object {
         /** RPUs that fail in a row before the track goes back to its base layer: about a second of film. */
         const val MAX_FAILURES = 24
-
-        private const val UNREADABLE = C.BUFFER_FLAG_ENCRYPTED or C.BUFFER_FLAG_HAS_SUPPLEMENTAL_DATA
     }
 }
+
+/** The big-endian size of the frame that starts a sample with supplemental data. */
+private const val SIZE_FIELD = 4
+
+/**
+ * Where the frame of the sample from [start] to [end] ends: at [end], or in a sample with supplemental data ([flags])
+ * after its size field and itself. -1 when it can't be read: [encrypted], or with a size field that doesn't fit it. A
+ * sample begun before the track was converted ([start] below 0) is not looked into. [view] reads the size field.
+ */
+@OptIn(UnstableApi::class)
+private fun SampleBytes.frameEnd(view: ParsableByteArray, flags: Int, encrypted: Boolean, start: Int, end: Int): Int =
+    when {
+        encrypted -> -1
+        flags and C.BUFFER_FLAG_HAS_SUPPLEMENTAL_DATA == 0 || start < 0 -> end
+        end - start < SIZE_FIELD -> -1
+        else -> {
+            view.reset(data, end)
+            view.position = start
+            val length = view.readInt()
+            if (length < 0 || length > end - start - SIZE_FIELD) -1 else start + SIZE_FIELD + length
+        }
+    }
 
 /**
  * The bytes of the samples not yet committed, in the order they came. Its array is kept from sample to sample and grows
