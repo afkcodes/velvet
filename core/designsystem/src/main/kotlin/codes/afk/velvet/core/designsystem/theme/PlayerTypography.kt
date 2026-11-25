@@ -77,6 +77,9 @@ public class PlayerTypography internal constructor() {
     /** What a popover's row says on its right ("Off", "+120 ms"): 13 medium, the chrome's quieter ink. */
     public val menuValue: TextStyle = cut(MEDIUM, 13f, VelvetColors.chrome2, lineHeight = NORMAL_LINE)
 
+    /** A group of the stats ("VIDEO", "NETWORK"): the label's smaller sibling, 9.5 semibold, +0.1 em, tertiary. */
+    public val statSection: TextStyle = cut(SEMI_BOLD, 9.5f, VelvetColors.fg3, spacing = .1f, lineHeight = NORMAL_LINE)
+
     /** A line of the stats: its name, 12/16 medium, tertiary. */
     public val statName: TextStyle = cut(MEDIUM, 12f, VelvetColors.fg3, lineHeight = 16f / 12f)
 

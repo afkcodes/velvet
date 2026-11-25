@@ -17,7 +17,7 @@ internal fun uiStateOf(
     title: String,
     local: Local,
     engine: PlayerState,
-    stats: List<StatRow>?,
+    stats: List<StatSection>?,
     subtitleStyle: SubtitleStyle = SubtitleStyle(),
 ): PlayerUiState {
     val pickers = trackPickers(engine)

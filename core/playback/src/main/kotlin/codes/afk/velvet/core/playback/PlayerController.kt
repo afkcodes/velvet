@@ -87,12 +87,14 @@ public fun createPlayerController(context: Context, scope: CoroutineScope, logge
     val appContext = context.applicationContext
     val headers = StreamHeaders()
     val tuning = PlaybackTuning()
+    val parts = EngineParts()
     return ExoPlayerController(
         appContext,
-        ExoPlayers.create(appContext, headers, logger, tuning),
+        ExoPlayers.create(appContext, headers, logger, tuning, parts),
         headers,
         scope,
         logger,
         tuning,
+        parts,
     )
 }

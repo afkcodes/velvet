@@ -182,8 +182,12 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
             else -> Unit
         }
     }
+    // The stats reach down to the transport's top and no further, and scroll inside that.
     state.stats?.let {
-        StatsOverlay(it, Modifier.align(Alignment.TopEnd).padding(end = PanelEdge, top = VelvetSpacing.xxl * 2))
+        StatsOverlay(
+            it,
+            Modifier.align(Alignment.TopEnd).padding(end = PanelEdge, top = VelvetSpacing.xxl * 2, bottom = BottomLift),
+        )
     }
     state.resume?.let {
         ResumePill(

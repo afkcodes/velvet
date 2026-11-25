@@ -75,13 +75,21 @@ internal object DiagnosticsMapping {
             frameRate = format.frameRate.takeIf { it != Format.NO_VALUE.toFloat() && it > 0f },
             hdr = if (isDolbyVision) HdrFormat.DOLBY_VISION else hdrOf(format),
             dolbyVisionProfile = converted?.fromProfile?.toString() ?: profile,
-            declaredBitrate = format.bitrate.takeIf { it != Format.NO_VALUE },
             decoderName = decoderName,
             baseLayerOnly = isDolbyVision && decoderName != null && decoderName !in dolbyVisionDecoders,
             dolbyVisionConversion =
                 converted?.let { DolbyVisionConversion(toProfile = profile.orEmpty(), converter = it.library) },
+            details = VideoDetailsMapping.details(format, dolbyVision),
+            bitrate = declaredBitrate(format),
         )
     }
+
+    /** The bitrates the container declares for [format]'s track: none, either or both. */
+    fun declaredBitrate(format: Format): TrackBitrate =
+        TrackBitrate(
+            declaredAverageBps = format.averageBitrate.takeIf { it != Format.NO_VALUE },
+            declaredPeakBps = format.peakBitrate.takeIf { it != Format.NO_VALUE },
+        )
 
     /**
      * @param outputEncoding the `C.ENCODING_*` the audio output was opened with, or null before it opened.
@@ -109,6 +117,7 @@ internal object DiagnosticsMapping {
             outputEncoding = outputEncoding?.let { outputEncodingNames[it] ?: "Encoding $it" },
             decoderName = decoderName,
             outputChannels = sent?.let { channels -> deviceChannels?.takeIf { it in 1 until channels } ?: channels },
+            bitrate = declaredBitrate(format),
         )
     }
 

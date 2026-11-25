@@ -74,7 +74,7 @@ internal object TrackLabeler {
 
     fun audio(format: Format, id: TrackId, isSelected: Boolean, locale: Locale): AudioTrackOption {
         val title = format.label.orEmpty()
-        val atmos = isAtmos(format, title)
+        val atmos = isAtmos(format)
         val commentary = format.roleFlags and C.ROLE_FLAG_COMMENTARY != 0 || commentaryTitle.containsMatchIn(title)
         val name = name(format, locale)
         val label =
@@ -91,19 +91,34 @@ internal object TrackLabeler {
     }
 
     fun subtitle(format: Format, id: TrackId, isSelected: Boolean, locale: Locale): SubtitleTrackOption {
-        val title = format.label.orEmpty()
-        val mimeType = originalMimeType(format)
-        val closedCaptions = mimeType == MimeTypes.APPLICATION_CEA608 || mimeType == MimeTypes.APPLICATION_CEA708
-        val forced = format.selectionFlags and C.SELECTION_FLAG_FORCED != 0 || forcedTitle.containsMatchIn(title)
-        val sdh = closedCaptions || format.roleFlags and SDH_ROLES != 0 || sdhTitle.containsMatchIn(title)
+        val facts = SubtitleFacts.of(format)
         val name = name(format, locale)
-        val captions = (if (closedCaptions) "CC" else "SDH").takeIf { sdh }
-        val label =
-            listOfNotNull(name, "Forced".takeIf { forced }, captions, mimeType?.let { subtitleFormatNames[it] })
-                .joinToString(SEPARATOR)
-        val badge = if (forced) "Forced" else captions
+        val badge = if (facts.forced) "Forced" else facts.captions
         val language = LanguageCodes.normalize(format.language)
-        return SubtitleTrackOption(id, label, language, forced, sdh, isSelected, name, badge)
+        return SubtitleTrackOption(id, label(name, facts), language, facts.forced, facts.sdh, isSelected, name, badge)
+    }
+
+    /** What a subtitle track is, as the picker says it: "English · Forced · PGS". */
+    fun subtitleLabel(format: Format, locale: Locale): String = label(name(format, locale), SubtitleFacts.of(format))
+
+    private fun label(name: String, facts: SubtitleFacts): String =
+        listOfNotNull(name, "Forced".takeIf { facts.forced }, facts.captions, facts.formatName).joinToString(SEPARATOR)
+
+    /** A subtitle track's flags, from the stream and from its title: forced, for the deaf (SDH, or CC), its format. */
+    private class SubtitleFacts(val forced: Boolean, val sdh: Boolean, val captions: String?, val formatName: String?) {
+        companion object {
+            fun of(format: Format): SubtitleFacts {
+                val title = format.label.orEmpty()
+                val mimeType = originalMimeType(format)
+                val closedCaptions =
+                    mimeType == MimeTypes.APPLICATION_CEA608 || mimeType == MimeTypes.APPLICATION_CEA708
+                val forced =
+                    format.selectionFlags and C.SELECTION_FLAG_FORCED != 0 || forcedTitle.containsMatchIn(title)
+                val sdh = closedCaptions || format.roleFlags and SDH_ROLES != 0 || sdhTitle.containsMatchIn(title)
+                val captions = (if (closedCaptions) "CC" else "SDH").takeIf { sdh }
+                return SubtitleFacts(forced, sdh, captions, mimeType?.let { subtitleFormatNames[it] })
+            }
+        }
     }
 
     /** Commentary goes after every other track; each group keeps the order the file has. */
@@ -113,10 +128,13 @@ internal object TrackLabeler {
     private fun name(format: Format, locale: Locale): String =
         LanguageCodes.displayName(format.language, locale) ?: format.label?.takeIf { it.isNotBlank() } ?: UNKNOWN
 
-    // Containers rarely mark Atmos on the stream itself, so E-AC-3 and TrueHD rely on the title the muxer wrote.
-    private fun isAtmos(format: Format, title: String): Boolean =
+    /**
+     * Whether an audio track carries Dolby Atmos. Containers rarely mark it on the stream itself, so E-AC-3 and TrueHD
+     * rely on the title the muxer wrote.
+     */
+    fun isAtmos(format: Format): Boolean =
         format.sampleMimeType == MimeTypes.AUDIO_E_AC3_JOC ||
-            (format.sampleMimeType in codecsWithAtmosTitle && atmosTitle.containsMatchIn(title))
+            (format.sampleMimeType in codecsWithAtmosTitle && atmosTitle.containsMatchIn(format.label.orEmpty()))
 
     private fun codecAndChannels(format: Format): String? =
         listOfNotNull(audioCodecName(format.sampleMimeType), channelLayout(format.channelCount))

@@ -49,24 +49,28 @@ internal object ExoPlayers {
      * - The picture's frame rate is also offered to the display on Android 11+ (Media3's default strategy, seamless
      *   switches only); [FrameRateMatcher] covers the rest.
      * - The player takes audio focus and pauses when headphones are unplugged.
+     * - What the stats read while it plays (the buffer's memory, the bytes downloaded, each track's bitrate, the frames
+     *   converted) is kept in [parts].
      */
     fun create(
         context: Context,
         headers: StreamHeaders,
         logger: Logger,
         tuning: PlaybackTuning = PlaybackTuning(),
+        parts: EngineParts = EngineParts(),
     ): ExoPlayer {
         val http =
             DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
                 .setReadTimeoutMs(READ_TIMEOUT_MS)
+                .setTransferListener(parts.downloads)
         val mediaSources =
-            DefaultMediaSourceFactory(headers.wrap(http), extractorsFactory(context, logger))
+            DefaultMediaSourceFactory(headers.wrap(http), extractorsFactory(context, logger, parts))
                 .setLoadErrorHandlingPolicy(RetryPolicy())
         return ExoPlayer.Builder(context, renderersFactory(context, tuning))
             .setMediaSourceFactory(mediaSources)
-            .setLoadControl(BufferPolicy.loadControl())
+            .setLoadControl(BufferPolicy.loadControl(allocator = parts.allocator))
             .setAudioAttributes(PlaybackAudio.attributes, /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setSeekBackIncrementMs(SEEK_INCREMENT_MS)
@@ -77,10 +81,15 @@ internal object ExoPlayers {
     /**
      * Media3's extractors for every container, with each video track's samples passed through [Profile7TrackOutput]:
      * Dolby Vision profile 7 reaches the decoder as profile 8.1 where a Dolby Vision decoder here takes profile 8 and
-     * libdovi (third_party/libdovi) loads; every other track is left as the extractor writes it.
+     * libdovi (third_party/libdovi) loads. Every audio and video track's samples are measured for the stats ([parts]);
+     * the samples themselves are left as the extractor writes them.
      */
-    fun extractorsFactory(context: Context, logger: Logger): ExtractorsFactory =
-        DolbyVisionExtractorsFactory(DefaultExtractorsFactory(), Profile7Conversion.of(context, logger))
+    fun extractorsFactory(context: Context, logger: Logger, parts: EngineParts = EngineParts()): ExtractorsFactory =
+        PlayerExtractorsFactory(
+            DefaultExtractorsFactory(),
+            Profile7Conversion.of(context, logger, parts.conversion),
+            parts.tracks,
+        )
 
     /**
      * The renderers, in the order the player tries them for a track: the device's own (hardware decoders first, and for

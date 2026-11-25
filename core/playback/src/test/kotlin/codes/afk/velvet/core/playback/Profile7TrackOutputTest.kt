@@ -38,7 +38,8 @@ class Profile7TrackOutputTest {
     private val logger = RecordingLogger()
     // The sample queue takes formats one after the other; the fake takes them so when it deduplicates.
     private val output = FakeTrackOutput(C.TRACK_TYPE_VIDEO, true)
-    private val track = Profile7TrackOutput(output, conversion(converter, logger = logger))
+    private val dolbyVision = conversion(converter, logger = logger)
+    private val track = Profile7TrackOutput(output, dolbyVision)
 
     private fun frame(seed: Int = 0) = unit(slice(TRAIL, 400, seed), enhancement(), enhancement(30), rpu)
 
@@ -123,6 +124,23 @@ class Profile7TrackOutputTest {
 
         assertArrayEquals(unit(slice(TRAIL, 400, seed = 1)), output.getSampleData(0))
         assertArrayEquals(converted(seed = 2), output.getSampleData(1))
+    }
+
+    @Test
+    fun `the frames converted and the RPUs that failed are counted for the stats, and reset for new media`() {
+        track.format(profile7)
+
+        sample(keyFrame, 1, C.BUFFER_FLAG_KEY_FRAME)
+        converter.fails = true
+        sample(frame(seed = 1), 2)
+        converter.fails = false
+        sample(frame(seed = 2), 3)
+
+        assertEquals(3L, dolbyVision.counts.framesConverted)
+        assertEquals(1L, dolbyVision.counts.rpusFailed)
+        dolbyVision.counts.reset()
+        assertEquals(0L, dolbyVision.counts.framesConverted)
+        assertEquals(0L, dolbyVision.counts.rpusFailed)
     }
 
     @Test

@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.player
 
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -205,6 +207,15 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun statsForNerdsScrolledToTheNetwork() {
+        show(PhoneSamples.stats)
+        // The section after Network brought up from below: Network stands whole above it.
+        compose.onNodeWithText("DISPLAY & DEVICE").performScrollTo()
+        compose.waitForIdle()
+        capture("phone-player-stats-network")
+    }
+
+    @Test
     fun subtitlesOverTheFilm() {
         show(PhoneSamples.playing.copy(controlsVisible = false), phoneLive(PlayerSamples.cue))
         capture("phone-player-subtitles")
@@ -286,5 +297,13 @@ class PlayerTvScreenshotTest : TvScreenshotTest() {
     fun statsOverlay() {
         show(PlayerSamples.statsOverlay)
         capture("tv-player-stats")
+    }
+
+    @Test
+    fun statsOverlayScrolledToTheNetwork() {
+        show(PlayerSamples.statsOverlay)
+        compose.onNodeWithText("DISPLAY & DEVICE").performScrollTo()
+        compose.waitForIdle()
+        capture("tv-player-stats-network")
     }
 }

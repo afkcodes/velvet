@@ -10,6 +10,7 @@ import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.playback.AudioTrackOption
 import codes.afk.velvet.core.playback.HdrFormat
+import codes.afk.velvet.core.playback.NetworkDiagnostics
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackProgress
@@ -151,12 +152,7 @@ internal abstract class PlayerViewModelTestBase {
 
     val diagnostics =
         PlaybackDiagnostics(
-            video = VideoDiagnostics("HEVC", 3840, 2160, 23.976f, HdrFormat.HDR10, null, null, "c2.hevc"),
-            audio = null,
-            currentBitrateBps = null,
-            averageBitrateBps = null,
-            bufferedDurationMs = 12_000,
-            droppedFrames = 0,
-            displayMode = null,
+            video = VideoDiagnostics("HEVC", 3840, 2160, 23.976f, HdrFormat.HDR10, null, "c2.hevc"),
+            network = NetworkDiagnostics(bufferedMs = 12_000),
         )
 }

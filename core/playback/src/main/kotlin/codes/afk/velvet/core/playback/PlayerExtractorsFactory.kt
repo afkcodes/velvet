@@ -16,14 +16,17 @@ import androidx.media3.extractor.TrackOutput
 import androidx.media3.extractor.text.SubtitleParser
 
 /**
- * The extractors [extractors] makes, each with the video tracks it finds handed to a [Profile7TrackOutput], which
- * converts Dolby Vision profile 7 to 8.1 where [conversion] says so. Every other track gets the player's own output,
- * untouched; the extractors themselves are unchanged.
+ * The extractors [extractors] makes, with the tracks they find decorated where they meet the sample queue: every audio
+ * and video track is measured by a [MeteredTrackOutput] registered with [meters], and each video track goes first
+ * through a [Profile7TrackOutput], which converts Dolby Vision profile 7 to 8.1 where [conversion] says so (so what is
+ * measured is what the decoder gets). Subtitle tracks get the player's own output, untouched; the extractors themselves
+ * are unchanged.
  */
 @OptIn(UnstableApi::class, ExperimentalApi::class)
-internal class DolbyVisionExtractorsFactory(
+internal class PlayerExtractorsFactory(
     private val extractors: ExtractorsFactory,
     private val conversion: Profile7Conversion,
+    private val meters: TrackMeters = TrackMeters(),
 ) : ExtractorsFactory {
     override fun createExtractors(): Array<Extractor> = decorated(extractors.createExtractors())
 
@@ -52,22 +55,34 @@ internal class DolbyVisionExtractorsFactory(
     }
 
     private fun decorated(created: Array<Extractor>): Array<Extractor> =
-        Array(created.size) { DolbyVisionExtractor(created[it], conversion) }
+        Array(created.size) { PlayerExtractor(created[it], conversion, meters) }
 }
 
-/** [extractor] as it is, but for the output it writes to. */
+/** [extractor] as it is, but for the output it writes to; a seek starts its tracks' meters on a new run of media. */
 @OptIn(UnstableApi::class)
-private class DolbyVisionExtractor(private val extractor: Extractor, private val conversion: Profile7Conversion) :
-    Extractor {
+private class PlayerExtractor(
+    private val extractor: Extractor,
+    private val conversion: Profile7Conversion,
+    private val meters: TrackMeters,
+) : Extractor {
+    private var output: PlayerExtractorOutput? = null
+
     override fun sniff(input: ExtractorInput): Boolean = extractor.sniff(input)
 
     override fun getSniffFailureDetails(): List<SniffFailure> = extractor.sniffFailureDetails
 
-    override fun init(output: ExtractorOutput) = extractor.init(DolbyVisionOutput(output, conversion))
+    override fun init(output: ExtractorOutput) {
+        val decorated = PlayerExtractorOutput(output, conversion, meters)
+        this.output = decorated
+        extractor.init(decorated)
+    }
 
     override fun read(input: ExtractorInput, seekPosition: PositionHolder): Int = extractor.read(input, seekPosition)
 
-    override fun seek(position: Long, timeUs: Long) = extractor.seek(position, timeUs)
+    override fun seek(position: Long, timeUs: Long) {
+        output?.seek()
+        extractor.seek(position, timeUs)
+    }
 
     override fun release() = extractor.release()
 
@@ -75,17 +90,28 @@ private class DolbyVisionExtractor(private val extractor: Extractor, private val
     override fun getUnderlyingImplementation(): Extractor = extractor.underlyingImplementation
 }
 
-/** The player's output, with each video track's output decorated once. */
+/** The player's output, with each audio and video track's output decorated once. */
 @OptIn(UnstableApi::class)
-private class DolbyVisionOutput(private val output: ExtractorOutput, private val conversion: Profile7Conversion) :
-    ExtractorOutput {
-    private val videoTracks = HashMap<Int, TrackOutput>()
+private class PlayerExtractorOutput(
+    private val output: ExtractorOutput,
+    private val conversion: Profile7Conversion,
+    private val meters: TrackMeters,
+) : ExtractorOutput {
+    private val tracks = HashMap<Int, TrackOutput>()
+    private val trackMeters = ArrayList<TrackMeter>()
 
     override fun track(id: Int, type: Int): TrackOutput =
-        if (type != C.TRACK_TYPE_VIDEO) output.track(id, type)
-        else videoTracks.getOrPut(id) { Profile7TrackOutput(output.track(id, type), conversion) }
+        if (!MeteredTrackOutput.measures(type)) output.track(id, type) else tracks.getOrPut(id) { decorated(id, type) }
+
+    private fun decorated(id: Int, type: Int): TrackOutput {
+        val meter = meters.register(type).also { trackMeters += it }
+        val metered = MeteredTrackOutput(output.track(id, type), meter)
+        return if (type == C.TRACK_TYPE_VIDEO) Profile7TrackOutput(metered, conversion) else metered
+    }
 
     override fun endTracks() = output.endTracks()
 
     override fun seekMap(seekMap: SeekMap) = output.seekMap(seekMap)
+
+    fun seek() = trackMeters.forEach(TrackMeter::seek)
 }

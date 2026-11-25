@@ -66,9 +66,10 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
 
                 model.controls.onToggleStats()
 
-                val rows = expectMostRecentItem().stats!!.associate { it.label to it.value }
-                assertEquals("HEVC · 3840 × 2160", rows["Video"])
-                assertEquals("12 s ahead", rows["Buffer"])
+                val stats = expectMostRecentItem().stats!!
+                assertEquals("HEVC", stats.section("Video")["Codec"])
+                assertEquals("3840 × 2160", stats.section("Video")["Size"])
+                assertEquals("12 s", stats.section("Network")["Buffer"])
 
                 model.controls.onToggleStats()
                 assertNull(expectMostRecentItem().stats)
@@ -92,8 +93,8 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
             assertEquals("This release's audio (DTS:X) can't play here.", playing.soundNotice?.message)
 
             model.controls.onToggleStats()
-            val rows = expectMostRecentItem().stats!!.associate { it.label to it.value }
-            assertEquals("DTS:X → no decoder here → no sound", rows["Audio"])
+            val stats = expectMostRecentItem().stats!!
+            assertEquals("DTS:X → no decoder here → no sound", stats.section("Audio")["Way out"])
         }
     }
 

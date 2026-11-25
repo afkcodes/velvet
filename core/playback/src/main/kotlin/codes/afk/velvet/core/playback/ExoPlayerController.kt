@@ -24,15 +24,19 @@ import kotlinx.coroutines.flow.stateIn
  *
  * Owns a [MediaSession], so the remote's media keys, Bluetooth controls and the system's "Now playing" reach the player
  * while the player screen is open. There is no background service: the session lives and dies with this controller.
+ *
+ * [parts] are the ones [player] was built with ([ExoPlayers.create]): the stats read the buffer, the downloads, the
+ * tracks' bitrates and the Dolby Vision conversion from them.
  */
 @OptIn(UnstableApi::class)
 internal class ExoPlayerController(
-    context: Context,
+    private val context: Context,
     private val player: ExoPlayer,
     private val streamHeaders: StreamHeaders,
     scope: CoroutineScope,
     private val logger: Logger,
     private val tuning: PlaybackTuning = PlaybackTuning(),
+    private val parts: EngineParts = EngineParts(),
 ) : PlayerController {
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val ownScope = CoroutineScope(scope.coroutineContext + job)
@@ -45,10 +49,14 @@ internal class ExoPlayerController(
     }
     private val collector =
         DiagnosticsCollector(
-                deviceChannels = { PlaybackAudio.deviceChannels(context) },
                 dolbyVisionDecoders = { dolbyVisionDecoderNames },
+                outputDevice = { PlaybackAudio.outputDevice(context) },
+                parts = parts,
             )
             .also { it.listeners.forEach(player::addAnalyticsListener) }
+
+    /** Where [PlayerSurface] lays the picture out; the stats say how large it is drawn. */
+    internal val pictureLayout = PictureLayout()
     private val tracks = TrackSelection(player)
     private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
     private val cueTracker = CueTracker().also(player::addListener)
@@ -62,13 +70,7 @@ internal class ExoPlayerController(
             .stateIn(ownScope, SharingStarted.WhileSubscribed(), PlaybackProgress.Zero)
 
     override val diagnostics: StateFlow<PlaybackDiagnostics> =
-        every(DIAGNOSTICS_PERIOD_MS) {
-                collector.snapshot(
-                    player.totalBufferedDuration,
-                    currentDisplayMode(context),
-                    displayHdrFormats(context),
-                )
-            }
+        every(DIAGNOSTICS_PERIOD_MS) { collector.snapshot(player.readings(context, parts, pictureLayout)) }
             .stateIn(ownScope, SharingStarted.WhileSubscribed(), PlaybackDiagnostics.Empty)
 
     override val cues: StateFlow<SubtitleCues> = cueTracker.state
@@ -86,7 +88,7 @@ internal class ExoPlayerController(
         )
         streamHeaders.use(request)
         tracks.reset(request)
-        collector.reset()
+        collector.reset(request, atMs = player.clock.elapsedRealtime())
         cueTracker.reset()
         val item = MediaItems.of(request)
         if (ExoPlayers.canPlay(item)) {
@@ -158,6 +160,21 @@ private fun <T> every(periodMs: Long, read: () -> T): Flow<T> = flow {
         delay(periodMs)
     }
 }
+
+/** What one snapshot of the stats reads off the player and the screen: the moment's buffer, tracks and counters. */
+@OptIn(UnstableApi::class)
+private fun ExoPlayer.readings(context: Context, parts: EngineParts, layout: PictureLayout) =
+    EngineReadings(
+        bufferedMs = totalBufferedDuration,
+        display = DisplayDiagnostics(currentDisplayMode(context), displayHdrFormats(context)),
+        bufferedBytes = parts.allocator.totalBytesAllocated.toLong(),
+        tracks = currentTracks,
+        // The playback thread counts; this makes its counts visible here.
+        videoCounters = videoDecoderCounters?.also { it.ensureUpdated() },
+        videoSize = videoSize,
+        layout = layout,
+        nowMs = clock.elapsedRealtime(),
+    )
 
 private fun ExoPlayer.progress() =
     PlaybackProgress(

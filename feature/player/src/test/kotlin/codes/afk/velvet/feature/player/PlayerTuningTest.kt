@@ -3,6 +3,10 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.TitleChoices
+import codes.afk.velvet.core.playback.DisplayDiagnostics
+import codes.afk.velvet.core.playback.DolbyVisionConversion
+import codes.afk.velvet.core.playback.FrameCounts
+import codes.afk.velvet.core.playback.HdrFormat
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.testing.report
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -254,73 +258,68 @@ internal class PlayerTuningTest : MomentsTestBase() {
 
     @Test
     fun `the stats say what the screen makes of a Dolby Vision picture`() {
-        val rows =
+        val video =
             statsOf(
-                diagnostics.copy(
-                    video =
-                        diagnostics.video?.copy(
-                            hdr = codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION,
-                            dolbyVisionProfile = "8.1",
-                        ),
-                    displayHdrFormats = setOf(codes.afk.velvet.core.playback.HdrFormat.HDR10),
+                    diagnostics.copy(
+                        video =
+                            diagnostics.video?.copy(
+                                hdr = HdrFormat.DOLBY_VISION,
+                                dolbyVisionProfile = "8.1",
+                                frames = FrameCounts(0, 0, 0, 0),
+                            ),
+                        display = DisplayDiagnostics(hdrFormats = setOf(HdrFormat.HDR10)),
+                    )
                 )
-            )
+                .section("Video")
 
-        assertEquals("Dolby Vision 8.1 → HDR10", rows.first { it.label == "Picture" }.value)
-        assertEquals("0 frames", rows.first { it.label == "Dropped" }.value)
+        assertEquals("Dolby Vision 8.1 → HDR10", video["Picture"])
+        assertEquals("0 shown · 0 dropped · 0 skipped", video["Frames"])
     }
 
     @Test
     fun `the stats say a Dolby Vision stream plays its base layer when no Dolby Vision decoder takes it`() {
-        fun picture(display: Set<codes.afk.velvet.core.playback.HdrFormat>) =
+        fun picture(display: Set<HdrFormat>) =
             statsOf(
                     diagnostics.copy(
                         video =
                             diagnostics.video?.copy(
-                                hdr = codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION,
+                                hdr = HdrFormat.DOLBY_VISION,
                                 dolbyVisionProfile = "7",
                                 baseLayerOnly = true,
                                 decoderName = "c2.qti.hevc.decoder",
                             ),
-                        displayHdrFormats = display,
+                        display = DisplayDiagnostics(hdrFormats = display),
                     )
                 )
-                .associate { it.label to it.value }
+                .section("Video")
 
-        val hdr10 = setOf(codes.afk.velvet.core.playback.HdrFormat.HDR10)
+        val hdr10 = setOf(HdrFormat.HDR10)
         assertEquals("Dolby Vision 7 → HDR10 base layer", picture(hdr10)["Picture"])
-        assertEquals("c2.qti.hevc.decoder", picture(hdr10)["Video decoder"])
-        assertEquals(
-            "Dolby Vision 7 → HDR10 base layer → SDR",
-            picture(setOf(codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION))["Picture"],
-        )
+        assertEquals("c2.qti.hevc.decoder", picture(hdr10)["Decoder"])
+        assertEquals("Dolby Vision 7 → HDR10 base layer → SDR", picture(setOf(HdrFormat.DOLBY_VISION))["Picture"])
     }
 
     @Test
-    fun `the stats say a profile 7 stream is converted to 8_1, and by which libdovi`() {
-        fun stats(display: Set<codes.afk.velvet.core.playback.HdrFormat>) =
+    fun `the stats say a profile 7 stream is converted to 8_1, by which libdovi and how it goes`() {
+        fun stats(display: Set<HdrFormat>) =
             statsOf(
                     diagnostics.copy(
                         video =
                             diagnostics.video?.copy(
-                                hdr = codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION,
+                                hdr = HdrFormat.DOLBY_VISION,
                                 dolbyVisionProfile = "7",
                                 decoderName = "c2.dolby.decoder.hevc",
-                                dolbyVisionConversion =
-                                    codes.afk.velvet.core.playback.DolbyVisionConversion("8.1", "libdovi 3.4.0"),
+                                dolbyVisionConversion = DolbyVisionConversion("8.1", "libdovi 3.4.0", 41_232, 3),
                             ),
-                        displayHdrFormats = display,
+                        display = DisplayDiagnostics(hdrFormats = display),
                     )
                 )
-                .associate { it.label to it.value }
+                .section("Video")
 
-        val dolbyVisionScreen = stats(setOf(codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION))
+        val dolbyVisionScreen = stats(setOf(HdrFormat.DOLBY_VISION))
         assertEquals("Dolby Vision 7 → 8.1 (converted)", dolbyVisionScreen["Picture"])
-        assertEquals("libdovi 3.4.0", dolbyVisionScreen["Converter"])
-        assertEquals(
-            "Dolby Vision 7 → 8.1 (converted) → HDR10",
-            stats(setOf(codes.afk.velvet.core.playback.HdrFormat.HDR10))["Picture"],
-        )
-        assertNull(statsOf(diagnostics).associate { it.label to it.value }["Converter"])
+        assertEquals("libdovi 3.4.0 · 41,232 frames · 3 RPUs failed", dolbyVisionScreen["Converter"])
+        assertEquals("Dolby Vision 7 → 8.1 (converted) → HDR10", stats(setOf(HdrFormat.HDR10))["Picture"])
+        assertNull(statsOf(diagnostics).section("Video")["Converter"])
     }
 }
