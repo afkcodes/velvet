@@ -16,20 +16,20 @@ import codes.afk.velvet.core.model.StreamSource
 private const val BEFORE = """(?<![\p{L}\p{N}])"""
 private const val AFTER = """(?![\p{L}\p{N}])"""
 
-private fun word(pattern: String) = Regex("$BEFORE(?:$pattern)$AFTER", RegexOption.IGNORE_CASE)
+internal fun word(pattern: String) = Regex("$BEFORE(?:$pattern)$AFTER", RegexOption.IGNORE_CASE)
 
 /** A height in pixels; it says more than "4K" or "UHD", which also tag 1080p encodes of a UHD source. */
 private val PixelHeights = word("2160p|1080p|720p|480p")
 private val UhdWords = word("4k|uhd")
 
-private val DolbyVisionWords = word("""DV|DoVi|Dolby[ ._-]?Vision""")
-private val Hdr10PlusWords = Regex("""$BEFORE(?:HDR10\+|HDR10Plus$AFTER)""", RegexOption.IGNORE_CASE)
+internal val DolbyVisionWords = word("""(?:DV|DoVi)[578]?|Dolby[ ._-]?Vision""")
+internal val Hdr10PlusWords = Regex("""$BEFORE(?:HDR10\+|HDR10Plus$AFTER)""", RegexOption.IGNORE_CASE)
 
 /**
  * A bare "HDR" counts as HDR10: release names use it for HDR10, the format every HDR video carries at least, and name
  * HDR10+ and Dolby Vision outright. "HLG" and "SDR" are not counted.
  */
-private val Hdr10Words = word("HDR10|HDR")
+internal val Hdr10Words = word("HDR10|HDR")
 
 private val AtmosWords = word("Atmos")
 

@@ -11,6 +11,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeQualityRepository
@@ -79,8 +80,9 @@ abstract class DetailViewModelTestBase {
                 streams,
                 subtitles,
                 preferences,
-                ReleasePicker(streams, preferences, holder, main.dispatcher),
+                ReleasePicker(streams, preferences, holder, FakePlaybackCapabilities(), main.dispatcher),
                 quality,
+                FakePlaybackCapabilities(),
                 main.dispatcher,
             ),
             TitleMarks(progress, watchlist, CardActions(progress, watchlist, meta, FixedClock())),
