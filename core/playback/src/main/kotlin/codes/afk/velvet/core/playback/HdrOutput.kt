@@ -11,8 +11,18 @@ package codes.afk.velvet.core.playback
  * @param stream the HDR format of the stream, null for SDR.
  * @param dolbyVisionProfile the stream's Dolby Vision profile such as "8.1", when it is Dolby Vision.
  * @param display the HDR formats the screen accepts.
+ * @param baseLayerOnly whether the decoder plays a Dolby Vision stream's base layer, as when the device has no Dolby
+ *   Vision decoder for the profile: the screen then never gets Dolby Vision, whatever it accepts.
  */
-public fun hdrShownOn(stream: HdrFormat?, dolbyVisionProfile: String?, display: Set<HdrFormat>): HdrFormat? {
+public fun hdrShownOn(
+    stream: HdrFormat?,
+    dolbyVisionProfile: String?,
+    display: Set<HdrFormat>,
+    baseLayerOnly: Boolean = false,
+): HdrFormat? {
+    if (baseLayerOnly && stream == HdrFormat.DOLBY_VISION) {
+        return dolbyVisionBaseLayer(dolbyVisionProfile)?.takeIf { it in display }
+    }
     val fallback =
         when (stream) {
             HdrFormat.DOLBY_VISION -> dolbyVisionBaseLayer(dolbyVisionProfile)
@@ -24,7 +34,10 @@ public fun hdrShownOn(stream: HdrFormat?, dolbyVisionProfile: String?, display: 
     return if (stream in display) stream else fallback?.takeIf { it in display }
 }
 
-private fun dolbyVisionBaseLayer(profile: String?): HdrFormat? =
+/**
+ * What a Dolby Vision stream's base layer is, from its [profile] such as "7" or "8.4"; null when it is SDR or absent.
+ */
+public fun dolbyVisionBaseLayer(profile: String?): HdrFormat? =
     when (profile) {
         "7",
         "8",

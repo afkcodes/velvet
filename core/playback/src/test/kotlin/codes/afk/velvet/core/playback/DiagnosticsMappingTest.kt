@@ -216,4 +216,29 @@ class DiagnosticsMappingTest {
         assertFalse(result.isPassthrough)
         assertNull(result.outputEncoding)
     }
+
+    private fun dolbyVisionOn(decoder: String?, dolbyVisionDecoders: Set<String>) =
+        DiagnosticsMapping.video(
+            Format.Builder().setSampleMimeType(MimeTypes.VIDEO_DOLBY_VISION).setCodecs("dvhe.07.06").build(),
+            decoder,
+            dolbyVisionDecoders,
+        )
+
+    @Test
+    fun `a Dolby Vision stream on a decoder that is not a Dolby Vision one plays its base layer`() {
+        val result = dolbyVisionOn("c2.qti.hevc.decoder", setOf("c2.dolby.decoder.hevc"))
+        assertTrue(result.baseLayerOnly)
+        assertEquals("7", result.dolbyVisionProfile)
+    }
+
+    @Test
+    fun `a Dolby Vision stream on a Dolby Vision decoder plays as Dolby Vision`() {
+        assertFalse(dolbyVisionOn("c2.dolby.decoder.hevc", setOf("c2.dolby.decoder.hevc")).baseLayerOnly)
+    }
+
+    @Test
+    fun `before a decoder starts nothing is said about the base layer, and a plain stream has none`() {
+        assertFalse(dolbyVisionOn(null, emptySet()).baseLayerOnly)
+        assertFalse(video(MimeTypes.VIDEO_H265, colorInfo = pq()).baseLayerOnly)
+    }
 }

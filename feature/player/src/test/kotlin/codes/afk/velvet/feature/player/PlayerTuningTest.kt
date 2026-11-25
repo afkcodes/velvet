@@ -269,4 +269,30 @@ internal class PlayerTuningTest : MomentsTestBase() {
         assertEquals("Dolby Vision 8.1 → HDR10", rows.first { it.label == "Picture" }.value)
         assertEquals("0 frames", rows.first { it.label == "Dropped" }.value)
     }
+
+    @Test
+    fun `the stats say a Dolby Vision stream plays its base layer when no Dolby Vision decoder takes it`() {
+        fun picture(display: Set<codes.afk.velvet.core.playback.HdrFormat>) =
+            statsOf(
+                    diagnostics.copy(
+                        video =
+                            diagnostics.video?.copy(
+                                hdr = codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION,
+                                dolbyVisionProfile = "7",
+                                baseLayerOnly = true,
+                                decoderName = "c2.qti.hevc.decoder",
+                            ),
+                        displayHdrFormats = display,
+                    )
+                )
+                .associate { it.label to it.value }
+
+        val hdr10 = setOf(codes.afk.velvet.core.playback.HdrFormat.HDR10)
+        assertEquals("Dolby Vision 7 → HDR10 base layer", picture(hdr10)["Picture"])
+        assertEquals("c2.qti.hevc.decoder", picture(hdr10)["Video decoder"])
+        assertEquals(
+            "Dolby Vision 7 → HDR10 base layer → SDR",
+            picture(setOf(codes.afk.velvet.core.playback.HdrFormat.DOLBY_VISION))["Picture"],
+        )
+    }
 }

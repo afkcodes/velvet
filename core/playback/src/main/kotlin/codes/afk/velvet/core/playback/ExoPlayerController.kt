@@ -40,10 +40,15 @@ internal class ExoPlayerController(
     // next one down with it.
     internal val session =
         MediaSession.Builder(context, player).setId("velvet-${sessionCount.incrementAndGet()}").build()
-    private val collector = DiagnosticsCollector {
-        PlaybackAudio.deviceChannels(context)
+    private val dolbyVisionDecoderNames by lazy {
+        DolbyVisionFallback.decodersOf(HardwareFirstSelector).map { it.name }.toSet()
     }
-        .also { it.listeners.forEach(player::addAnalyticsListener) }
+    private val collector =
+        DiagnosticsCollector(
+                deviceChannels = { PlaybackAudio.deviceChannels(context) },
+                dolbyVisionDecoders = { dolbyVisionDecoderNames },
+            )
+            .also { it.listeners.forEach(player::addAnalyticsListener) }
     private val tracks = TrackSelection(player)
     private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
     private val cueTracker = CueTracker().also(player::addListener)

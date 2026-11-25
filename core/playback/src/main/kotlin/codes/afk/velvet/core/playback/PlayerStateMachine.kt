@@ -32,6 +32,13 @@ internal class PlayerStateMachine(
     private var hasPlayed = false
     private var error: PlaybackError? = null
     private var bufferingTicker: Job? = null
+    private val noPicture =
+        FirstFrameWatchdog(player, scope, logger) {
+            // Stopping keeps the position and lets a retry prepare again; the sound must not play behind the error.
+            player.stop()
+            error = PlaybackError.UnsupportedFormat
+            refresh()
+        }
 
     val state: StateFlow<PlayerState>
         get() = mutableState
@@ -41,6 +48,7 @@ internal class PlayerStateMachine(
     fun detach() {
         player.removeListener(this)
         bufferingTicker?.cancel()
+        noPicture.cancel()
         mutableState.value = PlayerState()
     }
 
@@ -62,6 +70,12 @@ internal class PlayerStateMachine(
     /** The same media is being prepared again after an error. */
     fun onRetry() {
         error = null
+        noPicture.reset()
+        refresh()
+    }
+
+    override fun onRenderedFirstFrame() {
+        noPicture.onFirstFrame()
         refresh()
     }
 
@@ -110,6 +124,7 @@ internal class PlayerStateMachine(
                 videoAspectRatio = player.videoSize.displayAspect(),
             )
         keepBufferingProgressMoving(status)
+        noPicture.check(hasError = error != null)
     }
 
     // The player sends no event while the buffer fills, so the percentage is polled for as long as it is shown.

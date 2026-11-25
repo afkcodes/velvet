@@ -15,6 +15,7 @@ engine on Media3; native modules where Media3 stops). The player's look follows 
 | Media3 ExoPlayer engine with hardware decoders, renderers chosen per device capability | Media3 | P2 |
 | Containers: MKV, MP4/MOV, TS/M2TS, WebM, AVI, FLV | Media3 extractors | P2 |
 | HLS links (`.m3u8`), which some add-ons serve; any other streaming kind (DASH, Smooth Streaming, RTSP) ends on "Can't play this release" with Choose another, never a crash | Media3's HLS module; the controller checks the link's kind before the player sees it | P2 · built |
+| A video that shows no picture within 6 s of playing with its data buffered fails as "Can't play this release" (Choose another) instead of waiting forever; pausing, buffering, audio-only media and a closed surface never trip it | `PlayerStateMachine` first-frame watchdog | P2 · built |
 | Video codecs: H.264, HEVC 8/10-bit, VP9, AV1 (hardware where present), MPEG-2, VC-1 where the device decodes it | Media3 + device decoders | P2 |
 | Software AV1 when the device has no hardware decoder | Media3 AV1 extension (libgav1/dav1d), built from source | P4 |
 | mpv fallback engine for files ExoPlayer can't play (odd codecs, anime typesetting), behind the same `PlayerController` | Own JNI module over libmpv (LGPL build) | P4 |
@@ -26,7 +27,8 @@ engine on Media3; native modules where Media3 stops). The player's look follows 
 | --- | --- | --- |
 | HDR10, HDR10+, HLG passed to the display | Media3 + `Display.HdrCapabilities` | P2 |
 | Dolby Vision profiles 5 and 8.1 in hardware; 8.1 falls back to HDR10 on non-DV screens | Media3 `MediaCodecSelector` per device | P2 |
-| Dolby Vision profile 7 (UHD Blu-ray remux): RPU converted to 8.1 while playing, enhancement layer dropped | Own native module over libdovi | P4 |
+| A Dolby Vision stream no decoder here plays (profile 7 on a phone whose decoder takes 4, 5, 8 and 9) plays its HEVC base layer as HDR10 instead of showing nothing; never for profile 5, which has no base layer. The stats say so: "Dolby Vision 7 → HDR10 base layer" | `VideoRenderer` + `DolbyVisionFallback` in `:core:playback` | P2 · built |
+| Dolby Vision profile 7 (UHD Blu-ray remux): RPU converted to 8.1 while playing, enhancement layer dropped | Own native module over libdovi; until then the base layer plays as HDR10 (row above) | P4 |
 | Frame-rate matching: switch the display to the content's rate (23.976/24/25/29.97/30/50/59.94/60) and back on exit; optional resolution matching | `Surface.setFrameRate` (Android 11+), preferred display mode on Fire OS 7 | P2 |
 | Tunneled playback where it improves A/V sync on the TV, with a setting to turn it off | Media3 tunneling | P3 |
 | Zoom and aspect modes: fit, fill, crop to 2.39:1, 16:9 stretch, original; remembered per title | `PlayerSurface` + content scale | P3 |

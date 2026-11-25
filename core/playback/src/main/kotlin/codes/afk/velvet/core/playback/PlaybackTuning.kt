@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.playback
 
 import android.content.Context
+import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
@@ -9,8 +10,11 @@ import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.text.TextRenderer
+import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+import androidx.media3.exoplayer.video.VideoRendererEventListener
 import java.util.ArrayList
 
 private const val US_PER_MS = 1_000L
@@ -58,7 +62,10 @@ internal class DelayedTextRenderer(renderer: Renderer, private val tuning: Playb
     }
 }
 
-/** The default renderers, with the sound and the subtitles moved by [tuning]. */
+/**
+ * The default renderers, with the sound and the subtitles moved by [tuning] and the video renderer replaced by
+ * [VideoRenderer], which plays a Dolby Vision stream the device can't decode as its HDR10 base layer.
+ */
 @OptIn(UnstableApi::class)
 internal class TunedRenderersFactory(context: Context, private val tuning: PlaybackTuning) :
     DefaultRenderersFactory(context) {
@@ -70,6 +77,44 @@ internal class TunedRenderersFactory(context: Context, private val tuning: Playb
         super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let {
             DelayedAudioSink(it, tuning)
         }
+
+    override fun buildVideoRenderers(
+        context: Context,
+        extensionRendererMode: Int,
+        mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean,
+        eventHandler: Handler,
+        eventListener: VideoRendererEventListener,
+        allowedVideoJoiningTimeMs: Long,
+        out: ArrayList<Renderer>,
+    ) {
+        val before = out.size
+        super.buildVideoRenderers(
+            context,
+            extensionRendererMode,
+            mediaCodecSelector,
+            enableDecoderFallback,
+            eventHandler,
+            eventListener,
+            allowedVideoJoiningTimeMs,
+            out,
+        )
+        for (index in before until out.size) {
+            if (out[index] is MediaCodecVideoRenderer) {
+                out[index] =
+                    VideoRenderer.create(
+                        context,
+                        getCodecAdapterFactory(),
+                        mediaCodecSelector,
+                        enableDecoderFallback,
+                        eventHandler,
+                        eventListener,
+                        allowedVideoJoiningTimeMs,
+                    )
+                break
+            }
+        }
+    }
 
     override fun buildTextRenderers(
         context: Context,
