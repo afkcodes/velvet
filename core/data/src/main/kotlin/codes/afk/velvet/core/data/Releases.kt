@@ -34,6 +34,10 @@ constructor(private val streams: StreamRepository, private val preferences: Pref
     public suspend fun alternativeTo(type: ContentType, videoId: String, failed: StreamSource): Release? =
         ranked(type, videoId).firstOrNull { it.stream.source != failed }
 
+    /** The release [failed] again with a fresh link, when the add-ons still offer it (see [sameReleaseAs]). */
+    public suspend fun again(type: ContentType, videoId: String, failed: ChosenStream): Release? =
+        ranked(type, videoId).sameReleaseAs(failed)
+
     /**
      * The release [videoId] follows on with: the first ranked one of the same [bingeGroup] when the add-ons offer it,
      * else the first ranked. Null when no release can be played.
