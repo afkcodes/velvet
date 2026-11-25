@@ -2,6 +2,8 @@ package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.PlaybackCapabilities
+import codes.afk.velvet.core.model.PlaybackFit
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.ReleaseAvailability
@@ -49,32 +51,39 @@ private val ReleaseAvailability.rank: Int
  *
  * Only links the player can open count. They are ordered by, in turn:
  * 1. whether they can start at once: ready to play, then unknown, then not cached (it may take minutes, or never);
- * 2. the viewer's preferred quality (see [distanceFrom]; with [PreferredQuality.Best] this changes nothing);
- * 3. the add-ons' order, and within an add-on its own order, which for AIOStreams is the owner's configured sort.
+ * 2. how well they play on [device]: as made, then reduced (Dolby Vision 7 as its HDR10 base layer, HDR on an SDR
+ *    screen), then not at all (see [fitOf]). This only orders: when nothing plays, the first still is picked;
+ * 3. the viewer's preferred quality (see [distanceFrom]; with [PreferredQuality.Best] this changes nothing);
+ * 4. the add-ons' order, and within an add-on its own order, which for AIOStreams is the owner's configured sort.
  */
 public fun rankReleases(
     answers: List<AddonResponse<List<Stream>>>,
     details: List<SearchResult>,
     quality: PreferredQuality,
+    device: PlaybackCapabilities,
 ): List<Release> =
     answers
-        .flatMap { response -> releasesOf(response, details) }
-        .sortedWith(compareBy({ it.availability.rank }, { distanceFrom(quality, it.stream, it.detail) }))
+        .flatMap { response -> releasesOf(response, details, device) }
+        .sortedWith(compareBy({ it.availability.rank }, { it.fit }, { distanceFrom(quality, it.stream, it.detail) }))
         .map { it.release }
 
 /** A release and the Search API's details of it, which ranking needs once more. */
-private class Described(val release: Release, val detail: SearchResult?) {
+private class Described(val release: Release, val detail: SearchResult?, val fit: PlaybackFit) {
     val stream: Stream = release.stream
     val availability: ReleaseAvailability = release.availability
 }
 
-private fun releasesOf(response: AddonResponse<List<Stream>>, details: List<SearchResult>): List<Described> {
+private fun releasesOf(
+    response: AddonResponse<List<Stream>>,
+    details: List<SearchResult>,
+    device: PlaybackCapabilities,
+): List<Described> {
     val known = if (response.addon.isAiostreams) details else emptyList()
     val streams = (response.outcome as? Outcome.Success)?.value.orEmpty()
     return streams.mapIndexedNotNull { position, stream ->
         if (stream.source !is StreamSource.Url) return@mapIndexedNotNull null
         val detail = known.detailsOf(stream)
-        Described(releaseOf(response.addon, position, stream, detail), detail)
+        Described(releaseOf(response.addon, position, stream, detail), detail, fitOf(traitsOf(stream, detail), device))
     }
 }
 

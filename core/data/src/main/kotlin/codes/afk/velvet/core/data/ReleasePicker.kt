@@ -3,6 +3,7 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackCapabilities
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -12,8 +13,9 @@ import kotlinx.coroutines.flow.map
 
 /**
  * How every Play button picks what to play, so the viewer never has to choose: the releases of the video, ranked for
- * their preferred quality ([StreamResults.ranked], `rankReleases`), and the first of them, handed to the player. A
- * title's page shows the same ranked list as its sources, so what it marks "Play picks this" is what Play starts.
+ * their preferred quality and what this device plays ([StreamResults.ranked], `rankReleases`), and the first of them,
+ * handed to the player. A title's page shows the same ranked list as its sources, so what it marks "Play picks this" is
+ * what Play starts.
  */
 public class ReleasePicker
 @Inject
@@ -21,6 +23,7 @@ constructor(
     private val streams: StreamRepository,
     private val preferences: PreferencesRepository,
     private val chosen: ChosenStreamHolder,
+    private val device: PlaybackCapabilities,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
     /**
@@ -32,7 +35,7 @@ constructor(
         val quality = preferences.preferences.first().playback.quality
         return streams
             .streams(type, videoId)
-            .map { results -> results.ranked(quality) to results.sources.isComplete }
+            .map { results -> results.ranked(quality, device) to results.sources.isComplete }
             .flowOn(defaultDispatcher)
             .firstOrNull { (ranked, complete) -> ranked.isNotEmpty() || complete }
             ?.first

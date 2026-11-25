@@ -6,6 +6,7 @@ import codes.afk.velvet.core.data.ranked
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.StreamSource
+import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.searchResult
 import codes.afk.velvet.core.ui.FileSize
@@ -34,7 +35,7 @@ class SourcesMappingTest {
     private val small = release("[RD+] Torrentio\n720p", "Dune.Part.Two.2024.720p.WEB-DL.x264.AAC\n💾 2.1 GB")
 
     private fun sources(results: StreamResults?, quality: PreferredQuality = PreferredQuality.Best) =
-        VideoSources("tt1", results, results?.ranked(quality).orEmpty(), summary = null)
+        VideoSources("tt1", results, results?.ranked(quality, FakePlaybackCapabilities()).orEmpty(), summary = null)
 
     private fun found(results: StreamResults, filter: SourceFilter = SourceFilter.All) =
         sourcesContentOf(sources(results), filter) as SourcesContent.Found
@@ -71,7 +72,7 @@ class SourcesMappingTest {
 
     @Test
     fun `Play picks the first row, which is the first ranked release, and only that one`() {
-        val ranked = everything.ranked(PreferredQuality.FullHd)
+        val ranked = everything.ranked(PreferredQuality.FullHd, FakePlaybackCapabilities())
         val content =
             sourcesContentOf(sources(everything, PreferredQuality.FullHd), SourceFilter.All) as SourcesContent.Found
 

@@ -6,6 +6,7 @@ import codes.afk.velvet.core.addons.protocol.toModel
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ReleaseAvailability
 import codes.afk.velvet.core.model.Resolution
@@ -13,6 +14,7 @@ import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
+import codes.afk.velvet.core.model.VideoCodec
 import codes.afk.velvet.core.network.velvetJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -33,7 +35,8 @@ class ReleaseRankingTest {
         vararg answers: AddonResponse<List<Stream>>,
         details: List<SearchResult> = emptyList(),
         quality: PreferredQuality = PreferredQuality.Best,
-    ) = rankReleases(answers.toList(), details, quality).map { it.stream.name }
+        device: PlaybackCapabilities = PlaysEverything,
+    ) = rankReleases(answers.toList(), details, quality, device).map { it.stream.name }
 
     private fun fixtureStreams(name: String) =
         velvetJson.decodeFromString(StreamsResponseDto.serializer(), fixture(name)).toModel()
@@ -73,6 +76,60 @@ class ReleaseRankingTest {
     }
 
     @Test
+    fun `a release that plays as made comes before one that plays reduced, ready or not equally`() {
+        val remux = "[RD+] Dune.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.TrueHD.Atmos-GRP"
+        val webDl = "[RD+] Dune.2021.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR10.H.265-FLUX"
+
+        assertEquals(listOf(webDl, remux), names(ok(aio, release(remux), release(webDl)), device = Phone))
+    }
+
+    @Test
+    fun `on a device that plays profile 7 the add-ons' order stands`() {
+        val remux = "[RD+] Dune.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.TrueHD.Atmos-GRP"
+        val webDl = "[RD+] Dune.2021.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR10.H.265-FLUX"
+
+        assertEquals(listOf(remux, webDl), names(ok(aio, release(remux), release(webDl)), device = PlaysEverything))
+    }
+
+    @Test
+    fun `ready to play still comes before how well it plays`() {
+        val remux = "[RD+] Dune.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC-GRP"
+        val webDl = "[RD download] Dune.2021.2160p.WEB-DL.DV.HDR10.H.265-FLUX"
+
+        assertEquals(listOf(remux, webDl), names(ok(aio, release(remux), release(webDl)), device = Phone))
+    }
+
+    @Test
+    fun `how well it plays comes before the preferred quality`() {
+        val remux4k = "[RD+] Dune.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC-GRP"
+        val web1080 = "[RD+] Dune.2021.1080p.WEB-DL.H.264-FLUX"
+
+        assertEquals(
+            listOf(web1080, remux4k),
+            names(ok(aio, release(remux4k), release(web1080)), quality = PreferredQuality.Uhd, device = Phone),
+        )
+    }
+
+    @Test
+    fun `a release that will not play goes last but is still picked when it is all there is`() {
+        val noAv1 = FakeDevice(maxHeight = mapOf(VideoCodec.Av1 to 0))
+        val av1 = "[RD+] Movie.2160p.WEB-DL.AV1.Opus-GRP"
+        val hevc = "[RD+] Movie.1080p.WEB-DL.H.265-GRP"
+
+        assertEquals(listOf(hevc, av1), names(ok(aio, release(av1), release(hevc)), device = noAv1))
+        assertEquals(listOf(av1), names(ok(aio, release(av1)), device = noAv1))
+    }
+
+    @Test
+    fun `only releases that will not play still rank in the add-ons' order`() {
+        val noAv1 = FakeDevice(maxHeight = mapOf(VideoCodec.Av1 to 0))
+        val first = "[RD+] Movie.2160p.WEB-DL.AV1.Opus-A"
+        val second = "[RD+] Movie.1080p.WEB-DL.AV1.Opus-B"
+
+        assertEquals(listOf(first, second), names(ok(aio, release(first), release(second)), device = noAv1))
+    }
+
+    @Test
     fun `only links the player can open are releases`() {
         val ranked =
             names(
@@ -108,7 +165,13 @@ class ReleaseRankingTest {
                     it.toModel()
                 }
 
-        val ranked = rankReleases(listOf(AddonResponse(aio, Outcome.Success(streams))), details, PreferredQuality.Best)
+        val ranked =
+            rankReleases(
+                listOf(AddonResponse(aio, Outcome.Success(streams))),
+                details,
+                PreferredQuality.Best,
+                PlaysEverything,
+            )
 
         val best = ranked.first()
         assertEquals(aio, best.addon)
@@ -142,8 +205,10 @@ class ReleaseRankingTest {
                 null,
             )
 
-        val fromTorrentio = rankReleases(listOf(ok(torrentio, shared)), listOf(detail), PreferredQuality.Best).single()
-        val fromAio = rankReleases(listOf(ok(aio, shared)), listOf(detail), PreferredQuality.Best).single()
+        val fromTorrentio =
+            rankReleases(listOf(ok(torrentio, shared)), listOf(detail), PreferredQuality.Best, PlaysEverything).single()
+        val fromAio =
+            rankReleases(listOf(ok(aio, shared)), listOf(detail), PreferredQuality.Best, PlaysEverything).single()
 
         assertNull(fromTorrentio.availability.cached)
         assertEquals(true, fromAio.availability.cached)
@@ -157,6 +222,7 @@ class ReleaseRankingTest {
                 listOf(ok(torrentio, *fixtureStreams("torrentio-streams.json").toTypedArray())),
                 emptyList(),
                 PreferredQuality.Best,
+                PlaysEverything,
             )
 
         assertEquals(listOf("[RD+] Torrentio\n1080p"), ranked.map { it.stream.name })

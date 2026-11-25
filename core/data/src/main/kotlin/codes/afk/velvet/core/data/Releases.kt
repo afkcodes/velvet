@@ -2,6 +2,7 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.StreamSource
 import javax.inject.Inject
@@ -22,12 +23,16 @@ public data class EpisodeRelease(val release: Release, val sameRelease: Boolean)
  */
 public class ReleaseFinder
 @Inject
-constructor(private val streams: StreamRepository, private val preferences: PreferencesRepository) {
+constructor(
+    private val streams: StreamRepository,
+    private val preferences: PreferencesRepository,
+    private val device: PlaybackCapabilities,
+) {
     /** The playable releases of [videoId], best first; empty when nobody answered in time. */
     public suspend fun ranked(type: ContentType, videoId: String): List<Release> {
         var latest: StreamResults? = null
         withTimeoutOrNull(RELEASE_WAIT) { streams.streams(type, videoId).collect { latest = it } }
-        return latest?.ranked(preferences.preferences.first().playback.quality).orEmpty()
+        return latest?.ranked(preferences.preferences.first().playback.quality, device).orEmpty()
     }
 
     /** The best release of [videoId] other than the one at [failed]; null when there is none. */
