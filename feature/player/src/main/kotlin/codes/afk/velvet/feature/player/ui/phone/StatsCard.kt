@@ -17,6 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,14 +30,19 @@ import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.StatRow
 import codes.afk.velvet.feature.player.StatSection
 import java.util.Locale
+import kotlin.math.min
 import kotlinx.collections.immutable.ImmutableList
 
-// `.stats`: 70 from the top, 44 from the left, 330 wide, radius 18, padding 12 / 16 / 14; names 92 wide, 10 before
-// their values, rows 4 apart, 6 under the label. It reaches down to 24 above the foot (clear of the gesture area) and
-// scrolls inside itself; each section's name stands 12 above it and 4 above its first row.
+// `.stats`: 70 from the top, 44 from the left, radius 18, padding 12 / 16 / 14; names 92 wide, 10 before their values,
+// rows 4 apart, 6 under the label. It reaches down to 24 above the foot (clear of the gesture area) and scrolls inside
+// itself; each section's name stands 12 above it and 4 above its first row.
+//
+// 400 wide, not the mock's 330: at 330 nearly every value wraps to two lines on the POCO, at 400 most fit on one, and
+// the 873 dp screen keeps more than half its picture clear (the architect's design decision, delegated by the owner,
+// 2026-11-25). In a window too narrow for that, the card takes at most half the room right of its margin.
 private val StatsTop = 70.dp
 private val StatsFoot = 24.dp
-private val StatsWidth = 330.dp
+private val StatsWidth = 400.dp
 private val StatsRadius = 18.dp
 private val StatsShape = RoundedCornerShape(StatsRadius)
 private val StatsPadTop = 12.dp
@@ -67,7 +73,7 @@ internal fun StatsCard(
     Column(
         modifier
             .padding(start = EdgeStart, top = StatsTop, bottom = StatsFoot)
-            .width(StatsWidth)
+            .statsWidth()
             .frostGlass(picture, radius = StatsRadius)
             .clip(StatsShape)
             .pointerInput(actions) { detectTapGestures { actions.controls.onToggleControls() } }
@@ -85,6 +91,17 @@ internal fun StatsCard(
             }
         }
     }
+}
+
+/**
+ * [StatsWidth], or half the room right of the card's margin where that is less, so a narrow window keeps most of its
+ * picture clear. Decided as it is laid out, from the room it is given.
+ */
+private fun Modifier.statsWidth(): Modifier = layout { measurable, constraints ->
+    val room = if (constraints.hasBoundedWidth) constraints.maxWidth / 2 else Int.MAX_VALUE
+    val width = min(StatsWidth.roundToPx(), room)
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 @Composable

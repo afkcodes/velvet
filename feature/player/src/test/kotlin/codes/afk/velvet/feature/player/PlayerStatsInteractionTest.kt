@@ -24,6 +24,7 @@ import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /** How far a scrollable node is scrolled, in pixels. */
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.scrolled(): Float =
@@ -35,14 +36,25 @@ class PlayerStatsPhoneTest : PhonePlayerTouchTest() {
         get() = compose.onNodeWithTag("player:stats")
 
     @Test
-    fun theCardReachesDownTo24AboveTheFootAndHoldsMoreThanItShows() {
+    fun theCardIs400WideFrom44AndReachesDownTo24AboveTheFootAndHoldsMoreThanItShows() {
         show(PhoneSamples.stats)
 
         val bounds = card.getBoundsInRoot()
         assertEquals(70f, bounds.top.value, 0.5f)
         assertEquals(393f - 24f, bounds.bottom.value, 0.5f)
-        assertEquals(330f, (bounds.right - bounds.left).value, 0.5f)
+        assertEquals(44f, bounds.left.value, 0.5f)
+        assertEquals(400f, (bounds.right - bounds.left).value, 0.5f)
         assertTrue(card.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0f)
+    }
+
+    @Test
+    @Config(qualifiers = "w700dp-h393dp-land-440dpi")
+    fun inANarrowerWindowTheCardTakesAtMostHalfTheRoomRightOfItsMargin() {
+        show(PhoneSamples.stats)
+
+        val bounds = card.getBoundsInRoot()
+        assertEquals(44f, bounds.left.value, 0.5f)
+        assertEquals((700f - 44f) / 2f, (bounds.right - bounds.left).value, 0.5f)
     }
 
     @Test
