@@ -36,6 +36,7 @@ internal object ExoPlayers {
      * - Hardware decoders come first ([HardwareFirstSelector]) and, when one fails to start, the next decoder is tried
      *   (decoder fallback). A Dolby Vision profile 8 stream on a screen without Dolby Vision plays as its HDR10 base
      *   layer: Media3 picks the HEVC decoder when the display doesn't report Dolby Vision, through this same selector.
+     *   A stream no Dolby Vision decoder here plays (profile 7 on a phone) does the same, through [VideoRenderer].
      * - Audio is sent to the receiver as it is whenever the device reports it can take the format (Media3's default
      *   audio sink reads the device's capabilities); otherwise it is decoded, by the device's decoders first and by
      *   FFmpeg for what they lack ([renderersFactory]). Tunneling stays off.
