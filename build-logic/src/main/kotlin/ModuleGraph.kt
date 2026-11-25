@@ -44,6 +44,9 @@ private val pureJvmModules = setOf(":core:model", ":core:common", ":core:network
 private const val TESTING = ":core:testing"
 private const val PLAYBACK = ":core:playback"
 
+/** The group of the native modules third_party/ builds that are not Media3's own (libdovi). */
+private const val NATIVE_PLAYER_GROUP = "codes.afk.velvet.thirdparty"
+
 /** Everything [module] declares that breaks the module rules; empty when it follows them. */
 internal fun moduleGraphViolations(
     module: String,
@@ -58,6 +61,9 @@ internal fun moduleGraphViolations(
         externalGroups
             .filter { it.startsWith("androidx.media3") }
             .forEach { add("$module depends on $it; only $PLAYBACK may use Media3") }
+        externalGroups
+            .filter { it == NATIVE_PLAYER_GROUP }
+            .forEach { add("$module depends on $it; only $PLAYBACK may use the native player modules") }
         (productionDependencies + testDependencies)
             .filter { it.startsWith(":third_party") }
             .forEach { add("$module depends on $it; only $PLAYBACK may use third_party modules") }

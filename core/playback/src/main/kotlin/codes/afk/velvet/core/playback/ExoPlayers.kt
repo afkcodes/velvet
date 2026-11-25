@@ -9,6 +9,9 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ExtractorsFactory
+import codes.afk.velvet.core.common.Logger
 
 /** Builds the ExoPlayer Velvet plays with. */
 @OptIn(UnstableApi::class)
@@ -36,7 +39,9 @@ internal object ExoPlayers {
      * - Hardware decoders come first ([HardwareFirstSelector]) and, when one fails to start, the next decoder is tried
      *   (decoder fallback). A Dolby Vision profile 8 stream on a screen without Dolby Vision plays as its HDR10 base
      *   layer: Media3 picks the HEVC decoder when the display doesn't report Dolby Vision, through this same selector.
-     *   A stream no Dolby Vision decoder here plays (profile 7 on a phone) does the same, through [VideoRenderer].
+     *   A stream no Dolby Vision decoder here plays does the same, through [VideoRenderer], except profile 7 where a
+     *   decoder takes profile 8: its samples are converted to 8.1 between the extractor and the player
+     *   ([extractorsFactory]).
      * - Audio is sent to the receiver as it is whenever the device reports it can take the format (Media3's default
      *   audio sink reads the device's capabilities); otherwise it is decoded, by the device's decoders first and by
      *   FFmpeg for what they lack ([renderersFactory]). Tunneling stays off.
@@ -45,13 +50,20 @@ internal object ExoPlayers {
      *   switches only); [FrameRateMatcher] covers the rest.
      * - The player takes audio focus and pauses when headphones are unplugged.
      */
-    fun create(context: Context, headers: StreamHeaders, tuning: PlaybackTuning = PlaybackTuning()): ExoPlayer {
+    fun create(
+        context: Context,
+        headers: StreamHeaders,
+        logger: Logger,
+        tuning: PlaybackTuning = PlaybackTuning(),
+    ): ExoPlayer {
         val http =
             DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
                 .setReadTimeoutMs(READ_TIMEOUT_MS)
-        val mediaSources = DefaultMediaSourceFactory(headers.wrap(http)).setLoadErrorHandlingPolicy(RetryPolicy())
+        val mediaSources =
+            DefaultMediaSourceFactory(headers.wrap(http), extractorsFactory(context, logger))
+                .setLoadErrorHandlingPolicy(RetryPolicy())
         return ExoPlayer.Builder(context, renderersFactory(context, tuning))
             .setMediaSourceFactory(mediaSources)
             .setLoadControl(BufferPolicy.loadControl())
@@ -61,6 +73,14 @@ internal object ExoPlayers {
             .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .build()
     }
+
+    /**
+     * Media3's extractors for every container, with each video track's samples passed through [Profile7TrackOutput]:
+     * Dolby Vision profile 7 reaches the decoder as profile 8.1 where a Dolby Vision decoder here takes profile 8 and
+     * libdovi (third_party/libdovi) loads; every other track is left as the extractor writes it.
+     */
+    fun extractorsFactory(context: Context, logger: Logger): ExtractorsFactory =
+        DolbyVisionExtractorsFactory(DefaultExtractorsFactory(), Profile7Conversion.of(context, logger))
 
     /**
      * The renderers, in the order the player tries them for a track: the device's own (hardware decoders first, and for

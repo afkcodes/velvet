@@ -110,6 +110,12 @@ class PlaybackTuningTest {
     }
 
     @Test
+    fun `profile 7 converted for a Dolby Vision decoder is Dolby Vision where the screen takes it`() {
+        assertEquals(HdrFormat.DOLBY_VISION, hdrShownOn(HdrFormat.DOLBY_VISION, "7", setOf(HdrFormat.DOLBY_VISION)))
+        assertEquals(HdrFormat.HDR10, hdrShownOn(HdrFormat.DOLBY_VISION, "7", hdr10Screen))
+    }
+
+    @Test
     fun `a base layer the screen does not take, or that is SDR, is shown as SDR`() {
         assertEquals(null, hdrShownOn(HdrFormat.DOLBY_VISION, "7", setOf(HdrFormat.DOLBY_VISION), baseLayerOnly = true))
         assertEquals(null, hdrShownOn(HdrFormat.DOLBY_VISION, "8.2", hdr10Screen, baseLayerOnly = true))
