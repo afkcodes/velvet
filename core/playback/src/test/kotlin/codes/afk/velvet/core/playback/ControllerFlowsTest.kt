@@ -1,5 +1,7 @@
 package codes.afk.velvet.core.playback
 
+import android.graphics.SurfaceTexture
+import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -11,6 +13,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -26,8 +29,10 @@ import org.robolectric.shadows.ShadowLooper
 class ControllerFlowsTest {
     private val request = PlaybackRequest(url = "https://cdn.example/movie.mkv", title = "Dune")
 
-    private fun TestScope.playing(): ControllerHarness {
+    /** Plays 10 s of the fake media, onto a surface when [onSurface] (only then is a first frame drawn). */
+    private fun TestScope.playing(onSurface: Boolean = false): ControllerHarness {
         val harness = ControllerHarness(backgroundScope)
+        if (onSurface) harness.player.setVideoSurface(Surface(SurfaceTexture(0)))
         harness.controller.prepare(request)
         TestPlayerRunHelper.runUntilPlaybackState(harness.player, Player.STATE_READY)
         harness.controller.play()
@@ -81,7 +86,28 @@ class ControllerFlowsTest {
     fun `diagnostics start empty`() = runTest {
         val h = ControllerHarness(backgroundScope)
         h.controller.diagnostics.test {
-            assertEquals(PlaybackDiagnostics.Empty.copy(displayMode = null), awaitItem().copy(displayMode = null))
+            val first = awaitItem()
+            assertNull(first.video)
+            assertNull(first.audio)
+            assertNull(first.subtitles)
+            assertNull(first.source.tracks)
+            assertNull(first.network.startupMs)
+        }
+    }
+
+    @Test
+    fun `diagnostics tell the tracks, the frames, the start and the host, never the link`() = runTest {
+        val h = playing(onSurface = true)
+        h.controller.diagnostics.test {
+            runCurrent()
+            val diagnostics = expectMostRecentItem()
+            assertEquals(TrackCounts(video = 1, audio = 1, subtitles = 0), diagnostics.source.tracks)
+            assertEquals(TrackPlace(1, 1), diagnostics.audio?.track?.place)
+            assertEquals("cdn.example", diagnostics.source.host)
+            assertNotNull(diagnostics.video!!.frames)
+            assertTrue(diagnostics.network.startupMs!! >= 0)
+            assertEquals(0, diagnostics.network.stalls)
+            assertFalse(diagnostics.toString().contains("movie.mkv"))
         }
     }
 
@@ -100,7 +126,7 @@ class ControllerFlowsTest {
             val audio = diagnostics.audio!!
             assertEquals("AC-3", audio.codec)
             assertEquals(6, audio.channels)
-            assertTrue(diagnostics.bufferedDurationMs >= 0)
+            assertTrue(diagnostics.network.bufferedMs >= 0)
         }
     }
 
@@ -116,7 +142,7 @@ class ControllerFlowsTest {
             expectNoEvents()
             testScheduler.advanceTimeBy(2)
             testScheduler.runCurrent()
-            assertTrue(awaitItem().bufferedDurationMs >= 0)
+            assertTrue(awaitItem().network.bufferedMs >= 0)
         }
     }
 

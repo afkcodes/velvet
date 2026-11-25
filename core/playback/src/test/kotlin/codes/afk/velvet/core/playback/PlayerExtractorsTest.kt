@@ -27,6 +27,7 @@ import codes.afk.velvet.core.playback.AnnexB.slice
 import codes.afk.velvet.core.playback.AnnexB.unit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,25 +35,30 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-/** The extractors the player reads files with: decorated only where a video track meets the sample queue. */
+/** The extractors the player reads files with: decorated only where an audio or video track meets the sample queue. */
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 @RunWith(RobolectricTestRunner::class)
-class DolbyVisionExtractorsTest {
+class PlayerExtractorsTest {
     private val frame = unit(slice(TRAIL, 300), enhancement(), rpu)
     private val sound = ByteArray(64) { 0x5A }
     private val ac3: Format = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AC3).build()
+    private val srt: Format = Format.Builder().setSampleMimeType(MimeTypes.APPLICATION_SUBRIP).build()
+    private val meters = TrackMeters()
 
     /**
-     * A file with one video track in [video] and one AC-3 track, one sample each; it keeps the outputs it was given.
+     * A file with one video track in [video], one AC-3 track and one SubRip track: each read writes one video and one
+     * audio sample, a second of media after the last. It keeps the outputs it was given.
      */
     private inner class OneSampleEach(private val video: Format) : Extractor {
         val outputs = mutableMapOf<Int, TrackOutput>()
+        private var timeUs = 0L
 
         override fun sniff(input: ExtractorInput) = true
 
         override fun init(output: ExtractorOutput) {
             outputs[C.TRACK_TYPE_VIDEO] = output.track(1, C.TRACK_TYPE_VIDEO).also { it.format(video) }
             outputs[C.TRACK_TYPE_AUDIO] = output.track(2, C.TRACK_TYPE_AUDIO).also { it.format(ac3) }
+            outputs[C.TRACK_TYPE_TEXT] = output.track(3, C.TRACK_TYPE_TEXT).also { it.format(srt) }
             output.endTracks()
             output.seekMap(SeekMap.Unseekable(C.TIME_UNSET))
         }
@@ -61,8 +67,9 @@ class DolbyVisionExtractorsTest {
             for ((type, bytes) in listOf(C.TRACK_TYPE_VIDEO to frame, C.TRACK_TYPE_AUDIO to sound)) {
                 val track = outputs.getValue(type)
                 track.sampleData(ParsableByteArray(bytes), bytes.size)
-                track.sampleMetadata(0, C.BUFFER_FLAG_KEY_FRAME, bytes.size, 0, null)
+                track.sampleMetadata(timeUs, C.BUFFER_FLAG_KEY_FRAME, bytes.size, 0, null)
             }
+            timeUs += 1_000_000
             return Extractor.RESULT_END_OF_INPUT
         }
 
@@ -71,16 +78,24 @@ class DolbyVisionExtractorsTest {
         override fun release() = Unit
     }
 
-    private fun extract(video: Format): Pair<OneSampleEach, FakeExtractorOutput> {
+    /** The decorated extractor over a [OneSampleEach], initialised; each [read] writes one more second. */
+    private inner class Extraction(video: Format) {
         val file = OneSampleEach(video)
         val extractor =
-            DolbyVisionExtractorsFactory({ arrayOf<Extractor>(file) }, DolbyVisionFormats.conversion())
+            PlayerExtractorsFactory({ arrayOf<Extractor>(file) }, DolbyVisionFormats.conversion(), meters)
                 .createExtractors()
                 .single()
-        val output = FakeExtractorOutput()
-        extractor.init(output)
-        extractor.read(FakeExtractorInput.Builder().setData(ByteArray(0)).build(), PositionHolder())
-        return file to output
+        val output = FakeExtractorOutput().also(extractor::init)
+
+        fun read() {
+            extractor.read(FakeExtractorInput.Builder().setData(ByteArray(0)).build(), PositionHolder())
+        }
+    }
+
+    private fun extract(video: Format, reads: Int = 1): Pair<OneSampleEach, FakeExtractorOutput> {
+        val extraction = Extraction(video)
+        repeat(reads) { extraction.read() }
+        return extraction.file to extraction.output
     }
 
     @Test
@@ -93,13 +108,43 @@ class DolbyVisionExtractorsTest {
     }
 
     @Test
-    fun `every other track writes to the player's own output, untouched and uncopied`() {
-        val (file, output) = extract(DolbyVisionFormats.profile7)
+    fun `the sound reaches the player's own output as it came, counted on its way`() {
+        val (_, output) = extract(DolbyVisionFormats.profile7)
 
-        assertSame(output.trackOutputs.get(2), file.outputs[C.TRACK_TYPE_AUDIO])
         assertSame(ac3, output.trackOutputs.get(2).lastFormat)
         assertArrayEquals(sound, output.trackOutputs.get(2).getSampleData(0))
+        assertSame(ac3, meters.of(ac3, C.TRACK_TYPE_AUDIO)?.format)
         assertTrue(output.tracksEnded)
+    }
+
+    @Test
+    fun `a subtitle track writes to the player's own output, untouched, uncopied and uncounted`() {
+        val (file, output) = extract(DolbyVisionFormats.profile7)
+
+        assertSame(output.trackOutputs.get(3), file.outputs[C.TRACK_TYPE_TEXT])
+        assertNull(meters.of(srt, C.TRACK_TYPE_TEXT))
+    }
+
+    @Test
+    fun `each track's bitrate is measured from what reaches the player, the converted frames for profile 7`() {
+        extract(DolbyVisionFormats.profile7, reads = 4)
+
+        val converted = unit(slice(TRAIL, 300), convertedRpu).size
+        val video = meters.of(DolbyVisionFormats.profile7, C.TRACK_TYPE_VIDEO)?.read()
+        assertEquals(converted * 8L, video?.recentBps)
+        assertEquals(sound.size * 8L, meters.of(ac3, C.TRACK_TYPE_AUDIO)?.read()?.recentBps)
+    }
+
+    @Test
+    fun `a seek starts the meters on a new run of media, and the average goes on`() {
+        val extraction = Extraction(DolbyVisionFormats.profile7)
+        repeat(4) { extraction.read() }
+
+        extraction.extractor.seek(0, 0)
+
+        val audio = meters.of(ac3, C.TRACK_TYPE_AUDIO)?.read()
+        assertNull(audio?.recentBps)
+        assertEquals(sound.size * 4 * 8L / 3, audio?.averageBps)
     }
 
     @Test
@@ -138,7 +183,7 @@ class DolbyVisionExtractorsTest {
                     calls += "dependencies"
                 }
             }
-        val factory = DolbyVisionExtractorsFactory(recording, DolbyVisionFormats.conversion())
+        val factory = PlayerExtractorsFactory(recording, DolbyVisionFormats.conversion())
 
         factory.setSubtitleParserFactory(DefaultSubtitleParserFactory())
         factory.experimentalSetCodecsToParseWithinGopSampleDependencies(C.VIDEO_CODEC_FLAG_H265)

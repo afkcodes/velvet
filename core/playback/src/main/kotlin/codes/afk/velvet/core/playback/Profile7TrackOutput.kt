@@ -100,6 +100,7 @@ internal class Profile7TrackOutput(private val output: TrackOutput, private val 
         val size = if (supplemental) SIZE_FIELD + frame + (end - frameEnd) else frame
         output.sampleMetadata(timeUs, flags, size, 0, null)
         pending.discard(end)
+        conversion.counts.count(unit.rpu)
         when (unit.rpu) {
             RpuOutcome.CONVERTED -> failuresInARow = 0
             RpuOutcome.FAILED ->

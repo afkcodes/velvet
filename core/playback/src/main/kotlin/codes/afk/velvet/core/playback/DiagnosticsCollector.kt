@@ -1,199 +1,146 @@
 package codes.afk.velvet.core.playback
 
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderCounters
-import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime
-import androidx.media3.exoplayer.audio.AudioSink
+import java.util.Locale
 
 /**
- * Listens to the player's analytics events and keeps what the stats overlay shows, in three parts that each follow one
- * kind of event. Events arrive on the application (main) thread, and so does [snapshot].
+ * What the controller reads off the player for one snapshot: the buffer, the screen, the tracks, the video decoder's
+ * counters, the picture's size and layout, and the time on the player's clock.
+ */
+@OptIn(UnstableApi::class)
+internal class EngineReadings(
+    val bufferedMs: Long,
+    val display: DisplayDiagnostics = DisplayDiagnostics(),
+    val bufferedBytes: Long? = null,
+    val tracks: Tracks = Tracks.EMPTY,
+    val videoCounters: DecoderCounters? = null,
+    val videoSize: VideoSize = VideoSize.UNKNOWN,
+    val layout: PictureLayout? = null,
+    val nowMs: Long = 0,
+)
+
+/**
+ * Listens to the player's analytics events and keeps what the stats overlay shows, in parts that each follow one kind
+ * of event; [snapshot] puts them together with what the player and its [parts] say now. Events arrive on the
+ * application (main) thread, and so does [snapshot], which runs only while someone collects the diagnostics.
  *
  * @param dolbyVisionDecoders reads the names of the device's Dolby Vision decoders: a Dolby Vision stream that another
  *   decoder plays is playing its base layer.
- * @param deviceChannels reads the most channels the audio's output device takes ([PlaybackAudio.deviceChannels]).
+ * @param outputDevice reads the device the audio plays on ([PlaybackAudio.outputDevice]).
  */
 @OptIn(UnstableApi::class)
 internal class DiagnosticsCollector(
     private val dolbyVisionDecoders: () -> Set<String> = { emptySet() },
-    deviceChannels: () -> Int? = { null },
+    outputDevice: () -> OutputDevice? = { null },
+    private val parts: EngineParts = EngineParts(),
+    private val hardware: DecoderHardware = DecoderHardware(),
 ) {
     val video = VideoTrace()
-    val audio = AudioTrace(deviceChannels)
+    val audio = AudioTrace(outputDevice)
     val bandwidth = BandwidthTrace()
+    val timing = TimingTrace()
+    private var host: String? = null
+    private var externalSubtitles: Set<String> = emptySet()
 
     /** Every listener to register on the player. */
-    val listeners: List<AnalyticsListener> = listOf(video, audio, bandwidth)
+    val listeners: List<AnalyticsListener> = listOf(video, audio, bandwidth, timing)
 
-    /** Forgets everything about the previous media. */
-    fun reset() {
+    /** Forgets everything about the previous media; [request] is prepared next, at [atMs] on the player's clock. */
+    fun reset(request: PlaybackRequest? = null, atMs: Long? = null) {
         video.reset()
         audio.reset()
         bandwidth.reset()
+        timing.reset(atMs)
+        parts.reset()
+        // The link's host alone is kept: its path and query carry tokens.
+        host = request?.url?.let(TrackMapping::hostOf)
+        externalSubtitles = request?.subtitles.orEmpty().map { it.id }.toSet()
     }
 
-    fun snapshot(
-        bufferedDurationMs: Long,
-        displayMode: DisplayModeInfo?,
-        displayHdrFormats: Set<HdrFormat> = emptySet(),
-    ): PlaybackDiagnostics =
-        PlaybackDiagnostics(
-            video = video.format?.let { DiagnosticsMapping.video(it, video.decoder, dolbyVisionDecoders()) },
-            audio =
-                audio.format?.let {
-                    DiagnosticsMapping.audio(
-                        it,
-                        audio.outputEncoding,
-                        audio.decoder,
-                        audio.outputChannelMask,
-                        audio.deviceChannels,
-                    )
+    fun snapshot(readings: EngineReadings): PlaybackDiagnostics {
+        val tracks = TrackFacts.of(readings.tracks)
+        val locale = Locale.getDefault()
+        return PlaybackDiagnostics(
+            video = video.format?.let { videoOf(it, readings) },
+            audio = audio.format?.let { audioOf(it, tracks?.audio, locale) },
+            subtitles =
+                tracks?.subtitle?.let { format ->
+                    tracks.subtitlePlace?.let { TrackMapping.subtitle(format, it, externalSubtitles, locale) }
                 },
-            currentBitrateBps = bandwidth.currentBps,
-            averageBitrateBps = bandwidth.averageBps(),
-            bufferedDurationMs = bufferedDurationMs,
-            droppedFrames = video.droppedFrames,
-            displayMode = displayMode,
-            displayHdrFormats = displayHdrFormats,
+            source =
+                SourceDiagnostics(
+                    host = host,
+                    container = TrackMapping.containerName((video.format ?: audio.format)?.containerMimeType),
+                    tracks = tracks?.counts,
+                ),
+            network = networkOf(readings),
+            display = readings.display,
+            device = DeviceFacts.current,
         )
-}
-
-/** The video format, its decoder and the frames dropped so far. */
-@OptIn(UnstableApi::class)
-internal class VideoTrace : AnalyticsListener {
-    var format: Format? = null
-        private set
-
-    var decoder: String? = null
-        private set
-
-    var droppedFrames = 0
-        private set
-
-    fun reset() {
-        format = null
-        decoder = null
-        droppedFrames = 0
     }
 
-    override fun onVideoInputFormatChanged(eventTime: EventTime, format: Format, reuse: DecoderReuseEvaluation?) {
-        this.format = format
+    private fun videoOf(format: Format, readings: EngineReadings): VideoDiagnostics {
+        val base = DiagnosticsMapping.video(format, video.decoder, dolbyVisionDecoders())
+        val size = readings.videoSize
+        return base.copy(
+            dolbyVisionConversion =
+                base.dolbyVisionConversion?.copy(
+                    framesConverted = parts.conversion.framesConverted,
+                    rpusFailed = parts.conversion.rpusFailed,
+                ),
+            bitrate = base.bitrate.copy(measured = parts.tracks.of(format, C.TRACK_TYPE_VIDEO)?.read()),
+            decoder = video.decoder?.let { DecoderDetails(hardware.of(it, format), video.decoderInitMs) },
+            frames = readings.videoCounters?.let(::framesOf),
+            shown =
+                readings.layout?.let {
+                    shownPicture(size.width, size.height, size.pixelWidthHeightRatio, it, readings.display.mode)
+                },
+        )
     }
 
-    override fun onVideoDecoderInitialized(
-        eventTime: EventTime,
-        decoderName: String,
-        initializedTimestampMs: Long,
-        initializationDurationMs: Long,
-    ) {
-        decoder = decoderName
+    private fun audioOf(format: Format, place: TrackPlace?, locale: Locale): AudioDiagnostics {
+        val output = audio.output
+        val base =
+            DiagnosticsMapping.audio(
+                format,
+                output?.encoding,
+                audio.decoder,
+                output?.channelConfig,
+                audio.device?.maxChannels,
+            )
+        return base.copy(
+            track = TrackMapping.audioTrack(format, place, locale),
+            bitrate = base.bitrate.copy(measured = parts.tracks.of(format, C.TRACK_TYPE_AUDIO)?.read()),
+            output = output?.let(TrackMapping::audioOutput),
+            device = audio.device?.kind,
+            underruns = audio.underruns,
+        )
     }
 
-    override fun onVideoDecoderReleased(eventTime: EventTime, decoderName: String) {
-        decoder = null
-    }
+    private fun networkOf(readings: EngineReadings): NetworkDiagnostics =
+        NetworkDiagnostics(
+            currentBps = bandwidth.currentBps,
+            averageBps = bandwidth.averageBps(),
+            downloadedBytes = parts.downloads.downloadedBytes,
+            bufferedMs = readings.bufferedMs,
+            bufferedBytes = readings.bufferedBytes,
+            stalls = timing.stalls,
+            stalledMs = timing.stalledMs(readings.nowMs),
+            startupMs = timing.startupMs,
+        )
 
-    override fun onVideoDisabled(eventTime: EventTime, decoderCounters: DecoderCounters) {
-        format = null
-        decoder = null
-    }
-
-    override fun onDroppedVideoFrames(eventTime: EventTime, droppedFrames: Int, elapsedMs: Long) {
-        this.droppedFrames += droppedFrames
-    }
-}
-
-/**
- * The audio format, its decoder (none when passing through), the encoding and channels the audio output was opened
- * with, and how many channels its device takes ([readDeviceChannels], read when the output opens).
- */
-@OptIn(UnstableApi::class)
-internal class AudioTrace(private val readDeviceChannels: () -> Int? = { null }) : AnalyticsListener {
-    var format: Format? = null
-        private set
-
-    var decoder: String? = null
-        private set
-
-    var outputEncoding: Int? = null
-        private set
-
-    var outputChannelMask: Int? = null
-        private set
-
-    var deviceChannels: Int? = null
-        private set
-
-    fun reset() {
-        format = null
-        decoder = null
-        outputEncoding = null
-        outputChannelMask = null
-        deviceChannels = null
-    }
-
-    override fun onAudioInputFormatChanged(eventTime: EventTime, format: Format, reuse: DecoderReuseEvaluation?) {
-        this.format = format
-    }
-
-    override fun onAudioDecoderInitialized(
-        eventTime: EventTime,
-        decoderName: String,
-        initializedTimestampMs: Long,
-        initializationDurationMs: Long,
-    ) {
-        decoder = decoderName
-    }
-
-    override fun onAudioDecoderReleased(eventTime: EventTime, decoderName: String) {
-        decoder = null
-    }
-
-    override fun onAudioTrackInitialized(eventTime: EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
-        outputEncoding = audioTrackConfig.encoding
-        outputChannelMask = audioTrackConfig.channelConfig
-        deviceChannels = readDeviceChannels()
-    }
-
-    override fun onAudioDisabled(eventTime: EventTime, decoderCounters: DecoderCounters) {
-        reset()
-    }
-}
-
-/** Download throughput: the player's latest estimate, and the average over everything loaded since the reset. */
-@OptIn(UnstableApi::class)
-internal class BandwidthTrace : AnalyticsListener {
-    var currentBps: Long? = null
-        private set
-
-    private var loadedBytes = 0L
-    private var loadTimeMs = 0L
-
-    fun reset() {
-        currentBps = null
-        loadedBytes = 0
-        loadTimeMs = 0
-    }
-
-    fun averageBps(): Long? = if (loadTimeMs > 0) loadedBytes * BITS_PER_BYTE * MS_PER_SECOND / loadTimeMs else null
-
-    override fun onBandwidthEstimate(
-        eventTime: EventTime,
-        totalLoadTimeMs: Int,
-        totalBytesLoaded: Long,
-        bitrateEstimate: Long,
-    ) {
-        currentBps = bitrateEstimate.takeIf { it > 0 }
-        loadTimeMs += totalLoadTimeMs
-        loadedBytes += totalBytesLoaded
-    }
-
-    private companion object {
-        const val BITS_PER_BYTE = 8L
-        const val MS_PER_SECOND = 1_000L
-    }
+    private fun framesOf(counters: DecoderCounters): FrameCounts =
+        FrameCounts(
+            rendered = counters.renderedOutputBufferCount,
+            dropped = counters.droppedBufferCount,
+            skipped = counters.skippedOutputBufferCount,
+            mostDroppedInARow = counters.maxConsecutiveDroppedBufferCount,
+        )
 }

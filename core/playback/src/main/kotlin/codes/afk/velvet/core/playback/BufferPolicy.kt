@@ -1,8 +1,10 @@
 package codes.afk.velvet.core.playback
 
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.upstream.DefaultAllocator
 
 /**
  * How much the player buffers, tuned for 4K remuxes (60 to 80 Mbit/s, so every buffered second costs 8 to 10 MB) on
@@ -34,8 +36,13 @@ internal object BufferPolicy {
     fun targetBytes(maxHeapBytes: Long): Int =
         (maxHeapBytes / HEAP_DIVISOR).coerceIn(MIN_TARGET_BYTES, MAX_TARGET_BYTES).toInt()
 
-    fun loadControl(maxHeapBytes: Long = Runtime.getRuntime().maxMemory()): DefaultLoadControl =
+    /** The load control, keeping the buffer in [allocator] (Media3's default one, held so the stats can read it). */
+    fun loadControl(
+        maxHeapBytes: Long = Runtime.getRuntime().maxMemory(),
+        allocator: DefaultAllocator = DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE),
+    ): DefaultLoadControl =
         DefaultLoadControl.Builder()
+            .setAllocator(allocator)
             .setBufferDurationsMs(MIN_BUFFER_MS, MAX_BUFFER_MS, START_BUFFER_MS, REBUFFER_MS)
             .setTargetBufferBytes(targetBytes(maxHeapBytes))
             .setPrioritizeTimeOverSizeThresholds(false)

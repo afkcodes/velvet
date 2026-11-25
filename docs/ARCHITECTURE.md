@@ -231,14 +231,25 @@ to `VelvetTheme`.
   takes plays as it is; profile 7 where a decoder takes profile 8 at its level and the screen shows Dolby Vision is
   converted to 8.1 while it plays; anything else with an HEVC base layer plays that layer as HDR10 (`VideoRenderer`
   tells the decoder it is plain HEVC, everywhere Media3 asks about the format). The conversion sits between Media3's
-  extractors and the sample queue: `ExoPlayers.extractorsFactory` decorates every extractor so that its video tracks
-  write to a `Profile7TrackOutput` (every other track writes to the player's own output). For a track
+  extractors and the sample queue: `ExoPlayers.extractorsFactory` (`PlayerExtractorsFactory`) decorates every extractor
+  so that its video tracks write to a `Profile7TrackOutput`, and every audio and video track through a
+  `MeteredTrackOutput` (subtitle tracks write to the player's own output). For a track
   `Profile7Conversion` converts, each sample (Annex B, as Media3's extractors write H.265) is gathered whole, its
   enhancement layer (UNSPEC63 and layers above 0) left out and its RPU (UNSPEC62) converted by libdovi
   (`third_party/libdovi`, loaded only the first time a track needs it), and the format says `dvhe.08` and carries a
   `ConvertedToProfile81` mark the stats read. A frame whose RPU fails plays without one; 24 failures in a row, or a
   sample that can't be read, send the track back to its base layer at the next key frame (the original format, on a
   new decoder), and nothing more is converted for that player.
+- **Diagnostics** (the stats for nerds) cost nothing while nobody collects them but a few counts kept as things happen:
+  `DiagnosticsCollector`'s analytics listeners (formats, decoders, the audio output and its underruns, bandwidth, the
+  time to the first frame and the stalls after it) and `EngineParts`, the pieces `ExoPlayers.create` builds the player
+  with: the buffer's allocator, a `DownloadMeter` on the HTTP data source (bytes received), the `TrackMeters` (each
+  audio and video track's bitrate, from the bytes and media times of the samples that reach the sample queue, the
+  converted size for profile 7; one locked add per sample) and the profile 7 conversion's counts. While collected, the
+  controller reads the player once a second (`EngineReadings`: buffer, tracks, the video decoder's counters, the
+  picture's size and how `PlayerSurface` lays it out) and the collector builds one `PlaybackDiagnostics` from it. The
+  stream link is never kept: only its host. Codec strings, colour and HDR metadata are read into words by pure mappings
+  (`CodecStrings`, `VideoDetailsMapping`, `TrackMapping`).
 - **State** comes from one place: `PlayerStateMachine` rebuilds `PlayerState` from the player after every batch of
   events; `StatusMapping`, `PlaybackErrors`, `TrackLabeler` and `TrackDefaults` are pure and tested on the JVM.
 - **Requests.** `PlaybackRequest` carries the link, the add-on's request headers, the start position, external

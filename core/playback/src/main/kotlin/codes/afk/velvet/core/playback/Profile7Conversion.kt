@@ -7,6 +7,7 @@ import androidx.media3.common.Metadata
 import androidx.media3.common.util.UnstableApi
 import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.dovi.LibDovi
+import java.util.concurrent.atomic.AtomicLong
 
 /** Turns the RPU of a Dolby Vision profile 7 frame into a profile 8.1 one. */
 internal interface RpuConverter {
@@ -56,7 +57,7 @@ internal fun Format.conversionToProfile81(): ConvertedToProfile81? {
  * libdovi is loaded only for a track that needs it: profile 7, a Dolby Vision decoder here that takes profile 8 at the
  * stream's level, and a screen that shows Dolby Vision (on any other screen Media3 plays profile 8 through the HEVC
  * decoder, so converting would change nothing). Where it doesn't load, or after [giveUp], profile 7 plays its HDR10
- * base layer through [VideoRenderer], as before.
+ * base layer through [VideoRenderer], as before. [counts] tells the stats how it goes.
  */
 @OptIn(UnstableApi::class)
 internal class Profile7Conversion(
@@ -64,6 +65,7 @@ internal class Profile7Conversion(
     private val screenShowsDolbyVision: () -> Boolean,
     loadConverter: () -> RpuConverter?,
     private val logger: Logger,
+    val counts: ConversionCounts = ConversionCounts(),
 ) {
     private val dolbyVisionDecoders by lazy(decoders)
     private val converter by lazy {
@@ -112,12 +114,13 @@ internal class Profile7Conversion(
         private const val BASE_LAYER_PLAYS = "profile 7 plays its HDR10 base layer"
 
         /** The conversion as this device can do it: its decoders and screen, and libdovi from `third_party/libdovi`. */
-        fun of(context: Context, logger: Logger): Profile7Conversion =
+        fun of(context: Context, logger: Logger, counts: ConversionCounts = ConversionCounts()): Profile7Conversion =
             Profile7Conversion(
                 decoders = { DolbyVisionFallback.decodersOf(HardwareFirstSelector) },
                 screenShowsDolbyVision = { HdrFormat.DOLBY_VISION in displayHdrFormats(context) },
                 loadConverter = LibDoviConverter::load,
                 logger = logger,
+                counts = counts,
             )
 
         /**
@@ -133,5 +136,31 @@ internal class Profile7Conversion(
         }
 
         private val profile7Codecs = Regex("""\b(dvhe|dvh1)\.07\.(\d{2})""")
+    }
+}
+
+/**
+ * How many frames [Profile7TrackOutput] wrote as profile 8.1 and how many of their RPUs libdovi could not convert,
+ * since the last [reset]. Counted on the loading thread, read on the main one.
+ */
+internal class ConversionCounts {
+    private val frames = AtomicLong()
+    private val failed = AtomicLong()
+
+    val framesConverted: Long
+        get() = frames.get()
+
+    val rpusFailed: Long
+        get() = failed.get()
+
+    /** One frame was written as profile 8.1, and its RPU became [rpu]. */
+    fun count(rpu: RpuOutcome) {
+        frames.incrementAndGet()
+        if (rpu == RpuOutcome.FAILED) failed.incrementAndGet()
+    }
+
+    fun reset() {
+        frames.set(0)
+        failed.set(0)
     }
 }

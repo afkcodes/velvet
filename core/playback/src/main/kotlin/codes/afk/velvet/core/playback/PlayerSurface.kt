@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -33,7 +37,7 @@ import kotlinx.coroutines.flow.map
  * The surface is a `SurfaceView`, which is what HDR, Dolby Vision and frame-rate matching need. With [frames] the
  * surface is Velvet's own, so its picture can be copied for the glass over it (see [VideoFrames]); without, it is
  * Media3's `ContentFrame`. A controller that is not Velvet's engine (a test fake) has nothing to show, so this draws
- * black.
+ * black. The engine is told its frame's size and the fit, so its stats can say how large the picture is drawn.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -43,19 +47,28 @@ public fun PlayerSurface(
     fit: PictureFit = PictureFit.Fit,
     frames: VideoFrames? = null,
 ) {
-    val player = (controller as? ExoPlayerController)?.mediaPlayer
+    val engine = controller as? ExoPlayerController
+    val player = engine?.mediaPlayer
+    val window = LocalWindowInfo.current
     when {
         player == null -> Box(modifier.background(Color.Black))
-        frames != null -> SampledSurface(player, controller, fit, frames, modifier)
+        frames != null -> SampledSurface(player, controller, fit, frames, modifier.laidOutFor(engine, window))
         else ->
             ContentFrame(
                 player = player,
-                modifier = modifier.background(Color.Black),
+                modifier = modifier.laidOutFor(engine, window).background(Color.Black),
                 surfaceType = SURFACE_TYPE_SURFACE_VIEW,
                 contentScale = fit.contentScale(),
                 shutter = { Box(Modifier.fillMaxSize().background(Color.Black)) },
             )
     }
+    if (engine != null) SideEffect { engine.pictureLayout.fit = fit }
+}
+
+/** Tells [engine] the size of the frame the picture is laid out in, and of [window], as they change. */
+private fun Modifier.laidOutFor(engine: ExoPlayerController, window: WindowInfo): Modifier = onSizeChanged {
+    engine.pictureLayout.frame = it
+    engine.pictureLayout.window = window.containerSize
 }
 
 /**

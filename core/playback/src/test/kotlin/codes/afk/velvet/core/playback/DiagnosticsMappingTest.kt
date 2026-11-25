@@ -119,8 +119,29 @@ class DiagnosticsMappingTest {
     fun `an unknown frame rate and bitrate are null`() {
         val result = video(MimeTypes.VIDEO_H265, frameRate = Format.NO_VALUE.toFloat())
         assertNull(result.frameRate)
-        assertNull(result.declaredBitrate)
-        assertEquals(60_000_000, video(MimeTypes.VIDEO_H265, bitrate = 60_000_000).declaredBitrate)
+        assertEquals(TrackBitrate(), result.bitrate)
+        assertEquals(60_000_000, video(MimeTypes.VIDEO_H265, bitrate = 60_000_000).bitrate.declaredAverageBps)
+    }
+
+    @Test
+    fun `the declared average and peak are each reported when the container gives them`() {
+        val format = Format.Builder().setAverageBitrate(24_000_000).setPeakBitrate(40_000_000).build()
+
+        assertEquals(TrackBitrate(24_000_000, 40_000_000), DiagnosticsMapping.declaredBitrate(format))
+        assertEquals(
+            TrackBitrate(declaredPeakBps = 640_000),
+            DiagnosticsMapping.declaredBitrate(Format.Builder().setPeakBitrate(640_000).build()),
+        )
+    }
+
+    @Test
+    fun `the video's details come with it, from its codec string and colour`() {
+        val result = video(MimeTypes.VIDEO_H265, codecs = "hvc1.2.4.L153.B0", colorInfo = pq())
+
+        assertEquals("hvc1.2.4.L153.B0", result.details.codecString)
+        assertEquals("Main 10", result.details.profile)
+        assertEquals("5.1", result.details.level)
+        assertEquals(VideoColour("BT.2020", "PQ", "Limited"), result.details.colour)
     }
 
     private fun audio(

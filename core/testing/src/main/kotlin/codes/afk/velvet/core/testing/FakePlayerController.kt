@@ -128,16 +128,7 @@ public class FakePlayerController : PlayerController {
     }
 
     private companion object {
-        val EMPTY_DIAGNOSTICS =
-            PlaybackDiagnostics(
-                video = null,
-                audio = null,
-                currentBitrateBps = null,
-                averageBitrateBps = null,
-                bufferedDurationMs = 0,
-                droppedFrames = 0,
-                displayMode = null,
-            )
+        val EMPTY_DIAGNOSTICS = PlaybackDiagnostics()
     }
 }
 
