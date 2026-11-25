@@ -1,135 +1,144 @@
 package codes.afk.velvet.feature.player
 
-import codes.afk.velvet.core.playback.AudioDiagnostics
+import codes.afk.velvet.core.playback.DeviceDiagnostics
 import codes.afk.velvet.core.playback.HdrFormat
+import codes.afk.velvet.core.playback.NetworkDiagnostics
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
-import codes.afk.velvet.core.playback.VideoDiagnostics
-import codes.afk.velvet.core.playback.dolbyVisionBaseLayer
-import codes.afk.velvet.core.playback.hdrShownOn
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
+import codes.afk.velvet.core.playback.SourceDiagnostics
+import kotlin.math.max
+import kotlin.math.min
+import kotlinx.collections.immutable.toImmutableList
 
 private const val MS_PER_SECOND = 1_000L
-private const val MEGABIT = 1_000_000.0
-private const val TENTH_OF_A_MEGABIT = 10.0
-private const val FRAME_RATE_TOLERANCE = 0.001f
-private const val ROUTE = " → "
-private val ChannelLayouts = mapOf(1 to "mono", 2 to "stereo", 6 to "5.1", 8 to "7.1")
 
 /**
- * The lines of the stats overlay: only what is known, in the order a viewer checks them. [unplayableAudio] names the
- * audio formats when none of them can play here (the engine's `PlayerState.unplayableAudio`).
+ * What the stats tell besides the engine's diagnostics: the audio formats that can't play here ([unplayableAudio], the
+ * engine's `PlayerState.unplayableAudio`), the length, the release playing, the viewer's tuning, and whether the
+ * display is matched to the frame rate (Settings); each left out when not known.
  */
-internal fun statsOf(diagnostics: PlaybackDiagnostics, unplayableAudio: List<String> = emptyList()): List<StatRow> =
-    buildList {
-        addAll(videoRows(diagnostics))
-        addAll(audioRows(diagnostics.audio, unplayableAudio))
-        diagnostics.video?.decoderName?.let { add(StatRow("Video decoder", it)) }
-        diagnostics.video?.dolbyVisionConversion?.let { add(StatRow("Converter", it.converter)) }
-        diagnostics.audio?.decoderName?.let { add(StatRow("Audio decoder", it)) }
-        bitrateLine(diagnostics)?.let { add(StatRow("Bitrate", it)) }
-        add(StatRow("Buffer", "${diagnostics.bufferedDurationMs / MS_PER_SECOND} s ahead"))
-        add(StatRow("Dropped", "${diagnostics.droppedFrames} frames"))
-    }
+internal data class StatsContext(
+    val unplayableAudio: List<String> = emptyList(),
+    val durationMs: Long? = null,
+    val about: ReleaseAboutUi? = null,
+    val tuning: TuningUi = TuningUi(),
+    val matchFrameRate: Boolean? = null,
+)
 
-private fun videoRows(diagnostics: PlaybackDiagnostics): List<StatRow> {
-    val video = diagnostics.video ?: return emptyList()
-    val display = diagnostics.displayMode
-    val rate = video.frameRate?.let { rateLabel(it) }
-    val screen = display?.let { "display ${rateLabel(it.refreshRateHz)} Hz" }
+/**
+ * The stats for nerds in their sections, in the order a viewer checks them: the picture, the sound, the subtitles,
+ * where it comes from, the connection, and the screen and device. Only what is known: a section with nothing known is
+ * left out, and so is every row.
+ */
+internal fun statsOf(diagnostics: PlaybackDiagnostics, context: StatsContext = StatsContext()): List<StatSection> {
+    val display = diagnostics.display
     return listOfNotNull(
-        StatRow("Video", "${video.codec} · ${video.widthPx} × ${video.heightPx}"),
-        StatRow("Picture", pictureLabel(video, diagnostics.displayHdrFormats)),
-        listOfNotNull(rate, screen).takeIf { it.isNotEmpty() }?.let { StatRow("Frame rate", it.joinToString(" · ")) },
-        display?.let { StatRow("Display", "${it.widthPx} × ${it.heightPx} at ${rateLabel(it.refreshRateHz)} Hz") },
+        section("Video", diagnostics.video?.let { videoRows(it, display.mode, display.hdrFormats) }.orEmpty()),
+        section("Audio", audioRows(diagnostics.audio, context.unplayableAudio)),
+        section("Subtitles", subtitleRows(diagnostics, context.tuning)),
+        section("Source", sourceRows(diagnostics.source, context)),
+        section("Network", networkRows(diagnostics.network)),
+        section("Display & device", displayRows(diagnostics, context)),
     )
 }
 
+private fun section(name: String, rows: List<StatRow>): StatSection? =
+    rows
+        .takeIf { it.isNotEmpty() }
+        ?.let { StatSection(name, it.map { row -> row.copy(value = partsKeptWhole(row.value)) }.toImmutableList()) }
+
 /**
- * The sound's way out, as far as it is known: "E-AC-3 5.1 → FFmpeg → stereo", "AAC stereo → platform decoder → stereo",
- * "TrueHD 7.1 → sent to the receiver as TrueHD", or "DTS:X → no decoder here → no sound".
+ * The subtitles shown ("English · SDH · SRT · add-on · 3 of 24"), or "Off" once the tracks are known; the delays set.
  */
-private fun audioRows(audio: AudioDiagnostics?, unplayable: List<String>): List<StatRow> {
-    val steps =
+private fun subtitleRows(diagnostics: PlaybackDiagnostics, tuning: TuningUi): List<StatRow> {
+    val shown = diagnostics.subtitles
+    val track =
         when {
-            audio != null -> wayOut(audio)
-            unplayable.isNotEmpty() -> listOf(unplayable.joinToString(", "), "no decoder here", "no sound")
-            else -> return emptyList()
+            shown != null ->
+                listOfNotNull(
+                        shown.label,
+                        shown.title?.let { "“$it”" },
+                        if (shown.external) "add-on" else "embedded",
+                        "${shown.place.number} of ${shown.place.count}",
+                    )
+                    .joinToString(STAT_SEPARATOR)
+            diagnostics.source.tracks != null -> PlayerUiState.SUBTITLES_OFF
+            else -> null
         }
-    return listOf(StatRow("Audio", steps.joinToString(ROUTE)))
+    return listOfNotNull(
+        track?.let { StatRow("Track", it) },
+        tuning.subtitleDelayMs.takeIf { it != 0 }?.let { StatRow("Delay", delayLabel(it)) },
+        tuning.audioDelayMs.takeIf { it != 0 }?.let { StatRow("Audio delay", delayLabel(it)) },
+    )
 }
 
-/** The stream, then who decodes it and what reaches the output, or the receiver it is sent to. */
-private fun wayOut(audio: AudioDiagnostics): List<String> {
-    val stream = listOfNotNull(audio.codec, audio.channels?.let(::channelLayout)).joinToString(" ")
-    val onward =
-        if (audio.isPassthrough) {
-            listOf("sent to the receiver as ${audio.outputEncoding}")
-        } else {
-            listOfNotNull(
-                audio.decoderName?.let { if (audio.isFfmpeg) "FFmpeg" else "platform decoder" },
-                audio.outputChannels?.let(::channelLayout),
-            )
-        }
-    return listOf(stream) + onward
+/** The release's file, the add-on that gave it, the link's host, the container, size, length and tracks. */
+private fun sourceRows(source: SourceDiagnostics, context: StatsContext): List<StatRow> {
+    val about = context.about
+    return listOfNotNull(
+        about?.fileName?.let { StatRow("File", it, maxLines = 2) },
+        about?.addon?.let { StatRow("Add-on", it) },
+        source.host?.let { StatRow("Host", it) },
+        source.container?.let { StatRow("Container", it) },
+        about?.size?.let { StatRow("Size", "${it.value} ${it.unit}") },
+        context.durationMs?.let { StatRow("Duration", durationLabel(it)) },
+        source.tracks?.let { tracks ->
+            val subtitles = if (tracks.subtitles == 1) "subtitle" else "subtitles"
+            StatRow("Tracks", "${tracks.video} video · ${tracks.audio} audio · ${tracks.subtitles} $subtitles")
+        },
+    )
 }
 
-private fun channelLayout(channels: Int): String = ChannelLayouts[channels] ?: "$channels channels"
-
-/**
- * The picture's dynamic range and what this screen shows of it: "HDR10" when the screen takes it as it is, "Dolby
- * Vision 8.1 → HDR10" when the player falls back to what the screen accepts, "... → SDR" when it has to tone-map. A
- * Dolby Vision stream no Dolby Vision decoder plays says so: "Dolby Vision 7 → HDR10 base layer", and one converted for
- * a decoder that does says that: "Dolby Vision 7 → 8.1 (converted)".
- */
-private fun pictureLabel(video: VideoDiagnostics, display: Set<HdrFormat>): String {
-    val stream = hdrLabel(video.hdr, video.dolbyVisionProfile)
-    val conversion = video.dolbyVisionConversion
-    return when {
-        video.hdr == null -> stream
-        video.baseLayerOnly && video.hdr == HdrFormat.DOLBY_VISION -> baseLayerLabel(stream, video, display)
-        else -> {
-            val played = if (conversion == null) stream else "$stream$ROUTE${conversion.toProfile} (converted)"
-            val shown = hdrShownOn(video.hdr, video.dolbyVisionProfile, display)
-            if (shown == video.hdr) played else "$played$ROUTE${hdrLabel(shown, null)}"
-        }
-    }
-}
-
-private fun baseLayerLabel(stream: String, video: VideoDiagnostics, display: Set<HdrFormat>): String {
-    val base = dolbyVisionBaseLayer(video.dolbyVisionProfile)
-    val shown = hdrShownOn(video.hdr, video.dolbyVisionProfile, display, baseLayerOnly = true)
-    val label = "$stream$ROUTE${hdrLabel(base, null)} base layer"
-    return if (shown == base) label else "$label$ROUTE${hdrLabel(shown, null)}"
-}
-
-private fun hdrLabel(hdr: HdrFormat?, dolbyVisionProfile: String?): String =
-    when (hdr) {
-        null -> "SDR"
-        HdrFormat.DOLBY_VISION -> "Dolby Vision" + (dolbyVisionProfile?.let { " $it" } ?: "")
-        HdrFormat.HDR10 -> "HDR10"
-        HdrFormat.HDR10_PLUS -> "HDR10+"
-        HdrFormat.HLG -> "HLG"
-    }
-
-private fun bitrateLine(diagnostics: PlaybackDiagnostics): String? {
-    val parts =
+/** Download speed and bytes, the buffer, the stalls after the first frame and the time to it. */
+private fun networkRows(network: NetworkDiagnostics): List<StatRow> {
+    val speed =
         listOfNotNull(
-            diagnostics.currentBitrateBps?.let { "${megabits(it)} now" },
-            diagnostics.averageBitrateBps?.let { "${megabits(it)} average" },
-        )
-    return parts.joinToString(" · ").ifEmpty { null }
+                network.currentBps?.let { "${megabits(it)} now" },
+                network.averageBps?.let { "${megabits(it)} average" },
+            )
+            .joinToString(STAT_SEPARATOR)
+    val buffer = listOfNotNull("${network.bufferedMs / MS_PER_SECOND} s", bytesLabel(network.bufferedBytes))
+    val started = network.startupMs
+    return listOfNotNull(
+        speed.takeIf { it.isNotEmpty() }?.let { StatRow("Download", it) },
+        bytesLabel(network.downloadedBytes)?.let { StatRow("Downloaded", it) },
+        StatRow("Buffer", buffer.joinToString(STAT_SEPARATOR)),
+        StatRow("Stalls", stallWords(network)).takeIf { started != null },
+        started?.let { StatRow("Startup", "${secondsLabel(it)} to first frame") },
+    )
 }
 
-private fun megabits(bitsPerSecond: Long): String {
-    val value = bitsPerSecond / MEGABIT
-    val text =
-        if (value >= TENTH_OF_A_MEGABIT) value.roundToInt().toString() else String.format(Locale.ROOT, "%.1f", value)
-    return "$text Mb/s"
+/** "0", or "2 · 3.4 s" with the time they took. */
+private fun stallWords(network: NetworkDiagnostics): String =
+    if (network.stalls == 0) "0" else "${network.stalls}$STAT_SEPARATOR${secondsLabel(network.stalledMs)}"
+
+/** The screen's mode and HDR, frame-rate matching, the playback speed, and the device. */
+private fun displayRows(diagnostics: PlaybackDiagnostics, context: StatsContext): List<StatRow> {
+    val mode = diagnostics.display.mode
+    val match = context.matchFrameRate
+    return listOfNotNull(
+        // The player is always wide: a phone's panel, 1080 × 2400 as it stands, is 2400 × 1080 here.
+        mode?.let {
+            val wide = "${max(it.widthPx, it.heightPx)} × ${min(it.widthPx, it.heightPx)}"
+            StatRow("Screen", "$wide at ${rateLabel(it.refreshRateHz)} Hz")
+        },
+        mode?.let { StatRow("HDR", screenHdr(diagnostics.display.hdrFormats)) },
+        match?.let {
+            val now = mode?.let { "display at ${rateLabel(it.refreshRateHz)} Hz" }
+            StatRow("Rate match", if (it) listOfNotNull("On", now).joinToString(STAT_SEPARATOR) else "Off")
+        },
+        StatRow("Speed", speedLabel(context.tuning.speed)),
+        diagnostics.device?.let { StatRow("Device", deviceWords(it)) },
+    )
 }
 
-/** 23.976, 24, 59.94, 60: whole rates without decimals, the others with the three that tell them apart. */
-internal fun rateLabel(rate: Float): String =
-    if (abs(rate - rate.roundToInt()) < FRAME_RATE_TOLERANCE) rate.roundToInt().toString()
-    else String.format(Locale.ROOT, "%.3f", rate).trimEnd('0').trimEnd('.')
+private val ScreenHdrOrder = listOf(HdrFormat.DOLBY_VISION, HdrFormat.HDR10_PLUS, HdrFormat.HDR10, HdrFormat.HLG)
+
+/** "Dolby Vision · HDR10 · HLG", or "SDR only". */
+private fun screenHdr(formats: Set<HdrFormat>): String =
+    ScreenHdrOrder.filter { it in formats }.joinToString(STAT_SEPARATOR) { hdrLabel(it, null) }.ifEmpty { "SDR only" }
+
+/** "POCO 22021211RG · Android 17 · Media3 1.11.1". */
+private fun deviceWords(device: DeviceDiagnostics): String =
+    "${device.model}$STAT_SEPARATOR" +
+        "Android ${device.androidVersion}$STAT_SEPARATOR" +
+        "Media3 ${device.media3Version}"

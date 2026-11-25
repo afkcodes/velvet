@@ -90,8 +90,14 @@ internal data class TrackRowUi(
     val tag: String? = null,
 )
 
-/** One line of the stats overlay: a [label] and what it says. */
-@Immutable internal data class StatRow(val label: String, val value: String)
+/**
+ * One line of the stats overlay: a [label] and what it says. A value wraps where it doesn't fit; one that can run long,
+ * such as a file name, wraps to [maxLines] at most.
+ */
+@Immutable internal data class StatRow(val label: String, val value: String, val maxLines: Int = Int.MAX_VALUE)
+
+/** A group of the stats under its [name] ("Video", "Network"). */
+@Immutable internal data class StatSection(val name: String, val rows: ImmutableList<StatRow>)
 
 /** What the display should match: the video's frame rate and size, once known (TV only acts on it). */
 @Immutable internal data class VideoFrame(val frameRate: Float, val widthPx: Int, val heightPx: Int)
@@ -143,8 +149,8 @@ internal data class PlayerUiState(
     val audioWord: String? = null,
     /** The subtitles showing in a word ("English"), or "Off". */
     val subtitleWord: String = SUBTITLES_OFF,
-    /** The stats overlay's lines while it is switched on, else null. */
-    val stats: ImmutableList<StatRow>? = null,
+    /** The stats overlay's sections while it is switched on, else null. */
+    val stats: ImmutableList<StatSection>? = null,
     val videoFrame: VideoFrame? = null,
     /** What is starting, until the first frame; null once something has played. */
     val starting: StartingUi? = null,

@@ -25,7 +25,6 @@ import codes.afk.velvet.feature.player.SkipKind
 import codes.afk.velvet.feature.player.SkipUi
 import codes.afk.velvet.feature.player.SoundNoticeUi
 import codes.afk.velvet.feature.player.StartingUi
-import codes.afk.velvet.feature.player.StatRow
 import codes.afk.velvet.feature.player.StillWatchingUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TuningUi
@@ -227,20 +226,8 @@ internal object PhoneSamples {
 
     val jump = playing.copy(controlsVisible = false, gesture = GestureUi.Seek(ScreenSide.Right, JUMP))
 
-    val stats =
-        playing.copy(
-            controlsVisible = false,
-            stats =
-                persistentListOf(
-                    StatRow("Video", "HEVC Main10 · 3840×1606"),
-                    StatRow("Picture", "Dolby Vision 8.1 → HDR10"),
-                    StatRow("Frame rate", "23.976 · display 60 Hz"),
-                    StatRow("Audio", "E-AC-3 JOC 5.1 · stereo out"),
-                    StatRow("Bitrate", "21.4 Mb/s"),
-                    StatRow("Buffer", "48 s · 112 MB"),
-                    StatRow("Dropped", "0 frames"),
-                ),
-        )
+    /** Stats for nerds over the film, every fact known: more than the card holds, so it scrolls. */
+    val stats = playing.copy(controlsVisible = false, stats = StatsSamples.phoneStats)
 
     private const val BUFFER = 43
     private const val START = 62

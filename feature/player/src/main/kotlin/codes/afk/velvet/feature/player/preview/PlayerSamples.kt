@@ -30,7 +30,6 @@ import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.ResumePrompt
 import codes.afk.velvet.feature.player.ScreenSide
 import codes.afk.velvet.feature.player.SleepChoice
-import codes.afk.velvet.feature.player.StatRow
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TransportActions
 import codes.afk.velvet.feature.player.TuningActions
@@ -227,18 +226,6 @@ internal object PlayerSamples {
             TrackRowUi(TrackId(2, 2), "French · Forced", selected = false),
         )
 
-    private val stats =
-        persistentListOf(
-            StatRow("Video", "HEVC · 3840 × 2160 · 23.976 fps"),
-            StatRow("Picture", "HDR10"),
-            StatRow("Audio", "Dolby Digital Plus · 6 channels · decoded to PCM 16-bit"),
-            StatRow("Video decoder", "c2.qti.hevc.decoder"),
-            StatRow("Bitrate", "37 Mb/s now · 25 Mb/s average"),
-            StatRow("Buffer", "48 s ahead"),
-            StatRow("Dropped", "0 frames"),
-            StatRow("Display", "2400 × 1080 at 120 Hz"),
-        )
-
     val playing =
         PlayerUiState(
             title = "Slow Current",
@@ -262,7 +249,10 @@ internal object PlayerSamples {
     val audioPanel = playing.copy(panel = PlayerPanel.Audio)
     val subtitlesPanel = playing.copy(panel = PlayerPanel.Subtitles)
     val menuPanel = playing.copy(panel = PlayerPanel.Menu)
-    val statsOverlay = playing.copy(stats = stats, controlsVisible = false)
+    val statsOverlay = playing.copy(stats = StatsSamples.televisionStats, controlsVisible = false)
+
+    /** The stats with the controls up: Up from the buttons reaches them, to scroll them. */
+    val statsWithControls = statsOverlay.copy(controlsVisible = true)
     val locked = playing.copy(lock = LockUi(locked = true), controlsVisible = false)
     val resumed =
         playing.copy(

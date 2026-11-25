@@ -1,7 +1,11 @@
 package codes.afk.velvet.feature.player.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,25 +13,42 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -35,12 +56,18 @@ import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.feature.player.FailureKind
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.StatRow
+import codes.afk.velvet.feature.player.StatSection
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.launch
 
 private val RingSize = 56.dp
 private val RingStroke = 4.dp
 private val StatLabelWidth = 96.dp
 private val PanelWidth = 340.dp
+
+/** How far one press of Up or Down moves the stats: about four of their lines. */
+private val StatsScrollStep = 96.dp
+private val Glide = tween<Float>(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing)
 private const val FULL_CIRCLE = 360f
 private const val TOP = -90f
 private const val PERCENT = 100f
@@ -153,29 +180,68 @@ internal fun ResumePill(
     }
 }
 
-/** A line of the stats overlay is a label and its value. */
+/**
+ * The stats on TV: their sections under their names, each line a label and its value, in a panel as tall as the
+ * caller's room that scrolls inside itself. It takes focus from the buttons under it (Up): then Up and Down scroll it,
+ * lit while it has focus, and Down past its end, Left and Right go on to the buttons, so focus is never trapped.
+ */
 @Composable
-internal fun StatsOverlay(
-    rows: ImmutableList<StatRow>,
-    modifier: Modifier = Modifier,
-) {
+internal fun StatsOverlay(sections: ImmutableList<StatSection>, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val step = with(LocalDensity.current) { StatsScrollStep.toPx() }
+    var focused by remember { mutableStateOf(false) }
     Column(
         modifier
             .width(PanelWidth + VelvetSpacing.xxl * 2)
-            .glassOverVideo()
+            .glassOverVideo(lit = focused)
+            .onFocusChanged { focused = it.isFocused }
+            .onKeyEvent { event ->
+                event.scrolls(scroll) { direction -> scope.launch { scroll.animateScrollBy(direction * step, Glide) } }
+            }
+            .focusable()
+            .verticalScroll(scroll)
             .padding(VelvetSpacing.lg)
             .testTag("player:stats"),
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs),
     ) {
         BasicText(stringResource(R.string.player_info).uppercase(), style = typography.eyebrow)
-        rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
-                BasicText(row.label, Modifier.width(StatLabelWidth), style = typography.meta)
-                BasicText(row.value, style = typography.meta)
+        sections.forEach { section ->
+            key(section.name) {
+                BasicText(
+                    section.name.uppercase(),
+                    Modifier.padding(top = VelvetSpacing.sm),
+                    style = typography.smallEyebrow,
+                )
+                section.rows.forEach { row -> key(row.label) { TvStatRow(row) } }
             }
         }
     }
+}
+
+@Composable
+private fun TvStatRow(row: StatRow) {
+    val typography = VelvetTheme.typography
+    Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
+        BasicText(row.label, Modifier.width(StatLabelWidth), style = typography.meta)
+        BasicText(row.value, style = typography.meta, overflow = TextOverflow.Ellipsis, maxLines = row.maxLines)
+    }
+}
+
+/**
+ * Up and Down move the stats a step that way ([scrollBy] with -1 or 1) while there is more of them that way; at an end
+ * the key is not theirs, so focus moves on. Every other key goes by.
+ */
+private fun KeyEvent.scrolls(scroll: ScrollState, scrollBy: (Float) -> Unit): Boolean {
+    val direction =
+        when (key) {
+            Key.DirectionDown -> 1f.takeIf { scroll.canScrollForward }
+            Key.DirectionUp -> (-1f).takeIf { scroll.canScrollBackward }
+            else -> null
+        } ?: return false
+    if (type == KeyEventType.KeyDown) scrollBy(direction)
+    return true
 }
 
 /** Placeholder content while the release is being resolved and the first buffer fills. */

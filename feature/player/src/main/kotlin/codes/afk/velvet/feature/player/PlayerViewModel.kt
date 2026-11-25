@@ -89,11 +89,21 @@ constructor(
     val surface: PlayerController
         get() = controller
 
-    private val stats: Flow<List<StatRow>?> =
+    private val stats: Flow<List<StatSection>?> =
         local.map { it.statsOn }.distinctUntilChanged().flatMapLatest { on -> if (on) liveStats() else flowOf(null) }
 
-    private fun liveStats(): Flow<List<StatRow>> =
-        combine(controller.diagnostics, controller.state.map { it.unplayableAudio }.distinctUntilChanged(), ::statsOf)
+    // The engine's snapshot comes once a second while collected: the stats are built from it then, and only then.
+    private fun liveStats(): Flow<List<StatSection>> = combine(controller.diagnostics, statsContext(), ::statsOf)
+
+    /** What the stats tell besides the engine's diagnostics, changing only when one of its parts does. */
+    private fun statsContext(): Flow<StatsContext> =
+        combine(
+            controller.state.map { it.unplayableAudio to it.durationMs }.distinctUntilChanged(),
+            local.map { it.about to it.tuning }.distinctUntilChanged(),
+            services.preferences.preferences.map { it.playback.matchFrameRate }.distinctUntilChanged(),
+        ) { (unplayable, duration), (about, tuning), matchFrameRate ->
+            StatsContext(unplayable, duration, about, tuning, matchFrameRate)
+        }
 
     private val subtitleStyle: Flow<SubtitleStyle> =
         services.preferences.preferences.map { it.subtitleStyle }.distinctUntilChanged()

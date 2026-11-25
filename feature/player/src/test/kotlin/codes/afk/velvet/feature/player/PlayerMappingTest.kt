@@ -2,8 +2,10 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.playback.AudioDiagnostics
 import codes.afk.velvet.core.playback.AudioTrackOption
+import codes.afk.velvet.core.playback.DisplayDiagnostics
 import codes.afk.velvet.core.playback.DisplayModeInfo
 import codes.afk.velvet.core.playback.HdrFormat
+import codes.afk.velvet.core.playback.NetworkDiagnostics
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackStatus
@@ -145,74 +147,57 @@ class PlayerMappingTest {
     fun `the stats say what plays, how it is decoded and what the display does`() {
         val diagnostics =
             PlaybackDiagnostics(
-                video =
-                    VideoDiagnostics("HEVC", 3840, 2160, 23.976f, HdrFormat.DOLBY_VISION, "8.1", 25_000_000, "c2.hevc"),
+                video = VideoDiagnostics("HEVC", 3840, 2160, 23.976f, HdrFormat.DOLBY_VISION, "8.1", "c2.hevc"),
                 audio = AudioDiagnostics("E-AC-3 JOC", 6, 48_000, true, "E-AC-3 JOC", null),
-                currentBitrateBps = 37_400_000,
-                averageBitrateBps = 25_000_000,
-                bufferedDurationMs = 48_000,
-                droppedFrames = 3,
-                displayMode = DisplayModeInfo(2, 3840, 2160, 23.976f),
+                network = NetworkDiagnostics(currentBps = 37_400_000, averageBps = 25_000_000, bufferedMs = 48_000),
+                display = DisplayDiagnostics(DisplayModeInfo(2, 3840, 2160, 23.976f)),
             )
 
-        val rows = statsOf(diagnostics).associate { it.label to it.value }
+        val stats = statsOf(diagnostics)
 
-        assertEquals("HEVC · 3840 × 2160", rows["Video"])
-        assertEquals("Dolby Vision 8.1 → SDR", rows["Picture"])
-        assertEquals("23.976 · display 23.976 Hz", rows["Frame rate"])
-        assertEquals("E-AC-3 JOC 5.1 → sent to the receiver as E-AC-3 JOC", rows["Audio"])
-        assertEquals("c2.hevc", rows["Video decoder"])
-        assertEquals("37 Mb/s now · 25 Mb/s average", rows["Bitrate"])
-        assertEquals("48 s ahead", rows["Buffer"])
-        assertEquals("3 frames", rows["Dropped"])
-        assertEquals("3840 × 2160 at 23.976 Hz", rows["Display"])
+        assertEquals(listOf("Video", "Audio", "Network", "Display & device"), stats.map { it.name })
+        val video = stats.section("Video")
+        assertEquals("HEVC", video["Codec"])
+        assertEquals("3840 × 2160", video["Size"])
+        assertEquals("Dolby Vision 8.1 → SDR", video["Picture"])
+        assertEquals("23.976 · display 23.976 Hz", video["Frame rate"])
+        assertEquals("c2.hevc", video["Decoder"])
+        assertEquals("E-AC-3 JOC 5.1 → sent to the receiver as E-AC-3 JOC", stats.section("Audio")["Way out"])
+        assertEquals("37 Mb/s now · 25 Mb/s average", stats.section("Network")["Download"])
+        assertEquals("48 s", stats.section("Network")["Buffer"])
+        assertEquals("3840 × 2160 at 23.976 Hz", stats.section("Display & device")["Screen"])
     }
 
     @Test
     fun `audio that is decoded says so, and a stream with no HDR says SDR`() {
         val diagnostics =
             PlaybackDiagnostics(
-                video = VideoDiagnostics("H.264", 1920, 1080, null, null, null, null, null),
+                video = VideoDiagnostics("H.264", 1920, 1080, null, null, null, null),
                 audio = AudioDiagnostics("AAC", 2, 48_000, false, "PCM 16-bit", "c2.aac", outputChannels = 2),
-                currentBitrateBps = null,
-                averageBitrateBps = null,
-                bufferedDurationMs = 0,
-                droppedFrames = 0,
-                displayMode = null,
             )
 
-        val rows = statsOf(diagnostics).associate { it.label to it.value }
+        val stats = statsOf(diagnostics)
 
-        assertEquals("H.264 · 1920 × 1080", rows["Video"])
-        assertEquals("SDR", rows["Picture"])
-        assertEquals("AAC stereo → platform decoder → stereo", rows["Audio"])
-        assertEquals("c2.aac", rows["Audio decoder"])
-        assertNull(rows["Bitrate"])
-        assertNull(rows["Display"])
-        assertNull(rows["Video decoder"])
+        assertEquals("H.264", stats.section("Video")["Codec"])
+        assertEquals("SDR", stats.section("Video")["Picture"])
+        assertEquals("AAC stereo → platform decoder → stereo", stats.section("Audio")["Way out"])
+        assertEquals("c2.aac · platform", stats.section("Audio")["Decoder"])
+        assertNull(stats.section("Network")["Download"])
+        assertNull(stats.section("Display & device")["Screen"])
+        assertNull(stats.section("Video")["Decoder"])
     }
 
     @Test
     fun `before anything plays the stats have no video or audio lines`() {
-        val rows =
-            statsOf(
-                PlaybackDiagnostics(
-                    null,
-                    null,
-                    null,
-                    null,
-                    bufferedDurationMs = 0,
-                    droppedFrames = 0,
-                    displayMode = null,
-                )
-            )
+        val stats = statsOf(PlaybackDiagnostics())
 
-        assertEquals(listOf("Buffer", "Dropped"), rows.map { it.label })
+        assertEquals(listOf("Network", "Display & device"), stats.map { it.name })
+        assertEquals(listOf("Buffer"), stats.first().rows.map { it.label })
     }
 
     private fun audioRow(audio: AudioDiagnostics?, unplayable: List<String> = emptyList()): String? =
-        statsOf(PlaybackDiagnostics(null, audio, null, null, 0, 0, null), unplayable)
-            .associate { it.label to it.value }["Audio"]
+        statsOf(PlaybackDiagnostics(audio = audio), StatsContext(unplayableAudio = unplayable))
+            .section("Audio")["Way out"]
 
     @Test
     fun `sound the device can't decode says FFmpeg decodes it, and into what`() {
