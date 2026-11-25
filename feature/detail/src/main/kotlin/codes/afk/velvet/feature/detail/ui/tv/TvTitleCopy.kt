@@ -124,14 +124,18 @@ internal fun TvTitleCopy(
     }
 }
 
+/** The title's logo, or its name where it has none or it cannot be loaded. */
 @Composable
 private fun TvLogo(title: TitleUi, modifier: Modifier = Modifier) {
-    val logo = title.logo
-    if (logo == null) {
-        BasicText(title.name, modifier, style = VelvetTheme.typography.pageTitle, maxLines = 2)
-    } else {
-        LogoImage(logo, title.logoIsDark == true, title.name, LogoWidth, LogoHeight, modifier)
-    }
+    LogoImage(
+        title.logo,
+        title.logoIsDark == true,
+        title.name,
+        LogoWidth,
+        LogoHeight,
+        name = { BasicText(title.name, style = VelvetTheme.typography.pageTitle, maxLines = 2) },
+        modifier = modifier,
+    )
 }
 
 @Composable

@@ -242,27 +242,25 @@ private fun HeroCopy(hero: HeroUi, actions: HomeActions, place: HeroPlace, modif
     }
 }
 
-/** The title's logo, or its name where it has none. */
+/** The title's logo, or its name where it has none or it cannot be loaded. */
 @Composable
 private fun HeroTitle(hero: HeroUi, modifier: Modifier = Modifier) {
-    if (hero.logo != null) {
-        HeroLogo(
-            hero.logo,
-            hero.logoIsDark,
-            hero.name,
-            LogoMaxWidth,
-            LogoMaxHeight,
-            modifier.testTag("home:logo"),
-        )
-    } else {
-        BasicText(
-            hero.name,
-            modifier,
-            style = VelvetTheme.typography.heroTitle.copy(textAlign = TextAlign.Center),
-            maxLines = TITLE_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    HeroLogo(
+        hero.logo,
+        hero.logoIsDark,
+        hero.name,
+        LogoMaxWidth,
+        LogoMaxHeight,
+        name = {
+            BasicText(
+                hero.name,
+                style = VelvetTheme.typography.heroTitle.copy(textAlign = TextAlign.Center),
+                maxLines = TITLE_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        modifier = modifier.testTag("home:logo"),
+    )
 }
 
 /**

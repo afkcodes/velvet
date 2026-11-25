@@ -7,8 +7,10 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -74,6 +76,15 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     /** What the viewer did, without the pages the pager reported as shown. */
     private val taps: List<String>
         get() = actions.calls.filterNot { it.startsWith("heroShown:") }
+
+    @Test
+    fun aHeroWhoseLogoCannotBeLoadedShowsTheTitlesName() {
+        show(HomeSamples.full.withFirstHero { it.copy(logo = "https://img.example.net/missing-logo.png") })
+        // The page is one tap target, which merges its words into itself.
+        compose
+            .onNode(hasText("Slow Current") and hasAnyAncestor(hasTestTag("home:hero:tt300")), useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
 
     @Test
     fun aLongPressOnAContinueCardOrAPosterOpensItsMenu() {
