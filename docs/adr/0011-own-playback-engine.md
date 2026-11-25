@@ -73,3 +73,37 @@ silent for nearly everything, which can't wait for phase 4.
   LGPL holds because the source, the script and the configuration are in the repository and the
   library can be rebuilt and replaced.
 - libdovi, libass, libmpv and software AV1 stay in phase 4, each with its own ADR.
+
+## Amendment (2026-11-25): libdovi now, not in phase 4
+
+### Context
+The owner's films are mostly UHD Blu-ray remuxes: Dolby Vision profile 7, which in MKV is one HEVC track holding the
+base layer, the enhancement layer (UNSPEC63 NAL units) and an RPU per frame (UNSPEC62). The POCO F4's Dolby Vision
+decoder (`c2.dolby.decoder.hevc`) takes profiles 4, 5, 8 and 9 and not 7, so since #51 these films play their HDR10
+base layer: no Dolby Vision at all on the phone the owner tests on first. The owner approved bringing libdovi forward.
+
+### Decision
+- Profile 7 is converted to profile 8.1 while it plays, as other players do: each frame's RPU through dovi_tool's
+  `dolby_vision` crate (libdovi) in mode 2, the enhancement layer left out, and the decoder told the stream is profile
+  8. It happens between Media3's extractors and the sample queue (`Profile7TrackOutput` in `:core:playback`), only for
+  a profile 7 track on a device where a Dolby Vision decoder takes profile 8 at the stream's level and the screen shows
+  Dolby Vision; one decision function (`DolbyVisionFallback.route`, route `CONVERT_TO_8_1`) says so for every stream.
+  Everywhere else, and where the library doesn't load, profile 7 keeps playing its base layer.
+- The native part is Velvet's own: a small Rust crate (`third_party/libdovi/bridge`) that calls the crate's Rust API
+  through the `jni` crate and exports three methods (loaded, convert one RPU, version), catching every error and panic
+  (`panic = "unwind"` so that it can). `third_party/libdovi/build.sh` pins the crate (3.4.0) and every dependency
+  (`Cargo.lock`, `--locked --offline`, each archive checked against `sources.sha256`), runs the bridge's tests with
+  dovi_tool's own RPU fixtures, builds for `armeabi-v7a` and `arm64-v8a` with NDK r29 at API 28 through cargo-ndk with
+  Rust 1.99.1, checks exports, 16 KB alignment and that no build path is inside, and publishes an AAR to
+  `third_party/libdovi/maven`, committed and read through `exclusiveContent` like FFmpeg's. An ordinary build needs no
+  Rust and no NDK.
+- The module graph keeps the AAR's group (`codes.afk.velvet.thirdparty`) to `:core:playback`, as it does Media3.
+
+### Consequences
+- The APK grows by about 0.47 MB on arm64 and 0.36 MB on 32-bit ARM (the libraries are stored uncompressed).
+- Each converted frame costs one copy of its bytes and a start-code scan on the loading thread (about 90 µs for a 500 KB
+  frame on the build machine's JVM) and one JNI call for its RPU (3 to 4 µs of conversion on the build machine).
+- What can change mid-stream is one way only: after 24 RPUs fail in a row, or a sample can't be read, the track goes
+  back to its base layer at the next key frame (a new decoder); it never goes from the base layer to Dolby Vision.
+- libdovi is MIT and the Rust crates in it MIT or dual MIT and Apache-2.0; the notice ships in the app's
+  `assets/licenses` and Settings lists it. libass, libmpv and software AV1 stay in phase 4, each with its own ADR.

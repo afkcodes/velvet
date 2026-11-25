@@ -49,7 +49,7 @@ Velvet keeps the ecosystem and replaces everything you look at:
 | Capability | State |
 | --- | --- |
 | Dolby Vision 5 and 8.1 | Done: hardware decoding through Media3; 8.1 falls back to HDR10 on screens without Dolby Vision |
-| Dolby Vision 7 (UHD Blu-ray remux) | Plays its HEVC base layer as HDR10 today; converting to 8.1 (libdovi) is planned |
+| Dolby Vision 7 (UHD Blu-ray remux) | Written, not yet checked on the phone: converted to 8.1 while it plays (libdovi) where the decoder takes profile 8, as on the POCO; elsewhere its HEVC base layer plays as HDR10 |
 | HDR10, HDR10+, HLG | Passed to the display |
 | AC-3, E-AC-3, TrueHD, DTS (Atmos beds included) | Done: decoded to multichannel sound with FFmpeg, because phones have no Dolby or DTS decoders |
 | Bitstream passthrough to a receiver | Written, not yet checked on a receiver |
@@ -194,7 +194,10 @@ Private, for personal use only; not licensed for redistribution.
   of Fabrice Bellard.
 - [Remix Icon](https://remixicon.com) (Apache-2.0) and [Figtree](https://github.com/google/fonts/tree/main/ofl/figtree) and [DM Mono](https://github.com/google/fonts/tree/main/ofl/dmmono)
   (SIL OFL 1.1).
-- Planned, not in the build yet: libdovi (MIT), libass (ISC) and libmpv (LGPL build); they will
-  keep their licenses.
+- [libdovi](https://github.com/quietvoid/dovi_tool) 3.4.0 (MIT), dovi_tool's `dolby_vision` crate, converts Dolby
+  Vision profile 7 to 8.1 through Velvet's own JNI bridge, with the Rust crates it is built with (MIT, or MIT or
+  Apache-2.0, such as `jni`); built from pinned sources by
+  [third_party/libdovi/build.sh](third_party/libdovi/README.md). Dolby Vision is a trademark of Dolby Laboratories.
+- Planned, not in the build yet: libass (ISC) and libmpv (LGPL build); they will keep their licenses.
 - Titles and artwork in the screenshots come from Cinemeta and are used only as private design
   reference.
