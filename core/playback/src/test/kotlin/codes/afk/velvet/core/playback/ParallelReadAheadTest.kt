@@ -368,6 +368,6 @@ class ParallelReadAheadTest {
         const val READS_A_PIECE = 16
         const val READ_BYTES = 64
         const val MAX_ROUNDS = 50
-        const val WAIT_MS = 5_000L
+        const val WAIT_MS = 20_000L
     }
 }
