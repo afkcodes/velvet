@@ -87,8 +87,14 @@ public fun interface PlayerControllerFactory {
 }
 
 /**
- * Creates Velvet's Media3 engine behind [PlayerController], reading through the process's [storage] buffer and filling
- * it ahead ([ReadAhead]); without one, it reads only from the network.
+ * How a player fills the storage buffer ahead of where it reads: the process's [storage] buffer, and how many
+ * connections at once each host is fetched over ([parallel]).
+ */
+internal class StorageFill(val storage: MediaStorage, val parallel: ParallelDownloads)
+
+/**
+ * Creates Velvet's Media3 engine behind [PlayerController], reading through the process's storage buffer and filling it
+ * ahead ([ReadAhead]) as [fill] says; without it, it reads only from the network.
  *
  * @param scope owns the controller's coroutines; its dispatcher must be the main one. The controller never outlives it.
  */
@@ -96,17 +102,17 @@ internal fun createPlayerController(
     context: Context,
     scope: CoroutineScope,
     logger: Logger,
-    storage: MediaStorage? = null,
+    fill: StorageFill? = null,
 ): PlayerController {
     val appContext = context.applicationContext
     val headers = StreamHeaders()
     val clearKeyDrm = ClearKeyDrmProvider()
     val tuning = PlaybackTuning()
     val parts = EngineParts()
-    val readAhead = storage?.let { ReadAhead(it, ExoPlayers.upstream(headers, parts), parts, logger) }
+    val readAhead = fill?.let { ReadAhead(it.storage, ExoPlayers.upstream(headers, parts), parts, it.parallel, logger) }
     return ExoPlayerController(
         appContext,
-        ExoPlayers.create(appContext, headers, clearKeyDrm, logger, tuning, parts, storage),
+        ExoPlayers.create(appContext, headers, clearKeyDrm, logger, tuning, parts, fill?.storage),
         headers,
         clearKeyDrm,
         scope,

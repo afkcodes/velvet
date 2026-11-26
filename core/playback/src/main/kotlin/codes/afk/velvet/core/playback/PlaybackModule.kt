@@ -18,8 +18,9 @@ internal object PlaybackModule {
         @ApplicationContext context: Context,
         logger: Logger,
         storage: MediaStorage,
+        parallel: ParallelDownloads,
     ): PlayerControllerFactory = PlayerControllerFactory { scope ->
-        createPlayerController(context, scope, logger, storage)
+        createPlayerController(context, scope, logger, StorageFill(storage, parallel))
     }
 
     /** The process's one storage buffer, as Settings sees it. Its budget comes from the app ([StorageBudget]). */

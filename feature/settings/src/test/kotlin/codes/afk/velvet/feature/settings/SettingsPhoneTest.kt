@@ -242,6 +242,32 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         assertEquals(emptyList<String>(), actions.calls)
     }
 
+    /** Parallel downloading's choices, Automatic ticked. */
+    @Test
+    fun parallelChoice() {
+        show(SettingsSamples.default)
+        compose.onNodeWithTag("settings:parallel-downloading").performScrollTo().performClick()
+        compose.waitForIdle()
+        captureWindow("phone-settings-parallel-choice")
+    }
+
+    @Test
+    fun `Parallel downloading says Automatic, and picking Off calls the action`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithTag("settings:parallel-downloading").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Automatic").assertIsDisplayed().performClick()
+        compose.onNodeWithText("One connection at a time").assertIsDisplayed()
+        assertTrue(sheet.isShowing(CHOICE_SHEET))
+        compose.onNodeWithTag("sheet:choice:Automatic").assertIsSelected()
+        compose.onNodeWithTag("sheet:choice:Off").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf("parallel:Off"), actions.calls)
+        assertFalse(sheet.isOpen)
+        compose.onNodeWithTag("settings:dialog").assertDoesNotExist()
+    }
+
     @Test
     fun `an add-on's row opens its page`() {
         show(SettingsSamples.default)

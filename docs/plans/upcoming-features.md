@@ -51,23 +51,36 @@ below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
 ### S2. Bigger buffer on storage, read ahead (built)
 
 Built 2026-11-26 as designed below; how it works is in `docs/ARCHITECTURE.md` ("Storage buffer") and
-`docs/specs/player.md`. The read-ahead fetches one 32 MiB piece at a time after the player's piece, so S3's parallel
-connections are more workers taking the next pieces. Not yet verified on a device.
+`docs/specs/player.md`. Reworked 2026-11-27 with S3 after the device test on a host that caps each connection: pieces
+are about 4 s of the media (2 to 32 MiB, 32 MiB while the rate is unknown), so the player's own piece, which comes
+over one connection, is a few seconds; a re-buffer no longer stops the read-ahead (it steps aside only while the
+player first buffers after a start or a seek); and the player claims a piece before it opens it, so it reads from
+storage what the read-ahead brought of it rather than fetch it all again.
 
 - **Cache.** The player reads through Media3's `SimpleCache` (`CacheDataSource`) in the app's cache directory, least
   recently used first out, 2 GB by default. Settings: 1, 2 or 4 GB, and Clear.
 - **Read-ahead.** A job downloads ahead of the read position into the cache, up to 20 minutes ahead or the budget.
-  It keeps going while paused and stops when the title closes.
+  It keeps going while paused and through a re-buffer, and stops when the title closes.
 - **Cache key.** The release's identity, not its link, because debrid links expire and rotate: add-on, file name
   and size (and info hash when known). A recovered link (#54) then reuses what was downloaded.
 - **Stats** show the buffer ahead in time and MB, and the cache's size.
 
-### S3. Parallel downloading (after S2)
+### S3. Parallel downloading (built)
 
-- **In the read-ahead job:** 2 to 4 range requests at once over the next chunks.
-- **On only when it measures faster.** In the first minute the job compares 1, 2 and 4 connections and keeps the
-  fastest, per host. A setting can turn it off.
-- **Stats** show the connections in use and the speed.
+Built 2026-11-26 as designed below; how it works is in `docs/ARCHITECTURE.md` ("Parallel downloading") and
+`docs/specs/player.md`. The device test (2026-11-27, Sintel at 3.45 Mb/s through a proxy capping each connection at
+1.6 Mb/s) found the probe working but the stalls going on: the player's own 32 MiB piece came over one connection at
+half real time, and every re-buffer cancelled the read-ahead. Reworked with S2 (above): small pieces sized to the
+media, the read-ahead going on through re-buffers (and not waiting at a start on a host learned at more than one
+connection), and S4 waiting while the probe measures (`NetworkDiagnostics.measuringConnections`).
+
+- **In the read-ahead job:** up to 4 workers, each fetching its own next piece (never one in flight or the player's).
+- **On only when it measures faster.** In the first minute of reading ahead it tries 1, 2 and 4 connections (about
+  15 seconds each, while all are busy) and keeps the fewest within a tenth of the fastest, per host (the link's host
+  before redirects), remembered on the device and measured again after a week. 429, 503 or a refused extra connection
+  drops the host to one for the run. Settings › Playback › Parallel downloading: Automatic or Off.
+- **Stats** show the connections in use beside the speed: "4.1 Mb/s now · 3 connections", "now" being what came from
+  the network over the last few seconds, the read-ahead's included.
 
 ### S4. Step down before a stall (built)
 

@@ -54,6 +54,7 @@ class DependencyGraphTest {
     @Inject lateinit var searchRepository: SearchRepository
     @Inject lateinit var preferencesRepository: PreferencesRepository
     @Inject lateinit var backupRepository: BackupRepository
+    @Inject lateinit var hostConnectionsRepository: HostConnectionsRepository
     @Inject lateinit var addonClient: AddonClient
     @Inject lateinit var searchClient: AiostreamsSearchClient
     @Inject lateinit var installedAddons: InstalledAddonsStore
@@ -75,6 +76,7 @@ class DependencyGraphTest {
                 searchRepository,
                 preferencesRepository,
                 backupRepository,
+                hostConnectionsRepository,
                 addonClient,
                 searchClient,
                 installedAddons,

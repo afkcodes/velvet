@@ -17,6 +17,9 @@ import org.robolectric.RuntimeEnvironment
 /** Small pieces, so a test file is a few kilobytes. */
 internal const val TEST_PIECE = 1_024L
 
+/** Pieces of [TEST_PIECE] whatever the media's rate. */
+internal val TEST_PLAN = ReadAheadPlan(minPieceBytes = TEST_PIECE, maxPieceBytes = TEST_PIECE)
+
 /** A made-up file of 16 pieces, every byte telling its place. */
 internal val testFile = ByteArray((16 * TEST_PIECE).toInt()) { it.toByte() }
 

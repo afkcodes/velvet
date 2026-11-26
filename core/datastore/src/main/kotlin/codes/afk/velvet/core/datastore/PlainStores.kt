@@ -8,6 +8,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
@@ -86,6 +87,8 @@ internal data class StoredPreferences(
     val subtitleStyle: StoredSubtitleStyle = StoredSubtitleStyle(),
     /** Absent from files written before the storage buffer: they read as its default. */
     val storageBuffer: String = "",
+    /** Absent from files written before parallel downloading: they read as its default. */
+    val parallelDownloading: String = "",
 )
 
 /** The subtitle style by its choices' names, so a choice that no longer exists reads as its default. */
@@ -117,6 +120,7 @@ internal fun StoredPreferences.toModel(): AppPreferences =
                 findIntroTimings = findIntroTimings,
                 stepDown = stepDown.asEnum(StepDownMode.Automatic),
                 storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
+                parallelDownloading = parallelDownloading.asEnum(ParallelDownloading.Automatic),
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
         subtitleStyle = subtitleStyle.toModel(),
@@ -150,6 +154,7 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toStored(),
         storageBuffer = playback.storageBuffer.name,
+        parallelDownloading = playback.parallelDownloading.name,
     )
 
 internal class DataStorePreferencesStore(private val store: DataStore<StoredPreferences>) : PreferencesStore {

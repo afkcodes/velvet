@@ -120,17 +120,16 @@ internal class AudioTrace(private val readDevice: () -> OutputDevice? = { null }
     override fun onAudioDisabled(eventTime: EventTime, decoderCounters: DecoderCounters) = clearTrack()
 }
 
-/** Download throughput: the player's latest estimate, and the average over everything loaded since the reset. */
+/**
+ * The player's own download throughput on average, over everything it loaded from the network since the reset. Its
+ * read-ahead's downloads are not among it: they go round the player's bandwidth meter.
+ */
 @OptIn(UnstableApi::class)
 internal class BandwidthTrace : AnalyticsListener {
-    var currentBps: Long? = null
-        private set
-
     private var loadedBytes = 0L
     private var loadTimeMs = 0L
 
     fun reset() {
-        currentBps = null
         loadedBytes = 0
         loadTimeMs = 0
     }
@@ -143,12 +142,43 @@ internal class BandwidthTrace : AnalyticsListener {
         totalBytesLoaded: Long,
         bitrateEstimate: Long,
     ) {
-        currentBps = bitrateEstimate.takeIf { it > 0 }
         loadTimeMs += totalLoadTimeMs
         loadedBytes += totalBytesLoaded
     }
 
     private companion object {
+        const val BITS_PER_BYTE = 8L
+        const val MS_PER_SECOND = 1_000L
+    }
+}
+
+/**
+ * What came from the network lately: the growth of a byte count (the download meter's, so the player's loads and its
+ * read-ahead's over every connection) over about the last [windowMs], from what it was at each snapshot. Fed only while
+ * the stats show; not thread-safe.
+ */
+internal class RecentRate(private val windowMs: Long = WINDOW_MS) {
+    private val samples = ArrayDeque<Sample>()
+
+    fun reset() = samples.clear()
+
+    /**
+     * Notes [bytes] at [nowMs] (a monotonic clock) and says how fast they came since the oldest note in the window, in
+     * bits a second; null with none to compare, and when none came.
+     */
+    fun bitsPerSecond(nowMs: Long, bytes: Long): Long? {
+        samples.removeAll { nowMs - it.ms > windowMs || it.ms > nowMs || it.bytes > bytes }
+        samples.addLast(Sample(nowMs, bytes))
+        val first = samples.first()
+        val spanMs = nowMs - first.ms
+        val came = bytes - first.bytes
+        return if (spanMs > 0 && came > 0) came * BITS_PER_BYTE * MS_PER_SECOND / spanMs else null
+    }
+
+    private class Sample(val ms: Long, val bytes: Long)
+
+    private companion object {
+        const val WINDOW_MS = 5_000L
         const val BITS_PER_BYTE = 8L
         const val MS_PER_SECOND = 1_000L
     }

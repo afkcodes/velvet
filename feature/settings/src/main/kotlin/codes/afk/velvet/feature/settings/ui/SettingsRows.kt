@@ -85,6 +85,8 @@ internal sealed interface Choice {
 
     data object StorageBuffer : Choice
 
+    data object ParallelDownloading : Choice
+
     data object Licences : Choice
 
     data class Addon(val key: String) : Choice

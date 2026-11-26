@@ -9,6 +9,7 @@ import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,17 +54,39 @@ internal class EngineParts(
 }
 
 /**
- * Whether the read-ahead is downloading a piece of the media playing. Its bytes count in [EngineParts.downloads] like
- * the player's own, so anything that measures the connection while the player loads counts this time as loading too:
- * the network is busy for the title when the player is loading or this is [downloading].
+ * Whether the read-ahead is downloading pieces of the media playing, and over how many [connections] (one a piece). Its
+ * bytes count in [EngineParts.downloads] like the player's own, so anything that measures the connection while the
+ * player loads counts this time as loading too: the network is busy for the title when the player is loading or this is
+ * [downloading].
  */
 internal class ReadAheadActivity {
     private val busy = MutableStateFlow(false)
 
     val downloading: StateFlow<Boolean> = busy.asStateFlow()
 
-    fun downloading(now: Boolean) {
-        busy.value = now
+    private val plans = AtomicReference<Connections?>(null)
+
+    /** The connections it downloads over now; 0 while it isn't downloading. */
+    @Volatile
+    var connections: Int = 0
+        private set
+
+    /** Whether it is still measuring how many connections its host serves best (parallel downloading's probe). */
+    val measuring: Boolean
+        get() = plans.get()?.measuring == true
+
+    /** It follows a file over [connections]. */
+    fun follows(connections: Connections) = plans.set(connections)
+
+    /** It stopped following over [connections] (another may have started since). */
+    fun stopped(connections: Connections) {
+        plans.compareAndSet(connections, null)
+    }
+
+    /** It downloads over [connections] now (none: it has stopped). */
+    fun downloading(connections: Int) {
+        this.connections = connections
+        busy.value = connections > 0
     }
 }
 

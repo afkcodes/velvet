@@ -112,6 +112,25 @@ internal object DatastoreModule {
 
     @Provides
     @Singleton
+    fun lastBackupStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): LastBackupStore =
+        lastBackupStore({ context.dataStoreFile(LAST_BACKUP_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("last backup")
+        }
+}
+
+/**
+ * What the device learns of its connection while videos play: the speed each kind of network usually sustains, and how
+ * many connections at once each host served fastest. About this device, so never in a backup.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object ConnectionStoresModule {
+    @Provides
+    @Singleton
     fun connectionSpeedStore(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
@@ -123,12 +142,12 @@ internal object DatastoreModule {
 
     @Provides
     @Singleton
-    fun lastBackupStore(
+    fun hostConnectionsStore(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         logger: Logger,
-    ): LastBackupStore =
-        lastBackupStore({ context.dataStoreFile(LAST_BACKUP_FILE) }, scopeOn(ioDispatcher)) {
-            logger.reset("last backup")
+    ): HostConnectionsStore =
+        hostConnectionsStore({ context.dataStoreFile(HOST_CONNECTIONS_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("host connections")
         }
 }

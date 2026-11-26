@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.StepDownMode
@@ -161,6 +162,10 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
 
     override fun onClearStorage() {
         calls += "clearStorage"
+    }
+
+    override fun onParallelDownloading(choice: ParallelDownloading) {
+        calls += "parallel:$choice"
     }
 
     override fun onFocusStyle(style: TvFocusStyle) {
@@ -332,6 +337,30 @@ class SettingsTvTest : TvScreenshotTest() {
         key(Key.DirectionDown, Key.DirectionCenter)
 
         assertEquals(listOf("storage:Four", "clearStorage"), actions.calls)
+    }
+
+    @Test
+    fun parallelDownloading() {
+        show(SettingsSamples.default)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(8) { key(Key.DirectionDown) }
+        compose.onNodeWithTag("settings:parallel-downloading").assertIsFocused()
+        capture("tv-settings-parallel")
+    }
+
+    @Test
+    fun `OK on Parallel downloading offers Automatic and Off, Automatic chosen`() {
+        show(SettingsSamples.default)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(8) { key(Key.DirectionDown) }
+
+        key(Key.DirectionCenter)
+        compose.onNodeWithTag("option:Automatic").assertIsFocused()
+        compose.onNodeWithTag("option:Off").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(listOf("parallel:Off"), actions.calls)
     }
 
     @Test

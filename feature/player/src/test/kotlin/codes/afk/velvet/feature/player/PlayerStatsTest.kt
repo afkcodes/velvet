@@ -258,6 +258,21 @@ class PlayerStatsTest {
     }
 
     @Test
+    fun `the download says over how many connections the read-ahead downloads, while it does`() {
+        fun download(network: NetworkDiagnostics) = statsOf(PlaybackDiagnostics(network = network)).section("Network")
+
+        assertEquals(
+            "4.1 Mb/s now · 3 connections",
+            download(NetworkDiagnostics(currentBps = 4_100_000, connections = 3))["Download"],
+        )
+        assertEquals(
+            "4.1 Mb/s now · 1.7 Mb/s average · 1 connection",
+            download(NetworkDiagnostics(currentBps = 4_100_000, averageBps = 1_700_000, connections = 1))["Download"],
+        )
+        assertEquals("1.7 Mb/s average", download(NetworkDiagnostics(averageBps = 1_700_000))["Download"])
+    }
+
+    @Test
     fun `the buffer says what is ahead in memory and what the storage buffer holds after it`() {
         val network =
             NetworkDiagnostics(
