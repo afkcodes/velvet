@@ -16,10 +16,12 @@ internal enum class BitrateUnit(val word: String) {
 }
 
 /** A download speed: "37 Mb/s" from ten up, "4.2 Mb/s" below. */
-internal fun megabits(bitsPerSecond: Long): String {
+internal fun megabits(bitsPerSecond: Long): String = "${megabitsValue(bitsPerSecond)} Mb/s"
+
+/** A download speed's number alone, as [megabits] writes it: "37", "4.2". */
+internal fun megabitsValue(bitsPerSecond: Long): String {
     val value = bitsPerSecond / MEGABIT
-    val text = if (value >= TENTH_OF_A_MEGABIT) value.roundToInt().toString() else oneDecimal(value)
-    return "$text Mb/s"
+    return if (value >= TENTH_OF_A_MEGABIT) value.roundToInt().toString() else oneDecimal(value)
 }
 
 /**

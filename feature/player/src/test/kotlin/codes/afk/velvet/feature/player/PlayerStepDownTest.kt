@@ -171,10 +171,20 @@ internal class PlayerStepDownTest : PlayerViewModelTestBase() {
         model.controls.onToggleStats()
         second(bufferedMs = 8_000)
 
+        // The height stays, so the bitrates say what changed: the remux's 68 Mb/s, the WEB's 14.
         val network = model.state.value.stats.orEmpty().section("Network")
-        assertEquals("2160p → 2160p (connection)", network["Stepped down"])
-        assertTrue(logger.lines.any { it.contains("Stepped down: 2160p → 2160p (connection)") })
+        assertEquals("2160p, 68 → 14 Mb/s (connection)", network["Stepped down"])
+        assertTrue(logger.lines.any { it.contains("Stepped down: 2160p, 68 → 14 Mb/s (connection)") })
         assertFalse(logger.lines.any { it.contains("https://") || it.contains("secret") })
+    }
+
+    @Test
+    fun `a step to another height is said by its heights, one of the same height by its bitrates`() {
+        val across = SteppedDown(2160, 1080, StepDownCause.Connection, fromBps = 67_800_000, toBps = 14_000_000)
+        val same = SteppedDown(1080, 1080, StepDownCause.Stalls, fromBps = 3_450_000, toBps = 2_600_000)
+
+        assertEquals("2160p → 1080p (connection)", stepWords(across))
+        assertEquals("1080p, 3.5 → 2.6 Mb/s (stalls)", stepWords(same))
     }
 
     @Test

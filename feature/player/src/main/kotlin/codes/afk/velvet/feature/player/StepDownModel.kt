@@ -38,14 +38,31 @@ internal const val OFFER_MILLIS = 20_000L
 /** Links to these play as streams that adapt to the connection by themselves: HLS and DASH. */
 private val AdaptiveExtensions = setOf("m3u8", "mpd")
 
-/** A step down made, for the stats: from [fromHeight] lines to [toHeight] (null: not said), and why. */
-internal data class SteppedDown(val fromHeight: Int?, val toHeight: Int?, val cause: StepDownCause)
+/** A step down made, for the stats: from [fromHeight] lines to [toHeight] (null: not said), why, and the bitrates. */
+internal data class SteppedDown(
+    val fromHeight: Int?,
+    val toHeight: Int?,
+    val cause: StepDownCause,
+    /** What the release left needed of the connection, and what the one stepped down to needs, in bits per second. */
+    val fromBps: Long,
+    val toBps: Long,
+)
 
 /** A lighter release offered, not yet taken, and the step it would be. */
 private class Offer(val release: Release, val step: SteppedDown)
 
 /** The release [playing] and what it needs, the [speedBps] the connection gives now, and its height (null: unsaid). */
 private class Strain(val playing: PlayingRelease, val speedBps: Long, val fromHeight: Int?) {
+    /** The step to [lighter], for [cause]: its bitrate is known, as only such a release is chosen. */
+    fun stepTo(lighter: Release, cause: StepDownCause): SteppedDown =
+        SteppedDown(
+            fromHeight,
+            lighter.quality.resolution?.height,
+            cause,
+            fromBps = playing.bitrateBps,
+            toBps = lighter.bitrateBps ?: playing.bitrateBps,
+        )
+
     /** "2160p needs 68 Mb/s, the connection gives 22 Mb/s (Connection)": for the log, never a link. */
     fun words(cause: StepDownCause): String =
         "${heightWords(fromHeight)} needs ${megabits(playing.bitrateBps)}, " +
@@ -146,7 +163,7 @@ internal class StepDownModel(
             lighter == null -> services.logger.debug(TAG, "Nothing lighter to step down to: ${strain.words(cause)}")
             // The viewer moved on (another episode, another release) while the add-ons were asked.
             session.playing.value != playing -> Unit
-            else -> act(lighter, SteppedDown(strain.fromHeight, lighter.quality.resolution?.height, cause), strain)
+            else -> act(lighter, strain.stepTo(lighter, cause), strain)
         }
     }
 
@@ -205,14 +222,23 @@ private fun stepDownUiOf(release: Release, fromHeight: Int?, offered: Boolean): 
     )
 }
 
-/** "2160p → 1080p (connection)": the stats' and the log's words for a step. */
+/**
+ * The stats' and the log's words for a step: "2160p → 1080p (connection)"; when the height stays, the bitrates say what
+ * changed, "1080p, 3.5 → 2.6 Mb/s (connection)".
+ */
 internal fun stepWords(step: SteppedDown): String {
     val why =
         when (step.cause) {
             StepDownCause.Connection -> "connection"
             StepDownCause.Stalls -> "stalls"
         }
-    return "${heightWords(step.fromHeight)} → ${heightWords(step.toHeight)} ($why)"
+    val what =
+        if (step.fromHeight == step.toHeight) {
+            "${heightWords(step.toHeight)}, ${megabitsValue(step.fromBps)} → ${megabits(step.toBps)}"
+        } else {
+            "${heightWords(step.fromHeight)} → ${heightWords(step.toHeight)}"
+        }
+    return "$what ($why)"
 }
 
 private fun heightWords(height: Int?): String = height?.let { "${it}p" } ?: "unknown height"

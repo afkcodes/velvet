@@ -134,10 +134,11 @@ internal class FitOrder(
 }
 
 /**
- * The overshoots that count as one when no release fits: within 15 % of each other, a release that keeps the first's
- * dynamic range wins over a slightly smaller one that loses it; beyond, nearness wins.
+ * The difference in bitrate that counts, as a share: when no release fits, overshoots within 15 % of each other count
+ * as one (a release that keeps the first's dynamic range wins over a slightly smaller one that loses it; beyond,
+ * nearness wins); and a release is lighter enough to step down to only by at least this much (see [lighterRelease]).
  */
-private const val OVERSHOOT_STEP = 0.15
+internal const val OVERSHOOT_STEP = 0.15
 
 /** What a release that doesn't fit needs: it always says, as one whose bitrate is unknown fits. */
 private val Candidate.needs: Long

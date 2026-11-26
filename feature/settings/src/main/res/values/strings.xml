@@ -47,8 +47,8 @@
     <string name="settings_intro_timings_detail">Asks TheIntroDB by the episode\'s IMDb id</string>
     <string name="settings_step_down">When the connection can\'t keep\u00A0up</string>
     <string name="settings_step_down_automatic">Switch automatically</string>
-    <!-- The row's value, short so that its long name keeps to two lines on the phone. -->
-    <string name="settings_step_down_automatic_value">Automatically</string>
+    <!-- The row's value: one word, as the other playback rows' values are, so its long name keeps to two lines. -->
+    <string name="settings_step_down_automatic_value">Switch</string>
     <string name="settings_step_down_automatic_meaning">Moves to a lighter release at the same second, and says so. Below 720p it asks first.</string>
     <string name="settings_step_down_ask">Ask</string>
     <string name="settings_step_down_ask_meaning">Offers a lighter release, and switches when you take it.</string>

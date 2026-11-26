@@ -91,13 +91,17 @@ connection), and S4 waiting while the probe measures (`NetworkDiagnostics.measur
 - **Setting:** "When the connection can't keep up": Switch automatically (default), Ask, or Never.
   - Switch automatically shows a short notice: "Switched to 1080p to keep playing".
   - Ask shows a pill to switch.
-- **Limits.** It never steps up mid-film, and never below 720p without asking.
+- **Limits.** It never steps up mid-film, and never below 720p without asking. A release is lighter only by at least
+  one of S1's 15 % steps (85 % of the bitrate or less): seen on the POCO, a stereo release 9 % lighter than the 5.1 one
+  cost about 10 s of re-buffering, dropped 5.1 and stalled the same.
 - **As built.** The download rate is the speed the connection sustains while the network is busy for the film (S1's
   samples, which S2 takes from files only, never HLS, DASH or live), so a size-capped buffer that sits full under 20 s
   of a remux never reads as slow. The buffer ahead is the player's and, after it, what S2's storage holds, so minutes
   stored never step down early. The language kept is the audio track heard. Ask's pill goes after 20 s in view, the
   notice after 4 s; Never watches nothing at all. On a 1080p phone a fitting 1080p is taken over a 2160p that shows the
-  same there (S1's screen rule, above). See `docs/specs/player.md`.
+  same there (S1's screen rule, above). The stats say "Stepped down: 2160p → 1080p (connection)", or with the height
+  unchanged the bitrates, "1080p, 3.5 → 2.6 Mb/s (connection)". The Settings row says Switch, Ask or Never. See
+  `docs/specs/player.md`.
 
 ## Chosen next (2026-11-26)
 

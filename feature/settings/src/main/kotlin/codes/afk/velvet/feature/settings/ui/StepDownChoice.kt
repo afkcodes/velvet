@@ -37,7 +37,7 @@ internal fun StepDownMode.label(texts: SettingsTexts): String =
         }
     )
 
-/** A step-down choice as its row says it: Switch automatically is "Automatically", the others their names. */
+/** A step-down choice as its row says it: Switch automatically is "Switch", the others their names. */
 internal fun StepDownMode.value(texts: SettingsTexts): String =
     if (this == StepDownMode.Automatic) texts.string(R.string.settings_step_down_automatic_value) else label(texts)
 

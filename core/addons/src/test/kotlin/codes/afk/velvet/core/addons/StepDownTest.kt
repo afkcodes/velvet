@@ -172,6 +172,38 @@ class StepDownTest {
         assertEquals(ytsBluRay, lighter(bluRayStandard, ytsWeb4k, ytsBluRay, device = tv, speedMbps = 8.0))
     }
 
+    // 22.07 GB: 27.0 Mb/s.
+    private val bluRayEnglishLatino =
+        release(
+            "4k DV | HDR",
+            "Obsession.2025.2026.2160p.UHD.BluRay.DV.HDR.ENG.LATINO.DDP5.1.H265.MP4-BTM\n" +
+                "👤 131 💾 22.07 GB ⚙️ ThePirateBay\n🇬🇧 / 🇪🇸 / 🇲🇽",
+        )
+    // 20.03 GB: 24.5 Mb/s, 9 % lighter than the BTM BluRay.
+    private val bluRayQxR =
+        release(
+            "4k DV | HDR",
+            "Obsession (2026) (2160p UHD BluRay x265 10bit DV HDR TrueHD Atmos 7.1 English French Spanish r00t) " +
+                "[QxR]\n👤 240 💾 20.03 GB ⚙️ 1337x\n🇬🇧 / 🇪🇸 / 🇫🇷",
+        )
+    // 16.34 GB: 20.0 Mb/s, 18 % lighter than the QxR BluRay.
+    private val czechEnglish =
+        release(
+            "4k DV | HDR",
+            "Posedlost / Obsession (2026)(CZ/EN)[2160p][HDR10/DV][HEVC]\n👤 33 💾 16.34 GB ⚙️ EXT\n🇬🇧 / 🇨🇿",
+        )
+
+    @Test
+    fun `a release only 9 percent lighter is not worth a switch, so nothing happens`() {
+        // At 12 Mb/s neither keeps up: the QxR BluRay would cost a re-buffer and stall the same.
+        assertNull(lighter(bluRayEnglishLatino, bluRayQxR, device = tv, speedMbps = 12.0))
+    }
+
+    @Test
+    fun `a release a step of 15 percent lighter or more is taken`() {
+        assertEquals(czechEnglish, lighter(bluRayQxR, czechEnglish, device = tv, speedMbps = 12.0))
+    }
+
     @Test
     fun `nothing lighter means nothing`() {
         assertNull(lighter(webDolbyVision, remux, webDolbyVisionHdr10Plus, device = tv, speedMbps = 5.0))
