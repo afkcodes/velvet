@@ -1,7 +1,10 @@
 package codes.afk.velvet.core.playback
 
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.drm.DrmSessionManager
 import codes.afk.velvet.core.model.ClearKeyInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,16 +15,16 @@ class ClearKeyDrmTest {
     @Test
     fun `hex to base64url encodes a 16-byte key id`() {
         assertEquals(
-            "aaWqg1oGHOZKYw0QRnJ-QA",
-            ClearKeyDrm.hexToBase64Url("69a5aa835a061ce64a630d1046727e40"),
+            "ABEiM0RVZneImaq7zN3u_w",
+            ClearKeyDrm.hexToBase64Url("00112233445566778899aabbccddeeff"),
         )
     }
 
     @Test
     fun `hex to base64url encodes a 16-byte key`() {
         assertEquals(
-            "0C_qyKmZvQa_QFm_M0EXSQ",
-            ClearKeyDrm.hexToBase64Url("d02feac8a999bd06bf4059bf33411749"),
+            "_-7dzLuqmYh3ZlVEMyIRAA",
+            ClearKeyDrm.hexToBase64Url("ffeeddccbbaa99887766554433221100"),
         )
     }
 
@@ -45,12 +48,12 @@ class ClearKeyDrmTest {
     fun `license JSON has the W3C ClearKey format`() {
         val info =
             ClearKeyInfo(
-                keyId = "69a5aa835a061ce64a630d1046727e40",
-                key = "d02feac8a999bd06bf4059bf33411749",
+                keyId = "00112233445566778899aabbccddeeff",
+                key = "ffeeddccbbaa99887766554433221100",
             )
         val json = String(ClearKeyDrm.licenseJson(info))
-        val kid = "aaWqg1oGHOZKYw0QRnJ-QA"
-        val k = "0C_qyKmZvQa_QFm_M0EXSQ"
+        val kid = "ABEiM0RVZneImaq7zN3u_w"
+        val k = "_-7dzLuqmYh3ZlVEMyIRAA"
         val expected = """{"keys":[{"kty":"oct","kid":"$kid","k":"$k"}],"type":"temporary"}"""
         assertEquals(expected, json)
     }
@@ -71,5 +74,14 @@ class ClearKeyDrmTest {
     @Test(expected = IllegalStateException::class)
     fun `hex to base64url rejects an odd-length string`() {
         ClearKeyDrm.hexToBase64Url("abc")
+    }
+
+    @Test
+    fun `keys the license can't be made from give no DRM rather than a crash where the media is created`() {
+        val provider = ClearKeyDrmProvider().apply { scope = ClearKeyInfo(keyId = "abc", key = "not hex at all") }
+
+        val manager = provider.get(MediaItem.fromUri("https://cdn.example.net/stream.mpd"))
+
+        assertSame(DrmSessionManager.DRM_UNSUPPORTED, manager)
     }
 }

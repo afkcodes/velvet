@@ -5,8 +5,8 @@
       "url": "https://cdn.example.net/stream.mpd",
       "behaviorHints": {
         "clearKey": {
-          "keyId": "69a5aa835a061ce64a630d1046727e40",
-          "key": "d02feac8a999bd06bf4059bf33411749"
+          "keyId": "00112233445566778899aabbccddeeff",
+          "key": "ffeeddccbbaa99887766554433221100"
         },
         "proxyHeaders": { "request": { "User-Agent": "Velvet-Test" } }
       }
@@ -15,14 +15,35 @@
       "name": "ClearKey with blank key id",
       "url": "https://cdn.example.net/other.mpd",
       "behaviorHints": {
-        "clearKey": { "keyId": "", "key": "d02feac8a999bd06bf4059bf33411749" }
+        "clearKey": { "keyId": "", "key": "ffeeddccbbaa99887766554433221100" }
       }
     },
     {
       "name": "ClearKey with null key",
       "url": "https://cdn.example.net/plain.mp4",
       "behaviorHints": {
-        "clearKey": { "keyId": "69a5aa835a061ce64a630d1046727e40" }
+        "clearKey": { "keyId": "00112233445566778899aabbccddeeff" }
+      }
+    },
+    {
+      "name": "ClearKey with a key that is not hex",
+      "url": "https://cdn.example.net/bad.mpd",
+      "behaviorHints": {
+        "clearKey": { "keyId": "00112233445566778899aabbccddeeff", "key": "not-a-hex-key-zzzzzzzzzzzzzzzzzz" }
+      }
+    },
+    {
+      "name": "ClearKey with a key id one byte short",
+      "url": "https://cdn.example.net/short.mpd",
+      "behaviorHints": {
+        "clearKey": { "keyId": "00112233445566778899aabbccddee", "key": "ffeeddccbbaa99887766554433221100" }
+      }
+    },
+    {
+      "name": "ClearKey with a key id written as a UUID",
+      "url": "https://cdn.example.net/uuid.mpd",
+      "behaviorHints": {
+        "clearKey": { "keyId": "00112233-4455-6677-8899-AABBCCDDEEFF", "key": "ffeeddccbbaa99887766554433221100" }
       }
     }
   ]

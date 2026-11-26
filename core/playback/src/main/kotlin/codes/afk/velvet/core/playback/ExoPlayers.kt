@@ -21,9 +21,9 @@ internal object ExoPlayers {
     private const val SEEK_INCREMENT_MS = 10_000L
 
     /**
-     * The kinds of link (`C.CONTENT_TYPE_*`) the player has a module for: a file in any container, and HLS. Media3
-     * finds its modules on the classpath by name and throws when it is handed a kind it has none for (DASH, Smooth
-     * Streaming, RTSP), so a link is checked with [canPlay] before the player sees it.
+     * The kinds of link (`C.CONTENT_TYPE_*`) the player has a module for: a file in any container, HLS and DASH. Media3
+     * finds its modules on the classpath by name and throws when it is handed a kind it has none for (Smooth Streaming,
+     * RTSP), so a link is checked with [canPlay] before the player sees it.
      */
     private val playableKinds: Set<Int> by lazy {
         DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()).supportedTypes.toSet()

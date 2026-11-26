@@ -19,8 +19,8 @@ internal object PlaybackErrors {
             PlaybackException.ERROR_CODE_IO_NO_PERMISSION to sourceUnavailable,
             PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED to sourceUnavailable,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED to PlaybackError.CorruptMedia,
-            // "Unsupported" means no extractor handles it (an HLS or DASH link, an exotic container), not a damaged
-            // file.
+            // "Unsupported" means no extractor handles it (a streaming link of a kind the player has no module for,
+            // an exotic container), not a damaged file.
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED to PlaybackError.UnsupportedFormat,
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED to PlaybackError.CorruptMedia,
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED to PlaybackError.UnsupportedFormat,

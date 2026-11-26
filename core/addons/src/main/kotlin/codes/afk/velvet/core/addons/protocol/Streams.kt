@@ -5,6 +5,7 @@ import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
+import java.util.Locale
 import kotlinx.serialization.Serializable
 
 @Serializable internal data class StreamsResponseDto(val streams: List<StreamDto> = emptyList())
@@ -82,11 +83,21 @@ private fun SubtitleDto.toModel(): Subtitle? = url?.let {
 /** ISO 639-2 code for "language not given". */
 private const val UNDETERMINED_LANGUAGE = "und"
 
+/** A ClearKey key id or key: 16 bytes in 32 hex digits, as add-ons write them (a key id also as a UUID). */
+private val ClearKeyHex = Regex("[0-9a-f]{32}")
+
+/**
+ * Both halves, or nothing: a key id or key that isn't 16 bytes of hex is dropped here, so the player never meets one it
+ * can't make a license from.
+ */
 private fun ClearKeyDto.toClearKeyInfo(): ClearKeyInfo? {
-    val id = keyId?.takeIf { it.isNotBlank() }
-    val k = key?.takeIf { it.isNotBlank() }
+    val id = keyId?.let(::clearKeyHex)
+    val k = key?.let(::clearKeyHex)
     return if (id != null && k != null) ClearKeyInfo(keyId = id, key = k) else null
 }
+
+private fun clearKeyHex(value: String): String? =
+    value.trim().replace("-", "").lowercase(Locale.ROOT).takeIf(ClearKeyHex::matches)
 
 /**
  * The one source a stream or search result points at, checked in the order players prefer: a direct URL, then a
