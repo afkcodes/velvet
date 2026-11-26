@@ -180,6 +180,23 @@ class DiagnosticsCollectorTest {
     }
 
     @Test
+    fun `the network says while parallel downloading still measures its host, and not once it has learned it`() {
+        val probing = Connections.probing(ConnectionProbe(trialMs = 1_000)) { 0 }
+        parts.readAhead.follows(probing)
+        assertTrue(snapshot().network.measuringConnections)
+
+        probing.limit()
+        assertFalse(snapshot().network.measuringConnections)
+
+        val stopped = Connections.probing(ConnectionProbe(trialMs = 1_000)) { 0 }
+        parts.readAhead.follows(stopped)
+        parts.readAhead.stopped(stopped)
+        assertFalse(snapshot().network.measuringConnections)
+        parts.readAhead.follows(Connections.fixed(4))
+        assertFalse(snapshot().network.measuringConnections)
+    }
+
+    @Test
     fun `an unknown bandwidth estimate is not reported`() {
         collector.bandwidth.onBandwidthEstimate(eventTime, 0, 0, -1)
         assertNull(snapshot().network.currentBps)

@@ -150,6 +150,11 @@ public data class NetworkDiagnostics(
     val storageAhead: StorageAhead? = null,
     /** The connections the read-ahead downloads over now (parallel downloading); 0 while it isn't downloading. */
     val connections: Int = 0,
+    /**
+     * Whether parallel downloading is still measuring how many connections the host serves best (its first minute of
+     * reading ahead from a host it hasn't learned): the speed it reaches isn't known yet.
+     */
+    val measuringConnections: Boolean = false,
 )
 
 /**

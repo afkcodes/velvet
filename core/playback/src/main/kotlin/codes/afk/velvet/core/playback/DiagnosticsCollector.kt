@@ -139,6 +139,7 @@ internal class DiagnosticsCollector(
             startupMs = timing.startupMs,
             storageAhead = parts.storage.ahead,
             connections = parts.readAhead.connections,
+            measuringConnections = parts.readAhead.measuring,
         )
 
     private fun framesOf(counters: DecoderCounters): FrameCounts =
