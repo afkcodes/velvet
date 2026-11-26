@@ -22,7 +22,8 @@ public val Release.isBelowHd: Boolean
  * [viewing]'s speed is the one measured now (null: nothing is chosen), and its audio languages are those of the sound
  * heard now (`eng` and `en`; none: any).
  *
- * A candidate must be lighter (a known bitrate under what [playing] needs), never a step up (a stated height at most
+ * A candidate must be lighter by at least one of S1's steps ([OVERSHOOT_STEP]: a known bitrate at most 85 % of what
+ * [playing] needs; one barely lighter costs a re-buffer and stalls the same), never a step up (a stated height at most
  * the playing one's), in the language heard (a release that names none counts as in it), ready or not known to need a
  * download (one a service must fetch first may take minutes), and playable here. Among them S1's fit rules choose, kept
  * around the release playing as they are kept around a run's first ([FitOrder]): the fitting ones first, those that
@@ -66,7 +67,7 @@ private fun Described.canReplace(needBps: Long, height: Int?, languages: List<St
     val own = release.quality.resolution?.height
     val text = listOfNotNull(stream.text, detail?.filename).joinToString("\n")
     return bitrate != null &&
-        bitrate < needBps &&
+        bitrate <= needBps * (1 - OVERSHOOT_STEP) &&
         own != null &&
         (height == null || own <= height) &&
         availability.cached != false &&
