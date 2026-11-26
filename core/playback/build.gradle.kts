@@ -24,6 +24,8 @@ dependencies {
     implementation(libs.velvet.libdovi)
     // HLS (.m3u8), which some add-ons serve. Media3's media source factory also finds it on the classpath by name.
     runtimeOnly(libs.androidx.media3.exoplayer.hls)
+    // DASH (.mpd), which some add-ons serve for ClearKey DRM content. Also found on the classpath by name.
+    runtimeOnly(libs.androidx.media3.exoplayer.dash)
 
     testImplementation(libs.androidx.media3.decoder.ffmpeg)
     testImplementation(libs.junit)

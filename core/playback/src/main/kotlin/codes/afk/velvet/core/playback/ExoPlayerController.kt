@@ -33,6 +33,7 @@ internal class ExoPlayerController(
     private val context: Context,
     private val player: ExoPlayer,
     private val streamHeaders: StreamHeaders,
+    private val clearKeyDrm: ClearKeyDrmProvider,
     scope: CoroutineScope,
     private val logger: Logger,
     private val tuning: PlaybackTuning = PlaybackTuning(),
@@ -87,6 +88,7 @@ internal class ExoPlayerController(
             "prepare: ${request.subtitles.size} external subtitles, ${request.requestHeaders.size} headers",
         )
         streamHeaders.use(request)
+        clearKeyDrm.scope = request.clearKey
         tracks.reset(request)
         collector.reset(request, atMs = player.clock.elapsedRealtime())
         cueTracker.reset()

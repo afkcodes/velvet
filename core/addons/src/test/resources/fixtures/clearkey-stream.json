@@ -1,0 +1,29 @@
+{
+  "streams": [
+    {
+      "name": "ClearKey DASH",
+      "url": "https://cdn.example.net/stream.mpd",
+      "behaviorHints": {
+        "clearKey": {
+          "keyId": "69a5aa835a061ce64a630d1046727e40",
+          "key": "d02feac8a999bd06bf4059bf33411749"
+        },
+        "proxyHeaders": { "request": { "User-Agent": "Velvet-Test" } }
+      }
+    },
+    {
+      "name": "ClearKey with blank key id",
+      "url": "https://cdn.example.net/other.mpd",
+      "behaviorHints": {
+        "clearKey": { "keyId": "", "key": "d02feac8a999bd06bf4059bf33411749" }
+      }
+    },
+    {
+      "name": "ClearKey with null key",
+      "url": "https://cdn.example.net/plain.mp4",
+      "behaviorHints": {
+        "clearKey": { "keyId": "69a5aa835a061ce64a630d1046727e40" }
+      }
+    }
+  ]
+}

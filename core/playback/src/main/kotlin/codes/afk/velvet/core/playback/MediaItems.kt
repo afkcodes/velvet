@@ -2,6 +2,7 @@ package codes.afk.velvet.core.playback
 
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -30,6 +31,11 @@ internal object MediaItems {
             .setUri(request.url)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(request.title).build())
             .setSubtitleConfigurations(request.subtitles.map(::subtitleConfiguration))
+            .apply {
+                if (request.clearKey != null) {
+                    setDrmConfiguration(MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID).build())
+                }
+            }
             .build()
 
     /**

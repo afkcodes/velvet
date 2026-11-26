@@ -55,6 +55,7 @@ internal object ExoPlayers {
     fun create(
         context: Context,
         headers: StreamHeaders,
+        clearKeyDrm: ClearKeyDrmProvider,
         logger: Logger,
         tuning: PlaybackTuning = PlaybackTuning(),
         parts: EngineParts = EngineParts(),
@@ -67,6 +68,7 @@ internal object ExoPlayers {
                 .setTransferListener(parts.downloads)
         val mediaSources =
             DefaultMediaSourceFactory(headers.wrap(http), extractorsFactory(context, logger, parts))
+                .setDrmSessionManagerProvider(clearKeyDrm)
                 .setLoadErrorHandlingPolicy(RetryPolicy())
         return ExoPlayer.Builder(context, renderersFactory(context, tuning))
             .setMediaSourceFactory(mediaSources)

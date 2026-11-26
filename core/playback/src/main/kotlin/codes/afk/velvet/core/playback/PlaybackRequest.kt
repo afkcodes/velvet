@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.playback
 
+import codes.afk.velvet.core.model.ClearKeyInfo
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
@@ -22,10 +23,12 @@ public data class PlaybackRequest(
     val subtitles: List<Subtitle> = emptyList(),
     val preferredAudioLanguages: List<String> = emptyList(),
     val preferredSubtitleLanguages: List<String> = emptyList(),
+    val clearKey: ClearKeyInfo? = null,
 ) {
     override fun toString(): String =
         "PlaybackRequest(title=$title, headers=${requestHeaders.keys}, startPositionMs=$startPositionMs, " +
-            "subtitles=${subtitles.size}, audio=$preferredAudioLanguages, text=$preferredSubtitleLanguages)"
+            "subtitles=${subtitles.size}, audio=$preferredAudioLanguages, text=$preferredSubtitleLanguages, " +
+            "clearKey=${clearKey != null})"
 
     public companion object {
         /** A request for an add-on's [source], with the request headers and subtitles it declared in [hints]. */
@@ -46,6 +49,7 @@ public data class PlaybackRequest(
                 subtitles = subtitles,
                 preferredAudioLanguages = preferredAudioLanguages,
                 preferredSubtitleLanguages = preferredSubtitleLanguages,
+                clearKey = hints.clearKey,
             )
     }
 }

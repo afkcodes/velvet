@@ -86,12 +86,14 @@ public fun interface PlayerControllerFactory {
 public fun createPlayerController(context: Context, scope: CoroutineScope, logger: Logger): PlayerController {
     val appContext = context.applicationContext
     val headers = StreamHeaders()
+    val clearKeyDrm = ClearKeyDrmProvider()
     val tuning = PlaybackTuning()
     val parts = EngineParts()
     return ExoPlayerController(
         appContext,
-        ExoPlayers.create(appContext, headers, logger, tuning, parts),
+        ExoPlayers.create(appContext, headers, clearKeyDrm, logger, tuning, parts),
         headers,
+        clearKeyDrm,
         scope,
         logger,
         tuning,

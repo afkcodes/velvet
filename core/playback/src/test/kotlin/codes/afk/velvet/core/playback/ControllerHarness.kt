@@ -137,7 +137,9 @@ internal class ControllerHarness(
                 )
             }
             .build()
-    val controller = ExoPlayerController(RuntimeEnvironment.getApplication(), player, headers, scope, logger)
+    val clearKeyDrm = ClearKeyDrmProvider()
+    val controller =
+        ExoPlayerController(RuntimeEnvironment.getApplication(), player, headers, clearKeyDrm, scope, logger)
 }
 
 @OptIn(UnstableApi::class)

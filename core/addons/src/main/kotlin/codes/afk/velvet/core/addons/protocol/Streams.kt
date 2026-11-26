@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.addons.protocol
 
+import codes.afk.velvet.core.model.ClearKeyInfo
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
@@ -35,7 +36,10 @@ internal data class StreamHintsDto(
     val videoHash: String? = null,
     val proxyHeaders: ProxyHeadersDto? = null,
     val countryWhitelist: List<String> = emptyList(),
+    val clearKey: ClearKeyDto? = null,
 )
+
+@Serializable internal data class ClearKeyDto(val keyId: String? = null, val key: String? = null)
 
 @Serializable
 internal data class ProxyHeadersDto(
@@ -66,6 +70,7 @@ private fun StreamDto.toModel(): Stream? {
                 requestHeaders = behaviorHints?.proxyHeaders?.request.orEmpty(),
                 responseHeaders = behaviorHints?.proxyHeaders?.response.orEmpty(),
                 countryWhitelist = behaviorHints?.countryWhitelist.orEmpty(),
+                clearKey = behaviorHints?.clearKey?.toClearKeyInfo(),
             ),
     )
 }
@@ -76,6 +81,12 @@ private fun SubtitleDto.toModel(): Subtitle? = url?.let {
 
 /** ISO 639-2 code for "language not given". */
 private const val UNDETERMINED_LANGUAGE = "und"
+
+private fun ClearKeyDto.toClearKeyInfo(): ClearKeyInfo? {
+    val id = keyId?.takeIf { it.isNotBlank() }
+    val k = key?.takeIf { it.isNotBlank() }
+    return if (id != null && k != null) ClearKeyInfo(keyId = id, key = k) else null
+}
 
 /**
  * The one source a stream or search result points at, checked in the order players prefer: a direct URL, then a

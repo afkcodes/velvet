@@ -1,14 +1,17 @@
 package codes.afk.velvet.core.playback
 
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import codes.afk.velvet.core.model.ClearKeyInfo
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -111,5 +114,23 @@ class MediaItemsTest {
     @Test
     fun `the item has no media id derived from the link`() {
         assertEquals(MediaItem.DEFAULT_MEDIA_ID, MediaItems.of(request()).mediaId)
+    }
+
+    @Test
+    fun `a request without ClearKey has no DRM configuration`() {
+        assertNull(MediaItems.of(request()).localConfiguration?.drmConfiguration)
+    }
+
+    @Test
+    fun `a request with ClearKey sets ClearKey DRM on the item`() {
+        val clearKeyRequest =
+            PlaybackRequest(
+                url = "https://cdn.example/stream.mpd",
+                title = "Test",
+                clearKey = ClearKeyInfo("69a5aa835a061ce64a630d1046727e40", "d02feac8a999bd06bf4059bf33411749"),
+            )
+        val drm = MediaItems.of(clearKeyRequest).localConfiguration?.drmConfiguration
+        assertNotNull(drm)
+        assertEquals(C.CLEARKEY_UUID, drm!!.scheme)
     }
 }

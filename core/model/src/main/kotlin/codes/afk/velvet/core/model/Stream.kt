@@ -10,6 +10,14 @@ public data class Stream(
 )
 
 /**
+ * ClearKey DRM credentials from the add-on's `behaviorHints.clearKey`. Both values are hex-encoded. They are secrets:
+ * [toString] redacts them.
+ */
+public data class ClearKeyInfo(val keyId: String, val key: String) {
+    override fun toString(): String = "ClearKeyInfo(redacted)"
+}
+
+/**
  * Where a stream's bytes come from; the protocol allows exactly one. Locations print nothing, because playable URLs
  * often embed debrid tokens and a host can identify the owner's network.
  */
@@ -43,9 +51,10 @@ public data class StreamHints(
     val requestHeaders: Map<String, String>,
     val responseHeaders: Map<String, String>,
     val countryWhitelist: List<String>,
+    val clearKey: ClearKeyInfo? = null,
 ) {
     override fun toString(): String =
         "StreamHints(bingeGroup=$bingeGroup, filename=$filename, videoSize=$videoSize, videoHash=$videoHash, " +
             "requestHeaders=${requestHeaders.keys}, responseHeaders=${responseHeaders.keys}, " +
-            "countryWhitelist=$countryWhitelist)"
+            "countryWhitelist=$countryWhitelist, clearKey=${clearKey != null})"
 }

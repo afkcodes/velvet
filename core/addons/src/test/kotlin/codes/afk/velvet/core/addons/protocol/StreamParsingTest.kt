@@ -1,11 +1,13 @@
 package codes.afk.velvet.core.addons.protocol
 
 import codes.afk.velvet.core.addons.fixture
+import codes.afk.velvet.core.model.ClearKeyInfo
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
 import codes.afk.velvet.core.network.velvetJson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StreamParsingTest {
@@ -113,6 +115,31 @@ class StreamParsingTest {
             ),
             subtitles,
         )
+    }
+
+    @Test
+    fun `reads ClearKey credentials from behaviorHints`() {
+        val stream = streams("clearkey-stream.json").first()
+
+        assertEquals(
+            ClearKeyInfo(
+                keyId = "69a5aa835a061ce64a630d1046727e40",
+                key = "d02feac8a999bd06bf4059bf33411749",
+            ),
+            stream.hints.clearKey,
+        )
+    }
+
+    @Test
+    fun `a ClearKey with blank key id is dropped`() {
+        val stream = streams("clearkey-stream.json")[1]
+        assertNull(stream.hints.clearKey)
+    }
+
+    @Test
+    fun `a ClearKey with a missing key is dropped`() {
+        val stream = streams("clearkey-stream.json")[2]
+        assertNull(stream.hints.clearKey)
     }
 
     @Test

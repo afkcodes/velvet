@@ -18,7 +18,13 @@ import org.robolectric.RuntimeEnvironment
 class PlayerFactoryTest {
     @Test
     fun `the engine's player skips 10 seconds`() {
-        val player = ExoPlayers.create(RuntimeEnvironment.getApplication(), StreamHeaders(), RecordingLogger())
+        val player =
+            ExoPlayers.create(
+                RuntimeEnvironment.getApplication(),
+                StreamHeaders(),
+                ClearKeyDrmProvider(),
+                RecordingLogger(),
+            )
         assertEquals(10_000L, player.seekForwardIncrement)
         assertEquals(10_000L, player.seekBackIncrement)
         player.release()
@@ -26,7 +32,13 @@ class PlayerFactoryTest {
 
     @Test
     fun `the engine's audio is described as movie playback`() {
-        val player = ExoPlayers.create(RuntimeEnvironment.getApplication(), StreamHeaders(), RecordingLogger())
+        val player =
+            ExoPlayers.create(
+                RuntimeEnvironment.getApplication(),
+                StreamHeaders(),
+                ClearKeyDrmProvider(),
+                RecordingLogger(),
+            )
         assertEquals(C.USAGE_MEDIA, player.audioAttributes.usage)
         assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, player.audioAttributes.contentType)
         player.release()
@@ -49,9 +61,17 @@ class PlayerFactoryTest {
     }
 
     @Test
-    fun `a link no player module can read ends as an unsupported format, not a crash`() = runTest {
+    fun `a DASH link is handed to the player`() = runTest {
         val controller = createPlayerController(RuntimeEnvironment.getApplication(), backgroundScope, RecordingLogger())
         controller.prepare(PlaybackRequest(url = "https://cdn.example/film/manifest.mpd", title = "Film"))
+        assertFalse(controller.state.value.status is PlaybackStatus.Error)
+        controller.release()
+    }
+
+    @Test
+    fun `a link no player module can read ends as an unsupported format, not a crash`() = runTest {
+        val controller = createPlayerController(RuntimeEnvironment.getApplication(), backgroundScope, RecordingLogger())
+        controller.prepare(PlaybackRequest(url = "rtsp://cdn.example/film/stream", title = "Film"))
         assertEquals(PlaybackStatus.Error(PlaybackError.UnsupportedFormat), controller.state.value.status)
         controller.release()
     }
