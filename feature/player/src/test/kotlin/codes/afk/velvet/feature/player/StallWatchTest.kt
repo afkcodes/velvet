@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.playback.NetworkDiagnostics
 import codes.afk.velvet.core.playback.PlaybackStatus
+import codes.afk.velvet.core.playback.StorageAhead
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -76,6 +77,32 @@ class StallWatchTest {
         speed(40)
 
         assertNull(play(bufferedMs = 20_000))
+    }
+
+    @Test
+    fun `what the storage buffer holds ahead counts, so minutes stored keep it playing however slow`() {
+        settledAt(40)
+        speed(40)
+        nowMs += 1_000
+        positionMs += 1_000
+        val stored =
+            NetworkDiagnostics(bufferedMs = 8_000, startupMs = 900, storageAhead = StorageAhead(1_700_000_000, 200_000))
+
+        assertNull(watch.tick(WatchTick(nowMs, PlaybackStatus.Playing, positionMs, stored, need, file = true)))
+    }
+
+    @Test
+    fun `a little stored ahead with little in memory still steps down`() {
+        settledAt(40)
+        speed(40)
+        nowMs += 1_000
+        positionMs += 1_000
+        val stored =
+            NetworkDiagnostics(bufferedMs = 8_000, startupMs = 900, storageAhead = StorageAhead(60_000_000, 7_000))
+
+        val cause = watch.tick(WatchTick(nowMs, PlaybackStatus.Playing, positionMs, stored, need, file = true))
+
+        assertEquals(StepDownCause.Connection, cause)
     }
 
     @Test

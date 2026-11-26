@@ -52,11 +52,12 @@ internal data class WatchTick(
 /**
  * Tells, from what the engine reports, when the connection can't keep up with the release playing, before the viewer
  * sees it stall: while the film plays, when the download rate over the last 20 seconds (the speed the connection
- * sustains while the player loads, [speed]) is below the release's bitrate while the buffer ahead has drained under 20
- * seconds, or when it has stalled twice within 3 minutes. Never in the first 15 seconds after a start (the engine's
- * first frame of new media) or a seek (the playhead moved, or the buffer refilled with no stall counted), while paused,
- * more than once per 2 minutes ([stepped]), for an adaptive or live stream, or when the release's bitrate is unknown.
- * Pure: told the time with each tick, so it is tested tick by tick.
+ * sustains while the network is busy for the film, [speed]) is below the release's bitrate while the buffer ahead (in
+ * memory, and on storage once S2's read-ahead holds some) has drained under 20 seconds, or when it has stalled twice
+ * within 3 minutes. Never in the first 15 seconds after a start (the engine's first frame of new media) or a seek (the
+ * playhead moved, or the buffer refilled with no stall counted), while paused, more than once per 2 minutes
+ * ([stepped]), for an adaptive or live stream, or when the release's bitrate is unknown. Pure: told the time with each
+ * tick, so it is tested tick by tick.
  */
 internal class StallWatch {
     private var last: WatchTick? = null
@@ -144,12 +145,21 @@ internal class StallWatch {
         return tick.file && !cooling && tick.atMs - settled >= SETTLE_MS
     }
 
-    /** Playing with under 20 seconds ahead while the last 20 seconds' downloads came slower than [needBps]. */
+    /**
+     * Playing with under 20 seconds ahead (in memory and on storage, [aheadMs]) while the last 20 seconds' downloads
+     * came slower than [needBps].
+     */
     private fun starved(tick: WatchTick, needBps: Long): Boolean {
         val rate = speeds.rateAt(tick.atMs) ?: return false
-        return tick.status == PlaybackStatus.Playing && tick.network.bufferedMs < LOW_BUFFER_MS && rate < needBps
+        return tick.status == PlaybackStatus.Playing && aheadMs(tick.network) < LOW_BUFFER_MS && rate < needBps
     }
 }
+
+/**
+ * How long the film plays before it would wait for the network: the player's buffer, and after it what the storage
+ * buffer holds (S2; nothing counted while its byte rate is unknown).
+ */
+private fun aheadMs(network: NetworkDiagnostics): Long = network.bufferedMs + (network.storageAhead?.ms ?: 0)
 
 /** Stalled now: buffering while the engine counts the time as stalled, so the viewer wants it to play. */
 private fun stalling(before: WatchTick?, tick: WatchTick): Boolean =

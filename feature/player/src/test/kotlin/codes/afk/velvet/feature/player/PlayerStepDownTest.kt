@@ -214,6 +214,32 @@ internal class PlayerStepDownTest : PlayerViewModelTestBase() {
     }
 
     @Test
+    fun `an HLS stream adapts by itself, so it is never stepped down`() = runPlayerTest {
+        val hls = stream("[RD+] Torrentio\n4k DV | HDR", url = "https://cdn.example.net/secret/master.m3u8?t=1")
+        playing(hls.copy(description = remux.description), web)
+        val model = player()
+        filmPlays()
+
+        connectionFallsBehind(mbps = 25.0)
+
+        assertTrue(streams.requests.isEmpty())
+        assertNull(model.state.value.stepDown)
+    }
+
+    @Test
+    fun `a live stream, with no length, is never stepped down`() = runPlayerTest {
+        playing(remux, web)
+        val model = player()
+        filmPlays()
+        controller.report(controller.playerState.copy(durationMs = null))
+
+        connectionFallsBehind(mbps = 25.0)
+
+        assertTrue(streams.requests.isEmpty())
+        assertNull(model.state.value.stepDown)
+    }
+
+    @Test
     fun `switching automatically, a step below 720p is asked first`() = runPlayerTest {
         playing(hd, sd)
         val model = player()
