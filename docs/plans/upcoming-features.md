@@ -36,10 +36,14 @@ below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
      (Dolby Vision, HDR10+, HDR10, SDR): a fitting release that keeps it comes before one that loses it.
   3. **Video-aware.** Then the first's edition where names say (Extended, Director's Cut, IMAX, Unrated), the viewer's
      audio language, then the highest bitrate: a better encode of the same height beats a starved one.
-  4. **When nothing fits.** Those keeping the first's dynamic range, the nearest under the speed, else the smallest
-     overshoot (S2's storage buffer absorbs a little), never simply the lowest bitrate.
-- **Sources** says it on a release that won't fit, under its status line: "May stall: needs about 60 Mb/s, this
-  connection gives about 25".
+  4. **When nothing fits.** Nearness first (the architect's review of #68): those at or under the full speed, kept as
+     in 2 and 3; then those over it in steps of 15 % of the speed, the nearest step first and, within a step, the
+     first's dynamic range kept, then the smaller overshoot (S2's storage buffer absorbs a little). A Dolby Vision
+     release at twice the speed never beats an HDR10 one 10 % over; within about 15 % the Dolby Vision one wins. Never
+     simply the lowest bitrate.
+- **Sources** says it under the status line of a release that needs more than the full speed: "May stall: needs about
+  60 Mb/s, this connection gives about 25". Between 75 % and 100 % of the speed there is no line ("needs 21, gives 25"
+  would confuse); ranking still puts such a release after those with headroom.
 - **Stats** (Network) shows the remembered speed: "Usual speed: 25 Mb/s (Wi-Fi)".
 
 ### S2. Bigger buffer on storage, read ahead

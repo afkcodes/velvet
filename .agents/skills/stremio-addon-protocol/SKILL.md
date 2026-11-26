@@ -100,8 +100,9 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
 - Annotate each release with `DeviceCapabilities` from `:core:playback`: will this device play DV
   P7 (converted), passthrough TrueHD Atmos, or fall back to DTS core / HDR10? Show it on the row.
 - Uncached debrid results are `warn` ("Download first").
-- A release the connection can't carry says so under its status line: "May stall: needs about 60
-  Mb/s, this connection gives about 25" (`SourceStall`, from `fitsConnection`).
+- A release that needs more than the connection's full speed says so under its status line: "May
+  stall: needs about 60 Mb/s, this connection gives about 25" (`SourceStall`); one within the speed
+  but without the 75 % headroom is only ranked later, with no line.
 
 ## Auto-next
 

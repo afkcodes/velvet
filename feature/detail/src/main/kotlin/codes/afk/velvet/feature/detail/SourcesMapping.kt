@@ -1,7 +1,6 @@
 package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.addons.Release
-import codes.afk.velvet.core.addons.fitsConnection
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.QualitySummary
@@ -112,9 +111,14 @@ private fun found(sources: VideoSources, filter: SourceFilter, notices: Immutabl
 
 private const val ALL = "All"
 
-/** What a release that may stall says of it: the megabits a second it needs and the connection gives, about. */
+/**
+ * What a release that may stall says of it: the megabits a second it needs and the connection gives, about. Only a
+ * release that needs more than the connection gives says it: one within the speed but without the headroom ranking
+ * wants (see `fitsConnection`) is only ranked after those with it, as "needs 21, gives 25" would read as a
+ * contradiction.
+ */
 private fun stallOf(bitrateBps: Long?, speedBps: Long?): SourceStall? {
-    if (bitrateBps == null || speedBps == null || fitsConnection(bitrateBps, speedBps)) return null
+    if (bitrateBps == null || speedBps == null || bitrateBps <= speedBps) return null
     return SourceStall(needsMbps = aboutMegabits(bitrateBps), givesMbps = aboutMegabits(speedBps))
 }
 

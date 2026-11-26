@@ -119,18 +119,41 @@ class ConnectionRankingTest {
     }
 
     @Test
-    fun `when nothing fits the nearest under the speed keeping Dolby Vision comes first, never simply the smallest`() {
+    fun `when nothing fits those under the full speed come first, keeping most of the first, not the smallest`() {
         // At 15 Mb/s a release fits up to 11.25: the remux needs 68, the WEB 14.1, the BDRip 14.0, the SDR WEB 11.7.
         val order = ranked(remux, webStandard, bdRipDolbyVision, webDolbyVision, device = tv, speedMbps = 15)
 
-        assertEquals(listOf(webDolbyVision, bdRipDolbyVision, remux, webStandard), order)
+        assertEquals(listOf(webDolbyVision, bdRipDolbyVision, webStandard, remux), order)
     }
 
     @Test
-    fun `when nothing fits and nothing is under the speed, the smallest overshoot comes first`() {
+    fun `when nothing is under the speed either, the smallest overshoot comes first`() {
         val order = ranked(remux, webDolbyVision, bdRipDolbyVision, device = tv, speedMbps = 10)
 
         assertEquals(listOf(bdRipDolbyVision, webDolbyVision, remux), order)
+    }
+
+    private val webHdr10 = release("4k HDR", "Obsession.2025.HDR.2160p.WEB.h265-TRB\n👤 38 💾 19.3 GB ⚙️ TorrentGalaxy")
+    private val webDolbyVisionHdr10Plus =
+        release(
+            "4k DV | HDR10+",
+            "Posedlost / Obsession (2025)[2160p][HDR10+/DV][WEB-DL]\n👤 10 💾 19.6 GB ⚙️ TorrentGalaxy",
+        )
+
+    @Test
+    fun `when nothing fits a Dolby Vision release far over the speed never beats an HDR10 one just over it`() {
+        // At 22 Mb/s: the HDR10 WEB needs 23.6 (7 % over), the remux, the only Dolby Vision one, 68 (three times).
+        val order = ranked(remux, webHdr10, device = tv, speedMbps = 22)
+
+        assertEquals(listOf(webHdr10, remux), order)
+    }
+
+    @Test
+    fun `when nothing fits, within a step of overshoot the release keeping Dolby Vision wins over a nearer one`() {
+        // At 22 Mb/s: the HDR10 WEB needs 23.6 (7 % over), the Dolby Vision WEB-DL 24.0 (9 % over): one step.
+        val order = ranked(remux, webHdr10, webDolbyVisionHdr10Plus, device = tv, speedMbps = 22)
+
+        assertEquals(listOf(webDolbyVisionHdr10Plus, webHdr10, remux), order)
     }
 
     @Test

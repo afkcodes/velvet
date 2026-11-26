@@ -196,8 +196,8 @@ class SourcesMappingTest {
     }
 
     @Test
-    fun `a release the connection can't carry says it may stall, with what it needs and what the connection gives`() {
-        // Dune: Part Two runs 166 minutes; the connection sustains 25 Mb/s, so a release fits up to 18.75.
+    fun `a release that needs more than the connection gives says it may stall, with both`() {
+        // Dune: Part Two runs 166 minutes; the connection sustains 25 Mb/s. The remux needs about 63.
         val viewing = Viewing(speedBps = 25_000_000, runtime = 166.minutes)
         val ranked = everything.ranked(viewing, FakePlaybackCapabilities())
         val content =
@@ -209,12 +209,22 @@ class SourcesMappingTest {
             SourceStall(needsMbps = 63, givesMbps = 25),
             stalls["Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.7.1.Atmos"],
         )
-        assertEquals(
-            SourceStall(needsMbps = 21, givesMbps = 25),
-            stalls["Dune.Part.Two.2024.2160p.MA.WEB-DL.DV.HDR10P.DDP5.1.Atmos.H.265"],
-        )
         assertNull(stalls["Dune.Part.Two.2024.1080p.MA.WEB-DL.DDP5.1.Atmos.H.264"])
         assertNull(stalls["Dune.Part.Two.2024.720p.WEB-DL.x264.AAC"])
+    }
+
+    @Test
+    fun `a release within the speed but without its headroom is ranked after, and says nothing`() {
+        // The WEB-DL needs about 21 Mb/s: over the 18.75 a release may need of 25 to fit, under the 25 itself.
+        val viewing = Viewing(speedBps = 25_000_000, runtime = 166.minutes)
+        val ranked = everything.ranked(viewing, FakePlaybackCapabilities())
+        val content =
+            sourcesContentOf(VideoSources("tt1", everything, ranked, null, viewing.speedBps), SourceFilter.All)
+                as SourcesContent.Found
+        val web = content.rows.single { it.name == "Dune.Part.Two.2024.2160p.MA.WEB-DL.DV.HDR10P.DDP5.1.Atmos.H.265" }
+
+        assertNull(web.stall)
+        assertEquals("Dune.Part.Two.2024.1080p.MA.WEB-DL.DDP5.1.Atmos.H.264", content.rows.first().name)
     }
 
     @Test

@@ -2,7 +2,7 @@ package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.model.DynamicRange
 import codes.afk.velvet.core.model.PlaybackCapabilities
-import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.min
 
 /**
@@ -50,8 +50,11 @@ private class Candidate(
  *   more than a 1080p one does); then the dynamic range as the device shows it, and the height, each counting as kept
  *   when it is at least the first's; then the first's edition, the viewer's audio language, and the highest bitrate (a
  *   better encode of the same height before a starved one).
- * - Those that don't fit come after, as when none fits: those keeping the first's dynamic range, then the nearest to
- *   the speed from below, then the smallest overshoot, which a buffer can absorb. Never simply the lowest bitrate.
+ * - Those that don't fit come after, as when none fits, nearness first: those at or under the full speed (they play,
+ *   with little headroom), kept as the fitting ones are; then those over it, in steps of 15 % of the speed over, the
+ *   nearest step first and, within a step, those keeping the first's dynamic range, then the smaller overshoot. So a
+ *   Dolby Vision release at twice the speed never beats an HDR10 one 10 % over, while within a step the Dolby Vision
+ *   one still wins. Never simply the lowest bitrate.
  */
 private class FitOrder(
     private val speedBps: Long,
@@ -66,7 +69,9 @@ private class FitOrder(
         val first = candidates.first()
         val (fitting, over) = candidates.partition { fits(it.ranked) }
         val ahead = if (fits(first.ranked)) fitting else fitting.sortedWith(keeping(first))
-        return (ahead + over.sortedWith(nearest(first))).map { it.ranked }
+        val (under, beyond) = over.partition { it.needs <= speedBps }
+        val after = under.sortedWith(keeping(first)) + beyond.sortedWith(nearest(first))
+        return (ahead + after).map { it.ranked }
     }
 
     private fun fits(ranked: Ranked): Boolean = fitsConnection(ranked.described.release.bitrateBps, speedBps)
@@ -94,9 +99,24 @@ private class FitOrder(
             { highestFirst(it.bitrate) },
         )
 
+    /** Releases over the full speed: the nearest step of overshoot first, then the first's dynamic range kept. */
     private fun nearest(first: Candidate): Comparator<Candidate> =
-        compareBy({ rangeLost(it, first) }, { (it.bitrate ?: 0) > speedBps }, { abs((it.bitrate ?: 0) - speedBps) })
+        compareBy({ overshootStep(it) }, { rangeLost(it, first) }, { it.needs - speedBps })
+
+    /** How far over the speed [candidate] is, in steps of [OVERSHOOT_STEP] of it: 0 up to 15 % over, 1 up to 30 %. */
+    private fun overshootStep(candidate: Candidate): Int =
+        floor((candidate.needs - speedBps) / (speedBps * OVERSHOOT_STEP)).toInt()
 }
+
+/**
+ * The overshoots that count as one when no release fits: within 15 % of each other, a release that keeps the first's
+ * dynamic range wins over a slightly smaller one that loses it; beyond, nearness wins.
+ */
+private const val OVERSHOOT_STEP = 0.15
+
+/** What a release that doesn't fit needs: it always says, as one whose bitrate is unknown fits. */
+private val Candidate.needs: Long
+    get() = bitrate ?: 0
 
 private fun rangeLost(candidate: Candidate, first: Candidate): Int = (candidate.range - first.range).coerceAtLeast(0)
 
