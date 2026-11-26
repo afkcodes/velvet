@@ -92,7 +92,8 @@ internal sealed interface Choice {
 
 /**
  * One line of a choice: [onPick] null means it is only to be read (the licences). [tag] is a word beside the label
- * ("Default"), which the phone's sheet shows.
+ * ("Default"), which the phone's sheet shows. An [icon] makes it something to do rather than a choice (an add-on's Move
+ * up, Remove): the phone shows such options as the action sheet's rows.
  */
 @Immutable
 internal data class Option(
@@ -101,6 +102,7 @@ internal data class Option(
     val selected: Boolean,
     val onPick: (() -> Unit)?,
     val tag: String? = null,
+    val icon: RemixIcon? = null,
 )
 
 /**

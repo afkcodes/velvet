@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.settings.ui
 
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
@@ -112,6 +113,7 @@ private fun Choice.Addon.addonChoice(
                     null,
                     false,
                     run { actions.onMoveAddon(key, true) },
+                    icon = RemixIcon.ArrowUp,
                 )
             )
         }
@@ -122,10 +124,19 @@ private fun Choice.Addon.addonChoice(
                     null,
                     false,
                     run { actions.onMoveAddon(key, false) },
+                    icon = RemixIcon.ArrowDown,
                 )
             )
         }
-        add(Option(texts.string(R.string.settings_addon_remove), null, false, run { actions.onRemoveAddon(key) }))
+        add(
+            Option(
+                texts.string(R.string.settings_addon_remove),
+                null,
+                false,
+                run { actions.onRemoveAddon(key) },
+                icon = RemixIcon.Delete,
+            )
+        )
     }
     return ChoiceContent(addon?.name.orEmpty(), options)
 }

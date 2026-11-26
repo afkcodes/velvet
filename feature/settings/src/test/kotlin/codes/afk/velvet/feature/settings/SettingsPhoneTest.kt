@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -247,9 +248,9 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         show(SettingsSamples.default)
 
         compose.onNodeWithTag("settings:addon/k2").performTouchInput { longClick() }
-        compose.onNodeWithTag("sheet:choice:Move up").performClick()
+        compose.onNodeWithTag("sheet:action:Move up").performClick()
         compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
-        compose.onNodeWithTag("sheet:choice:Remove").performClick()
+        compose.onNodeWithTag("sheet:action:Remove").performClick()
         compose.onNodeWithTag("settings:add").performClick()
 
         assertEquals(listOf("move:k2:up", "remove:k1", "add"), actions.calls)
@@ -261,8 +262,8 @@ class SettingsPhoneTest : PocoScreenshotTest() {
 
         compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
 
-        compose.onNodeWithTag("sheet:choice:Move up").assertDoesNotExist()
-        compose.onNodeWithTag("sheet:choice:Move down").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:action:Move up").assertDoesNotExist()
+        compose.onNodeWithTag("sheet:action:Move down").assertIsDisplayed()
     }
 
     @Test
@@ -281,7 +282,9 @@ class SettingsPhoneTest : PocoScreenshotTest() {
 
         compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
 
-        compose.onNodeWithTag("sheet:choice:Coil").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:choice:Coil").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag("sheet:choice:Coil").performClick()
+        assertTrue(sheet.isShowing(CHOICE_SHEET))
     }
 
     @Test

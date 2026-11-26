@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import codes.afk.velvet.core.designsystem.component.LocalSheet
+import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetChoice
 import codes.afk.velvet.core.designsystem.component.SheetChoices
 import codes.afk.velvet.core.designsystem.component.SheetContent
+import codes.afk.velvet.core.designsystem.component.SheetHead
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.feature.settings.ui.Choice
 import codes.afk.velvet.feature.settings.ui.ChoiceContent
@@ -27,10 +29,17 @@ internal fun rememberShowChoice(contentOf: (Choice) -> ChoiceContent): ((Choice)
     return remember(sheet) { { choice -> sheet.show(current.value(choice).onSheet()) } }
 }
 
-private fun ChoiceContent.onSheet(): SheetContent {
-    val choices =
-        options
-            .map { SheetChoice(it.label, it.onPick ?: {}, meaning = it.detail, tag = it.tag, selected = it.selected) }
-            .toImmutableList()
-    return SheetContent(head = { SheetTitle(title, line = line) }, body = { SheetChoices(choices) }, tag = CHOICE_SHEET)
-}
+private fun ChoiceContent.onSheet(): SheetContent =
+    if (options.all { it.icon != null }) {
+        SheetContent(
+            head = { SheetHead(title) },
+            actions = options.map { SheetAction(checkNotNull(it.icon), it.label, it.onPick ?: {}) }.toImmutableList(),
+            tag = CHOICE_SHEET,
+        )
+    } else {
+        val choices =
+            options
+                .map { SheetChoice(it.label, it.onPick, meaning = it.detail, tag = it.tag, selected = it.selected) }
+                .toImmutableList()
+        SheetContent(head = { SheetTitle(title, line = line) }, body = { SheetChoices(choices) }, tag = CHOICE_SHEET)
+    }

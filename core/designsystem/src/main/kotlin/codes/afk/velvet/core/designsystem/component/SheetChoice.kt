@@ -48,13 +48,14 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * One choice of a setting on its sheet (the mock's `.pick`): its [label], a [tag] beside it when it has one
  * ("Default"), what it means under it ([meaning]), how many it holds at the row's end ([value]: "8 episodes", "3"), and
- * the tick when it is the one [selected]. A choice of a colour shows it as a [swatch] before its label, as the row that
+ * the tick when it is the one [selected]. A null [onClick] is a line only to be read (a licence): it is not pressed,
+ * has no radio role and lowers nothing. A choice of a colour shows it as a [swatch] before its label, as the row that
  * opened the sheet does.
  */
 @Immutable
 public class SheetChoice(
     public val label: String,
-    public val onClick: () -> Unit,
+    public val onClick: (() -> Unit)?,
     public val meaning: String? = null,
     public val tag: String? = null,
     public val selected: Boolean = false,
@@ -103,10 +104,13 @@ public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier 
                 ChoiceRow(
                     choice,
                     ruled = index > 0,
-                    onClick = {
-                        choice.onClick()
-                        sheet?.dismiss()
-                    },
+                    onClick =
+                        choice.onClick?.let { pick ->
+                            {
+                                pick()
+                                sheet?.dismiss()
+                            }
+                        },
                     modifier =
                         if (choice.selected) Modifier.onPlaced { place.row(it.positionInParent().y, it.size.height) }
                         else Modifier,
@@ -118,15 +122,17 @@ public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier 
 }
 
 @Composable
-private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val type = VelvetTheme.typography
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = SheetDims.PickMinHeight)
             .then(if (ruled) Modifier.choiceRule() else Modifier)
-            .rowPress(onClick, role = Role.RadioButton)
-            .semantics { selected = choice.selected }
+            .then(
+                if (onClick == null) Modifier
+                else Modifier.rowPress(onClick, role = Role.RadioButton).semantics { selected = choice.selected }
+            )
             .padding(horizontal = SheetDims.PickPaddingSide, vertical = SheetDims.PickPaddingVertical)
             .testTag("sheet:choice:${choice.label}"),
         horizontalArrangement = Arrangement.spacedBy(SheetDims.PickGap),
