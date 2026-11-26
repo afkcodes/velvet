@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.settings.ui
 
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.feature.settings.LanguageTags
@@ -9,9 +10,10 @@ import codes.afk.velvet.feature.settings.Licences
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsUiState
+import codes.afk.velvet.feature.settings.qualityChoices
 import codes.afk.velvet.feature.settings.storageChoices
 
-/** The dialog for [choice]: its options, the current one marked. [close] is called after one is picked. */
+/** The content of this choice: its options, the current one marked. [close] is called after one is picked. */
 internal fun Choice.content(
     state: SettingsUiState,
     actions: SettingsActions,
@@ -24,7 +26,6 @@ internal fun Choice.content(
         close()
     }
     return when (this) {
-        Choice.Quality,
         Choice.AudioLanguage,
         Choice.SubtitleLanguage,
         Choice.SubtitleMode,
@@ -36,18 +37,8 @@ internal fun Choice.content(
                     Option(it.label(texts), null, it == state.focusStyle, pick { actions.onFocusStyle(it) })
                 },
             )
-        Choice.StorageBuffer ->
-            ChoiceContent(
-                texts.string(R.string.settings_storage_buffer),
-                storageChoices(state.playback.storageBuffer).map {
-                    Option(
-                        it.size.label(texts),
-                        texts.string(it.meaning),
-                        it.isSelected,
-                        pick { actions.onStorageBuffer(it.size) },
-                    )
-                },
-            )
+        Choice.Quality -> qualityContent(playback.quality, actions, texts, ::pick)
+        Choice.StorageBuffer -> storageContent(playback.storageBuffer, actions, texts, ::pick)
         Choice.Licences ->
             ChoiceContent(
                 texts.string(R.string.settings_licences),
@@ -56,6 +47,46 @@ internal fun Choice.content(
         is Choice.Addon -> addonChoice(state, actions, texts, close)
     }
 }
+
+private fun qualityContent(
+    selected: PreferredQuality,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    pick: (() -> Unit) -> () -> Unit,
+) =
+    ChoiceContent(
+        texts.string(R.string.settings_quality),
+        qualityChoices(selected).map {
+            Option(
+                texts.string(it.label),
+                texts.string(it.meaning),
+                it.isSelected,
+                pick { actions.onQuality(it.quality) },
+                tag = if (it.isDefault) texts.string(R.string.settings_quality_default_tag) else null,
+            )
+        },
+        line = texts.string(R.string.settings_quality_explainer),
+    )
+
+private fun storageContent(
+    selected: StorageBufferSize,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    pick: (() -> Unit) -> () -> Unit,
+) =
+    ChoiceContent(
+        texts.string(R.string.settings_storage_buffer),
+        storageChoices(selected).map {
+            Option(
+                it.size.label(texts),
+                texts.string(it.meaning),
+                it.isSelected,
+                pick { actions.onStorageBuffer(it.size) },
+                tag = if (it.isDefault) texts.string(R.string.settings_quality_default_tag) else null,
+            )
+        },
+        line = texts.string(R.string.settings_storage_buffer_explainer),
+    )
 
 private fun languageOptions(texts: SettingsTexts, current: String?, onPick: (String?) -> () -> Unit): List<Option> =
     (listOf<String?>(null) + LanguageTags).map { tag ->
@@ -99,7 +130,7 @@ private fun Choice.Addon.addonChoice(
     return ChoiceContent(addon?.name.orEmpty(), options)
 }
 
-/** The choices of the playback rows: the quality, the languages, when subtitles show and the step down. */
+/** The choices of the playback rows: the languages, when subtitles show and the step down. */
 private fun Choice.playbackChoice(
     state: SettingsUiState,
     actions: SettingsActions,
@@ -108,13 +139,6 @@ private fun Choice.playbackChoice(
 ): ChoiceContent {
     val playback = state.playback
     return when (this) {
-        Choice.Quality ->
-            ChoiceContent(
-                texts.string(R.string.settings_quality),
-                PreferredQuality.entries.map {
-                    Option(it.label(texts), null, it == playback.quality, pick { actions.onQuality(it) })
-                },
-            )
         Choice.AudioLanguage ->
             ChoiceContent(
                 texts.string(R.string.settings_audio_language),
