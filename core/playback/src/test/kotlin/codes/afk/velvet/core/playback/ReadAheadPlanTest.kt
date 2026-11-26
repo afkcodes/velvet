@@ -7,15 +7,38 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadAheadPlanTest {
-    private val plan = ReadAheadPlan(pieceBytes = 100)
-    private val claim = Claim("k", start = 200, end = 300, length = 1_000)
+    private val plan = ReadAheadPlan(minPieceBytes = 100, maxPieceBytes = 100)
+    private val claim = Claim("k", start = 200, end = 300, length = 1_000, pieceBytes = 100)
 
     @Test
     fun `a file is cut into pieces from its start, and a first read turns into pieces a whole piece on`() {
-        assertEquals(100L, plan.pieceEnd(0))
-        assertEquals(300L, plan.pieceEnd(250))
+        assertEquals(100L, plan.pieceEnd(0, 100))
+        assertEquals(300L, plan.pieceEnd(250, 100))
         assertEquals(300L, plan.firstPieceEnd(150))
         assertEquals(200L, plan.firstPieceEnd(0))
+    }
+
+    @Test
+    fun `a piece is about 4 seconds of the media, from 2 to 32 MiB, and 32 MiB while the rate is unknown`() {
+        val sized = ReadAheadPlan()
+        val mebibyte = 1_048_576L
+
+        // A 1080p web release at 1.25 MB a second: 5 MB.
+        assertEquals(5_000_000L, sized.pieceBytesFor(1_250_000))
+        // Sintel's 5.1 file, 310 MB over 12 minutes, is 430 kB a second: 4 s is 1.7 MB, so the smallest piece.
+        assertEquals(2 * mebibyte, sized.pieceBytesFor(430_000))
+        // A remux at 6.7 MB a second would want 27 MB; at 10 MB a second, the largest piece.
+        assertEquals(26_666_664L, sized.pieceBytesFor(6_666_666))
+        assertEquals(32 * mebibyte, sized.pieceBytesFor(10_000_000))
+        assertEquals(32 * mebibyte, sized.pieceBytesFor(null))
+    }
+
+    @Test
+    fun `a first read with no size yet turns into pieces of the largest size, and the budget keeps room for one`() {
+        val sized = ReadAheadPlan(minPieceBytes = 100, maxPieceBytes = 400)
+
+        assertEquals(800L, sized.firstPieceEnd(150))
+        assertEquals(600L, sized.fileBudget(1_000))
     }
 
     @Test
@@ -61,7 +84,7 @@ class ReadAheadPlanTest {
 
     @Test
     fun `the last piece ends with the file`() {
-        val near = Claim("k", start = 900, end = 950, length = 960)
+        val near = Claim("k", start = 900, end = 950, length = 960, pieceBytes = 100)
         assertEquals(Piece(950, 960), plan.nextPiece(near, position = 900, aheadBytes = 500) { _, _ -> 0 })
     }
 

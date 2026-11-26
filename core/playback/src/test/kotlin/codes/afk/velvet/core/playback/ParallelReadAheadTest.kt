@@ -4,9 +4,11 @@ import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import codes.afk.velvet.core.model.HostConnections
 import codes.afk.velvet.core.model.ParallelDownloading
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +57,7 @@ class ParallelReadAheadTest {
         }
     }
 
-    private fun holds(piece: Long) = Claim(TEST_KEY, piece * TEST_PIECE, (piece + 1) * TEST_PIECE, length)
+    private fun holds(piece: Long) = Claim(TEST_KEY, piece * TEST_PIECE, (piece + 1) * TEST_PIECE, length, TEST_PIECE)
 
     private fun pieces(vararg numbers: Long) = numbers.map { it * TEST_PIECE }
 
@@ -67,7 +69,7 @@ class ParallelReadAheadTest {
     private suspend fun TestScope.follow(storage: MediaStorage = testStorage(1_000_000, Dispatchers.IO)): Cache {
         val cache = checkNotNull(storage.cache())
         readAhead =
-            ReadAhead(storage, server, parts, parallel, logger, ReadAheadPlan(TEST_PIECE), TRIAL_MS) { elapsedMs.get() }
+            ReadAhead(storage, server, parts, parallel, logger, TEST_PLAN, TRIAL_MS) { elapsedMs.get() }
                 .apply {
                     open()
                     follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
@@ -135,6 +137,68 @@ class ParallelReadAheadTest {
         parts.cursor.claim(holds(10))
 
         assertEquals(pieces(11, 12, 13, 14), untilOpened(count = 4, waiting = 4).sorted())
+    }
+
+    @Test
+    fun `a piece in flight is kept through a re-buffer, and the next is taken after it`() = gated {
+        memory.choice.value = ParallelDownloading.Off
+        follow()
+        parts.cursor.claim(holds(0))
+        server.settle(1)
+        server.opened()
+
+        player.value = player.value.copy(status = PlaybackStatus.Buffering(0))
+        server.pass(READS_A_PIECE)
+        server.settle(1)
+
+        assertEquals(pieces(2), server.opened())
+        assertEquals(TEST_PIECE, server.meter.downloadedBytes)
+    }
+
+    @Test
+    fun `a piece the player reaches is given up, and the one after it taken`() = gated {
+        memory.choice.value = ParallelDownloading.Off
+        follow()
+        parts.cursor.claim(holds(0))
+        server.settle(1)
+        server.opened()
+
+        parts.cursor.claim(holds(1))
+
+        assertEquals(pieces(2), untilOpened(count = 1, waiting = 1))
+    }
+
+    @Test
+    fun `the player reaching a piece in flight reads what came of it from storage, not all of it again`() = gated {
+        memory.choice.value = ParallelDownloading.Off
+        val storage = testStorage(1_000_000, Dispatchers.IO)
+        val cache = checkNotNull(storage.cache())
+        cache.applyContentMetadataMutations(
+            TEST_KEY,
+            ContentMetadataMutations().also { ContentMetadataMutations.setContentLength(it, length) },
+        )
+        follow(storage)
+        parts.cursor.claim(holds(0))
+        server.settle(1)
+        server.pass(READS_A_PIECE / 2)
+        server.settle(1)
+        server.opened()
+
+        val reads = StorageReads(server, storage, parts.cursor, TEST_PLAN).createDataSource()
+        var fromStorage = 0
+        val reaching = thread {
+            reads.open(fileSpec().subrange(TEST_PIECE))
+            fromStorage = reads.read(ByteArray(TEST_PIECE.toInt()), 0, TEST_PIECE.toInt())
+            reads.close()
+        }
+        // The read-ahead's connection reads until it sees its piece given up; then it takes the next.
+        val next = untilOpened(count = 1, waiting = 1)
+        reaching.join(WAIT_MS)
+
+        assertFalse(reaching.isAlive)
+        assertEquals(pieces(2), next)
+        assertTrue(fromStorage >= READS_A_PIECE / 2 * READ_BYTES)
+        assertEquals(emptyList<Long>(), server.opened())
     }
 
     @Test
@@ -241,7 +305,7 @@ class ParallelReadAheadTest {
         val network = FakeNetwork()
         val storage = testStorage(1_000_000, StandardTestDispatcher(testScheduler))
         storage.cache()
-        ReadAhead(storage, network, parts, parallel, logger, ReadAheadPlan(TEST_PIECE)).apply {
+        ReadAhead(storage, network, parts, parallel, logger, TEST_PLAN).apply {
             open()
             follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         }
@@ -267,7 +331,7 @@ class ParallelReadAheadTest {
         val cache = checkNotNull(storage.cache())
         PieceWriter(cache, FakeNetwork(FIRST_LINK), FIRST_LINK.toUri(), TEST_KEY, StandardTestDispatcher(testScheduler))
             .write(Piece(2 * TEST_PIECE, 3 * TEST_PIECE))
-        ReadAhead(storage, network, parts, parallel, logger, ReadAheadPlan(TEST_PIECE)).apply {
+        ReadAhead(storage, network, parts, parallel, logger, TEST_PLAN).apply {
             open()
             follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         }
@@ -284,6 +348,7 @@ class ParallelReadAheadTest {
         const val TRIAL_MS = 3_000L
         const val TRIAL_SECONDS = 3
         const val READS_A_PIECE = 16
+        const val READ_BYTES = 64
         const val MAX_ROUNDS = 50
         const val WAIT_MS = 5_000L
     }

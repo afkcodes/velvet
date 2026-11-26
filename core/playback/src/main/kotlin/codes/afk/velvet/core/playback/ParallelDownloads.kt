@@ -88,6 +88,14 @@ private constructor(first: Int, private var probe: ConnectionProbe?, private val
     /** Whether it probes, so that what it chooses is to be learned. */
     val probes: Boolean = probe != null
 
+    /** Whether a probe is still measuring the host. */
+    val measuring: Boolean
+        get() = synchronized(this) { probe != null }
+
+    /** Whether it has settled on several connections: the host is faster over them. */
+    val settledOnMany: Boolean
+        get() = synchronized(this) { probe == null && target.value > 1 }
+
     /** What the probe chose, once it has; null until then, and when nothing is probed. */
     val learned: StateFlow<Int?> = chosen.asStateFlow()
 

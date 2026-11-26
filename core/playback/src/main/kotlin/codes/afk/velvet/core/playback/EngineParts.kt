@@ -9,6 +9,7 @@ import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,10 +64,24 @@ internal class ReadAheadActivity {
 
     val downloading: StateFlow<Boolean> = busy.asStateFlow()
 
+    private val plans = AtomicReference<Connections?>(null)
+
     /** The connections it downloads over now; 0 while it isn't downloading. */
     @Volatile
     var connections: Int = 0
         private set
+
+    /** Whether it is still measuring how many connections its host serves best (parallel downloading's probe). */
+    val measuring: Boolean
+        get() = plans.get()?.measuring == true
+
+    /** It follows a file over [connections]. */
+    fun follows(connections: Connections) = plans.set(connections)
+
+    /** It stopped following over [connections] (another may have started since). */
+    fun stopped(connections: Connections) {
+        plans.compareAndSet(connections, null)
+    }
 
     /** It downloads over [connections] now (none: it has stopped). */
     fun downloading(connections: Int) {

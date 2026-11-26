@@ -25,9 +25,9 @@ import org.robolectric.RuntimeEnvironment
 class StorageReadsTest {
     private val network = FakeNetwork(FIRST_LINK, FRESH_LINK)
     private val cursor = ReadCursor()
-    private val plan = ReadAheadPlan(TEST_PIECE)
+    private val plan = TEST_PLAN
 
-    private suspend fun TestScope.reads(): StorageReads {
+    private suspend fun TestScope.reads(plan: ReadAheadPlan = this@StorageReadsTest.plan): StorageReads {
         val storage = testStorage(budget = 1_000_000, io = StandardTestDispatcher(testScheduler))
         storage.cache()
         return StorageReads(network, storage, cursor, plan)
@@ -43,7 +43,41 @@ class StorageReadsTest {
 
         val pieces = (2L until 16L).map { it * TEST_PIECE to TEST_PIECE }
         assertEquals(listOf(0L to C.LENGTH_UNSET.toLong()) + pieces, network.requests())
-        assertEquals(Claim(TEST_KEY, 15 * TEST_PIECE, 16 * TEST_PIECE, 16 * TEST_PIECE), cursor.claim.value)
+        assertEquals(Claim(TEST_KEY, 15 * TEST_PIECE, 16 * TEST_PIECE, 16 * TEST_PIECE, TEST_PIECE), cursor.claim.value)
+    }
+
+    @Test
+    fun `a first read stays one request until the media's piece size is known, then ends at that size's next piece`() =
+        runTest {
+            val source = reads(ReadAheadPlan(minPieceBytes = TEST_PIECE, maxPieceBytes = 4 * TEST_PIECE))
+            val first = source.createDataSource()
+            first.open(fileSpec())
+            first.read(ByteArray(TEST_PIECE.toInt()), 0, TEST_PIECE.toInt() / 4)
+            assertEquals(Claim.OPEN_ENDED, cursor.claim.value?.end)
+
+            cursor.size(TEST_KEY, TEST_PIECE)
+            first.readToEnd()
+            first.close()
+
+            val pieces = (1L until 16L).map { it * TEST_PIECE to TEST_PIECE }
+            assertEquals(listOf(0L to C.LENGTH_UNSET.toLong()) + pieces, network.requests())
+            assertEquals(
+                Claim(TEST_KEY, 15 * TEST_PIECE, 16 * TEST_PIECE, 16 * TEST_PIECE, TEST_PIECE),
+                cursor.claim.value,
+            )
+        }
+
+    @Test
+    fun `with no size known, the first read turns into pieces of the largest size a piece on`() = runTest {
+        val source = reads(ReadAheadPlan(minPieceBytes = TEST_PIECE, maxPieceBytes = 4 * TEST_PIECE))
+        source.createDataSource().apply {
+            open(fileSpec())
+            readToEnd()
+            close()
+        }
+
+        val pieces = listOf(8L, 12L).map { it * TEST_PIECE to 4 * TEST_PIECE }
+        assertEquals(listOf(0L to C.LENGTH_UNSET.toLong()) + pieces, network.requests())
     }
 
     @Test

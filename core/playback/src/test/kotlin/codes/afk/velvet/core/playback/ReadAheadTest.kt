@@ -2,6 +2,7 @@ package codes.afk.velvet.core.playback
 
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import codes.afk.velvet.core.model.HostConnections
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,13 +44,17 @@ class ReadAheadTest {
     private val parts = EngineParts()
     private val player = MutableStateFlow(PlayerState(status = PlaybackStatus.Playing, durationMs = eightyMinutes))
 
-    private fun holds(piece: Long) = Claim(TEST_KEY, piece * TEST_PIECE, (piece + 1) * TEST_PIECE, length)
+    private fun holds(piece: Long) = Claim(TEST_KEY, piece * TEST_PIECE, (piece + 1) * TEST_PIECE, length, TEST_PIECE)
 
-    private suspend fun TestScope.follow(network: FakeNetwork, budget: Long = 1_000_000): MediaStorage {
+    private suspend fun TestScope.follow(
+        network: FakeNetwork,
+        budget: Long = 1_000_000,
+        parallel: ParallelDownloads = oneConnection(),
+        plan: ReadAheadPlan = TEST_PLAN,
+    ): MediaStorage {
         val storage = testStorage(budget, StandardTestDispatcher(testScheduler))
         storage.cache()
-        val readAhead =
-            ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), ReadAheadPlan(TEST_PIECE))
+        val readAhead = ReadAhead(storage, network, parts, parallel, RecordingLogger(), plan)
         readAhead.open()
         readAhead.follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         return storage
@@ -96,19 +102,92 @@ class ReadAheadTest {
     }
 
     @Test
-    fun `it waits while the player buffers, and keeps going while it is paused`() = runTest {
-        player.update { it.copy(status = PlaybackStatus.Buffering(40)) }
+    fun `it waits while the player first buffers after the start, and goes on once it is ready, paused too`() =
+        runTest {
+            player.update { it.copy(status = PlaybackStatus.Buffering(40)) }
+            val network = FakeNetwork(FIRST_LINK)
+            val cache = follow(network).cache()!!
+            parts.cursor.claim(holds(0))
+            runCurrent()
+
+            assertEquals(emptyList<Pair<Long, Long>>(), network.requests())
+
+            player.update { it.copy(status = PlaybackStatus.Paused) }
+            runCurrent()
+
+            assertEquals(3 * TEST_PIECE, cache.held(TEST_PIECE, 3 * TEST_PIECE))
+        }
+
+    @Test
+    fun `a re-buffer while it plays doesn't stop it, as the next pieces are wanted within seconds`() = runTest {
         val network = FakeNetwork(FIRST_LINK)
-        val cache = follow(network).cache()!!
+        follow(network)
+        parts.cursor.claim(holds(0))
+        runCurrent()
+        network.requests()
+
+        player.update { it.copy(status = PlaybackStatus.Buffering(10)) }
+        parts.cursor.claim(holds(1))
+        runCurrent()
+
+        assertEquals(listOf(4 * TEST_PIECE to TEST_PIECE), network.requests())
+    }
+
+    @Test
+    fun `after a seek it waits while the player first buffers there, then goes on`() = runTest {
+        val network = FakeNetwork(FIRST_LINK)
+        follow(network)
+        parts.cursor.claim(holds(0))
+        runCurrent()
+        network.requests()
+
+        player.update { it.copy(status = PlaybackStatus.Buffering(0)) }
+        parts.cursor.claim(holds(8))
+        runCurrent()
+        assertEquals(emptyList<Pair<Long, Long>>(), network.requests())
+
+        player.update { it.copy(status = PlaybackStatus.Playing) }
+        runCurrent()
+        assertEquals(listOf(9L, 10L, 11L).map { it * TEST_PIECE to TEST_PIECE }, network.requests())
+    }
+
+    @Test
+    fun `on a host known to be faster over several connections it doesn't wait for the start's buffering`() = runTest {
+        player.update { it.copy(status = PlaybackStatus.Buffering(0)) }
+        val memory = FakeParallelDownloadsMemory()
+        memory.hosts.value = mapOf(TEST_HOST to HostConnections(4, TEST_NOW))
+        val network = FakeNetwork(FIRST_LINK)
+        follow(network, parallel = parallelDownloads(memory))
+
         parts.cursor.claim(holds(0))
         runCurrent()
 
-        assertEquals(emptyList<Pair<Long, Long>>(), network.requests())
+        assertEquals(listOf(1L, 2L, 3L).map { it * TEST_PIECE }, network.requests().map { it.first }.sorted())
+    }
 
-        player.update { it.copy(status = PlaybackStatus.Paused) }
+    @Test
+    fun `it tells the player to read in pieces of about 4 s of the media once the rate is known`() = runTest {
+        // 16 KiB over 80 minutes is 3 bytes a second: 4 s is 12 bytes, so the smallest piece.
+        follow(FakeNetwork(FIRST_LINK), plan = ReadAheadPlan(minPieceBytes = 256, maxPieceBytes = 4_096))
+
+        parts.cursor.claim(Claim(TEST_KEY, 0, Claim.OPEN_ENDED, length, 4_096))
         runCurrent()
 
-        assertEquals(3 * TEST_PIECE, cache.held(TEST_PIECE, 3 * TEST_PIECE))
+        assertEquals(256L, parts.cursor.pieceBytes(TEST_KEY))
+    }
+
+    @Test
+    fun `with the rate unknown it tells the largest pieces, once the player is ready`() = runTest {
+        player.update { it.copy(status = PlaybackStatus.Buffering(0), durationMs = null) }
+        follow(FakeNetwork(FIRST_LINK), plan = ReadAheadPlan(minPieceBytes = 256, maxPieceBytes = 4_096))
+        parts.cursor.claim(Claim(TEST_KEY, 0, Claim.OPEN_ENDED, length, 4_096))
+        runCurrent()
+        assertNull(parts.cursor.pieceBytes(TEST_KEY))
+
+        player.update { it.copy(status = PlaybackStatus.Playing) }
+        runCurrent()
+
+        assertEquals(4_096L, parts.cursor.pieceBytes(TEST_KEY))
     }
 
     @Test
@@ -116,7 +195,7 @@ class ReadAheadTest {
         val network = FakeNetwork(FIRST_LINK)
         follow(network)
 
-        parts.cursor.claim(Claim(TEST_KEY, 0, Claim.OPEN_ENDED, length))
+        parts.cursor.claim(Claim(TEST_KEY, 0, Claim.OPEN_ENDED, length, TEST_PIECE))
         runCurrent()
 
         assertEquals(emptyList<Pair<Long, Long>>(), network.requests())
@@ -130,7 +209,7 @@ class ReadAheadTest {
         runCurrent()
         network.requests()
 
-        parts.cursor.claim(Claim(TEST_KEY, 8 * TEST_PIECE + 100, 9 * TEST_PIECE, length))
+        parts.cursor.claim(Claim(TEST_KEY, 8 * TEST_PIECE + 100, 9 * TEST_PIECE, length, TEST_PIECE))
         runCurrent()
 
         assertEquals(listOf(9L, 10L, 11L).map { it * TEST_PIECE to TEST_PIECE }, network.requests())
@@ -142,8 +221,7 @@ class ReadAheadTest {
         val network = FakeNetwork(FIRST_LINK)
         val storage = testStorage(1_000_000, StandardTestDispatcher(testScheduler))
         storage.cache()
-        val readAhead =
-            ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), ReadAheadPlan(TEST_PIECE))
+        val readAhead = ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), TEST_PLAN)
         readAhead.open()
         readAhead.follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         assertTrue(storage.state.value.inUse)
@@ -167,8 +245,7 @@ class ReadAheadTest {
             }
         val storage = testStorage(1_000_000, Dispatchers.IO)
         val cache = storage.cache()!!
-        val readAhead =
-            ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), ReadAheadPlan(TEST_PIECE))
+        val readAhead = ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), TEST_PLAN)
         readAhead.open()
         readAhead.follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         parts.cursor.claim(holds(0))

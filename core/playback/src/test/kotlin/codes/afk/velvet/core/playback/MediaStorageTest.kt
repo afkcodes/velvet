@@ -34,13 +34,11 @@ class MediaStorageTest {
 
     /** Stores the whole test file through the player's reads, as playing it would. */
     private fun store(storage: MediaStorage) {
-        StorageReads(FakeNetwork(FIRST_LINK), storage, ReadCursor(), ReadAheadPlan(TEST_PIECE))
-            .createDataSource()
-            .apply {
-                open(fileSpec())
-                readToEnd()
-                close()
-            }
+        StorageReads(FakeNetwork(FIRST_LINK), storage, ReadCursor(), TEST_PLAN).createDataSource().apply {
+            open(fileSpec())
+            readToEnd()
+            close()
+        }
     }
 
     @Test

@@ -17,21 +17,25 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
  * Downloads ahead of where the player reads, into the storage buffer, one player at a time: up to
- * [ReadAheadPlan.AHEAD_SECONDS] of the media past the piece the player holds, within the budget. It works while the
- * player is ready, playing or paused, and waits while it buffers (at the start, after a seek, after running dry), when
- * the bandwidth is the player's; so the start is as fast as without it. It follows the player: a piece the player
- * reaches, or one a seek leaves outside the window, is given up (what came is kept) and the next is chosen from where
- * the player now reads. It makes room by dropping what the player passed longest ago, so it never pushes out what is
- * ahead.
+ * [ReadAheadPlan.AHEAD_SECONDS] of the media past the piece the player holds, within the budget, nearest first, in
+ * pieces of about 4 s of the media ([ReadAheadPlan.pieceBytesFor], a size it tells the player once it knows the media's
+ * rate). It steps aside only while the player first buffers after a start or a seek, so that start is as fast as
+ * without it, and not even then on a host known to be faster over several connections (they add to the line rather than
+ * share it); a re-buffer while playing changes nothing, as the next pieces are wanted within seconds. It follows the
+ * player: a piece the player reaches, or one a seek leaves outside the window, is given up (what came is kept) and the
+ * next is chosen from where the player now reads. It makes room by dropping what the player passed longest ago, so it
+ * never pushes out what is ahead.
  *
  * It fetches over up to [MAX_CONNECTIONS] connections at once, each its own piece ([ReadAheadPlan.nextPiece] leaves out
  * those in flight), as many as [parallel] plans for the link's host: where a server caps each connection, several are
@@ -97,23 +101,34 @@ internal class ReadAhead(
         private val state: StateFlow<PlayerState>,
     ) {
         private val cursor = parts.cursor
+        private val pacing = Pacing(file, connections, state)
 
-        // The player's piece while it is ready and reads this file in pieces; null otherwise.
-        private val claims: Flow<Claim?> =
-            combine(cursor.claim, state) { claim, now ->
-                    claim?.takeIf { now.status.isReady() && it.key == file.key && it.inPieces }
-                }
-                .distinctUntilChanged()
+        // The player's piece while it reads this file in pieces; null otherwise. What it reaches, and what a seek
+        // leaves
+        // outside the window, is given up.
+        private val held: Flow<Claim?> =
+            cursor.claim.map { claim -> claim?.takeIf { it.key == file.key && it.inPieces } }.distinctUntilChanged()
+
+        // The player's piece when new pieces may start after it; null while they wait.
+        private val claims: Flow<Claim?> = pacing.claims
 
         // Shared by the connections, one step at a time: the pieces in flight, and a count of those that came back (an
         // idle connection looks again).
         private val inFlight = mutableSetOf<Piece>()
         private val returned = MutableStateFlow(0)
 
-        suspend fun run() = coroutineScope {
-            if (connections.probes) file.host?.let { host -> launch { learn(host) } }
-            val setbacks = Setbacks(file.host, connections, this)
-            repeat(MAX_CONNECTIONS) { index -> launch { work(index, setbacks) } }
+        suspend fun run() {
+            parts.readAhead.follows(connections)
+            try {
+                coroutineScope {
+                    launch { pacing.run() }
+                    if (connections.probes) file.host?.let { host -> launch { learn(host) } }
+                    val setbacks = Setbacks(file.host, connections, this)
+                    repeat(MAX_CONNECTIONS) { index -> launch { work(index, setbacks) } }
+                }
+            } finally {
+                parts.readAhead.stopped(connections)
+            }
         }
 
         // Keeps what the probe chose for the host, once it has.
@@ -150,6 +165,7 @@ internal class ReadAhead(
                 }
             if (piece == null || !makeRoom(claim, piece)) return null
             inFlight += piece
+            cursor.writing(piece)
             busy()
             return piece
         }
@@ -165,7 +181,7 @@ internal class ReadAhead(
             var result = PieceResult.GivenUp
             val download = launch { result = file.writer.write(piece) }
             val watch = launch {
-                combine(claims, connections.wanted) { claim, wanted ->
+                combine(held, connections.wanted) { claim, wanted ->
                         index < wanted && plan.wants(piece, claim, cursor.position, window.aheadBytes)
                     }
                     .first { !it }
@@ -176,6 +192,7 @@ internal class ReadAhead(
             } finally {
                 watch.cancel()
                 inFlight -= piece
+                cursor.released(piece)
                 busy()
                 returned.update { it + 1 }
             }
@@ -212,10 +229,61 @@ internal class ReadAhead(
          */
         private fun publish(claim: Claim, window: Window) {
             val from = max(cursor.position, claim.start)
-            val until = min(plan.pieceEnd(from + window.aheadBytes - 1), claim.length)
+            val until = min(plan.pieceEnd(from + window.aheadBytes - 1, claim.pieceBytes), claim.length)
             val bytes = file.cache.getCachedBytes(file.key, from, max(0, until - from))
             parts.storage.ahead = StorageAhead(bytes, window.bytesPerSecond?.let { bytes * MS_PER_SECOND / it })
             parts.storage.buffer = StorageDiagnostics(file.cache.cacheSpace, storage.budgetBytes)
+        }
+    }
+
+    /**
+     * What one file's read-ahead follows of its player beside the piece it holds. When new pieces may start ([claims]):
+     * not while the player first buffers after a start or a seek (a piece that doesn't go on from the last one it
+     * held), until it is ready, and never held back on a host known to be faster over several connections. And the size
+     * of the file's pieces, which it tells the player ([ReadCursor.size]) once the media's rate is known (its length
+     * over its duration), the largest when the player is ready with the rate still unknown.
+     */
+    private inner class Pacing(
+        private val file: FollowedFile,
+        private val connections: Connections,
+        private val state: StateFlow<PlayerState>,
+    ) {
+        private val cursor = parts.cursor
+        private val startable = MutableStateFlow<Claim?>(null)
+
+        /** The player's piece of this file when new pieces may start after it; null while they wait. */
+        val claims: StateFlow<Claim?> = startable.asStateFlow()
+
+        suspend fun run() = coroutineScope {
+            launch { followStarts() }
+            launch { sizePieces() }
+        }
+
+        private suspend fun followStarts() {
+            var steady = false
+            var last: Claim? = null
+            combine(cursor.claim, state, ::Pair).collect { (claim, now) ->
+                val mine = claim?.takeIf { it.key == file.key }
+                if (mine != null) {
+                    if (last?.let { mine.start in it.start..it.end } == false) steady = false
+                    last = mine
+                }
+                if (now.status.isReady()) steady = true
+                val waits = !steady && !connections.settledOnMany
+                startable.value = mine?.takeIf { it.inPieces && !waits }
+            }
+        }
+
+        private suspend fun sizePieces() {
+            val pieceBytes =
+                combine(cursor.claim, state) { claim, now ->
+                        val length = claim?.takeIf { it.key == file.key && it.length != Claim.UNKNOWN }?.length
+                        val rate = length?.let { ReadAheadPlan.bytesPerSecond(it, now.durationMs, null) }
+                        if (length != null && (rate != null || now.status.isReady())) plan.pieceBytesFor(rate) else null
+                    }
+                    .filterNotNull()
+                    .first()
+            cursor.size(file.key, pieceBytes)
         }
     }
 

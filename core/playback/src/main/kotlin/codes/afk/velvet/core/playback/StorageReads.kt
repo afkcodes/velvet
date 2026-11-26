@@ -10,6 +10,10 @@ import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.ContentMetadata
+import java.io.InterruptedIOException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import kotlin.math.min
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,16 +21,58 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Where the player reads the media the storage buffer keeps: the stretch it holds ([claim]) and the next byte it reads
- * ([position]). Written on the player's loading thread, read by the read-ahead.
+ * ([position]), written on the player's loading thread and read by the read-ahead; and the size of the file's pieces
+ * ([pieceBytes]), which the read-ahead tells once it knows the media's rate and the player reads by.
  */
 internal class ReadCursor {
     private val claims = MutableStateFlow<Claim?>(null)
+
+    @Volatile private var sized: Pair<String, Long>? = null
 
     val claim: StateFlow<Claim?> = claims.asStateFlow()
 
     @Volatile
     var position: Long = 0L
         private set
+
+    /** The size of the pieces of the file stored under [key]; null while it isn't known. */
+    fun pieceBytes(key: String): Long? = sized?.takeIf { it.first == key }?.second
+
+    /** The file stored under [key] is cut into pieces of [pieceBytes] from now on. */
+    fun size(key: String, pieceBytes: Long) {
+        sized = key to pieceBytes
+    }
+
+    private val handover = ReentrantLock()
+    private val letGo = handover.newCondition()
+    private val writing = mutableSetOf<Piece>()
+
+    /** The read-ahead is writing [piece]. */
+    fun writing(piece: Piece) = handover.withLock { writing += piece }
+
+    /** The read-ahead has let go of [piece]: what came of it is in the storage buffer. */
+    fun released(piece: Piece) = handover.withLock {
+        writing -= piece
+        letGo.signalAll()
+    }
+
+    /**
+     * Waits, [timeoutMs] at most, until the read-ahead writes nothing from [start] to [end]. It gives up a piece the
+     * player claims, and stops after the read under way; until it has, Media3's cache keeps the stretch locked, and the
+     * player would fetch all of it again over its one connection rather than read from storage what came. Blocks: for
+     * the player's loading thread.
+     */
+    fun awaitReleased(start: Long, end: Long, timeoutMs: Long) {
+        handover.withLock {
+            var left = TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+            try {
+                while (left > 0 && writing.any { it.start < end && start < it.end }) left = letGo.awaitNanos(left)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw InterruptedIOException()
+            }
+        }
+    }
 
     fun claim(claim: Claim) {
         position = claim.start
@@ -122,9 +168,11 @@ internal class StorageReads(
 
 /**
  * Reads one file's media through the storage buffer a piece at a time ([ReadAheadPlan]), so the player only ever holds
- * the piece it is reading and the read-ahead can fill the ones after it. The first read of a file whose length the
- * cache doesn't know asks for the rest of the file, which tells its length, and turns into pieces at
- * [ReadAheadPlan.firstPieceEnd]. Tells [cursor] what it holds and where it reads.
+ * the piece it is reading and the read-ahead can fill the ones after it. Pieces are the size [cursor] tells for the
+ * file, the largest while it doesn't know it. The first read of a file whose length the cache doesn't know asks for the
+ * rest of the file, which tells its length, and stays that one request until the size is known: it then ends at that
+ * size's next piece, or at [ReadAheadPlan.firstPieceEnd] if the size is still unknown there. Tells [cursor] what it
+ * holds and where it reads.
  */
 @OptIn(UnstableApi::class)
 internal class PieceReads(
@@ -139,6 +187,9 @@ internal class PieceReads(
     private var end = Claim.UNKNOWN
     private var fileLength = Claim.UNKNOWN
     private var pieceEnd = Claim.OPEN_ENDED
+
+    // The first read of a file, until its piece size is known.
+    private var sizing = false
 
     override fun addTransferListener(transferListener: TransferListener) = cached.addTransferListener(transferListener)
 
@@ -156,6 +207,7 @@ internal class PieceReads(
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
         val ended = end != Claim.UNKNOWN && position >= end
         if (length == 0 || ended) return if (length == 0) 0 else C.RESULT_END_OF_INPUT
+        if (sizing) cursor.pieceBytes(key)?.let(::sized)
         if (position >= pieceEnd) {
             cached.close()
             openPiece()
@@ -181,14 +233,32 @@ internal class PieceReads(
         end = if (resolved) position + length else Claim.UNKNOWN
         fileLength = if (resolved && dataSpec.length == C.LENGTH_UNSET.toLong()) end else Claim.UNKNOWN
         pieceEnd = if (resolved) plan.firstPieceEnd(position) else Claim.OPEN_ENDED
-        cursor.claim(Claim(key, position, pieceEnd, fileLength))
+        sizing = resolved
+        cursor.claim(Claim(key, position, Claim.OPEN_ENDED, fileLength, plan.maxPieceBytes))
+        if (sizing) cursor.pieceBytes(key)?.let(::sized)
         return length
     }
 
+    // The file's piece size is known: the first read ends at that size's next piece, and the read-ahead can follow it.
+    private fun sized(pieceBytes: Long) {
+        sizing = false
+        pieceEnd = min(pieceEnd, plan.pieceEnd(position, pieceBytes))
+        cursor.claim(Claim(key, position, pieceEnd, fileLength, pieceBytes))
+    }
+
+    // Claims the piece first: the read-ahead gives it up if it was fetching it, and what came is read from storage.
     private fun openPiece() {
         val dataSpec = checkNotNull(spec)
-        pieceEnd = min(plan.pieceEnd(position), end)
+        val pieceBytes = cursor.pieceBytes(key) ?: plan.maxPieceBytes
+        sizing = false
+        pieceEnd = min(plan.pieceEnd(position, pieceBytes), end)
+        cursor.claim(Claim(key, position, pieceEnd, fileLength, pieceBytes))
+        cursor.awaitReleased(position, pieceEnd, HANDOVER_MS)
         cached.open(dataSpec.subrange(position - dataSpec.position, pieceEnd - position))
-        cursor.claim(Claim(key, position, pieceEnd, fileLength))
+    }
+
+    private companion object {
+        /** The longest the player waits for the read-ahead to let go of a piece: it then reads past it. */
+        const val HANDOVER_MS = 2_000L
     }
 }
