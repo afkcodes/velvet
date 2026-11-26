@@ -134,6 +134,15 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         captureWindow("phone-settings-language-choice")
     }
 
+    /** The licences as the sheet: long names wrap onto more lines, none is cut off. */
+    @Test
+    fun licencesChoice() {
+        show(SettingsSamples.default)
+        compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
+        compose.waitForIdle()
+        captureWindow("phone-settings-licences-choice")
+    }
+
     @Test
     fun `a language and the subtitle choices are picked the same way`() {
         show(SettingsSamples.default)

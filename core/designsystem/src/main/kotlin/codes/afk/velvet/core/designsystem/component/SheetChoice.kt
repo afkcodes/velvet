@@ -146,7 +146,8 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
                 val label =
                     if (choice.selected) type.sheetAction.copy(fontWeight = FontWeight.SemiBold) else type.sheetAction
                 choice.swatch?.let { Swatch(it) }
-                BasicText(choice.label, style = label, maxLines = 1)
+                // A name is read whole: it wraps onto more lines, and leaves the tag its place beside it.
+                BasicText(choice.label, Modifier.weight(1f, fill = false), style = label)
                 choice.tag?.let { ChoiceTag(it) }
             }
             choice.meaning?.let {
