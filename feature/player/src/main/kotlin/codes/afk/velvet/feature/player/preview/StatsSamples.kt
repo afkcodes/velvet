@@ -112,6 +112,7 @@ internal object StatsSamples {
                     startupMs = 1_840,
                     // The remux runs at about 10.7 MB a second, so 1.2 GB ahead is not quite two minutes.
                     storageAhead = StorageAhead(bytes = 1_200_000_000, ms = 112_000),
+                    connections = 3,
                 ),
             display =
                 DisplayDiagnostics(

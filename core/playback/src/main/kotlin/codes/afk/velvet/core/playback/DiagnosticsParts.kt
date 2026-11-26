@@ -126,12 +126,17 @@ public data class SourceDiagnostics(
 public data class TrackCounts(val video: Int, val audio: Int, val subtitles: Int)
 
 /**
- * The connection and the buffer: download throughput as the player estimates it now and on average, the bytes
- * downloaded by this player (its read-ahead's included), what is buffered ahead in memory and on storage, the stalls
- * after the first frame and how long the first frame took.
+ * The connection and the buffer: the download speed now and on average, the bytes downloaded by this player (its
+ * read-ahead's included), the connections its read-ahead downloads over, what is buffered ahead in memory and on
+ * storage, the stalls after the first frame and how long the first frame took.
  */
 public data class NetworkDiagnostics(
+    /**
+     * What came from the network over the last few seconds, the player's loads and its read-ahead's over every
+     * connection; null while nothing did, and for the first second the stats show.
+     */
     val currentBps: Long? = null,
+    /** The player's own loads on average, as it estimates them (its read-ahead's are not among them). */
     val averageBps: Long? = null,
     val downloadedBytes: Long = 0,
     val bufferedMs: Long = 0,
@@ -143,6 +148,8 @@ public data class NetworkDiagnostics(
     val startupMs: Long? = null,
     /** What the storage buffer holds ahead of the player; null for media it doesn't keep, and until measured. */
     val storageAhead: StorageAhead? = null,
+    /** The connections the read-ahead downloads over now (parallel downloading); 0 while it isn't downloading. */
+    val connections: Int = 0,
 )
 
 /**

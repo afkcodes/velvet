@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.playback
 
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -8,9 +9,11 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.test.utils.FakeDataSource
 import codes.afk.velvet.core.model.Subtitle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +50,9 @@ class DiagnosticsCollectorTest {
             .setLanguage("en")
             .setLabel("Atmos 5.1")
             .build()
+
+    private val network = FakeDataSource()
+    private val spec = DataSpec(Uri.parse("https://cdn.example.net/film.mkv"))
 
     private fun snapshot(readings: EngineReadings = EngineReadings(12_000, display)) = collector.snapshot(readings)
 
@@ -146,12 +152,31 @@ class DiagnosticsCollectorTest {
     }
 
     @Test
-    fun `bandwidth reports the latest estimate and the average since the start`() {
+    fun `bandwidth reports the average of the player's loads since the start`() {
         collector.bandwidth.onBandwidthEstimate(eventTime, 1_000, 10_000_000, 80_000_000)
         collector.bandwidth.onBandwidthEstimate(eventTime, 1_000, 5_000_000, 60_000_000)
         val result = snapshot().network
-        assertEquals(60_000_000L, result.currentBps)
         assertEquals(60_000_000L, result.averageBps) // 15 MB in 2 s = 60 Mbit/s
+    }
+
+    @Test
+    fun `now is what came from the network over the last seconds, over every connection, and how many there are`() {
+        // The player's own estimate sees only its loads; most bytes come through the read-ahead's connections.
+        collector.bandwidth.onBandwidthEstimate(eventTime, 1_000, 200_000, 1_700_000)
+        fun at(seconds: Long, megabytes: Long) =
+            snapshot(EngineReadings(12_000, display, nowMs = seconds * 1_000)).also {
+                parts.downloads.onBytesTransferred(network, spec, true, (megabytes * 1_000_000).toInt())
+            }
+        parts.readAhead.downloading(connections = 3)
+
+        assertNull(at(seconds = 10, megabytes = 1).network.currentBps)
+        at(seconds = 11, megabytes = 1)
+        assertEquals(8_000_000L, at(seconds = 12, megabytes = 0).network.currentBps)
+        repeat(6) { at(seconds = 13L + it, megabytes = 0) }
+        val quiet = at(seconds = 19, megabytes = 0).network
+
+        assertNull(quiet.currentBps)
+        assertEquals(3, quiet.connections)
     }
 
     @Test

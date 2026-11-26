@@ -46,6 +46,7 @@ internal class DiagnosticsCollector(
     val audio = AudioTrace(outputDevice)
     val bandwidth = BandwidthTrace()
     val timing = TimingTrace()
+    private val recent = RecentRate()
     private var host: String? = null
     private var externalSubtitles: Set<String> = emptySet()
 
@@ -57,6 +58,7 @@ internal class DiagnosticsCollector(
         video.reset()
         audio.reset()
         bandwidth.reset()
+        recent.reset()
         timing.reset(atMs)
         parts.reset()
         // The link's host alone is kept: its path and query carry tokens.
@@ -127,7 +129,7 @@ internal class DiagnosticsCollector(
 
     private fun networkOf(readings: EngineReadings): NetworkDiagnostics =
         NetworkDiagnostics(
-            currentBps = bandwidth.currentBps,
+            currentBps = recent.bitsPerSecond(readings.nowMs, parts.downloads.downloadedBytes),
             averageBps = bandwidth.averageBps(),
             downloadedBytes = parts.downloads.downloadedBytes,
             bufferedMs = readings.bufferedMs,
@@ -136,6 +138,7 @@ internal class DiagnosticsCollector(
             stalledMs = timing.stalledMs(readings.nowMs),
             startupMs = timing.startupMs,
             storageAhead = parts.storage.ahead,
+            connections = parts.readAhead.connections,
         )
 
     private fun framesOf(counters: DecoderCounters): FrameCounts =
