@@ -12,6 +12,7 @@ import codes.afk.velvet.core.model.DynamicRange
 import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.VideoCodec
+import kotlin.math.min
 
 // Software decoders play 1080p and below without dropping frames on the phones and TVs Velvet runs on; 4K in software
 // is a slideshow (see HardwareFirstSelector), so a codec only a software decoder takes is limited to this height.
@@ -56,17 +57,26 @@ internal fun dolbyVisionPlayback(
 }
 
 /**
- * What this device does with a release's traits, from what the app already reads: the screen's HDR formats, the Dolby
- * Vision decoders (see [DolbyVisionFallback.decodersOf]) and each codec's decoders. Each is read the first time it is
- * asked, once: the codec list takes tens of milliseconds, so ranking (which runs off the main thread) asks first.
+ * The lines of picture a screen with these [modes] shows at most: the short side of its largest mode, so a phone held
+ * either way and a TV sending 1080p to a 4K panel both say what the panel shows. Null with no mode.
+ */
+internal fun screenHeightOf(modes: List<DisplayModeInfo>): Int? = modes.maxOfOrNull { min(it.widthPx, it.heightPx) }
+
+/**
+ * What this device does with a release's traits, from what the app already reads: the screen's HDR formats and modes,
+ * the Dolby Vision decoders (see [DolbyVisionFallback.decodersOf]) and each codec's decoders. Each is read the first
+ * time it is asked, once: the codec list takes tens of milliseconds, so ranking (which runs off the main thread) asks
+ * first.
  */
 internal class DevicePlaybackCapabilities(
     displayHdr: () -> Set<HdrFormat>,
     dolbyVisionDecoders: () -> List<DolbyVisionDecoder>,
     videoDecoding: (VideoCodec) -> VideoDecoding,
     profile7Converts: () -> Boolean,
+    screenHeight: () -> Int? = { null },
 ) : PlaybackCapabilities {
     private val displayHdr by lazy(displayHdr)
+    private val screenHeight by lazy(screenHeight)
     private val dolbyVisionDecoders by lazy(dolbyVisionDecoders)
     private val decoding = VideoCodec.entries.associateWith { codec -> lazy { videoDecoding(codec) } }
     // Asked only for profile 7 where a decoder takes profile 8, so libdovi loads only where it would be used.
@@ -84,6 +94,8 @@ internal class DevicePlaybackCapabilities(
 
     override fun decodes(codec: VideoCodec, resolution: Resolution): Boolean =
         decoding.getValue(codec).value.decodes(resolution)
+
+    override fun screenHeight(): Int? = screenHeight
 }
 
 /**
@@ -101,6 +113,7 @@ internal fun deviceCapabilities(
         dolbyVisionDecoders = { DolbyVisionFallback.decodersOf(selector) },
         videoDecoding = { codec -> videoDecodingOf(selector, codec) },
         profile7Converts = profile7Converts,
+        screenHeight = { readDisplayModes(context)?.supported?.let(::screenHeightOf) },
     )
 
 private fun mimeOf(codec: VideoCodec): String =

@@ -1,9 +1,11 @@
 package codes.afk.velvet.feature.detail
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.core.app.ApplicationProvider
@@ -165,6 +167,16 @@ class DetailPhoneScreenshotTest : ScreenshotTest() {
         compose.onNodeWithTag("btn:sources").performClick()
         settle()
         capture("phone-title-sources", window())
+    }
+
+    /** On a slow connection: what it carries first, and the releases that need more say they may stall. */
+    @Test
+    fun sourcesOnASlowConnection() {
+        show(DetailSamples.slowConnection)
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+        compose.onNodeWithText("May stall: needs about 68 Mb/s, this connection gives about 25").assertIsDisplayed()
+        capture("phone-title-sources-may-stall", window())
     }
 
     @Test

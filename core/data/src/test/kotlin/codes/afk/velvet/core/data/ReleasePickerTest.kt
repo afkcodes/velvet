@@ -5,6 +5,7 @@ import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
+import codes.afk.velvet.core.model.ConnectionSpeed
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.DolbyVisionPlayback
 import codes.afk.velvet.core.model.DolbyVisionProfile
@@ -12,13 +13,18 @@ import codes.afk.velvet.core.model.DynamicRange
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.model.VideoCodec
+import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
+import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.subtitle
+import codes.afk.velvet.core.testing.viewingLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -35,7 +41,15 @@ class ReleasePickerTest {
     private val streams = FakeStreamRepository()
     private val preferences = FakePreferencesRepository()
     private val holder = ChosenStreamHolder()
-    private val picker = ReleasePicker(streams, preferences, holder, FakePlaybackCapabilities(), Dispatchers.Unconfined)
+    private val picker =
+        ReleasePicker(
+            streams,
+            preferences,
+            holder,
+            FakePlaybackCapabilities(),
+            viewingLoader(preferences),
+            Dispatchers.Unconfined,
+        )
     private val aio = addon("AIOStreams", isAiostreams = true)
     private val torrentio = addon("Torrentio")
 
@@ -65,7 +79,7 @@ class ReleasePickerTest {
 
     // A phone whose Dolby Vision decoder takes 5 and 8 but not 7 (the POCO F4), and one that cannot decode AV1.
     private fun pickerOn(device: FakePlaybackCapabilities) =
-        ReleasePicker(streams, preferences, holder, device, Dispatchers.Unconfined)
+        ReleasePicker(streams, preferences, holder, device, viewingLoader(preferences), Dispatchers.Unconfined)
 
     private val phone =
         FakePlaybackCapabilities(dolbyVision = mapOf(DolbyVisionProfile.Profile7 to DolbyVisionPlayback.BaseLayer))
@@ -99,6 +113,32 @@ class ReleasePickerTest {
 
         assertSame(remux, pickerOn(noHevc).best(ContentType.Movie, "tt1")?.stream)
     }
+
+    @Test
+    fun `on a connection that can't carry the remux Play picks the release it can, from the title's runtime`() =
+        runTest {
+            val meta = FakeMetaRepository().apply { respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail())) }
+            val speeds = FakeConnectionSpeedRepository(ConnectionSpeed(Transport.Wifi, 25_000_000))
+            val viewings = viewingLoader(preferences, speeds, meta)
+            val picker =
+                ReleasePicker(
+                    streams,
+                    preferences,
+                    holder,
+                    FakePlaybackCapabilities(),
+                    viewings,
+                    Dispatchers.Unconfined,
+                )
+            // Over the title's 120 minutes: 60 GB is about 67 Mb/s, 12 GB about 13.
+            val bigRemux = remux.copy(hints = remux.hints.copy(videoSize = 60_000_000_000))
+            val smallWeb = webDl.copy(hints = webDl.hints.copy(videoSize = 12_000_000_000))
+            streams.respond("tt1", snapshot(ok(aio, bigRemux, smallWeb)))
+
+            assertSame(smallWeb, picker.best(ContentType.Movie, "tt1")?.stream)
+
+            speeds.speed.value = null
+            assertSame(bigRemux, picker.best(ContentType.Movie, "tt1")?.stream)
+        }
 
     @Test
     fun `it does not wait for slower add-ons once one release is there`() = runTest {

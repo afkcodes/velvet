@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.model.ConnectionSpeed
+import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.testing.report
@@ -75,6 +77,25 @@ internal class PlayerDiagnosticsTest : PlayerViewModelTestBase() {
                 assertNull(expectMostRecentItem().stats)
             }
         }
+
+    // --- the connection -------------------------------------------------------------------------------------------
+
+    @Test
+    fun `each sustained-speed sample is remembered, and the stats show the usual speed`() = runPlayerTest {
+        choose()
+        val model = viewModel()
+        model.state.observe {
+            controller.speedSamples.emit(24_000_000)
+            controller.speedSamples.emit(26_000_000)
+            assertEquals(listOf(24_000_000L, 26_000_000L), speeds.recorded)
+
+            speeds.speed.value = ConnectionSpeed(Transport.Wifi, 25_000_000)
+            controller.report(diagnostics)
+            model.controls.onToggleStats()
+
+            assertEquals("25 Mb/s (Wi-Fi)", expectMostRecentItem().stats!!.section("Network")["Usual speed"])
+        }
+    }
 
     // --- sound ----------------------------------------------------------------------------------------------------
 

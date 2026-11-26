@@ -252,6 +252,14 @@ class DetailTvTest : TvScreenshotTest() {
         capture("tv-title-sources")
     }
 
+    /** On a slow connection: the releases that need more than it carries say they may stall, in the panel too. */
+    @Test
+    fun sourcesOnASlowConnectionScreenshot() {
+        show(DetailSamples.slowConnection, openSources = true)
+        compose.onNodeWithText("May stall: needs about 68 Mb/s, this connection gives about 25").assertIsDisplayed()
+        capture("tv-title-sources-may-stall")
+    }
+
     @Test
     fun aLogoThatCannotBeLoadedGivesWayToTheTitlesName() {
         show(DetailSamples.missingLogo)

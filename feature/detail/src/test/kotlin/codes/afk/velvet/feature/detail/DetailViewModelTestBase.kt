@@ -10,6 +10,7 @@ import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.testing.FakeCatalogRepository
+import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
@@ -23,6 +24,7 @@ import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.subtitle
+import codes.afk.velvet.core.testing.viewingLoader
 import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,6 +45,7 @@ abstract class DetailViewModelTestBase {
     internal val progress = FakeProgressRepository()
     internal val watchlist = FakeWatchlistRepository()
     internal val quality = FakeQualityRepository()
+    internal val speeds = FakeConnectionSpeedRepository()
     internal var darkLogos = true
 
     /** When set, looking at a logo waits for this answer. */
@@ -79,8 +82,15 @@ abstract class DetailViewModelTestBase {
             TitleSources(
                 streams,
                 subtitles,
-                preferences,
-                ReleasePicker(streams, preferences, holder, FakePlaybackCapabilities(), main.dispatcher),
+                viewingLoader(preferences, speeds, meta),
+                ReleasePicker(
+                    streams,
+                    preferences,
+                    holder,
+                    FakePlaybackCapabilities(),
+                    viewingLoader(preferences, speeds, meta),
+                    main.dispatcher,
+                ),
                 quality,
                 FakePlaybackCapabilities(),
                 main.dispatcher,

@@ -25,14 +25,15 @@ public class ReleaseFinder
 @Inject
 constructor(
     private val streams: StreamRepository,
-    private val preferences: PreferencesRepository,
+    private val viewings: ViewingLoader,
     private val device: PlaybackCapabilities,
 ) {
     /** The playable releases of [videoId], best first; empty when nobody answered in time. */
     public suspend fun ranked(type: ContentType, videoId: String): List<Release> {
         var latest: StreamResults? = null
         withTimeoutOrNull(RELEASE_WAIT) { streams.streams(type, videoId).collect { latest = it } }
-        return latest?.ranked(preferences.preferences.first().playback.quality, device).orEmpty()
+        val viewing = viewings.viewing(type, videoId).first()
+        return latest?.ranked(viewing, device).orEmpty()
     }
 
     /** The best release of [videoId] other than the one at [failed]; null when there is none. */

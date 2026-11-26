@@ -4,6 +4,7 @@ import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.ConnectionSpeedRepository
 import codes.afk.velvet.core.data.IntroTimingsRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.PlayerChoicesRepository
@@ -54,6 +55,7 @@ constructor(
     val choices: PlayerChoicesRepository,
     val releases: ReleaseFinder,
     val introTimings: IntroTimingsRepository,
+    val speeds: ConnectionSpeedRepository,
     val clock: Clock,
 )
 

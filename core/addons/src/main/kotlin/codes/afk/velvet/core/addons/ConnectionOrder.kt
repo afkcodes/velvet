@@ -1,0 +1,107 @@
+package codes.afk.velvet.core.addons
+
+import codes.afk.velvet.core.model.DynamicRange
+import codes.afk.velvet.core.model.PlaybackCapabilities
+import kotlin.math.abs
+import kotlin.math.min
+
+/**
+ * This order (the usual one, see [rankReleases]) fitted to the connection, run by run of releases equal in whether they
+ * can start at once and whether they play here (see [FitOrder]). Unchanged while the speed is unknown.
+ */
+internal fun List<Ranked>.fittedTo(viewing: Viewing, device: PlaybackCapabilities): List<Ranked> {
+    val speed = viewing.speedBps ?: return this
+    val order = FitOrder(speed, viewing, device)
+    val result = ArrayList<Ranked>(size)
+    var start = 0
+    while (start < size) {
+        var end = start + 1
+        while (end < size && this[end].run == this[start].run) end++
+        result += order.of(subList(start, end))
+        start = end
+    }
+    return result
+}
+
+private val Ranked.run: Pair<Int, Boolean>
+    get() = described.availability.rank to described.fit.wontPlay
+
+/** A release with what fitting it to the connection weighs: how this screen shows it, and which version it is. */
+private class Candidate(
+    val ranked: Ranked,
+    /** Its height as the screen shows it: never taller than the screen; null when it doesn't say. */
+    val shownHeight: Int?,
+    /** Its dynamic range as the device shows it, best first: Dolby Vision, HDR10+, HDR10, then standard. */
+    val range: Int,
+    val edition: Edition?,
+    val lacksLanguage: Boolean,
+) {
+    val bitrate: Long?
+        get() = ranked.described.release.bitrateBps
+}
+
+/**
+ * How one run of releases, in the usual order, is fitted to a connection that sustains [speedBps]. Speed only takes
+ * candidates away: it never puts a lower release before a higher one that also fits, and never lowers quality beyond
+ * what this device can show and the connection forces.
+ * - When every release fits, or the first one does, the order stands, and those that don't fit go last.
+ * - When the first doesn't fit, the fitting ones come first, ordered to keep what this screen shows of it: the
+ *   preferred quality, with heights above the screen's counting as the screen's (a 4K release shows a 1080p phone no
+ *   more than a 1080p one does); then the dynamic range as the device shows it, and the height, each counting as kept
+ *   when it is at least the first's; then the first's edition, the viewer's audio language, and the highest bitrate (a
+ *   better encode of the same height before a starved one).
+ * - Those that don't fit come after, as when none fits: those keeping the first's dynamic range, then the nearest to
+ *   the speed from below, then the smallest overshoot, which a buffer can absorb. Never simply the lowest bitrate.
+ */
+private class FitOrder(
+    private val speedBps: Long,
+    private val viewing: Viewing,
+    private val device: PlaybackCapabilities,
+) {
+    private val screen: Int? = device.screenHeight()
+
+    fun of(run: List<Ranked>): List<Ranked> {
+        if (run.all { fits(it) }) return run
+        val candidates = run.map(::candidateOf)
+        val first = candidates.first()
+        val (fitting, over) = candidates.partition { fits(it.ranked) }
+        val ahead = if (fits(first.ranked)) fitting else fitting.sortedWith(keeping(first))
+        return (ahead + over.sortedWith(nearest(first))).map { it.ranked }
+    }
+
+    private fun fits(ranked: Ranked): Boolean = fitsConnection(ranked.described.release.bitrateBps, speedBps)
+
+    private fun candidateOf(ranked: Ranked): Candidate {
+        val described = ranked.described
+        val height = described.traits.resolution?.height
+        val text = listOfNotNull(described.stream.text, described.detail?.filename).joinToString("\n")
+        return Candidate(
+            ranked = ranked,
+            shownHeight = height?.let { screen?.let { lines -> min(it, lines) } ?: it },
+            range = shownRangeOf(described.traits, device)?.ordinal ?: DynamicRange.entries.size,
+            edition = editionOf(text),
+            lacksLanguage = lacksLanguage(text, viewing.audioLanguages),
+        )
+    }
+
+    private fun keeping(first: Candidate): Comparator<Candidate> =
+        compareBy(
+            { distanceFrom(viewing.quality, it.shownHeight) },
+            { rangeLost(it, first) },
+            { heightLost(it, first) },
+            { it.edition != first.edition },
+            { it.lacksLanguage },
+            { highestFirst(it.bitrate) },
+        )
+
+    private fun nearest(first: Candidate): Comparator<Candidate> =
+        compareBy({ rangeLost(it, first) }, { (it.bitrate ?: 0) > speedBps }, { abs((it.bitrate ?: 0) - speedBps) })
+}
+
+private fun rangeLost(candidate: Candidate, first: Candidate): Int = (candidate.range - first.range).coerceAtLeast(0)
+
+private fun heightLost(candidate: Candidate, first: Candidate): Int =
+    ((first.shownHeight ?: 0) - (candidate.shownHeight ?: 0)).coerceAtLeast(0)
+
+/** A key that sorts the highest bitrate first and an unknown one after every known one. */
+private fun highestFirst(bitrate: Long?): Long = bitrate?.let { -it } ?: 1

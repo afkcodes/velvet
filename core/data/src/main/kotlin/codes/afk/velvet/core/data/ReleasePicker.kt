@@ -13,9 +13,9 @@ import kotlinx.coroutines.flow.map
 
 /**
  * How every Play button picks what to play, so the viewer never has to choose: the releases of the video, ranked for
- * their preferred quality and what this device plays ([StreamResults.ranked], `rankReleases`), and the first of them,
- * handed to the player. A title's page shows the same ranked list as its sources, so what it marks "Play picks this" is
- * what Play starts.
+ * their preferred quality, the connection and what this device plays ([StreamResults.ranked], `rankReleases`), and the
+ * first of them, handed to the player. A title's page shows the same ranked list as its sources, so what it marks "Play
+ * picks this" is what Play starts.
  */
 public class ReleasePicker
 @Inject
@@ -24,6 +24,7 @@ constructor(
     private val preferences: PreferencesRepository,
     private val chosen: ChosenStreamHolder,
     private val device: PlaybackCapabilities,
+    private val viewings: ViewingLoader,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
     /**
@@ -32,10 +33,10 @@ constructor(
      * the player can open. Reading and ranking the releases runs off the main thread.
      */
     public suspend fun best(type: ContentType, videoId: String): Release? {
-        val quality = preferences.preferences.first().playback.quality
+        val viewing = viewings.viewing(type, videoId).first()
         return streams
             .streams(type, videoId)
-            .map { results -> results.ranked(quality, device) to results.sources.isComplete }
+            .map { results -> results.ranked(viewing, device) to results.sources.isComplete }
             .flowOn(defaultDispatcher)
             .firstOrNull { (ranked, complete) -> ranked.isNotEmpty() || complete }
             ?.first

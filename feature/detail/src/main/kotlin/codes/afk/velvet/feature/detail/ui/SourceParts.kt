@@ -1,7 +1,9 @@
 package codes.afk.velvet.feature.detail.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.FileSize
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.SourceRowUi
+import codes.afk.velvet.feature.detail.SourceStall
 import codes.afk.velvet.feature.detail.SourceStatus
 import codes.afk.velvet.feature.detail.SourcesContent
 import codes.afk.velvet.feature.detail.SourcesUi
@@ -34,6 +37,10 @@ import kotlinx.collections.immutable.toImmutableList
 private val StatusGap = 6.dp
 private val StatusIcon = 14.dp
 private val BadgeGap = 6.dp
+
+// A release that may stall says so on a second status line, its glyph beside the first line of its words.
+private val StallGap = 4.dp
+private val StallGlyphTop = 1.dp
 private const val THIN_SPACE = " "
 
 /** What the sources' heading says under "Sources": what they are for, and how many were found so far. */
@@ -63,7 +70,10 @@ internal fun SourceSize(size: FileSize, modifier: Modifier = Modifier) {
     BasicText(text, modifier, style = type.sourceSize, maxLines = 1)
 }
 
-/** `.st`: ready to play (and through which service), not cached, or only which add-on found it. */
+/**
+ * `.st`: ready to play (and through which service), not cached, or only which add-on found it; and under it, for a
+ * release the connection can't carry, that it may stall, in the same style.
+ */
 @Composable
 internal fun SourceStatusLine(row: SourceRowUi, modifier: Modifier = Modifier) {
     val type = VelvetTheme.typography.sourceStatus
@@ -75,22 +85,40 @@ internal fun SourceStatusLine(row: SourceRowUi, modifier: Modifier = Modifier) {
         }
     val tone = if (row.status == SourceStatus.Ready) VelvetColors.fg2 else VelvetColors.fg3
     val from = stringResource(R.string.detail_from, row.via)
-    Row(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(StatusGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        icon?.let { VelvetIcon(it, null, Modifier.size(StatusIcon), tint = tone) }
-        val text =
-            if (said == null) {
-                buildAnnotatedString { append(from) }
-            } else {
-                buildAnnotatedString {
-                    append(said)
-                    withStyle(type.toSpanStyle().copy(color = VelvetColors.fg3)) { append(" · ${row.via}") }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(StallGap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(StatusGap), verticalAlignment = Alignment.CenterVertically) {
+            icon?.let { VelvetIcon(it, null, Modifier.size(StatusIcon), tint = tone) }
+            val text =
+                if (said == null) {
+                    buildAnnotatedString { append(from) }
+                } else {
+                    buildAnnotatedString {
+                        append(said)
+                        withStyle(type.toSpanStyle().copy(color = VelvetColors.fg3)) { append(" · ${row.via}") }
+                    }
                 }
-            }
-        BasicText(text, style = type.copy(color = tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(text, style = type.copy(color = tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        row.stall?.let { SourceStallLine(it) }
+    }
+}
+
+/** "May stall: needs about 60 Mb/s, this connection gives about 25", after the warning glyph. */
+@Composable
+private fun SourceStallLine(stall: SourceStall) {
+    Row(horizontalArrangement = Arrangement.spacedBy(StatusGap)) {
+        VelvetIcon(
+            RemixIcon.Warning,
+            null,
+            Modifier.padding(top = StallGlyphTop).size(StatusIcon),
+            tint = VelvetColors.warn,
+        )
+        BasicText(
+            stringResource(R.string.detail_may_stall, stall.needsMbps, stall.givesMbps),
+            style = VelvetTheme.typography.sourceStatus.copy(color = VelvetColors.fg2),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -22,6 +22,7 @@ import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.stream
+import codes.afk.velvet.core.testing.viewingLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -45,6 +46,7 @@ class PlayLauncherTest {
                 FakePreferencesRepository(),
                 holder,
                 FakePlaybackCapabilities(),
+                viewingLoader(meta = meta),
                 Dispatchers.Unconfined,
             ),
             watchlist,
