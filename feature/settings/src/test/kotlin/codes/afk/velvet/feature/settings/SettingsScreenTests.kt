@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.testing.TvScreenshotTest
@@ -65,6 +66,7 @@ internal object SettingsSamples {
                     matchFrameRate = true,
                     askBeforeResuming = false,
                     findIntroTimings = false,
+                    stepDown = StepDownMode.Ask,
                 ),
             focusStyle = TvFocusStyle.Loupe,
         )
@@ -137,6 +139,10 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
                 PlaybackSwitch.AskBeforeResuming -> "askBeforeResuming:$on"
                 PlaybackSwitch.FindIntroTimings -> "introTimings:$on"
             }
+    }
+
+    override fun onStepDown(mode: StepDownMode) {
+        calls += "stepDown:$mode"
     }
 
     override fun onFocusStyle(style: TvFocusStyle) {
@@ -247,6 +253,21 @@ class SettingsTvTest : TvScreenshotTest() {
         key(Key.DirectionCenter)
 
         assertEquals(listOf("frameRate:false"), actions.calls)
+    }
+
+    @Test
+    fun `the step down's row is reached with the remote, and OK on it opens its choice`() {
+        show(SettingsSamples.default)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(5) { key(Key.DirectionDown) }
+        compose.onNodeWithTag("settings:step-down").assertIsFocused()
+
+        key(Key.DirectionCenter)
+        compose.onNodeWithTag("option:Switch automatically").assertIsFocused()
+        compose.onNodeWithTag("option:Never").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(listOf("stepDown:Never"), actions.calls)
     }
 
     @Test

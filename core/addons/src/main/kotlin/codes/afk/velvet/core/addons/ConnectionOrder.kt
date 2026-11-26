@@ -56,7 +56,7 @@ private class Candidate(
  *   Dolby Vision release at twice the speed never beats an HDR10 one 10 % over, while within a step the Dolby Vision
  *   one still wins. Never simply the lowest bitrate.
  */
-private class FitOrder(
+internal class FitOrder(
     private val speedBps: Long,
     private val viewing: Viewing,
     private val device: PlaybackCapabilities,
@@ -67,11 +67,31 @@ private class FitOrder(
         if (run.all { fits(it) }) return run
         val candidates = run.map(::candidateOf)
         val first = candidates.first()
+        return if (fits(first.ranked)) {
+            val (fitting, over) = candidates.partition { fits(it.ranked) }
+            (fitting + nearestTo(first, over)).map { it.ranked }
+        } else {
+            keepingMostOf(first, candidates)
+        }
+    }
+
+    /**
+     * [releases], in their usual order, fitted to keep most of [kept] (a release that is not among them: the one
+     * playing, when the player steps down from it): the fitting ones first, ordered as when the first of a run doesn't
+     * fit, then the rest, nearness first.
+     */
+    fun around(kept: Ranked, releases: List<Ranked>): List<Ranked> =
+        keepingMostOf(candidateOf(kept), releases.map(::candidateOf))
+
+    private fun keepingMostOf(first: Candidate, candidates: List<Candidate>): List<Ranked> {
         val (fitting, over) = candidates.partition { fits(it.ranked) }
-        val ahead = if (fits(first.ranked)) fitting else fitting.sortedWith(keeping(first))
+        return (fitting.sortedWith(keeping(first)) + nearestTo(first, over)).map { it.ranked }
+    }
+
+    /** Releases that don't fit: those at or under the full speed, kept as the fitting ones are; then the nearest. */
+    private fun nearestTo(first: Candidate, over: List<Candidate>): List<Candidate> {
         val (under, beyond) = over.partition { it.needs <= speedBps }
-        val after = under.sortedWith(keeping(first)) + beyond.sortedWith(nearest(first))
-        return (ahead + after).map { it.ranked }
+        return under.sortedWith(keeping(first)) + beyond.sortedWith(nearest(first))
     }
 
     private fun fits(ranked: Ranked): Boolean = fitsConnection(ranked.described.release.bitrateBps, speedBps)

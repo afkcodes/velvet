@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
@@ -57,6 +58,7 @@ constructor(
     val introTimings: IntroTimingsRepository,
     val speeds: ConnectionSpeedRepository,
     val clock: Clock,
+    val logger: Logger,
 )
 
 /** Where a video starts. */
@@ -151,7 +153,10 @@ internal class PlayerSession(
         prepareAgain(playing.choice, positionMs)
     }
 
-    /** Plays [release] (the failed one offered again, with a fresh link) from [positionMs] in its place. */
+    /**
+     * Plays [release] in place of what is playing, from [positionMs]: the failed one offered again with a fresh link,
+     * or a lighter one when the connection can't keep up (see [SameSecond]).
+     */
     suspend fun swap(release: Release, positionMs: Long) {
         val playing = current.value ?: return
         val playback = services.preferences.preferences.first().playback

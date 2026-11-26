@@ -57,8 +57,10 @@ constructor(
 
     private val local = controls.local
     private val session = PlayerSession(request, controller, services, local, viewModelScope, saver)
-    private val linkRecovery = LinkRecoveryModel(request, controller, services, session, local, viewModelScope)
-    private val failure = FailureModel(request, controller, services, session, local)
+    private val sameSecond = SameSecond(controller, session, viewModelScope)
+    private val linkRecovery = LinkRecoveryModel(request, controller, services, session, sameSecond, local)
+    private val stepDown = StepDownModel(request, controller, services, session, sameSecond, local)
+    private val failure = FailureModel(request, controller, services, session, local, viewModelScope)
     private val upNext = UpNextModel(request, controller, services, session, local, viewModelScope)
     private val episodes = EpisodesModel(request, services, session, local, viewModelScope)
     private val tuningModel = TuningModel(controller, services, session, local, viewModelScope)
@@ -68,8 +70,8 @@ constructor(
     /** Play, seek, tracks: what they do to the playback. */
     val transport: TransportActions = TransportModel(controller, controls)
 
-    /** The moments the player offers something: a failed release, the next episode, the episodes. */
-    val moments: MomentActions = MomentModel(skips, controls, failure, upNext, episodes, viewModelScope)
+    /** The moments the player offers something: a failed release, the next episode, the episodes, a lighter release. */
+    val moments: MomentActions = MomentModel(skips, controls, failure, upNext, episodes, stepDown)
 
     /** Speed, picture fit, sleep timer and delays. */
     val tuning: TuningActions = tuningModel
@@ -99,11 +101,11 @@ constructor(
     private fun statsContext(): Flow<StatsContext> =
         combine(
             controller.state.map { it.unplayableAudio to it.durationMs }.distinctUntilChanged(),
-            local.map { it.about to it.tuning }.distinctUntilChanged(),
+            local.map { Triple(it.about, it.tuning, it.steppedDown) }.distinctUntilChanged(),
             services.preferences.preferences.map { it.playback.matchFrameRate }.distinctUntilChanged(),
             services.speeds.current,
-        ) { (unplayable, duration), (about, tuning), matchFrameRate, usualSpeed ->
-            StatsContext(unplayable, duration, about, tuning, matchFrameRate, usualSpeed)
+        ) { (unplayable, duration), (about, tuning, steppedDown), matchFrameRate, usualSpeed ->
+            StatsContext(unplayable, duration, about, tuning, matchFrameRate, usualSpeed, steppedDown)
         }
 
     private val subtitleStyle: Flow<SubtitleStyle> =
@@ -124,6 +126,7 @@ constructor(
         viewModelScope.launch { saver.saveWhilePlaying() }
         viewModelScope.launch { learnVideoFrame() }
         viewModelScope.launch { linkRecovery.run() }
+        viewModelScope.launch { stepDown.run() }
         viewModelScope.launch { failure.run() }
         viewModelScope.launch { upNext.run() }
         viewModelScope.launch { upNext.resetOnTouch() }
@@ -134,9 +137,15 @@ constructor(
         viewModelScope.launch { learnConnectionSpeed() }
     }
 
-    /** Hands each sample of the speed the connection sustains while this plays to what remembers it (ranking's). */
+    /**
+     * Hands each sample of the speed the connection sustains while this plays to what remembers it (ranking's), and to
+     * the step down, which watches whether it keeps up with the release.
+     */
     private suspend fun learnConnectionSpeed() {
-        controller.sustainedSpeed.collect { services.speeds.record(it) }
+        controller.sustainedSpeed.collect {
+            stepDown.onSpeed(it)
+            services.speeds.record(it)
+        }
     }
 
     /**

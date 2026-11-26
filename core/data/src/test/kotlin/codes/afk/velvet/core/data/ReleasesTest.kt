@@ -1,18 +1,23 @@
 package codes.afk.velvet.core.data
 
+import codes.afk.velvet.core.addons.PlayingRelease
+import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StreamSource
+import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePlayerChoicesStore
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.streamResults
 import codes.afk.velvet.core.testing.viewingLoader
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -28,7 +33,14 @@ class ReleasesTest {
     private val aio = addon("AIOStreams")
     private val first = stream("Show 2160p", url = "https://cdn.example.net/a", bingeGroup = "g1")
     private val second = stream("Show 1080p", url = "https://cdn.example.net/b", bingeGroup = "g2")
-    private val finder = ReleaseFinder(streams, viewingLoader(preferences), FakePlaybackCapabilities())
+    private val meta = FakeMetaRepository()
+    private val finder =
+        ReleaseFinder(
+            streams,
+            viewingLoader(preferences, meta = meta),
+            FakePlaybackCapabilities(),
+            Dispatchers.Unconfined,
+        )
 
     @Test
     fun `another release is the best one that is not the one that failed`() = runBlocking {
@@ -99,6 +111,67 @@ class ReleasesTest {
         assertEquals("tt1", chosen.videoId)
         assertEquals("g1", chosen.bingeGroup)
         assertEquals("AIOStreams", chosen.release?.addon?.manifest?.name)
+    }
+
+    // --- stepping down -----------------------------------------------------------------------------------------------
+
+    // Torrentio's names for Obsession (109 min): the remux needs 68 Mb/s, the BDRip 14.0, the Spanish BluRay 15.8.
+    private val remux =
+        stream(
+            "[RD+] Torrentio\n4k DV | HDR",
+            url = "https://cdn.example.net/remux",
+            description = "Obsession.2026.2160p.UHD.BluRay.Remux.DV.P7.HDR.MULTi\n👤 295 💾 55.46 GB ⚙️ TorrentGalaxy",
+        )
+    private val bdRip =
+        stream(
+            "[RD+] Torrentio\n1080p DV | HDR",
+            url = "https://cdn.example.net/bdrip",
+            description =
+                "Обсессия / Obsession (2025) UHD BDRip-HEVC 1080p | HDR | Dolby Vision P8 | D P | HDRezka Studio\n" +
+                    "👤 17 💾 11.42 GB ⚙️ Rutor\n🇬🇧 / 🇷🇺",
+        )
+    private val spanish =
+        stream(
+            "[RD+] Torrentio\n1080p",
+            url = "https://cdn.example.net/esp",
+            description = "Obsession (2025) [Bluray 1080p][Esp]\n👤 2 💾 12.89 GB ⚙️ Wolfmax4k\n🇪🇸",
+        )
+
+    private suspend fun playingRemux(): PlayingRelease {
+        meta.respond(
+            ContentType.Movie,
+            "tt37287335",
+            Outcome.Success(metaDetail("tt37287335").copy(runtime = "109 min")),
+        )
+        streams.respond("tt37287335", streamResults(aio, remux, spanish, bdRip))
+        val playing = finder.ranked(ContentType.Movie, "tt37287335").first { it.stream == remux }
+        return PlayingRelease(playing, checkNotNull(playing.bitrateBps))
+    }
+
+    @Test
+    fun `a lighter release is asked of the add-ons again and chosen for the speed measured now`() = runBlocking {
+        val playing = playingRemux()
+
+        val lighter = finder.lighterThan(ContentType.Movie, "tt37287335", playing, speedBps = 25_000_000, heard = "eng")
+
+        assertEquals(bdRip.source, lighter?.stream?.source)
+    }
+
+    @Test
+    fun `the language heard is kept as the track names it`() = runBlocking {
+        val playing = playingRemux()
+
+        val lighter = finder.lighterThan(ContentType.Movie, "tt37287335", playing, speedBps = 25_000_000, heard = "spa")
+
+        assertEquals(spanish.source, lighter?.stream?.source)
+    }
+
+    @Test
+    fun `with nobody answering there is nothing to step down to`() = runBlocking {
+        val playing = playingRemux()
+        streams.respond("tt37287335")
+
+        assertNull(finder.lighterThan(ContentType.Movie, "tt37287335", playing, speedBps = 25_000_000, heard = null))
     }
 
     // --- file sizes and kept choices -----------------------------------------------------------------------------

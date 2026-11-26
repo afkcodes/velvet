@@ -16,6 +16,21 @@ public enum class SubtitleMode {
     Off,
 }
 
+/**
+ * What the player does when the connection can't keep up with the release playing (a stall is coming): it steps down to
+ * a lighter release of the same video at the same second.
+ */
+public enum class StepDownMode {
+    /** It switches by itself and says so; below 720p it asks first. */
+    Automatic,
+
+    /** It offers the lighter release, and switches when the viewer takes it. */
+    Ask,
+
+    /** It never steps down. */
+    Never,
+}
+
 /** How a focused card looks on TV (docs/adr/0013): the three styles the design system offers. */
 public enum class TvFocusStyle {
     Projector,
@@ -36,6 +51,8 @@ public data class PlaybackPreferences(
     val askBeforeResuming: Boolean = true,
     /** Ask the intro timing database for the parts of an episode to skip, when its file has no chapters for them. */
     val findIntroTimings: Boolean = true,
+    /** When the connection can't keep up: step down to a lighter release by itself, ask, or never. */
+    val stepDown: StepDownMode = StepDownMode.Automatic,
 )
 
 /** Everything the viewer can set in Settings and that is not a secret. */

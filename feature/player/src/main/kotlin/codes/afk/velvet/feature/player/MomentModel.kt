@@ -1,8 +1,6 @@
 package codes.afk.velvet.feature.player
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
  * What the viewer does at the moments the player offers something. Each is a touch (so "still watching?" starts over)
@@ -14,11 +12,11 @@ internal class MomentModel(
     private val failure: FailureModel,
     private val upNext: UpNextModel,
     private val episodes: EpisodesModel,
-    private val scope: CoroutineScope,
+    private val stepDown: StepDownModel,
 ) : MomentActions {
     override fun onPlayAlternative() {
         controls.touch()
-        scope.launch { failure.playAlternative() }
+        failure.playAlternative()
     }
 
     override fun onPlayNext() {
@@ -49,6 +47,11 @@ internal class MomentModel(
     override fun onSkip() {
         controls.touch()
         skips.skip()
+    }
+
+    override fun onStepDown() {
+        controls.touch()
+        stepDown.take()
     }
 
     override fun onPlayEpisode(videoId: String) {

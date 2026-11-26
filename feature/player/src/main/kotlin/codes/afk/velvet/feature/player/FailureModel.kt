@@ -6,6 +6,7 @@ import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.ui.fileSizeOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * When a release fails: says why in one sentence, finds the next best release (the ranking's first that is not the one
@@ -25,6 +27,7 @@ internal class FailureModel(
     private val services: PlayerServices,
     private val session: PlayerSession,
     private val local: MutableStateFlow<Local>,
+    private val scope: CoroutineScope,
 ) {
     private var alternative: Release? = null
     private var stoppedAtMs = 0L
@@ -72,14 +75,16 @@ internal class FailureModel(
     private fun publish(failure: FailureUi) = local.update { it.copy(failure = failure) }
 
     /** Plays the release that was kept ready, from where the failed one stopped. */
-    suspend fun playAlternative() {
+    fun playAlternative() {
         val release = alternative ?: return
-        val playing = session.playing.value ?: return
-        val playback = services.preferences.preferences.first().playback
-        session.begin(
-            release.toChosen(playing.videoId, playing.choice.title, playback),
-            playing.videoId,
-            StartAt.Position(stoppedAtMs),
-        )
+        scope.launch {
+            val playing = session.playing.value ?: return@launch
+            val playback = services.preferences.preferences.first().playback
+            session.begin(
+                release.toChosen(playing.videoId, playing.choice.title, playback),
+                playing.videoId,
+                StartAt.Position(stoppedAtMs),
+            )
+        }
     }
 }

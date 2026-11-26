@@ -63,7 +63,7 @@ below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
   fastest, per host. A setting can turn it off.
 - **Stats** show the connections in use and the speed.
 
-### S4. Step down before a stall (after S1)
+### S4. Step down before a stall (built)
 
 - **Detect.** While playing: the download rate over the last 20 seconds below the release's bitrate while the buffer
   ahead falls under 20 seconds, or two stalls within 3 minutes.
@@ -73,6 +73,10 @@ below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
   - Switch automatically shows a short notice: "Switched to 1080p to keep playing".
   - Ask shows a pill to switch.
 - **Limits.** It never steps up mid-film, and never below 720p without asking.
+- **As built.** The download rate is the speed the connection sustains while the player loads (S1's samples), so a
+  size-capped buffer that sits full under 20 s of a remux never reads as slow. The language kept is the audio track
+  heard. Ask's pill goes after 20 s in view, the notice after 4 s; Never watches nothing at all. See
+  `docs/specs/player.md`.
 
 ## Chosen next (2026-11-26)
 

@@ -25,6 +25,7 @@ import codes.afk.velvet.feature.player.SkipKind
 import codes.afk.velvet.feature.player.SkipUi
 import codes.afk.velvet.feature.player.SoundNoticeUi
 import codes.afk.velvet.feature.player.StartingUi
+import codes.afk.velvet.feature.player.StepDownUi
 import codes.afk.velvet.feature.player.StillWatchingUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TuningUi
@@ -216,6 +217,14 @@ internal object PhoneSamples {
     val skipIntro = playing.copy(controlsVisible = false, skip = SkipUi(SkipKind.Intro, targetMs = MINUTE))
 
     val skipRecap = playing.copy(controlsVisible = false, skip = SkipUi(SkipKind.Recap, targetMs = MINUTE))
+
+    /** The player stepped down by itself to keep playing: the notice, in Skip's pill. */
+    val steppedDown =
+        playing.copy(controlsVisible = false, stepDown = StepDownUi("1080p", sameHeight = false, offered = false))
+
+    /** The step down offered: the pill that switches. */
+    val stepDownOffer =
+        playing.copy(controlsVisible = false, stepDown = StepDownUi("4K", sameHeight = true, offered = true))
 
     /** In the picture-in-picture window: the film and its subtitles, whatever else the state holds. */
     val pictureInPicture = playing.copy(controlsVisible = false, pip = true, skip = SkipUi(SkipKind.Intro, MINUTE))

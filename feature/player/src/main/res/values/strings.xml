@@ -74,6 +74,11 @@
     <string name="player_credits">Credits</string>
     <string name="player_skip_intro">Skip intro</string>
     <string name="player_skip_recap">Skip recap</string>
+    <!-- The player stepped down to a lighter release because the connection could not keep up. %1$s: "1080p", "4K". -->
+    <string name="player_switched_to">Switched to %1$s to keep playing</string>
+    <string name="player_switched_to_lighter">Switched to a lighter %1$s to keep playing</string>
+    <string name="player_switch_to">Switch to %1$s to keep playing</string>
+    <string name="player_switch_to_lighter">Switch to a lighter %1$s to keep playing</string>
     <string name="player_hold_to_unlock">Hold to unlock</string>
     <string name="player_keep_watching">Keep watching</string>
     <string name="player_done">I’m done</string>

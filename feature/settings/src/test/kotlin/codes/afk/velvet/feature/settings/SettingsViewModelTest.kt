@@ -7,6 +7,7 @@ import codes.afk.velvet.core.model.AddonBehaviorHints
 import codes.afk.velvet.core.model.AddonHealth
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.key
@@ -166,6 +167,7 @@ class SettingsViewModelTest {
             viewModel.onPlayback { it.copy(matchFrameRate = false) }
             viewModel.onPlayback { it.copy(askBeforeResuming = false) }
             viewModel.onPlayback { it.copy(findIntroTimings = false) }
+            viewModel.onPlayback { it.copy(stepDown = StepDownMode.Ask) }
             val playback = expectMostRecentItem().playback
 
             assertEquals(PreferredQuality.Uhd, playback.quality)
@@ -175,6 +177,7 @@ class SettingsViewModelTest {
             assertEquals(false, playback.matchFrameRate)
             assertEquals(false, playback.askBeforeResuming)
             assertEquals(false, playback.findIntroTimings)
+            assertEquals(StepDownMode.Ask, playback.stepDown)
         }
     }
 

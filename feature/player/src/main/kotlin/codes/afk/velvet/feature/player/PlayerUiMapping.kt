@@ -50,6 +50,7 @@ internal fun uiStateOf(
         lock = local.lock,
         gesture = local.gesture,
         skip = local.skip,
+        stepDown = local.stepDown,
         nextEpisode = local.next,
         about = local.about,
         headline = local.headline,

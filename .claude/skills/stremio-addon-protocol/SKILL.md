@@ -90,7 +90,8 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   beyond what the device can show and the connection forces.
   Every Play button starts the first through `ReleasePicker` (`:core:data`), the title page's
   sources show the same list (its first row is the pick by construction), and a failed release
-  falls to the next. Never re-rank in a feature. There is no separate stream list.
+  falls to the next. Never re-rank in a feature. There is no separate stream list. Stepping down mid-film
+  (S4) chooses with `lighterRelease`, S1's `FitOrder` kept around the release playing.
 - A row that says nothing about its cache reads "From <add-on>", with no glyph.
 - Cached or not, the service, size and file name come from the Search API, else the add-ons'
   conventions (`[RD+]`, `[TB download]`, `[RD⚡]`, "💾 24.6 GB"): `availabilityOf`, `sizeOf`,

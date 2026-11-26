@@ -21,6 +21,7 @@ import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.playback.VideoDiagnostics
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeIntroTimingsRepository
+import codes.afk.velvet.core.testing.FakeLogger
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
@@ -58,10 +59,12 @@ internal abstract class PlayerViewModelTestBase {
     val choices = FakePlayerChoicesRepository()
     val clock = FixedClock()
     val introTimings = FakeIntroTimingsRepository()
+    val logger = FakeLogger()
 
     val speeds = FakeConnectionSpeedRepository()
 
-    val releases = ReleaseFinder(streams, viewingLoader(preferences, speeds, meta), FakePlaybackCapabilities())
+    val releases =
+        ReleaseFinder(streams, viewingLoader(preferences, speeds, meta), FakePlaybackCapabilities(), main.dispatcher)
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
 
     fun choose(videoId: String = "tt1", subtitles: List<codes.afk.velvet.core.model.Subtitle> = emptyList()) {
@@ -102,6 +105,7 @@ internal abstract class PlayerViewModelTestBase {
                     introTimings,
                     speeds,
                     clock,
+                    logger,
                 ),
             )
             .also { store.put("player-${created++}", it) }
