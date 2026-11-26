@@ -188,6 +188,19 @@ class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
     }
 
     @Test
+    fun aSwipeInwardFromTheEdgeLikeAndroidsBackChangesNoLevel() {
+        show(PhoneSamples.playing.copy(controlsVisible = false))
+
+        // Android's back gesture: inward from the right edge, drifting a little down as a thumb does.
+        compose.onNodeWithTag("screen:player").performTouchInput {
+            swipe(Offset(width - 2f, height * 0.4f), Offset(width * 0.7f, height * 0.5f), durationMillis = 200)
+        }
+
+        assertEquals(0.5f, volume, 0f)
+        assertTrue(recorder.calls.none { it.startsWith("level") })
+    }
+
+    @Test
     fun tappingTheScrubBarSeeksThere() {
         show(PhoneSamples.playing)
 

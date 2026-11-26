@@ -5,18 +5,21 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -31,7 +34,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +63,10 @@ import codes.afk.velvet.feature.player.UNLOCK_HOLD_MILLIS
 import codes.afk.velvet.feature.player.levelAfterDrag
 import codes.afk.velvet.feature.player.levelKindAt
 import codes.afk.velvet.feature.player.sideOf
+import kotlin.math.abs
+
+/** A swipe drives a level only when it sets off at least this much more up or down than sideways. */
+private const val UPRIGHT = 1.5f
 
 // `.hud`: 48 x 176, 44 in from its edge, padding 10, its glyph 20 over a 6 dp bar and the level.
 private val HudWidth = 48.dp
@@ -110,7 +122,12 @@ internal fun BoxScope.TouchLayer(
             LockHint(lock, actions, picture, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = shown() })
         }
     } else {
-        Box(Modifier.matchParentSize().fingerDown(onFingerDown).touches(levels, actions))
+        // Where Android's back gesture starts, in from each side: swipes from there are left to it.
+        val back = WindowInsets.systemGestures
+        val density = LocalDensity.current
+        val direction = LocalLayoutDirection.current
+        val edges = BackEdges(back.getLeft(density, direction), back.getRight(density, direction))
+        Box(Modifier.matchParentSize().fingerDown(onFingerDown).touches(levels, actions, edges))
         Appearing(state.gesture, Feels.Fade) { gesture, shown ->
             val fade = Modifier.graphicsLayer { alpha = shown() }
             when (gesture) {
@@ -130,32 +147,60 @@ private fun Modifier.fingerDown(onDown: () -> Unit): Modifier =
         }
     }
 
-private fun Modifier.touches(levels: LevelControls, actions: PlayerActions): Modifier =
+/** How far in from the left and the right Android's back gesture starts, in pixels. */
+private data class BackEdges(val left: Int, val right: Int)
+
+private fun Modifier.touches(levels: LevelControls, actions: PlayerActions, edges: BackEdges): Modifier =
     pointerInput(actions) {
             detectTapGestures(
                 onTap = { at -> actions.gestures.onTap(sideOf(at.x, size.width.toFloat())) },
                 onDoubleTap = { at -> actions.gestures.onDoubleTap(sideOf(at.x, size.width.toFloat())) },
             )
         }
-        .pointerInput(levels, actions) {
-            var kind: LevelKind? = null
-            var start = 0f
-            var travelled = 0f
-            detectVerticalDragGestures(
-                onDragStart = { at ->
-                    kind = levelKindAt(at.x, size.width.toFloat())
-                    start = kind?.let { levels.of(it).read() } ?: 0f
-                    travelled = 0f
-                },
-                onVerticalDrag = { _, delta ->
-                    val swiping = kind ?: return@detectVerticalDragGestures
-                    travelled += delta
-                    val level = levelAfterDrag(start, travelled, size.height.toFloat())
-                    levels.of(swiping).write(level)
-                    actions.gestures.onLevelChange(swiping, level)
-                },
-            )
+        .pointerInput(levels, actions, edges) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val width = size.width.toFloat()
+                val kind = levelKindAt(down.position.x, width, edges.left.toFloat(), edges.right.toFloat())
+                if (kind != null) dragLevel(down, kind, levels.of(kind), actions)
+            }
         }
+
+/**
+ * A level follows the finger once the touch has moved mostly up or down: a swipe that sets off sideways (as Android's
+ * back gesture does, inward from an edge) or diagonally never moves a level.
+ */
+private suspend fun AwaitPointerEventScope.dragLevel(
+    down: PointerInputChange,
+    kind: LevelKind,
+    level: Level,
+    actions: PlayerActions,
+) {
+    var upright: Boolean? = null
+    var travelled = 0f
+    val moved =
+        awaitTouchSlopOrCancellation(down.id) { change, over ->
+            if (upright == null) upright = abs(over.y) > abs(over.x) * UPRIGHT
+            if (upright == true) {
+                travelled = over.y
+                change.consume()
+            }
+        }
+    if (moved == null || upright != true) return
+    val start = level.read()
+    val height = size.height.toFloat()
+    fun follow() {
+        val value = levelAfterDrag(start, travelled, height)
+        level.write(value)
+        actions.gestures.onLevelChange(kind, value)
+    }
+    follow()
+    verticalDrag(moved.id) { change ->
+        travelled += change.positionChange().y
+        follow()
+        change.consume()
+    }
+}
 
 private fun LevelControls.of(kind: LevelKind): Level =
     when (kind) {

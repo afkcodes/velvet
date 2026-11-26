@@ -26,10 +26,12 @@ internal fun seekDeltaMs(side: ScreenSide): Long = if (side == ScreenSide.Left) 
 
 /**
  * What a vertical swipe starting at [x] changes: the brightness along the left edge, the volume along the right edge,
- * nothing between them (so a swipe across the middle never changes a level by accident).
+ * nothing between. A swipe that starts within [backEdgeLeft] or [backEdgeRight] of an edge (where Android's back
+ * gesture starts, its system-gesture insets) is the system's: it changes no level, so going back never moves one.
  */
-internal fun levelKindAt(x: Float, width: Float): LevelKind? =
+internal fun levelKindAt(x: Float, width: Float, backEdgeLeft: Float = 0f, backEdgeRight: Float = 0f): LevelKind? =
     when {
+        x < backEdgeLeft || x > width - backEdgeRight -> null
         x < width * EDGE_SHARE -> LevelKind.Brightness
         x > width * (1f - EDGE_SHARE) -> LevelKind.Volume
         else -> null
