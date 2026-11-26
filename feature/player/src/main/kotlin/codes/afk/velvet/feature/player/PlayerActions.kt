@@ -86,6 +86,9 @@ internal interface MomentActions {
     /** Skip intro or recap: to the end of the chapter the playhead is in. */
     fun onSkip()
 
+    /** The step down's pill: the lighter release offered plays from where the film is. */
+    fun onStepDown()
+
     /** In the episodes panel: plays [videoId] in the best release. */
     fun onPlayEpisode(videoId: String)
 

@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.settings
 
 import androidx.compose.runtime.Stable
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
@@ -43,6 +44,9 @@ internal interface SettingsActions : StorageActions {
     fun onSubtitles(mode: SubtitleMode)
 
     fun onPlaybackSwitch(switch: PlaybackSwitch, on: Boolean)
+
+    /** What the player does when the connection can't keep up with the release playing. */
+    fun onStepDown(mode: StepDownMode)
 
     fun onFocusStyle(style: TvFocusStyle)
 

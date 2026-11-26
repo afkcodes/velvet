@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -62,6 +63,7 @@ import codes.afk.velvet.feature.player.ui.PreparingNote
 import codes.afk.velvet.feature.player.ui.ResumePill
 import codes.afk.velvet.feature.player.ui.Scrubber
 import codes.afk.velvet.feature.player.ui.StatsOverlay
+import codes.afk.velvet.feature.player.ui.StepDownNote
 import codes.afk.velvet.feature.player.ui.SubtitleOverlay
 import codes.afk.velvet.feature.player.ui.TrackPanel
 
@@ -85,13 +87,11 @@ internal fun PlayerTvScreen(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    val root = remember { FocusRequester() }
-    val play = remember { FocusRequester() }
-    val tracks = remember { FocusRequester() }
     val wantTracks = remember { WantTracks() }
     val panelOpen = state.panel != PlayerPanel.None
     val controlsShown = state.controlsVisible
-    val targets = remember { FocusTargets(root, play, tracks) }
+    val targets = remember { FocusTargets() }
+    val root = targets.root
     ControlsFocus(controlsShown, panelOpen, wantTracks, targets)
     Box(
         modifier
@@ -127,9 +127,9 @@ internal fun PlayerTvScreen(
             enter = fadeIn(tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing)),
             exit = fadeOut(tween(VelvetMotion.FastMillis)),
         ) {
-            TvControls(state, live, actions, play, tracks)
+            TvControls(state, live, actions, targets)
         }
-        Overlays(state, actions)
+        Overlays(state, actions, targets.stepDown)
     }
 }
 
@@ -151,8 +151,17 @@ private class WantTracks {
     var value by mutableStateOf(false)
 }
 
-/** The three places focus is sent to: the screen itself, Play and the first of the track buttons. */
-@Stable private class FocusTargets(val root: FocusRequester, val play: FocusRequester, val tracks: FocusRequester)
+/**
+ * The places focus is sent to: the screen itself, Play and the first of the track buttons; and the step down's offer,
+ * which Up from the buttons reaches.
+ */
+@Stable
+private class FocusTargets {
+    val root = FocusRequester()
+    val play = FocusRequester()
+    val tracks = FocusRequester()
+    val stepDown = FocusRequester()
+}
 
 /**
  * Focus follows the controls: onto Play (or the track buttons after Up) when they appear, onto the screen when they go.
@@ -172,7 +181,7 @@ private fun ControlsFocus(controlsShown: Boolean, panelOpen: Boolean, wantTracks
 }
 
 @Composable
-private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
+private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, stepDownFocus: FocusRequester) {
     val playback = state.playback
     if (!state.controlsVisible) {
         when (playback) {
@@ -194,6 +203,15 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions) {
             it.position,
             actions.transport::onResume,
             actions.transport::onStartOver,
+            Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
+        )
+    }
+    // Where Resume's pill stands, over the controls: the two never show at once (a step down needs the film playing).
+    state.stepDown?.let {
+        StepDownNote(
+            it,
+            actions.moments::onStepDown,
+            stepDownFocus,
             Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
         )
     }
@@ -239,13 +257,7 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
 }
 
 @Composable
-private fun TvControls(
-    state: PlayerUiState,
-    live: PlayerLive,
-    actions: PlayerActions,
-    play: FocusRequester,
-    tracks: FocusRequester,
-) {
+private fun TvControls(state: PlayerUiState, live: PlayerLive, actions: PlayerActions, targets: FocusTargets) {
     val failed = state.playback is PlaybackUi.Failed
     Box(Modifier.fillMaxSize().testTag("player:controls")) {
         Scrim(top = true)
@@ -259,7 +271,7 @@ private fun TvControls(
                 verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
                 Scrubber(live)
-                BottomRow(state, actions, play, tracks)
+                BottomRow(state, actions, targets)
             }
         }
     }
@@ -285,10 +297,15 @@ private fun Title(state: PlayerUiState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The transport on the left, and the buttons that open the subtitles, the audio, the info and the stream list. */
+/**
+ * The transport on the left, and the buttons that open the subtitles, the audio, the info and the stream list. While
+ * the step down is offered, Up from any of them goes to its button above.
+ */
 @Composable
-private fun BottomRow(state: PlayerUiState, actions: PlayerActions, play: FocusRequester, tracks: FocusRequester) {
+private fun BottomRow(state: PlayerUiState, actions: PlayerActions, targets: FocusTargets) {
+    val offered = state.stepDown?.offered == true
     Row(
+        Modifier.focusProperties { if (offered) up = targets.stepDown },
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -303,7 +320,7 @@ private fun BottomRow(state: PlayerUiState, actions: PlayerActions, play: FocusR
             if (state.isPlaying) RemixIcon.Pause else RemixIcon.Play,
             label,
             actions.transport::onTogglePlayPause,
-            Modifier.focusRequester(play).testTag("player:play-pause"),
+            Modifier.focusRequester(targets.play).testTag("player:play-pause"),
             ButtonStyle.Primary,
         )
         TvCircleIconButton(
@@ -316,7 +333,7 @@ private fun BottomRow(state: PlayerUiState, actions: PlayerActions, play: FocusR
         TvButton(
             state.subtitleLabel,
             { actions.controls.onOpenPanel(PlayerPanel.Subtitles) },
-            Modifier.focusRequester(tracks).testTag("player:open-subtitles"),
+            Modifier.focusRequester(targets.tracks).testTag("player:open-subtitles"),
             icon = RemixIcon.Captions,
         )
         TvButton(

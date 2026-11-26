@@ -40,6 +40,12 @@ public data class Release(
     val bitrateBps: Long? = null,
 )
 
+/**
+ * The release playing and what it needs of the connection, in bits per second: its own bitrate when known, else what
+ * the player measured of it while it played (see [lighterRelease]).
+ */
+public data class PlayingRelease(val release: Release, val bitrateBps: Long)
+
 /** Ready to play first, then those nothing is known about, then those a service must fetch first. */
 internal val ReleaseAvailability.rank: Int
     get() =
@@ -129,7 +135,8 @@ internal class Described(
     val availability: ReleaseAvailability = release.availability
 }
 
-private fun releasesOf(
+/** The playable releases in one add-on's [response], each described for ranking on [device]. */
+internal fun releasesOf(
     response: AddonResponse<List<Stream>>,
     details: List<SearchResult>,
     device: PlaybackCapabilities,

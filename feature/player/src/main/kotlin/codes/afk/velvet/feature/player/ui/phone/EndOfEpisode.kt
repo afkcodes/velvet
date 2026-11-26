@@ -34,14 +34,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.FrostPill
 import codes.afk.velvet.core.designsystem.phone.LightPill
 import codes.afk.velvet.core.designsystem.phone.PillSize
-import codes.afk.velvet.core.designsystem.phone.PressSource
-import codes.afk.velvet.core.designsystem.phone.pressable
-import codes.afk.velvet.core.designsystem.phone.rememberPressed
-import codes.afk.velvet.core.designsystem.phone.touchTarget
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.rememberArtwork
@@ -49,8 +44,6 @@ import codes.afk.velvet.feature.player.COUNTDOWN_SECONDS
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.R
-import codes.afk.velvet.feature.player.SkipKind
-import codes.afk.velvet.feature.player.SkipUi
 import codes.afk.velvet.feature.player.UpNextUi
 import java.util.Locale
 
@@ -74,13 +67,6 @@ private val CreditsBar = 120.dp
 private val CreditsBarHeight = 3.dp
 private val CreditsGap = 8.dp
 private val CreditsTrack = VelvetColors.fg.copy(alpha = .26f)
-
-// `.skip`: 44 tall, 14 in and 18 after, its glyph 20, 8 apart.
-private val SkipHeight = 44.dp
-private val SkipStart = 14.dp
-private val SkipEnd = 18.dp
-private val SkipGap = 8.dp
-private val SkipGlyph = 20.dp
 
 /**
  * Up next (the mock's `pl-upnext`): the next episode's still, number, title and length in a card of glass while the
@@ -190,38 +176,5 @@ internal fun CreditsLine(live: PlayerLive, modifier: Modifier = Modifier) {
             }
         )
         BasicText(stringResource(R.string.player_credits), style = VelvetTheme.typography.player.credits)
-    }
-}
-
-/**
- * "Skip intro" or "Skip recap" (`.skip`): one pill of glass, its glyph the line at rest and the fill under the finger.
- */
-@Composable
-internal fun SkipPill(skip: SkipUi, actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
-    val source = remember { PressSource() }
-    val pressed = rememberPressed(source)
-    Row(
-        modifier
-            .pressable(actions.moments::onSkip, source = source)
-            // It stands on its foot line, so its 48 dp target grows upward and nothing moves.
-            .touchTarget(Alignment.BottomCenter)
-            .frostGlass(picture)
-            .height(SkipHeight)
-            .padding(start = SkipStart, end = SkipEnd)
-            .testTag("player:skip"),
-        horizontalArrangement = Arrangement.spacedBy(SkipGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        VelvetIcon(
-            RemixIcon.NextEpisode,
-            null,
-            Modifier.size(SkipGlyph),
-            active = pressed.value,
-            tint = VelvetColors.chrome,
-        )
-        BasicText(
-            stringResource(if (skip.kind == SkipKind.Recap) R.string.player_skip_recap else R.string.player_skip_intro),
-            style = VelvetTheme.typography.player.skip,
-        )
     }
 }

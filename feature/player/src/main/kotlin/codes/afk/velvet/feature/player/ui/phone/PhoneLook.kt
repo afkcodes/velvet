@@ -62,9 +62,18 @@ private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
     return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), glass)
 }
 
-/** Glass that shows whatever the controls do: a panel or popover, the stats, a gesture, the lock's hint, a skip. */
+/**
+ * Glass that shows whatever the controls do: a panel or popover, the stats, a gesture, the lock's hint, a skip, the
+ * step down's pill.
+ */
 private val PlayerUiState.hasGlassOfItsOwn: Boolean
-    get() = panel != PlayerPanel.None || stats != null || gesture != null || lock.hintVisible || skip != null
+    get() =
+        panel != PlayerPanel.None ||
+            stats != null ||
+            gesture != null ||
+            lock.hintVisible ||
+            skip != null ||
+            stepDown != null
 
 /** How far the picture is dimmed: behind a moment's card, and a little under the up-next card. */
 private fun dimOf(moment: Moment?, upNext: Boolean): Float =

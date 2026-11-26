@@ -16,8 +16,8 @@ private const val MS_PER_SECOND = 1_000L
 /**
  * What the stats tell besides the engine's diagnostics: the audio formats that can't play here ([unplayableAudio], the
  * engine's `PlayerState.unplayableAudio`), the length, the release playing, the viewer's tuning, whether the display is
- * matched to the frame rate (Settings), and the speed the connection in use usually sustains ([usualSpeed], what
- * ranking weighs releases against); each left out when not known.
+ * matched to the frame rate (Settings), the speed the connection in use usually sustains ([usualSpeed], what ranking
+ * weighs releases against), and the last step down to a lighter release ([steppedDown]); each left out when not known.
  */
 internal data class StatsContext(
     val unplayableAudio: List<String> = emptyList(),
@@ -26,6 +26,7 @@ internal data class StatsContext(
     val tuning: TuningUi = TuningUi(),
     val matchFrameRate: Boolean? = null,
     val usualSpeed: ConnectionSpeed? = null,
+    val steppedDown: SteppedDown? = null,
 )
 
 /**
@@ -40,7 +41,7 @@ internal fun statsOf(diagnostics: PlaybackDiagnostics, context: StatsContext = S
         section("Audio", audioRows(diagnostics.audio, context.unplayableAudio)),
         section("Subtitles", subtitleRows(diagnostics, context.tuning)),
         section("Source", sourceRows(diagnostics.source, context)),
-        section("Network", networkRows(diagnostics.network, context.usualSpeed)),
+        section("Network", networkRows(diagnostics.network, context)),
         section("Display & device", displayRows(diagnostics, context)),
     )
 }
@@ -94,9 +95,10 @@ private fun sourceRows(source: SourceDiagnostics, context: StatsContext): List<S
 
 /**
  * Download speed and bytes, the speed this kind of network usually sustains, the buffer, the stalls after the first
- * frame and the time to it.
+ * frame and the time to it, and the last step down ("2160p → 1080p (connection)").
  */
-private fun networkRows(network: NetworkDiagnostics, usual: ConnectionSpeed?): List<StatRow> {
+private fun networkRows(network: NetworkDiagnostics, context: StatsContext): List<StatRow> {
+    val usual = context.usualSpeed
     val speed =
         listOfNotNull(
                 network.currentBps?.let { "${megabits(it)} now" },
@@ -111,6 +113,7 @@ private fun networkRows(network: NetworkDiagnostics, usual: ConnectionSpeed?): L
         StatRow("Buffer", bufferWords(network)),
         StatRow("Stalls", stallWords(network)).takeIf { started != null },
         started?.let { StatRow("Startup", "${secondsLabel(it)} to first frame") },
+        context.steppedDown?.let { StatRow("Stepped down", stepWords(it)) },
     )
 }
 

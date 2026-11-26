@@ -11,6 +11,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleColor
 import codes.afk.velvet.core.model.SubtitleEdge
@@ -82,6 +83,8 @@ internal data class PreferencesJson(
     val askBeforeResuming: Boolean = true,
     /** Optional within version 1: a backup made before intro timings restores as on. */
     val findIntroTimings: Boolean = true,
+    /** Optional within version 1: a backup made before the step-down choice restores switching automatically. */
+    val stepDown: String = StepDownMode.Automatic.name,
     val focusStyle: String = TvFocusStyle.Projector.name,
     /** Optional within version 1: a backup made before the subtitle style restores the default style. */
     val subtitleStyle: SubtitleStyleJson? = null,
@@ -178,6 +181,7 @@ private fun AppPreferences.toJson() =
         matchFrameRate = playback.matchFrameRate,
         askBeforeResuming = playback.askBeforeResuming,
         findIntroTimings = playback.findIntroTimings,
+        stepDown = playback.stepDown.name,
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toJson(),
         storageBuffer = playback.storageBuffer.name,
@@ -207,6 +211,7 @@ private fun PreferencesJson.toModel() =
                 matchFrameRate = matchFrameRate,
                 askBeforeResuming = askBeforeResuming,
                 findIntroTimings = findIntroTimings,
+                stepDown = stepDown.asEnum(StepDownMode.Automatic),
                 storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),

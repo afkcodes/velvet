@@ -175,6 +175,8 @@ internal data class PlayerUiState(
      * and for files without chapters (no other timing source yet).
      */
     val skip: SkipUi? = null,
+    /** The notice that the player stepped down to keep playing, or the pill offering to; null otherwise. */
+    val stepDown: StepDownUi? = null,
     /**
      * The episode after this one, by its video id, once the series' episodes are known; null for a film or the last.
      */

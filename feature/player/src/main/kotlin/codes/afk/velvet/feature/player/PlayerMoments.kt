@@ -146,5 +146,12 @@ internal sealed interface GestureUi {
     data class Level(val kind: LevelKind, val percent: Int) : GestureUi
 }
 
+/**
+ * The player stepped down because the connection could not keep up, or offers to: to [quality] ("1080p", "4K"), a
+ * lighter release of the same height when [sameHeight]. [offered] is the pill "Switch to 1080p to keep playing", which
+ * switches ([MomentActions.onStepDown]); otherwise it is the notice "Switched to 1080p to keep playing".
+ */
+@Immutable internal data class StepDownUi(val quality: String, val sameHeight: Boolean, val offered: Boolean)
+
 /** "Skip intro" or "Skip recap", while the film is in that chapter: seeks to [targetMs], where it ends. */
 @Immutable internal data class SkipUi(val kind: SkipKind, val targetMs: Long)

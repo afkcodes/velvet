@@ -78,6 +78,9 @@ internal sealed interface Choice {
 
     data object SubtitleMode : Choice
 
+    /** "When the connection can't keep up": switch automatically, ask, or never. */
+    data object StepDown : Choice
+
     data object FocusStyle : Choice
 
     data object StorageBuffer : Choice
@@ -266,5 +269,5 @@ private fun playbackRows(
             playback.findIntroTimings,
             { actions.onPlaybackSwitch(PlaybackSwitch.FindIntroTimings, it) },
         ),
-    ) + storageRows(state, actions, texts, open)
+    ) + stepDownRow(playback, texts, open) + storageRows(state, actions, texts, open)
 }

@@ -21,6 +21,21 @@ public enum class SubtitleMode {
 }
 
 /**
+ * What the player does when the connection can't keep up with the release playing (a stall is coming): it steps down to
+ * a lighter release of the same video at the same second.
+ */
+public enum class StepDownMode {
+    /** It switches by itself and says so; below 720p it asks first. */
+    Automatic,
+
+    /** It offers the lighter release, and switches when the viewer takes it. */
+    Ask,
+
+    /** It never steps down. */
+    Never,
+}
+
+/**
  * How much of the films played lately the device keeps on its storage (Settings › Playback › Buffer on storage), so a
  * slow connection, a short drop or a rewind doesn't stall playback.
  */
@@ -57,6 +72,8 @@ public data class PlaybackPreferences(
     val askBeforeResuming: Boolean = true,
     /** Ask the intro timing database for the parts of an episode to skip, when its file has no chapters for them. */
     val findIntroTimings: Boolean = true,
+    /** When the connection can't keep up: step down to a lighter release by itself, ask, or never. */
+    val stepDown: StepDownMode = StepDownMode.Automatic,
     /** How much the storage buffer may hold. */
     val storageBuffer: StorageBufferSize = StorageBufferSize.Two,
 )

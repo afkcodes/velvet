@@ -45,6 +45,15 @@
     <string name="settings_frame_rate_detail">Plays films at their own 24 frames a second</string>
     <string name="settings_intro_timings">Find intro timings online</string>
     <string name="settings_intro_timings_detail">Asks TheIntroDB by the episode\'s IMDb id</string>
+    <string name="settings_step_down">When the connection can\'t keep\u00A0up</string>
+    <string name="settings_step_down_automatic">Switch automatically</string>
+    <!-- The row's value: one word, as the other playback rows' values are, so its long name keeps to two lines. -->
+    <string name="settings_step_down_automatic_value">Switch</string>
+    <string name="settings_step_down_automatic_meaning">Moves to a lighter release at the same second, and says so. Below 720p it asks first.</string>
+    <string name="settings_step_down_ask">Ask</string>
+    <string name="settings_step_down_ask_meaning">Offers a lighter release, and switches when you take it.</string>
+    <string name="settings_step_down_never">Never</string>
+    <string name="settings_step_down_never_meaning">Keeps playing the release you chose, even if it stalls.</string>
     <string name="settings_ask_before_resuming">Ask before resuming</string>
     <string name="settings_storage_buffer">Buffer on storage</string>
     <string name="settings_storage_buffer_explainer">Downloads up to 20 minutes ahead onto this device, so a slow connection, a short drop or a rewind doesn\'t stop the film.</string>

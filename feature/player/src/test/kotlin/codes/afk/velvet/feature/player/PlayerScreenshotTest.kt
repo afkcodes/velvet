@@ -1,7 +1,12 @@
 package codes.afk.velvet.feature.player
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -177,6 +182,18 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun theNoticeThatThePlayerSteppedDownToKeepPlaying() {
+        show(PhoneSamples.steppedDown)
+        capture("phone-player-stepped-down")
+    }
+
+    @Test
+    fun theStepDownOffered() {
+        show(PhoneSamples.stepDownOffer)
+        capture("phone-player-step-down-offer")
+    }
+
+    @Test
     fun inThePictureInPictureWindowOnlyTheFilmAndItsSubtitles() {
         show(PhoneSamples.pictureInPicture, phoneLive(PlayerSamples.cue))
         capture("phone-player-pip")
@@ -257,6 +274,7 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
 }
 
 /** The player on TV (960 x 540 dp). */
+@OptIn(ExperimentalTestApi::class) // performKeyInput: the remote's Up
 class PlayerTvScreenshotTest : TvScreenshotTest() {
     private fun show(state: PlayerUiState, live: PreviewLive = PreviewLive()) {
         compose.setContent { VelvetTheme(FormFactor.Tv) { PlayerTvScreen(state, live, NoActions) } }
@@ -279,6 +297,20 @@ class PlayerTvScreenshotTest : TvScreenshotTest() {
     fun buffering() {
         show(PlayerSamples.buffering)
         capture("tv-player-buffering")
+    }
+
+    @Test
+    fun theNoticeThatThePlayerSteppedDownToKeepPlaying() {
+        show(PlayerSamples.steppedDown)
+        capture("tv-player-stepped-down")
+    }
+
+    @Test
+    fun theStepDownOfferedWithFocusOnItAfterUp() {
+        show(PlayerSamples.stepDownOffer)
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        compose.waitForIdle()
+        capture("tv-player-step-down-offer")
     }
 
     @Test

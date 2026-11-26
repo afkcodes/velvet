@@ -10,6 +10,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleStyle
@@ -79,6 +80,8 @@ internal data class StoredPreferences(
     val focusStyle: String = "",
     /** Absent from files written before the intro timings choice: they read as on. */
     val findIntroTimings: Boolean = true,
+    /** Absent from files written before the step-down choice: they read as switching automatically. */
+    val stepDown: String = "",
     /** Absent from files written before the subtitle style page: they read as the default style. */
     val subtitleStyle: StoredSubtitleStyle = StoredSubtitleStyle(),
     /** Absent from files written before the storage buffer: they read as its default. */
@@ -112,6 +115,7 @@ internal fun StoredPreferences.toModel(): AppPreferences =
                 matchFrameRate = matchFrameRate,
                 askBeforeResuming = askBeforeResuming,
                 findIntroTimings = findIntroTimings,
+                stepDown = stepDown.asEnum(StepDownMode.Automatic),
                 storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
@@ -142,6 +146,7 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         matchFrameRate = playback.matchFrameRate,
         askBeforeResuming = playback.askBeforeResuming,
         findIntroTimings = playback.findIntroTimings,
+        stepDown = playback.stepDown.name,
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toStored(),
         storageBuffer = playback.storageBuffer.name,

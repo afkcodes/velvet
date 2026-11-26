@@ -3,16 +3,12 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerController
-import codes.afk.velvet.core.playback.PlayerState
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,20 +44,17 @@ internal fun PlaybackStatus.shownAt(stage: LinkStage): PlaybackStatus =
  * same release is prepared again at the same second (a `/resolve/` link redirects to a fresh debrid link each time it
  * is opened). When that is refused too, the add-ons are asked for the video's streams again and the same release is
  * played from its fresh link. When nothing matches, or that fails as well, the failure screen takes over (see
- * [FailureModel]). Other errors are not touched. The link itself is never logged or kept here.
+ * [FailureModel]). Other errors are not touched. The link itself is never logged or kept here. Both tries go back to
+ * where the viewer was through [SameSecond].
  */
 internal class LinkRecoveryModel(
     private val request: PlayerRequest,
     private val controller: PlayerController,
     private val services: PlayerServices,
     private val session: PlayerSession,
+    private val sameSecond: SameSecond,
     private val local: MutableStateFlow<Local>,
-    private val scope: CoroutineScope,
 ) {
-    private var atMs = 0L
-    private var picks: TrackPick? = null
-    private var restoring: Job? = null
-
     suspend fun run(): Unit = coroutineScope {
         launch { resetWhenStable() }
         controller.state
@@ -74,11 +67,9 @@ internal class LinkRecoveryModel(
         val playing = session.playing.value ?: return
         when (local.value.linkStage) {
             LinkStage.Fresh -> {
-                atMs = controller.currentPositionMs()
-                picks = trackPickOf(controller.state.value)
+                sameSecond.mark()
                 stage(LinkStage.Retried)
-                session.reopen(atMs)
-                restoreTracks()
+                sameSecond.reopen()
             }
             LinkStage.Retried -> {
                 val again = services.releases.again(request.type, playing.videoId, playing.choice)
@@ -86,8 +77,7 @@ internal class LinkRecoveryModel(
                     stage(LinkStage.GaveUp)
                 } else {
                     stage(LinkStage.Refetched)
-                    session.swap(again, atMs)
-                    restoreTracks()
+                    sameSecond.swap(again)
                 }
             }
             LinkStage.Refetched,
@@ -96,13 +86,6 @@ internal class LinkRecoveryModel(
     }
 
     private fun stage(next: LinkStage) = local.update { it.copy(linkStage = next) }
-
-    /** Once the new media has its tracks, puts the viewer's audio and subtitle choices back. */
-    private fun restoreTracks() {
-        restoring?.cancel()
-        val pick = picks ?: return
-        restoring = scope.launch { pick.restoreOn(controller, controller.state.first(PlayerState::isLoaded)) }
-    }
 
     private suspend fun resetWhenStable() {
         controller.state
@@ -116,7 +99,3 @@ internal class LinkRecoveryModel(
             }
     }
 }
-
-private fun PlayerState.isLoaded(): Boolean =
-    (status == PlaybackStatus.Playing || status == PlaybackStatus.Paused || status == PlaybackStatus.Ready) &&
-        (audioTracks.isNotEmpty() || subtitleTracks.isNotEmpty())

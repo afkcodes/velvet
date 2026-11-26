@@ -30,6 +30,7 @@ import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.ResumePrompt
 import codes.afk.velvet.feature.player.ScreenSide
 import codes.afk.velvet.feature.player.SleepChoice
+import codes.afk.velvet.feature.player.StepDownUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TransportActions
 import codes.afk.velvet.feature.player.TuningActions
@@ -158,6 +159,8 @@ private object NoMoments : MomentActions {
 
     override fun onSkip() = Unit
 
+    override fun onStepDown() = Unit
+
     override fun onPlayEpisode(videoId: String) = Unit
 
     override fun onSelectSeason(season: Int) = Unit
@@ -250,6 +253,12 @@ internal object PlayerSamples {
     val subtitlesPanel = playing.copy(panel = PlayerPanel.Subtitles)
     val menuPanel = playing.copy(panel = PlayerPanel.Menu)
     val statsOverlay = playing.copy(stats = StatsSamples.televisionStats, controlsVisible = false)
+
+    /** The player stepped down by itself to keep playing: the notice, over the film. */
+    val steppedDown = withSubtitles.copy(stepDown = StepDownUi("1080p", sameHeight = false, offered = false))
+
+    /** The step down offered, with the controls up: Up from the buttons reaches it. */
+    val stepDownOffer = playing.copy(stepDown = StepDownUi("1080p", sameHeight = false, offered = true))
 
     /** The stats with the controls up: Up from the buttons reaches them, to scroll them. */
     val statsWithControls = statsOverlay.copy(controlsVisible = true)

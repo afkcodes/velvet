@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
@@ -70,6 +71,8 @@ internal fun SettingsHost(
                         PlaybackSwitch.FindIntroTimings -> it.copy(findIntroTimings = on)
                     }
                 }
+
+                override fun onStepDown(mode: StepDownMode) = viewModel.onPlayback { it.copy(stepDown = mode) }
 
                 override fun onStorageBuffer(size: StorageBufferSize) = viewModel.onPlayback {
                     it.copy(storageBuffer = size)

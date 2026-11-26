@@ -13,6 +13,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleColor
 import codes.afk.velvet.core.model.SubtitleEdge
@@ -51,6 +52,7 @@ internal val everyPart: BackupData =
                     matchFrameRate = false,
                     askBeforeResuming = false,
                     findIntroTimings = false,
+                    stepDown = StepDownMode.Never,
                     storageBuffer = StorageBufferSize.One,
                 ),
                 TvFocusStyle.Depth,
@@ -155,6 +157,18 @@ class BackupPayloadTest {
         assertTrue((decode(before) as Outcome.Success).value.preferences.playback.findIntroTimings)
         assertFalse((decode(off) as Outcome.Success).value.preferences.playback.findIntroTimings)
         assertTrue(encodePayload(everyPart, created).decodeToString().contains(""""findIntroTimings":false"""))
+    }
+
+    @Test
+    fun `a backup made before the step-down choice restores switching automatically`() {
+        val before =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"quality":"Uhd"}}}"""
+
+        val playback = (decode(before) as Outcome.Success).value.preferences.playback
+
+        assertEquals(StepDownMode.Automatic, playback.stepDown)
+        assertTrue(encodePayload(everyPart, created).decodeToString().contains(""""stepDown":"Never""""))
     }
 
     @Test
