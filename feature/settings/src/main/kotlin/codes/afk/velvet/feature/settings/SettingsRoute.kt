@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
@@ -76,6 +77,10 @@ internal fun SettingsHost(
                 }
 
                 override fun onClearStorage() = viewModel.onClearStorage()
+
+                override fun onParallelDownloading(choice: ParallelDownloading) = viewModel.onPlayback {
+                    it.copy(parallelDownloading = choice)
+                }
 
                 override fun onFocusStyle(style: TvFocusStyle) = viewModel.onFocusStyle(style)
 

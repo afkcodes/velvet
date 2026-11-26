@@ -119,8 +119,8 @@ constructor(
 
     /**
      * Changes the playback choices to what [change] makes of them: the quality, the audio and subtitle languages (a BCP
-     * 47 tag such as `en`; null follows the device's language), when subtitles show, frame rate matching, resuming and
-     * the storage buffer's size.
+     * 47 tag such as `en`; null follows the device's language), when subtitles show, frame rate matching, resuming, the
+     * storage buffer's size and parallel downloading.
      */
     fun onPlayback(change: (PlaybackPreferences) -> PlaybackPreferences) {
         viewModelScope.launch { report(preferences.updatePlayback(change), SettingsProblem.CouldNotSave) }

@@ -5,6 +5,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.AddonBehaviorHints
 import codes.afk.velvet.core.model.AddonHealth
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.StorageBufferSize
@@ -171,6 +172,7 @@ class SettingsViewModelTest {
             viewModel.onPlayback { it.copy(askBeforeResuming = false) }
             viewModel.onPlayback { it.copy(findIntroTimings = false) }
             viewModel.onPlayback { it.copy(storageBuffer = StorageBufferSize.Four) }
+            viewModel.onPlayback { it.copy(parallelDownloading = ParallelDownloading.Off) }
             val playback = expectMostRecentItem().playback
 
             assertEquals(PreferredQuality.Uhd, playback.quality)
@@ -181,6 +183,7 @@ class SettingsViewModelTest {
             assertEquals(false, playback.askBeforeResuming)
             assertEquals(false, playback.findIntroTimings)
             assertEquals(StorageBufferSize.Four, playback.storageBuffer)
+            assertEquals(ParallelDownloading.Off, playback.parallelDownloading)
         }
     }
 

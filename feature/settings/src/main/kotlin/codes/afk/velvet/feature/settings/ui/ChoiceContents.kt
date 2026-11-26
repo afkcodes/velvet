@@ -46,6 +46,7 @@ internal fun Choice.content(
                     )
                 },
             )
+        Choice.ParallelDownloading -> parallelChoice(state, actions, texts, ::pick)
         Choice.Licences ->
             ChoiceContent(
                 texts.string(R.string.settings_licences),
