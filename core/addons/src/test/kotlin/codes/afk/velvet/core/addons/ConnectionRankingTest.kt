@@ -181,6 +181,24 @@ class ConnectionRankingTest {
     }
 
     @Test
+    fun `on a 1080p phone a fitting 1080p comes before a 2160p that shows the same there, on a 4K TV the 2160p`() {
+        // At 25 Mb/s both fit and keep Dolby Vision: the WEB (2160p, 14.1 Mb/s) shows the phone 1080 lines, as the
+        // BDRip (1080p, 14.0) does, and costs more to decode; the TV shows the WEB's 2160.
+        val listed = arrayOf(remux, webDolbyVision, bdRipDolbyVision)
+
+        assertEquals(listOf(bdRipDolbyVision, webDolbyVision, remux), ranked(*listed, device = phone, speedMbps = 25))
+        assertEquals(listOf(webDolbyVision, bdRipDolbyVision, remux), ranked(*listed, device = tv, speedMbps = 25))
+    }
+
+    @Test
+    fun `with every release fitting a 2160p before a 1080p stays first on a phone`() {
+        val listed = arrayOf(webDolbyVision, bdRipDolbyVision)
+
+        assertEquals(listed.toList(), ranked(*listed, device = phone, speedMbps = 200))
+        assertEquals(listed.toList(), ranked(*listed, device = phone, speedMbps = null))
+    }
+
+    @Test
     fun `a fitting release of the first's edition comes before another cut`() {
         val extended = release("4k DV | HDR", "Film.2024.EXTENDED.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD\n💾 70 GB")
         val theatrical = release("4k DV | HDR", "Film.2024.2160p.WEB-DL.DV.HDR.H265\n💾 12 GB")

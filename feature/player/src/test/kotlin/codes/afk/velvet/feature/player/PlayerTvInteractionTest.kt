@@ -141,6 +141,40 @@ class PlayerTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
+    fun theStepDownOfferIsReachedWithUpFromPlayAndOkTakesIt() {
+        show(PlayerSamples.stepDownOffer)
+
+        compose.onNodeWithTag("player:play-pause").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("player:step-down").assertIsFocused()
+        press(Key.DirectionCenter)
+
+        assertTrue(recorder.calls.contains("stepDown"))
+    }
+
+    @Test
+    fun theStepDownOfferIsReachedWithUpFromTheTrackButtonsAndDownGoesBack() {
+        show(PlayerSamples.stepDownOffer)
+
+        compose.onNodeWithTag("player:open-subtitles").requestFocus()
+        compose.waitForIdle()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("player:step-down").assertIsFocused()
+        press(Key.DirectionDown)
+
+        compose.onNodeWithTag("player:step-down").assertIsNotFocused()
+    }
+
+    @Test
+    fun theNoticeThatThePlayerSteppedDownTakesNoFocus() {
+        show(PlayerSamples.steppedDown.copy(controlsVisible = true))
+
+        press(Key.DirectionUp)
+
+        compose.onNodeWithTag("player:play-pause").assertIsFocused()
+    }
+
+    @Test
     fun aLinkThatIsGoneTakesFocusOnAnotherRelease() {
         show(PlayerSamples.sourceGone)
 

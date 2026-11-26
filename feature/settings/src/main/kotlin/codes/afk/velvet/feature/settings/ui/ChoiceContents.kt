@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.settings.ui
 
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.feature.settings.LanguageTags
@@ -26,7 +27,8 @@ internal fun Choice.content(
         Choice.Quality,
         Choice.AudioLanguage,
         Choice.SubtitleLanguage,
-        Choice.SubtitleMode -> playbackChoice(state, actions, texts, ::pick)
+        Choice.SubtitleMode,
+        Choice.StepDown -> playbackChoice(state, actions, texts, ::pick)
         Choice.FocusStyle ->
             ChoiceContent(
                 texts.string(R.string.settings_focus_style),
@@ -98,7 +100,7 @@ private fun Choice.Addon.addonChoice(
     return ChoiceContent(addon?.name.orEmpty(), options)
 }
 
-/** The choices of the playback rows: the quality, the languages and when subtitles show. */
+/** The choices of the playback rows: the quality, the languages, when subtitles show and the step down. */
 private fun Choice.playbackChoice(
     state: SettingsUiState,
     actions: SettingsActions,
@@ -129,6 +131,13 @@ private fun Choice.playbackChoice(
                 texts.string(R.string.settings_subtitles),
                 SubtitleMode.entries.map {
                     Option(it.label(texts), null, it == playback.subtitles, pick { actions.onSubtitles(it) })
+                },
+            )
+        Choice.StepDown ->
+            ChoiceContent(
+                texts.string(R.string.settings_step_down),
+                StepDownMode.entries.map {
+                    Option(it.label(texts), it.meaning(texts), it == playback.stepDown, pick { actions.onStepDown(it) })
                 },
             )
         else -> ChoiceContent("", emptyList())

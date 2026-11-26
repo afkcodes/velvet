@@ -73,6 +73,8 @@ internal class RecordingActions(pip: Boolean = true) {
 
                     override fun onSkip() = note("skip")
 
+                    override fun onStepDown() = note("stepDown")
+
                     override fun onPlayEpisode(videoId: String) = note("playEpisode($videoId)")
 
                     override fun onSelectSeason(season: Int) = note("season($season)")

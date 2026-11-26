@@ -7,6 +7,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleColor
 import codes.afk.velvet.core.model.SubtitleEdge
@@ -63,6 +64,7 @@ class PlainStoresTest {
                     matchFrameRate = false,
                     askBeforeResuming = false,
                     findIntroTimings = false,
+                    stepDown = StepDownMode.Ask,
                     storageBuffer = StorageBufferSize.Four,
                     parallelDownloading = ParallelDownloading.Off,
                 ),
@@ -111,6 +113,20 @@ class PlainStoresTest {
         file("p.json").writeText("""{"quality":"Uhd","resume":false}""")
 
         assertEquals(true, preferences().preferences.first().playback.findIntroTimings)
+    }
+
+    @Test
+    fun `a file from before the step-down choice reads it as switching automatically`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd","resume":false}""")
+
+        assertEquals(StepDownMode.Automatic, preferences().preferences.first().playback.stepDown)
+    }
+
+    @Test
+    fun `a step-down choice this version does not know falls back to switching automatically`() = runTest {
+        file("p.json").writeText("""{"stepDown":"Sometimes"}""")
+
+        assertEquals(StepDownMode.Automatic, preferences().preferences.first().playback.stepDown)
     }
 
     @Test

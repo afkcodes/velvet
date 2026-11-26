@@ -18,6 +18,7 @@ import codes.afk.velvet.feature.settings.ui.SettingsTexts
 import codes.afk.velvet.feature.settings.ui.label
 import codes.afk.velvet.feature.settings.ui.languageLabel
 import codes.afk.velvet.feature.settings.ui.offerLine
+import codes.afk.velvet.feature.settings.ui.stepDownRow
 import codes.afk.velvet.feature.settings.ui.storageRows
 
 /** The groups of the phone's page, as `settings.html` has them. */
@@ -111,7 +112,10 @@ private fun playbackRows(
             onClick = { open(Choice.AudioLanguage) },
             icon = RemixIcon.Audio,
         ),
-    ) + playbackSwitchRows(playback, actions, texts) + storageRows(state, actions, texts, open)
+    ) +
+        playbackSwitchRows(playback, actions, texts) +
+        stepDownRow(playback, texts, open, RemixIcon.Layers) +
+        storageRows(state, actions, texts, open)
 }
 
 private fun playbackSwitchRows(

@@ -19,7 +19,7 @@ import codes.afk.velvet.feature.player.PlayerUiState
 /**
  * The moments over the picture, each fading in and out on Uta's `Fade`: the one that holds the middle (starting,
  * resume, a failure, "still watching?") with Back beside it; the up-next card and the credits; the buffer's own glass;
- * Skip intro or recap; the stats.
+ * Skip intro or recap; the step down's notice or offer; the stats.
  */
 @Composable
 internal fun BoxScope.Moments(
@@ -68,6 +68,19 @@ internal fun BoxScope.Moments(
             Modifier.align(Alignment.BottomEnd).padding(end = EdgeEnd, bottom = CreditsFoot).graphicsLayer {
                 alpha = shown()
             },
+        )
+    }
+    // The step down's notice or offer, in Skip's pill on its foot line, in the middle: like Skip, only while the
+    // controls are away, and never over the up-next card.
+    Appearing(
+        state.stepDown.takeIf { look.moment == null && !look.controls && !look.upNext && !state.lock.locked },
+        Feels.Fade,
+    ) { stepDown, shown ->
+        StepDownPill(
+            stepDown,
+            actions,
+            picture,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = CreditsFoot).graphicsLayer { alpha = shown() },
         )
     }
     // The stats stand where the transport does: they step aside while the controls are up, as the mock shows them,

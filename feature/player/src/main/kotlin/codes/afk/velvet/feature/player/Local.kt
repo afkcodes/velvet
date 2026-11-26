@@ -28,6 +28,10 @@ internal data class Local(
     val gesture: GestureUi? = null,
     /** Skip intro or recap, while the playhead is inside such a chapter. */
     val skip: SkipUi? = null,
+    /** The step down's notice, or its offer (see [StepDownModel]). */
+    val stepDown: StepDownUi? = null,
+    /** The last step down made, for the stats. */
+    val steppedDown: SteppedDown? = null,
     /** The episode after the one playing, once the series' episodes are known. */
     val next: String? = null,
     /** What the release playing is. */

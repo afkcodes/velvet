@@ -70,7 +70,7 @@ internal fun storageRows(
             null,
             state.playback.parallelDownloading.label(texts),
             onClick = { open(Choice.ParallelDownloading) },
-            icon = RemixIcon.Layers,
+            icon = RemixIcon.Link,
         ),
     )
 }

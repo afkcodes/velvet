@@ -124,6 +124,20 @@ class SettingsPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
+    fun `When the connection can't keep up says the choice, and picking another calls the action`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithTag("settings:step-down").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Automatically").assertIsDisplayed()
+        compose.onNodeWithTag("settings:step-down").performClick()
+        compose.onNodeWithTag("option:Switch automatically").assertIsDisplayed()
+        compose.onNodeWithText("Offers a lighter release, and switches when you take it.").assertIsDisplayed()
+        compose.onNodeWithTag("option:Ask").performClick()
+
+        assertEquals(listOf("stepDown:Ask"), actions.calls)
+    }
+
+    @Test
     fun `a switch flips with a tap`() {
         show(SettingsSamples.default)
 

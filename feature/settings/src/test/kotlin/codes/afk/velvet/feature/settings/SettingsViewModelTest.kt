@@ -8,6 +8,7 @@ import codes.afk.velvet.core.model.AddonHealth
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
@@ -171,6 +172,7 @@ class SettingsViewModelTest {
             viewModel.onPlayback { it.copy(matchFrameRate = false) }
             viewModel.onPlayback { it.copy(askBeforeResuming = false) }
             viewModel.onPlayback { it.copy(findIntroTimings = false) }
+            viewModel.onPlayback { it.copy(stepDown = StepDownMode.Ask) }
             viewModel.onPlayback { it.copy(storageBuffer = StorageBufferSize.Four) }
             viewModel.onPlayback { it.copy(parallelDownloading = ParallelDownloading.Off) }
             val playback = expectMostRecentItem().playback
@@ -182,6 +184,7 @@ class SettingsViewModelTest {
             assertEquals(false, playback.matchFrameRate)
             assertEquals(false, playback.askBeforeResuming)
             assertEquals(false, playback.findIntroTimings)
+            assertEquals(StepDownMode.Ask, playback.stepDown)
             assertEquals(StorageBufferSize.Four, playback.storageBuffer)
             assertEquals(ParallelDownloading.Off, playback.parallelDownloading)
         }

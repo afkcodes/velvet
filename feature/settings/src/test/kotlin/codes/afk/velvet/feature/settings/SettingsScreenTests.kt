@@ -12,6 +12,7 @@ import androidx.compose.ui.test.pressKey
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
@@ -76,6 +77,7 @@ internal object SettingsSamples {
                     matchFrameRate = true,
                     askBeforeResuming = false,
                     findIntroTimings = false,
+                    stepDown = StepDownMode.Ask,
                 ),
             focusStyle = TvFocusStyle.Loupe,
         )
@@ -148,6 +150,10 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
                 PlaybackSwitch.AskBeforeResuming -> "askBeforeResuming:$on"
                 PlaybackSwitch.FindIntroTimings -> "introTimings:$on"
             }
+    }
+
+    override fun onStepDown(mode: StepDownMode) {
+        calls += "stepDown:$mode"
     }
 
     override fun onStorageBuffer(size: StorageBufferSize) {
@@ -273,6 +279,21 @@ class SettingsTvTest : TvScreenshotTest() {
     }
 
     @Test
+    fun `the step down's row is reached with the remote, and OK on it opens its choice`() {
+        show(SettingsSamples.default)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(5) { key(Key.DirectionDown) }
+        compose.onNodeWithTag("settings:step-down").assertIsFocused()
+
+        key(Key.DirectionCenter)
+        compose.onNodeWithTag("option:Switch automatically").assertIsFocused()
+        compose.onNodeWithTag("option:Never").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(listOf("stepDown:Never"), actions.calls)
+    }
+
+    @Test
     fun `the focus style is chosen on TV`() {
         show(SettingsSamples.default)
         repeat(3) { key(Key.DirectionDown) }
@@ -288,7 +309,7 @@ class SettingsTvTest : TvScreenshotTest() {
         show(SettingsSamples.default)
         key(Key.DirectionDown)
         key(Key.DirectionRight)
-        repeat(5) { key(Key.DirectionDown) }
+        repeat(6) { key(Key.DirectionDown) }
         compose.onNodeWithTag("settings:storage-buffer").assertIsFocused()
         capture("tv-settings-storage")
     }
@@ -298,7 +319,7 @@ class SettingsTvTest : TvScreenshotTest() {
         show(SettingsSamples.playing)
         key(Key.DirectionDown)
         key(Key.DirectionRight)
-        repeat(6) { key(Key.DirectionDown) }
+        repeat(7) { key(Key.DirectionDown) }
         compose.onNodeWithTag("settings:clear-storage").assertIsFocused()
         capture("tv-settings-storage-playing")
     }
@@ -308,7 +329,7 @@ class SettingsTvTest : TvScreenshotTest() {
         show(SettingsSamples.default)
         key(Key.DirectionDown)
         key(Key.DirectionRight)
-        repeat(5) { key(Key.DirectionDown) }
+        repeat(6) { key(Key.DirectionDown) }
 
         key(Key.DirectionCenter)
         compose.onNodeWithTag("option:2 GB").assertIsFocused()
@@ -323,7 +344,7 @@ class SettingsTvTest : TvScreenshotTest() {
         show(SettingsSamples.default)
         key(Key.DirectionDown)
         key(Key.DirectionRight)
-        repeat(7) { key(Key.DirectionDown) }
+        repeat(8) { key(Key.DirectionDown) }
         compose.onNodeWithTag("settings:parallel-downloading").assertIsFocused()
         capture("tv-settings-parallel")
     }
@@ -333,7 +354,7 @@ class SettingsTvTest : TvScreenshotTest() {
         show(SettingsSamples.default)
         key(Key.DirectionDown)
         key(Key.DirectionRight)
-        repeat(7) { key(Key.DirectionDown) }
+        repeat(8) { key(Key.DirectionDown) }
 
         key(Key.DirectionCenter)
         compose.onNodeWithTag("option:Automatic").assertIsFocused()
@@ -347,7 +368,7 @@ class SettingsTvTest : TvScreenshotTest() {
         show(SettingsSamples.playing)
         key(Key.DirectionDown)
         key(Key.DirectionRight)
-        repeat(6) { key(Key.DirectionDown) }
+        repeat(7) { key(Key.DirectionDown) }
 
         key(Key.DirectionCenter)
 
