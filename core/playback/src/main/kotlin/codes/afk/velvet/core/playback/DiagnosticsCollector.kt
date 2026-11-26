@@ -8,6 +8,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import codes.afk.velvet.core.common.redactedHost
 import java.util.Locale
 
 /**
@@ -61,8 +62,8 @@ internal class DiagnosticsCollector(
         recent.reset()
         timing.reset(atMs)
         parts.reset()
-        // The link's host alone is kept: its path and query carry tokens.
-        host = request?.url?.let(TrackMapping::hostOf)
+        // The link's host alone is kept (its path and query carry tokens), and a Tailscale host only as `tailnet`.
+        host = request?.url?.let(TrackMapping::hostOf)?.let(::redactedHost)
         externalSubtitles = request?.subtitles.orEmpty().map { it.id }.toSet()
     }
 

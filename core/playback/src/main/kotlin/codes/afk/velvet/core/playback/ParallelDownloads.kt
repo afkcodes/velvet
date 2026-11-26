@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.playback
 
+import codes.afk.velvet.core.common.redactedHost
 import codes.afk.velvet.core.model.HostConnections
 import codes.afk.velvet.core.model.ParallelDownloading
 import java.time.Clock
@@ -32,7 +33,9 @@ public interface ParallelDownloadsMemory {
  * How many connections at once each read-ahead runs, by the host its link names (before any redirect): one while the
  * viewer has parallel downloading off, or for a host that refused more this run ([limit]); what the host served best
  * when it was measured within the last week ([FRESH_FOR], remembered for the process and in [memory]); else none known,
- * and the read-ahead probes ([ConnectionProbe]) and tells what it [learned].
+ * and the read-ahead probes ([ConnectionProbe]) and tells what it [learned]. Hosts are kept as [redactedHost] gives
+ * them: a Tailscale host, which a plain store never holds, is `tailnet`, and every one shares that entry (the owner's
+ * home server is one path whatever its name).
  */
 @Singleton
 internal class ParallelDownloads
@@ -43,21 +46,23 @@ constructor(private val memory: ParallelDownloadsMemory, private val clock: Cloc
 
     /** The connections a read-ahead from [host] runs; null when they are to be probed. */
     suspend fun connectionsFor(host: String?): Int? {
-        if (host == null || host in limited || memory.choice().first() == ParallelDownloading.Off) return 1
-        val learned = known[host] ?: memory.remembered(host)?.also { known[host] = it }
+        val kept = host?.let(::redactedHost)
+        if (kept == null || kept in limited || memory.choice().first() == ParallelDownloading.Off) return 1
+        val learned = known[kept] ?: memory.remembered(kept)?.also { known[kept] = it }
         return learned?.takeIf { it.isFresh() }?.connections?.coerceIn(1, ReadAhead.MAX_CONNECTIONS)
     }
 
     /** [host] serves best with [connections], as a probe just measured. */
     suspend fun learned(host: String, connections: Int) {
+        val kept = redactedHost(host)
         val learned = HostConnections(connections, clock.instant())
-        known[host] = learned
-        memory.remember(host, learned)
+        known[kept] = learned
+        memory.remember(kept, learned)
     }
 
     /** [host] refused more connections: one, for the rest of this run. What was learned of it is kept. */
     fun limit(host: String) {
-        limited += host
+        limited += redactedHost(host)
     }
 
     private fun HostConnections.isFresh(): Boolean {

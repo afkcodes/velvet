@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.Cache
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.common.redactedHost
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
@@ -133,7 +134,7 @@ internal class ReadAhead(
         // Keeps what the probe chose for the host, once it has.
         private suspend fun learn(host: String) {
             val best = connections.learned.filterNotNull().first()
-            logger.debug(TAG, "$host serves fastest over $best connections")
+            logger.debug(TAG, "${redactedHost(host)} serves fastest over $best connections")
             parallel.learned(host, best)
         }
 
@@ -326,7 +327,7 @@ internal class ReadAhead(
         private fun limit(why: String) {
             connections.limit()
             host?.let {
-                logger.debug(TAG, "$it $why; one connection from now on")
+                logger.debug(TAG, "${redactedHost(it)} $why; one connection from now on")
                 parallel.limit(it)
             }
             backOff(why)

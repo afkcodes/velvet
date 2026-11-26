@@ -88,7 +88,7 @@ internal class GatedServer : DataSource.Factory {
         changed.signalAll()
     }
 
-    /** Waits (a few seconds at most) until every read let through is made and [connections] wait at the gate. */
+    /** Waits until every read let through is made and [connections] wait: 20 s at most, as a full check is slow. */
     fun settle(connections: Int) = lock.withLock {
         var left = TimeUnit.SECONDS.toNanos(SETTLE_SECONDS)
         while (arrived - through != connections.toLong() || through < allowed) {
@@ -165,7 +165,7 @@ internal class GatedServer : DataSource.Factory {
 
     private companion object {
         const val READ_BYTES = TEST_PIECE / 16
-        const val SETTLE_SECONDS = 5L
+        const val SETTLE_SECONDS = 20L
 
         fun refusal(status: Int, dataSpec: DataSpec) =
             HttpDataSource.InvalidResponseCodeException(status, null, null, emptyMap(), dataSpec, ByteArray(0))

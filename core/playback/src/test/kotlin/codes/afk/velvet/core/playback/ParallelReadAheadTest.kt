@@ -66,13 +66,16 @@ class ParallelReadAheadTest {
     }
 
     /** Follows the file over the gated server, its bookkeeping and downloads on the IO dispatcher. */
-    private suspend fun TestScope.follow(storage: MediaStorage = testStorage(1_000_000, Dispatchers.IO)): Cache {
+    private suspend fun TestScope.follow(
+        storage: MediaStorage = testStorage(1_000_000, Dispatchers.IO),
+        link: String = FIRST_LINK,
+    ): Cache {
         val cache = checkNotNull(storage.cache())
         readAhead =
             ReadAhead(storage, server, parts, parallel, logger, TEST_PLAN, TRIAL_MS) { elapsedMs.get() }
                 .apply {
                     open()
-                    follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
+                    follow(backgroundScope, TEST_KEY, link, player)
                 }
         return cache
     }
@@ -314,11 +317,26 @@ class ParallelReadAheadTest {
         advanceTimeBy(60_000)
         runCurrent()
 
-        assertTrue(network.requests().map { it.first }.all { it in pieces(1, 2, 3, 4) })
+        val asked = network.requests().map { it.first }
+        assertTrue(asked.isNotEmpty() && asked.all { it in pieces(1, 2, 3, 4) })
 
         advanceTimeBy(60_000)
         runCurrent()
         assertEquals(emptyList<Pair<Long, Long>>(), network.requests())
+    }
+
+    @Test
+    fun `a tailnet host is logged as tailnet, never by its name`() = gated {
+        server.refuseExtra = 503
+        follow(link = "https://box.fake-tailnet.ts.net/d/film.mkv?token=fake")
+        parts.cursor.claim(holds(0))
+        server.settle(1)
+        repeat(TRIAL_SECONDS) { second(reads = 1, connections = 1) }
+
+        logged("one connection from now on")
+
+        assertTrue(logger.lines.value.any { "tailnet answered busy; one connection from now on" in it })
+        assertFalse(logger.lines.value.any { "ts.net" in it || "fake-tailnet" in it || "token" in it })
     }
 
     @Test
@@ -350,6 +368,6 @@ class ParallelReadAheadTest {
         const val READS_A_PIECE = 16
         const val READ_BYTES = 64
         const val MAX_ROUNDS = 50
-        const val WAIT_MS = 5_000L
+        const val WAIT_MS = 20_000L
     }
 }
