@@ -47,7 +47,8 @@ class ReadAheadTest {
     private suspend fun TestScope.follow(network: FakeNetwork, budget: Long = 1_000_000): MediaStorage {
         val storage = testStorage(budget, StandardTestDispatcher(testScheduler))
         storage.cache()
-        val readAhead = ReadAhead(storage, network, parts, RecordingLogger(), ReadAheadPlan(TEST_PIECE))
+        val readAhead =
+            ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), ReadAheadPlan(TEST_PIECE))
         readAhead.open()
         readAhead.follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         return storage
@@ -141,7 +142,8 @@ class ReadAheadTest {
         val network = FakeNetwork(FIRST_LINK)
         val storage = testStorage(1_000_000, StandardTestDispatcher(testScheduler))
         storage.cache()
-        val readAhead = ReadAhead(storage, network, parts, RecordingLogger(), ReadAheadPlan(TEST_PIECE))
+        val readAhead =
+            ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), ReadAheadPlan(TEST_PIECE))
         readAhead.open()
         readAhead.follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         assertTrue(storage.state.value.inUse)
@@ -165,7 +167,8 @@ class ReadAheadTest {
             }
         val storage = testStorage(1_000_000, Dispatchers.IO)
         val cache = storage.cache()!!
-        val readAhead = ReadAhead(storage, network, parts, RecordingLogger(), ReadAheadPlan(TEST_PIECE))
+        val readAhead =
+            ReadAhead(storage, network, parts, oneConnection(), RecordingLogger(), ReadAheadPlan(TEST_PIECE))
         readAhead.open()
         readAhead.follow(backgroundScope, TEST_KEY, FIRST_LINK, player)
         parts.cursor.claim(holds(0))

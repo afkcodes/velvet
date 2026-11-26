@@ -37,6 +37,18 @@ public enum class StorageBufferSize(public val gigabytes: Int) {
     }
 }
 
+/**
+ * Whether the storage buffer's read-ahead may fetch the film over several connections at once (Settings › Playback ›
+ * Parallel downloading), which is faster where a server caps each connection.
+ */
+public enum class ParallelDownloading {
+    /** Up to four connections, where Velvet has measured that more are faster with that server. */
+    Automatic,
+
+    /** One connection always. */
+    Off,
+}
+
 /** How a focused card looks on TV (docs/adr/0013): the three styles the design system offers. */
 public enum class TvFocusStyle {
     Projector,
@@ -59,6 +71,8 @@ public data class PlaybackPreferences(
     val findIntroTimings: Boolean = true,
     /** How much the storage buffer may hold. */
     val storageBuffer: StorageBufferSize = StorageBufferSize.Two,
+    /** Whether the read-ahead may use several connections at once. */
+    val parallelDownloading: ParallelDownloading = ParallelDownloading.Automatic,
 )
 
 /** Everything the viewer can set in Settings and that is not a secret. */

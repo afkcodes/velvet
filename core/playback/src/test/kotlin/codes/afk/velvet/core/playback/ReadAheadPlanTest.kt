@@ -46,6 +46,15 @@ class ReadAheadPlanTest {
     }
 
     @Test
+    fun `the next piece is one no other connection fetches`() {
+        val fetching = setOf(Piece(300, 400), Piece(500, 600))
+
+        assertEquals(Piece(400, 500), plan.nextPiece(claim, 250, 500, inFlight = fetching) { _, _ -> 0 })
+        val all = fetching + Piece(400, 500) + Piece(600, 700) + Piece(700, 800)
+        assertNull(plan.nextPiece(claim, 250, 500, inFlight = all) { _, _ -> 0 })
+    }
+
+    @Test
     fun `nothing is next once everything up to the window's end is held`() {
         assertNull(plan.nextPiece(claim, position = 250, aheadBytes = 500) { _, length -> length })
     }

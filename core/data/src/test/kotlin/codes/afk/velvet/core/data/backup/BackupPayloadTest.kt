@@ -9,6 +9,7 @@ import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
@@ -52,6 +53,7 @@ internal val everyPart: BackupData =
                     askBeforeResuming = false,
                     findIntroTimings = false,
                     storageBuffer = StorageBufferSize.One,
+                    parallelDownloading = ParallelDownloading.Off,
                 ),
                 TvFocusStyle.Depth,
                 SubtitleStyle(
@@ -166,6 +168,18 @@ class BackupPayloadTest {
         assertEquals(
             StorageBufferSize.Two,
             (decode(before) as Outcome.Success).value.preferences.playback.storageBuffer,
+        )
+    }
+
+    @Test
+    fun `a backup made before parallel downloading restores it as automatic`() {
+        val before =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"quality":"Uhd","storageBuffer":"Four"}}}"""
+
+        assertEquals(
+            ParallelDownloading.Automatic,
+            (decode(before) as Outcome.Success).value.preferences.playback.parallelDownloading,
         )
     }
 

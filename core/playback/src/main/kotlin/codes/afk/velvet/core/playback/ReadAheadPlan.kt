@@ -29,8 +29,8 @@ internal data class Piece(val start: Long, val end: Long) {
 
 /**
  * How the read-ahead plans, as arithmetic over the cache's answers. A file is cut into pieces of [pieceBytes] from its
- * start; the player reads one piece at a time ([PieceReads]) and the read-ahead fetches whole pieces after it, so the
- * two never write the same stretch. Tests use small pieces.
+ * start; the player reads one piece at a time ([PieceReads]) and the read-ahead fetches whole pieces after it, each
+ * connection its own, so no two ever write the same stretch. Tests use small pieces.
  */
 internal class ReadAheadPlan(val pieceBytes: Long = PIECE_BYTES) {
     /** Where the piece holding [position] ends. */
@@ -43,15 +43,23 @@ internal class ReadAheadPlan(val pieceBytes: Long = PIECE_BYTES) {
     fun firstPieceEnd(position: Long): Long = pieceEnd(position + pieceBytes)
 
     /**
-     * The first piece after the player's [claim] that the cache does not hold whole ([cachedBytes] of a stretch), up to
-     * [aheadBytes] past where the player reads ([position]); null when everything up to there is held.
+     * The first piece after the player's [claim] that the cache does not hold whole ([cachedBytes] of a stretch) and no
+     * connection fetches ([inFlight]), up to [aheadBytes] past where the player reads ([position]); null when
+     * everything up to there is held or on its way.
      */
-    fun nextPiece(claim: Claim, position: Long, aheadBytes: Long, cachedBytes: (Long, Long) -> Long): Piece? {
+    fun nextPiece(
+        claim: Claim,
+        position: Long,
+        aheadBytes: Long,
+        inFlight: Set<Piece> = emptySet(),
+        cachedBytes: (Long, Long) -> Long,
+    ): Piece? {
         val until = min(max(position, claim.start) + aheadBytes, claim.length)
         var start = claim.end
         while (start < until) {
             val piece = Piece(start, min(start + pieceBytes, claim.length))
-            if (cachedBytes(piece.start, piece.length) < piece.length) return piece
+            val free = inFlight.none { it.start < piece.end && piece.start < it.end }
+            if (free && cachedBytes(piece.start, piece.length) < piece.length) return piece
             start = piece.end
         }
         return null

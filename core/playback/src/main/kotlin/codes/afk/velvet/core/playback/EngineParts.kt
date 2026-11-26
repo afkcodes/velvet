@@ -53,17 +53,25 @@ internal class EngineParts(
 }
 
 /**
- * Whether the read-ahead is downloading a piece of the media playing. Its bytes count in [EngineParts.downloads] like
- * the player's own, so anything that measures the connection while the player loads counts this time as loading too:
- * the network is busy for the title when the player is loading or this is [downloading].
+ * Whether the read-ahead is downloading pieces of the media playing, and over how many [connections] (one a piece). Its
+ * bytes count in [EngineParts.downloads] like the player's own, so anything that measures the connection while the
+ * player loads counts this time as loading too: the network is busy for the title when the player is loading or this is
+ * [downloading].
  */
 internal class ReadAheadActivity {
     private val busy = MutableStateFlow(false)
 
     val downloading: StateFlow<Boolean> = busy.asStateFlow()
 
-    fun downloading(now: Boolean) {
-        busy.value = now
+    /** The connections it downloads over now; 0 while it isn't downloading. */
+    @Volatile
+    var connections: Int = 0
+        private set
+
+    /** It downloads over [connections] now (none: it has stopped). */
+    fun downloading(connections: Int) {
+        this.connections = connections
+        busy.value = connections > 0
     }
 }
 

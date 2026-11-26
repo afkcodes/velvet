@@ -15,8 +15,8 @@ internal const val AIOSTREAMS_ACCOUNT_FILE = "aiostreams_account.enc"
 
 /**
  * The plain (non-secret) files: the viewer's choices, their recent searches, how the add-ons answered, what they set in
- * the player, the quality videos are offered in, when the last backup was made, the episodes' intro timings and the
- * connection's usual speed.
+ * the player, the quality videos are offered in, when the last backup was made, the episodes' intro timings, the
+ * connection's usual speed and how many connections at once each host served fastest.
  */
 internal const val PREFERENCES_FILE = "preferences.json"
 internal const val RECENT_SEARCHES_FILE = "recent_searches.json"
@@ -26,6 +26,7 @@ internal const val QUALITY_FILE = "quality.json"
 internal const val LAST_BACKUP_FILE = "last_backup.json"
 internal const val INTRO_TIMINGS_FILE = "intro_timings.json"
 internal const val CONNECTION_SPEED_FILE = "connection_speed.json"
+internal const val HOST_CONNECTIONS_FILE = "host_connections.json"
 
 /** DataStore does all its reading and writing on this scope, on the app's injected IO dispatcher. */
 internal fun scopeOn(ioDispatcher: CoroutineDispatcher) = CoroutineScope(SupervisorJob() + ioDispatcher)

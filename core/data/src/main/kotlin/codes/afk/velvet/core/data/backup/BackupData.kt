@@ -7,6 +7,7 @@ import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
@@ -87,6 +88,8 @@ internal data class PreferencesJson(
     val subtitleStyle: SubtitleStyleJson? = null,
     /** Optional within version 1: a backup made before the storage buffer restores its default. */
     val storageBuffer: String = StorageBufferSize.Two.name,
+    /** Optional within version 1: a backup made before parallel downloading restores its default. */
+    val parallelDownloading: String = ParallelDownloading.Automatic.name,
 )
 
 @Serializable
@@ -181,6 +184,7 @@ private fun AppPreferences.toJson() =
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toJson(),
         storageBuffer = playback.storageBuffer.name,
+        parallelDownloading = playback.parallelDownloading.name,
     )
 
 private fun SubtitleStyle.toJson() =
@@ -208,6 +212,7 @@ private fun PreferencesJson.toModel() =
                 askBeforeResuming = askBeforeResuming,
                 findIntroTimings = findIntroTimings,
                 storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
+                parallelDownloading = parallelDownloading.asEnum(ParallelDownloading.Automatic),
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
         subtitleStyle = subtitleStyle?.toModel() ?: SubtitleStyle(),

@@ -101,7 +101,12 @@ class MediaStorageTest {
     fun `a player holds the storage buffer from when it opens until it is released`() = runTest {
         val storage = storage()
         val controller =
-            createPlayerController(RuntimeEnvironment.getApplication(), backgroundScope, RecordingLogger(), storage)
+            createPlayerController(
+                RuntimeEnvironment.getApplication(),
+                backgroundScope,
+                RecordingLogger(),
+                StorageFill(storage, oneConnection()),
+            )
         assertTrue(storage.state.value.inUse)
 
         controller.release()
