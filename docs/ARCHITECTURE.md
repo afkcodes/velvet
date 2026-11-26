@@ -252,8 +252,10 @@ no Media3 type is public.
   stream link is never kept: only its host. Codec strings, colour and HDR metadata are read into words by pure mappings
   (`CodecStrings`, `VideoDetailsMapping`, `TrackMapping`). `PlayerController.sustainedSpeed` samples what the connection sustains, only
   while collected (the player's ViewModel hands each sample to `ConnectionSpeedRepository`): the `DownloadMeter`'s bytes over
-  the time the player spends loading, read at each change of loading and each second, one sample per 10 s of loading,
-  each video's first 3 s left out (`SustainedSpeedMeter`, pure).
+  the time the network is busy for the title (`EngineParts.networkBusy`: the read-ahead downloading, or the player
+  loading through an open network transfer, never from the storage buffer), read at each change of loading, the
+  player's or the read-ahead's, and each second, one sample per 10 s of it, each video's first 3 s left out
+  (`SustainedSpeedMeter`, pure).
 - **State** comes from one place: `PlayerStateMachine` rebuilds `PlayerState` from the player after every batch of
   events; `StatusMapping`, `PlaybackErrors`, `TrackLabeler` and `TrackDefaults` are pure and tested on the JVM.
 - **Storage buffer** (S2). A file's media is read through Media3's `SimpleCache`, one per process (`MediaStorage`, in
@@ -273,8 +275,8 @@ no Media3 type is public.
   it gives up a piece the player reaches or a seek leaves out (keeping what came), makes room within the budget by
   dropping what the player passed longest ago (so the least-recently-used rule never takes what is ahead), backs off
   after a failure, stops at a refused link (the player's link recovery brings a new one) and stops when the title
-  closes. While it downloads, `EngineParts.readAhead` says so, and its bytes count in the `DownloadMeter`; what is read
-  back from storage never does. A release is stored under its identity (`ReleaseIdentity`: the add-on's key, file name,
+  closes. While it downloads, `EngineParts.readAhead` says so, and its bytes count in the `DownloadMeter`, so the
+  connection's sustained speed (S1) is measured from its downloads too; what is read back from storage never counts. A release is stored under its identity (`ReleaseIdentity`: the add-on's key, file name,
   size, info hash when known; hashed), so a recovered link reads what the expired one downloaded; a bare link under the
   link without its query (hashed too). Players hold the storage buffer while open (`acquire`/`release`): Clear and a
   new budget wait until none is.

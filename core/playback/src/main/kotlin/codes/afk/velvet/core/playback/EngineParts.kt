@@ -7,6 +7,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.upstream.DefaultAllocator
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,14 @@ internal class EngineParts(
     val storage: StorageReadings = StorageReadings(),
     val readAhead: ReadAheadActivity = ReadAheadActivity(),
 ) {
+    /**
+     * Whether the network is busy for the title now: the read-ahead is downloading, or the player is loading
+     * ([playerLoading]) through a network transfer. The player loading from the storage buffer is not: no byte crosses
+     * the network then, so a measure of the connection taken "while loading" must not count that time.
+     */
+    fun networkBusy(playerLoading: Boolean): Boolean =
+        readAhead.downloading.value || (playerLoading && downloads.transferring)
+
     /** New media: what was measured of the media before no longer applies. The downloads count on for the player. */
     fun reset() {
         tracks.clear()
@@ -80,17 +89,26 @@ internal class StorageReadings {
 @OptIn(UnstableApi::class)
 internal class DownloadMeter : TransferListener {
     private val bytes = AtomicLong()
+    private val open = AtomicInteger()
 
     val downloadedBytes: Long
         get() = bytes.get()
 
+    /** Whether a network transfer is open now: a request is being answered, or the player's waits to be read on. */
+    val transferring: Boolean
+        get() = open.get() > 0
+
     override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
 
-    override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+    override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {
+        if (isNetwork) open.incrementAndGet()
+    }
 
     override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
         if (isNetwork) bytes.addAndGet(bytesTransferred.toLong())
     }
 
-    override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+    override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {
+        if (isNetwork) open.decrementAndGet()
+    }
 }

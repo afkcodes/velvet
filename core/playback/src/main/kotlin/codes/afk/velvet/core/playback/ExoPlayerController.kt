@@ -90,12 +90,16 @@ internal class ExoPlayerController(
     /** When the video now prepared was prepared, on the player's clock: speed is measured again from there. */
     private var preparedAtMs = 0L
 
-    // Told at every change of loading, for the window's edges, and each second, for a window that fills mid-load.
+    // Told at every change of loading, the player's or the read-ahead's, for the window's edges, and each second, for
+    // a window that fills mid-load. Loading counts only while the network is busy for the title
+    // (EngineParts.networkBusy):
+    // the read-ahead's downloads count, the player's reads from the storage buffer don't.
     override val sustainedSpeed: Flow<Long> = callbackFlow {
         val meter = SustainedSpeedMeter()
         val read = {
             val now = player.clock.elapsedRealtime()
-            meter.update(preparedAtMs, now, parts.downloads.downloadedBytes, player.isLoading)?.let { trySend(it) }
+            val busy = parts.networkBusy(player.isLoading)
+            meter.update(preparedAtMs, now, parts.downloads.downloadedBytes, busy)?.let { trySend(it) }
         }
         val listener =
             object : Player.Listener {
@@ -104,6 +108,7 @@ internal class ExoPlayerController(
                 }
             }
         player.addListener(listener)
+        launch { parts.readAhead.downloading.collect { read() } }
         launch {
             while (true) {
                 read()
