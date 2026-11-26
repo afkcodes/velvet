@@ -139,12 +139,13 @@ class StepDownTest {
     }
 
     @Test
-    fun `on a phone a fitting 2160p shows as 1080p, so S1's rules take it for its higher bitrate`() {
-        // S1 counts heights above the screen's as the screen's: the 2160p WEB (14.1 Mb/s) and the 1080p BDRip (14.0)
-        // both keep Dolby Vision at 1080 lines here, and the higher bitrate wins.
-        val offered = arrayOf(bdRipDolbyVision, webDolbyVision, bluRayStandard)
+    fun `on a 1080p phone the 1080p beats a 2160p that shows the same there, on a 4K TV the 2160p wins`() {
+        // The 2160p WEB (14.1 Mb/s) and the 1080p BDRip (14.0) both keep Dolby Vision at 1080 lines on the phone: the
+        // one no taller than its screen shows the same picture for less decoding. The TV shows the WEB's 2160.
+        val offered = arrayOf(webDolbyVisionHdr10Plus, bdRipDolbyVision, webStandard, webDolbyVision, bluRayStandard)
 
-        assertEquals(webDolbyVision, lighter(remux, *offered, device = phone))
+        assertEquals(bdRipDolbyVision, lighter(remux, *offered, device = phone))
+        assertEquals(webDolbyVision, lighter(remux, *offered, device = tv))
     }
 
     @Test

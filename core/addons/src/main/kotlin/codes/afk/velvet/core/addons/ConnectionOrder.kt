@@ -31,6 +31,8 @@ private class Candidate(
     val ranked: Ranked,
     /** Its height as the screen shows it: never taller than the screen; null when it doesn't say. */
     val shownHeight: Int?,
+    /** Taller than the screen: it shows what one of the screen's height shows, and costs more to decode. */
+    val tallerThanScreen: Boolean,
     /** Its dynamic range as the device shows it, best first: Dolby Vision, HDR10+, HDR10, then standard. */
     val range: Int,
     val edition: Edition?,
@@ -48,8 +50,9 @@ private class Candidate(
  * - When the first doesn't fit, the fitting ones come first, ordered to keep what this screen shows of it: the
  *   preferred quality, with heights above the screen's counting as the screen's (a 4K release shows a 1080p phone no
  *   more than a 1080p one does); then the dynamic range as the device shows it, and the height, each counting as kept
- *   when it is at least the first's; then the first's edition, the viewer's audio language, and the highest bitrate (a
- *   better encode of the same height before a starved one).
+ *   when it is at least the first's; then the first's edition, the viewer's audio language, one no taller than the
+ *   screen before one taller (on a 1080p phone a 2160p release shows what a 1080p one does, for more battery and heat),
+ *   and the highest bitrate (a better encode of the same height before a starved one).
  * - Those that don't fit come after, as when none fits, nearness first: those at or under the full speed (they play,
  *   with little headroom), kept as the fitting ones are; then those over it, in steps of 15 % of the speed over, the
  *   nearest step first and, within a step, those keeping the first's dynamic range, then the smaller overshoot. So a
@@ -103,6 +106,7 @@ internal class FitOrder(
         return Candidate(
             ranked = ranked,
             shownHeight = height?.let { screen?.let { lines -> min(it, lines) } ?: it },
+            tallerThanScreen = height != null && screen != null && height > screen,
             range = shownRangeOf(described.traits, device)?.ordinal ?: DynamicRange.entries.size,
             edition = editionOf(text),
             lacksLanguage = lacksLanguage(text, viewing.audioLanguages),
@@ -116,6 +120,7 @@ internal class FitOrder(
             { heightLost(it, first) },
             { it.edition != first.edition },
             { it.lacksLanguage },
+            { it.tallerThanScreen },
             { highestFirst(it.bitrate) },
         )
 

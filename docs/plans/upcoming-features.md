@@ -35,7 +35,9 @@ below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
      a fitting 1080p as readily as a 4K; a 4K TV keeps 4K), and the dynamic range counts as the device shows it
      (Dolby Vision, HDR10+, HDR10, SDR): a fitting release that keeps it comes before one that loses it.
   3. **Video-aware.** Then the first's edition where names say (Extended, Director's Cut, IMAX, Unrated), the viewer's
-     audio language, then the highest bitrate: a better encode of the same height beats a starved one.
+     audio language, then one no taller than the screen before one taller (the architect's review of #70: on a 1080p
+     phone a 2160p release shows what a 1080p one does, for more battery and heat; a 4K TV is unchanged), then the
+     highest bitrate: a better encode of the same height beats a starved one.
   4. **When nothing fits.** Nearness first (the architect's review of #68): those at or under the full speed, kept as
      in 2 and 3; then those over it in steps of 15 % of the speed, the nearest step first and, within a step, the
      first's dynamic range kept, then the smaller overshoot (S2's storage buffer absorbs a little). A Dolby Vision
@@ -77,10 +79,12 @@ connections are more workers taking the next pieces. Not yet verified on a devic
   - Switch automatically shows a short notice: "Switched to 1080p to keep playing".
   - Ask shows a pill to switch.
 - **Limits.** It never steps up mid-film, and never below 720p without asking.
-- **As built.** The download rate is the speed the connection sustains while the player loads (S1's samples), so a
-  size-capped buffer that sits full under 20 s of a remux never reads as slow. The language kept is the audio track
-  heard. Ask's pill goes after 20 s in view, the notice after 4 s; Never watches nothing at all. See
-  `docs/specs/player.md`.
+- **As built.** The download rate is the speed the connection sustains while the network is busy for the film (S1's
+  samples, which S2 takes from files only, never HLS, DASH or live), so a size-capped buffer that sits full under 20 s
+  of a remux never reads as slow. The buffer ahead is the player's and, after it, what S2's storage holds, so minutes
+  stored never step down early. The language kept is the audio track heard. Ask's pill goes after 20 s in view, the
+  notice after 4 s; Never watches nothing at all. On a 1080p phone a fitting 1080p is taken over a 2160p that shows the
+  same there (S1's screen rule, above). See `docs/specs/player.md`.
 
 ## Chosen next (2026-11-26)
 
