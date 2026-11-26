@@ -92,12 +92,26 @@ internal sealed interface Choice {
     data class Addon(val key: String) : Choice
 }
 
-/** One line of a choice: [onPick] null means it is only to be read (the licences). */
+/**
+ * One line of a choice: [onPick] null means it is only to be read (the licences). [tag] is a word beside the label
+ * ("Default"), which the phone's sheet shows. An [icon] makes it something to do rather than a choice (an add-on's Move
+ * up, Remove): the phone shows such options as the action sheet's rows.
+ */
 @Immutable
-internal data class Option(val label: String, val detail: String?, val selected: Boolean, val onPick: (() -> Unit)?)
+internal data class Option(
+    val label: String,
+    val detail: String?,
+    val selected: Boolean,
+    val onPick: (() -> Unit)?,
+    val tag: String? = null,
+    val icon: RemixIcon? = null,
+)
 
-/** A choice as a dialog shows it. */
-@Immutable internal data class ChoiceContent(val title: String, val options: List<Option>)
+/**
+ * A choice as the phone's sheet or TV's dialog shows it: its [title], what it does under it ([line], on the sheet) and
+ * its [options].
+ */
+@Immutable internal data class ChoiceContent(val title: String, val options: List<Option>, val line: String? = null)
 
 internal fun PreferredQuality.label(texts: SettingsTexts): String =
     texts.string(

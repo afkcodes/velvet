@@ -67,6 +67,8 @@ public enum class RemixIcon(
     Offline("wifi-off"),
     Refresh("refresh"),
     Delete("delete-bin"),
+    ArrowUp("arrow-up"),
+    ArrowDown("arrow-down"),
 
     // The phone player (its mock): the 10-second jumps are line at rest and fill under the finger, as its other glass.
     Replay10("replay-10"),

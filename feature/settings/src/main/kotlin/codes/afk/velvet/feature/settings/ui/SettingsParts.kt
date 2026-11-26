@@ -112,8 +112,9 @@ private fun ValueEnd(row: SettingsRow.Value) {
 }
 
 /**
- * A choice in a dialog: a card with the [content]'s title and its options, the current one ticked. On the phone an
- * option is tapped; on TV it is a list row and focus starts on the current one. Back or a tap outside closes it.
+ * A choice in a dialog, TV's and the phone's where there is no sheet: a card with the [content]'s title and its
+ * options, the current one ticked. On the phone an option is tapped; on TV it is a list row and focus starts on the
+ * current one. Back or a tap outside closes it.
  */
 @Composable
 internal fun ChoiceDialog(content: ChoiceContent, tv: Boolean, onDismiss: () -> Unit) {

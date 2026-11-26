@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -23,8 +24,7 @@ import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
-import codes.afk.velvet.feature.settings.ui.phone.QUALITY_SHEET
-import codes.afk.velvet.feature.settings.ui.phone.STORAGE_SHEET
+import codes.afk.velvet.feature.settings.ui.phone.CHOICE_SHEET
 import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,7 +82,7 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         show(SettingsSamples.chosen)
         compose.onNodeWithTag("settings:quality").performClick()
         compose.waitForIdle()
-        assertTrue(sheet.isShowing(QUALITY_SHEET))
+        assertTrue(sheet.isShowing(CHOICE_SHEET))
         captureWindow("phone-settings-quality-choice")
     }
 
@@ -111,14 +111,46 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("sheet:choice:4K").assertIsNotSelected()
     }
 
+    /**
+     * "When the connection can't keep up" as the sheet: three options with what each does, Switch automatically ticked.
+     */
+    @Test
+    fun stepDownChoice() {
+        show(SettingsSamples.default)
+        compose.onNodeWithTag("settings:step-down").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(sheet.isShowing(CHOICE_SHEET))
+        compose.onNodeWithTag("sheet:choice:Switch automatically").assertIsSelected()
+        captureWindow("phone-settings-step-down-choice")
+    }
+
+    /** A long list (the audio languages) opens with its current choice in view, though it is past the sheet's fold. */
+    @Test
+    fun languageChoiceShowsTheCurrentOne() {
+        show(SettingsSamples.default.let { it.copy(playback = it.playback.copy(audioLanguage = "ru")) })
+        compose.onNodeWithTag("settings:audio-language").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("sheet:choice:Russian").assertIsDisplayed().assertIsSelected()
+        captureWindow("phone-settings-language-choice")
+    }
+
+    /** The licences as the sheet: long names wrap onto more lines, none is cut off. */
+    @Test
+    fun licencesChoice() {
+        show(SettingsSamples.default)
+        compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
+        compose.waitForIdle()
+        captureWindow("phone-settings-licences-choice")
+    }
+
     @Test
     fun `a language and the subtitle choices are picked the same way`() {
         show(SettingsSamples.default)
 
         compose.onNodeWithTag("settings:audio-language").performClick()
-        compose.onNodeWithTag("option:French").performClick()
+        compose.onNodeWithTag("sheet:choice:French").performClick()
         compose.onNodeWithTag("settings:subtitles").performScrollTo().performClick()
-        compose.onNodeWithTag("option:Off").performClick()
+        compose.onNodeWithTag("sheet:choice:Off").performClick()
 
         assertEquals(listOf("audio:fr", "subtitles:Off"), actions.calls)
     }
@@ -130,9 +162,9 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("settings:step-down").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Switch").assertIsDisplayed()
         compose.onNodeWithTag("settings:step-down").performClick()
-        compose.onNodeWithTag("option:Switch automatically").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:choice:Switch automatically").assertIsDisplayed()
         compose.onNodeWithText("Offers a lighter release, and switches when you take it.").assertIsDisplayed()
-        compose.onNodeWithTag("option:Ask").performClick()
+        compose.onNodeWithTag("sheet:choice:Ask").performClick()
 
         assertEquals(listOf("stepDown:Ask"), actions.calls)
     }
@@ -174,7 +206,7 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         show(SettingsSamples.default)
         compose.onNodeWithTag("settings:storage-buffer").performScrollTo().performClick()
         compose.waitForIdle()
-        assertTrue(sheet.isShowing(STORAGE_SHEET))
+        assertTrue(sheet.isShowing(CHOICE_SHEET))
         captureWindow("phone-settings-storage-choice")
     }
 
@@ -226,9 +258,13 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("settings:parallel-downloading").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Automatic").assertIsDisplayed().performClick()
         compose.onNodeWithText("One connection at a time").assertIsDisplayed()
-        compose.onNodeWithTag("option:Off").performClick()
+        assertTrue(sheet.isShowing(CHOICE_SHEET))
+        compose.onNodeWithTag("sheet:choice:Automatic").assertIsSelected()
+        compose.onNodeWithTag("sheet:choice:Off").performClick()
+        compose.waitForIdle()
 
         assertEquals(listOf("parallel:Off"), actions.calls)
+        assertFalse(sheet.isOpen)
         compose.onNodeWithTag("settings:dialog").assertDoesNotExist()
     }
 
@@ -247,9 +283,9 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         show(SettingsSamples.default)
 
         compose.onNodeWithTag("settings:addon/k2").performTouchInput { longClick() }
-        compose.onNodeWithTag("option:Move up").performClick()
+        compose.onNodeWithTag("sheet:action:Move up").performClick()
         compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
-        compose.onNodeWithTag("option:Remove").performClick()
+        compose.onNodeWithTag("sheet:action:Remove").performClick()
         compose.onNodeWithTag("settings:add").performClick()
 
         assertEquals(listOf("move:k2:up", "remove:k1", "add"), actions.calls)
@@ -261,8 +297,8 @@ class SettingsPhoneTest : PocoScreenshotTest() {
 
         compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
 
-        compose.onNodeWithTag("option:Move up").assertDoesNotExist()
-        compose.onNodeWithTag("option:Move down").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:action:Move up").assertDoesNotExist()
+        compose.onNodeWithTag("sheet:action:Move down").assertIsDisplayed()
     }
 
     @Test
@@ -281,7 +317,9 @@ class SettingsPhoneTest : PocoScreenshotTest() {
 
         compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
 
-        compose.onNodeWithTag("option:Coil").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:choice:Coil").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag("sheet:choice:Coil").performClick()
+        assertTrue(sheet.isShowing(CHOICE_SHEET))
     }
 
     @Test

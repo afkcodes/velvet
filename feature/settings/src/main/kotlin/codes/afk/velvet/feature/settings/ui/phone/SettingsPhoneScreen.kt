@@ -67,8 +67,8 @@ private const val PROBLEM_MILLIS = 4_000L
  * Settings on the phone, the mock's `settings.html`: Back, a circle of frost, over the page; the title; then the groups
  * on their quiet cards (add-ons, playback, subtitles, about), every row with its glyph, and a line at the foot. It
  * opens from Home's top row over Home, with no tab bar. An add-on's row opens its page (holding it offers its order and
- * removal); Preferred quality raises its choices as the sheet (`m-quality.html`), and Buffer on storage its sizes the
- * same way; another value opens its choice; a switch flips.
+ * removal); a value raises its choices as the app's one sheet (`m-quality.html`), or as a dialog where there is no
+ * sheet; a switch flips.
  */
 @Composable
 internal fun SettingsPhoneScreen(
@@ -82,26 +82,21 @@ internal fun SettingsPhoneScreen(
         val texts = rememberSettingsTexts()
         val scroll = rememberScrollState()
         val page = rememberBackdrop()
-        val showQuality = rememberShowQuality(state.playback.quality, actions)
-        val showStorage = rememberShowStorage(state.playback.storageBuffer, actions)
-        // An add-on's row opens its page where the app has one, the quality and the storage buffer their sheets;
-        // anything else its choice here.
+        val showChoice = rememberShowChoice { it.content(state, actions, texts) {} }
+        // A choice raises the sheet, or its dialog where there is no sheet.
+        val raise = remember(showChoice) { { next: Choice -> showChoice?.invoke(next) ?: run { choice = next } } }
+        // An add-on's row opens its page where the app has one; anything else its choice.
         val open =
-            remember(actions, showQuality, showStorage) {
+            remember(actions, raise) {
                 { next: Choice ->
                     val addonPage = actions.onOpenAddon
-                    when {
-                        next is Choice.Addon && addonPage != null -> addonPage(next.key)
-                        next == Choice.Quality && showQuality != null -> showQuality()
-                        next == Choice.StorageBuffer && showStorage != null -> showStorage()
-                        else -> choice = next
-                    }
+                    if (next is Choice.Addon && addonPage != null) addonPage(next.key) else raise(next)
                 }
             }
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:settings")) {
             Box(Modifier.fillMaxSize().backdropSource(page)) {
                 PageGlow(Modifier.followPage { scroll.value })
-                SettingsPage(state, actions, scroll, { choice = it }, open)
+                SettingsPage(state, actions, scroll, raise, open)
             }
             StatusBarStrip(page, shown = rememberStripShown { scroll.value }, below = StripUnderTopBar)
             PageTopBar(stringResource(R.string.settings_back), onBack, page, Modifier.testTag("settings:top"))
