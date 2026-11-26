@@ -24,6 +24,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.MediaCodecInfoBuilder
+import org.robolectric.shadows.ShadowDisplayManager
+import org.robolectric.shadows.ShadowDisplayManager.ModeBuilder
 
 /** What the device does with a release's traits, from fake decoder lists and a fake display. */
 @OptIn(UnstableApi::class)
@@ -219,5 +221,26 @@ class DevicePlaybackCapabilitiesTest {
         assertFalse(phone.decodes(VideoCodec.Hevc, Resolution.Sd))
         assertTrue(phone.decodes(VideoCodec.Av1, Resolution.FullHd))
         assertFalse(phone.decodes(VideoCodec.Av1, Resolution.Uhd))
+    }
+
+    @Test
+    fun `the screen's height is the short side of its largest mode`() {
+        val phone = listOf(DisplayModeInfo(1, 1080, 2400, 120f), DisplayModeInfo(2, 1080, 2400, 60f))
+        val tvAt1080 = listOf(DisplayModeInfo(1, 1920, 1080, 60f), DisplayModeInfo(2, 3840, 2160, 23.976f))
+
+        assertEquals(1080, screenHeightOf(phone))
+        assertEquals(2160, screenHeightOf(tvAt1080))
+        assertEquals(null, screenHeightOf(emptyList()))
+    }
+
+    @Test
+    fun `the device's screen height is read from its display's modes`() {
+        ShadowDisplayManager.setSupportedModes(
+            Display.DEFAULT_DISPLAY,
+            ModeBuilder.modeBuilder(0).setWidth(1080).setHeight(2400).setRefreshRate(120f).build(),
+            ModeBuilder.modeBuilder(1).setWidth(1080).setHeight(2400).setRefreshRate(60f).build(),
+        )
+
+        assertEquals(1080, device().screenHeight())
     }
 }

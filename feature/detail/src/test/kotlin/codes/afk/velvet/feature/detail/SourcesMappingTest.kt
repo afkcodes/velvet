@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.detail
 
+import codes.afk.velvet.core.addons.Viewing
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.ranked
@@ -10,9 +11,11 @@ import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.searchResult
 import codes.afk.velvet.core.ui.FileSize
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,7 +38,12 @@ class SourcesMappingTest {
     private val small = release("[RD+] Torrentio\n720p", "Dune.Part.Two.2024.720p.WEB-DL.x264.AAC\n💾 2.1 GB")
 
     private fun sources(results: StreamResults?, quality: PreferredQuality = PreferredQuality.Best) =
-        VideoSources("tt1", results, results?.ranked(quality, FakePlaybackCapabilities()).orEmpty(), summary = null)
+        VideoSources(
+            "tt1",
+            results,
+            results?.ranked(Viewing(quality), FakePlaybackCapabilities()).orEmpty(),
+            summary = null,
+        )
 
     private fun found(results: StreamResults, filter: SourceFilter = SourceFilter.All) =
         sourcesContentOf(sources(results), filter) as SourcesContent.Found
@@ -72,7 +80,7 @@ class SourcesMappingTest {
 
     @Test
     fun `Play picks the first row, which is the first ranked release, and only that one`() {
-        val ranked = everything.ranked(PreferredQuality.FullHd, FakePlaybackCapabilities())
+        val ranked = everything.ranked(Viewing(PreferredQuality.FullHd), FakePlaybackCapabilities())
         val content =
             sourcesContentOf(sources(everything, PreferredQuality.FullHd), SourceFilter.All) as SourcesContent.Found
 
@@ -185,6 +193,46 @@ class SourcesMappingTest {
         assertFalse(text.contains("cdn.example.net"))
         assertFalse(text.contains("example.net"))
         assertTrue(content.rows.all { it.key.matches(Regex("[0-9a-f]{64}/\\d+")) })
+    }
+
+    @Test
+    fun `a release that needs more than the connection gives says it may stall, with both`() {
+        // Dune: Part Two runs 166 minutes; the connection sustains 25 Mb/s. The remux needs about 63.
+        val viewing = Viewing(speedBps = 25_000_000, runtime = 166.minutes)
+        val ranked = everything.ranked(viewing, FakePlaybackCapabilities())
+        val content =
+            sourcesContentOf(VideoSources("tt1", everything, ranked, null, viewing.speedBps), SourceFilter.All)
+                as SourcesContent.Found
+        val stalls = content.rows.associate { it.name to it.stall }
+
+        assertEquals(
+            SourceStall(needsMbps = 63, givesMbps = 25),
+            stalls["Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.7.1.Atmos"],
+        )
+        assertNull(stalls["Dune.Part.Two.2024.1080p.MA.WEB-DL.DDP5.1.Atmos.H.264"])
+        assertNull(stalls["Dune.Part.Two.2024.720p.WEB-DL.x264.AAC"])
+    }
+
+    @Test
+    fun `a release within the speed but without its headroom is ranked after, and says nothing`() {
+        // The WEB-DL needs about 21 Mb/s: over the 18.75 a release may need of 25 to fit, under the 25 itself.
+        val viewing = Viewing(speedBps = 25_000_000, runtime = 166.minutes)
+        val ranked = everything.ranked(viewing, FakePlaybackCapabilities())
+        val content =
+            sourcesContentOf(VideoSources("tt1", everything, ranked, null, viewing.speedBps), SourceFilter.All)
+                as SourcesContent.Found
+        val web = content.rows.single { it.name == "Dune.Part.Two.2024.2160p.MA.WEB-DL.DV.HDR10P.DDP5.1.Atmos.H.265" }
+
+        assertNull(web.stall)
+        assertEquals("Dune.Part.Two.2024.1080p.MA.WEB-DL.DDP5.1.Atmos.H.264", content.rows.first().name)
+    }
+
+    @Test
+    fun `with the connection's speed unknown no release says it may stall`() {
+        val ranked = everything.ranked(Viewing(runtime = 166.minutes), FakePlaybackCapabilities())
+        val content = sourcesContentOf(VideoSources("tt1", everything, ranked, null), SourceFilter.All)
+
+        assertTrue((content as SourcesContent.Found).rows.all { it.stall == null })
     }
 
     @Test

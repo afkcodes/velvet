@@ -42,6 +42,37 @@ private fun decodes(traits: ReleaseTraits, device: PlaybackCapabilities): Boolea
 
 private fun shown(shownAsMade: Boolean) = if (shownAsMade) PlaybackFit.AsMade else PlaybackFit.Reduced
 
+/**
+ * The dynamic range [device] shows a release with these [traits] in, as [fitOf] weighs it: Dolby Vision where a decoder
+ * takes its profile and the screen shows it, else its HDR10 base on a screen that shows HDR10; HDR10+ where the screen
+ * shows it, else as HDR10; HDR10 where the screen shows it. Null is standard dynamic range: the release has none, or
+ * the device shows none of it.
+ */
+internal fun shownRangeOf(traits: ReleaseTraits, device: PlaybackCapabilities): DynamicRange? {
+    val hdr10 = DynamicRange.Hdr10.takeIf(device::showsHdr)
+    return when (traits.dynamicRange) {
+        null -> null
+        DynamicRange.Hdr10 -> hdr10
+        DynamicRange.Hdr10Plus -> DynamicRange.Hdr10Plus.takeIf(device::showsHdr) ?: hdr10
+        DynamicRange.DolbyVision -> dolbyVisionShown(traits.dolbyVision, device, hdr10)
+    }
+}
+
+/**
+ * How [device] shows a Dolby Vision release: as Dolby Vision, as its HDR10 base ([hdr10] where shown), or not at all.
+ */
+private fun dolbyVisionShown(
+    dolbyVision: DolbyVisionTrait?,
+    device: PlaybackCapabilities,
+    hdr10: DynamicRange?,
+): DynamicRange? =
+    when (dolbyVision?.let { device.dolbyVision(it.profile) }) {
+        null,
+        DolbyVisionPlayback.DolbyVision -> DynamicRange.DolbyVision.takeIf(device::showsHdr) ?: hdr10
+        DolbyVisionPlayback.BaseLayer -> hdr10
+        DolbyVisionPlayback.None -> null
+    }
+
 private fun dolbyVisionFit(dolbyVision: DolbyVisionTrait?, device: PlaybackCapabilities): PlaybackFit =
     when (dolbyVision?.let { device.dolbyVision(it.profile) }) {
         null -> PlaybackFit.AsMade

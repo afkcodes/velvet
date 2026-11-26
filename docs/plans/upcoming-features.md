@@ -14,19 +14,37 @@ what the device plays, a dead logo link showing the title's name, and the full s
 Goal: smooth playback on slower connections. The owner chose all four parts; the architect decided the design
 below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
 
-### S1. Fit the connection
+### S1. Fit the connection (built)
 
 - **Speed.** A sustained download speed per transport (Wi-Fi, cellular, wired), learned while playing: the network
   rate over 10-second windows while the player is loading, ignoring each session's first 3 seconds, as a moving
-  average. Kept in DataStore. Unknown until first measured; while unknown, ranking is as today.
-- **A release's bitrate.** Its size (`behaviorHints.videoSize`, else the size in its name or description, such as
-  "55.46 GB") over the runtime (the meta's runtime: a movie's, an episode's own, else the series' typical one).
-  Unknown when either is missing.
-- **Fits** when the bitrate is at most 75 % of the speed. Ranking: availability, then won't-play, then fits (unknown
-  counts as fitting), then the preferred quality, then the rest as today. When nothing fits, the lowest bitrate among
-  the best playable comes first.
-- **Sources** says it on a release that won't fit: "May stall: needs about 60 Mb/s, this connection gives about 25".
-- **Stats** (Network) shows the remembered speed.
+  average (a new sample moves it a fifth of the way). Kept in DataStore. Unknown until first measured; while unknown,
+  ranking is as today.
+- **A release's bitrate.** The Search API's when it gives one, else its size (`behaviorHints.videoSize`, else the size
+  in its name or description, such as "55.46 GB") over the runtime (the meta's runtime: a movie's, else the series'
+  typical one; add-ons give episodes none of their own). Unknown when either is missing.
+- **Fits** when the bitrate is at most 75 % of the speed; an unknown bitrate fits. Ranking: availability, then
+  won't-play, then fits, then the rest as today, by the owner's direction (2026-11-26) "fit should be based on device
+  and video so that it does not make the viewing experience worse". Speed never lowers quality beyond what this device
+  can show and the connection forces:
+  1. **Never worse than needed.** With the speed unknown, or every release fitting, the order is exactly today's. When
+     the first release fits it keeps its place, and the fitting ones keep the usual order (preferred quality, as-made
+     over reduced, the rest); speed only takes candidates away.
+  2. **Device-aware.** When the first doesn't fit, the fitting ones are ordered to keep what this screen shows of it
+     (`PlaybackCapabilities.screenHeight`): heights above the screen's count as the screen's (a 1080 × 2400 phone gets
+     a fitting 1080p as readily as a 4K; a 4K TV keeps 4K), and the dynamic range counts as the device shows it
+     (Dolby Vision, HDR10+, HDR10, SDR): a fitting release that keeps it comes before one that loses it.
+  3. **Video-aware.** Then the first's edition where names say (Extended, Director's Cut, IMAX, Unrated), the viewer's
+     audio language, then the highest bitrate: a better encode of the same height beats a starved one.
+  4. **When nothing fits.** Nearness first (the architect's review of #68): those at or under the full speed, kept as
+     in 2 and 3; then those over it in steps of 15 % of the speed, the nearest step first and, within a step, the
+     first's dynamic range kept, then the smaller overshoot (S2's storage buffer absorbs a little). A Dolby Vision
+     release at twice the speed never beats an HDR10 one 10 % over; within about 15 % the Dolby Vision one wins. Never
+     simply the lowest bitrate.
+- **Sources** says it under the status line of a release that needs more than the full speed: "May stall: needs about
+  60 Mb/s, this connection gives about 25". Between 75 % and 100 % of the speed there is no line ("needs 21, gives 25"
+  would confuse); ranking still puts such a release after those with headroom.
+- **Stats** (Network) shows the remembered speed: "Usual speed: 25 Mb/s (Wi-Fi)".
 
 ### S2. Bigger buffer on storage, read ahead
 

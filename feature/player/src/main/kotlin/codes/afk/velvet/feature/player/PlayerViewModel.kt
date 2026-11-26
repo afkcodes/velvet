@@ -101,8 +101,9 @@ constructor(
             controller.state.map { it.unplayableAudio to it.durationMs }.distinctUntilChanged(),
             local.map { it.about to it.tuning }.distinctUntilChanged(),
             services.preferences.preferences.map { it.playback.matchFrameRate }.distinctUntilChanged(),
-        ) { (unplayable, duration), (about, tuning), matchFrameRate ->
-            StatsContext(unplayable, duration, about, tuning, matchFrameRate)
+            services.speeds.current,
+        ) { (unplayable, duration), (about, tuning), matchFrameRate, usualSpeed ->
+            StatsContext(unplayable, duration, about, tuning, matchFrameRate, usualSpeed)
         }
 
     private val subtitleStyle: Flow<SubtitleStyle> =
@@ -130,6 +131,12 @@ constructor(
         viewModelScope.launch { tuningModel.run() }
         viewModelScope.launch { tuningModel.clearSleepAtTheEnd() }
         viewModelScope.launch { skips.run() }
+        viewModelScope.launch { learnConnectionSpeed() }
+    }
+
+    /** Hands each sample of the speed the connection sustains while this plays to what remembers it (ranking's). */
+    private suspend fun learnConnectionSpeed() {
+        controller.sustainedSpeed.collect { services.speeds.record(it) }
     }
 
     /**

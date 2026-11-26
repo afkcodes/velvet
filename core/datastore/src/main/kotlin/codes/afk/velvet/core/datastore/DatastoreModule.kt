@@ -112,6 +112,17 @@ internal object DatastoreModule {
 
     @Provides
     @Singleton
+    fun connectionSpeedStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): ConnectionSpeedStore =
+        connectionSpeedStore({ context.dataStoreFile(CONNECTION_SPEED_FILE) }, scopeOn(ioDispatcher)) {
+            logger.reset("connection speed")
+        }
+
+    @Provides
+    @Singleton
     fun lastBackupStore(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,

@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.model.ConnectionSpeed
+import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.playback.DeviceDiagnostics
 import codes.afk.velvet.core.playback.HdrFormat
 import codes.afk.velvet.core.playback.NetworkDiagnostics
@@ -13,8 +15,9 @@ private const val MS_PER_SECOND = 1_000L
 
 /**
  * What the stats tell besides the engine's diagnostics: the audio formats that can't play here ([unplayableAudio], the
- * engine's `PlayerState.unplayableAudio`), the length, the release playing, the viewer's tuning, and whether the
- * display is matched to the frame rate (Settings); each left out when not known.
+ * engine's `PlayerState.unplayableAudio`), the length, the release playing, the viewer's tuning, whether the display is
+ * matched to the frame rate (Settings), and the speed the connection in use usually sustains ([usualSpeed], what
+ * ranking weighs releases against); each left out when not known.
  */
 internal data class StatsContext(
     val unplayableAudio: List<String> = emptyList(),
@@ -22,6 +25,7 @@ internal data class StatsContext(
     val about: ReleaseAboutUi? = null,
     val tuning: TuningUi = TuningUi(),
     val matchFrameRate: Boolean? = null,
+    val usualSpeed: ConnectionSpeed? = null,
 )
 
 /**
@@ -36,7 +40,7 @@ internal fun statsOf(diagnostics: PlaybackDiagnostics, context: StatsContext = S
         section("Audio", audioRows(diagnostics.audio, context.unplayableAudio)),
         section("Subtitles", subtitleRows(diagnostics, context.tuning)),
         section("Source", sourceRows(diagnostics.source, context)),
-        section("Network", networkRows(diagnostics.network)),
+        section("Network", networkRows(diagnostics.network, context.usualSpeed)),
         section("Display & device", displayRows(diagnostics, context)),
     )
 }
@@ -88,8 +92,11 @@ private fun sourceRows(source: SourceDiagnostics, context: StatsContext): List<S
     )
 }
 
-/** Download speed and bytes, the buffer, the stalls after the first frame and the time to it. */
-private fun networkRows(network: NetworkDiagnostics): List<StatRow> {
+/**
+ * Download speed and bytes, the speed this kind of network usually sustains, the buffer, the stalls after the first
+ * frame and the time to it.
+ */
+private fun networkRows(network: NetworkDiagnostics, usual: ConnectionSpeed?): List<StatRow> {
     val speed =
         listOfNotNull(
                 network.currentBps?.let { "${megabits(it)} now" },
@@ -100,12 +107,21 @@ private fun networkRows(network: NetworkDiagnostics): List<StatRow> {
     val started = network.startupMs
     return listOfNotNull(
         speed.takeIf { it.isNotEmpty() }?.let { StatRow("Download", it) },
+        usual?.let { StatRow("Usual speed", "${megabits(it.bitsPerSecond)} (${transportName(it.transport)})") },
         bytesLabel(network.downloadedBytes)?.let { StatRow("Downloaded", it) },
         StatRow("Buffer", buffer.joinToString(STAT_SEPARATOR)),
         StatRow("Stalls", stallWords(network)).takeIf { started != null },
         started?.let { StatRow("Startup", "${secondsLabel(it)} to first frame") },
     )
 }
+
+/** The kind of network as the viewer calls it. */
+private fun transportName(transport: Transport): String =
+    when (transport) {
+        Transport.Wifi -> "Wi-Fi"
+        Transport.Cellular -> "mobile data"
+        Transport.Wired -> "wired"
+    }
 
 /** "0", or "2 · 3.4 s" with the time they took. */
 private fun stallWords(network: NetworkDiagnostics): String =

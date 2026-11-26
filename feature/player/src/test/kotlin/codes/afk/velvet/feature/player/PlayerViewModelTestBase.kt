@@ -19,6 +19,7 @@ import codes.afk.velvet.core.playback.PlayerState
 import codes.afk.velvet.core.playback.SubtitleTrackOption
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.playback.VideoDiagnostics
+import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeIntroTimingsRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
@@ -33,6 +34,7 @@ import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.report
 import codes.afk.velvet.core.testing.stream
+import codes.afk.velvet.core.testing.viewingLoader
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -57,7 +59,9 @@ internal abstract class PlayerViewModelTestBase {
     val clock = FixedClock()
     val introTimings = FakeIntroTimingsRepository()
 
-    val releases = ReleaseFinder(streams, preferences, FakePlaybackCapabilities())
+    val speeds = FakeConnectionSpeedRepository()
+
+    val releases = ReleaseFinder(streams, viewingLoader(preferences, speeds, meta), FakePlaybackCapabilities())
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
 
     fun choose(videoId: String = "tt1", subtitles: List<codes.afk.velvet.core.model.Subtitle> = emptyList()) {
@@ -96,6 +100,7 @@ internal abstract class PlayerViewModelTestBase {
                     choices,
                     releases,
                     introTimings,
+                    speeds,
                     clock,
                 ),
             )

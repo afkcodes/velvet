@@ -2,9 +2,9 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.AddonResponse
 import codes.afk.velvet.core.addons.AddonResponses
+import codes.afk.velvet.core.addons.Viewing
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.addon
@@ -31,15 +31,15 @@ class RankedReleasesTest {
 
         assertEquals(
             listOf("Plain", "Known"),
-            results(SearchDetails.Loading).ranked(PreferredQuality.Best, FakePlaybackCapabilities()).map {
+            results(SearchDetails.Loading).ranked(Viewing(), FakePlaybackCapabilities()).map {
                 it.stream.name
             },
         )
         assertEquals(
             listOf("Known", "Plain"),
-            results(SearchDetails.Loaded(listOf(cached)))
-                .ranked(PreferredQuality.Best, FakePlaybackCapabilities())
-                .map { it.stream.name },
+            results(SearchDetails.Loaded(listOf(cached))).ranked(Viewing(), FakePlaybackCapabilities()).map {
+                it.stream.name
+            },
         )
     }
 

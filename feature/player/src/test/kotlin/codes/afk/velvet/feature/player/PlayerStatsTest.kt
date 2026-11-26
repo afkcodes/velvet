@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.model.ConnectionSpeed
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.playback.AudioDevice
 import codes.afk.velvet.core.playback.AudioDiagnostics
 import codes.afk.velvet.core.playback.AudioOutputDetails
@@ -251,6 +253,23 @@ class PlayerStatsTest {
         assertEquals("48 s · 112 MB", rows["Buffer"])
         assertEquals("2 · 3.4 s", rows["Stalls"])
         assertEquals("1.8 s to first frame", rows["Startup"])
+    }
+
+    @Test
+    fun `the network tells the speed the connection in use usually sustains, once it has been measured`() {
+        val network = NetworkDiagnostics(currentBps = 31_000_000, bufferedMs = 12_000)
+        val wifi = StatsContext(usualSpeed = ConnectionSpeed(Transport.Wifi, 25_000_000))
+        val mobile = StatsContext(usualSpeed = ConnectionSpeed(Transport.Cellular, 8_400_000))
+
+        val rows = statsOf(PlaybackDiagnostics(network = network), wifi).section("Network")
+
+        assertEquals(listOf("Download", "Usual speed", "Buffer"), rows.keys.toList())
+        assertEquals("25 Mb/s (Wi-Fi)", rows["Usual speed"])
+        assertEquals(
+            "8.4 Mb/s (mobile data)",
+            statsOf(PlaybackDiagnostics(network = network), mobile).section("Network")["Usual speed"],
+        )
+        assertNull(statsOf(PlaybackDiagnostics(network = network)).section("Network")["Usual speed"])
     }
 
     @Test

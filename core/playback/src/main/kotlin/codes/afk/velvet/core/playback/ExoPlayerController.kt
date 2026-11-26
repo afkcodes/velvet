@@ -3,6 +3,7 @@ package codes.afk.velvet.core.playback
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
@@ -11,12 +12,15 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * [PlayerController] on Media3's ExoPlayer. The commands are thin: they hand work to the player and the state machine,
@@ -76,6 +80,32 @@ internal class ExoPlayerController(
 
     override val cues: StateFlow<SubtitleCues> = cueTracker.state
 
+    /** When the video now prepared was prepared, on the player's clock: speed is measured again from there. */
+    private var preparedAtMs = 0L
+
+    // Told at every change of loading, for the window's edges, and each second, for a window that fills mid-load.
+    override val sustainedSpeed: Flow<Long> = callbackFlow {
+        val meter = SustainedSpeedMeter()
+        val read = {
+            val now = player.clock.elapsedRealtime()
+            meter.update(preparedAtMs, now, parts.downloads.downloadedBytes, player.isLoading)?.let { trySend(it) }
+        }
+        val listener =
+            object : Player.Listener {
+                override fun onIsLoadingChanged(isLoading: Boolean) {
+                    read()
+                }
+            }
+        player.addListener(listener)
+        launch {
+            while (true) {
+                read()
+                delay(SPEED_TICK_MS)
+            }
+        }
+        awaitClose { player.removeListener(listener) }
+    }
+
     /** The player a [PlayerSurface] draws; only this module sees it. */
     internal val mediaPlayer: ExoPlayer
         get() = player
@@ -90,7 +120,8 @@ internal class ExoPlayerController(
         streamHeaders.use(request)
         clearKeyDrm.scope = request.clearKey
         tracks.reset(request)
-        collector.reset(request, atMs = player.clock.elapsedRealtime())
+        preparedAtMs = player.clock.elapsedRealtime()
+        collector.reset(request, atMs = preparedAtMs)
         cueTracker.reset()
         val item = MediaItems.of(request)
         if (ExoPlayers.canPlay(item)) {
@@ -152,6 +183,7 @@ internal class ExoPlayerController(
         const val TAG = "PlayerController"
         const val PROGRESS_PERIOD_MS = 250L
         const val DIAGNOSTICS_PERIOD_MS = 1_000L
+        const val SPEED_TICK_MS = 1_000L
     }
 }
 

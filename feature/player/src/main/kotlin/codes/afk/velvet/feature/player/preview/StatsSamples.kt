@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.player.preview
 
+import codes.afk.velvet.core.model.ConnectionSpeed
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.playback.AudioDevice
 import codes.afk.velvet.core.playback.AudioDiagnostics
 import codes.afk.velvet.core.playback.AudioOutputDetails
@@ -149,6 +151,7 @@ internal object StatsSamples {
                 ),
             tuning = TuningUi(subtitleDelayMs = 120),
             matchFrameRate = true,
+            usualSpeed = ConnectionSpeed(Transport.Wifi, 118_000_000),
         )
 
     val phoneStats: ImmutableList<StatSection> = statsOf(phone, context).toImmutableList()

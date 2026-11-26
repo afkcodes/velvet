@@ -6,11 +6,11 @@ import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
-import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.streamResults
+import codes.afk.velvet.core.testing.viewingLoader
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -109,8 +109,7 @@ class ReleaseMatchTest {
         streams.respond("tt1", streamResults(aio, stream("other", bingeGroup = "z"), fresh))
 
         val again =
-            ReleaseFinder(streams, FakePreferencesRepository(), FakePlaybackCapabilities())
-                .again(ContentType.Movie, "tt1", failed)
+            ReleaseFinder(streams, viewingLoader(), FakePlaybackCapabilities()).again(ContentType.Movie, "tt1", failed)
 
         assertEquals(fresh.source, again?.stream?.source)
     }

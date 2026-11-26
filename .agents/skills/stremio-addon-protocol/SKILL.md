@@ -81,8 +81,13 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
 ## Ranking, tiers and device fit
 
 - One order of a video's releases: `rankReleases` in `:core:addons` (`StreamResults.ranked` in
-  `:core:data`). Ready to play first, then unknown, then not cached; then the viewer's preferred
-  quality (`distanceFrom`); then the add-ons' order and each add-on's own (AIOStreams' sort stands).
+  `:core:data`). Ready to play first, then unknown, then not cached; then whether it plays here
+  (`fitOf`); then the viewer's preferred quality (`distanceFrom`); then the add-ons' order and each
+  add-on's own (AIOStreams' sort stands). Once the connection's usual speed is known
+  (`ConnectionSpeedRepository`, read with the runtime through `ViewingLoader` into a `Viewing`), the
+  order is fitted to it (`ConnectionOrder.kt`): a release fits when its bitrate (`bitrateOf`: the
+  Search API's, else size over runtime) is at most 75 % of the speed, and speed never lowers quality
+  beyond what the device can show and the connection forces.
   Every Play button starts the first through `ReleasePicker` (`:core:data`), the title page's
   sources show the same list (its first row is the pick by construction), and a failed release
   falls to the next. Never re-rank in a feature. There is no separate stream list.
@@ -94,8 +99,10 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   audio), 4K, 1080p, Smaller. Within a tier keep the add-on order.
 - Annotate each release with `DeviceCapabilities` from `:core:playback`: will this device play DV
   P7 (converted), passthrough TrueHD Atmos, or fall back to DTS core / HDR10? Show it on the row.
-- Uncached debrid results are `warn` ("Download first"); bitrate over the measured connection gets
-  the hatch.
+- Uncached debrid results are `warn` ("Download first").
+- A release that needs more than the connection's full speed says so under its status line: "May
+  stall: needs about 60 Mb/s, this connection gives about 25" (`SourceStall`); one within the speed
+  but without the 75 % headroom is only ranked later, with no line.
 
 ## Auto-next
 

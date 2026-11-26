@@ -83,4 +83,10 @@ public interface PlaybackCapabilities {
 
     /** Whether the device decodes [codec] at [resolution]'s height: in hardware, or in software up to Full HD. */
     public fun decodes(codec: VideoCodec, resolution: Resolution): Boolean
+
+    /**
+     * How many lines of picture the screen shows at most: the short side of its largest mode (1080 on a 1080 × 2400
+     * phone, 2160 on a 4K TV); null when it can't be read. A release taller than this shows no more detail here.
+     */
+    public fun screenHeight(): Int?
 }
