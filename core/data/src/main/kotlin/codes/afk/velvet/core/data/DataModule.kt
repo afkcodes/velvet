@@ -67,6 +67,9 @@ internal abstract class PlayerBindings {
     @Binds abstract fun playerChoicesRepository(repository: DefaultPlayerChoicesRepository): PlayerChoicesRepository
 
     @Binds abstract fun introTimingsRepository(repository: DefaultIntroTimingsRepository): IntroTimingsRepository
+
+    @Binds
+    abstract fun hostConnectionsRepository(repository: DefaultHostConnectionsRepository): HostConnectionsRepository
 }
 
 @Module

@@ -34,13 +34,11 @@ class MediaStorageTest {
 
     /** Stores the whole test file through the player's reads, as playing it would. */
     private fun store(storage: MediaStorage) {
-        StorageReads(FakeNetwork(FIRST_LINK), storage, ReadCursor(), ReadAheadPlan(TEST_PIECE))
-            .createDataSource()
-            .apply {
-                open(fileSpec())
-                readToEnd()
-                close()
-            }
+        StorageReads(FakeNetwork(FIRST_LINK), storage, ReadCursor(), TEST_PLAN).createDataSource().apply {
+            open(fileSpec())
+            readToEnd()
+            close()
+        }
     }
 
     @Test
@@ -101,7 +99,12 @@ class MediaStorageTest {
     fun `a player holds the storage buffer from when it opens until it is released`() = runTest {
         val storage = storage()
         val controller =
-            createPlayerController(RuntimeEnvironment.getApplication(), backgroundScope, RecordingLogger(), storage)
+            createPlayerController(
+                RuntimeEnvironment.getApplication(),
+                backgroundScope,
+                RecordingLogger(),
+                StorageFill(storage, oneConnection()),
+            )
         assertTrue(storage.state.value.inUse)
 
         controller.release()

@@ -64,6 +64,11 @@
     <string name="settings_storage_clear">Clear buffer</string>
     <string name="settings_storage_empty">Empty</string>
     <string name="settings_storage_in_use">Not while a film plays</string>
+    <string name="settings_parallel">Parallel downloading</string>
+    <string name="settings_parallel_automatic">Automatic</string>
+    <string name="settings_parallel_off">Off</string>
+    <string name="settings_parallel_automatic_meaning">Up to 4 connections at once, where a server is faster that way</string>
+    <string name="settings_parallel_off_meaning">One connection at a time</string>
     <string name="settings_focus_style">Focus style</string>
     <string name="settings_focus_projector">Projector</string>
     <string name="settings_focus_loupe">Loupe</string>

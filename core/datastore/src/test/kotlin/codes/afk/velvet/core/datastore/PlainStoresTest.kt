@@ -2,6 +2,7 @@ package codes.afk.velvet.core.datastore
 
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.BoxDarkness
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
@@ -65,6 +66,7 @@ class PlainStoresTest {
                     findIntroTimings = false,
                     stepDown = StepDownMode.Ask,
                     storageBuffer = StorageBufferSize.Four,
+                    parallelDownloading = ParallelDownloading.Off,
                 ),
                 TvFocusStyle.Depth,
                 SubtitleStyle(
@@ -132,6 +134,13 @@ class PlainStoresTest {
         file("p.json").writeText("""{"quality":"Uhd"}""")
 
         assertEquals(StorageBufferSize.Two, preferences().preferences.first().playback.storageBuffer)
+    }
+
+    @Test
+    fun `a file from before parallel downloading reads it as automatic`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd","storageBuffer":"Four"}""")
+
+        assertEquals(ParallelDownloading.Automatic, preferences().preferences.first().playback.parallelDownloading)
     }
 
     @Test

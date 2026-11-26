@@ -94,15 +94,18 @@ private fun sourceRows(source: SourceDiagnostics, context: StatsContext): List<S
 }
 
 /**
- * Download speed and bytes, the speed this kind of network usually sustains, the buffer, the stalls after the first
- * frame and the time to it, and the last step down ("2160p → 1080p (connection)").
+ * Download speed (and the connections the read-ahead downloads over) and bytes, the speed this kind of network usually
+ * sustains, the buffer, the stalls after the first frame and the time to it, and the last step down ("2160p → 1080p
+ * (connection)").
  */
 private fun networkRows(network: NetworkDiagnostics, context: StatsContext): List<StatRow> {
     val usual = context.usualSpeed
+    val connections = network.connections
     val speed =
         listOfNotNull(
                 network.currentBps?.let { "${megabits(it)} now" },
                 network.averageBps?.let { "${megabits(it)} average" },
+                connections.takeIf { it > 0 }?.let { if (it == 1) "1 connection" else "$it connections" },
             )
             .joinToString(STAT_SEPARATOR)
     val started = network.startupMs

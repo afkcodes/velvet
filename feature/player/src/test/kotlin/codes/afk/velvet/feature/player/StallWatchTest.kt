@@ -23,6 +23,9 @@ class StallWatchTest {
     private var stalls = 0
     private var stalledMs = 0L
 
+    /** Parallel downloading is still measuring the host (S3). */
+    private var measuring = false
+
     /** One second of the film playing with [bufferedMs] ahead: what the watch decides then. */
     private fun play(
         bufferedMs: Long = 60_000,
@@ -33,7 +36,13 @@ class StallWatchTest {
         nowMs += 1_000
         if (status == PlaybackStatus.Playing) positionMs += 1_000
         val network =
-            NetworkDiagnostics(bufferedMs = bufferedMs, stalls = stalls, stalledMs = stalledMs, startupMs = 900)
+            NetworkDiagnostics(
+                bufferedMs = bufferedMs,
+                stalls = stalls,
+                stalledMs = stalledMs,
+                startupMs = 900,
+                measuringConnections = measuring,
+            )
         return watch.tick(WatchTick(nowMs, status, positionMs, network, needBps, file))
     }
 
@@ -194,6 +203,24 @@ class StallWatchTest {
         speed(40)
 
         assertNull(playFor(14, bufferedMs = 5_000))
+    }
+
+    @Test
+    fun `while parallel downloading measures the host it is not settled, and its stalls don't count`() {
+        settledAt(40)
+        measuring = true
+        speed(40)
+        assertNull(stall())
+        assertNull(playFor(30, bufferedMs = 5_000))
+        assertNull(stall())
+
+        measuring = false
+        speed(40)
+        assertNull(playFor(14, bufferedMs = 5_000))
+        assertNull(stall())
+        speed(40)
+
+        assertEquals(StepDownCause.Connection, playFor(2, bufferedMs = 5_000))
     }
 
     @Test

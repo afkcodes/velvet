@@ -52,7 +52,7 @@ class ControllerSpeedTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             controller.sustainedSpeed.collect { samples += it }
         }
-        parts.readAhead.downloading(readAheadDownloads)
+        parts.readAhead.downloading(connections = if (readAheadDownloads) 1 else 0)
         repeat(SECONDS) {
             clock.advanceTime(MS_PER_SECOND)
             parts.downloads.onBytesTransferred(network, spec, true, BYTES_A_SECOND)

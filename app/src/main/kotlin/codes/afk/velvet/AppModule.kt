@@ -4,8 +4,12 @@ import android.content.Context
 import android.util.Log
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.data.HostConnectionsRepository
 import codes.afk.velvet.core.data.PreferencesRepository
+import codes.afk.velvet.core.model.HostConnections
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.network.AppVersion
+import codes.afk.velvet.core.playback.ParallelDownloadsMemory
 import codes.afk.velvet.core.playback.StorageBudget
 import codes.afk.velvet.core.ui.ArtworkAnalysis
 import codes.afk.velvet.core.ui.CoilArtworkAnalysis
@@ -19,8 +23,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.IOException
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -39,8 +46,8 @@ private object AndroidLogger : Logger {
 }
 
 /**
- * What the application provides to the graph: how to log, which version it is, and the storage buffer's budget, which
- * the player's module reads from the viewer's choice without knowing the data layer.
+ * What the application provides to the graph: how to log, which version it is, and what the player's module reads from
+ * the data layer without knowing it: the storage buffer's budget, and parallel downloading's choice and hosts.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -53,6 +60,23 @@ internal object AppModule {
     fun storageBudget(preferences: PreferencesRepository): StorageBudget = StorageBudget {
         preferences.preferences.map { it.playback.storageBuffer.bytes }
     }
+
+    @Provides
+    fun parallelDownloadsMemory(
+        preferences: PreferencesRepository,
+        hosts: HostConnectionsRepository,
+    ): ParallelDownloadsMemory =
+        object : ParallelDownloadsMemory {
+            // A choice that can't be read is the default, so the read-ahead never fails over it.
+            override fun choice(): Flow<ParallelDownloading> =
+                preferences.preferences
+                    .map { it.playback.parallelDownloading }
+                    .catch { if (it is IOException) emit(ParallelDownloading.Automatic) else throw it }
+
+            override suspend fun remembered(host: String): HostConnections? = hosts.remembered(host)
+
+            override suspend fun remember(host: String, learned: HostConnections) = hosts.remember(host, learned)
+        }
 }
 
 /**

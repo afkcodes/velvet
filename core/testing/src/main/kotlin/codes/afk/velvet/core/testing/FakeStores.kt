@@ -4,6 +4,7 @@ import codes.afk.velvet.core.datastore.AddonHealthStore
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
 import codes.afk.velvet.core.datastore.CachedIntroTimings
 import codes.afk.velvet.core.datastore.CachedQuality
+import codes.afk.velvet.core.datastore.HostConnectionsStore
 import codes.afk.velvet.core.datastore.InstalledAddonsStore
 import codes.afk.velvet.core.datastore.IntroTimingsStore
 import codes.afk.velvet.core.datastore.LastBackupStore
@@ -15,6 +16,7 @@ import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AiostreamsAccount
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.HostConnections
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.LastBackup
 import codes.afk.velvet.core.model.PlayerChoices
@@ -155,5 +157,20 @@ public class FakeLastBackupStore(initial: LastBackup? = null) : LastBackupStore 
     override suspend fun set(backup: LastBackup) {
         failWith?.let { throw it }
         state.value = backup
+    }
+}
+
+/** An in-memory [HostConnectionsStore]. Set [failWith] to make writes fail the way a full disk does. */
+public class FakeHostConnectionsStore(initial: Map<String, HostConnections> = emptyMap()) : HostConnectionsStore {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, every [update] throws it. */
+    public var failWith: IOException? = null
+
+    override val hosts: Flow<Map<String, HostConnections>> = state
+
+    override suspend fun update(transform: (Map<String, HostConnections>) -> Map<String, HostConnections>) {
+        failWith?.let { throw it }
+        state.update(transform)
     }
 }

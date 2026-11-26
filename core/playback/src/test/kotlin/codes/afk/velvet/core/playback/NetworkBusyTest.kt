@@ -43,11 +43,11 @@ class NetworkBusyTest {
 
     @Test
     fun `the read-ahead downloading keeps it busy while the player's buffer is full`() {
-        parts.readAhead.downloading(true)
+        parts.readAhead.downloading(connections = 1)
 
         assertTrue(parts.networkBusy(playerLoading = false))
 
-        parts.readAhead.downloading(false)
+        parts.readAhead.downloading(connections = 0)
         assertFalse(parts.networkBusy(playerLoading = false))
     }
 }

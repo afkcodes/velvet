@@ -55,16 +55,17 @@ internal data class WatchTick(
  * sustains while the network is busy for the film, [speed]) is below the release's bitrate while the buffer ahead (in
  * memory, and on storage once S2's read-ahead holds some) has drained under 20 seconds, or when it has stalled twice
  * within 3 minutes. Never in the first 15 seconds after a start (the engine's first frame of new media) or a seek (the
- * playhead moved, or the buffer refilled with no stall counted), while paused, more than once per 2 minutes
- * ([stepped]), for an adaptive or live stream, or when the release's bitrate is unknown. Pure: told the time with each
- * tick, so it is tested tick by tick.
+ * playhead moved, or the buffer refilled with no stall counted), nor while parallel downloading is still measuring the
+ * host and for 15 seconds after (its stalls then not counted), while paused, more than once per 2 minutes ([stepped]),
+ * for an adaptive or live stream, or when the release's bitrate is unknown. Pure: told the time with each tick, so it
+ * is tested tick by tick.
  */
 internal class StallWatch {
     private var last: WatchTick? = null
     private var settledFromMs: Long? = null
     private var refilling = false
     private var steppedAtMs: Long? = null
-    private val stallTimes = ArrayDeque<Long>()
+    private val stallTimes = StallTimes()
     private val speeds = SpeedWindow()
 
     /** New media was prepared (another release, the same one opened again): it starts over, but keeps the cooldown. */
@@ -106,9 +107,14 @@ internal class StallWatch {
             }
             else -> followPlayhead(before, tick)
         }
-        val newStalls = network.stalls - (before?.network?.stalls ?: network.stalls)
-        repeat(newStalls.coerceAtLeast(0)) { stallTimes.addLast(tick.atMs) }
-        while (stallTimes.isNotEmpty() && stallTimes.first() <= tick.atMs - STALL_WINDOW_MS) stallTimes.removeFirst()
+        if (network.measuringConnections) {
+            // Parallel downloading (S3) is still finding how fast the host is: nothing is settled, and the stalls say
+            // nothing of the connection it will have.
+            if (settledFromMs != null) settle(tick.atMs)
+            stallTimes.clear()
+        } else {
+            stallTimes.follow(before, tick)
+        }
     }
 
     /** A seek: the playhead moved further than playing moves it, or the buffer refilled with no stall counted. */
@@ -132,7 +138,7 @@ internal class StallWatch {
         if (need == null || !mayStep(tick)) return null
         val wantsToPlay = tick.status == PlaybackStatus.Playing || stalling(last, tick)
         return when {
-            stallTimes.size >= STALLS_TO_STEP && wantsToPlay -> StepDownCause.Stalls
+            stallTimes.count >= STALLS_TO_STEP && wantsToPlay -> StepDownCause.Stalls
             starved(tick, need) -> StepDownCause.Connection
             else -> null
         }
@@ -164,6 +170,24 @@ private fun aheadMs(network: NetworkDiagnostics): Long = network.bufferedMs + (n
 /** Stalled now: buffering while the engine counts the time as stalled, so the viewer wants it to play. */
 private fun stalling(before: WatchTick?, tick: WatchTick): Boolean =
     tick.status is PlaybackStatus.Buffering && before != null && tick.network.stalledMs > before.network.stalledMs
+
+/** When the stalls of the last 3 minutes began, as the engine counts them. */
+private class StallTimes {
+    private val times = ArrayDeque<Long>()
+
+    val count: Int
+        get() = times.size
+
+    fun clear() = times.clear()
+
+    /** Notes the stalls the engine counted between [before] and [tick], and forgets those over 3 minutes old. */
+    fun follow(before: WatchTick?, tick: WatchTick) {
+        val stalls = tick.network.stalls
+        val newStalls = stalls - (before?.network?.stalls ?: stalls)
+        repeat(newStalls.coerceAtLeast(0)) { times.addLast(tick.atMs) }
+        while (times.isNotEmpty() && times.first() <= tick.atMs - STALL_WINDOW_MS) times.removeFirst()
+    }
+}
 
 /** The connection's speed samples of the last 20 seconds, and the latest one whatever its age. */
 private class SpeedWindow {

@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.settings
 
 import androidx.compose.runtime.Stable
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
@@ -14,12 +15,17 @@ internal enum class PlaybackSwitch {
     FindIntroTimings,
 }
 
-/** What the viewer can do with the storage buffer (Settings › Playback): choose its size, and empty it. */
+/**
+ * What the viewer can do with the storage buffer (Settings › Playback): choose its size, empty it, and choose whether
+ * it downloads over several connections at once.
+ */
 internal interface StorageActions {
     fun onStorageBuffer(size: StorageBufferSize)
 
     /** Empties the storage buffer (the screen offers it only while no film plays). */
     fun onClearStorage()
+
+    fun onParallelDownloading(choice: ParallelDownloading)
 }
 
 /**

@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.settings.ui
 
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.ui.fileSizeOf
 import codes.afk.velvet.feature.settings.R
@@ -11,9 +12,26 @@ import codes.afk.velvet.feature.settings.SettingsUiState
 internal fun StorageBufferSize.label(texts: SettingsTexts): String =
     texts.string(R.string.settings_storage_size, gigabytes)
 
+/** "Automatic" or "Off". */
+internal fun ParallelDownloading.label(texts: SettingsTexts): String =
+    texts.string(
+        when (this) {
+            ParallelDownloading.Automatic -> R.string.settings_parallel_automatic
+            ParallelDownloading.Off -> R.string.settings_parallel_off
+        }
+    )
+
+private fun ParallelDownloading.meaning(texts: SettingsTexts): String =
+    texts.string(
+        when (this) {
+            ParallelDownloading.Automatic -> R.string.settings_parallel_automatic_meaning
+            ParallelDownloading.Off -> R.string.settings_parallel_off_meaning
+        }
+    )
+
 /**
- * The storage buffer's rows, the same on both form factors: its size, which opens its choices, and Clear with what it
- * would free, offered only while no film plays and there is something to clear.
+ * The storage buffer's rows, the same on both form factors: its size, which opens its choices; Clear with what it would
+ * free, offered only while no film plays and there is something to clear; and Parallel downloading, how it downloads.
  */
 internal fun storageRows(
     state: SettingsUiState,
@@ -46,5 +64,32 @@ internal fun storageRows(
             onClick = actions::onClearStorage,
             icon = RemixIcon.Delete,
         ),
+        SettingsRow.Value(
+            "parallel-downloading",
+            texts.string(R.string.settings_parallel),
+            null,
+            state.playback.parallelDownloading.label(texts),
+            onClick = { open(Choice.ParallelDownloading) },
+            icon = RemixIcon.Link,
+        ),
     )
 }
+
+/** Parallel downloading's choices, each with what it means, the current one marked; [pick] closes after one. */
+internal fun parallelChoice(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    texts: SettingsTexts,
+    pick: (() -> Unit) -> () -> Unit,
+): ChoiceContent =
+    ChoiceContent(
+        texts.string(R.string.settings_parallel),
+        ParallelDownloading.entries.map {
+            Option(
+                it.label(texts),
+                it.meaning(texts),
+                it == state.playback.parallelDownloading,
+                pick { actions.onParallelDownloading(it) },
+            )
+        },
+    )
