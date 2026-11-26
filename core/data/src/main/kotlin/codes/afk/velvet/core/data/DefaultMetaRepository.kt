@@ -41,12 +41,15 @@ constructor(
     override fun meta(type: ContentType, id: String): Flow<Outcome<MetaDetail>> = flow {
         val cached = (storage { store.get(type, id) } as? Outcome.Success)?.value
         val state = cached?.state(clock.instant(), CacheDefaults.Meta)
-        if (cached != null && state != CacheState.Expired) emit(Outcome.Success(cached.value))
+        // What is on screen before the refresh: an expired copy is not shown, so it can't stand for the answer.
+        val shown = cached?.value?.takeIf { state != CacheState.Expired }
+        if (shown != null) emit(Outcome.Success(shown))
         if (state == CacheState.Fresh) return@flow
         when (val fetched = fetchFirst(type, id)) {
             is Outcome.Success -> {
                 remember(type, id, fetched.value)
-                if (fetched.value.meta.value != cached?.value) emit(Outcome.Success(fetched.value.meta.value))
+                // Emitted unless it is what is already shown: the flow always says something, as `first()` expects.
+                if (fetched.value.meta.value != shown) emit(Outcome.Success(fetched.value.meta.value))
             }
             is Outcome.Failure -> emitFallback(cached, state, fetched)
         }

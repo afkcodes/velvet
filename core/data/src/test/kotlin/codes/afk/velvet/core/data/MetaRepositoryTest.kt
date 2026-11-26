@@ -238,6 +238,16 @@ class MetaRepositoryTest {
         }
 
     @Test
+    fun `an expired cache whose refresh says the same still shows the answer, once`() = runBlocking {
+        // Home asks `first()` of it: a flow that ends having shown nothing crashed the app on start.
+        val a = addon("a")
+        cache(a, "Same", age = 3.hours, freshness = CacheFreshness(1.hours, 1.hours, 3.hours))
+        answer("a", "Same")
+
+        assertEquals(listOf("Same"), collect())
+    }
+
+    @Test
     fun `an expired cache beyond staleError is not shown when refreshing fails`() = runBlocking {
         val a = addon("a")
         cache(a, "Old", age = 10.hours, freshness = CacheFreshness(1.hours, 1.hours, 2.hours))
