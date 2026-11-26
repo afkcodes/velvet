@@ -9,6 +9,53 @@ Merged and on the owner's phone (2026-11-25): expired debrid link recovery, devi
 profile 7 → 8.1 with libdovi (confirmed on a UHD Blu-ray remux: 0 RPUs failed), 8K releases ranked behind
 what the device plays, a dead logo link showing the title's name, and the full stats for nerds.
 
+## In progress: the slow-network pack (chosen 2026-11-26)
+
+Goal: smooth playback on slower connections. The owner chose all four parts; the architect decided the design
+below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
+
+### S1. Fit the connection
+
+- **Speed.** A sustained download speed per transport (Wi-Fi, cellular, wired), learned while playing: the network
+  rate over 10-second windows while the player is loading, ignoring each session's first 3 seconds, as a moving
+  average. Kept in DataStore. Unknown until first measured; while unknown, ranking is as today.
+- **A release's bitrate.** Its size (`behaviorHints.videoSize`, else the size in its name or description, such as
+  "55.46 GB") over the runtime (the meta's runtime: a movie's, an episode's own, else the series' typical one).
+  Unknown when either is missing.
+- **Fits** when the bitrate is at most 75 % of the speed. Ranking: availability, then won't-play, then fits (unknown
+  counts as fitting), then the preferred quality, then the rest as today. When nothing fits, the lowest bitrate among
+  the best playable comes first.
+- **Sources** says it on a release that won't fit: "May stall: needs about 60 Mb/s, this connection gives about 25".
+- **Stats** (Network) shows the remembered speed.
+
+### S2. Bigger buffer on storage, read ahead
+
+- **Cache.** The player reads through Media3's `SimpleCache` (`CacheDataSource`) in the app's cache directory, least
+  recently used first out, 2 GB by default. Settings: 1, 2 or 4 GB, and Clear.
+- **Read-ahead.** A job downloads ahead of the read position into the cache, up to 20 minutes ahead or the budget.
+  It keeps going while paused and stops when the title closes.
+- **Cache key.** The release's identity, not its link, because debrid links expire and rotate: add-on, file name
+  and size (and info hash when known). A recovered link (#54) then reuses what was downloaded.
+- **Stats** show the buffer ahead in time and MB, and the cache's size.
+
+### S3. Parallel downloading (after S2)
+
+- **In the read-ahead job:** 2 to 4 range requests at once over the next chunks.
+- **On only when it measures faster.** In the first minute the job compares 1, 2 and 4 connections and keeps the
+  fastest, per host. A setting can turn it off.
+- **Stats** show the connections in use and the speed.
+
+### S4. Step down before a stall (after S1)
+
+- **Detect.** While playing: the download rate over the last 20 seconds below the release's bitrate while the buffer
+  ahead falls under 20 seconds, or two stalls within 3 minutes.
+- **Act.** Switch to the best release that fits the measured speed, ranked by S1 and in the same audio language,
+  prepared at the same second through #54's recovery path.
+- **Setting:** "When the connection can't keep up": Switch automatically (default), Ask, or Never.
+  - Switch automatically shows a short notice: "Switched to 1080p to keep playing".
+  - Ask shows a pill to switch.
+- **Limits.** It never steps up mid-film, and never below 720p without asking.
+
 ## 1. The TV build (next)
 
 Every main screen already has a TV layout, written alongside the phone's, but none has run on a TV, and the
