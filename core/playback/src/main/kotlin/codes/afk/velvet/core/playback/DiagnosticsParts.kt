@@ -113,7 +113,8 @@ public data class SubtitleDiagnostics(
 
 /**
  * Where the media comes from: [host] is the stream link's host alone (its path and query carry debrid tokens and are
- * never kept), [container] the container's name, such as "Matroska".
+ * never kept), a Tailscale host as `tailnet` (it identifies the owner's network); [container] the container's name,
+ * such as "Matroska".
  */
 public data class SourceDiagnostics(
     val host: String? = null,

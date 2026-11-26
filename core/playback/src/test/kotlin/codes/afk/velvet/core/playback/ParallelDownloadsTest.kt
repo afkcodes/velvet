@@ -76,6 +76,18 @@ class ParallelDownloadsTest {
     }
 
     @Test
+    fun `every tailnet host is learned, kept and limited as tailnet, never by its name`() = runTest {
+        parallel.learned("box.fake-tailnet.ts.net", 4)
+
+        assertEquals(mapOf("tailnet" to HostConnections(4, now)), memory.hosts.value)
+        assertEquals(4, parallel.connectionsFor("100.101.102.103"))
+
+        parallel.limit("100.64.0.1")
+        assertEquals(1, parallel.connectionsFor("box.fake-tailnet.ts.net"))
+        assertNull(parallel.connectionsFor("archive.org"))
+    }
+
+    @Test
     fun `a link with no host gets one connection`() = runTest {
         assertEquals(1, parallel.connectionsFor(null))
     }

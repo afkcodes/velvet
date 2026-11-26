@@ -180,6 +180,13 @@ class DiagnosticsCollectorTest {
     }
 
     @Test
+    fun `a stream on a tailnet host gives its host as tailnet, never by its name`() {
+        collector.reset(PlaybackRequest("https://box.fake-tailnet.ts.net/stream/film.mkv?token=fake", "Dune"))
+
+        assertEquals("tailnet", snapshot().source.host)
+    }
+
+    @Test
     fun `the network says while parallel downloading still measures its host, and not once it has learned it`() {
         val probing = Connections.probing(ConnectionProbe(trialMs = 1_000)) { 0 }
         parts.readAhead.follows(probing)
