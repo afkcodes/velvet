@@ -112,6 +112,29 @@ class MediaItemsTest {
     }
 
     @Test
+    fun `a file's item carries the key the storage buffer keeps it under, and a stream's none`() {
+        val release = ReleaseIdentity("addon-1", "Dune.mkv", 1_000)
+        val file = PlaybackRequest(url = "https://cdn.example/d/abc?token=secret", title = "Dune", release = release)
+        val stream = PlaybackRequest(url = "https://cdn.example/live/master.m3u8", title = "Live")
+
+        assertEquals(StorageKeys.of(file), MediaItems.of(file).localConfiguration?.customCacheKey)
+        assertNull(MediaItems.of(stream).localConfiguration?.customCacheKey)
+    }
+
+    @Test
+    fun `the request says whether it names its release, never the file name`() {
+        val request =
+            PlaybackRequest(
+                url = "https://cdn.example/a.mkv",
+                title = "Dune",
+                release = ReleaseIdentity("addon-1", "Dune.Secret.Name.mkv", 1_000),
+            )
+        assertTrue(request.toString().contains("release=true"))
+        assertFalse(request.toString().contains("Secret"))
+        assertFalse(request.release.toString().contains("Secret"))
+    }
+
+    @Test
     fun `the item has no media id derived from the link`() {
         assertEquals(MediaItem.DEFAULT_MEDIA_ID, MediaItems.of(request()).mediaId)
     }

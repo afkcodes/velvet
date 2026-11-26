@@ -46,7 +46,11 @@ below. Order: S1 and S2 in parallel, then S3 (needs S2) and S4 (needs S1).
   would confuse); ranking still puts such a release after those with headroom.
 - **Stats** (Network) shows the remembered speed: "Usual speed: 25 Mb/s (Wi-Fi)".
 
-### S2. Bigger buffer on storage, read ahead
+### S2. Bigger buffer on storage, read ahead (built)
+
+Built 2026-11-26 as designed below; how it works is in `docs/ARCHITECTURE.md` ("Storage buffer") and
+`docs/specs/player.md`. The read-ahead fetches one 32 MiB piece at a time after the player's piece, so S3's parallel
+connections are more workers taking the next pieces. Not yet verified on a device.
 
 - **Cache.** The player reads through Media3's `SimpleCache` (`CacheDataSource`) in the app's cache directory, least
   recently used first out, 2 GB by default. Settings: 1, 2 or 4 GB, and Clear.

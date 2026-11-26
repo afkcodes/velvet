@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.settings
 
 import androidx.annotation.StringRes
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StorageBufferSize
 
 /**
  * The languages a viewer can pick for audio and subtitles, as BCP 47 tags in the order the list shows them. "The
@@ -38,6 +39,28 @@ internal fun qualityChoices(selected: PreferredQuality): List<QualityChoice> =
                 isDefault = quality == PreferredQuality.Best,
                 isSelected = quality == selected,
             )
+        }
+
+/**
+ * One size of the storage buffer, as its sheet lists it: the size, what it keeps ahead (a string resource), whether it
+ * is the default ("Default") and whether it is the one chosen (the tick).
+ */
+internal data class StorageChoice(
+    val size: StorageBufferSize,
+    @StringRes val meaning: Int,
+    val isDefault: Boolean,
+    val isSelected: Boolean,
+)
+
+/** The storage buffer's sizes, smallest first, [selected] ticked. 2 GB is the default. */
+internal fun storageChoices(selected: StorageBufferSize): List<StorageChoice> =
+    listOf(
+            StorageBufferSize.One to R.string.settings_storage_one_meaning,
+            StorageBufferSize.Two to R.string.settings_storage_two_meaning,
+            StorageBufferSize.Four to R.string.settings_storage_four_meaning,
+        )
+        .map { (size, meaning) ->
+            StorageChoice(size, meaning, isDefault = size == StorageBufferSize.Two, isSelected = size == selected)
         }
 
 /** A library the app ships with, for the licences page. */

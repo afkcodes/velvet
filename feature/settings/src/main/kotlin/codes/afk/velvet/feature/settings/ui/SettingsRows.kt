@@ -83,6 +83,8 @@ internal sealed interface Choice {
 
     data object FocusStyle : Choice
 
+    data object StorageBuffer : Choice
+
     data object Licences : Choice
 
     data class Addon(val key: String) : Choice
@@ -267,5 +269,5 @@ private fun playbackRows(
             playback.findIntroTimings,
             { actions.onPlaybackSwitch(PlaybackSwitch.FindIntroTimings, it) },
         ),
-    ) + stepDownRow(playback, texts, open)
+    ) + stepDownRow(playback, texts, open) + storageRows(state, actions, texts, open)
 }

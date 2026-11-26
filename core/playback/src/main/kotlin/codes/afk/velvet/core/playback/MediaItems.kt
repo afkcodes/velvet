@@ -24,7 +24,8 @@ internal object MediaItems {
 
     /**
      * Only the title is published to media controllers: the link carries credentials, so it is deliberately not set as
-     * request metadata or media id, which the system's "Now playing" would pass on.
+     * request metadata or media id, which the system's "Now playing" would pass on. A file's media carries the key the
+     * storage buffer keeps it under ([StorageKeys]), which every request for it then carries.
      */
     fun of(request: PlaybackRequest): MediaItem =
         MediaItem.Builder()
@@ -35,6 +36,7 @@ internal object MediaItems {
                 if (request.clearKey != null) {
                     setDrmConfiguration(MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID).build())
                 }
+                StorageKeys.of(request)?.let(::setCustomCacheKey)
             }
             .build()
 

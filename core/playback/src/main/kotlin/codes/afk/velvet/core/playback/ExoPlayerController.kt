@@ -2,9 +2,11 @@ package codes.afk.velvet.core.playback
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import codes.afk.velvet.core.common.Logger
@@ -30,7 +32,8 @@ import kotlinx.coroutines.launch
  * while the player screen is open. There is no background service: the session lives and dies with this controller.
  *
  * [parts] are the ones [player] was built with ([ExoPlayers.create]): the stats read the buffer, the downloads, the
- * tracks' bitrates and the Dolby Vision conversion from them.
+ * tracks' bitrates and the Dolby Vision conversion from them. [readAhead] fills the storage buffer ahead of the media
+ * prepared, while this controller lives.
  */
 @OptIn(UnstableApi::class)
 internal class ExoPlayerController(
@@ -42,6 +45,7 @@ internal class ExoPlayerController(
     private val logger: Logger,
     private val tuning: PlaybackTuning = PlaybackTuning(),
     private val parts: EngineParts = EngineParts(),
+    private val readAhead: ReadAhead? = null,
 ) : PlayerController {
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val ownScope = CoroutineScope(scope.coroutineContext + job)
@@ -66,6 +70,11 @@ internal class ExoPlayerController(
     private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
     private val cueTracker = CueTracker().also(player::addListener)
     private var released = false
+
+    init {
+        readAhead?.open()
+    }
+
     private var positionAtRelease = 0L
 
     override val state: StateFlow<PlayerState> = machine.state
@@ -82,13 +91,22 @@ internal class ExoPlayerController(
 
     /** When the video now prepared was prepared, on the player's clock: speed is measured again from there. */
     private var preparedAtMs = 0L
+    /** Whether what was prepared last is a file (not an adaptive stream), whose downloads measure the connection. */
+    private var playsFile = true
 
-    // Told at every change of loading, for the window's edges, and each second, for a window that fills mid-load.
+    // Told at every change of loading, the player's or the read-ahead's, for the window's edges, and each second, for
+    // a window that fills mid-load. Loading counts only while the network is busy for the title
+    // (EngineParts.networkBusy):
+    // the read-ahead's downloads count, the player's reads from the storage buffer don't.
     override val sustainedSpeed: Flow<Long> = callbackFlow {
         val meter = SustainedSpeedMeter()
         val read = {
             val now = player.clock.elapsedRealtime()
-            meter.update(preparedAtMs, now, parts.downloads.downloadedBytes, player.isLoading)?.let { trySend(it) }
+            // Only a file measures the connection: the player pulls it as fast as the connection goes. An adaptive or
+            // live stream downloads at its own pace (a live channel at its bitrate), which says nothing of the speed.
+            val measures = playsFile && !player.isCurrentMediaItemLive
+            val busy = measures && parts.networkBusy(player.isLoading)
+            meter.update(preparedAtMs, now, parts.downloads.downloadedBytes, busy)?.let { trySend(it) }
         }
         val listener =
             object : Player.Listener {
@@ -97,6 +115,7 @@ internal class ExoPlayerController(
                 }
             }
         player.addListener(listener)
+        launch { parts.readAhead.downloading.collect { read() } }
         launch {
             while (true) {
                 read()
@@ -121,6 +140,7 @@ internal class ExoPlayerController(
         clearKeyDrm.scope = request.clearKey
         tracks.reset(request)
         preparedAtMs = player.clock.elapsedRealtime()
+        playsFile = Util.inferContentTypeForUriAndMimeType(request.url.toUri(), null) == C.CONTENT_TYPE_OTHER
         collector.reset(request, atMs = preparedAtMs)
         cueTracker.reset()
         val item = MediaItems.of(request)
@@ -128,10 +148,12 @@ internal class ExoPlayerController(
             player.setMediaItem(item, request.startPositionMs)
             player.prepare()
             machine.onNewMedia()
+            readAhead?.follow(ownScope, item.localConfiguration?.customCacheKey, request.url, machine.state)
         } else {
             // Never the link itself: it carries credentials.
             logger.warn(TAG, "prepare: the player has no module for this kind of link")
             player.clearMediaItems()
+            readAhead?.stop()
             machine.onNewMedia()
             machine.onRefused(PlaybackError.UnsupportedFormat)
         }
@@ -172,6 +194,7 @@ internal class ExoPlayerController(
         player.removeListener(cueTracker)
         cueTracker.reset()
         collector.listeners.forEach(player::removeAnalyticsListener)
+        readAhead?.close()
         job.cancel()
         // The session goes first: it holds the player until it is released.
         session.release()

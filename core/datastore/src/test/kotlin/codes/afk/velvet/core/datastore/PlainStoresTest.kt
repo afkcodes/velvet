@@ -7,6 +7,7 @@ import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleColor
 import codes.afk.velvet.core.model.SubtitleEdge
 import codes.afk.velvet.core.model.SubtitleHeight
@@ -63,6 +64,7 @@ class PlainStoresTest {
                     askBeforeResuming = false,
                     findIntroTimings = false,
                     stepDown = StepDownMode.Ask,
+                    storageBuffer = StorageBufferSize.Four,
                 ),
                 TvFocusStyle.Depth,
                 SubtitleStyle(
@@ -123,6 +125,13 @@ class PlainStoresTest {
         file("p.json").writeText("""{"stepDown":"Sometimes"}""")
 
         assertEquals(StepDownMode.Automatic, preferences().preferences.first().playback.stepDown)
+    }
+
+    @Test
+    fun `a file from before the storage buffer reads it as 2 GB`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd"}""")
+
+        assertEquals(StorageBufferSize.Two, preferences().preferences.first().playback.storageBuffer)
     }
 
     @Test

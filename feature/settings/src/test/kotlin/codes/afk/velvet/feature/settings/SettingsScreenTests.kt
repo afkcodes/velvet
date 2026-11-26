@@ -12,8 +12,10 @@ import androidx.compose.ui.test.pressKey
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.StepDownMode
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.playback.StorageBufferState
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
@@ -54,7 +56,15 @@ internal object SettingsSamples {
             canMoveDown = false,
         )
 
-    val default = SettingsUiState(addons = persistentListOf(cinemeta, aiostreams, samples), version = "0.1.0")
+    val default =
+        SettingsUiState(
+            addons = persistentListOf(cinemeta, aiostreams, samples),
+            storage = StorageBufferState(usedBytes = 1_240_000_000),
+            version = "0.1.0",
+        )
+
+    /** A film plays (in picture-in-picture): the storage buffer can't be cleared. */
+    val playing = default.copy(storage = StorageBufferState(usedBytes = 1_240_000_000, inUse = true))
 
     val chosen =
         default.copy(
@@ -143,6 +153,14 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
 
     override fun onStepDown(mode: StepDownMode) {
         calls += "stepDown:$mode"
+    }
+
+    override fun onStorageBuffer(size: StorageBufferSize) {
+        calls += "storage:$size"
+    }
+
+    override fun onClearStorage() {
+        calls += "clearStorage"
     }
 
     override fun onFocusStyle(style: TvFocusStyle) {
@@ -279,6 +297,53 @@ class SettingsTvTest : TvScreenshotTest() {
         compose.onNodeWithTag("option:Loupe").performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals(listOf("focus:Loupe"), actions.calls)
+    }
+
+    @Test
+    fun storageBuffer() {
+        show(SettingsSamples.default)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(6) { key(Key.DirectionDown) }
+        compose.onNodeWithTag("settings:storage-buffer").assertIsFocused()
+        capture("tv-settings-storage")
+    }
+
+    @Test
+    fun storageBufferWhilePlaying() {
+        show(SettingsSamples.playing)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(7) { key(Key.DirectionDown) }
+        compose.onNodeWithTag("settings:clear-storage").assertIsFocused()
+        capture("tv-settings-storage-playing")
+    }
+
+    @Test
+    fun `OK on Buffer on storage offers its sizes, and OK on Clear empties it`() {
+        show(SettingsSamples.default)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(6) { key(Key.DirectionDown) }
+
+        key(Key.DirectionCenter)
+        compose.onNodeWithTag("option:2 GB").assertIsFocused()
+        compose.onNodeWithTag("option:4 GB").performSemanticsAction(SemanticsActions.OnClick)
+        key(Key.DirectionDown, Key.DirectionCenter)
+
+        assertEquals(listOf("storage:Four", "clearStorage"), actions.calls)
+    }
+
+    @Test
+    fun `Clear does nothing while a film plays`() {
+        show(SettingsSamples.playing)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        repeat(7) { key(Key.DirectionDown) }
+
+        key(Key.DirectionCenter)
+
+        assertEquals(emptyList<String>(), actions.calls)
     }
 
     @Test

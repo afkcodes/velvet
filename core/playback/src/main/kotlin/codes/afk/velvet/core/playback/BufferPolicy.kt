@@ -19,7 +19,12 @@ import androidx.media3.exoplayer.upstream.DefaultAllocator
  *   a minute; remuxes are limited by the size cap instead.
  * - **Start and rebuffer:** start after 2 s are buffered (the budget is 3 s to first frame), and after running dry wait
  *   for 5 s so a thin connection doesn't stutter every second.
- * - **No back buffer:** keeping the past would take memory from the forward buffer; a seek back is one range request.
+ * - **No back buffer:** keeping the past would take memory from the forward buffer; a seek back is one range request,
+ *   read from the storage buffer when it holds it.
+ * - **The storage buffer** ([ReadAhead]) keeps up to 20 minutes more on the device's storage, beyond this one: the
+ *   memory buffer refills from there in a moment, so it stays the size it is, and a drop of minutes is ridden out on
+ *   storage, not in the heap. The start is unchanged: the read-ahead waits while the player buffers, and the first read
+ *   of a file is the same single request as before.
  */
 @OptIn(UnstableApi::class)
 internal object BufferPolicy {

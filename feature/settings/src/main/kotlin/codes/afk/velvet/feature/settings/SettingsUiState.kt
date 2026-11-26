@@ -5,6 +5,7 @@ import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.playback.StorageBufferState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -57,6 +58,8 @@ internal data class SettingsUiState(
     val focusStyle: TvFocusStyle = TvFocusStyle.Projector,
     /** How subtitles look: what the Subtitle style row says. */
     val subtitleStyle: SubtitleStyle = SubtitleStyle(),
+    /** What the storage buffer holds, and whether a film plays (Clear waits until it is closed). */
+    val storage: StorageBufferState = StorageBufferState(),
     val version: String = "",
     val problem: SettingsProblem? = null,
 )

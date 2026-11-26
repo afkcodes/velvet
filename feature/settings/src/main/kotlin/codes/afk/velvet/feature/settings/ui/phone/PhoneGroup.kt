@@ -19,6 +19,7 @@ import codes.afk.velvet.feature.settings.ui.label
 import codes.afk.velvet.feature.settings.ui.languageLabel
 import codes.afk.velvet.feature.settings.ui.offerLine
 import codes.afk.velvet.feature.settings.ui.stepDownRow
+import codes.afk.velvet.feature.settings.ui.storageRows
 
 /** The groups of the phone's page, as `settings.html` has them. */
 internal enum class PhoneGroup(@StringRes val title: Int) {
@@ -51,8 +52,7 @@ internal fun phoneRowsOf(
                     onClick = actions::onAddAddon,
                     icon = RemixIcon.Plus,
                 )
-        PhoneGroup.Playback ->
-            playbackRows(state, actions, texts, open) + stepDownRow(state.playback, texts, open, RemixIcon.Layers)
+        PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
         PhoneGroup.Subtitles -> subtitleRows(state, actions, texts, open)
         PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
@@ -112,7 +112,10 @@ private fun playbackRows(
             onClick = { open(Choice.AudioLanguage) },
             icon = RemixIcon.Audio,
         ),
-    ) + playbackSwitchRows(playback, actions, texts)
+    ) +
+        playbackSwitchRows(playback, actions, texts) +
+        stepDownRow(playback, texts, open, RemixIcon.Layers) +
+        storageRows(state, actions, texts, open)
 }
 
 private fun playbackSwitchRows(

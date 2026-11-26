@@ -5,6 +5,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -46,6 +47,8 @@ internal object ExoPlayers {
      *   audio sink reads the device's capabilities); otherwise it is decoded, by the device's decoders first and by
      *   FFmpeg for what they lack ([renderersFactory]). Tunneling stays off.
      * - Redirects are followed, including between http and https; debrid links redirect to a CDN.
+     * - A file's media is read through the storage buffer ([storage], [StorageReads]); adaptive streams and subtitle
+     *   files are not. Without a storage buffer everything comes from the network, as it did before.
      * - The picture's frame rate is also offered to the display on Android 11+ (Media3's default strategy, seamless
      *   switches only); [FrameRateMatcher] covers the rest.
      * - The player takes audio focus and pauses when headphones are unplugged.
@@ -59,15 +62,11 @@ internal object ExoPlayers {
         logger: Logger,
         tuning: PlaybackTuning = PlaybackTuning(),
         parts: EngineParts = EngineParts(),
+        storage: MediaStorage? = null,
     ): ExoPlayer {
-        val http =
-            DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
-                .setReadTimeoutMs(READ_TIMEOUT_MS)
-                .setTransferListener(parts.downloads)
+        val reads = StorageReads(upstream(headers, parts), storage, parts.cursor)
         val mediaSources =
-            DefaultMediaSourceFactory(headers.wrap(http), extractorsFactory(context, logger, parts))
+            DefaultMediaSourceFactory(reads, extractorsFactory(context, logger, parts))
                 .setDrmSessionManagerProvider(clearKeyDrm)
                 .setLoadErrorHandlingPolicy(RetryPolicy())
         return ExoPlayer.Builder(context, renderersFactory(context, tuning))
@@ -79,6 +78,19 @@ internal object ExoPlayers {
             .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .build()
     }
+
+    /**
+     * Where every read that needs the network goes, the player's and its read-ahead's: Media3's HTTP source, following
+     * redirects, with the add-on's [headers] and its bytes counted by [EngineParts.downloads].
+     */
+    fun upstream(headers: StreamHeaders, parts: EngineParts): DataSource.Factory =
+        headers.wrap(
+            DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
+                .setReadTimeoutMs(READ_TIMEOUT_MS)
+                .setTransferListener(parts.downloads)
+        )
 
     /**
      * Media3's extractors for every container, with each video track's samples passed through [Profile7TrackOutput]:
