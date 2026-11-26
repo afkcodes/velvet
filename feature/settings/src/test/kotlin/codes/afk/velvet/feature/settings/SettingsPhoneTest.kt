@@ -128,7 +128,7 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         show(SettingsSamples.default)
 
         compose.onNodeWithTag("settings:step-down").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Automatically").assertIsDisplayed()
+        compose.onNodeWithText("Switch").assertIsDisplayed()
         compose.onNodeWithTag("settings:step-down").performClick()
         compose.onNodeWithTag("option:Switch automatically").assertIsDisplayed()
         compose.onNodeWithText("Offers a lighter release, and switches when you take it.").assertIsDisplayed()
