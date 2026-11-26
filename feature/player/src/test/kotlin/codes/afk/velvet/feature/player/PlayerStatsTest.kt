@@ -17,6 +17,8 @@ import codes.afk.velvet.core.playback.NetworkDiagnostics
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.ShownPicture
 import codes.afk.velvet.core.playback.SourceDiagnostics
+import codes.afk.velvet.core.playback.StorageAhead
+import codes.afk.velvet.core.playback.StorageDiagnostics
 import codes.afk.velvet.core.playback.SubtitleDiagnostics
 import codes.afk.velvet.core.playback.TrackBitrate
 import codes.afk.velvet.core.playback.TrackCounts
@@ -251,6 +253,43 @@ class PlayerStatsTest {
         assertEquals("48 s · 112 MB", rows["Buffer"])
         assertEquals("2 · 3.4 s", rows["Stalls"])
         assertEquals("1.8 s to first frame", rows["Startup"])
+    }
+
+    @Test
+    fun `the buffer says what is ahead in memory and what the storage buffer holds after it`() {
+        val network =
+            NetworkDiagnostics(
+                bufferedMs = 48_000,
+                bufferedBytes = 112_000_000,
+                storageAhead = StorageAhead(bytes = 1_200_000_000, ms = 9 * 60_000L + 40_000),
+            )
+        fun buffer(network: NetworkDiagnostics) = statsOf(PlaybackDiagnostics(network = network)).section("Network")
+
+        assertEquals("48 s in memory (112 MB) · 9 min on storage (1.2 GB)", buffer(network)["Buffer"])
+        assertEquals(
+            "48 s in memory (112 MB) · 40 s on storage (12 MB)",
+            buffer(network.copy(storageAhead = StorageAhead(12_000_000, 40_000)))["Buffer"],
+        )
+        assertEquals(
+            "48 s in memory (112 MB) · 1.2 GB on storage",
+            buffer(network.copy(storageAhead = StorageAhead(1_200_000_000, null)))["Buffer"],
+        )
+        assertEquals(
+            "48 s in memory (112 MB) · nothing on storage yet",
+            buffer(network.copy(storageAhead = StorageAhead(0, 0)))["Buffer"],
+        )
+    }
+
+    @Test
+    fun `the storage buffer's size is told beside the device`() {
+        val diagnostics = PlaybackDiagnostics(storage = StorageDiagnostics(1_600_000_000, 2_000_000_000))
+
+        assertEquals("1.6 GB of 2.0 GB", statsOf(diagnostics).section("Display & device")["Storage buffer"])
+        assertEquals(
+            "0 MB of 4.0 GB",
+            statsOf(PlaybackDiagnostics(storage = StorageDiagnostics(0, 4_000_000_000)))
+                .section("Display & device")["Storage buffer"],
+        )
     }
 
     @Test

@@ -10,6 +10,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TvFocusStyle
@@ -80,6 +81,8 @@ internal data class StoredPreferences(
     val findIntroTimings: Boolean = true,
     /** Absent from files written before the subtitle style page: they read as the default style. */
     val subtitleStyle: StoredSubtitleStyle = StoredSubtitleStyle(),
+    /** Absent from files written before the storage buffer: they read as its default. */
+    val storageBuffer: String = "",
 )
 
 /** The subtitle style by its choices' names, so a choice that no longer exists reads as its default. */
@@ -109,6 +112,7 @@ internal fun StoredPreferences.toModel(): AppPreferences =
                 matchFrameRate = matchFrameRate,
                 askBeforeResuming = askBeforeResuming,
                 findIntroTimings = findIntroTimings,
+                storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
         subtitleStyle = subtitleStyle.toModel(),
@@ -140,6 +144,7 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         findIntroTimings = playback.findIntroTimings,
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toStored(),
+        storageBuffer = playback.storageBuffer.name,
     )
 
 internal class DataStorePreferencesStore(private val store: DataStore<StoredPreferences>) : PreferencesStore {

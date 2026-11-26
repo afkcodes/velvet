@@ -4,7 +4,9 @@ import android.content.Context
 import android.util.Log
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.network.AppVersion
+import codes.afk.velvet.core.playback.StorageBudget
 import codes.afk.velvet.core.ui.ArtworkAnalysis
 import codes.afk.velvet.core.ui.CoilArtworkAnalysis
 import coil3.ImageLoader
@@ -19,6 +21,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.map
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 
@@ -35,13 +38,21 @@ private object AndroidLogger : Logger {
     }
 }
 
-/** What the application provides to the graph: how to log, and which version it is. */
+/**
+ * What the application provides to the graph: how to log, which version it is, and the storage buffer's budget, which
+ * the player's module reads from the viewer's choice without knowing the data layer.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AppModule {
     @Provides fun logger(): Logger = AndroidLogger
 
     @Provides @AppVersion fun appVersion(): String = BuildConfig.VERSION_NAME
+
+    @Provides
+    fun storageBudget(preferences: PreferencesRepository): StorageBudget = StorageBudget {
+        preferences.preferences.map { it.playback.storageBuffer.bytes }
+    }
 }
 
 /**

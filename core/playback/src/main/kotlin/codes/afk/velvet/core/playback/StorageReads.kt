@@ -1,0 +1,194 @@
+package codes.afk.velvet.core.playback
+
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.ContentMetadata
+import kotlin.math.min
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Where the player reads the media the storage buffer keeps: the stretch it holds ([claim]) and the next byte it reads
+ * ([position]). Written on the player's loading thread, read by the read-ahead.
+ */
+internal class ReadCursor {
+    private val claims = MutableStateFlow<Claim?>(null)
+
+    val claim: StateFlow<Claim?> = claims.asStateFlow()
+
+    @Volatile
+    var position: Long = 0L
+        private set
+
+    fun claim(claim: Claim) {
+        position = claim.start
+        claims.value = claim
+    }
+
+    fun advance(to: Long) {
+        position = to
+    }
+
+    /** New media: nothing is read yet. */
+    fun reset() {
+        claims.value = null
+    }
+}
+
+/**
+ * The player's data sources. Media the storage buffer keeps (a request keyed by [StorageKeys]: a file, not an adaptive
+ * stream) is read through the cache ([PieceReads] over Media3's [CacheDataSource]); anything else (subtitle files, HLS,
+ * DASH) straight from [upstream], as before, and so is everything when the cache can't be opened.
+ *
+ * A cache that fails while it is read or written is passed by: `FLAG_IGNORE_CACHE_ON_ERROR` makes the player's retry of
+ * the failed load read from [upstream] alone. Only [upstream] touches the network, so the download meter on it counts
+ * network bytes and never what is read back from storage.
+ */
+@OptIn(UnstableApi::class)
+internal class StorageReads(
+    private val upstream: DataSource.Factory,
+    private val storage: MediaStorage?,
+    private val cursor: ReadCursor,
+    private val plan: ReadAheadPlan = ReadAheadPlan(),
+) : DataSource.Factory {
+    override fun createDataSource(): DataSource = RoutedSource()
+
+    private inner class RoutedSource : DataSource {
+        private val listeners = ArrayList<TransferListener>()
+        private var direct: DataSource? = null
+        private var stored: DataSource? = null
+        private var current: DataSource? = null
+
+        override fun addTransferListener(transferListener: TransferListener) {
+            listeners += transferListener
+            direct?.addTransferListener(transferListener)
+            stored?.addTransferListener(transferListener)
+        }
+
+        override fun open(dataSpec: DataSpec): Long {
+            val cache = if (StorageKeys.isStored(dataSpec.key)) storage?.cacheWithin(CACHE_WAIT_MS) else null
+            val source = if (cache == null) direct ?: newDirect() else stored ?: newStored(cache)
+            current = source
+            return source.open(dataSpec)
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            checkNotNull(current).read(buffer, offset, length)
+
+        override fun getUri(): Uri? = current?.uri
+
+        override fun getResponseHeaders(): Map<String, List<String>> = current?.responseHeaders ?: emptyMap()
+
+        override fun close() {
+            val open = current
+            current = null
+            open?.close()
+        }
+
+        private fun newDirect(): DataSource =
+            upstream.createDataSource().also { source ->
+                listeners.forEach(source::addTransferListener)
+                direct = source
+            }
+
+        // One cache source for every load of this media, so that one that saw the cache fail goes on without it.
+        private fun newStored(cache: Cache): DataSource {
+            val cached =
+                CacheDataSource.Factory()
+                    .setCache(cache)
+                    .setUpstreamDataSourceFactory(upstream)
+                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                    .createDataSource()
+            return PieceReads(cached, cache, cursor, plan).also { source ->
+                listeners.forEach(source::addTransferListener)
+                stored = source
+            }
+        }
+    }
+
+    private companion object {
+        /** How long a load waits for the cache to open (it is opened as the player opens, so it rarely waits). */
+        const val CACHE_WAIT_MS = 2_000L
+    }
+}
+
+/**
+ * Reads one file's media through the storage buffer a piece at a time ([ReadAheadPlan]), so the player only ever holds
+ * the piece it is reading and the read-ahead can fill the ones after it. The first read of a file whose length the
+ * cache doesn't know asks for the rest of the file, which tells its length, and turns into pieces at
+ * [ReadAheadPlan.firstPieceEnd]. Tells [cursor] what it holds and where it reads.
+ */
+@OptIn(UnstableApi::class)
+internal class PieceReads(
+    private val cached: DataSource,
+    private val cache: Cache,
+    private val cursor: ReadCursor,
+    private val plan: ReadAheadPlan,
+) : DataSource {
+    private var spec: DataSpec? = null
+    private var key = ""
+    private var position = 0L
+    private var end = Claim.UNKNOWN
+    private var fileLength = Claim.UNKNOWN
+    private var pieceEnd = Claim.OPEN_ENDED
+
+    override fun addTransferListener(transferListener: TransferListener) = cached.addTransferListener(transferListener)
+
+    override fun open(dataSpec: DataSpec): Long {
+        spec = dataSpec
+        key = checkNotNull(dataSpec.key)
+        position = dataSpec.position
+        fileLength = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+        if (fileLength == C.LENGTH_UNSET.toLong()) return openWhole(dataSpec)
+        end = if (dataSpec.length == C.LENGTH_UNSET.toLong()) fileLength else position + dataSpec.length
+        openPiece()
+        return end - position
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val ended = end != Claim.UNKNOWN && position >= end
+        if (length == 0 || ended) return if (length == 0) 0 else C.RESULT_END_OF_INPUT
+        if (position >= pieceEnd) {
+            cached.close()
+            openPiece()
+        }
+        val read = cached.read(buffer, offset, min(length.toLong(), pieceEnd - position).toInt())
+        if (read != C.RESULT_END_OF_INPUT) {
+            position += read
+            cursor.advance(position)
+        }
+        return read
+    }
+
+    override fun getUri(): Uri? = cached.uri
+
+    override fun getResponseHeaders(): Map<String, List<String>> = cached.responseHeaders
+
+    override fun close() = cached.close()
+
+    // A file seen for the first time: the rest of it in one request, which tells its length.
+    private fun openWhole(dataSpec: DataSpec): Long {
+        val length = cached.open(dataSpec)
+        val resolved = length != C.LENGTH_UNSET.toLong()
+        end = if (resolved) position + length else Claim.UNKNOWN
+        fileLength = if (resolved && dataSpec.length == C.LENGTH_UNSET.toLong()) end else Claim.UNKNOWN
+        pieceEnd = if (resolved) plan.firstPieceEnd(position) else Claim.OPEN_ENDED
+        cursor.claim(Claim(key, position, pieceEnd, fileLength))
+        return length
+    }
+
+    private fun openPiece() {
+        val dataSpec = checkNotNull(spec)
+        pieceEnd = min(plan.pieceEnd(position), end)
+        cached.open(dataSpec.subrange(position - dataSpec.position, pieceEnd - position))
+        cursor.claim(Claim(key, position, pieceEnd, fileLength))
+    }
+}

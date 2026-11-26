@@ -127,8 +127,8 @@ public data class TrackCounts(val video: Int, val audio: Int, val subtitles: Int
 
 /**
  * The connection and the buffer: download throughput as the player estimates it now and on average, the bytes
- * downloaded by this player, what is buffered ahead, the stalls after the first frame and how long the first frame
- * took.
+ * downloaded by this player (its read-ahead's included), what is buffered ahead in memory and on storage, the stalls
+ * after the first frame and how long the first frame took.
  */
 public data class NetworkDiagnostics(
     val currentBps: Long? = null,
@@ -141,7 +141,18 @@ public data class NetworkDiagnostics(
     val stalledMs: Long = 0,
     /** From prepare to the first frame; null until it is shown. */
     val startupMs: Long? = null,
+    /** What the storage buffer holds ahead of the player; null for media it doesn't keep, and until measured. */
+    val storageAhead: StorageAhead? = null,
 )
+
+/**
+ * What the storage buffer holds ahead of where the player reads: [bytes], and how long they play ([ms]; null while the
+ * media's byte rate is unknown).
+ */
+public data class StorageAhead(val bytes: Long, val ms: Long?)
+
+/** The storage buffer as a whole: what it holds of every film ([usedBytes]) out of its [budgetBytes]. */
+public data class StorageDiagnostics(val usedBytes: Long, val budgetBytes: Long)
 
 /** The screen: the display mode it is in, and the HDR formats it accepts (see [hdrShownOn]). */
 public data class DisplayDiagnostics(val mode: DisplayModeInfo? = null, val hdrFormats: Set<HdrFormat> = emptySet())

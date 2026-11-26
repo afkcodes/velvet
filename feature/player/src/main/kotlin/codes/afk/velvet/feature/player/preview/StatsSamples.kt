@@ -18,6 +18,8 @@ import codes.afk.velvet.core.playback.NetworkDiagnostics
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.ShownPicture
 import codes.afk.velvet.core.playback.SourceDiagnostics
+import codes.afk.velvet.core.playback.StorageAhead
+import codes.afk.velvet.core.playback.StorageDiagnostics
 import codes.afk.velvet.core.playback.SubtitleDiagnostics
 import codes.afk.velvet.core.playback.TrackBitrate
 import codes.afk.velvet.core.playback.TrackCounts
@@ -106,6 +108,8 @@ internal object StatsSamples {
                     stalls = 1,
                     stalledMs = 2_400,
                     startupMs = 1_840,
+                    // The remux runs at about 10.7 MB a second, so 1.2 GB ahead is not quite two minutes.
+                    storageAhead = StorageAhead(bytes = 1_200_000_000, ms = 112_000),
                 ),
             display =
                 DisplayDiagnostics(
@@ -113,6 +117,7 @@ internal object StatsSamples {
                     setOf(HdrFormat.DOLBY_VISION, HdrFormat.HDR10_PLUS, HdrFormat.HDR10, HdrFormat.HLG),
                 ),
             device = DeviceDiagnostics("POCO 22021211RG", "17", "1.11.1"),
+            storage = StorageDiagnostics(usedBytes = 1_640_000_000, budgetBytes = 2_000_000_000),
         )
 
     // A television with a Dolby Vision decoder of its own, sending the sound to a receiver as it is.

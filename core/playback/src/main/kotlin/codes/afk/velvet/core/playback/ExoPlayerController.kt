@@ -26,7 +26,8 @@ import kotlinx.coroutines.flow.stateIn
  * while the player screen is open. There is no background service: the session lives and dies with this controller.
  *
  * [parts] are the ones [player] was built with ([ExoPlayers.create]): the stats read the buffer, the downloads, the
- * tracks' bitrates and the Dolby Vision conversion from them.
+ * tracks' bitrates and the Dolby Vision conversion from them. [readAhead] fills the storage buffer ahead of the media
+ * prepared, while this controller lives.
  */
 @OptIn(UnstableApi::class)
 internal class ExoPlayerController(
@@ -38,6 +39,7 @@ internal class ExoPlayerController(
     private val logger: Logger,
     private val tuning: PlaybackTuning = PlaybackTuning(),
     private val parts: EngineParts = EngineParts(),
+    private val readAhead: ReadAhead? = null,
 ) : PlayerController {
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val ownScope = CoroutineScope(scope.coroutineContext + job)
@@ -62,6 +64,11 @@ internal class ExoPlayerController(
     private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
     private val cueTracker = CueTracker().also(player::addListener)
     private var released = false
+
+    init {
+        readAhead?.open()
+    }
+
     private var positionAtRelease = 0L
 
     override val state: StateFlow<PlayerState> = machine.state
@@ -97,10 +104,12 @@ internal class ExoPlayerController(
             player.setMediaItem(item, request.startPositionMs)
             player.prepare()
             machine.onNewMedia()
+            readAhead?.follow(ownScope, item.localConfiguration?.customCacheKey, request.url, machine.state)
         } else {
             // Never the link itself: it carries credentials.
             logger.warn(TAG, "prepare: the player has no module for this kind of link")
             player.clearMediaItems()
+            readAhead?.stop()
             machine.onNewMedia()
             machine.onRefused(PlaybackError.UnsupportedFormat)
         }
@@ -141,6 +150,7 @@ internal class ExoPlayerController(
         player.removeListener(cueTracker)
         cueTracker.reset()
         collector.listeners.forEach(player::removeAnalyticsListener)
+        readAhead?.close()
         job.cancel()
         // The session goes first: it holds the player until it is released.
         session.release()
