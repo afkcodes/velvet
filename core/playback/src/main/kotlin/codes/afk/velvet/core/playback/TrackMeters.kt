@@ -119,6 +119,10 @@ internal class TrackMeters {
     /** Forgets the tracks of the media before; call it as new media is prepared. */
     @Synchronized fun clear() = meters.clear()
 
+    /** The average bitrate of every audio and video track together, all of which a file downloads; null until known. */
+    @Synchronized
+    fun totalAverageBps(): Long? = meters.mapNotNull { it.read()?.averageBps }.takeIf { it.isNotEmpty() }?.sum()
+
     /**
      * The meter of the track in [format]: the one last given a format with its id, else the only one of its kind (a
      * container whose tracks have no ids).

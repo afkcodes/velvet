@@ -13,6 +13,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleColor
 import codes.afk.velvet.core.model.SubtitleEdge
 import codes.afk.velvet.core.model.SubtitleHeight
@@ -50,6 +51,7 @@ internal val everyPart: BackupData =
                     matchFrameRate = false,
                     askBeforeResuming = false,
                     findIntroTimings = false,
+                    storageBuffer = StorageBufferSize.One,
                 ),
                 TvFocusStyle.Depth,
                 SubtitleStyle(
@@ -153,6 +155,18 @@ class BackupPayloadTest {
         assertTrue((decode(before) as Outcome.Success).value.preferences.playback.findIntroTimings)
         assertFalse((decode(off) as Outcome.Success).value.preferences.playback.findIntroTimings)
         assertTrue(encodePayload(everyPart, created).decodeToString().contains(""""findIntroTimings":false"""))
+    }
+
+    @Test
+    fun `a backup made before the storage buffer restores 2 GB`() {
+        val before =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"quality":"Uhd"}}}"""
+
+        assertEquals(
+            StorageBufferSize.Two,
+            (decode(before) as Outcome.Success).value.preferences.playback.storageBuffer,
+        )
     }
 
     @Test

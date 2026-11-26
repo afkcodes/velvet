@@ -14,6 +14,8 @@ public data class PlaybackDiagnostics(
     val display: DisplayDiagnostics = DisplayDiagnostics(),
     /** The device and the player library; the same for every snapshot. */
     val device: DeviceDiagnostics? = null,
+    /** The storage buffer's size and budget; null for media it doesn't keep, and until measured. */
+    val storage: StorageDiagnostics? = null,
 ) {
     internal companion object {
         val Empty = PlaybackDiagnostics()

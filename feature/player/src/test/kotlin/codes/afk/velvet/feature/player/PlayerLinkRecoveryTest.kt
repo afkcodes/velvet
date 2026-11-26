@@ -3,11 +3,13 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.playback.AudioTrackOption
 import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerState
+import codes.afk.velvet.core.playback.ReleaseIdentity
 import codes.afk.velvet.core.playback.SubtitleTrackOption
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.testing.report
@@ -34,7 +36,13 @@ internal class PlayerLinkRecoveryTest : MomentsTestBase() {
     private val freshLink = "https://cdn.example.net/secret/fresh.mkv"
 
     private fun dune(url: String): Stream =
-        stream("Dune 2160p", url = url, bingeGroup = "dune-group", filename = "Dune.2021.2160p.mkv")
+        stream(
+            "Dune 2160p",
+            url = url,
+            bingeGroup = "dune-group",
+            filename = "Dune.2021.2160p.mkv",
+            videoSize = 61_234_567_890,
+        )
 
     private fun chooseDune() {
         val chosen = dune(oldLink)
@@ -140,6 +148,24 @@ internal class PlayerLinkRecoveryTest : MomentsTestBase() {
                 (holder.get("tt1")?.stream?.source as? codes.afk.velvet.core.model.StreamSource.Url)?.url,
             )
             assertTrue(seen.none { it.failure != null })
+        }
+
+    @Test
+    fun `the fresh link names the same release as the expired one, so what the storage buffer holds is read again`() =
+        runPlayerTest {
+            chooseDune()
+            streams.respond("tt1", streamResults(streamsAddon, dune(freshLink)))
+            viewModel()
+            watching()
+
+            controller.report(refused)
+            controller.report(refused)
+
+            val expired = controller.prepared.first()
+            val fresh = controller.prepared.last()
+            assertEquals(freshLink, fresh.url)
+            assertEquals(ReleaseIdentity(streamsAddon.key.value, "Dune.2021.2160p.mkv", 61_234_567_890), fresh.release)
+            assertEquals(expired.release, fresh.release)
         }
 
     @Test

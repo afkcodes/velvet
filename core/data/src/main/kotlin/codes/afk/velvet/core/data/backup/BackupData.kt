@@ -11,6 +11,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleColor
 import codes.afk.velvet.core.model.SubtitleEdge
 import codes.afk.velvet.core.model.SubtitleHeight
@@ -84,6 +85,8 @@ internal data class PreferencesJson(
     val focusStyle: String = TvFocusStyle.Projector.name,
     /** Optional within version 1: a backup made before the subtitle style restores the default style. */
     val subtitleStyle: SubtitleStyleJson? = null,
+    /** Optional within version 1: a backup made before the storage buffer restores its default. */
+    val storageBuffer: String = StorageBufferSize.Two.name,
 )
 
 @Serializable
@@ -177,6 +180,7 @@ private fun AppPreferences.toJson() =
         findIntroTimings = playback.findIntroTimings,
         focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toJson(),
+        storageBuffer = playback.storageBuffer.name,
     )
 
 private fun SubtitleStyle.toJson() =
@@ -203,6 +207,7 @@ private fun PreferencesJson.toModel() =
                 matchFrameRate = matchFrameRate,
                 askBeforeResuming = askBeforeResuming,
                 findIntroTimings = findIntroTimings,
+                storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
             ),
         focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
         subtitleStyle = subtitleStyle?.toModel() ?: SubtitleStyle(),

@@ -83,6 +83,7 @@ internal class DiagnosticsCollector(
             network = networkOf(readings),
             display = readings.display,
             device = DeviceFacts.current,
+            storage = parts.storage.buffer,
         )
     }
 
@@ -134,6 +135,7 @@ internal class DiagnosticsCollector(
             stalls = timing.stalls,
             stalledMs = timing.stalledMs(readings.nowMs),
             startupMs = timing.startupMs,
+            storageAhead = parts.storage.ahead,
         )
 
     private fun framesOf(counters: DecoderCounters): FrameCounts =

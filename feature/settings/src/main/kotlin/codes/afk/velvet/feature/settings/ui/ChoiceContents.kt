@@ -8,6 +8,7 @@ import codes.afk.velvet.feature.settings.Licences
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsUiState
+import codes.afk.velvet.feature.settings.storageChoices
 
 /** The dialog for [choice]: its options, the current one marked. [close] is called after one is picked. */
 internal fun Choice.content(
@@ -31,6 +32,18 @@ internal fun Choice.content(
                 texts.string(R.string.settings_focus_style),
                 TvFocusStyle.entries.map {
                     Option(it.label(texts), null, it == state.focusStyle, pick { actions.onFocusStyle(it) })
+                },
+            )
+        Choice.StorageBuffer ->
+            ChoiceContent(
+                texts.string(R.string.settings_storage_buffer),
+                storageChoices(state.playback.storageBuffer).map {
+                    Option(
+                        it.size.label(texts),
+                        texts.string(it.meaning),
+                        it.isSelected,
+                        pick { actions.onStorageBuffer(it.size) },
+                    )
                 },
             )
         Choice.Licences ->

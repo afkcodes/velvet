@@ -14,10 +14,16 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal object PlaybackModule {
     @Provides
-    fun playerControllerFactory(@ApplicationContext context: Context, logger: Logger): PlayerControllerFactory =
-        PlayerControllerFactory { scope ->
-            createPlayerController(context, scope, logger)
-        }
+    fun playerControllerFactory(
+        @ApplicationContext context: Context,
+        logger: Logger,
+        storage: MediaStorage,
+    ): PlayerControllerFactory = PlayerControllerFactory { scope ->
+        createPlayerController(context, scope, logger, storage)
+    }
+
+    /** The process's one storage buffer, as Settings sees it. Its budget comes from the app ([StorageBudget]). */
+    @Provides fun storageBuffer(storage: MediaStorage): StorageBuffer = storage
 
     /** What this device plays, read once (each part the first time it is asked) and shared by every ranking. */
     @Provides

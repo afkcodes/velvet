@@ -6,6 +6,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleColor
 import codes.afk.velvet.core.model.SubtitleEdge
 import codes.afk.velvet.core.model.SubtitleHeight
@@ -61,6 +62,7 @@ class PlainStoresTest {
                     matchFrameRate = false,
                     askBeforeResuming = false,
                     findIntroTimings = false,
+                    storageBuffer = StorageBufferSize.Four,
                 ),
                 TvFocusStyle.Depth,
                 SubtitleStyle(
@@ -107,6 +109,13 @@ class PlainStoresTest {
         file("p.json").writeText("""{"quality":"Uhd","resume":false}""")
 
         assertEquals(true, preferences().preferences.first().playback.findIntroTimings)
+    }
+
+    @Test
+    fun `a file from before the storage buffer reads it as 2 GB`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd"}""")
+
+        assertEquals(StorageBufferSize.Two, preferences().preferences.first().playback.storageBuffer)
     }
 
     @Test

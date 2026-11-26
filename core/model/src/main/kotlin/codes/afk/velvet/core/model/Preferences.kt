@@ -1,5 +1,9 @@
 package codes.afk.velvet.core.model
 
+private const val ONE_GIGABYTE = 1
+private const val TWO_GIGABYTES = 2
+private const val FOUR_GIGABYTES = 4
+
 /** The picture quality the stream list puts first when a title has several releases. */
 public enum class PreferredQuality {
     /** No preference: the best release by the usual ranking. */
@@ -14,6 +18,23 @@ public enum class SubtitleMode {
     /** Only when the audio isn't in the viewer's language (forced subtitles for the audio always show). */
     WhenNeeded,
     Off,
+}
+
+/**
+ * How much of the films played lately the device keeps on its storage (Settings › Playback › Buffer on storage), so a
+ * slow connection, a short drop or a rewind doesn't stall playback.
+ */
+public enum class StorageBufferSize(public val gigabytes: Int) {
+    One(ONE_GIGABYTE),
+    Two(TWO_GIGABYTES),
+    Four(FOUR_GIGABYTES);
+
+    public val bytes: Long
+        get() = gigabytes * BYTES_PER_GIGABYTE
+
+    private companion object {
+        const val BYTES_PER_GIGABYTE = 1_000_000_000L
+    }
 }
 
 /** How a focused card looks on TV (docs/adr/0013): the three styles the design system offers. */
@@ -36,6 +57,8 @@ public data class PlaybackPreferences(
     val askBeforeResuming: Boolean = true,
     /** Ask the intro timing database for the parts of an episode to skip, when its file has no chapters for them. */
     val findIntroTimings: Boolean = true,
+    /** How much the storage buffer may hold. */
+    val storageBuffer: StorageBufferSize = StorageBufferSize.Two,
 )
 
 /** Everything the viewer can set in Settings and that is not a secret. */

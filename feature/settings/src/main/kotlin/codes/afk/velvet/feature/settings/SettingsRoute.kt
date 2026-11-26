@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.ui.TopDestination
@@ -69,6 +70,12 @@ internal fun SettingsHost(
                         PlaybackSwitch.FindIntroTimings -> it.copy(findIntroTimings = on)
                     }
                 }
+
+                override fun onStorageBuffer(size: StorageBufferSize) = viewModel.onPlayback {
+                    it.copy(storageBuffer = size)
+                }
+
+                override fun onClearStorage() = viewModel.onClearStorage()
 
                 override fun onFocusStyle(style: TvFocusStyle) = viewModel.onFocusStyle(style)
 

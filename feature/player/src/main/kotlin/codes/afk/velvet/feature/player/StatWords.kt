@@ -26,6 +26,7 @@ internal fun partsKeptWhole(value: String): String =
     }
 
 private const val MS_PER_SECOND = 1_000L
+private const val MS_PER_MINUTE = 60_000L
 private const val SECONDS_PER_MINUTE = 60L
 private const val SECONDS_PER_HOUR = 3_600L
 private const val HERTZ_PER_KILOHERTZ = 1_000.0
@@ -37,6 +38,10 @@ internal fun bytesLabel(bytes: Long?): String? = fileSizeOf(bytes)?.let { "${it.
 
 /** "3.4 s". */
 internal fun secondsLabel(ms: Long): String = "${oneDecimal(ms / MS_PER_SECOND.toDouble())} s"
+
+/** A stretch of media in whole minutes, "9 min", or in whole seconds under a minute, "40 s". */
+internal fun aheadLabel(ms: Long): String =
+    if (ms < MS_PER_MINUTE) "${ms / MS_PER_SECOND} s" else "${ms / MS_PER_MINUTE} min"
 
 /** A length as a clock reads it: "2:46:12", "49:16". */
 internal fun durationLabel(ms: Long): String {

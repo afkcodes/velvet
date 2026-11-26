@@ -103,16 +103,35 @@ private fun networkRows(network: NetworkDiagnostics, usual: ConnectionSpeed?): L
                 network.averageBps?.let { "${megabits(it)} average" },
             )
             .joinToString(STAT_SEPARATOR)
-    val buffer = listOfNotNull("${network.bufferedMs / MS_PER_SECOND} s", bytesLabel(network.bufferedBytes))
     val started = network.startupMs
     return listOfNotNull(
         speed.takeIf { it.isNotEmpty() }?.let { StatRow("Download", it) },
         usual?.let { StatRow("Usual speed", "${megabits(it.bitsPerSecond)} (${transportName(it.transport)})") },
         bytesLabel(network.downloadedBytes)?.let { StatRow("Downloaded", it) },
-        StatRow("Buffer", buffer.joinToString(STAT_SEPARATOR)),
+        StatRow("Buffer", bufferWords(network)),
         StatRow("Stalls", stallWords(network)).takeIf { started != null },
         started?.let { StatRow("Startup", "${secondsLabel(it)} to first frame") },
     )
+}
+
+/**
+ * "48 s · 112 MB" in memory; with the storage buffer, what it holds after that too: "48 s in memory (112 MB) · 9 min on
+ * storage (1.2 GB)".
+ */
+private fun bufferWords(network: NetworkDiagnostics): String {
+    val seconds = "${network.bufferedMs / MS_PER_SECOND} s"
+    val bytes = bytesLabel(network.bufferedBytes)
+    val storage = network.storageAhead ?: return listOfNotNull(seconds, bytes).joinToString(STAT_SEPARATOR)
+    val memory = "$seconds in memory" + bytes?.let { " ($it)" }.orEmpty()
+    val stored = bytesLabel(storage.bytes)
+    val ms = storage.ms
+    val ahead =
+        when {
+            stored == null -> "nothing on storage yet"
+            ms == null -> "$stored on storage"
+            else -> "${aheadLabel(ms)} on storage ($stored)"
+        }
+    return memory + STAT_SEPARATOR + ahead
 }
 
 /** The kind of network as the viewer calls it. */
@@ -127,7 +146,7 @@ private fun transportName(transport: Transport): String =
 private fun stallWords(network: NetworkDiagnostics): String =
     if (network.stalls == 0) "0" else "${network.stalls}$STAT_SEPARATOR${secondsLabel(network.stalledMs)}"
 
-/** The screen's mode and HDR, frame-rate matching, the playback speed, and the device. */
+/** The screen's mode and HDR, frame-rate matching, the playback speed, the storage buffer, and the device. */
 private fun displayRows(diagnostics: PlaybackDiagnostics, context: StatsContext): List<StatRow> {
     val mode = diagnostics.display.mode
     val match = context.matchFrameRate
@@ -143,6 +162,9 @@ private fun displayRows(diagnostics: PlaybackDiagnostics, context: StatsContext)
             StatRow("Rate match", if (it) listOfNotNull("On", now).joinToString(STAT_SEPARATOR) else "Off")
         },
         StatRow("Speed", speedLabel(context.tuning.speed)),
+        diagnostics.storage?.let {
+            StatRow("Storage buffer", "${bytesLabel(it.usedBytes) ?: "0 MB"} of ${bytesLabel(it.budgetBytes)}")
+        },
         diagnostics.device?.let { StatRow("Device", deviceWords(it)) },
     )
 }

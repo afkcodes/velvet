@@ -7,11 +7,14 @@ import codes.afk.velvet.core.model.AddonBehaviorHints
 import codes.afk.velvet.core.model.AddonHealth
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.key
+import codes.afk.velvet.core.playback.StorageBufferState
 import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakePreferencesRepository
+import codes.afk.velvet.core.testing.FakeStorageBuffer
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.manifest
@@ -36,7 +39,8 @@ class SettingsViewModelTest {
         addon("Cinemeta", manifest("Cinemeta", resources = listOf(ResourceKind.Catalog, ResourceKind.Meta)))
     private val addons = FakeAddonRepository(listOf(aio, cinemeta))
     private val preferences = FakePreferencesRepository()
-    private val viewModel by lazy { SettingsViewModel(addons, preferences, "0.1.0") }
+    private val storage = FakeStorageBuffer(heldBytes = 1_200_000_000)
+    private val viewModel by lazy { SettingsViewModel(addons, preferences, storage, "0.1.0") }
 
     @Test
     fun `the add-ons are listed in the user's order with what each offers`() = runTest {
@@ -166,6 +170,7 @@ class SettingsViewModelTest {
             viewModel.onPlayback { it.copy(matchFrameRate = false) }
             viewModel.onPlayback { it.copy(askBeforeResuming = false) }
             viewModel.onPlayback { it.copy(findIntroTimings = false) }
+            viewModel.onPlayback { it.copy(storageBuffer = StorageBufferSize.Four) }
             val playback = expectMostRecentItem().playback
 
             assertEquals(PreferredQuality.Uhd, playback.quality)
@@ -175,6 +180,37 @@ class SettingsViewModelTest {
             assertEquals(false, playback.matchFrameRate)
             assertEquals(false, playback.askBeforeResuming)
             assertEquals(false, playback.findIntroTimings)
+            assertEquals(StorageBufferSize.Four, playback.storageBuffer)
+        }
+    }
+
+    @Test
+    fun `opening the screen reads how much the storage buffer holds`() = runTest {
+        viewModel.state.test {
+            assertEquals(StorageBufferState(usedBytes = 1_200_000_000), expectMostRecentItem().storage)
+        }
+    }
+
+    @Test
+    fun `Clear empties the storage buffer`() = runTest {
+        viewModel.state.test {
+            viewModel.onClearStorage()
+
+            assertEquals(0L, expectMostRecentItem().storage.usedBytes)
+            assertEquals(1, storage.clears)
+        }
+    }
+
+    @Test
+    fun `while a film plays the storage buffer says so, and is kept`() = runTest {
+        storage.inUse(true)
+
+        viewModel.state.test {
+            viewModel.onClearStorage()
+            val state = expectMostRecentItem().storage
+
+            assertTrue(state.inUse)
+            assertEquals(1_200_000_000L, state.usedBytes)
         }
     }
 
