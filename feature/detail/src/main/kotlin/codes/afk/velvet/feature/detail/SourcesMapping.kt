@@ -11,6 +11,7 @@ import codes.afk.velvet.core.ui.label
 import codes.afk.velvet.core.ui.qualityBadges
 import codes.afk.velvet.core.ui.releaseBadges
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -29,14 +30,16 @@ private fun SourceFilter.admits(release: Release): Boolean =
 
 /**
  * What is known so far about the releases of [videoId]: the add-ons' [results] (null until the first answers), their
- * playable [releases] best first (see `rankReleases`), and the best they offer ([summary], with captions once an add-on
- * offers subtitles), null while nothing playable has arrived.
+ * playable [releases] best first (see `rankReleases`), the best they offer ([summary], with captions once an add-on
+ * offers subtitles), null while nothing playable has arrived, and the connection's usual speed they were ranked for
+ * ([speedBps], null while it is unknown).
  */
 internal data class VideoSources(
     val videoId: String,
     val results: StreamResults?,
     val releases: List<Release>,
     val summary: QualitySummary?,
+    val speedBps: Long? = null,
 ) {
     /** True once every add-on has answered or timed out. */
     val isComplete: Boolean
@@ -94,7 +97,7 @@ private fun found(sources: VideoSources, filter: SourceFilter, notices: Immutabl
         }
     val rows =
         releases
-            .mapIndexed { index, release -> release to rowOf(release, isPick = index == 0) }
+            .mapIndexed { index, release -> release to rowOf(release, isPick = index == 0, sources.speedBps) }
             .filter { (release, _) -> shown.admits(release) }
             .map { (_, row) -> row }
     return SourcesContent.Found(
@@ -108,7 +111,23 @@ private fun found(sources: VideoSources, filter: SourceFilter, notices: Immutabl
 
 private const val ALL = "All"
 
-private fun rowOf(release: Release, isPick: Boolean): SourceRowUi {
+/**
+ * What a release that may stall says of it: the megabits a second it needs and the connection gives, about. Only a
+ * release that needs more than the connection gives says it: one within the speed but without the headroom ranking
+ * wants (see `fitsConnection`) is only ranked after those with it, as "needs 21, gives 25" would read as a
+ * contradiction.
+ */
+private fun stallOf(bitrateBps: Long?, speedBps: Long?): SourceStall? {
+    if (bitrateBps == null || speedBps == null || bitrateBps <= speedBps) return null
+    return SourceStall(needsMbps = aboutMegabits(bitrateBps), givesMbps = aboutMegabits(speedBps))
+}
+
+private const val BITS_PER_MEGABIT = 1_000_000.0
+
+/** A rate in whole megabits a second, at least 1: "about 25" says enough, and "about 0" would say nothing. */
+private fun aboutMegabits(bitsPerSecond: Long): Int = (bitsPerSecond / BITS_PER_MEGABIT).roundToInt().coerceAtLeast(1)
+
+private fun rowOf(release: Release, isPick: Boolean, speedBps: Long?): SourceRowUi {
     val status =
         when (release.availability.cached) {
             true -> SourceStatus.Ready
@@ -124,6 +143,7 @@ private fun rowOf(release: Release, isPick: Boolean): SourceRowUi {
         status = status,
         via = service ?: release.addon.manifest.name,
         isPick = isPick,
+        stall = stallOf(release.bitrateBps, speedBps),
     )
 }
 

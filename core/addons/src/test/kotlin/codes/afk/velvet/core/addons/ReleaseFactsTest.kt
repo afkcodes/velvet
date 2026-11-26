@@ -105,6 +105,24 @@ class ReleaseFactsTest {
     }
 
     @Test
+    fun `sizes in GB, MB and TB are read from a description as add-ons write them`() {
+        val remux =
+            "Obsession.2026.2160p.UHD.BluRay.Remux.DV.P7.HDR.MULTi[Ben The Men].mkv\n👤 295 💾 55.46 GB ⚙️ TorrentGalaxy"
+
+        assertEquals(55_460_000_000, sizeOf(release(description = remux), null))
+        assertEquals(980_000_000L, sizeOf(release(description = "Obsession 2025 1080p WEBRip\n💾 980 MB"), null))
+        assertEquals(1_200_000_000_000, sizeOf(release(description = "Complete.Series.2160p\n💾 1.2 TB"), null))
+    }
+
+    @Test
+    fun `a size glued to other letters or a rate per second is not a size`() {
+        assertNull(sizeOf(release(description = "55.46 GBps"), null))
+        assertNull(sizeOf(release(description = "980 MB/s"), null))
+        assertNull(sizeOf(release(description = "1.2TBX"), null))
+        assertNull(sizeOf(release(description = "v1.2 TB"), null))
+    }
+
+    @Test
     fun `a bitrate, a number in a word or no number is not a size`() {
         assertNull(sizeOf(release(description = "12 Mbps"), null))
         assertNull(sizeOf(release(description = "10 Mb/s 5.1 DDP"), null))

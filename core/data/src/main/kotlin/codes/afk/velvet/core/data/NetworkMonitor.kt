@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import codes.afk.velvet.core.model.Transport
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -12,8 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
-/** Whether the device has a connection, the one source every screen reads to say "offline". */
+/** The device's connection: the one source every screen reads to say "offline", and what kind of network it is. */
 public interface NetworkMonitor {
     /**
      * True while the device has a network that reaches the internet, false while it has none, following changes (the
@@ -21,30 +23,52 @@ public interface NetworkMonitor {
      * may live on the home network, so only having no connection at all is "offline".
      */
     public val isOnline: Flow<Boolean>
+
+    /**
+     * The kind of network the device uses now (Wi-Fi, mobile data, wired), following changes (the current one first);
+     * null while it has none, or one of another kind. Only the kind: knowing which Wi-Fi would take a permission.
+     */
+    public val transport: Flow<Transport?>
 }
 
 @Singleton
 internal class ConnectivityNetworkMonitor @Inject constructor(@ApplicationContext private val context: Context) :
     NetworkMonitor {
-    override val isOnline: Flow<Boolean> = callbackFlow {
+    /** The default network's capabilities, following changes; null while there is none. */
+    private val capabilities: Flow<NetworkCapabilities?> = callbackFlow {
         val manager = context.getSystemService(ConnectivityManager::class.java)
         val callback =
             object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                    trySend(capabilities.hasInternet())
+                    trySend(capabilities)
                 }
 
                 override fun onLost(network: Network) {
-                    trySend(false)
+                    trySend(null)
                 }
             }
         // The current state at once: the callback only reports changes after it, and nothing at all offline.
-        trySend(manager.activeNetwork?.let(manager::getNetworkCapabilities)?.hasInternet() == true)
+        trySend(manager.activeNetwork?.let(manager::getNetworkCapabilities))
         manager.registerDefaultNetworkCallback(callback)
         awaitClose { manager.unregisterNetworkCallback(callback) }
     }
         .conflate()
-        .distinctUntilChanged()
+
+    override val isOnline: Flow<Boolean> = capabilities.map { it?.hasInternet() == true }.distinctUntilChanged()
+
+    override val transport: Flow<Transport?> = capabilities.map { it?.transport() }.distinctUntilChanged()
 }
 
 private fun NetworkCapabilities.hasInternet(): Boolean = hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+
+/**
+ * The kind of network these capabilities are of. A VPN (Tailscale) reports the network under it too, so the kind is
+ * that network's.
+ */
+private fun NetworkCapabilities.transport(): Transport? =
+    when {
+        hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Transport.Wired
+        hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Transport.Wifi
+        hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Transport.Cellular
+        else -> null
+    }

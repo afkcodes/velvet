@@ -20,6 +20,7 @@ import codes.afk.velvet.feature.detail.SeeAllTarget
 import codes.afk.velvet.feature.detail.SourceFilter
 import codes.afk.velvet.feature.detail.SourceFilterUi
 import codes.afk.velvet.feature.detail.SourceRowUi
+import codes.afk.velvet.feature.detail.SourceStall
 import codes.afk.velvet.feature.detail.SourceStatus
 import codes.afk.velvet.feature.detail.SourcesContent
 import codes.afk.velvet.feature.detail.SourcesUi
@@ -116,6 +117,65 @@ internal object DetailSamples {
             isSearching = false,
         )
 
+    /**
+     * The same film's sources on a connection that sustains about 25 Mb/s: what it carries first, and the releases that
+     * need more say that they may stall.
+     */
+    val foundOnSlowConnection =
+        SourcesContent.Found(
+            found = 5,
+            filters =
+                persistentListOf(
+                    SourceFilterUi(SourceFilter.All, "All", 5, selected = true),
+                    SourceFilterUi(SourceFilter.Only(Resolution.Uhd), "4K", 3, selected = false),
+                    SourceFilterUi(SourceFilter.Only(Resolution.FullHd), "1080p", 2, selected = false),
+                ),
+            rows =
+                persistentListOf(
+                    row(
+                        "a/1",
+                        listOf("4K", "Dolby Vision", "Atmos"),
+                        "14.8",
+                        "The.Long.Shore.2024.2160p.MA.WEB-DL.DV.HDR10P.DDP5.1.Atmos.H.265",
+                        SourceStatus.Ready,
+                        pick = true,
+                    ),
+                    row(
+                        "a/3",
+                        listOf("1080p", "Atmos"),
+                        "9.8",
+                        "The.Long.Shore.2024.1080p.MA.WEB-DL.DDP5.1.Atmos.H.264",
+                        SourceStatus.Ready,
+                    ),
+                    row(
+                        "a/0",
+                        listOf("4K", "Dolby Vision", "Atmos"),
+                        "78.9",
+                        "The.Long.Shore.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.7.1.Atmos",
+                        SourceStatus.Ready,
+                        stall = SourceStall(needsMbps = 68, givesMbps = 25),
+                    ),
+                    row(
+                        "a/2",
+                        listOf("4K", "HDR10", "5.1"),
+                        "41.7",
+                        "The.Long.Shore.2024.2160p.BluRay.x265.10bit.HDR.DTS-HD.MA.5.1",
+                        SourceStatus.Ready,
+                        stall = SourceStall(needsMbps = 36, givesMbps = 25),
+                    ),
+                    row(
+                        "b/0",
+                        listOf("1080p", "5.1"),
+                        "14.2",
+                        "The.Long.Shore.2024.1080p.BluRay.x264.DTS-HD.MA.5.1",
+                        SourceStatus.NotCached,
+                        via = "Torrentio",
+                    ),
+                ),
+            notices = persistentListOf(),
+            isSearching = false,
+        )
+
     private fun row(
         key: String,
         badges: List<String>,
@@ -124,7 +184,8 @@ internal object DetailSamples {
         status: SourceStatus,
         via: String = "RealDebrid",
         pick: Boolean = false,
-    ) = SourceRowUi(key, badges.toImmutableList(), FileSize(size, "GB"), name, status, via, pick)
+        stall: SourceStall? = null,
+    ) = SourceRowUi(key, badges.toImmutableList(), FileSize(size, "GB"), name, status, via, pick, stall)
 
     val movie =
         DetailUiState.Loaded(
@@ -239,6 +300,9 @@ internal object DetailSamples {
     /** The series page whose sources are those of episode [number] of the season shown, as [content] says. */
     fun episodeSources(number: Int, content: SourcesContent = found) =
         series.copy(sources = SourcesUi("S2 · E$number · ${episodeNames[number - 1]}", content, "tt9100:2:$number"))
+
+    /** The film on a connection that can't carry its remux (see [foundOnSlowConnection]). */
+    val slowConnection = movie.copy(sources = SourcesUi("The Long Shore", foundOnSlowConnection))
 
     /** Play looking for a release, past the eight seconds after which it says so. */
     val stillLooking = movie.copy(play = movie.play?.copy(status = PlayStatus.Finding(slow = true)))

@@ -11,6 +11,8 @@ import codes.afk.velvet.core.playback.PlayerState
 import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -42,6 +44,11 @@ public class FakePlayerController : PlayerController {
     override val progress: StateFlow<PlaybackProgress> = progressFlow
     override val diagnostics: StateFlow<PlaybackDiagnostics> = diagnosticsFlow
     override val cues: StateFlow<SubtitleCues> = cuesFlow
+
+    /** The sustained-speed samples the engine reports; emit one as the engine would after ten seconds of loading. */
+    public val speedSamples: MutableSharedFlow<Long> = MutableSharedFlow()
+
+    override val sustainedSpeed: Flow<Long> = speedSamples
 
     /** What the engine reports as the state, progress, diagnostics and cues; set them to report something new. */
     public var playerState: PlayerState

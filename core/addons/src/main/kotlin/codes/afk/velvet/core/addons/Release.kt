@@ -7,9 +7,11 @@ import codes.afk.velvet.core.model.PlaybackFit
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.ReleaseAvailability
+import codes.afk.velvet.core.model.ReleaseTraits
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamSource
+import kotlin.time.Duration
 
 /**
  * One playable release of a video, with what is known about it. [stream] carries the link, which is a secret: a screen
@@ -31,10 +33,15 @@ public data class Release(
     val sizeBytes: Long?,
     /** Its name as its file is called (see [releaseNameOf]). */
     val name: String?,
+    /**
+     * What it needs of the connection, in bits per second: the Search API's bitrate, else its size over the video's
+     * runtime ([bitrateOf]); null when neither is known.
+     */
+    val bitrateBps: Long? = null,
 )
 
 /** Ready to play first, then those nothing is known about, then those a service must fetch first. */
-private val ReleaseAvailability.rank: Int
+internal val ReleaseAvailability.rank: Int
     get() =
         when (cached) {
             true -> 0
@@ -47,7 +54,7 @@ private val ReleaseAvailability.rank: Int
  * sources shows the same list (so "Play picks this" is its first row by construction), and when a release fails the
  * next one is the next best. [answers] are the add-ons' answers in display order (AIOStreams first, then the user's
  * order, as [AddonClient.streamsFromAddons] emits them); [details] are AIOStreams' Search API results, which describe
- * only AIOStreams' own releases.
+ * only AIOStreams' own releases; [viewing] is what the viewer prefers and what the connection and the video allow.
  *
  * Only links the player can open count. They are ordered by, in turn:
  * 1. whether they can start at once: ready to play, then unknown, then not cached (it may take minutes, or never);
@@ -61,25 +68,32 @@ private val ReleaseAvailability.rank: Int
  * those that play reduced ([PlaybackFit.Reduced]: Dolby Vision 7 as its HDR10 base layer, HDR on an SDR screen) move
  * behind those that play as made, each keeping its order. A reduced release never moves behind one of another height,
  * so a 4K release that loses its Dolby Vision still comes before a 1080p one the add-ons listed after it.
+ *
+ * Last, once the connection's sustained speed is known ([Viewing.speedBps]), the order is fitted to it within each run
+ * of releases equal in 1 and 2 (see [fittedTo]): those whose bitrate the connection carries (see [fitsConnection]; an
+ * unknown bitrate fits) come first, and when the first release doesn't fit, the one that keeps most of what this screen
+ * shows of it takes its place. Speed never lowers quality beyond what this device can show and the connection forces.
+ * With the speed unknown, or every release fitting, the order is exactly as above.
  */
 public fun rankReleases(
     answers: List<AddonResponse<List<Stream>>>,
     details: List<SearchResult>,
-    quality: PreferredQuality,
+    viewing: Viewing,
     device: PlaybackCapabilities,
 ): List<Release> =
     answers
-        .flatMap { response -> releasesOf(response, details, device) }
-        .map { Ranked(it, distanceFrom(quality, it.stream, it.detail)) }
+        .flatMap { response -> releasesOf(response, details, device, viewing) }
+        .map { Ranked(it, distanceFrom(viewing.quality, it.stream, it.detail)) }
         .sortedWith(compareBy({ it.described.availability.rank }, { it.described.fit.wontPlay }, { it.distance }))
         .reducedBehindMadeOfTheirHeight()
+        .fittedTo(viewing, device)
         .map { it.described.release }
 
-private val PlaybackFit.wontPlay: Boolean
+internal val PlaybackFit.wontPlay: Boolean
     get() = this == PlaybackFit.WontPlay
 
 /** A release with how far it is from the preferred quality. */
-private class Ranked(val described: Described, val distance: Int)
+internal class Ranked(val described: Described, val distance: Int)
 
 private val Ranked.group: Triple<Int, Boolean, Int>
     get() = Triple(described.availability.rank, described.fit.wontPlay, distance)
@@ -104,8 +118,13 @@ private fun List<Ranked>.reducedBehindMadeOfTheirHeight(): List<Ranked> {
     return result
 }
 
-/** A release and the Search API's details of it, which ranking needs once more. */
-private class Described(val release: Release, val detail: SearchResult?, val fit: PlaybackFit) {
+/** A release with what ranking reads of it more than once: the Search API's details, its traits and how it plays. */
+internal class Described(
+    val release: Release,
+    val detail: SearchResult?,
+    val traits: ReleaseTraits,
+    val fit: PlaybackFit,
+) {
     val stream: Stream = release.stream
     val availability: ReleaseAvailability = release.availability
 }
@@ -114,24 +133,39 @@ private fun releasesOf(
     response: AddonResponse<List<Stream>>,
     details: List<SearchResult>,
     device: PlaybackCapabilities,
+    viewing: Viewing,
 ): List<Described> {
     val known = if (response.addon.isAiostreams) details else emptyList()
     val streams = (response.outcome as? Outcome.Success)?.value.orEmpty()
     return streams.mapIndexedNotNull { position, stream ->
         if (stream.source !is StreamSource.Url) return@mapIndexedNotNull null
         val detail = known.detailsOf(stream)
-        Described(releaseOf(response.addon, position, stream, detail), detail, fitOf(traitsOf(stream, detail), device))
+        val traits = traitsOf(stream, detail)
+        val release = releaseOf(response.addon, position, stream, detail, viewing.runtime)
+        Described(release, detail, traits, fitOf(traits, device))
     }
 }
 
-/** What is known of [stream], the [position]th of [addon]'s answer, with the Search API's [detail] of it if any. */
-public fun releaseOf(addon: Addon, position: Int, stream: Stream, detail: SearchResult?): Release =
-    Release(
+/**
+ * What is known of [stream], the [position]th of [addon]'s answer, with the Search API's [detail] of it if any; its
+ * bitrate is the Search API's, else its size over the video's [runtime] when that is known.
+ */
+public fun releaseOf(
+    addon: Addon,
+    position: Int,
+    stream: Stream,
+    detail: SearchResult?,
+    runtime: Duration? = null,
+): Release {
+    val size = sizeOf(stream, detail)
+    return Release(
         stream = stream,
         addon = addon,
         position = position,
         quality = qualityOf(stream, detail),
         availability = availabilityOf(stream, detail),
-        sizeBytes = sizeOf(stream, detail),
+        sizeBytes = size,
         name = releaseNameOf(stream, detail),
+        bitrateBps = detail?.bitrate?.takeIf { it > 0 } ?: bitrateOf(size, runtime),
     )
+}

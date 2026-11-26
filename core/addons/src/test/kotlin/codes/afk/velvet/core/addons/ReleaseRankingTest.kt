@@ -36,7 +36,7 @@ class ReleaseRankingTest {
         details: List<SearchResult> = emptyList(),
         quality: PreferredQuality = PreferredQuality.Best,
         device: PlaybackCapabilities = PlaysEverything,
-    ) = rankReleases(answers.toList(), details, quality, device).map { it.stream.name }
+    ) = rankReleases(answers.toList(), details, Viewing(quality), device).map { it.stream.name }
 
     private fun fixtureStreams(name: String) =
         velvetJson.decodeFromString(StreamsResponseDto.serializer(), fixture(name)).toModel()
@@ -208,7 +208,7 @@ class ReleaseRankingTest {
         val aioWeb = webDl4k.copy(name = "[RD+] AIOStreams 4K")
         val details = listOf(detailOf(aioUpscale, "2160p"), detailOf(aioWeb, "2160p"))
 
-        val ranked = rankReleases(listOf(ok(aio, aioUpscale, aioWeb)), details, PreferredQuality.Best, Phone)
+        val ranked = rankReleases(listOf(ok(aio, aioUpscale, aioWeb)), details, Viewing(), Phone)
 
         assertEquals(listOf(aioWeb, aioUpscale), ranked.map { it.stream })
         assertEquals(Resolution.EightK, ranked.last().quality.resolution)
@@ -285,7 +285,7 @@ class ReleaseRankingTest {
             rankReleases(
                 listOf(AddonResponse(aio, Outcome.Success(streams))),
                 details,
-                PreferredQuality.Best,
+                Viewing(),
                 PlaysEverything,
             )
 
@@ -322,9 +322,8 @@ class ReleaseRankingTest {
             )
 
         val fromTorrentio =
-            rankReleases(listOf(ok(torrentio, shared)), listOf(detail), PreferredQuality.Best, PlaysEverything).single()
-        val fromAio =
-            rankReleases(listOf(ok(aio, shared)), listOf(detail), PreferredQuality.Best, PlaysEverything).single()
+            rankReleases(listOf(ok(torrentio, shared)), listOf(detail), Viewing(), PlaysEverything).single()
+        val fromAio = rankReleases(listOf(ok(aio, shared)), listOf(detail), Viewing(), PlaysEverything).single()
 
         assertNull(fromTorrentio.availability.cached)
         assertEquals(true, fromAio.availability.cached)
@@ -337,7 +336,7 @@ class ReleaseRankingTest {
             rankReleases(
                 listOf(ok(torrentio, *fixtureStreams("torrentio-streams.json").toTypedArray())),
                 emptyList(),
-                PreferredQuality.Best,
+                Viewing(),
                 PlaysEverything,
             )
 

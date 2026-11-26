@@ -2,11 +2,13 @@ package codes.afk.velvet.feature.detail
 
 import app.cash.turbine.test
 import codes.afk.velvet.core.data.StreamResults
+import codes.afk.velvet.core.model.ConnectionSpeed
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.testing.subtitle
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -81,6 +83,28 @@ class DetailPlayViewModelTest : DetailViewModelTestBase() {
             assertSame(remux, checkNotNull(holder.get("tt1")).stream)
         }
     }
+
+    @Test
+    fun `on a slow connection the release it carries comes first and Play starts it, and the remux may stall`() =
+        runTest {
+            preferences.update { it.copy(playback = PlaybackPreferences(quality = PreferredQuality.Uhd)) }
+            speeds.speed.value = ConnectionSpeed(Transport.Wifi, 25_000_000)
+            showing(movie())
+            answering("tt1", everything)
+            val model = viewModel()
+
+            model.state.test {
+                val rows = page().found.rows
+                assertEquals(listOf("1080p", "Atmos"), rows.first().badges)
+                assertNull(rows.first().stall)
+                // 78.9 GB over the film's 167 minutes is about 63 Mb/s.
+                assertEquals(SourceStall(needsMbps = 63, givesMbps = 25), rows[1].stall)
+
+                model.onPlay()
+                assertEquals(Starting.Open("tt1"), page().starting)
+                assertSame(webHd, checkNotNull(holder.get("tt1")).stream)
+            }
+        }
 
     @Test
     fun `Play pressed before any source arrives waits for the first, then starts it`() = runTest {

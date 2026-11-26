@@ -20,9 +20,12 @@ private val PreferredQuality.resolution: Resolution?
  * Search API) says, or else what its own text says (see [resolutionOf]). With no preference ([PreferredQuality.Best])
  * every stream is equally near.
  */
-public fun distanceFrom(quality: PreferredQuality, stream: Stream, detail: SearchResult?): Int {
+public fun distanceFrom(quality: PreferredQuality, stream: Stream, detail: SearchResult?): Int =
+    distanceFrom(quality, resolutionOf(stream, detail)?.height)
+
+/** How far a release [height] lines tall (null: not said) is from [quality], as [distanceFrom] a stream. */
+internal fun distanceFrom(quality: PreferredQuality, height: Int?): Int {
     val wanted = quality.resolution?.height ?: return 0
-    val height = resolutionOf(stream, detail)?.height
     return when {
         height == null -> Int.MAX_VALUE
         height == wanted -> 0

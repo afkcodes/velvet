@@ -1,0 +1,60 @@
+package codes.afk.velvet.core.data
+
+import codes.afk.velvet.core.addons.Viewing
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.ConnectionSpeed
+import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.Transport
+import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
+import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePreferencesRepository
+import codes.afk.velvet.core.testing.metaDetail
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** What ranking weighs besides the releases: the viewer's choices, the connection and the video's runtime. */
+class ViewingLoaderTest {
+    private val preferences = FakePreferencesRepository()
+    private val speeds = FakeConnectionSpeedRepository()
+    private val meta = FakeMetaRepository()
+    private val viewings = ViewingLoader(preferences, speeds, meta)
+
+    @Test
+    fun `a movie's viewing has the viewer's choices, the usual speed and the movie's runtime`() = runTest {
+        meta.respond(
+            ContentType.Movie,
+            "tt37287335",
+            Outcome.Success(metaDetail("tt37287335").copy(runtime = "109 min")),
+        )
+        preferences.update {
+            it.copy(playback = PlaybackPreferences(quality = PreferredQuality.Uhd, audioLanguage = "it"))
+        }
+        speeds.speed.value = ConnectionSpeed(Transport.Wifi, 25_000_000)
+
+        assertEquals(
+            Viewing(PreferredQuality.Uhd, listOf("ita", "it"), 25_000_000, 109.minutes),
+            viewings.viewing(ContentType.Movie, "tt37287335").first(),
+        )
+    }
+
+    @Test
+    fun `an episode runs as long as its series says its episodes do`() = runTest {
+        val series = metaDetail("tt0903747", type = ContentType.Series).copy(runtime = "49 min")
+        meta.respond(ContentType.Series, "tt0903747", Outcome.Success(series))
+
+        assertEquals(49.minutes, viewings.viewing(ContentType.Series, "tt0903747:1:1").first().runtime)
+    }
+
+    @Test
+    fun `a title no add-on knows has no runtime, and an unmeasured connection no speed`() = runTest {
+        val viewing = viewings.viewing(ContentType.Movie, "tt-unknown").first()
+
+        assertEquals(null, viewing.runtime)
+        assertEquals(null, viewing.speedBps)
+    }
+}

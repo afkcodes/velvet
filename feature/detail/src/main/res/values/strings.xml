@@ -28,6 +28,8 @@
         <item quantity="other">%1$s · %2$d found</item>
     </plurals>
     <string name="detail_searching">%1$s · Looking for sources</string>
+    <!-- A release the connection can't carry: %1$d is the megabits a second it needs, %2$d what the connection gives. -->
+    <string name="detail_may_stall">May stall: needs about %1$d Mb/s, this connection gives about %2$d</string>
     <string name="detail_ready">Ready to play</string>
     <string name="detail_not_cached">Not cached, starts slower</string>
     <string name="detail_from">From %1$s</string>

@@ -200,7 +200,14 @@ internal data class SourceRowUi(
     /** The service a ready release plays through ("RealDebrid"), else the add-on that offered it ("Torrentio"). */
     val via: String,
     val isPick: Boolean,
+    /** Set when the connection can't carry it: what it needs and what the connection gives. */
+    val stall: SourceStall? = null,
 )
+
+/**
+ * A release that may stall on this connection: it needs about [needsMbps] megabits a second, which gives [givesMbps].
+ */
+@Immutable internal data class SourceStall(val needsMbps: Int, val givesMbps: Int)
 
 /** Whether a release can start at once. */
 internal enum class SourceStatus {

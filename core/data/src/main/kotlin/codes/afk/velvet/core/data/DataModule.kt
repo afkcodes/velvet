@@ -45,11 +45,17 @@ internal abstract class BackupBindings {
     @Binds abstract fun backupDocuments(documents: ContentResolverDocuments): BackupDocuments
 }
 
-/** What the data layer listens to: the device's connection, and every request sent to an add-on. */
+/**
+ * What the data layer listens to: the device's connection and the speed it sustains, and every request sent to an
+ * add-on.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class ObserverBindings {
     @Binds abstract fun networkMonitor(monitor: ConnectivityNetworkMonitor): NetworkMonitor
+
+    @Binds
+    abstract fun connectionSpeedRepository(repository: DefaultConnectionSpeedRepository): ConnectionSpeedRepository
 
     @Binds abstract fun addonCallObserver(recorder: AddonHealthRecorder): AddonCallObserver
 }

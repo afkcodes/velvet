@@ -7,11 +7,15 @@ import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.VideoCodec
 
-/** A device that is told what it can do; by default it plays everything up to 4K as made, as most devices do. */
+/**
+ * A device that is told what it can do; by default it plays everything up to 4K as made on a 4K screen, as most devices
+ * do.
+ */
 class FakeDevice(
     private val dolbyVision: Map<DolbyVisionProfile, DolbyVisionPlayback> = emptyMap(),
     private val screen: Set<DynamicRange> = DynamicRange.entries.toSet(),
     private val maxHeight: Map<VideoCodec, Int> = emptyMap(),
+    private val screenLines: Int? = Resolution.Uhd.height,
 ) : PlaybackCapabilities {
     override fun dolbyVision(profile: DolbyVisionProfile) = dolbyVision[profile] ?: DolbyVisionPlayback.DolbyVision
 
@@ -19,6 +23,8 @@ class FakeDevice(
 
     override fun decodes(codec: VideoCodec, resolution: Resolution) =
         resolution.height <= (maxHeight[codec] ?: Resolution.Uhd.height)
+
+    override fun screenHeight() = screenLines
 }
 
 /** Everything plays as made, 8K included. */

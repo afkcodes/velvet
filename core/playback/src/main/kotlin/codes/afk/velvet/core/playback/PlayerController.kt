@@ -3,6 +3,7 @@ package codes.afk.velvet.core.playback
 import android.content.Context
 import codes.afk.velvet.core.common.Logger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -24,6 +25,13 @@ public interface PlayerController {
 
     /** Facts for the stats overlay, about once a second while someone collects. */
     public val diagnostics: StateFlow<PlaybackDiagnostics>
+
+    /**
+     * The download speed the connection sustains, in bits per second: one sample for every 10 seconds the player spends
+     * loading (while its buffer is full the connection is idle, and that is not counted), leaving out each video's
+     * first 3 seconds. Measured only while collected.
+     */
+    public val sustainedSpeed: Flow<Long>
 
     /**
      * The subtitles to draw right now, text and pictures, for the screen to lay out in Velvet's own style: the player's
