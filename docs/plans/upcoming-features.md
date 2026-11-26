@@ -60,12 +60,19 @@ connections are more workers taking the next pieces. Not yet verified on a devic
   and size (and info hash when known). A recovered link (#54) then reuses what was downloaded.
 - **Stats** show the buffer ahead in time and MB, and the cache's size.
 
-### S3. Parallel downloading (after S2)
+### S3. Parallel downloading (built)
 
-- **In the read-ahead job:** 2 to 4 range requests at once over the next chunks.
-- **On only when it measures faster.** In the first minute the job compares 1, 2 and 4 connections and keeps the
-  fastest, per host. A setting can turn it off.
-- **Stats** show the connections in use and the speed.
+Built 2026-11-26 as designed below; how it works is in `docs/ARCHITECTURE.md` ("Parallel downloading") and
+`docs/specs/player.md`. Not yet verified on a device; the architect tests it with an archive.org film, which gave
+about 1.7 Mb/s over one connection.
+
+- **In the read-ahead job:** up to 4 workers, each fetching its own next piece (never one in flight or the player's).
+- **On only when it measures faster.** In the first minute of reading ahead it tries 1, 2 and 4 connections (about
+  15 seconds each, while all are busy) and keeps the fewest within a tenth of the fastest, per host (the link's host
+  before redirects), remembered on the device and measured again after a week. 429, 503 or a refused extra connection
+  drops the host to one for the run. Settings › Playback › Parallel downloading: Automatic or Off.
+- **Stats** show the connections in use beside the speed: "4.1 Mb/s now · 3 connections", "now" being what came from
+  the network over the last few seconds, the read-ahead's included.
 
 ### S4. Step down before a stall (after S1)
 
