@@ -177,6 +177,48 @@ class ReadAheadTest {
     }
 
     @Test
+    fun `a file read at its end first is cut to its size once known, and the read-ahead follows at that size`() =
+        runTest {
+            // As an MP4 with its index last, or Matroska seeking to its cues: the start, the end, then near the start.
+            player.update { it.copy(status = PlaybackStatus.Buffering(0), durationMs = null) }
+            val network = FakeNetwork(FIRST_LINK)
+            val plan = ReadAheadPlan(minPieceBytes = TEST_PIECE, maxPieceBytes = 4 * TEST_PIECE)
+            val storage = follow(network, plan = plan)
+            val cache = checkNotNull(storage.cache())
+            val reads = StorageReads(network, storage, parts.cursor, plan)
+            val quarter = (TEST_PIECE / 4).toInt()
+            reads.createDataSource().apply {
+                open(fileSpec())
+                read(ByteArray(quarter), 0, quarter)
+                close()
+            }
+            reads.createDataSource().apply {
+                open(fileSpec().subrange(15 * TEST_PIECE))
+                readToEnd()
+                close()
+            }
+            val start = reads.createDataSource()
+            start.open(fileSpec().subrange(48))
+            start.read(ByteArray(quarter), 0, quarter)
+            network.requests()
+
+            // 16 KiB over 64 s is 256 bytes a second: 4 s is a 1 KiB piece, smaller than the 4 KiB the player holds.
+            player.update { it.copy(status = PlaybackStatus.Playing, durationMs = 64_000) }
+            runCurrent()
+            assertEquals(emptyList<Pair<Long, Long>>(), network.requests())
+
+            start.read(ByteArray(quarter), 0, quarter)
+            runCurrent()
+
+            val requests = network.requests()
+            assertEquals(quarter.toLong() to TEST_PIECE - quarter, requests.first())
+            assertEquals((1L until 15L).map { it * TEST_PIECE to TEST_PIECE }, requests.drop(1).sortedBy { it.first })
+            // Nothing the read-ahead fetched fell in the stretch the player held open: all of it is stored.
+            assertEquals(14 * TEST_PIECE, cache.held(TEST_PIECE, 14 * TEST_PIECE))
+            start.close()
+        }
+
+    @Test
     fun `with the rate unknown it tells the largest pieces, once the player is ready`() = runTest {
         player.update { it.copy(status = PlaybackStatus.Buffering(0), durationMs = null) }
         follow(FakeNetwork(FIRST_LINK), plan = ReadAheadPlan(minPieceBytes = 256, maxPieceBytes = 4_096))

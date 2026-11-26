@@ -27,20 +27,23 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class ReadCursor {
     private val claims = MutableStateFlow<Claim?>(null)
 
-    @Volatile private var sized: Pair<String, Long>? = null
+    private val sized = MutableStateFlow<Pair<String, Long>?>(null)
 
     val claim: StateFlow<Claim?> = claims.asStateFlow()
+
+    /** The file whose piece size is known, and that size; null until the read-ahead tells it. */
+    val sizes: StateFlow<Pair<String, Long>?> = sized.asStateFlow()
 
     @Volatile
     var position: Long = 0L
         private set
 
     /** The size of the pieces of the file stored under [key]; null while it isn't known. */
-    fun pieceBytes(key: String): Long? = sized?.takeIf { it.first == key }?.second
+    fun pieceBytes(key: String): Long? = sized.value?.takeIf { it.first == key }?.second
 
     /** The file stored under [key] is cut into pieces of [pieceBytes] from now on. */
     fun size(key: String, pieceBytes: Long) {
-        sized = key to pieceBytes
+        sized.value = key to pieceBytes
     }
 
     private val handover = ReentrantLock()
@@ -170,9 +173,15 @@ internal class StorageReads(
  * Reads one file's media through the storage buffer a piece at a time ([ReadAheadPlan]), so the player only ever holds
  * the piece it is reading and the read-ahead can fill the ones after it. Pieces are the size [cursor] tells for the
  * file, the largest while it doesn't know it. The first read of a file whose length the cache doesn't know asks for the
- * rest of the file, which tells its length, and stays that one request until the size is known: it then ends at that
- * size's next piece, or at [ReadAheadPlan.firstPieceEnd] if the size is still unknown there. Tells [cursor] what it
- * holds and where it reads.
+ * rest of the file, which tells its length, and turns into pieces at [ReadAheadPlan.firstPieceEnd] if the size is still
+ * unknown there. Tells [cursor] what it holds and where it reads.
+ *
+ * Its open request never reaches past the piece it claims: Media3's cache locks the stretch a request holds open, and
+ * reads a locked stretch from the network without storing it, so a read-ahead piece inside it would be downloaded and
+ * lost. When the size becomes known and the piece it reads was cut larger (or the first read is still open to the end:
+ * a file read at its end first, as an MP4 with its index last or Matroska seeking to its cues, has its first pieces cut
+ * before the size is known), it closes the request where it reads and opens it again to that size's next piece; the
+ * claim that follows is what lets the read-ahead start after it.
  */
 @OptIn(UnstableApi::class)
 internal class PieceReads(
@@ -188,8 +197,11 @@ internal class PieceReads(
     private var fileLength = Claim.UNKNOWN
     private var pieceEnd = Claim.OPEN_ENDED
 
-    // The first read of a file, until its piece size is known.
-    private var sizing = false
+    // The size the piece read now was cut by, when that was the file's known size; null when it was cut without it.
+    private var cutBy: Long? = null
+
+    // Whether the request open now reads to the end of the file, past the piece it claims (the first read).
+    private var openToEnd = false
 
     override fun addTransferListener(transferListener: TransferListener) = cached.addTransferListener(transferListener)
 
@@ -207,7 +219,7 @@ internal class PieceReads(
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
         val ended = end != Claim.UNKNOWN && position >= end
         if (length == 0 || ended) return if (length == 0) 0 else C.RESULT_END_OF_INPUT
-        if (sizing) cursor.pieceBytes(key)?.let(::sized)
+        cursor.pieceBytes(key)?.takeIf { it != cutBy && fileLength != Claim.UNKNOWN }?.let(::cutAgain)
         if (position >= pieceEnd) {
             cached.close()
             openPiece()
@@ -233,25 +245,38 @@ internal class PieceReads(
         end = if (resolved) position + length else Claim.UNKNOWN
         fileLength = if (resolved && dataSpec.length == C.LENGTH_UNSET.toLong()) end else Claim.UNKNOWN
         pieceEnd = if (resolved) plan.firstPieceEnd(position) else Claim.OPEN_ENDED
-        sizing = resolved
+        cutBy = null
+        openToEnd = true
         cursor.claim(Claim(key, position, Claim.OPEN_ENDED, fileLength, plan.maxPieceBytes))
-        if (sizing) cursor.pieceBytes(key)?.let(::sized)
         return length
     }
 
-    // The file's piece size is known: the first read ends at that size's next piece, and the read-ahead can follow it.
-    private fun sized(pieceBytes: Long) {
-        sizing = false
-        pieceEnd = min(pieceEnd, plan.pieceEnd(position, pieceBytes))
-        cursor.claim(Claim(key, position, pieceEnd, fileLength, pieceBytes))
+    // The file's size is known now and the piece read was cut otherwise: closes the request where it reads, if it
+    // reaches past the new cut, and opens it again to the new size's next piece.
+    private fun cutAgain(pieceBytes: Long) {
+        val cut = min(plan.pieceEnd(position, pieceBytes), end)
+        if (!openToEnd && cut >= pieceEnd) {
+            cutBy = pieceBytes
+            cursor.claim(Claim(key, position, pieceEnd, fileLength, pieceBytes))
+            return
+        }
+        cached.close()
+        openPiece(cut, pieceBytes)
+        cutBy = pieceBytes
+    }
+
+    private fun openPiece() {
+        val known = cursor.pieceBytes(key)
+        val pieceBytes = known ?: plan.maxPieceBytes
+        openPiece(min(plan.pieceEnd(position, pieceBytes), end), pieceBytes)
+        cutBy = known
     }
 
     // Claims the piece first: the read-ahead gives it up if it was fetching it, and what came is read from storage.
-    private fun openPiece() {
+    private fun openPiece(until: Long, pieceBytes: Long) {
         val dataSpec = checkNotNull(spec)
-        val pieceBytes = cursor.pieceBytes(key) ?: plan.maxPieceBytes
-        sizing = false
-        pieceEnd = min(plan.pieceEnd(position, pieceBytes), end)
+        pieceEnd = until
+        openToEnd = false
         cursor.claim(Claim(key, position, pieceEnd, fileLength, pieceBytes))
         cursor.awaitReleased(position, pieceEnd, HANDOVER_MS)
         cached.open(dataSpec.subrange(position - dataSpec.position, pieceEnd - position))

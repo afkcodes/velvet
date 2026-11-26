@@ -271,10 +271,16 @@ no Media3 type is public.
   MiB, 32 MiB while the rate is unknown), one size a file, which the read-ahead works out from the file's length and the
   player's duration and tells the player through `ReadCursor`: Media3's cache lets one reader write a stretch at a time,
   so the player reads one piece at a time (its first read of a new file is the usual single request, which tells the
-  file's length, and stays that request until the size is known, then ends at that size's next piece) and publishes
-  what it holds and where it reads (`ReadCursor`, `Claim`, which carries the size). It claims a piece before it opens
-  it and waits (2 s at most) for the read-ahead to let go of it (`ReadCursor.awaitReleased`): until the writer stops,
-  Media3 keeps the stretch locked, and the player would fetch all of it again over its one connection.
+  file's length) and publishes what it holds and where it reads (`ReadCursor`, `Claim`, which carries the size). Its
+  open request never reaches past the piece it claims: Media3 locks the stretch a request holds open and reads a locked
+  stretch from the network without storing it, so a read-ahead piece inside it would be downloaded and lost. When the
+  size becomes known and the piece being read was cut larger (a file read at its end first, as an MP4 with its index
+  last or Matroska seeking to its cues, has its first pieces cut before then), or the first read is still open to the
+  end, the player closes the request where it reads and opens it again to the size's next piece; the read-ahead
+  follows only a claim cut at the file's known size, so that new claim is what lets it start. The player also claims a
+  piece before it opens it and waits (2 s at most) for the read-ahead to let go of it (`ReadCursor.awaitReleased`):
+  until the writer stops, Media3 keeps the stretch locked, and the player would fetch all of it again over its one
+  connection.
   `ReadAhead`, one per player, fetches the pieces after the player's into the cache (`PieceWriter`: Media3's
   `CacheWriter`, non-blocking, on the IO dispatcher) up to 20 minutes of the media ahead (the file's size over its
   length, else the tracks' measured bitrate; 400 MB when neither is known), within three quarters of the budget. It

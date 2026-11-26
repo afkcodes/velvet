@@ -103,9 +103,8 @@ internal class ReadAhead(
         private val cursor = parts.cursor
         private val pacing = Pacing(file, connections, state)
 
-        // The player's piece while it reads this file in pieces; null otherwise. What it reaches, and what a seek
-        // leaves
-        // outside the window, is given up.
+        // The player's piece while it reads this file in pieces; null otherwise. A piece the player reaches is given
+        // up, and so is one a seek puts outside the window.
         private val held: Flow<Claim?> =
             cursor.claim.map { claim -> claim?.takeIf { it.key == file.key && it.inPieces } }.distinctUntilChanged()
 
@@ -262,16 +261,19 @@ internal class ReadAhead(
         private suspend fun followStarts() {
             var steady = false
             var last: Claim? = null
-            combine(cursor.claim, state, ::Pair).collect { (claim, now) ->
-                val mine = claim?.takeIf { it.key == file.key }
-                if (mine != null) {
-                    if (last?.let { mine.start in it.start..it.end } == false) steady = false
-                    last = mine
+            combine(cursor.claim, state, cursor.sizes) { claim, now, _ -> claim to now }
+                .collect { (claim, now) ->
+                    val mine = claim?.takeIf { it.key == file.key }
+                    if (mine != null) {
+                        if (last?.let { mine.start in it.start..it.end } == false) steady = false
+                        last = mine
+                    }
+                    if (now.status.isReady()) steady = true
+                    val waits = !steady && !connections.settledOnMany
+                    startable.value = mine?.takeIf {
+                        it.inPieces && !waits && it.pieceBytes == cursor.pieceBytes(file.key)
+                    }
                 }
-                if (now.status.isReady()) steady = true
-                val waits = !steady && !connections.settledOnMany
-                startable.value = mine?.takeIf { it.inPieces && !waits }
-            }
         }
 
         private suspend fun sizePieces() {
