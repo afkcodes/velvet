@@ -267,13 +267,20 @@ no Media3 type is public.
   `StorageReads`, which sends a request keyed by `StorageKeys` (a file, never HLS, DASH, ClearKey or a subtitle file)
   through `PieceReads` → `CacheDataSource` (`FLAG_IGNORE_CACHE_ON_ERROR`: a cache that fails is passed by on the
   player's retry) → `StreamHeaders` → `DefaultHttpDataSource` (the `DownloadMeter`), and everything else straight to
-  the network as before. Files are cut into 32 MiB pieces: Media3's cache lets one reader write a stretch at a time, so
-  the player reads one piece at a time (its first read of a new file is the usual single request, which tells the file's
-  length, and turns into pieces a piece later) and publishes what it holds and where it reads (`ReadCursor`, `Claim`).
+  the network as before. Files are cut into pieces of about 4 s of the media (`ReadAheadPlan.pieceBytesFor`: 2 to 32
+  MiB, 32 MiB while the rate is unknown), one size a file, which the read-ahead works out from the file's length and the
+  player's duration and tells the player through `ReadCursor`: Media3's cache lets one reader write a stretch at a time,
+  so the player reads one piece at a time (its first read of a new file is the usual single request, which tells the
+  file's length, and stays that request until the size is known, then ends at that size's next piece) and publishes
+  what it holds and where it reads (`ReadCursor`, `Claim`, which carries the size). It claims a piece before it opens
+  it and waits (2 s at most) for the read-ahead to let go of it (`ReadCursor.awaitReleased`): until the writer stops,
+  Media3 keeps the stretch locked, and the player would fetch all of it again over its one connection.
   `ReadAhead`, one per player, fetches the pieces after the player's into the cache (`PieceWriter`: Media3's
   `CacheWriter`, non-blocking, on the IO dispatcher) up to 20 minutes of the media ahead (the file's size over its
   length, else the tracks' measured bitrate; 400 MB when neither is known), within three quarters of the budget. It
-  works while the player is ready, playing or paused, and waits while it buffers, so the start is as fast as without it;
+  goes on through a re-buffer, as the next pieces are wanted within seconds, and steps aside only while the player
+  first buffers after a start or a seek (a claim that doesn't go on from the last), so that start is as fast as without
+  it, and not even then on a host settled on several connections (`Pacing`);
   it gives up a piece the player reaches or a seek leaves out (keeping what came), makes room within the budget by
   dropping what the player passed longest ago (so the least-recently-used rule never takes what is ahead), backs off
   after a failure, stops at a refused link (the player's link recovery brings a new one) and stops when the title
@@ -292,7 +299,9 @@ no Media3 type is public.
   else a probe (`ConnectionProbe`, pure) tries 1, 2 and 4 connections for 15 seconds of downloading each, counting only
   the time they are all busy, and keeps the fewest within a tenth of the fastest. A busy answer (429, 503), or a refusal
   while another connection is open, drops the host to one for the run and backs off; a refusal with none other open stops
-  every worker, as before. A failure backs off all of them (2 s, doubling to 30 s). A release is stored under its identity (`ReleaseIdentity`: the add-on's key, file name,
+  every worker, as before. A failure backs off all of them (2 s, doubling to 30 s). While a probe measures,
+  `NetworkDiagnostics.measuringConnections` says so, and the player's step down (S4's `StallWatch`) waits: nothing
+  settles and stalls don't count until 15 s after. A release is stored under its identity (`ReleaseIdentity`: the add-on's key, file name,
   size, info hash when known; hashed), so a recovered link reads what the expired one downloaded; a bare link under the
   link without its query (hashed too). Players hold the storage buffer while open (`acquire`/`release`): Clear and a
   new budget wait until none is.
