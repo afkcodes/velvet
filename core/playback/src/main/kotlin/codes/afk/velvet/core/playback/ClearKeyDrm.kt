@@ -23,12 +23,22 @@ internal class ClearKeyDrmProvider : DrmSessionManagerProvider {
     @Volatile var scope: ClearKeyInfo? = null
 
     override fun get(mediaItem: androidx.media3.common.MediaItem): DrmSessionManager {
-        val info = scope ?: return DrmSessionManager.DRM_UNSUPPORTED
-        val license = ClearKeyDrm.licenseJson(info)
+        // Called where the media is created, on the thread that set it: keys it can't read give no DRM (the player then
+        // fails on the encrypted samples, as any unplayable release does) rather than a crash there.
+        val license = scope?.let(::licenseOrNull) ?: return DrmSessionManager.DRM_UNSUPPORTED
         return DefaultDrmSessionManager.Builder()
             .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
             .build(LocalMediaDrmCallback(license))
     }
+
+    private fun licenseOrNull(info: ClearKeyInfo): ByteArray? =
+        try {
+            ClearKeyDrm.licenseJson(info)
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        }
 }
 
 /** Hex-to-base64url conversion and W3C ClearKey license JSON generation. */

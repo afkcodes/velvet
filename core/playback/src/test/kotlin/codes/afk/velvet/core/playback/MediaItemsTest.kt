@@ -127,7 +127,7 @@ class MediaItemsTest {
             PlaybackRequest(
                 url = "https://cdn.example/stream.mpd",
                 title = "Test",
-                clearKey = ClearKeyInfo("69a5aa835a061ce64a630d1046727e40", "d02feac8a999bd06bf4059bf33411749"),
+                clearKey = ClearKeyInfo("00112233445566778899aabbccddeeff", "ffeeddccbbaa99887766554433221100"),
             )
         val drm = MediaItems.of(clearKeyRequest).localConfiguration?.drmConfiguration
         assertNotNull(drm)

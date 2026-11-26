@@ -123,8 +123,8 @@ class StreamParsingTest {
 
         assertEquals(
             ClearKeyInfo(
-                keyId = "69a5aa835a061ce64a630d1046727e40",
-                key = "d02feac8a999bd06bf4059bf33411749",
+                keyId = "00112233445566778899aabbccddeeff",
+                key = "ffeeddccbbaa99887766554433221100",
             ),
             stream.hints.clearKey,
         )
@@ -140,6 +140,21 @@ class StreamParsingTest {
     fun `a ClearKey with a missing key is dropped`() {
         val stream = streams("clearkey-stream.json")[2]
         assertNull(stream.hints.clearKey)
+    }
+
+    @Test
+    fun `a ClearKey that is not 16 bytes of hex is dropped, so it never reaches the player`() {
+        val streams = streams("clearkey-stream.json")
+        assertNull(streams[3].hints.clearKey)
+        assertNull(streams[4].hints.clearKey)
+    }
+
+    @Test
+    fun `a ClearKey key id written as a UUID is read as its 32 hex digits`() {
+        assertEquals(
+            ClearKeyInfo(keyId = "00112233445566778899aabbccddeeff", key = "ffeeddccbbaa99887766554433221100"),
+            streams("clearkey-stream.json")[5].hints.clearKey,
+        )
     }
 
     @Test
