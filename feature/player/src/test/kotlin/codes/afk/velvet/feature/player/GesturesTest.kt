@@ -86,6 +86,16 @@ class GesturesTest {
     }
 
     @Test
+    fun `a swipe that starts where Android's back gesture starts is left to the system`() {
+        val edges = { x: Float -> levelKindAt(x = x, width = 1000f, backEdgeLeft = 40f, backEdgeRight = 40f) }
+
+        assertEquals(null, edges(20f))
+        assertEquals(LevelKind.Brightness, edges(41f))
+        assertEquals(LevelKind.Volume, edges(959f))
+        assertEquals(null, edges(980f))
+    }
+
+    @Test
     fun `the percentage shown for a level is whole`() {
         assertEquals(70, percentOf(0.7f))
         assertEquals(0, percentOf(0f))
