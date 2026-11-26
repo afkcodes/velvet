@@ -12,6 +12,7 @@ import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.model.offeredKinds
 import codes.afk.velvet.core.network.AppVersion
+import codes.afk.velvet.core.playback.StorageBuffer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
@@ -45,6 +46,7 @@ internal class SettingsViewModel
 constructor(
     private val addons: AddonRepository,
     private val preferences: PreferencesRepository,
+    private val storage: StorageBuffer,
     @AppVersion private val version: String,
 ) : ViewModel() {
     private val session = MutableStateFlow(Session())
@@ -64,7 +66,12 @@ constructor(
         }
 
     val state: StateFlow<SettingsUiState> =
-        combine(addons.installed, preferences.preferences, session, answering) { installed, chosen, session, answers ->
+        combine(addons.installed, preferences.preferences, session, answering, storage.state) {
+                installed,
+                chosen,
+                session,
+                answers,
+                stored ->
                 urls = installed.associate { it.key.value to it.url }
                 SettingsUiState(
                     addons =
@@ -77,6 +84,7 @@ constructor(
                     playback = chosen.playback,
                     focusStyle = chosen.focusStyle,
                     subtitleStyle = chosen.subtitleStyle,
+                    storage = stored,
                     version = version,
                     problem = session.problem,
                 )
@@ -94,6 +102,7 @@ constructor(
             val outcome = addons.refreshManifests(force = true)
             session.update { it.copy(isRefreshing = false, noAnswers = outcome is Outcome.Failure) }
         }
+        viewModelScope.launch { storage.refresh() }
     }
 
     fun onRemoveAddon(key: String) {
@@ -110,10 +119,16 @@ constructor(
 
     /**
      * Changes the playback choices to what [change] makes of them: the quality, the audio and subtitle languages (a BCP
-     * 47 tag such as `en`; null follows the device's language), when subtitles show, frame rate matching and resuming.
+     * 47 tag such as `en`; null follows the device's language), when subtitles show, frame rate matching, resuming and
+     * the storage buffer's size.
      */
     fun onPlayback(change: (PlaybackPreferences) -> PlaybackPreferences) {
         viewModelScope.launch { report(preferences.updatePlayback(change), SettingsProblem.CouldNotSave) }
+    }
+
+    /** Empties the storage buffer; it says so while a film plays, and keeps it then. */
+    fun onClearStorage() {
+        viewModelScope.launch { storage.clear() }
     }
 
     fun onFocusStyle(style: TvFocusStyle) {

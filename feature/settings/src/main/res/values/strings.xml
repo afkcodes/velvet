@@ -46,6 +46,15 @@
     <string name="settings_intro_timings">Find intro timings online</string>
     <string name="settings_intro_timings_detail">Asks TheIntroDB by the episode\'s IMDb id</string>
     <string name="settings_ask_before_resuming">Ask before resuming</string>
+    <string name="settings_storage_buffer">Buffer on storage</string>
+    <string name="settings_storage_buffer_explainer">Downloads up to 20 minutes ahead onto this device, so a slow connection, a short drop or a rewind doesn\'t stop the film.</string>
+    <string name="settings_storage_size">%1$d GB</string>
+    <string name="settings_storage_one_meaning">About 12 minutes of a 1080p film ahead, for a device short on space</string>
+    <string name="settings_storage_two_meaning">About 20 minutes of a 1080p film ahead</string>
+    <string name="settings_storage_four_meaning">About 20 minutes of a 4K web release ahead</string>
+    <string name="settings_storage_clear">Clear buffer</string>
+    <string name="settings_storage_empty">Empty</string>
+    <string name="settings_storage_in_use">Not while a film plays</string>
     <string name="settings_focus_style">Focus style</string>
     <string name="settings_focus_projector">Projector</string>
     <string name="settings_focus_loupe">Loupe</string>

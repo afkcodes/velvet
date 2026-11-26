@@ -24,6 +24,7 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.feature.settings.ui.phone.QUALITY_SHEET
+import codes.afk.velvet.feature.settings.ui.phone.STORAGE_SHEET
 import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -131,6 +132,68 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("settings:intro-timings").performScrollTo().performClick()
 
         assertEquals(listOf("frameRate:false", "askBeforeResuming:false", "introTimings:false"), actions.calls)
+    }
+
+    /** Buffer on storage and Clear, at the foot of Playback. */
+    @Test
+    fun storageBuffer() {
+        show(SettingsSamples.default)
+        compose.onNodeWithTag("settings:clear-storage").performScrollTo()
+        compose.mainClock.advanceTimeBy(STRIP_SETTLED_MILLIS)
+        compose.waitForIdle()
+        captureWindow("phone-settings-storage")
+    }
+
+    /** While a film plays (picture-in-picture), Clear says why it can't. */
+    @Test
+    fun storageBufferWhilePlaying() {
+        show(SettingsSamples.playing)
+        compose.onNodeWithTag("settings:clear-storage").performScrollTo()
+        compose.mainClock.advanceTimeBy(STRIP_SETTLED_MILLIS)
+        compose.waitForIdle()
+        captureWindow("phone-settings-storage-playing")
+    }
+
+    /** The storage buffer's sizes as the sheet, 2 GB ticked. */
+    @Test
+    fun storageChoice() {
+        show(SettingsSamples.default)
+        compose.onNodeWithTag("settings:storage-buffer").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(sheet.isShowing(STORAGE_SHEET))
+        captureWindow("phone-settings-storage-choice")
+    }
+
+    @Test
+    fun `Buffer on storage raises its sheet, and picking a size calls the action and lowers it`() {
+        show(SettingsSamples.default)
+
+        compose.onNodeWithTag("settings:storage-buffer").performScrollTo().performClick()
+        compose.onNodeWithText("About 20 minutes of a 1080p film ahead").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:choice:2 GB").assertIsSelected()
+        compose.onNodeWithTag("sheet:choice:4 GB").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf("storage:Four"), actions.calls)
+        assertFalse(sheet.isOpen)
+    }
+
+    @Test
+    fun `Clear says what it would free, and empties the storage buffer`() {
+        show(SettingsSamples.default)
+        compose.onNodeWithText("1.2 GB").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings:clear-storage").performClick()
+        assertEquals(listOf("clearStorage"), actions.calls)
+    }
+
+    @Test
+    fun `Clear says why it can't while a film plays`() {
+        show(SettingsSamples.playing)
+
+        compose.onNodeWithText("Not while a film plays").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings:clear-storage").performClick()
+
+        assertEquals(emptyList<String>(), actions.calls)
     }
 
     @Test

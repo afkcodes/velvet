@@ -67,8 +67,8 @@ private const val PROBLEM_MILLIS = 4_000L
  * Settings on the phone, the mock's `settings.html`: Back, a circle of frost, over the page; the title; then the groups
  * on their quiet cards (add-ons, playback, subtitles, about), every row with its glyph, and a line at the foot. It
  * opens from Home's top row over Home, with no tab bar. An add-on's row opens its page (holding it offers its order and
- * removal); Preferred quality raises its choices as the sheet (`m-quality.html`); another value opens its choice; a
- * switch flips.
+ * removal); Preferred quality raises its choices as the sheet (`m-quality.html`), and Buffer on storage its sizes the
+ * same way; another value opens its choice; a switch flips.
  */
 @Composable
 internal fun SettingsPhoneScreen(
@@ -83,14 +83,17 @@ internal fun SettingsPhoneScreen(
         val scroll = rememberScrollState()
         val page = rememberBackdrop()
         val showQuality = rememberShowQuality(state.playback.quality, actions)
-        // An add-on's row opens its page where the app has one, the quality its sheet; anything else its choice here.
+        val showStorage = rememberShowStorage(state.playback.storageBuffer, actions)
+        // An add-on's row opens its page where the app has one, the quality and the storage buffer their sheets;
+        // anything else its choice here.
         val open =
-            remember(actions, showQuality) {
+            remember(actions, showQuality, showStorage) {
                 { next: Choice ->
                     val addonPage = actions.onOpenAddon
                     when {
                         next is Choice.Addon && addonPage != null -> addonPage(next.key)
                         next == Choice.Quality && showQuality != null -> showQuality()
+                        next == Choice.StorageBuffer && showStorage != null -> showStorage()
                         else -> choice = next
                     }
                 }

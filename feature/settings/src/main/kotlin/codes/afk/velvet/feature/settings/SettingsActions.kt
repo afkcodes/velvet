@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.settings
 
 import androidx.compose.runtime.Stable
 import codes.afk.velvet.core.model.PreferredQuality
+import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 
@@ -12,12 +13,20 @@ internal enum class PlaybackSwitch {
     FindIntroTimings,
 }
 
+/** What the viewer can do with the storage buffer (Settings › Playback): choose its size, and empty it. */
+internal interface StorageActions {
+    fun onStorageBuffer(size: StorageBufferSize)
+
+    /** Empties the storage buffer (the screen offers it only while no film plays). */
+    fun onClearStorage()
+}
+
 /**
  * Everything the user can do in Settings, as the screens call it. The route implements it with the ViewModel and the
  * app's navigation; a test implements it by recording.
  */
 @Stable
-internal interface SettingsActions {
+internal interface SettingsActions : StorageActions {
     fun onAddAddon()
 
     fun onRemoveAddon(key: String)
