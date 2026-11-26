@@ -2,9 +2,11 @@ package codes.afk.velvet.core.playback
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import codes.afk.velvet.core.common.Logger
@@ -89,6 +91,8 @@ internal class ExoPlayerController(
 
     /** When the video now prepared was prepared, on the player's clock: speed is measured again from there. */
     private var preparedAtMs = 0L
+    /** Whether what was prepared last is a file (not an adaptive stream), whose downloads measure the connection. */
+    private var playsFile = true
 
     // Told at every change of loading, the player's or the read-ahead's, for the window's edges, and each second, for
     // a window that fills mid-load. Loading counts only while the network is busy for the title
@@ -98,7 +102,10 @@ internal class ExoPlayerController(
         val meter = SustainedSpeedMeter()
         val read = {
             val now = player.clock.elapsedRealtime()
-            val busy = parts.networkBusy(player.isLoading)
+            // Only a file measures the connection: the player pulls it as fast as the connection goes. An adaptive or
+            // live stream downloads at its own pace (a live channel at its bitrate), which says nothing of the speed.
+            val measures = playsFile && !player.isCurrentMediaItemLive
+            val busy = measures && parts.networkBusy(player.isLoading)
             meter.update(preparedAtMs, now, parts.downloads.downloadedBytes, busy)?.let { trySend(it) }
         }
         val listener =
@@ -133,6 +140,7 @@ internal class ExoPlayerController(
         clearKeyDrm.scope = request.clearKey
         tracks.reset(request)
         preparedAtMs = player.clock.elapsedRealtime()
+        playsFile = Util.inferContentTypeForUriAndMimeType(request.url.toUri(), null) == C.CONTENT_TYPE_OTHER
         collector.reset(request, atMs = preparedAtMs)
         cueTracker.reset()
         val item = MediaItems.of(request)

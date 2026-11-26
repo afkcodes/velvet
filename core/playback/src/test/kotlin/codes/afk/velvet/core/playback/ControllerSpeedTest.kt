@@ -34,7 +34,7 @@ class ControllerSpeedTest {
     private val spec = DataSpec(Uri.parse("https://cdn.example/film.mkv"))
 
     /** The speeds the controller samples while [readAheadDownloads] is set, over 14 s of a 25 Mb/s connection. */
-    private fun TestScope.samples(readAheadDownloads: Boolean): List<Long> {
+    private fun TestScope.samples(readAheadDownloads: Boolean, playing: String? = null): List<Long> {
         val player = TestExoPlayerBuilder(RuntimeEnvironment.getApplication()).setClock(clock).build()
         val controller =
             ExoPlayerController(
@@ -47,6 +47,7 @@ class ControllerSpeedTest {
                 PlaybackTuning(),
                 parts,
             )
+        playing?.let { controller.prepare(PlaybackRequest(url = it, title = "Film")) }
         val samples = mutableListOf<Long>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             controller.sustainedSpeed.collect { samples += it }
@@ -70,6 +71,19 @@ class ControllerSpeedTest {
     @Test
     fun `with neither the player nor the read-ahead loading, the idle connection is not measured`() = runTest {
         assertEquals(emptyList<Long>(), samples(readAheadDownloads = false))
+    }
+
+    @Test
+    fun `an adaptive or live stream never measures the connection, as it downloads at its own pace`() = runTest {
+        assertEquals(
+            emptyList<Long>(),
+            samples(readAheadDownloads = true, playing = "https://cdn.example/live/index.m3u8"),
+        )
+    }
+
+    @Test
+    fun `a file measures the connection`() = runTest {
+        assertEquals(listOf(25_000_000L), samples(readAheadDownloads = true, playing = "https://cdn.example/film.mkv"))
     }
 
     private companion object {
