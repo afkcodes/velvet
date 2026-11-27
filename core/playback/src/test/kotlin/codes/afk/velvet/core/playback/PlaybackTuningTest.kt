@@ -68,7 +68,10 @@ class PlaybackTuningTest {
                 .build()
         val tracks = Tracks(listOf(Tracks.Group(TrackGroup(format), false, intArrayOf(1), booleanArrayOf(false))))
 
-        assertEquals(listOf(Chapter("Intro", 0), Chapter("End Credits", 2_800_000)), chaptersOf(tracks))
+        assertEquals(
+            listOf(Chapter(0, "Intro"), Chapter(2_800_000, "End Credits")),
+            chaptersOf(tracks, durationMs = null),
+        )
     }
 
     // --- HDR on this screen ---------------------------------------------------------------------------------------

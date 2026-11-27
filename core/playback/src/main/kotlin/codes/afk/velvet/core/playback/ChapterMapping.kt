@@ -6,18 +6,20 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.Chapter as ContainerChapter
 
 /**
- * The chapters the container lists, which Media3's extractors attach to a track's metadata (Matroska does; most
- * containers list none). Hidden chapters and chapters without a name are left out; the rest come in time order.
+ * The chapters the container lists, which the extractors put on its tracks' formats: Velvet's Matroska reader
+ * ([MatroskaChapterExtractor]) and Media3's MP4 readers (Nero `chpl` and QuickTime chapter tracks). In time order, one
+ * per start (a named one before one without a name), leaving out hidden chapters and those that start before the media
+ * or at or past its end ([durationMs], when known). A chapter without a name keeps its place, untitled.
  */
 @OptIn(UnstableApi::class)
-internal fun chaptersOf(tracks: Tracks): List<Chapter> =
+internal fun chaptersOf(tracks: Tracks, durationMs: Long?): List<Chapter> =
     tracks.groups
-        .flatMap { group -> (0 until group.length).map { group.getTrackFormat(it).metadata } }
-        .flatMap { metadata -> (0 until (metadata?.length() ?: 0)).mapNotNull { metadata?.get(it) } }
+        .asSequence()
+        .flatMap { group -> (0 until group.length).asSequence().mapNotNull { group.getTrackFormat(it).metadata } }
+        .flatMap { metadata -> (0 until metadata.length()).asSequence().map(metadata::get) }
         .filterIsInstance<ContainerChapter>()
-        .filterNot { it.isHidden }
-        .mapNotNull { chapter ->
-            chapter.title?.value?.takeIf { it.isNotBlank() }?.let { Chapter(it, chapter.startTimeMs) }
-        }
-        .distinct()
-        .sortedBy { it.startMs }
+        .filter { !it.isHidden && it.startTimeMs >= 0 && (durationMs == null || it.startTimeMs < durationMs) }
+        .map { Chapter(it.startTimeMs, it.title?.value?.trim()?.takeIf(String::isNotEmpty)) }
+        .sortedWith(compareBy({ it.startMs }, { it.title == null }))
+        .distinctBy { it.startMs }
+        .toList()

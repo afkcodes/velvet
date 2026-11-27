@@ -32,11 +32,11 @@ class SkipsTest {
     fun `a part runs until the next chapter starts, the last one until the end`() {
         val chapters =
             listOf(
-                Chapter("Previously on", 0),
-                Chapter("Cold open", 60_000),
-                Chapter("Opening", 180_000),
-                Chapter("Part 1", 270_000),
-                Chapter("Intro", 3_000_000),
+                Chapter(0, "Previously on"),
+                Chapter(60_000, "Cold open"),
+                Chapter(180_000, "Opening"),
+                Chapter(270_000, "Part 1"),
+                Chapter(3_000_000, "Intro"),
             )
 
         assertEquals(
@@ -51,10 +51,10 @@ class SkipsTest {
 
     @Test
     fun `a last chapter of a length not known yet, or of none, has nothing to skip`() {
-        assertEquals(emptyList<SkipWindow>(), skipWindowsOf(listOf(Chapter("Intro", 5_000)), durationMs = null))
+        assertEquals(emptyList<SkipWindow>(), skipWindowsOf(listOf(Chapter(5_000, "Intro")), durationMs = null))
         assertEquals(
             emptyList<SkipWindow>(),
-            skipWindowsOf(listOf(Chapter("Intro", 5_000), Chapter("Story", 5_000)), durationMs = 60_000),
+            skipWindowsOf(listOf(Chapter(5_000, "Intro"), Chapter(5_000, "Story")), durationMs = 60_000),
         )
     }
 
@@ -87,7 +87,7 @@ class SkipsTest {
 
     @Test
     fun `a kind the chapters name is theirs, and the database fills only the other`() {
-        val chapters = listOf(Chapter("Opening", 90_000), Chapter("Story", 120_000))
+        val chapters = listOf(Chapter(90_000, "Opening"), Chapter(120_000, "Story"))
 
         assertEquals(
             listOf(SkipWindow(SkipKind.Recap, 0, 50_000), SkipWindow(SkipKind.Intro, 90_000, 120_000)),

@@ -39,11 +39,12 @@ internal fun skipKindOf(title: String): SkipKind? =
 
 /**
  * The parts of a video [durationMs] long that can be skipped, from its container's [chapters]: each chapter named as an
- * intro or a recap, until the chapter after it starts (the last one until the end, once the length is known).
+ * intro or a recap, until the chapter after it starts (the last one until the end, once the length is known). A chapter
+ * without a name is never one.
  */
 internal fun skipWindowsOf(chapters: List<Chapter>, durationMs: Long?): List<SkipWindow> =
     chapters.mapIndexedNotNull { index, chapter ->
-        val kind = skipKindOf(chapter.title) ?: return@mapIndexedNotNull null
+        val kind = chapter.title?.let(::skipKindOf) ?: return@mapIndexedNotNull null
         val end = chapters.getOrNull(index + 1)?.startMs ?: durationMs
         end?.takeIf { it > chapter.startMs }?.let { SkipWindow(kind, chapter.startMs, it) }
     }

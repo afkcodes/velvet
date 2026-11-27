@@ -27,7 +27,9 @@ private val CreditsName =
 internal fun creditsStartMs(chapters: List<Chapter>, durationMs: Long, hintMs: Long?): Long {
     val middle = durationMs / 2
     val hint = hintMs?.takeIf { it in 1 until durationMs }
-    val chapter = chapters.lastOrNull { CreditsName.containsMatchIn(it.title) && it.startMs in middle until durationMs }
+    val chapter = chapters.lastOrNull {
+        it.title?.let(CreditsName::containsMatchIn) == true && it.startMs in middle until durationMs
+    }
     return hint ?: chapter?.startMs ?: (durationMs - DEFAULT_CREDITS_MS).coerceAtLeast(middle)
 }
 

@@ -144,7 +144,8 @@ internal class ControllerHarness(
 
 @OptIn(UnstableApi::class)
 internal class FakeSourceFactory(
-    private val tracks: List<Format>,
+    /** The tracks of the media the player asks for next. */
+    var tracks: List<Format>,
     var behavior: SourceBehavior,
     private val durationMs: Long,
 ) : MediaSource.Factory {

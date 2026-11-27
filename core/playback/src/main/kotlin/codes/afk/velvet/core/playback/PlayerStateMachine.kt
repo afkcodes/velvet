@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+/** The media's length, or null while unknown (and for live streams). */
+private val Player.durationMs: Long?
+    get() = duration.takeIf { it != C.TIME_UNSET }
+
 /**
  * Turns the player's events into [PlayerState]. One state is rebuilt from the player after every batch of events, so it
  * can't drift from what the player reports. Runs on the main thread, where the player's events arrive.
@@ -82,12 +86,15 @@ internal class PlayerStateMachine(
     override fun onEvents(player: Player, events: Player.Events) {
         if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && player.isPlaying) hasPlayed = true
         if (events.contains(Player.EVENT_TRACKS_CHANGED)) readTracks()
+        // The chapters come with the tracks, and those at or past the end go once the length is known.
+        if (events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_TIMELINE_CHANGED)) {
+            chapters = chaptersOf(player.currentTracks, player.durationMs)
+        }
         refresh()
     }
 
     private fun readTracks() {
         options = tracks.options()
-        chapters = chaptersOf(player.currentTracks)
         val unplayable = player.currentTracks.unplayableAudio()
         if (unplayable.isNotEmpty() && unplayable != unplayableAudio) {
             logger.warn(TAG, "no audio track can play here: ${unplayable.joinToString()}")
@@ -116,7 +123,7 @@ internal class PlayerStateMachine(
         mutableState.value =
             PlayerState(
                 status = status,
-                durationMs = player.duration.takeIf { it != C.TIME_UNSET },
+                durationMs = player.durationMs,
                 audioTracks = options.audio,
                 subtitleTracks = options.subtitles,
                 chapters = chapters,
