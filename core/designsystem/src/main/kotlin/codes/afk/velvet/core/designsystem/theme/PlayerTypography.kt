@@ -44,6 +44,9 @@ public class PlayerTypography internal constructor() {
     /** The current choice in a panel: 14 semibold, primary. */
     public val choiceOn: TextStyle = cut(SEMI_BOLD, 14f, VelvetColors.fg, lineHeight = NORMAL_LINE)
 
+    /** What a switch in a panel does, under its name ("Evens out loud scenes"): 12/16, tertiary. */
+    public val choiceNote: TextStyle = cut(REGULAR, 12f, VelvetColors.fg3, lineHeight = 16f / 12f)
+
     /** A track's tag ("ATMOS", "SDH"): 9.5/17 bold, +0.03 em, secondary. */
     public val tag: TextStyle = cut(BOLD, 9.5f, VelvetColors.fg2, spacing = .03f, lineHeight = 17f / 9.5f)
 

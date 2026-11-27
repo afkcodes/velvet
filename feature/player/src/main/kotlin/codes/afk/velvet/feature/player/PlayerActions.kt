@@ -101,7 +101,7 @@ internal interface MomentActions {
     fun onSelectSeason(season: Int)
 }
 
-/** How the film plays and looks: speed, picture fit, the sleep timer and the delays. */
+/** How the film plays, looks and sounds: speed, picture fit, sleep timer, delays, night mode and dialogue boost. */
 @Stable
 internal interface TuningActions {
     fun onSetSpeed(speed: Float)
@@ -115,6 +115,12 @@ internal interface TuningActions {
 
     /** Moves the subtitle delay by [steps] of [DELAY_STEP_MS] (negative: earlier). */
     fun onNudgeSubtitleDelay(steps: Int)
+
+    /** Night mode: loud scenes evened out. Kept for the device. */
+    fun onSetNightMode(on: Boolean)
+
+    /** Dialogue boost: voices clearer over music and effects. Kept for the device. */
+    fun onSetDialogueBoost(on: Boolean)
 }
 
 /** The touch language of the picture. */

@@ -131,16 +131,25 @@ class RedirectingSourceTest {
     }
 
     @Test
-    fun `every open is logged with its time and route by host alone`() {
-        open().close()
-        open().close()
+    fun `an open is logged with its time and route by host alone when its route changes, not every piece`() {
+        // The start redirects, then the index, the resume point and the read-ahead's pieces go where it led.
+        repeat(4) { open().close() }
+        // Where it led fails: the link is opened again, which redirects afresh, and the next piece goes there.
+        resolver.refusing = target
+        resolver.target = fresh
+        repeat(2) { open().close() }
 
-        val lines = logger.lines.filter { it.startsWith("Link:") }
-        assertEquals(2, lines.size)
+        val lines = logger.lines.filter { it.startsWith("Link: open:") }
+        assertEquals(4, lines.size)
         assertTrue(lines[0], lines[0].contains("redirected (resolver.example → cdn.debrid.example)"))
-        assertTrue(lines[1], lines[1].contains("where it last led"))
-        lines.forEach { line ->
-            listOf("secret-config", "abc123", "token", "/resolve/").forEach { assertFalse(line, line.contains(it)) }
+        assertTrue(lines[1], lines[1].contains("where it last led (resolver.example → cdn.debrid.example)"))
+        assertTrue(lines[2], lines[2].contains("redirected (resolver.example → cdn2.debrid.example)"))
+        assertTrue(lines[3], lines[3].contains("where it last led (resolver.example → cdn2.debrid.example)"))
+        assertEquals(6, opens.size)
+        logger.lines.forEach { line ->
+            listOf("secret-config", "abc123", "def456", "token", "/resolve/").forEach {
+                assertFalse(line, line.contains(it))
+            }
         }
     }
 }

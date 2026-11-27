@@ -6,19 +6,23 @@ import codes.afk.velvet.core.model.ReleaseIdentity
 import codes.afk.velvet.core.model.StartLead
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.key
 
 /**
  * What the player is asked to open for [choice] from [startMs]: the release's link and headers, its own subtitles and
- * the add-ons' [found], and what names the release apart from its link. The one way a request is made: the player and
- * the warm-up that gets a start ready ahead of it build it here, so they file the release under the same key in the
- * storage buffer. Null when the release has no link to open.
+ * the add-ons' [found], what names the release apart from its link, and what the viewer [picked] by hand in the title:
+ * its audio language ahead of Settings' (which still decide when the release lacks it), and its subtitles. The one way
+ * a request is made: the player and the warm-up that gets a start ready ahead of it build it here, so they file the
+ * release under the same key in the storage buffer (the key reads neither the languages nor the subtitles). Null when
+ * the release has no link to open.
  */
 public fun playbackRequestOf(
     choice: ChosenStream,
     found: Map<String, List<Subtitle>>?,
     startMs: Long,
     lead: StartLead? = null,
+    picked: TitleChoices? = null,
 ): PlaybackRequest? {
     val source = choice.stream.source as? StreamSource.Url ?: return null
     return PlaybackRequest.of(
@@ -27,9 +31,10 @@ public fun playbackRequestOf(
             title = choice.title,
             subtitles = mergeSubtitles(choice.subtitles, found.orEmpty(), choice.preferredSubtitleLanguages),
             startPositionMs = startMs,
-            preferredAudioLanguages = choice.preferredAudioLanguages,
+            preferredAudioLanguages = listOfNotNull(picked?.audioLanguage) + choice.preferredAudioLanguages,
             preferredSubtitleLanguages = choice.preferredSubtitleLanguages,
             release = choice.release?.let(::identityOf),
+            pickedSubtitles = picked?.subtitles,
         )
         .copy(lead = lead)
 }

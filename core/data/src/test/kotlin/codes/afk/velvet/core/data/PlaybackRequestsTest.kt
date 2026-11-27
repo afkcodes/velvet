@@ -1,10 +1,12 @@
 package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.releaseOf
+import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.ReleaseIdentity
 import codes.afk.velvet.core.model.StartLead
 import codes.afk.velvet.core.model.StreamSource
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.stream
@@ -31,6 +33,19 @@ class PlaybackRequestsTest {
         assertEquals(ReleaseIdentity(aio.key.value, "Dune.mkv", 42), request?.release)
         assertEquals(1, request?.subtitles?.size)
         assertEquals(lead, request?.lead)
+    }
+
+    @Test
+    fun `what the viewer picked in the title leads the audio languages and starts the subtitles`() {
+        val choice = releaseOf(aio, 0, stream("4K"), null).toChosen("tt1", "Dune", PlaybackPreferences())
+        val picked = TitleChoices(audioLanguage = "hin", subtitles = PickedSubtitles.InLanguage("eng"))
+
+        val request = playbackRequestOf(choice, null, 0, picked = picked)
+
+        assertEquals(listOf("hin") + choice.preferredAudioLanguages, request?.preferredAudioLanguages)
+        assertEquals(PickedSubtitles.InLanguage("eng"), request?.pickedSubtitles)
+        assertEquals(choice.preferredAudioLanguages, playbackRequestOf(choice, null, 0)?.preferredAudioLanguages)
+        assertNull(playbackRequestOf(choice, null, 0)?.pickedSubtitles)
     }
 
     @Test

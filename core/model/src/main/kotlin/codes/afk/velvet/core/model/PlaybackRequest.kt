@@ -15,6 +15,8 @@ package codes.afk.velvet.core.model
  *   null when nothing names it, and the link (without its query) stands in.
  * @property lead what the start took before the player was asked to prepare it, for the start's timeline; null when
  *   nobody measured it (a link opened again to mend it).
+ * @property pickedSubtitles what the viewer last picked by hand in this title (a language, or off), which the subtitles
+ *   start with ahead of the preferred languages' rules; null when they never picked.
  */
 public data class PlaybackRequest(
     val url: String,
@@ -27,11 +29,12 @@ public data class PlaybackRequest(
     val clearKey: ClearKeyInfo? = null,
     val release: ReleaseIdentity? = null,
     val lead: StartLead? = null,
+    val pickedSubtitles: PickedSubtitles? = null,
 ) {
     override fun toString(): String =
         "PlaybackRequest(title=$title, headers=${requestHeaders.keys}, startPositionMs=$startPositionMs, " +
             "subtitles=${subtitles.size}, audio=$preferredAudioLanguages, text=$preferredSubtitleLanguages, " +
-            "clearKey=${clearKey != null}, release=${release != null})"
+            "clearKey=${clearKey != null}, release=${release != null}, picked=$pickedSubtitles)"
 
     public companion object {
         /**
@@ -47,6 +50,7 @@ public data class PlaybackRequest(
             preferredAudioLanguages: List<String> = emptyList(),
             preferredSubtitleLanguages: List<String> = emptyList(),
             release: ReleaseIdentity? = null,
+            pickedSubtitles: PickedSubtitles? = null,
         ): PlaybackRequest =
             PlaybackRequest(
                 url = source.url,
@@ -58,6 +62,7 @@ public data class PlaybackRequest(
                 preferredSubtitleLanguages = preferredSubtitleLanguages,
                 clearKey = hints.clearKey,
                 release = release,
+                pickedSubtitles = pickedSubtitles,
             )
     }
 }

@@ -8,8 +8,6 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.StreamSource
-import java.util.Locale
-import java.util.MissingResourceException
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -112,19 +110,3 @@ public fun Release.toChosen(
         release = this,
         marks = marks,
     )
-
-/** A three-letter code's two-letter twin (`fra` to `fr`), for the languages the device knows. */
-private val TwoLetterCodes: Map<String, String> by lazy {
-    Locale.getISOLanguages()
-        .mapNotNull { two ->
-            try {
-                Locale.forLanguageTag(two).isO3Language.takeIf { it.isNotEmpty() }?.let { it to two }
-            } catch (_: MissingResourceException) {
-                null
-            }
-        }
-        .toMap()
-}
-
-/** A track's language ([code], ISO 639-2 such as `eng`) as releases and add-ons spell it: `eng` and `en`. */
-private fun spellingsOf(code: String): List<String> = listOfNotNull(code, TwoLetterCodes[code]).distinct()

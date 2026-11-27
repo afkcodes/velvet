@@ -23,6 +23,7 @@ import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.StartLead
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.StartWarmer
 import java.time.Clock
@@ -108,6 +109,9 @@ internal class PlayerSession(
 ) {
     private val current = MutableStateFlow<PlayingVideo?>(null)
     private var addOnSubtitles: Map<String, List<Subtitle>>? = null
+
+    /** What the viewer picked by hand in the title playing, as it was when its video started. */
+    private var picked: TitleChoices? = null
     private var starting: Job? = null
     private val detail = scope.async(start = CoroutineStart.LAZY) { loadDetail() }
 
@@ -160,8 +164,9 @@ internal class PlayerSession(
         val resumeAt = (at as? StartAt.Prompt)?.let { resumePositionMs(saved) }
         val askAt = resumeAt?.takeIf { services.preferences.preferences.first().playback.askBeforeResuming }
         addOnSubtitles = found
+        picked = services.choices.choices.first().titles[titleIdOf(videoId)]
         val lead = leadOf(choice, began)
-        playbackRequestOf(choice, found, resumeAt ?: startOf(at), lead)?.let(controller::prepare)
+        playbackRequestOf(choice, found, resumeAt ?: startOf(at), lead, picked)?.let(controller::prepare)
         current.value = PlayingVideo(videoId, choice)
         if (askAt != null) local.update { it.copy(resume = resumePromptOf(info.await(), request.title, askAt)) }
         else controller.play()
@@ -201,8 +206,9 @@ internal class PlayerSession(
         prepareAgain(choice, positionMs)
     }
 
+    // The tracks heard and read are put back by SameSecond; the title's picks only start them as the first start did.
     private fun prepareAgain(choice: ChosenStream, positionMs: Long) {
-        playbackRequestOf(choice, addOnSubtitles, positionMs)?.let(controller::prepare)
+        playbackRequestOf(choice, addOnSubtitles, positionMs, picked = picked)?.let(controller::prepare)
     }
 
     /** What is now known of the video: its episode, what the start screen shows of it, and its title for saving. */

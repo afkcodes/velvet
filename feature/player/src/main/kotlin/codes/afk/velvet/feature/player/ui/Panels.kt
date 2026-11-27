@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
@@ -40,7 +41,9 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.R
+import codes.afk.velvet.feature.player.SoundUi
 import codes.afk.velvet.feature.player.TrackRowUi
+import codes.afk.velvet.feature.player.TuningActions
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -66,6 +69,24 @@ internal fun TrackPanel(
 }
 
 /**
+ * The audio picker with night mode and dialogue boost under its tracks ([soundRows]): Down from the last track reaches
+ * them, OK turns one on or off and focus stays on it.
+ */
+@Composable
+internal fun AudioPanel(
+    tracks: ImmutableList<TrackRowUi>,
+    sound: SoundUi,
+    onSelect: (TrackRowUi) -> Unit,
+    tuning: TuningActions,
+    modifier: Modifier = Modifier,
+) {
+    val rows = remember(tracks) { tracks.map { it.panelRow() }.toImmutableList() }
+    PanelList(stringResource(R.string.player_audio), rows, { index -> onSelect(tracks[index]) }, modifier) {
+        soundRows(sound, tuning)
+    }
+}
+
+/**
  * The chapters' list: one row per chapter, its name (its place for one the file leaves unnamed) and where it starts,
  * the one playing ticked and focused when the panel opens. OK plays from the chapter focused ([onChoose], its index).
  */
@@ -83,12 +104,14 @@ internal fun ChapterPanel(chapters: ChaptersUi, onChoose: (Int) -> Unit, modifie
     PanelList(stringResource(R.string.player_chapters), rows, onChoose, modifier)
 }
 
+/** A panel's list: one row per choice, the current one focused when it opens, then whatever [footer] adds. */
 @Composable
 private fun PanelList(
     title: String,
     rows: ImmutableList<PanelRow>,
     onChoose: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    footer: LazyListScope.() -> Unit = {},
 ) {
     val firstFocus = remember { FocusRequester() }
     // Focus moves into the panel, onto the current choice.
@@ -111,6 +134,7 @@ private fun PanelList(
                 val focus = if (index == selected) Modifier.focusRequester(firstFocus) else Modifier
                 TvListRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
             }
+            footer()
         }
     }
 }

@@ -82,8 +82,10 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
 
 - One order of a video's releases: `rankReleases` in `:core:addons` (`StreamResults.ranked` in
   `:core:data`). Ready to play first, then unknown, then not cached; then whether it plays here
-  (`fitOf`); then the viewer's preferred quality (`distanceFrom`); then the add-ons' order and each
-  add-on's own (AIOStreams' sort stands). Once the connection's usual speed is known
+  (`fitOf`); then, for a title the viewer watches in a language they picked by hand that isn't
+  Settings' (`Viewing.titleLanguage`), the releases that name it (`SpokenLanguage`; never one that
+  may need a download); then the viewer's preferred quality (`distanceFrom`); then the add-ons' order
+  and each add-on's own (AIOStreams' sort stands). Once the connection's usual speed is known
   (`ConnectionSpeedRepository`, read with the runtime through `ViewingLoader` into a `Viewing`), the
   order is fitted to it (`ConnectionOrder.kt`): a release fits when its bitrate (`bitrateOf`: the
   Search API's, else size over runtime) is at most 75 % of the speed, and speed never lowers quality

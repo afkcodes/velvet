@@ -39,6 +39,7 @@ import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.ResumePrompt
 import codes.afk.velvet.feature.player.ScreenSide
 import codes.afk.velvet.feature.player.SleepChoice
+import codes.afk.velvet.feature.player.SoundUi
 import codes.afk.velvet.feature.player.StepDownUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TransportActions
@@ -216,6 +217,10 @@ private object NoTuning : TuningActions {
     override fun onNudgeAudioDelay(steps: Int) = Unit
 
     override fun onNudgeSubtitleDelay(steps: Int) = Unit
+
+    override fun onSetNightMode(on: Boolean) = Unit
+
+    override fun onSetDialogueBoost(on: Boolean) = Unit
 }
 
 private object NoGestures : GestureActions {
@@ -290,6 +295,12 @@ internal object PlayerSamples {
     val network = playing.copy(playback = PlaybackUi.Failed(FailureKind.Network))
     val sourceGone = playing.copy(playback = PlaybackUi.Failed(FailureKind.SourceUnavailable))
     val audioPanel = playing.copy(panel = PlayerPanel.Audio)
+
+    /** The audio panel with night mode and dialogue boost both on. */
+    val audioPanelSoundOn = audioPanel.copy(sound = SoundUi(nightMode = true, dialogueBoost = true))
+
+    /** The sound goes to the receiver as it is: neither switch can act, and the panel says why. */
+    val audioPanelPassedThrough = audioPanel.copy(sound = SoundUi(nightMode = true, passedThrough = true))
     val subtitlesPanel = playing.copy(panel = PlayerPanel.Subtitles)
     val menuPanel = playing.copy(panel = PlayerPanel.Menu)
     val statsOverlay = playing.copy(stats = StatsSamples.televisionStats, controlsVisible = false)

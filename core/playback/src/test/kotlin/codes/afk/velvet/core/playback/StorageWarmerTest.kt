@@ -16,11 +16,13 @@ import androidx.media3.test.utils.FakeDataSource
 import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.data.playbackRequestOf
 import codes.afk.velvet.core.data.toChosen
+import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlaybackRequest
 import codes.afk.velvet.core.model.ReleaseIdentity
 import codes.afk.velvet.core.model.StartLead
 import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.stream
 import java.net.SocketTimeoutException
@@ -121,10 +123,13 @@ class StorageWarmerTest {
             releaseOf(addon("AIOStreams"), 0, stream("4K", url = link, filename = "Film.mkv", videoSize = 9), null)
         // The title page warms it with the default languages and no subtitles yet...
         val warm = playbackRequestOf(release.toChosen("tt1", "Film", PlaybackPreferences()), null, 30_000)
-        // ...and the player opens it with the viewer's languages, the add-ons' subtitles and the start's lead.
+        // ...and the player opens it with the viewer's languages, the add-ons' subtitles, the start's lead and what the
+        // viewer picked by hand in the title.
         val viewer = PlaybackPreferences(audioLanguage = "fr", subtitleLanguage = "de")
         val subtitles = mapOf("de" to listOf(Subtitle("de", "https://subs.example/de.srt", "de")))
-        val player = playbackRequestOf(release.toChosen("tt1", "Film", viewer), subtitles, 30_000, StartLead(1, 2, 3))
+        val picked = TitleChoices(audioLanguage = "hin", subtitles = PickedSubtitles.Off)
+        val player =
+            playbackRequestOf(release.toChosen("tt1", "Film", viewer), subtitles, 30_000, StartLead(1, 2, 3), picked)
 
         warmer.warm(checkNotNull(warm), WarmDepth.Start)
 

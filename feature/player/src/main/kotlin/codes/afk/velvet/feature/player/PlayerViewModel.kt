@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.data.titleIdOf
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.PlaybackProgress
@@ -71,8 +72,18 @@ constructor(
         SkipModel(controller, local, session.playing.map { it?.videoId }, services.introTimings::timings)
     private val chapters = ChapterModel(controller, local)
 
-    /** Play, seek, tracks: what they do to the playback. */
-    val transport: TransportActions = TransportModel(controller, controls)
+    /** Play, seek, tracks: what they do to the playback; a track picked by hand is remembered for the title. */
+    val transport: TransportActions =
+        TransportModel(
+            controller,
+            controls,
+            PickMemory(
+                controller,
+                services.choices,
+                { session.playing.value?.videoId?.let(::titleIdOf) },
+                viewModelScope,
+            ),
+        )
 
     /** The moments the player offers something: a failed release, the next episode, the episodes, a lighter release. */
     val moments: MomentActions = MomentModel(skips, controls, failure, upNext, episodes, stepDown)

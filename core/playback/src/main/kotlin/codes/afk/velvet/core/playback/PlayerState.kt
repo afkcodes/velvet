@@ -51,6 +51,11 @@ public data class PlayerState(
     val unplayableAudio: List<String> = emptyList(),
     /** The picture's width over its height as it is shown (its pixels' own shape applied); null until known. */
     val videoAspectRatio: Float? = null,
+    /**
+     * The sound goes to the sound system as it is, a bitstream (passthrough to a receiver), so Velvet can't shape it:
+     * night mode and dialogue boost do nothing to it. False while it is decoded here, and until its output opens.
+     */
+    val audioPassthrough: Boolean = false,
 )
 
 /**

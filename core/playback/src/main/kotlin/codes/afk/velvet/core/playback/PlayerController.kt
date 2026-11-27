@@ -88,8 +88,19 @@ public interface PlayerController {
  * @property audioDelayMs how far the sound is held back against the picture (negative: played earlier), for speakers or
  *   a receiver that add their own delay.
  * @property subtitleDelayMs how much later each subtitle is shown (negative: earlier).
+ * @property nightMode loud scenes evened out, for quiet listening: a compressor that brings explosions down and quiet
+ *   lines up. Only sound Velvet decodes can be shaped, never sound passed through to a receiver
+ *   ([PlayerState.audioPassthrough]).
+ * @property dialogueBoost voices raised over music and effects (the centre channel, or the voice band of what left and
+ *   right share). Likewise only for sound Velvet decodes.
  */
-public data class PlaybackAdjustments(val speed: Float = 1f, val audioDelayMs: Int = 0, val subtitleDelayMs: Int = 0)
+public data class PlaybackAdjustments(
+    val speed: Float = 1f,
+    val audioDelayMs: Int = 0,
+    val subtitleDelayMs: Int = 0,
+    val nightMode: Boolean = false,
+    val dialogueBoost: Boolean = false,
+)
 
 /** Makes the controller of a player screen. A seam so screens can be tested with a controller that plays nothing. */
 public fun interface PlayerControllerFactory {

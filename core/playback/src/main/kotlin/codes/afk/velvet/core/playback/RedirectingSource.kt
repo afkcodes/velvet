@@ -28,9 +28,11 @@ internal class LinkOpened(val link: Uri, val ms: Long, val route: LinkRoute, val
  * above this ([StreamHeaders], by the link's host), and Media3's source sent them to every hop of a redirect anyway, so
  * where the link led gets exactly what it got before.
  *
- * Every open is logged with the time to its response's headers and its route, by host only ([redactedHost]), and
- * reported to [opened]. [getUri] is always the link asked for, never where it led: Media3's cache would otherwise
- * record the redirect's target, a debrid link with its token, in its index on the device.
+ * An open whose route for its link differs from the open before it (the first, a redirect followed again, where it led
+ * reached, the fall back after that failed) is logged with the time to its response's headers and its route, by host
+ * only ([redactedHost]); the read-ahead's pieces and the seeks that go the same way are not. Every open is reported to
+ * [opened]. [getUri] is always the link asked for, never where it led: Media3's cache would otherwise record the
+ * redirect's target, a debrid link with its token, in its index on the device.
  */
 @OptIn(UnstableApi::class)
 internal class RedirectingSource(
@@ -94,7 +96,7 @@ internal class RedirectingSource(
 
     private fun report(asked: Uri, landed: Uri, route: LinkRoute, startedMs: Long) {
         val open = LinkOpened(asked, nowMs() - startedMs, route, hostOf(asked), hostOf(landed))
-        logger.debug(TAG, "open: ${open.ms} ms to headers, ${routeWords(open)}")
+        if (memory.routeChanged(asked, route)) logger.debug(TAG, "open: ${open.ms} ms to headers, ${routeWords(open)}")
         opened(open)
     }
 

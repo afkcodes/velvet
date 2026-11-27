@@ -18,11 +18,37 @@ public enum class PictureFit {
     Original,
 }
 
-/** What the viewer set for one title while watching it. */
-public data class TitleChoices(val fit: PictureFit = PictureFit.Fit, val subtitleDelayMs: Int = 0)
+/** The subtitles the viewer last picked by hand for a title: none, or a language. */
+public sealed interface PickedSubtitles {
+    /** Subtitles off; forced subtitles still follow the usual rule (shown when they translate the language heard). */
+    public data object Off : PickedSubtitles
+
+    /** Subtitles in [code], an ISO 639-2 code such as `eng`. */
+    public data class InLanguage(val code: String) : PickedSubtitles
+}
 
 /**
- * What the viewer set in the player and wants kept: the audio delay belongs to the device (the speakers or the receiver
- * it is connected to), the rest to a title, by its title id (every episode of a series shares its choices).
+ * What the viewer set for one title while watching it.
+ *
+ * @property audioLanguage the language (ISO 639-2, such as `hin`) of the audio track last picked by hand; null when
+ *   none was, and Settings' languages decide.
+ * @property subtitles the subtitles last picked by hand; null when none were, and the usual rules decide.
  */
-public data class PlayerChoices(val audioDelayMs: Int = 0, val titles: Map<String, TitleChoices> = emptyMap())
+public data class TitleChoices(
+    val fit: PictureFit = PictureFit.Fit,
+    val subtitleDelayMs: Int = 0,
+    val audioLanguage: String? = null,
+    val subtitles: PickedSubtitles? = null,
+)
+
+/**
+ * What the viewer set in the player and wants kept. The audio delay, night mode and dialogue boost belong to the device
+ * (the speakers or the receiver it is connected to, and the room), the rest to a title, by its title id (every episode
+ * of a series shares its choices).
+ */
+public data class PlayerChoices(
+    val audioDelayMs: Int = 0,
+    val titles: Map<String, TitleChoices> = emptyMap(),
+    val nightMode: Boolean = false,
+    val dialogueBoost: Boolean = false,
+)

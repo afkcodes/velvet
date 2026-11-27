@@ -24,42 +24,48 @@ internal fun uiStateOf(
     stats: List<StatSection>?,
     subtitleStyle: SubtitleStyle = SubtitleStyle(),
 ): PlayerUiState {
-    val pickers = trackPickers(engine)
     val playback =
         if (local.noStream) PlaybackUi.NoStream else engine.status.shownAt(local.linkStage).toUi(local.hasPlayed)
     return PlayerUiState(
-        title = title,
-        episode = local.episode,
-        playback = playback,
-        durationMs = engine.durationMs,
-        controlsVisible = local.controlsVisible,
-        panel = local.panel,
+            title = title,
+            episode = local.episode,
+            playback = playback,
+            durationMs = engine.durationMs,
+            controlsVisible = local.controlsVisible,
+            panel = local.panel,
+            stats = stats?.toImmutableList(),
+            videoFrame = local.videoFrame,
+            starting = local.starting.takeIf { !local.hasPlayed && local.resume == null && playback.isStarting },
+            resume = local.resume,
+            failure = local.failure.takeIf { playback is PlaybackUi.Failed },
+            soundNotice = local.soundNotice(engine, playback),
+            upNext = local.upNext,
+            stillWatching = local.stillWatching,
+            episodes = local.episodes.takeIf { local.panel == PlayerPanel.Episodes },
+            tuning = local.tuning,
+            sound = SoundUi(local.tuning.nightMode, local.tuning.dialogueBoost, engine.audioPassthrough),
+            lock = local.lock,
+            gesture = local.gesture,
+            skip = local.skip,
+            stepDown = local.stepDown,
+            chapters = local.chapters,
+            nextEpisode = local.next,
+            about = local.about,
+            headline = local.headline,
+            subtitleStyle = subtitleStyle,
+            videoAspect = engine.videoAspectRatio,
+            pip = local.pip,
+        )
+        .withTracks(trackPickers(engine))
+}
+
+/** The track pickers and what their chips say. */
+private fun PlayerUiState.withTracks(pickers: TrackPickers): PlayerUiState =
+    copy(
         audioTracks = pickers.audio.toImmutableList(),
         subtitleTracks = pickers.subtitles.toImmutableList(),
         audioLabel = pickers.audioLabel,
         subtitleLabel = pickers.subtitleLabel,
         audioWord = pickers.audioWord,
         subtitleWord = pickers.subtitleWord,
-        stats = stats?.toImmutableList(),
-        videoFrame = local.videoFrame,
-        starting = local.starting.takeIf { !local.hasPlayed && local.resume == null && playback.isStarting },
-        resume = local.resume,
-        failure = local.failure.takeIf { playback is PlaybackUi.Failed },
-        soundNotice = local.soundNotice(engine, playback),
-        upNext = local.upNext,
-        stillWatching = local.stillWatching,
-        episodes = local.episodes.takeIf { local.panel == PlayerPanel.Episodes },
-        tuning = local.tuning,
-        lock = local.lock,
-        gesture = local.gesture,
-        skip = local.skip,
-        stepDown = local.stepDown,
-        chapters = local.chapters,
-        nextEpisode = local.next,
-        about = local.about,
-        headline = local.headline,
-        subtitleStyle = subtitleStyle,
-        videoAspect = engine.videoAspectRatio,
-        pip = local.pip,
     )
-}

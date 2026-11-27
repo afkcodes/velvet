@@ -110,7 +110,7 @@ internal class FitOrder(
     private fun candidateOf(ranked: Ranked): Candidate {
         val described = ranked.described
         val height = described.traits.resolution?.height
-        val text = listOfNotNull(described.stream.text, described.detail?.filename).joinToString("\n")
+        val text = described.text
         return Candidate(
             ranked = ranked,
             shownHeight = height?.let { screen?.let { lines -> min(it, lines) } ?: it },

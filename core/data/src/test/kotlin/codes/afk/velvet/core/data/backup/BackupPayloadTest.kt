@@ -10,6 +10,7 @@ import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.ParallelDownloading
+import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
@@ -68,7 +69,17 @@ internal val everyPart: BackupData =
                 ),
             ),
         playerChoices =
-            PlayerChoices(audioDelayMs = -80, titles = mapOf("tt9" to TitleChoices(PictureFit.Crop239, 250))),
+            PlayerChoices(
+                audioDelayMs = -80,
+                titles =
+                    mapOf(
+                        "tt9" to TitleChoices(PictureFit.Crop239, 250),
+                        "tt7" to TitleChoices(audioLanguage = "hin", subtitles = PickedSubtitles.InLanguage("eng")),
+                        "tt8" to TitleChoices(audioLanguage = "jpn", subtitles = PickedSubtitles.Off),
+                    ),
+                nightMode = true,
+                dialogueBoost = true,
+            ),
         recentSearches = listOf("severance", "dune"),
         watchlist =
             listOf(
@@ -194,6 +205,18 @@ class BackupPayloadTest {
         assertEquals(
             ParallelDownloading.Automatic,
             (decode(before) as Outcome.Success).value.preferences.playback.parallelDownloading,
+        )
+    }
+
+    @Test
+    fun `a backup made before night mode and the languages restores them as nothing set`() {
+        val before =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"playerChoices":{"audioDelayMs":40,"titles":{"tt9":{"fit":"Fill","subtitleDelayMs":120}}}}}"""
+
+        assertEquals(
+            PlayerChoices(audioDelayMs = 40, titles = mapOf("tt9" to TitleChoices(PictureFit.Fill, 120))),
+            (decode(before) as Outcome.Success).value.playerChoices,
         )
     }
 

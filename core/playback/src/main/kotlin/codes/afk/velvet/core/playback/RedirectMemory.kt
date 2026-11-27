@@ -52,6 +52,18 @@ internal class RedirectMemory(private val nowMs: () -> Long) {
         synchronized(lock) { landings.remove(link) }
     }
 
+    private val routes =
+        object : LinkedHashMap<Uri, LinkRoute>(MAX_LINKS, LOAD_FACTOR, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Uri, LinkRoute>?): Boolean = size > MAX_LINKS
+        }
+
+    /**
+     * Whether [link] was just opened by another [route] than the open before it: its first open, a redirect followed
+     * again, where it led reached, the fall back to the link after that failed. Only those are logged, not every
+     * read-ahead piece and seek that goes the way the last one did.
+     */
+    fun routeChanged(link: Uri, route: LinkRoute): Boolean = synchronized(lock) { routes.put(link, route) != route }
+
     companion object {
         /** A debrid link lasts hours; an hour keeps well inside that, and a film's start and seeks well inside it. */
         const val KEEP_MS: Long = 60 * 60 * 1_000L
