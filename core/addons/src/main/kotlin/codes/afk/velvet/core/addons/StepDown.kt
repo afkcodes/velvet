@@ -25,11 +25,13 @@ public val Release.isBelowHd: Boolean
  * A candidate must be lighter by at least one of S1's steps ([OVERSHOOT_STEP]: a known bitrate at most 85 % of what
  * [playing] needs; one barely lighter costs a re-buffer and stalls the same), never a step up (a stated height at most
  * the playing one's), in the language heard (a release that names none counts as in it), ready or not known to need a
- * download (one a service must fetch first may take minutes), and playable here. Among them S1's fit rules choose, kept
- * around the release playing as they are kept around a run's first ([FitOrder]): the fitting ones first, those that
- * keep most of what this screen shows of it before the rest, then, when none fits, the nearest by S1's nearness. So a
- * 4K TV keeps 4K and Dolby Vision when a lighter 4K fits, and a phone keeps what its screen shows. Whether to ask first
- * is the caller's: below 720p it always asks ([isBelowHd]).
+ * download (one a service must fetch first may take minutes, or never start; so neither is one whose readiness nothing
+ * says from an add-on that plays through a debrid service: it may be such a one, and a stall beats a switch to a
+ * release that doesn't start), and playable here. Among them S1's fit rules choose, kept around the release playing as
+ * they are kept around a run's first ([FitOrder]): the fitting ones first, those that keep most of what this screen
+ * shows of it before the rest, then, when none fits, the nearest by S1's nearness. So a 4K TV keeps 4K and Dolby Vision
+ * when a lighter 4K fits, and a phone keeps what its screen shows. Whether to ask first is the caller's: below 720p it
+ * always asks ([isBelowHd]).
  */
 public fun lighterRelease(
     playing: PlayingRelease,
@@ -51,11 +53,14 @@ public fun lighterRelease(
     return FitOrder(speed, viewing, device).around(Ranked(kept, distance), candidates).firstOrNull()?.described?.release
 }
 
-/** The release playing, described as ranking describes the add-ons' (its details are AIOStreams' only). */
+/**
+ * The release playing, described as ranking describes the add-ons' (its details are AIOStreams' only); it plays, so it
+ * needs no download.
+ */
 private fun described(release: Release, details: List<SearchResult>, device: PlaybackCapabilities): Described {
     val detail = if (release.addon.isAiostreams) details.detailsOf(release.stream) else null
     val traits = traitsOf(release.stream, detail)
-    return Described(release, detail, traits, fitOf(traits, device))
+    return Described(release, detail, traits, fitOf(traits, device), mayNeedDownload = false)
 }
 
 /**
@@ -71,6 +76,7 @@ private fun Described.canReplace(needBps: Long, height: Int?, languages: List<St
         own != null &&
         (height == null || own <= height) &&
         availability.cached != false &&
+        !mayNeedDownload &&
         fit != PlaybackFit.WontPlay &&
         !lacksLanguage(text, languages)
 }

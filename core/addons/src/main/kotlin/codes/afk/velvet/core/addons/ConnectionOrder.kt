@@ -8,6 +8,13 @@ import kotlin.math.min
 /**
  * This order (the usual one, see [rankReleases]) fitted to the connection, run by run of releases equal in whether they
  * can start at once and whether they play here (see [FitOrder]). Unchanged while the speed is unknown.
+ *
+ * A run of releases that [may need a download][Described.mayNeedDownload] (nothing says whether they are ready, and
+ * their add-on plays through a debrid service) keeps its order whatever the speed: such add-ons list the ready releases
+ * first, so the add-on's order is the only sign of which are ready, and fitting it could start one the service must
+ * download first, which doesn't play. Even only moving the ones that don't fit to the end could: when none of the ready
+ * ones fits, the first that does would be one listed after them. A plain add-on's releases, whose readiness is unknown
+ * too but which all play, are fitted as any.
  */
 internal fun List<Ranked>.fittedTo(viewing: Viewing, device: PlaybackCapabilities): List<Ranked> {
     val speed = viewing.speedBps ?: return this
@@ -17,14 +24,15 @@ internal fun List<Ranked>.fittedTo(viewing: Viewing, device: PlaybackCapabilitie
     while (start < size) {
         var end = start + 1
         while (end < size && this[end].run == this[start].run) end++
-        result += order.of(subList(start, end))
+        val run = subList(start, end)
+        result += if (run.first().described.mayNeedDownload) run else order.of(run)
         start = end
     }
     return result
 }
 
-private val Ranked.run: Pair<Int, Boolean>
-    get() = described.availability.rank to described.fit.wontPlay
+private val Ranked.run: Triple<Int, Boolean, Boolean>
+    get() = Triple(described.availability.rank, described.fit.wontPlay, described.mayNeedDownload)
 
 /** A release with what fitting it to the connection weighs: how this screen shows it, and which version it is. */
 private class Candidate(
