@@ -49,6 +49,7 @@ import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
+import codes.afk.velvet.feature.player.SoundUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -90,7 +91,11 @@ private val LinkGlyph = 15.dp
 internal sealed interface SideContent {
     val width: Dp
 
-    data class Tracks(val audio: ImmutableList<TrackRowUi>, val subtitles: ImmutableList<TrackRowUi>) : SideContent {
+    data class Tracks(
+        val audio: ImmutableList<TrackRowUi>,
+        val subtitles: ImmutableList<TrackRowUi>,
+        val sound: SoundUi,
+    ) : SideContent {
         override val width: Dp
             get() = TracksWidth
     }
@@ -104,7 +109,7 @@ internal sealed interface SideContent {
 internal fun sideContentOf(state: PlayerUiState): SideContent? =
     when (state.panel) {
         PlayerPanel.Audio,
-        PlayerPanel.Subtitles -> SideContent.Tracks(state.audioTracks, state.subtitleTracks)
+        PlayerPanel.Subtitles -> SideContent.Tracks(state.audioTracks, state.subtitleTracks, state.sound)
         PlayerPanel.Episodes -> state.episodes?.let(SideContent::Episodes)
         else -> null
     }
@@ -168,7 +173,7 @@ internal fun PanelHeading(title: String, actions: PlayerActions) {
 
 /**
  * Subtitles & Audio (the mock's `player-panel`): the two lists side by side, the choice playing lit and ticked, each
- * track by its name and a tag; under each list, its delay.
+ * track by its name and a tag; under each list, its delay, and under the audio's, night mode and dialogue boost.
  */
 @Composable
 private fun ColumnScope.TracksPanel(tracks: SideContent.Tracks, actions: PlayerActions) {
@@ -190,7 +195,9 @@ private fun ColumnScope.TracksPanel(tracks: SideContent.Tracks, actions: PlayerA
             stringResource(R.string.player_audio_delay),
             { actions.controls.onOpenPanel(PlayerPanel.AudioDelay) },
             Modifier.weight(1f),
-        )
+        ) {
+            SoundSwitches(tracks.sound, actions.tuning)
+        }
     }
 }
 
@@ -202,6 +209,7 @@ private fun TrackList(
     link: String,
     onLink: () -> Unit,
     modifier: Modifier = Modifier,
+    footer: @Composable () -> Unit = {},
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         BasicText(
@@ -221,6 +229,7 @@ private fun TrackList(
             VelvetIcon(RemixIcon.Clock, null, Modifier.size(LinkGlyph), tint = VelvetColors.fg2)
             BasicText(link, style = VelvetTheme.typography.player.link)
         }
+        footer()
     }
 }
 

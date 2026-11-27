@@ -5,9 +5,15 @@ import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.TrackId
 import kotlinx.coroutines.flow.update
 
-/** The playback commands the viewer gives by touch or remote. A locked screen ignores them all. */
-internal class TransportModel(private val controller: PlayerController, private val controls: ControlsModel) :
-    TransportActions {
+/**
+ * The playback commands the viewer gives by touch or remote. A locked screen ignores them all. A track picked here is
+ * the viewer's own pick, which [picks] remembers for the title.
+ */
+internal class TransportModel(
+    private val controller: PlayerController,
+    private val controls: ControlsModel,
+    private val picks: PickMemory,
+) : TransportActions {
     private inline fun unlessLocked(action: () -> Unit) {
         if (!controls.locked) action()
     }
@@ -55,11 +61,13 @@ internal class TransportModel(private val controller: PlayerController, private 
     }
 
     override fun onSelectAudio(id: TrackId) {
+        picks.audio(id)
         controller.selectAudioTrack(id)
         controls.onClosePanel()
     }
 
     override fun onSelectSubtitle(id: TrackId?) {
+        picks.subtitles(id)
         controller.selectSubtitleTrack(id)
         controls.onClosePanel()
     }

@@ -8,6 +8,7 @@ import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TvFocusStyle
 import java.util.Locale
+import java.util.MissingResourceException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 
@@ -56,3 +57,19 @@ public fun PlaybackPreferences.subtitleLanguageCodes(device: Locale = Locale.get
 
 private fun languageCodes(tag: String?, device: Locale): List<String> =
     preferredLanguageCodes(tag?.let(Locale::forLanguageTag) ?: device)
+
+/** A three-letter code's two-letter twin (`fra` to `fr`), for the languages the device knows. */
+private val TwoLetterCodes: Map<String, String> by lazy {
+    Locale.getISOLanguages()
+        .mapNotNull { two ->
+            try {
+                Locale.forLanguageTag(two).isO3Language.takeIf { it.isNotEmpty() }?.let { it to two }
+            } catch (_: MissingResourceException) {
+                null
+            }
+        }
+        .toMap()
+}
+
+/** A track's language ([code], ISO 639-2 such as `eng`) as releases and add-ons spell it: `eng` and `en`. */
+internal fun spellingsOf(code: String): List<String> = listOfNotNull(code, TwoLetterCodes[code]).distinct()

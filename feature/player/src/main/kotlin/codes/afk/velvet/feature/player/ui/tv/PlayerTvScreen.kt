@@ -33,6 +33,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,7 @@ import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SEEK_STEP_MS
 import codes.afk.velvet.feature.player.TvKeyAction
 import codes.afk.velvet.feature.player.tvKeyAction
+import codes.afk.velvet.feature.player.ui.AudioPanel
 import codes.afk.velvet.feature.player.ui.BufferingIndicator
 import codes.afk.velvet.feature.player.ui.ChapterPanel
 import codes.afk.velvet.feature.player.ui.ErrorPanel
@@ -64,6 +66,9 @@ import codes.afk.velvet.feature.player.ui.TrackPanel
 
 private val ScrimHeight = 150.dp
 private val BottomLift = 132.dp
+
+/** A panel's foot stands at least this far up from the screen's: over the seek bar, whose line is at 106. */
+private val PanelFoot = 112.dp
 
 /** While the controls are up, subtitles that keep clear of them stand at least this far up, over the scrub bar. */
 private val SubtitleClearance = 160.dp
@@ -233,13 +238,14 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, step
 
 @Composable
 private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
-    val modifier = Modifier.align(Alignment.CenterEnd).padding(end = PanelEdge)
+    val modifier = Modifier.align(Alignment.CenterEnd).padding(end = PanelEdge).overTheSeekBar()
     when (state.panel) {
         PlayerPanel.Audio ->
-            TrackPanel(
-                R.string.player_audio,
+            AudioPanel(
                 state.audioTracks,
+                state.sound,
                 { it.id?.let(actions.transport::onSelectAudio) },
+                actions.tuning,
                 modifier,
             )
         PlayerPanel.Subtitles ->
@@ -261,6 +267,18 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
         PlayerPanel.About,
         PlayerPanel.None -> Unit
     }
+}
+
+/**
+ * A panel stands centred on the right of the screen ([Alignment.CenterEnd] puts it there); a tall one (the audio
+ * panel's tracks with night mode and dialogue boost under them) rises just enough for its foot to stay over the seek
+ * bar ([PanelFoot]), and is never taller than the room above it.
+ */
+private fun Modifier.overTheSeekBar(): Modifier = layout { measurable, constraints ->
+    val room = constraints.maxHeight - PanelFoot.roundToPx()
+    val placeable = measurable.measure(constraints.copy(maxHeight = room.coerceAtLeast(constraints.minHeight)))
+    val foot = (constraints.maxHeight + placeable.height) / 2
+    layout(placeable.width, placeable.height) { placeable.place(0, -(foot - room).coerceAtLeast(0)) }
 }
 
 @Composable

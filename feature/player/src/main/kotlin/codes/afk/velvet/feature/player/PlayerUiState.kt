@@ -127,6 +127,22 @@ internal data class TuningUi(
     val sleepMinutesLeft: Int? = null,
     val audioDelayMs: Int = 0,
     val subtitleDelayMs: Int = 0,
+    /** Loud scenes evened out; kept for the device. */
+    val nightMode: Boolean = false,
+    /** Voices raised over music and effects; kept for the device. */
+    val dialogueBoost: Boolean = false,
+)
+
+/**
+ * The sound's two switches as the Audio panel shows them: night mode and dialogue boost as the viewer set them, and
+ * whether they can do anything: not while the sound goes to the sound system as it is ([passedThrough]), which says why
+ * in one line.
+ */
+@Immutable
+internal data class SoundUi(
+    val nightMode: Boolean = false,
+    val dialogueBoost: Boolean = false,
+    val passedThrough: Boolean = false,
 )
 
 /**
@@ -170,6 +186,8 @@ internal data class PlayerUiState(
     /** The season's episodes, while the episodes panel is open. */
     val episodes: EpisodesUi? = null,
     val tuning: TuningUi = TuningUi(),
+    /** Night mode and dialogue boost, for the Audio panel. */
+    val sound: SoundUi = SoundUi(),
     val lock: LockUi = LockUi(),
     /** What the last gesture is changing, for its indicator; null once it fades. */
     val gesture: GestureUi? = null,

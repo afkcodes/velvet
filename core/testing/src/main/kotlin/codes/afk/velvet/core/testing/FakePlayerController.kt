@@ -34,6 +34,9 @@ public class FakePlayerController : PlayerController {
     /** Every request the screen prepared. */
     public val prepared: MutableList<PlaybackRequest> = mutableListOf()
 
+    /** Every adjustment the screen made, whole (night mode and dialogue boost included), in order. */
+    public val adjusted: MutableList<PlaybackAdjustments> = mutableListOf()
+
     /** Where playback is right now; [currentPositionMs] reads it and the seek commands move it. */
     public var positionMs: Long = 0
 
@@ -118,6 +121,7 @@ public class FakePlayerController : PlayerController {
 
     override fun adjust(adjustments: PlaybackAdjustments) {
         commands += "adjust(${adjustments.speed}, ${adjustments.audioDelayMs}, ${adjustments.subtitleDelayMs})"
+        adjusted += adjustments
     }
 
     override fun selectAudioTrack(id: TrackId) {

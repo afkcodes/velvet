@@ -9,6 +9,7 @@ import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.metaDetail
 import kotlin.time.Duration.Companion.minutes
@@ -22,7 +23,8 @@ class ViewingLoaderTest {
     private val preferences = FakePreferencesRepository()
     private val speeds = FakeConnectionSpeedRepository()
     private val meta = FakeMetaRepository()
-    private val viewings = ViewingLoader(preferences, speeds, meta)
+    private val choices = FakePlayerChoicesRepository()
+    private val viewings = ViewingLoader(preferences, speeds, meta, choices)
 
     @Test
     fun `a movie's viewing has the viewer's choices, the usual speed and the movie's runtime`() = runTest {
@@ -48,6 +50,25 @@ class ViewingLoaderTest {
         meta.respond(ContentType.Series, "tt0903747", Outcome.Success(series))
 
         assertEquals(49.minutes, viewings.viewing(ContentType.Series, "tt0903747:1:1").first().runtime)
+    }
+
+    @Test
+    fun `a show whose audio was picked by hand is ranked in that language alone, every episode of it`() = runTest {
+        preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
+        choices.setAudioLanguage("tt0903747", "hin")
+
+        assertEquals(listOf("hin", "hi"), viewings.viewing(ContentType.Series, "tt0903747:2:5").first().audioLanguages)
+        assertEquals(listOf("eng", "en"), viewings.viewing(ContentType.Series, "tt7366338:1:1").first().audioLanguages)
+    }
+
+    @Test
+    fun `a later pick replaces the language the show is ranked in`() = runTest {
+        choices.setAudioLanguage("tt0903747", "hin")
+        val viewing = viewings.viewing(ContentType.Series, "tt0903747:1:1")
+
+        choices.setAudioLanguage("tt0903747", "tam")
+
+        assertEquals(listOf("tam", "ta"), viewing.first().audioLanguages)
     }
 
     @Test

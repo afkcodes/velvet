@@ -6,6 +6,8 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
 import codes.afk.velvet.core.common.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -36,6 +38,7 @@ internal class PlayerStateMachine(
     private var hasPlayed = false
     private var error: PlaybackError? = null
     private var bufferingTicker: Job? = null
+    private val audioOutput = AudioOutputWatch { refresh() }
     private val noPicture =
         FirstFrameWatchdog(player, scope, logger) {
             // Stopping keeps the position and lets a retry prepare again; the sound must not play behind the error.
@@ -47,10 +50,14 @@ internal class PlayerStateMachine(
     val state: StateFlow<PlayerState>
         get() = mutableState
 
-    fun attach() = player.addListener(this)
+    fun attach() {
+        player.addListener(this)
+        player.addAnalyticsListener(audioOutput)
+    }
 
     fun detach() {
         player.removeListener(this)
+        player.removeAnalyticsListener(audioOutput)
         bufferingTicker?.cancel()
         noPicture.cancel()
         mutableState.value = PlayerState()
@@ -62,6 +69,7 @@ internal class PlayerStateMachine(
         options = TrackOptions.Empty
         chapters = emptyList()
         unplayableAudio = emptyList()
+        audioOutput.reset()
         onRetry()
     }
 
@@ -129,6 +137,7 @@ internal class PlayerStateMachine(
                 chapters = chapters,
                 unplayableAudio = unplayableAudio,
                 videoAspectRatio = player.videoSize.displayAspect(),
+                audioPassthrough = audioOutput.passthrough,
             )
         keepBufferingProgressMoving(status)
         noPicture.check(hasError = error != null)
@@ -152,5 +161,30 @@ internal class PlayerStateMachine(
     private companion object {
         const val TAG = "PlayerController"
         const val BUFFERING_REFRESH_MS = 250L
+    }
+}
+
+/**
+ * Whether the sound goes out as a bitstream ([passesThrough]), learned each time the audio output opens: at the start,
+ * and again when another track or a device change opens it anew. [onChange] is told when that changes.
+ */
+@OptIn(UnstableApi::class)
+internal class AudioOutputWatch(private val onChange: () -> Unit) : AnalyticsListener {
+    var passthrough: Boolean = false
+        private set
+
+    /** New media: unknown again until its output opens, and taken as decoded meanwhile. */
+    fun reset() {
+        passthrough = false
+    }
+
+    override fun onAudioTrackInitialized(
+        eventTime: AnalyticsListener.EventTime,
+        audioTrackConfig: AudioSink.AudioTrackConfig,
+    ) {
+        val now = passesThrough(audioTrackConfig.encoding)
+        if (now == passthrough) return
+        passthrough = now
+        onChange()
     }
 }

@@ -3,6 +3,7 @@ package codes.afk.velvet.core.datastore
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ParallelDownloading
+import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
@@ -191,6 +192,38 @@ class PlainStoresTest {
         firstRun.coroutineContext.job.cancelAndJoin()
 
         assertEquals(chosen, playerChoicesStore({ file("c.json") }, scope) { resets++ }.choices.first())
+    }
+
+    @Test
+    fun `night mode, dialogue boost and the languages picked for a title survive a restart`() = runTest {
+        val chosen =
+            PlayerChoices(
+                titles =
+                    mapOf(
+                        "tt1" to TitleChoices(audioLanguage = "hin", subtitles = PickedSubtitles.InLanguage("eng")),
+                        "tt2" to TitleChoices(audioLanguage = "jpn", subtitles = PickedSubtitles.Off),
+                    ),
+                nightMode = true,
+                dialogueBoost = true,
+            )
+        val firstRun = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        playerChoicesStore({ file("c.json") }, firstRun) {}.update { chosen }
+        firstRun.coroutineContext.job.cancelAndJoin()
+
+        assertEquals(chosen, playerChoicesStore({ file("c.json") }, scope) { resets++ }.choices.first())
+    }
+
+    @Test
+    fun `choices written before night mode and the languages read as nothing set`() = runTest {
+        file("c.json").writeText("""{"audioDelayMs":40,"titles":{"tt1":{"fit":"Fill","subtitleDelayMs":10}}}""")
+
+        val loaded = playerChoicesStore({ file("c.json") }, scope) { resets++ }.choices.first()
+
+        assertEquals(
+            PlayerChoices(audioDelayMs = 40, titles = mapOf("tt1" to TitleChoices(PictureFit.Fill, 10))),
+            loaded,
+        )
+        assertEquals(0, resets)
     }
 
     @Test

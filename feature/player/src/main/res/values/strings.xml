@@ -45,6 +45,13 @@
     <string name="player_subtitles_and_audio">Subtitles &amp; Audio</string>
     <string name="player_subtitle_delay">Subtitle delay</string>
     <string name="player_audio_delay">Audio delay</string>
+    <!-- The sound's two switches in the Audio panel, each with what it does. -->
+    <string name="player_night_mode">Night mode</string>
+    <string name="player_night_mode_line">Evens out loud scenes</string>
+    <string name="player_dialogue_boost">Dialogue boost</string>
+    <string name="player_dialogue_boost_line">Voices clearer over music and effects</string>
+    <!-- Why the two switches are off: the sound goes to a receiver as a bitstream, which Velvet can't shape. -->
+    <string name="player_sound_passed_through">Your sound system plays this film’s sound as it is</string>
     <string name="player_sleep">Sleep timer</string>
     <string name="player_stats">Stats for nerds</string>
     <string name="player_about">About this release</string>

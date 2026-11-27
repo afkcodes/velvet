@@ -10,6 +10,7 @@ import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
@@ -201,6 +202,18 @@ public class FakePlayerChoicesRepository(initial: PlayerChoices = PlayerChoices(
     }
 
     override suspend fun setAudioDelay(delayMs: Int): Outcome<Unit> = write { it.copy(audioDelayMs = delayMs) }
+
+    override suspend fun setNightMode(on: Boolean): Outcome<Unit> = write { it.copy(nightMode = on) }
+
+    override suspend fun setDialogueBoost(on: Boolean): Outcome<Unit> = write { it.copy(dialogueBoost = on) }
+
+    override suspend fun setAudioLanguage(titleId: String, language: String?): Outcome<Unit> = write {
+        it.changeTitle(titleId) { title -> title.copy(audioLanguage = language) }
+    }
+
+    override suspend fun setSubtitles(titleId: String, subtitles: PickedSubtitles?): Outcome<Unit> = write {
+        it.changeTitle(titleId) { title -> title.copy(subtitles = subtitles) }
+    }
 
     private fun write(change: (PlayerChoices) -> PlayerChoices): Outcome<Unit> =
         failWith?.let { Outcome.Failure(it) }

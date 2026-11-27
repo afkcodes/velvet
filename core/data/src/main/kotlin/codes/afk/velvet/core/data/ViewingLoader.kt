@@ -24,19 +24,25 @@ constructor(
     private val preferences: PreferencesRepository,
     private val speeds: ConnectionSpeedRepository,
     private val meta: MetaRepository,
+    private val choices: PlayerChoicesRepository,
 ) {
     /**
      * The viewing of [videoId] (a movie id, or an episode id such as `tt0903747:1:1`), following the viewer's choices
      * and the connection. The runtime is the title's, read once from its meta (cached for any title on screen): a
      * movie's own, a series' typical episode's, as the add-ons give no episode one of its own.
+     *
+     * The audio language is the one the viewer last picked by hand in the title (a show watched in Hindi), else
+     * Settings'. It stands alone: ranking asks whether a release lacks every language it is given, so Settings' beside
+     * it would let a release in those count as well.
      */
     public fun viewing(type: ContentType, videoId: String): Flow<Viewing> =
         combine(
             preferences.preferences.map { it.playback }.distinctUntilChanged(),
+            choices.choices.map { it.titles[titleIdOf(videoId)]?.audioLanguage }.distinctUntilChanged(),
             speeds.current.map { it?.bitsPerSecond }.distinctUntilChanged(),
             flow { emit(runtime(type, videoId)) },
-        ) { playback, speed, runtime ->
-            Viewing(playback.quality, playback.audioLanguageCodes(), speed, runtime)
+        ) { playback, picked, speed, runtime ->
+            Viewing(playback.quality, picked?.let(::spellingsOf) ?: playback.audioLanguageCodes(), speed, runtime)
         }
 
     private suspend fun runtime(type: ContentType, videoId: String): Duration? =

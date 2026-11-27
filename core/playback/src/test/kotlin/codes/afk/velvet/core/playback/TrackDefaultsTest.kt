@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.playback
 
+import codes.afk.velvet.core.model.PickedSubtitles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -105,5 +106,53 @@ class TrackDefaultsTest {
     fun `unknown audio language counts as not preferred`() {
         val options = listOf(subtitle(0, "eng"))
         assertEquals(SubtitleChoice.Track(TrackId(0, 0)), TrackDefaults.subtitle(options, null, listOf("eng")))
+    }
+
+    // --- what the viewer picked in the title ------------------------------------------------------------------------
+
+    @Test
+    fun `the audio language picked for the title comes ahead of Settings', and Settings' when the release lacks it`() {
+        val options = listOf(audio(0, "eng"), audio(1, "hin"))
+        // The session puts the title's language first: "hin", then Settings' "eng" and "en".
+        assertEquals(TrackId(1, 0), TrackDefaults.audio(options, listOf("hin", "eng", "en")))
+        assertEquals(TrackId(0, 0), TrackDefaults.audio(listOf(audio(0, "eng"), audio(1, "jpn")), listOf("hin", "eng")))
+    }
+
+    @Test
+    fun `a language picked for the title is shown even when the audio is in a preferred language`() {
+        val options = listOf(subtitle(0, "eng", sdh = true), subtitle(1, "eng"), subtitle(2, "spa"))
+        val picked = PickedSubtitles.InLanguage("eng")
+
+        assertEquals(SubtitleChoice.Track(TrackId(1, 0)), TrackDefaults.subtitle(options, "eng", listOf("eng"), picked))
+        assertEquals(SubtitleChoice.Off, TrackDefaults.subtitle(options, "eng", listOf("eng")))
+    }
+
+    @Test
+    fun `a language picked for the title wins over Settings' languages, spelt either way`() {
+        val options = listOf(subtitle(0, "eng"), subtitle(1, "spa"))
+
+        val choice = TrackDefaults.subtitle(options, "jpn", listOf("eng"), PickedSubtitles.InLanguage("es"))
+
+        assertEquals(SubtitleChoice.Track(TrackId(1, 0)), choice)
+    }
+
+    @Test
+    fun `a picked language this release lacks leaves the usual rules to decide`() {
+        val options = listOf(subtitle(0, "eng"), subtitle(1, "fra"))
+
+        val choice = TrackDefaults.subtitle(options, "jpn", listOf("eng"), PickedSubtitles.InLanguage("hin"))
+
+        assertEquals(SubtitleChoice.Track(TrackId(0, 0)), choice)
+    }
+
+    @Test
+    fun `subtitles picked off stay off, but for the forced ones that translate the language heard`() {
+        val options = listOf(subtitle(0, "eng"), subtitle(1, "jpn", forced = true))
+
+        assertEquals(SubtitleChoice.Off, TrackDefaults.subtitle(options, "fra", listOf("eng"), PickedSubtitles.Off))
+        assertEquals(
+            SubtitleChoice.Track(TrackId(1, 0)),
+            TrackDefaults.subtitle(options, "jpn", listOf("eng"), PickedSubtitles.Off),
+        )
     }
 }

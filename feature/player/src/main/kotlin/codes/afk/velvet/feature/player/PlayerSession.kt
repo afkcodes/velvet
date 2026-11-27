@@ -21,6 +21,7 @@ import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.playback.PlayerController
 import java.time.Clock
@@ -95,6 +96,9 @@ internal class PlayerSession(
 ) {
     private val current = MutableStateFlow<PlayingVideo?>(null)
     private var addOnSubtitles: Map<String, List<Subtitle>>? = null
+
+    /** What the viewer picked by hand in the title playing, as it was when its video started. */
+    private var picked: TitleChoices? = null
     private var starting: Job? = null
     private val detail = scope.async(start = CoroutineStart.LAZY) { loadDetail() }
 
@@ -138,7 +142,8 @@ internal class PlayerSession(
         val resumeAt = (at as? StartAt.Prompt)?.let { resumePositionMs(saved) }
         val askAt = resumeAt?.takeIf { services.preferences.preferences.first().playback.askBeforeResuming }
         addOnSubtitles = found
-        controller.prepare(playbackRequestOf(choice, source, found, resumeAt ?: startOf(at)))
+        picked = services.choices.choices.first().titles[titleIdOf(videoId)]
+        controller.prepare(playbackRequestOf(choice, source, found, resumeAt ?: startOf(at), picked))
         current.value = PlayingVideo(videoId, choice)
         if (askAt != null) local.update { it.copy(resume = resumePromptOf(info, request.title, askAt)) }
         else controller.play()
@@ -167,9 +172,10 @@ internal class PlayerSession(
         prepareAgain(choice, positionMs)
     }
 
+    // The tracks heard and read are put back by SameSecond; the title's picks only start them as the first start did.
     private fun prepareAgain(choice: ChosenStream, positionMs: Long) {
         val source = choice.stream.source as? StreamSource.Url ?: return
-        controller.prepare(playbackRequestOf(choice, source, addOnSubtitles, positionMs))
+        controller.prepare(playbackRequestOf(choice, source, addOnSubtitles, positionMs, picked))
     }
 
     private data class Found(

@@ -8,7 +8,6 @@ import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.ParallelDownloading
-import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
@@ -20,7 +19,6 @@ import codes.afk.velvet.core.model.SubtitleHeight
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleSize
 import codes.afk.velvet.core.model.SubtitleStyle
-import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
@@ -106,11 +104,6 @@ internal data class SubtitleStyleJson(
 )
 
 @Serializable
-internal data class PlayerChoicesJson(val audioDelayMs: Int = 0, val titles: Map<String, TitleChoicesJson> = emptyMap())
-
-@Serializable internal data class TitleChoicesJson(val fit: String = PictureFit.Fit.name, val subtitleDelayMs: Int = 0)
-
-@Serializable
 internal data class WatchlistJson(
     val type: String,
     val id: String,
@@ -137,11 +130,7 @@ internal fun BackupData.toJson(): DataJson =
     DataJson(
         addons = addons.map { AddonJson(it.url.reveal() + MANIFEST_SUFFIX, it.isAiostreams, it.isEnabled) },
         preferences = preferences.toJson(),
-        playerChoices =
-            PlayerChoicesJson(
-                playerChoices.audioDelayMs,
-                playerChoices.titles.mapValues { (_, it) -> TitleChoicesJson(it.fit.name, it.subtitleDelayMs) },
-            ),
+        playerChoices = playerChoices.toJson(),
         recentSearches = recentSearches,
         watchlist =
             watchlist.map { WatchlistJson(it.type.value, it.id, it.name, it.poster, it.addedAt.toEpochMilli()) },
@@ -223,12 +212,6 @@ private fun PreferencesJson.toModel() =
         subtitleStyle = subtitleStyle?.toModel() ?: SubtitleStyle(),
     )
 
-private fun PlayerChoicesJson.toModel() =
-    PlayerChoices(
-        audioDelayMs = audioDelayMs,
-        titles = titles.mapValues { (_, it) -> TitleChoices(it.fit.asEnum(PictureFit.Fit), it.subtitleDelayMs) },
-    )
-
 private fun WatchProgress.toJson() =
     ProgressJson(
         videoId = videoId,
@@ -251,5 +234,5 @@ private fun ProgressJson.toModel() =
     )
 
 /** A choice written by a later Velvet that this one does not know falls back to its default, as the stores do. */
-private inline fun <reified E : Enum<E>> String.asEnum(default: E): E =
+internal inline fun <reified E : Enum<E>> String.asEnum(default: E): E =
     enumValues<E>().firstOrNull { it.name == this } ?: default

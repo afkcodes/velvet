@@ -3,6 +3,7 @@ package codes.afk.velvet.core.testing
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ConnectionSpeedRepository
 import codes.afk.velvet.core.data.MetaRepository
+import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.ViewingLoader
 import codes.afk.velvet.core.datastore.ConnectionSpeedStore
@@ -34,13 +35,15 @@ public class FakeConnectionSpeedRepository(initial: ConnectionSpeed? = null) : C
 
 /**
  * The [ViewingLoader] ranking reads, over fakes: the viewer's [preferences], the connection's [speeds] (unknown by
- * default, so ranking is as without them) and the titles' [meta] (for their runtimes).
+ * default, so ranking is as without them), the titles' [meta] (for their runtimes) and what the viewer picked in the
+ * player ([choices]: the audio language a title is watched in).
  */
 public fun viewingLoader(
     preferences: PreferencesRepository = FakePreferencesRepository(),
     speeds: ConnectionSpeedRepository = FakeConnectionSpeedRepository(),
     meta: MetaRepository = FakeMetaRepository(),
-): ViewingLoader = ViewingLoader(preferences, speeds, meta)
+    choices: PlayerChoicesRepository = FakePlayerChoicesRepository(),
+): ViewingLoader = ViewingLoader(preferences, speeds, meta, choices)
 
 /** An in-memory [ConnectionSpeedStore]. Set [failWith] to make writes fail the way a full disk does. */
 public class FakeConnectionSpeedStore(initial: Map<Transport, Long> = emptyMap()) : ConnectionSpeedStore {
