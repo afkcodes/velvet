@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.Chapter
 import codes.afk.velvet.core.playback.FittedFrame
 import codes.afk.velvet.core.playback.PictureArea
 import codes.afk.velvet.core.playback.PlaybackProgress
@@ -21,6 +22,8 @@ import codes.afk.velvet.core.playback.StyledRun
 import codes.afk.velvet.core.playback.SubtitleCue
 import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
+import codes.afk.velvet.feature.player.ChapterJump
+import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.ControlsActions
 import codes.afk.velvet.feature.player.FailureKind
 import codes.afk.velvet.feature.player.GestureActions
@@ -41,6 +44,7 @@ import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TransportActions
 import codes.afk.velvet.feature.player.TuningActions
 import codes.afk.velvet.feature.player.WindowActions
+import codes.afk.velvet.feature.player.chapterRowsOf
 import codes.afk.velvet.feature.player.ui.phone.Level
 import codes.afk.velvet.feature.player.ui.phone.LevelControls
 import kotlinx.collections.immutable.persistentListOf
@@ -56,6 +60,7 @@ private const val SAMPLE_DURATION_MS = 46 * MINUTE + 12 * SECOND
 private const val SAMPLE_BUFFERING_PERCENT = 42
 private const val SAMPLE_BRIGHTNESS = 0.6f
 private const val SAMPLE_VOLUME = 0.4f
+private const val SAMPLE_CHAPTER = 4
 
 /** Two lights in the made-up frame, so that glass over it has something to blur. */
 private fun DrawScope.drawLamps() {
@@ -175,6 +180,8 @@ private object NoTransport : TransportActions {
     override fun onSelectAudio(id: TrackId) = Unit
 
     override fun onSelectSubtitle(id: TrackId?) = Unit
+
+    override fun onChapter(jump: ChapterJump) = Unit
 }
 
 private object NoMoments : MomentActions {
@@ -301,6 +308,28 @@ internal object PlayerSamples {
             controlsVisible = false,
             resume = ResumePrompt(null, "Slow Current", "You stopped 43 minutes in.", "43:22"),
         )
+
+    /** The episode's file lists its chapters, one of them unnamed; 43:22 is in the fifth. */
+    val withChapters =
+        playing.copy(
+            chapters =
+                ChaptersUi(
+                    chapterRowsOf(
+                        listOf(
+                            Chapter(0, "Cold Open"),
+                            Chapter(2 * MINUTE + 10 * SECOND, "Opening Titles"),
+                            Chapter(14 * MINUTE),
+                            Chapter(27 * MINUTE + 30 * SECOND, "Slough House"),
+                            Chapter(41 * MINUTE + 5 * SECOND, "The Drop"),
+                            Chapter(44 * MINUTE + 50 * SECOND, "End Credits"),
+                        )
+                    ),
+                    current = SAMPLE_CHAPTER,
+                )
+        )
+
+    /** The chapters' list open on TV, the current one focused. */
+    val chaptersPanel = withChapters.copy(panel = PlayerPanel.Chapters)
 
     /** One line of subtitle, with the emphasis of the file: the name in italics. */
     val cue = SubtitleCue.Text(listOf(StyledRun("Lamb, you were told to wait for "), StyledRun("Coe", italic = true)))

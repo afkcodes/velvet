@@ -25,14 +25,14 @@ internal class PlayerMomentsLogicTest {
     @Test
     fun `the credits start at the last chapter named like credits`() {
         val chapters =
-            listOf(Chapter("Opening Credits", 0), Chapter("Story", 90_000), Chapter("End Credits", 2_800_000))
+            listOf(Chapter(0, "Opening Credits"), Chapter(90_000, "Story"), Chapter(2_800_000, "End Credits"))
 
         assertEquals(2_800_000L, creditsStartMs(chapters, duration, hintMs = null))
     }
 
     @Test
     fun `an opening credits chapter in the first half is not the end credits`() {
-        assertEquals(duration - 40_000, creditsStartMs(listOf(Chapter("Credits", 1_000)), duration, hintMs = null))
+        assertEquals(duration - 40_000, creditsStartMs(listOf(Chapter(1_000, "Credits")), duration, hintMs = null))
     }
 
     @Test
@@ -42,7 +42,7 @@ internal class PlayerMomentsLogicTest {
 
     @Test
     fun `the add-on's hint wins over the chapters`() {
-        val chapters = listOf(Chapter("Credits", 2_800_000))
+        val chapters = listOf(Chapter(2_800_000, "Credits"))
 
         assertEquals(2_700_000L, creditsStartMs(chapters, duration, hintMs = 2_700_000))
     }

@@ -28,16 +28,22 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.designsystem.frost.blurRadiusFor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.playback.PlaybackProgress
+import codes.afk.velvet.feature.player.ChapterUi
 import codes.afk.velvet.feature.player.PlayerLive
+import codes.afk.velvet.feature.player.STAT_SEPARATOR
 import codes.afk.velvet.feature.player.fractionAt
 import codes.afk.velvet.feature.player.scrubPositionMs
 import codes.afk.velvet.feature.player.timeLabel
+import codes.afk.velvet.feature.player.ui.chapterTitleAt
+import codes.afk.velvet.feature.player.ui.withChapterGaps
+import kotlinx.collections.immutable.ImmutableList
 
 // `.scrub`: 16 tall, the track 4 tall 6 from its top, radius 2; the thumb a 16 dp disc with `0 2px 8px` black at 45 %.
 private val TimesGap = 8.dp
@@ -69,13 +75,15 @@ private class ScrubReads(private val progress: State<PlaybackProgress>, private 
 }
 
 /**
- * The time played and the time left over the scrub bar (`.times`, `.scrub`). The position arrives a few times a second
- * and is read only where it is drawn: the two small texts and the bar's draw. A tap on the bar seeks there; a drag
- * scrubs, the times following the finger, and seeks when it lifts.
+ * The time played and the time left over the scrub bar (`.times`, `.scrub`), the bar's line cut where each of the
+ * video's [chapters] starts. The position arrives a few times a second and is read only where it is drawn: the two
+ * small texts and the bar's draw. A tap on the bar seeks there; a drag scrubs, the times following the finger (with the
+ * name of the chapter under it, when the file names its chapters), and seeks when it lifts.
  */
 @Composable
 internal fun PhoneScrubber(
     live: PlayerLive,
+    chapters: ImmutableList<ChapterUi>,
     onScrubStart: () -> Unit,
     onScrubEnd: (positionMs: Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -84,30 +92,38 @@ internal fun PhoneScrubber(
     val drag = remember { mutableFloatStateOf(NO_DRAG) }
     val reads = remember(progress, drag) { ScrubReads(progress, drag) }
     Column(modifier) {
-        Times(reads)
+        Times(reads, chapters)
         Spacer(Modifier.height(TimesGap))
         Spacer(
             Modifier.fillMaxWidth()
                 .height(BarHeight)
                 .scrubbing(reads, { drag.floatValue = it }, onScrubStart, onScrubEnd)
-                .drawBar(reads)
+                .drawBar(reads, chapters)
                 .testTag("player:scrub")
         )
     }
 }
 
 @Composable
-private fun Times(reads: ScrubReads) {
+private fun Times(reads: ScrubReads, chapters: ImmutableList<ChapterUi>) {
     val typography = VelvetTheme.typography.player
     val shown = reads.shownMs()
     val left = reads.now.durationMs?.let { "−" + timeLabel(it - shown) }.orEmpty()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        BasicText(timeLabel(shown), Modifier.testTag("player:elapsed"), style = typography.elapsed)
+    // While a finger holds the bar, the time it would land on says which chapter that is.
+    val chapter = reads.dragged?.let { chapterTitleAt(chapters, shown) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TimesGap)) {
+        BasicText(
+            chapter?.let { timeLabel(shown) + STAT_SEPARATOR + it } ?: timeLabel(shown),
+            Modifier.weight(1f).testTag("player:elapsed"),
+            style = typography.elapsed,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         BasicText(left, Modifier.testTag("player:remaining"), style = typography.remaining)
     }
 }
 
-private fun Modifier.drawBar(reads: ScrubReads): Modifier = drawWithCache {
+private fun Modifier.drawBar(reads: ScrubReads, chapters: ImmutableList<ChapterUi>): Modifier = drawWithCache {
     val shadow =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.Black.copy(alpha = THUMB_SHADOW).toArgb()
@@ -123,9 +139,11 @@ private fun Modifier.drawBar(reads: ScrubReads): Modifier = drawWithCache {
         val buffered = duration?.let { now.bufferedPositionMs / it.toFloat() } ?: 0f
         fun bar(fraction: Float, color: Color) =
             drawRoundRect(color, Offset(0f, top), Size(size.width * fraction.coerceIn(0f, 1f), height), corner)
-        bar(1f, Track)
-        bar(buffered, Buffered)
-        bar(played, VelvetColors.fg)
+        withChapterGaps(chapters, duration, top, height) {
+            bar(1f, Track)
+            bar(buffered, Buffered)
+            bar(played, VelvetColors.fg)
+        }
         drawThumb(size.width * played.coerceIn(0f, 1f), shadow)
     }
 }

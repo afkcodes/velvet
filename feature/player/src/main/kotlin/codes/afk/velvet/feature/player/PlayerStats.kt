@@ -17,7 +17,8 @@ private const val MS_PER_SECOND = 1_000L
  * What the stats tell besides the engine's diagnostics: the audio formats that can't play here ([unplayableAudio], the
  * engine's `PlayerState.unplayableAudio`), the length, the release playing, the viewer's tuning, whether the display is
  * matched to the frame rate (Settings), the speed the connection in use usually sustains ([usualSpeed], what ranking
- * weighs releases against), and the last step down to a lighter release ([steppedDown]); each left out when not known.
+ * weighs releases against), the last step down to a lighter release ([steppedDown]) and how many chapters the file has
+ * ([chapters]); each left out when not known.
  */
 internal data class StatsContext(
     val unplayableAudio: List<String> = emptyList(),
@@ -27,6 +28,7 @@ internal data class StatsContext(
     val matchFrameRate: Boolean? = null,
     val usualSpeed: ConnectionSpeed? = null,
     val steppedDown: SteppedDown? = null,
+    val chapters: Int = 0,
 )
 
 /**
@@ -76,7 +78,7 @@ private fun subtitleRows(diagnostics: PlaybackDiagnostics, tuning: TuningUi): Li
     )
 }
 
-/** The release's file, the add-on that gave it, the link's host, the container, size, length and tracks. */
+/** The release's file, the add-on that gave it, the link's host, the container, size, length, tracks and chapters. */
 private fun sourceRows(source: SourceDiagnostics, context: StatsContext): List<StatRow> {
     val about = context.about
     return listOfNotNull(
@@ -90,6 +92,7 @@ private fun sourceRows(source: SourceDiagnostics, context: StatsContext): List<S
             val subtitles = if (tracks.subtitles == 1) "subtitle" else "subtitles"
             StatRow("Tracks", "${tracks.video} video · ${tracks.audio} audio · ${tracks.subtitles} $subtitles")
         },
+        context.chapters.takeIf { it > 0 }?.let { StatRow("Chapters", "$it") },
     )
 }
 

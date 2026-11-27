@@ -66,6 +66,7 @@ constructor(
     private val tuningModel = TuningModel(controller, services, session, local, viewModelScope)
     private val skips =
         SkipModel(controller, local, session.playing.map { it?.videoId }, services.introTimings::timings)
+    private val chapters = ChapterModel(controller, local)
 
     /** Play, seek, tracks: what they do to the playback. */
     val transport: TransportActions = TransportModel(controller, controls)
@@ -100,12 +101,12 @@ constructor(
     /** What the stats tell besides the engine's diagnostics, changing only when one of its parts does. */
     private fun statsContext(): Flow<StatsContext> =
         combine(
-            controller.state.map { it.unplayableAudio to it.durationMs }.distinctUntilChanged(),
+            controller.state.map { Triple(it.unplayableAudio, it.durationMs, it.chapters.size) }.distinctUntilChanged(),
             local.map { Triple(it.about, it.tuning, it.steppedDown) }.distinctUntilChanged(),
             services.preferences.preferences.map { it.playback.matchFrameRate }.distinctUntilChanged(),
             services.speeds.current,
-        ) { (unplayable, duration), (about, tuning, steppedDown), matchFrameRate, usualSpeed ->
-            StatsContext(unplayable, duration, about, tuning, matchFrameRate, usualSpeed, steppedDown)
+        ) { (unplayable, duration, chapters), (about, tuning, steppedDown), matchFrameRate, usualSpeed ->
+            StatsContext(unplayable, duration, about, tuning, matchFrameRate, usualSpeed, steppedDown, chapters)
         }
 
     private val subtitleStyle: Flow<SubtitleStyle> =
@@ -134,6 +135,7 @@ constructor(
         viewModelScope.launch { tuningModel.run() }
         viewModelScope.launch { tuningModel.clearSleepAtTheEnd() }
         viewModelScope.launch { skips.run() }
+        viewModelScope.launch { chapters.run() }
         viewModelScope.launch { learnConnectionSpeed() }
     }
 

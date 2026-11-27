@@ -39,6 +39,7 @@ import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
@@ -80,7 +81,12 @@ internal sealed interface PopContent {
         override val width: Dp? = FitWidth
     }
 
-    data class More(val tuning: TuningUi, val statsOn: Boolean, val about: Boolean) : PopContent {
+    data class More(
+        val tuning: TuningUi,
+        val statsOn: Boolean,
+        val about: Boolean,
+        val chapters: ChaptersUi = ChaptersUi(),
+    ) : PopContent {
         override val key = OptionKey.More
         override val width: Dp? = MoreWidth
     }
@@ -105,7 +111,7 @@ internal fun popContentOf(state: PlayerUiState): PopContent? =
     when (state.panel) {
         PlayerPanel.Speed -> PopContent.Speed(state.tuning.speed)
         PlayerPanel.Fit -> PopContent.Fit(state.tuning.fit)
-        PlayerPanel.Menu -> PopContent.More(state.tuning, state.stats != null, state.about != null)
+        PlayerPanel.Menu -> PopContent.More(state.tuning, state.stats != null, state.about != null, state.chapters)
         PlayerPanel.Sleep -> PopContent.Sleep(state.tuning)
         PlayerPanel.AudioDelay -> PopContent.Delay(audio = true, state.tuning.audioDelayMs)
         PlayerPanel.SubtitleDelay -> PopContent.Delay(audio = false, state.tuning.subtitleDelayMs)

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -37,6 +38,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvListRow
+import codes.afk.velvet.feature.player.ChaptersUi
+import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.TrackRowUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -45,8 +48,8 @@ private val PanelWidth = 320.dp
 private val PanelMaxHeight = 300.dp
 private val CheckSize = 20.dp
 
-/** A row of a panel: what it says, what it shows at its end, and whether it is the current choice. */
-@Immutable private class PanelRow(val key: String, val label: String, val selected: Boolean)
+/** A row of a panel: what it says, what it shows at its end ([value]), and whether it is the current choice. */
+@Immutable private class PanelRow(val key: String, val label: String, val selected: Boolean, val value: String? = null)
 
 private fun TrackRowUi.panelRow() = PanelRow(id?.let { "${it.groupIndex}-${it.trackIndex}" } ?: "off", label, selected)
 
@@ -60,6 +63,24 @@ internal fun TrackPanel(
 ) {
     val rows = remember(tracks) { tracks.map { it.panelRow() }.toImmutableList() }
     PanelList(stringResource(title), rows, { index -> onSelect(tracks[index]) }, modifier)
+}
+
+/**
+ * The chapters' list: one row per chapter, its name (its place for one the file leaves unnamed) and where it starts,
+ * the one playing ticked and focused when the panel opens. OK plays from the chapter focused ([onChoose], its index).
+ */
+@Composable
+internal fun ChapterPanel(chapters: ChaptersUi, onChoose: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val resources = LocalResources.current
+    val rows =
+        remember(chapters, resources) {
+            chapters.list
+                .mapIndexed { index, chapter ->
+                    PanelRow("chapter-$index", chapter.name(index, resources), index == chapters.current, chapter.time)
+                }
+                .toImmutableList()
+        }
+    PanelList(stringResource(R.string.player_chapters), rows, onChoose, modifier)
 }
 
 @Composable
@@ -112,6 +133,7 @@ private fun RowContent(row: PanelRow) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        row.value?.let { BasicText(it, style = typography.meta, maxLines = 1) }
         if (row.selected) {
             VelvetIcon(
                 RemixIcon.Check,

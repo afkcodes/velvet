@@ -63,4 +63,9 @@ internal class TransportModel(private val controller: PlayerController, private 
         controller.selectSubtitleTrack(id)
         controls.onClosePanel()
     }
+
+    override fun onChapter(jump: ChapterJump) = unlessLocked {
+        chapterStartFor(jump, controller.state.value.chapters, controller.currentPositionMs())?.let(controller::seekTo)
+        if (jump is ChapterJump.To) controls.onClosePanel() else controls.touch()
+    }
 }

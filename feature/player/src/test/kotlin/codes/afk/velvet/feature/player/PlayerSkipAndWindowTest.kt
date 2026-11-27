@@ -22,10 +22,10 @@ import org.junit.Test
 internal class PlayerSkipAndWindowTest : MomentsTestBase() {
     private val chapters =
         listOf(
-            Chapter("Previously on", 0),
-            Chapter("Story", 45_000),
-            Chapter("Opening", 120_000),
-            Chapter("Act 1", 200_000),
+            Chapter(0, "Previously on"),
+            Chapter(45_000, "Story"),
+            Chapter(120_000, "Opening"),
+            Chapter(200_000, "Act 1"),
         )
 
     private fun playingWithChapters(positionMs: Long) {

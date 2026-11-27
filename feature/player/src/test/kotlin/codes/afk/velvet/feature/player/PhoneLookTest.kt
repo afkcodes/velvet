@@ -98,11 +98,14 @@ class PhoneLookTest {
         assertEquals(OptionKey.Audio, PlayerPanel.AudioDelay.option)
         assertEquals(OptionKey.More, PlayerPanel.About.option)
         assertNull(PlayerPanel.None.option)
+        assertNull(PlayerPanel.Chapters.option)
         val side = PlayerPanel.entries.filter { it.isSidePanel }
         val popovers = PlayerPanel.entries.filter { it.isPopover }
         assertEquals(listOf(PlayerPanel.Audio, PlayerPanel.Subtitles, PlayerPanel.Episodes), side)
         assertTrue(popovers.none { it in side })
-        assertEquals(PlayerPanel.entries.size - 1, side.size + popovers.size)
+        // Nothing is open at None, and the phone lists the chapters on the app's sheet, never as a panel of its own.
+        val neither = PlayerPanel.entries.filterNot { it.isSidePanel || it.isPopover }
+        assertEquals(listOf(PlayerPanel.None, PlayerPanel.Chapters), neither)
     }
 
     @Test

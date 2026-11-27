@@ -24,8 +24,11 @@ public sealed interface PlaybackStatus {
     public data class Error(val error: PlaybackError) : PlaybackStatus
 }
 
-/** A named part of the media that the container lists, such as "Opening" or "End credits". */
-public data class Chapter(val title: String, val startMs: Long)
+/**
+ * A part of the media that its container lists: where it starts and, when the file names it, its [title] ("Opening",
+ * "End credits"). A chapter without a name is still a chapter; the screens name it by its place.
+ */
+public data class Chapter(val startMs: Long, val title: String? = null)
 
 /** Everything a screen needs to draw the player, as one immutable value. */
 public data class PlayerState(
@@ -36,7 +39,10 @@ public data class PlayerState(
     val audioTracks: List<AudioTrackOption> = emptyList(),
     /** Playable subtitle tracks, embedded and external. Empty until the media's tracks are known. */
     val subtitleTracks: List<SubtitleTrackOption> = emptyList(),
-    /** The chapters the container lists, in order; empty when it lists none (Media3 reads them from few containers). */
+    /**
+     * The chapters the container lists, in time order, one per start and none at or past the end; empty when it lists
+     * none (Matroska and MP4 can), and again as soon as other media is prepared.
+     */
     val chapters: List<Chapter> = emptyList(),
     /**
      * The media's audio formats by name ("DTS:X") when none of its audio tracks can play on this device, so the picture

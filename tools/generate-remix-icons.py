@@ -37,7 +37,9 @@ OUTPUT = ICON_DIR / "RemixPaths.kt"
 REST_OUTPUT = ICON_DIR / "RemixRestPaths.kt"
 ACTIVE_OUTPUT = ICON_DIR / "RemixActivePaths.kt"
 WIDTH = 120  # ktfmt's line limit
-CHUNK = 88  # path data is split at a space once a continuation line would pass this width
+# Path data is split at a space once a continuation line would pass this width: as wide as ktfmt's limit allows (16 of
+# indent, the quotes and " +" around it), so each file of glyphs stays under the 400 lines a source file may have.
+CHUNK = 100
 
 # A symbol Velvet can draw: the 24 x 24 grid and one path with nothing but its data (nonzero fill, the SVG default).
 SYMBOL = re.compile(r'<symbol viewBox="([^"]*)" id="ri-([a-z0-9-]+)">(.*?)</symbol>', re.DOTALL)

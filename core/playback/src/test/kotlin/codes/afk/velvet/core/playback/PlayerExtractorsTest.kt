@@ -15,6 +15,7 @@ import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
+import androidx.media3.extractor.mkv.MatroskaExtractor
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.test.utils.FakeExtractorInput
@@ -158,13 +159,14 @@ class PlayerExtractorsTest {
     }
 
     @Test
-    fun `the player's extractors are Media3's own, each decorated, and Media3 still sees which is which`() {
+    fun `the player's extractors are Media3's own (Matroska reading chapters), each decorated, told apart`() {
         val decorated = ExoPlayers.extractorsFactory(RuntimeEnvironment.getApplication(), RecordingLogger())
         val plain = DefaultExtractorsFactory().createExtractors()
 
         val created = decorated.createExtractors()
 
-        assertEquals(plain.map { it.javaClass }, created.map { it.underlyingImplementation.javaClass })
+        val expected = plain.map { if (it is MatroskaExtractor) MatroskaChapterExtractor::class.java else it.javaClass }
+        assertEquals(expected, created.map { it.underlyingImplementation.javaClass })
         assertTrue(created.none { it.javaClass in plain.map(Extractor::javaClass) })
     }
 

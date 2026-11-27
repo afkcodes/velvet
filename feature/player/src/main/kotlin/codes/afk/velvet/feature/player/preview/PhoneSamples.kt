@@ -1,11 +1,13 @@
 package codes.afk.velvet.feature.player.preview
 
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.Chapter
 import codes.afk.velvet.core.playback.PictureArea
 import codes.afk.velvet.core.playback.SubtitleCue
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.ui.FileSize
 import codes.afk.velvet.feature.player.AlternativeUi
+import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.EpisodeRowUi
 import codes.afk.velvet.feature.player.EpisodeState
 import codes.afk.velvet.feature.player.EpisodesUi
@@ -31,6 +33,7 @@ import codes.afk.velvet.feature.player.StillWatchingUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TuningUi
 import codes.afk.velvet.feature.player.UpNextUi
+import codes.afk.velvet.feature.player.chapterRowsOf
 import kotlinx.collections.immutable.persistentListOf
 
 private const val SECOND = 1_000L
@@ -112,6 +115,22 @@ internal object PhoneSamples {
         )
 
     val paused = playing.copy(playback = PlaybackUi.Paused)
+
+    /** The episode's file lists its chapters, one of them unnamed; the mock's 18:12 is in the fourth. */
+    private val chapters =
+        chapterRowsOf(
+            listOf(
+                Chapter(0, "Previously on Severance"),
+                Chapter(MINUTE + 35 * SECOND, "Opening Titles"),
+                Chapter(9 * MINUTE),
+                Chapter(17 * MINUTE + 4 * SECOND, "The Break Room"),
+                Chapter(31 * MINUTE + 40 * SECOND, "Woe's Hollow"),
+                Chapter(46 * MINUTE + 50 * SECOND, "End Credits"),
+            )
+        )
+
+    val withChapters = playing.copy(chapters = ChaptersUi(chapters, CURRENT_CHAPTER))
+    val moreWithChapters = withChapters.copy(panel = PlayerPanel.Menu)
     val bufferingWithControls = playing.copy(playback = PlaybackUi.Buffering(BUFFER))
     val tracksPanel = playing.copy(panel = PlayerPanel.Subtitles)
 
@@ -248,6 +267,7 @@ internal object PhoneSamples {
     val stats = playing.copy(controlsVisible = false, stats = StatsSamples.phoneStats)
 
     private const val BUFFER = 43
+    private const val CURRENT_CHAPTER = 3
     private const val START = 62
     private const val PLAYED = .37f
     private const val FAST = 1.25f

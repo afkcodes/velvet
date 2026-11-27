@@ -60,6 +60,12 @@ internal interface TransportActions {
 
     /** [id] is null for "Off". */
     fun onSelectSubtitle(id: TrackId?)
+
+    /**
+     * Plays from where [jump] goes: the start of a chapter of the list (and the list goes), of the next one (nothing in
+     * the last), or of the one playing (of the one before it within its first seconds).
+     */
+    fun onChapter(jump: ChapterJump)
 }
 
 /** What the viewer can do at the moments the player offers something: a failed release, the next episode, a list. */

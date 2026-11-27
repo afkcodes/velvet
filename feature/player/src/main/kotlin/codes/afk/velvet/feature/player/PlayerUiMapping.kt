@@ -8,6 +8,10 @@ import kotlinx.collections.immutable.toImmutableList
 private val PlaybackUi.isStarting: Boolean
     get() = this == PlaybackUi.Preparing || this is PlaybackUi.Starting
 
+/** Sound that can't play here is always said, unless playback failed or the viewer chose to watch on without it. */
+private fun Local.soundNotice(engine: PlayerState, playback: PlaybackUi): SoundNoticeUi? =
+    soundNoticeOf(engine.unplayableAudio).takeIf { playback !is PlaybackUi.Failed && !silentAccepted }
+
 /**
  * The screen's state from what the models set ([local]), what the engine reports ([engine]) and how the viewer wants
  * subtitles to look ([subtitleStyle]). The stats are only computed while the overlay is on, so [stats] is null
@@ -41,8 +45,7 @@ internal fun uiStateOf(
         starting = local.starting.takeIf { !local.hasPlayed && local.resume == null && playback.isStarting },
         resume = local.resume,
         failure = local.failure.takeIf { playback is PlaybackUi.Failed },
-        soundNotice =
-            soundNoticeOf(engine.unplayableAudio).takeIf { playback !is PlaybackUi.Failed && !local.silentAccepted },
+        soundNotice = local.soundNotice(engine, playback),
         upNext = local.upNext,
         stillWatching = local.stillWatching,
         episodes = local.episodes.takeIf { local.panel == PlayerPanel.Episodes },
@@ -51,6 +54,7 @@ internal fun uiStateOf(
         gesture = local.gesture,
         skip = local.skip,
         stepDown = local.stepDown,
+        chapters = local.chapters,
         nextEpisode = local.next,
         about = local.about,
         headline = local.headline,

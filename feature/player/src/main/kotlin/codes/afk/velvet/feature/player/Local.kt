@@ -28,6 +28,8 @@ internal data class Local(
     val gesture: GestureUi? = null,
     /** Skip intro or recap, while the playhead is inside such a chapter. */
     val skip: SkipUi? = null,
+    /** The video's chapters, and the one the playhead is in (see [ChapterModel]). */
+    val chapters: ChaptersUi = ChaptersUi(),
     /** The step down's notice, or its offer (see [StepDownModel]). */
     val stepDown: StepDownUi? = null,
     /** The last step down made, for the stats. */

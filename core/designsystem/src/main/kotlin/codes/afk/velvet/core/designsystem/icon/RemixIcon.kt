@@ -90,7 +90,10 @@ public enum class RemixIcon(
     PictureInPicture("picture-in-picture-2"),
 
     // The subtitle style page (its mock): the colour row.
-    Palette("palette");
+    Palette("palette"),
+
+    // The player's chapters: More's row on the phone, the list's button on TV.
+    Chapters("book-open");
 
     /** The Remix symbol drawn at rest: always the line style. */
     internal val restName: String = "$remixName-line"

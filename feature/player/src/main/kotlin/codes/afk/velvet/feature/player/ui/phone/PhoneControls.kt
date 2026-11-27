@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.player.ui.phone
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
@@ -72,8 +74,9 @@ internal val ControlsFoot = 112.dp
 
 /**
  * The controls over the picture (the mock's `player.html`): back, the title, picture-in-picture (where the device has
- * it) and the lock along the top; the two jumps and play in the middle (stepping aside while a popover is open); the
- * times, the scrub bar and the options bar at the foot. Every button is glass over the picture.
+ * it) and the lock along the top (those two stepping aside while a popover is open); the two jumps and play in the
+ * middle (stepping aside too); the times, the scrub bar and the options bar at the foot. Every button is glass over the
+ * picture.
  */
 @Composable
 internal fun PhoneControls(
@@ -92,7 +95,13 @@ internal fun PhoneControls(
             Modifier.align(Alignment.BottomCenter).padding(start = BottomSide, end = BottomSide, bottom = BottomFoot),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PhoneScrubber(live, actions.transport::onScrubStart, actions.transport::onScrubEnd, Modifier.fillMaxWidth())
+            PhoneScrubber(
+                live,
+                state.chapters.list,
+                actions.transport::onScrubStart,
+                actions.transport::onScrubEnd,
+                Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(BarAbove))
             OptionsBar(state, actions, chrome.picture, chrome.anchors)
         }
@@ -121,28 +130,44 @@ private fun TopRow(state: PlayerUiState, actions: PlayerActions, picture: Backdr
                 BasicText(it, style = typography.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(TopEndGap - TopBleed * 2)) {
-            actions.window?.let { window ->
-                GlassCircleButton(
-                    RemixIcon.PictureInPicture,
-                    stringResource(R.string.player_pip),
-                    window::onPictureInPicture,
-                    picture,
-                    Modifier.testTag("player:pip"),
-                    diameter = TopButton,
-                    glyph = TopGlyph,
-                )
-            }
+        EndButtons(state, actions, picture)
+    }
+}
+
+/**
+ * Picture-in-picture (where the device has it) and the lock, at the top row's end. While a popover is open they step
+ * aside as the transport does, fading on `Feels.Fade`, so a tall popover (More with the chapters) never meets them, and
+ * come back when it goes. They keep their place, so the title never moves; meanwhile the popover's scrim takes the
+ * touches and they are left out of what is read aloud.
+ */
+@Composable
+private fun EndButtons(state: PlayerUiState, actions: PlayerActions, picture: Backdrop?) {
+    val aside = state.panel.isPopover
+    val shown = animateFloatAsState(if (aside) 0f else 1f, Feels.Fade.progress(), label = "ends")
+    Row(
+        Modifier.graphicsLayer { alpha = shown.value }.then(if (aside) Modifier.clearAndSetSemantics {} else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(TopEndGap - TopBleed * 2),
+    ) {
+        actions.window?.let { window ->
             GlassCircleButton(
-                RemixIcon.Lock,
-                stringResource(R.string.player_lock),
-                actions.controls::onLock,
+                RemixIcon.PictureInPicture,
+                stringResource(R.string.player_pip),
+                window::onPictureInPicture,
                 picture,
-                Modifier.testTag("player:lock"),
+                Modifier.testTag("player:pip"),
                 diameter = TopButton,
                 glyph = TopGlyph,
             )
         }
+        GlassCircleButton(
+            RemixIcon.Lock,
+            stringResource(R.string.player_lock),
+            actions.controls::onLock,
+            picture,
+            Modifier.testTag("player:lock"),
+            diameter = TopButton,
+            glyph = TopGlyph,
+        )
     }
 }
 

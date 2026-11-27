@@ -112,7 +112,7 @@ device and the video, and never make viewing worse.
 | Feature | What it does |
 | --- | --- |
 | **Fill the screen without cropping** (built; see `docs/specs/player.md`) | Velvet finds the black bars burned into a film's frame (a 2.39:1 film encoded at 16:9) and zooms just enough to remove them, never into the picture itself. Decided from the device's screen shape and the video's real picture area: on a 20:9 phone a scope film fills the screen; on a 16:9 TV, or for a film with no bars, nothing changes. |
-| **Chapters** | Chapter marks from the file (many remuxes have them) on the seek bar, and a way to jump to the next one. |
+| **Chapters** (built) | Chapter marks from the file (many remuxes have them) on the seek bar, and a way to jump to the next one. As built: Velvet reads Matroska's chapters itself (the default edition, the viewer's language, no hidden, disabled or sub-chapters; Media3 1.11.1 reads them but mixes editions and fails on sub-chapters), MP4's come from Media3; gaps in the seek bar on phone and TV, the chapter's name while scrubbing on the phone, the list on the app's sheet from More (phone) and in the player's panel (TV), next and previous by holding OK on the TV's jumps, and the count in the stats. See `docs/specs/player.md`. |
 | **Play on TV from the phone** | Choose a film on the phone and it starts on the Fire TV, with the phone as the remote. Comes with the TV build. |
 
 ## 1. The TV build (next)

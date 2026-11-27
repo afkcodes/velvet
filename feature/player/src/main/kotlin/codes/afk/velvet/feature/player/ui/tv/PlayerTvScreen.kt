@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.player.ui.tv
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,18 +34,14 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
-import codes.afk.velvet.core.designsystem.tv.TvCircleIconButton
+import codes.afk.velvet.feature.player.ChapterJump
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
@@ -58,6 +52,7 @@ import codes.afk.velvet.feature.player.SEEK_STEP_MS
 import codes.afk.velvet.feature.player.TvKeyAction
 import codes.afk.velvet.feature.player.tvKeyAction
 import codes.afk.velvet.feature.player.ui.BufferingIndicator
+import codes.afk.velvet.feature.player.ui.ChapterPanel
 import codes.afk.velvet.feature.player.ui.ErrorPanel
 import codes.afk.velvet.feature.player.ui.PreparingNote
 import codes.afk.velvet.feature.player.ui.ResumePill
@@ -76,9 +71,10 @@ private val PanelEdge = VelvetSpacing.tvEdge
 
 /**
  * The player on TV, driven by the remote. With the controls hidden every key shows them, Left and Right seek and OK
- * plays and pauses ([tvKeyAction]); with them shown the arrows move between the buttons. Up goes to the buttons that
- * open the subtitles, the audio and the playback info. Back closes the panel, then the controls, then leaves (the route
- * handles it). Focus is explicit: on Play when the controls appear, on the screen itself when they go.
+ * plays and pauses ([tvKeyAction]); with them shown the arrows move between the buttons, and holding OK on a jump goes
+ * to the previous or next chapter. Up goes to the buttons that open the subtitles, the audio, the chapters and the
+ * playback info. Back closes the panel, then the controls, then leaves (the route handles it). Focus is explicit: on
+ * Play when the controls appear, on the screen itself when they go.
  */
 @Composable
 internal fun PlayerTvScreen(
@@ -156,11 +152,20 @@ private class WantTracks {
  * which Up from the buttons reaches.
  */
 @Stable
-private class FocusTargets {
+internal class FocusTargets {
     val root = FocusRequester()
     val play = FocusRequester()
     val tracks = FocusRequester()
     val stepDown = FocusRequester()
+}
+
+/**
+ * What the chapter line says while one of the transport's chapter buttons has focus: what it does (a string's id). Null
+ * while none of them has.
+ */
+@Stable
+internal class ChapterHint {
+    @get:StringRes var text: Int? by mutableStateOf(null)
 }
 
 /**
@@ -244,6 +249,8 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
                 { actions.transport.onSelectSubtitle(it.id) },
                 modifier,
             )
+        PlayerPanel.Chapters ->
+            ChapterPanel(state.chapters, { actions.transport.onChapter(ChapterJump.To(it)) }, modifier)
         PlayerPanel.Menu,
         PlayerPanel.Episodes,
         PlayerPanel.Speed,
@@ -259,6 +266,7 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
 @Composable
 private fun TvControls(state: PlayerUiState, live: PlayerLive, actions: PlayerActions, targets: FocusTargets) {
     val failed = state.playback is PlaybackUi.Failed
+    val hint = remember { ChapterHint() }
     Box(Modifier.fillMaxSize().testTag("player:controls")) {
         Scrim(top = true)
         if (!failed) Scrim(top = false)
@@ -270,8 +278,12 @@ private fun TvControls(state: PlayerUiState, live: PlayerLive, actions: PlayerAc
                     .padding(horizontal = PanelEdge, vertical = VelvetSpacing.xl),
                 verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
             ) {
-                Scrubber(live)
-                BottomRow(state, actions, targets)
+                // The chapter line stands over the seek bar, as close to its times as the bar's own height allows.
+                Column {
+                    if (state.chapters.list.isNotEmpty()) TvChapterLine(state.chapters, hint)
+                    Scrubber(live, state.chapters.list)
+                }
+                TvBottomRow(state, actions, targets, hint)
             }
         }
     }
@@ -294,65 +306,5 @@ private fun Title(state: PlayerUiState, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs)) {
         BasicText(state.title, style = typography.pageTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         state.episode?.let { BasicText(it, style = typography.cardTitle.copy(color = VelvetColors.fg2)) }
-    }
-}
-
-/**
- * The transport on the left, and the buttons that open the subtitles, the audio, the info and the stream list. While
- * the step down is offered, Up from any of them goes to its button above.
- */
-@Composable
-private fun BottomRow(state: PlayerUiState, actions: PlayerActions, targets: FocusTargets) {
-    val offered = state.stepDown?.offered == true
-    Row(
-        Modifier.focusProperties { if (offered) up = targets.stepDown },
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TvCircleIconButton(
-            RemixIcon.SeekBack,
-            stringResource(R.string.player_seek_back),
-            { actions.transport.onSeekBy(-SEEK_STEP_MS) },
-            Modifier.testTag("player:seek-back"),
-        )
-        val label = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play)
-        TvCircleIconButton(
-            if (state.isPlaying) RemixIcon.Pause else RemixIcon.Play,
-            label,
-            actions.transport::onTogglePlayPause,
-            Modifier.focusRequester(targets.play).testTag("player:play-pause"),
-            ButtonStyle.Primary,
-        )
-        TvCircleIconButton(
-            RemixIcon.SeekForward,
-            stringResource(R.string.player_seek_forward),
-            { actions.transport.onSeekBy(SEEK_STEP_MS) },
-            Modifier.testTag("player:seek-forward"),
-        )
-        Spacer(Modifier.weight(1f))
-        TvButton(
-            state.subtitleLabel,
-            { actions.controls.onOpenPanel(PlayerPanel.Subtitles) },
-            Modifier.focusRequester(targets.tracks).testTag("player:open-subtitles"),
-            icon = RemixIcon.Captions,
-        )
-        TvButton(
-            state.audioLabel?.substringBefore(" · ") ?: stringResource(R.string.player_audio),
-            { actions.controls.onOpenPanel(PlayerPanel.Audio) },
-            Modifier.testTag("player:open-audio"),
-            icon = RemixIcon.Audio,
-        )
-        TvButton(
-            stringResource(R.string.player_info),
-            actions.controls::onToggleStats,
-            Modifier.testTag("player:info"),
-            icon = RemixIcon.Info,
-        )
-        TvButton(
-            stringResource(R.string.player_streams),
-            actions.leave::onChooseAnother,
-            Modifier.testTag("player:another"),
-            icon = RemixIcon.Layers,
-        )
     }
 }

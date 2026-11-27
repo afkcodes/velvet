@@ -20,8 +20,10 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.playback.PlaybackProgress
+import codes.afk.velvet.feature.player.ChapterUi
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.timeLabel
+import kotlinx.collections.immutable.ImmutableList
 
 private val Track = Color.White.copy(alpha = 0.28f)
 private val Buffered = Color.White.copy(alpha = 0.5f)
@@ -32,11 +34,12 @@ private val TimeWidth = 56.dp
 
 /**
  * The TV's elapsed time, scrub bar and time left (the remote seeks with its keys; the phone has its own,
- * `PhoneScrubber`). The position arrives a few times a second and is read only where it is drawn (the bar's draw
- * lambda, the two small time texts), so the screen around it never recomposes with it.
+ * `PhoneScrubber`), the bar's line cut where each of the video's [chapters] starts. The position arrives a few times a
+ * second and is read only where it is drawn (the bar's draw lambda, the two small time texts), so the screen around it
+ * never recomposes with it.
  */
 @Composable
-internal fun Scrubber(live: PlayerLive, modifier: Modifier = Modifier) {
+internal fun Scrubber(live: PlayerLive, chapters: ImmutableList<ChapterUi>, modifier: Modifier = Modifier) {
     val progress = live.progress.collectAsStateWithLifecycle()
     Row(
         modifier,
@@ -44,7 +47,7 @@ internal fun Scrubber(live: PlayerLive, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TimeText({ progress.value }, remaining = false)
-        ScrubTrack({ progress.value }, Modifier.weight(1f))
+        ScrubTrack({ progress.value }, chapters, Modifier.weight(1f))
         TimeText({ progress.value }, remaining = true)
     }
 }
@@ -63,7 +66,11 @@ private fun TimeText(progress: () -> PlaybackProgress, remaining: Boolean) {
 }
 
 @Composable
-private fun ScrubTrack(progress: () -> PlaybackProgress, modifier: Modifier = Modifier) {
+private fun ScrubTrack(
+    progress: () -> PlaybackProgress,
+    chapters: ImmutableList<ChapterUi>,
+    modifier: Modifier = Modifier,
+) {
     val tint = VelvetColors.fg
     Canvas(modifier.height(TouchHeight).testTag("player:scrub")) {
         val now = progress()
@@ -75,9 +82,11 @@ private fun ScrubTrack(progress: () -> PlaybackProgress, modifier: Modifier = Mo
         val corner = CornerRadius(trackHeight / 2f)
         fun bar(fraction: Float, color: Color) =
             drawRoundRect(color, Offset(0f, top), Size(size.width * fraction.coerceIn(0f, 1f), trackHeight), corner)
-        bar(1f, Track)
-        bar(buffered, Buffered)
-        bar(played, tint)
+        withChapterGaps(chapters, duration, top, trackHeight) {
+            bar(1f, Track)
+            bar(buffered, Buffered)
+            bar(played, tint)
+        }
         drawCircle(VelvetColors.fg, ThumbRadius.toPx(), Offset(size.width * played.coerceIn(0f, 1f), size.height / 2f))
     }
 }
