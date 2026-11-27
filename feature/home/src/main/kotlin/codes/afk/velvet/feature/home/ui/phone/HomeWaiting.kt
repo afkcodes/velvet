@@ -5,15 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,20 +21,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
-import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.phone.EmptyState
 import codes.afk.velvet.core.designsystem.phone.GlassPillButton
 import codes.afk.velvet.core.designsystem.phone.PageGlow
 import codes.afk.velvet.core.designsystem.phone.Placeholder
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.feature.home.CinemetaAdd
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.ui.Notices
+import kotlinx.collections.immutable.persistentListOf
 
 // `m-loading.html`: still blocks where the hero's words and buttons will land, at the foot of its 540 dp, 66 dp up;
 // the kicker 150 x 11, the logo 200 x 60 (radius 10), the meta 210 x 14, 12 dp apart; the buttons 28 dp under them,
@@ -68,17 +66,13 @@ private val PosterBlock = DpSize(128.dp, 192.dp)
 private const val POSTER_BLOCKS = 3
 private const val STILL_BLOCKS = 2
 
-// The top row: the Velvet mark at half strength where the loaded Home puts it, so nothing moves as Home arrives.
-private val TopRowGap = 3.dp
-private val TopRowHeight = 48.dp
-private const val MARK_WAITING = .5f
-
 /**
  * Home while nothing has arrived: still blocks where the hero and the first two sections will land (no shimmer, as
- * Uta's; what arrives fades in over them), and the mark at half strength. It says "loading" to a screen reader once.
+ * Uta's; what arrives fades in over them), and the top row, its mark at half strength. It says "loading" to a screen
+ * reader once.
  */
 @Composable
-internal fun PhoneLoading(modifier: Modifier = Modifier) {
+internal fun PhoneLoading(actions: HomeActions, modifier: Modifier = Modifier) {
     val loading = stringResource(R.string.home_loading)
     Box(modifier.fillMaxSize().semantics { contentDescription = loading }.testTag("home:loading")) {
         HeroBlocks()
@@ -106,14 +100,7 @@ internal fun PhoneLoading(modifier: Modifier = Modifier) {
                 repeat(POSTER_BLOCKS) { Placeholder(Modifier.size(PosterBlock), VelvetShapes.art) }
             }
         }
-        Box(
-            Modifier.windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = Gutter, top = TopRowGap)
-                .height(TopRowHeight),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            VelvetMark(null, tint = VelvetColors.fg.copy(alpha = MARK_WAITING))
-        }
+        PhoneTopRow(actions, null, waiting = true)
     }
 }
 
@@ -140,8 +127,9 @@ private fun HeroBlocks() {
 }
 
 /**
- * Home with one thing to say (`m-offline.html`): offline with nothing remembered, no add-on yet, or add-ons that gave
- * nothing; a badge of frost, one calm sentence and the one way on, over the page's glow.
+ * Home with one thing to say (`m-offline.html`): offline with nothing remembered, no add-on yet, add-ons without a
+ * catalog (the offer of Cinemeta), or add-ons that gave nothing, each under the same top row (Settings is always
+ * there); a badge of frost, one calm sentence and the one way on, over the page's glow.
  */
 @Composable
 internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: Modifier = Modifier) {
@@ -184,6 +172,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                         Notices(content.notices, Modifier.padding(top = SectionTop))
                     }
                 }
+            is HomeContent.NoCatalogs -> NoCatalogs(content, actions, stage)
             else ->
                 EmptyState(
                     RemixIcon.Addons,
@@ -200,6 +189,37 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                         Modifier.testTag("home:add"),
                     )
                 }
+        }
+        PhoneTopRow(actions, stage, Modifier.align(Alignment.TopStart))
+    }
+}
+
+/** The add-ons give streams but no catalogs: says so, and offers the usual one. */
+@Composable
+private fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions, stage: Backdrop) {
+    EmptyState(
+        RemixIcon.Addons,
+        stringResource(R.string.home_no_catalogs_title),
+        stringResource(R.string.home_no_catalogs_body),
+        stage,
+        Modifier.testTag("home:no-catalogs"),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            GlassPillButton(
+                stringResource(
+                    if (content.add == CinemetaAdd.Adding) R.string.home_adding_cinemeta else R.string.home_add_cinemeta
+                ),
+                RemixIcon.Plus,
+                actions::onAddCinemeta,
+                stage,
+                Modifier.testTag("home:add-cinemeta"),
+            )
+            if (content.add == CinemetaAdd.Failed) {
+                Notices(
+                    persistentListOf(stringResource(R.string.home_add_cinemeta_failed)),
+                    Modifier.padding(top = SectionTop),
+                )
+            }
         }
     }
 }

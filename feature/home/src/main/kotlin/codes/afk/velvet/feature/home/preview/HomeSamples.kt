@@ -5,6 +5,7 @@ import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
+import codes.afk.velvet.feature.home.CinemetaAdd
 import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.HomeTab
@@ -218,6 +219,15 @@ internal object HomeSamples {
 
     /** Add-ons are installed but gave nothing to show. */
     val empty: HomeUiState = HomeUiState(content = HomeContent.Empty(notices))
+
+    /** Add-ons are installed but none has a catalog: Home offers Cinemeta. */
+    val noCatalogs: HomeUiState = HomeUiState(content = HomeContent.NoCatalogs())
+
+    /** The same, with Cinemeta being added. */
+    val addingCinemeta: HomeUiState = HomeUiState(content = HomeContent.NoCatalogs(CinemetaAdd.Adding))
+
+    /** The same, after adding Cinemeta failed. */
+    val cinemetaFailed: HomeUiState = HomeUiState(content = HomeContent.NoCatalogs(CinemetaAdd.Failed))
 
     /** No connection, and nothing remembered. */
     val offline: HomeUiState = HomeUiState(content = HomeContent.Offline)

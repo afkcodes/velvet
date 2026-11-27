@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,22 +12,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.tvWidth
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.core.ui.TvRowsState
@@ -39,7 +34,6 @@ import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.HomeTab
 import codes.afk.velvet.feature.home.HomeUiState
 import codes.afk.velvet.feature.home.R
-import codes.afk.velvet.feature.home.ui.EmptyMessage
 import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 import kotlinx.collections.immutable.ImmutableList
@@ -166,61 +160,9 @@ private fun BoxScope.TvStates(
         }
         HomeContent.Loading -> LoadingRows()
         HomeContent.NoAddons -> NoAddons(actions)
+        is HomeContent.NoCatalogs -> NoCatalogs(content, actions)
         is HomeContent.Empty -> EmptyHome(content)
         HomeContent.Offline -> Offline(actions)
-    }
-}
-
-@Composable
-private fun NoAddons(actions: HomeActions) {
-    val add = remember { FocusRequester() }
-    LaunchedEffect(Unit) { add.requestFocus() }
-    Box(Modifier.fillMaxSize().padding(horizontal = VelvetSpacing.tvEdge), contentAlignment = Alignment.CenterStart) {
-        EmptyMessage(
-            title = stringResource(R.string.home_no_addons_title),
-            body = stringResource(R.string.home_no_addons_body),
-            modifier = Modifier.widthIn(max = VelvetSpacing.tvReadableWidth),
-        ) {
-            TvButton(
-                text = stringResource(R.string.home_add_addon),
-                onClick = actions::onAddAddon,
-                modifier = Modifier.focusRequester(add).testTag("home:add"),
-                style = ButtonStyle.Primary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Offline(actions: HomeActions) {
-    val retry = remember { FocusRequester() }
-    LaunchedEffect(Unit) { retry.requestFocus() }
-    Box(Modifier.fillMaxSize().padding(horizontal = VelvetSpacing.tvEdge), contentAlignment = Alignment.CenterStart) {
-        EmptyMessage(
-            title = stringResource(R.string.home_offline_title),
-            body = stringResource(R.string.home_offline_body),
-            modifier = Modifier.widthIn(max = VelvetSpacing.tvReadableWidth),
-        ) {
-            TvButton(
-                text = stringResource(R.string.home_retry),
-                onClick = actions::onRetry,
-                modifier = Modifier.focusRequester(retry).testTag("home:retry"),
-                style = ButtonStyle.Primary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyHome(content: HomeContent.Empty) {
-    Box(Modifier.fillMaxSize().padding(horizontal = VelvetSpacing.tvEdge), contentAlignment = Alignment.CenterStart) {
-        EmptyMessage(
-            title = stringResource(R.string.home_empty_title),
-            body = stringResource(R.string.home_empty_body),
-            modifier = Modifier.widthIn(max = VelvetSpacing.tvReadableWidth),
-        ) {
-            Notices(content.notices)
-        }
     }
 }
 

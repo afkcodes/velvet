@@ -4,13 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
@@ -39,13 +36,11 @@ import codes.afk.velvet.core.designsystem.component.PageDots
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
-import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.motion.arrival
 import codes.afk.velvet.core.designsystem.motion.arrivesWhen
 import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
-import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.PlayPill
 import codes.afk.velvet.core.designsystem.phone.PressSource
@@ -73,16 +68,6 @@ private val BadgeGap = 6.dp
 private val ActionsTop = 16.dp
 private val ActionGap = 14.dp
 private const val TITLE_LINES = 2
-
-// The top row (`.top`) is 46 dp tall, 4 dp under the status bar (the mock's 38 under its 34 dp bar), 16 dp in. It is
-// laid
-// out 1 dp taller each way, so Settings has its 48 dp target, about the same middle.
-private val TopRowGap = 3.dp
-private val TopRowHeight = 48.dp
-private val TopRowSide = 16.dp
-
-/** Settings is laid out 48 dp for the thumb, its 44 dp capsule centred: 2 dp less margin puts the capsule at 16. */
-private val TopRowEnd = 14.dp
 
 /** The carousel's dots stand this far above the hero's foot: 20 dp under the buttons, clear of the first section. */
 private val DotsFoot = 40.dp
@@ -134,7 +119,7 @@ internal fun PhoneHero(
             val place = remember(stage, tracks, tops, origins) { HeroPlace(stage, tracks, tops, origins) }
             heroes.getOrNull(page)?.let { HeroPage(it, actions, place) }
         }
-        TopRow(actions, stage, Modifier.align(Alignment.TopStart))
+        PhoneTopRow(actions, stage, Modifier.align(Alignment.TopStart))
         if (offline) OfflineBanner(actions, stage, Modifier.align(Alignment.TopCenter))
         if (heroes.size > 1) {
             PageDots(
@@ -143,29 +128,6 @@ internal fun PhoneHero(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = DotsFoot).testTag("home:dots"),
             )
         }
-    }
-}
-
-/** The Velvet mark at the left and Settings, a small capsule of frost, at the right. */
-@Composable
-private fun TopRow(actions: HomeActions, stage: Backdrop, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(top = TopRowGap, start = TopRowSide, end = TopRowEnd)
-            .height(TopRowHeight),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        VelvetMark(stringResource(R.string.home_brand), Modifier.testTag("home:mark"))
-        GlassCapsuleButton(
-            RemixIcon.Settings,
-            stringResource(R.string.home_settings),
-            actions::onOpenSettings,
-            stage,
-            Modifier.testTag("home:settings"),
-        )
     }
 }
 

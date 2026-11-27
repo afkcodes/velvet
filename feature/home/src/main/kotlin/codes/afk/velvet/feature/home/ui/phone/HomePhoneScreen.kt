@@ -52,7 +52,7 @@ internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier:
     VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
             // The still blocks stay under what took their place until it has faded in over them.
-            if (state.content is HomeContent.Loading || rememberStillFading(arrived)) PhoneLoading()
+            if (state.content is HomeContent.Loading || rememberStillFading(arrived)) PhoneLoading(actions)
             when (val content = state.content) {
                 is HomeContent.Loaded -> PhoneLoaded(state, content, actions, Modifier.arrival(arrived))
                 HomeContent.Loading -> Unit

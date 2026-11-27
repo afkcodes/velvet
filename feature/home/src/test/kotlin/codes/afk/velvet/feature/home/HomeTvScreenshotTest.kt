@@ -65,6 +65,18 @@ class HomeTvScreenshotTest : TvScreenshotTest() {
     }
 
     @Test
+    fun noCatalogs() {
+        show(HomeSamples.noCatalogs)
+        capture("tv-home-no-catalogs")
+    }
+
+    @Test
+    fun noCatalogsAfterCinemetaFailed() {
+        show(HomeSamples.cinemetaFailed)
+        capture("tv-home-no-catalogs-failed")
+    }
+
+    @Test
     fun noAddons() {
         show(HomeSamples.noAddons)
         capture("tv-home-no-addons")

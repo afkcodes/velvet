@@ -48,6 +48,9 @@ internal interface HomeActions : CardMenuControls {
     /** Open the screen where add-ons are added. */
     fun onAddAddon()
 
+    /** Install Cinemeta, the usual catalog add-on (the offer of the Home that has no catalogs). */
+    fun onAddCinemeta()
+
     /** Open Settings: on the phone it is the top row's button, no longer a tab. */
     fun onOpenSettings()
 }
