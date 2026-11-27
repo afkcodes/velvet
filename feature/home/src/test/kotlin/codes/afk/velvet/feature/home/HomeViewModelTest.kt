@@ -23,6 +23,8 @@ import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.catalogDefinition
+import codes.afk.velvet.core.testing.manifest
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
@@ -45,7 +47,7 @@ import org.junit.Test
 class HomeViewModelTest {
     @get:Rule val main = MainDispatcherRule(UnconfinedTestDispatcher())
 
-    private val cinemeta = addon("Cinemeta")
+    private val cinemeta = addon("Cinemeta", manifest("Cinemeta", catalogs = listOf(catalogDefinition())))
     private val addons = FakeAddonRepository(listOf(cinemeta))
     private val catalogs = FakeCatalogRepository()
     private val progress = FakeProgressRepository()

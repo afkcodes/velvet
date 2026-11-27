@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * What the controller reads off the player for one snapshot: the buffer, the screen, the tracks, the video decoder's
- * counters, the picture's size and layout, and the time on the player's clock.
+ * counters, the picture's size and layout and its part of the frame, and the time on the player's clock.
  */
 @OptIn(UnstableApi::class)
 internal class EngineReadings(
@@ -24,6 +24,7 @@ internal class EngineReadings(
     val videoCounters: DecoderCounters? = null,
     val videoSize: VideoSize = VideoSize.UNKNOWN,
     val layout: PictureLayout? = null,
+    val pictureArea: PictureArea? = null,
     val nowMs: Long = 0,
 )
 
@@ -102,11 +103,19 @@ internal class DiagnosticsCollector(
             bitrate = base.bitrate.copy(measured = parts.tracks.of(format, C.TRACK_TYPE_VIDEO)?.read()),
             decoder = video.decoder?.let { DecoderDetails(hardware.of(it, format), video.decoderInitMs) },
             frames = readings.videoCounters?.let(::framesOf),
+            pictureAspect = readings.pictureArea?.let { pictureAspect(size, it) },
             shown =
                 readings.layout?.let {
-                    shownPicture(size.width, size.height, size.pixelWidthHeightRatio, it, readings.display.mode)
+                    val mode = readings.display.mode
+                    shownPicture(size.width, size.height, size.pixelWidthHeightRatio, it, mode, readings.pictureArea)
                 },
         )
+    }
+
+    /** The picture's own shape when bars in the frame leave it smaller than the frame; null when they don't. */
+    private fun pictureAspect(size: VideoSize, area: PictureArea): Float? {
+        val frame = size.displayAspect() ?: return null
+        return if (area == PictureArea.Whole) null else frame * area.width / area.height
     }
 
     private fun audioOf(format: Format, place: TrackPlace?, locale: Locale): AudioDiagnostics {

@@ -77,6 +77,102 @@ class ReleaseFactsTest {
     }
 
     @Test
+    fun `every layout AIOStreams ships says whether TorBox has the file`() {
+        val ready = ReleaseAvailability(cached = true, service = "torbox")
+        val fetch = ReleaseAvailability(cached = false, service = "torbox")
+        val expected =
+            listOf(
+                ready, // Torrentio: [TB+]
+                fetch, // Torrentio: [TB download]
+                ready, // TorBox: (Instant TB)
+                fetch, // TorBox: (TB), without "Instant"
+                ready, // TorBox, in the viewer's library: (Your Media)  (Instant TB)
+                ready, // Google Drive, the default: [TB⚡]
+                fetch, // Google Drive: [TB⏳]
+                ready, // Light Google Drive, in the library: [TB☁️⚡]
+                fetch, // Light Google Drive, in the library and still fetching: [TB☁️⏳]
+                ReleaseAvailability(cached = true, service = null), // Minimalistic Google Drive: 🎫
+                ReleaseAvailability(cached = false, service = null), // Minimalistic Google Drive: 🎟️
+                ready, // Prism, in the description: ⚡Ready (TB)
+                fetch, // Prism: ❌ Not Ready (TB)
+                ReleaseAvailability(cached = true, service = null), // Tamtaro: ⚡ after the resolution
+                ReleaseAvailability(cached = false, service = null), // Tamtaro: ⏳
+                ReleaseAvailability.Unknown, // any layout, a torrent with no service: [P2P]
+            )
+
+        assertEquals(expected, streams("aiostreams-formatted-streams.json").map { availabilityOf(it, null) })
+    }
+
+    @Test
+    fun `the debrid add-ons' own conventions say whether the service has the file`() {
+        val expected =
+            listOf(
+                ReleaseAvailability(true, "torbox"), // Torrentio: [TB+]
+                ReleaseAvailability(false, "torbox"), // Torrentio: [TB download]
+                ReleaseAvailability(true, "realdebrid"), // KnightCrawler: [RD+]
+                ReleaseAvailability(true, "torbox"), // Comet: [TB⚡]
+                ReleaseAvailability(false, "torbox"), // Comet: [TB⬇️]
+                ReleaseAvailability(true, "torbox"), // MediaFusion: 🧲 TRB ⚡️
+                ReleaseAvailability(false, "torbox"), // MediaFusion: 🧲 TRB ⏳
+                ReleaseAvailability(true, "torbox"), // StremThru Torz: ⚡️ [TB]
+                ReleaseAvailability(false, "torbox"), // StremThru Torz: [TB], no sign
+                ReleaseAvailability(true, "torbox"), // Jackettio: [TB+]
+                ReleaseAvailability(false, "torbox"), // Jackettio: [TB], no sign
+                ReleaseAvailability(true, "torbox"), // Sootio: [TB+]
+                ReleaseAvailability(true, "easydebrid"), // Debridio: [ED ⚡]
+                ReleaseAvailability(false, "realdebrid"), // Peerflix: [RD download]
+                ReleaseAvailability(null, "offcloud"), // Orion: 🚀 is its sign, and AIOStreams' for 1080p
+                ReleaseAvailability(null, "easynews"), // Easynews+: the "+" is the add-on's name
+            )
+
+        assertEquals(expected, streams("debrid-addons-streams.json").map { availabilityOf(it, null) })
+    }
+
+    @Test
+    fun `a sign counts with or without brackets, beside a code or a name, in either case and either emoji style`() {
+        assertEquals(ReleaseAvailability(true, "torbox"), availabilityOf(release("[TB⚡️] Comet 4K"), null))
+        assertEquals(ReleaseAvailability(false, "realdebrid"), availabilityOf(release("[RD ⬇] Comet"), null))
+        assertEquals(ReleaseAvailability(true, "torbox"), availabilityOf(release("TorBox ⚡ 1080p"), null))
+        assertEquals(ReleaseAvailability(false, "torbox"), availabilityOf(release("Torbox Uncached\n1080p"), null))
+        assertEquals(ReleaseAvailability(true, "realdebrid"), availabilityOf(release("Real-Debrid Cached 4K"), null))
+        assertEquals(ReleaseAvailability(false, "alldebrid"), availabilityOf(release("Addon (not cached AD)"), null))
+        assertEquals(
+            ReleaseAvailability(true, "torbox"),
+            availabilityOf(release("Addon 4K", "Movie.2024.2160p.WEB\n⚡ INSTANT [TB]"), null),
+        )
+    }
+
+    @Test
+    fun `nothing that can be part of a release's name says anything`() {
+        // A film called Instant Family, a bracketed language, terabytes, a WEB-DL and words beside no service.
+        val title = "Instant.Family.2018.1080p.WEB-DL.[EN].Download.Ready.mkv\n💾 1.2 TB"
+
+        assertEquals(ReleaseAvailability.Unknown, availabilityOf(release("Addon 1080p", title), null))
+        assertEquals(ReleaseAvailability.Unknown, availabilityOf(release("Already (2018) 1080p"), null))
+        assertEquals(ReleaseAvailability.Unknown, availabilityOf(release("Addon\n🚀 FHD"), null))
+        assertEquals(ReleaseAvailability.Unknown, availabilityOf(release("Addon ☁️ 1080p"), null))
+        assertEquals(ReleaseAvailability.Unknown, availabilityOf(release("Addon 4K", "Movie ⚡ 2160p"), null))
+    }
+
+    @Test
+    fun `a service named without a sign is known, and what it holds is not`() {
+        assertEquals(ReleaseAvailability(null, "torbox"), availabilityOf(release("TorBox\n4K"), null))
+        assertEquals(ReleaseAvailability(null, "torbox"), availabilityOf(release("Addon", "Cached on TorBox"), null))
+    }
+
+    @Test
+    fun `a code alone in a tag in the name is not ready, as add-ons that sign the ready ones leave the rest bare`() {
+        assertEquals(ReleaseAvailability(false, "realdebrid"), availabilityOf(release("[RD] Addon 4K"), null))
+        assertEquals(ReleaseAvailability(false, "torbox"), availabilityOf(release("Addon (TB) (1080p)"), null))
+        assertEquals(ReleaseAvailability(true, "torbox"), availabilityOf(release("Addon (TB) ⚡ 1080p"), null))
+    }
+
+    @Test
+    fun `signs that disagree say nothing`() {
+        assertEquals(ReleaseAvailability(null, null), availabilityOf(release("Addon ⚡ ⏳ 4K"), null))
+    }
+
+    @Test
     fun `a tag with a code nobody knows, or no tag, says nothing`() {
         assertEquals(ReleaseAvailability.Unknown, availabilityOf(release("[XX+] Somewhere"), null))
         assertEquals(ReleaseAvailability.Unknown, availabilityOf(release("Torrentio\n4k DV"), null))

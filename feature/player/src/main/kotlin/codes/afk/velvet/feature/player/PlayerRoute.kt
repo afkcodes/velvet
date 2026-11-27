@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.PlaybackProgress
@@ -30,6 +31,12 @@ import codes.afk.velvet.feature.player.ui.tv.TvPlayerWindow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
+ * How the picture eases to its new size when the bars in a film's frame become known (Fit takes them off the screen):
+ * Nav's spring, which the side panels' dim moves on. Critically damped, so the picture never overshoots into a crop.
+ */
+private val PictureMotion = Feels.Nav.progress()
+
+/**
  * The player's picture, position and subtitles as the ViewModel's controller has them. With [frames] (the phone, whose
  * controls are glass over the film) the picture is copied for the glass while it is wanted; the TV's controls are not
  * glass, so it has none.
@@ -42,7 +49,7 @@ private class ControllerLive(
 ) : PlayerLive {
     @Composable
     override fun Video(fit: PictureFit, modifier: Modifier) {
-        PlayerSurface(controller, modifier, fit, frames)
+        PlayerSurface(controller, modifier, fit, frames, PictureMotion)
     }
 
     @Composable

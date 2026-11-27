@@ -55,6 +55,15 @@ internal sealed interface RowItem {
     }
 }
 
+/**
+ * How installing Cinemeta from the empty Home is going: not asked, in progress, or failed (the viewer may try again).
+ */
+internal enum class CinemetaAdd {
+    Idle,
+    Adding,
+    Failed,
+}
+
 /** What the screen has to show, apart from the hero. */
 @Immutable
 internal sealed interface HomeContent {
@@ -63,6 +72,12 @@ internal sealed interface HomeContent {
 
     /** No add-on is installed, so there is nothing to show until one is added. */
     data object NoAddons : HomeContent
+
+    /**
+     * Add-ons are installed but none declares a catalog (a stream add-on alone), so Home has nothing to fill it from,
+     * however often it asks. The screen says so and offers Cinemeta; [add] is how that offer is going.
+     */
+    data class NoCatalogs(val add: CinemetaAdd = CinemetaAdd.Idle) : HomeContent
 
     /** The device has no connection and Home remembers nothing to show: the screen says so, and offers Retry. */
     data object Offline : HomeContent

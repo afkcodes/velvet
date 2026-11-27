@@ -19,9 +19,10 @@ internal class PictureLayout {
 
 /**
  * The size a picture of [videoWidth] by [videoHeight] pixels of [pixelRatio] is drawn at, as the surface lays it out
- * ([PictureFit.contentScale] in [PictureLayout.frame]), in the screen's own pixels: a television showing a 1080p window
- * on a 2160p display mode draws the window at twice its size, and the picture with it. Null until the frame is laid out
- * and the size known.
+ * ([FramePlacement] in [PictureLayout.frame]), in the screen's own pixels: a television showing a 1080p window on a
+ * 2160p display mode draws the window at twice its size, and the picture with it. When bars in the frame leave the
+ * picture only [area] of it, the picture is that part, and in Fit it is drawn larger to take the bars off the screen.
+ * Null until the frame is laid out and the size known.
  */
 internal fun shownPicture(
     videoWidth: Int,
@@ -29,16 +30,28 @@ internal fun shownPicture(
     pixelRatio: Float,
     layout: PictureLayout,
     mode: DisplayModeInfo?,
+    area: PictureArea? = null,
 ): ShownPicture? {
     if (videoWidth <= 0 || videoHeight <= 0 || layout.frame == IntSize.Zero) return null
     val source = Size(videoWidth * pixelRatio, videoHeight.toFloat())
-    val scale = layout.fit.contentScale().computeScaleFactor(source, layout.frame.toSize())
+    val box = layout.frame.toSize()
+    val scale = layout.fit.contentScale().computeScaleFactor(source, box)
+    val drawn = Size(source.width * scale.scaleX, source.height * scale.scaleY)
+    val picture = area ?: PictureArea.Whole
+    val zoom = if (layout.fit == PictureFit.Fit) pictureZoom(drawn, box, picture.width, picture.height) else 1f
     val windowLong = max(layout.window.width, layout.window.height)
     val panel = mode?.let { max(it.widthPx, it.heightPx) }
     val toPanel = if (panel != null && windowLong > 0) panel.toFloat() / windowLong else 1f
     return ShownPicture(
-        widthPx = (source.width * scale.scaleX * toPanel).roundToInt(),
-        heightPx = (source.height * scale.scaleY * toPanel).roundToInt(),
+        widthPx = (drawn.width * picture.width * zoom * toPanel).roundToInt(),
+        heightPx = (drawn.height * picture.height * zoom * toPanel).roundToInt(),
         fit = layout.fit,
+        barsRemoved = zoom >= BARS_REMOVED_ZOOM,
     )
 }
+
+/**
+ * A zoom this much past the fit is bars taken off the screen. A bar is 2 % of the frame at least ([BarMeter]), so a
+ * real zoom is more than this; anything less is a pixel of rounding.
+ */
+private const val BARS_REMOVED_ZOOM = 1.01f

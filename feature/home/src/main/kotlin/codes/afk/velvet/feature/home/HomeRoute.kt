@@ -48,6 +48,8 @@ private class RouteActions(private val viewModel: HomeViewModel, private val nav
 
     override fun onAddAddon() = navigation.onAddAddon()
 
+    override fun onAddCinemeta() = viewModel.onAddCinemeta()
+
     override fun onOpenSettings() = navigation.onSelectDestination(TopDestination.Settings)
 }
 

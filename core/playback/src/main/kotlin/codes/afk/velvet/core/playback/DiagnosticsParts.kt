@@ -60,8 +60,17 @@ public data class DecoderDetails(val hardware: Boolean?, val initMs: Long?)
 /** The video decoder's counts since it was enabled. */
 public data class FrameCounts(val rendered: Int, val dropped: Int, val skipped: Int, val mostDroppedInARow: Int)
 
-/** The size the picture is drawn at, in the screen's own pixels, as [fit] lays it out. */
-public data class ShownPicture(val widthPx: Int, val heightPx: Int, val fit: PictureFit)
+/**
+ * The size the picture is drawn at, in the screen's own pixels, as [fit] lays it out: only the picture, without the
+ * bars a film was encoded with in its frame ([VideoDiagnostics.pictureAspect]). [barsRemoved] when Fit drew it larger
+ * than the frame's own fit to take those bars off the screen.
+ */
+public data class ShownPicture(
+    val widthPx: Int,
+    val heightPx: Int,
+    val fit: PictureFit,
+    val barsRemoved: Boolean = false,
+)
 
 /** Where a track stands among the file's tracks of its kind: [number] of [count], from 1. */
 public data class TrackPlace(val number: Int, val count: Int)

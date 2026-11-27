@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.testing
 
+import codes.afk.velvet.core.playback.PictureArea
 import codes.afk.velvet.core.playback.PlaybackAdjustments
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.PlaybackProgress
@@ -44,6 +45,9 @@ public class FakePlayerController : PlayerController {
     override val progress: StateFlow<PlaybackProgress> = progressFlow
     override val diagnostics: StateFlow<PlaybackDiagnostics> = diagnosticsFlow
     override val cues: StateFlow<SubtitleCues> = cuesFlow
+
+    /** Nothing is drawn, so no picture is measured: its part of the frame stays unknown. */
+    override val pictureArea: StateFlow<PictureArea?> = MutableStateFlow(null)
 
     /** The sustained-speed samples the engine reports; emit one as the engine would after ten seconds of loading. */
     public val speedSamples: MutableSharedFlow<Long> = MutableSharedFlow()

@@ -192,6 +192,24 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun noCatalogs() {
+        show(HomeSamples.noCatalogs)
+        capture("phone-home-no-catalogs", window())
+    }
+
+    @Test
+    fun noCatalogsWhileAddingCinemeta() {
+        show(HomeSamples.addingCinemeta)
+        capture("phone-home-no-catalogs-adding", window())
+    }
+
+    @Test
+    fun noCatalogsAfterCinemetaFailed() {
+        show(HomeSamples.cinemetaFailed)
+        capture("phone-home-no-catalogs-failed", window())
+    }
+
+    @Test
     fun noAddons() {
         show(HomeSamples.noAddons)
         capture("phone-home-no-addons", window())

@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CardMenuHost
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -46,6 +48,9 @@ internal const val FOCUS_REST_MILLIS = 150L
 /** How long a phone hero waits for its title's detail before it shows what the catalogs say. */
 internal const val HERO_DETAIL_WAIT_MILLIS = 1_500L
 
+/** Cinemeta's manifest: the usual catalog add-on, and a public link (not a secret like the viewer's own add-ons). */
+internal const val CINEMETA_MANIFEST_URL = "https://v3-cinemeta.strem.io/manifest.json"
+
 private fun <T : Any> Flow<T>.startingWithNull(): Flow<T?> = flow {
     emit(null)
     emitAll(this@startingWithNull)
@@ -56,7 +61,7 @@ private fun <T : Any> Flow<T>.startingWithNull(): Flow<T?> = flow {
 internal class HomeViewModel
 @Inject
 constructor(
-    addons: AddonRepository,
+    private val addons: AddonRepository,
     private val catalogs: CatalogRepository,
     private val art: TitleArtRepository,
     progress: ProgressRepository,
@@ -69,6 +74,9 @@ constructor(
 
     /** Bumped by Retry: Home asks the catalogs again, as when it opens. */
     private val attempt = MutableStateFlow(0)
+
+    /** How adding Cinemeta from the empty Home is going. */
+    private val cinemeta = MutableStateFlow(CinemetaAdd.Idle)
 
     /** The long-press menu of a card; the route hands it to the screen as its menu controls. */
     val menu = CardMenuHost(cardActions, viewModelScope)
@@ -97,13 +105,14 @@ constructor(
             .startingWithNull()
 
     private val content: Flow<HomeContent> =
-        combine(tab, addons.addons.map { it.isEmpty() }.startingWithNull(), rows, cards.startingWithNull()) {
+        combine(
                 tab,
-                noAddons,
+                addons.addons.map { it.addonSet() }.startingWithNull(),
                 rows,
-                cards ->
-                contentOf(tab, noAddons, rows, cards)
-            }
+                cards.startingWithNull(),
+                cinemeta,
+                ::contentOf,
+            )
             .distinctUntilChanged()
 
     private val hero: Flow<HeroUi?> =
@@ -161,6 +170,19 @@ constructor(
     /** Ask the catalogs again, as when Home opens. */
     fun onRetry() {
         attempt.update { it + 1 }
+    }
+
+    /**
+     * Install Cinemeta, the usual catalog add-on, as Settings' "Add an add-on" installs any link: through
+     * [AddonRepository.add], not marked as AIOStreams. Home fills as its catalogs arrive; a failure is shown, and the
+     * offer stays. Asked again while it is working, it does nothing.
+     */
+    fun onAddCinemeta() {
+        if (cinemeta.getAndUpdate { CinemetaAdd.Adding } == CinemetaAdd.Adding) return
+        viewModelScope.launch {
+            val outcome = addons.add(CINEMETA_MANIFEST_URL, isAiostreams = false)
+            cinemeta.value = if (outcome is Outcome.Success) CinemetaAdd.Idle else CinemetaAdd.Failed
+        }
     }
 
     /** The phone's hero pager has settled on the page of hero [key] (`type:id`): its badges are asked for, once. */
