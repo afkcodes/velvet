@@ -6,19 +6,22 @@ import codes.afk.velvet.core.data.VideoInfo
 import codes.afk.velvet.core.data.mergeSubtitles
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.playback.PlaybackRequest
 import codes.afk.velvet.core.playback.ReleaseIdentity
 
 /**
- * What the player is asked to open: the release's link and headers, its own subtitles and the add-ons' [found], and
- * what names the release apart from its link.
+ * What the player is asked to open: the release's link and headers, its own subtitles and the add-ons' [found], what
+ * names the release apart from its link, and what the viewer [picked] by hand in the title: its audio language ahead of
+ * Settings' (which still decide when the release lacks it), and its subtitles.
  */
 internal fun playbackRequestOf(
     choice: ChosenStream,
     source: StreamSource.Url,
     found: Map<String, List<Subtitle>>?,
     startMs: Long,
+    picked: TitleChoices? = null,
 ): PlaybackRequest =
     PlaybackRequest.of(
         source = source,
@@ -26,9 +29,10 @@ internal fun playbackRequestOf(
         title = choice.title,
         subtitles = mergeSubtitles(choice.subtitles, found.orEmpty(), choice.preferredSubtitleLanguages),
         startPositionMs = startMs,
-        preferredAudioLanguages = choice.preferredAudioLanguages,
+        preferredAudioLanguages = listOfNotNull(picked?.audioLanguage) + choice.preferredAudioLanguages,
         preferredSubtitleLanguages = choice.preferredSubtitleLanguages,
         release = choice.release?.let(::identityOf),
+        pickedSubtitles = picked?.subtitles,
     )
 
 /**

@@ -99,6 +99,10 @@ internal class RecordingActions(pip: Boolean = true) {
                     override fun onNudgeAudioDelay(steps: Int) = note("audioDelay($steps)")
 
                     override fun onNudgeSubtitleDelay(steps: Int) = note("subtitleDelay($steps)")
+
+                    override fun onSetNightMode(on: Boolean) = note("nightMode($on)")
+
+                    override fun onSetDialogueBoost(on: Boolean) = note("dialogueBoost($on)")
                 },
             gestures =
                 object : GestureActions {

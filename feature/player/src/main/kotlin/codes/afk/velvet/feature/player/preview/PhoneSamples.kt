@@ -27,6 +27,7 @@ import codes.afk.velvet.feature.player.ScreenSide
 import codes.afk.velvet.feature.player.SkipKind
 import codes.afk.velvet.feature.player.SkipUi
 import codes.afk.velvet.feature.player.SoundNoticeUi
+import codes.afk.velvet.feature.player.SoundUi
 import codes.afk.velvet.feature.player.StartingUi
 import codes.afk.velvet.feature.player.StepDownUi
 import codes.afk.velvet.feature.player.StillWatchingUi
@@ -133,6 +134,12 @@ internal object PhoneSamples {
     val moreWithChapters = withChapters.copy(panel = PlayerPanel.Menu)
     val bufferingWithControls = playing.copy(playback = PlaybackUi.Buffering(BUFFER))
     val tracksPanel = playing.copy(panel = PlayerPanel.Subtitles)
+
+    /** The panel opened from Audio, with night mode and dialogue boost both on. */
+    val soundOn = playing.copy(panel = PlayerPanel.Audio, sound = SoundUi(nightMode = true, dialogueBoost = true))
+
+    /** The sound goes to a receiver as it is: neither switch can act, and the panel says why. */
+    val soundPassedThrough = soundOn.copy(sound = SoundUi(nightMode = true, passedThrough = true))
 
     val episodesPanel =
         playing.copy(

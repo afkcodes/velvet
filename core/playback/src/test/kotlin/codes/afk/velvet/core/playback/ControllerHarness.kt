@@ -138,8 +138,10 @@ internal class ControllerHarness(
             }
             .build()
     val clearKeyDrm = ClearKeyDrmProvider()
+    /** What the controller tells the renderers and the sink: the delays, night mode and dialogue boost. */
+    val tuning = PlaybackTuning()
     val controller =
-        ExoPlayerController(RuntimeEnvironment.getApplication(), player, headers, clearKeyDrm, scope, logger)
+        ExoPlayerController(RuntimeEnvironment.getApplication(), player, headers, clearKeyDrm, scope, logger, tuning)
 }
 
 @OptIn(UnstableApi::class)

@@ -6,6 +6,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
+import codes.afk.velvet.core.model.PickedSubtitles
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -39,6 +40,7 @@ class ControllerTracksTest {
     private fun TestScope.prepared(
         audioLanguages: List<String> = emptyList(),
         subtitleLanguages: List<String> = emptyList(),
+        picked: PickedSubtitles? = null,
     ): ControllerHarness {
         val harness = ControllerHarness(backgroundScope, tracks = tracks)
         harness.controller.prepare(
@@ -47,6 +49,7 @@ class ControllerTracksTest {
                 title = "t",
                 preferredAudioLanguages = audioLanguages,
                 preferredSubtitleLanguages = subtitleLanguages,
+                pickedSubtitles = picked,
             )
         )
         harness.untilReady()
@@ -118,6 +121,32 @@ class ControllerTracksTest {
         assertEquals(engAudio, h.selectedAudio)
         assertEquals(TrackId(6, 0), h.selectedSubtitle)
     }
+
+    @Test
+    fun `the subtitles picked for the title come up in their language, over English audio in a preferred language`() =
+        runTest {
+            val h =
+                prepared(
+                    audioLanguages = listOf("eng"),
+                    subtitleLanguages = listOf("eng"),
+                    PickedSubtitles.InLanguage("fra"),
+                )
+            assertEquals(engAudio, h.selectedAudio)
+            assertEquals(fraSubtitle, h.selectedSubtitle)
+        }
+
+    @Test
+    fun `subtitles picked off for the title stay off for foreign audio, the forced ones of its language aside`() =
+        runTest {
+            val foreign =
+                prepared(audioLanguages = listOf("jpn"), subtitleLanguages = listOf("eng"), PickedSubtitles.Off)
+            assertEquals(jpnAudio, foreign.selectedAudio)
+            assertNull(foreign.selectedSubtitle)
+
+            val english =
+                prepared(audioLanguages = listOf("eng"), subtitleLanguages = listOf("eng"), PickedSubtitles.Off)
+            assertEquals(TrackId(6, 0), english.selectedSubtitle)
+        }
 
     @Test
     fun `choosing audio brings up subtitles for foreign audio until the viewer chose subtitles`() = runTest {

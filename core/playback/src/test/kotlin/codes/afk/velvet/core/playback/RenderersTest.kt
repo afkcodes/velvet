@@ -8,12 +8,15 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.mediacodec.DefaultMediaCodecAdapterFactory
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
@@ -73,6 +76,23 @@ class RenderersTest {
 
         assertTrue(sinkOf(ffmpeg) is DelayedAudioSink)
         assertSame(sinkOf(device), sinkOf(ffmpeg))
+    }
+
+    @Test
+    fun `whatever decodes the sound, it goes through night mode and dialogue boost before Media3's own processors`() {
+        val sink = sinkOf(audioRenderers().first())
+        val inner = fieldOf<AudioSink>(checkNotNull(sink), ForwardingAudioSink::class.java)
+        val chain = fieldOf<AudioProcessorChain>(inner, DefaultAudioSink::class.java)
+
+        assertTrue(inner is DefaultAudioSink)
+        assertTrue(chain.audioProcessors.first() is SoundShapingProcessor)
+    }
+
+    // A field of [owner] declared by [declaring], found by its type.
+    private inline fun <reified T> fieldOf(owner: Any, declaring: Class<*>): T {
+        val field = declaring.declaredFields.first { T::class.java.isAssignableFrom(it.type) }
+        field.isAccessible = true
+        return field.get(owner) as T
     }
 
     @Test

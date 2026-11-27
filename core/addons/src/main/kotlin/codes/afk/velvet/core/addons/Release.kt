@@ -67,8 +67,12 @@ internal val ReleaseAvailability.rank: Int
  * 2. whether they play here at all: those that can't ([PlaybackFit.WontPlay], see [fitOf]: no decoder for the codec or
  *    height, Dolby Vision 5 with no decoder) go behind those that can. This only orders: when nothing plays, the first
  *    still is picked;
- * 3. the viewer's preferred quality (see [distanceFrom]; with [PreferredQuality.Best] this changes nothing);
- * 4. the add-ons' order, and within an add-on its own order, which for AIOStreams is the owner's configured sort.
+ * 3. for a title the viewer watches in a language of their own picking ([Viewing.titleLanguage], a show watched in
+ *    Hindi), whether the release names that language: those that do come first. A release that names none, and one that
+ *    [may need a download][Described.mayNeedDownload] (only its add-on's order says whether it is ready), are never
+ *    lifted;
+ * 4. the viewer's preferred quality (see [distanceFrom]; with [PreferredQuality.Best] this changes nothing);
+ * 5. the add-ons' order, and within an add-on its own order, which for AIOStreams is the owner's configured sort.
  *
  * Then, among releases equal in all of the above and of the same height (an unsaid height is a height of its own),
  * those that play reduced ([PlaybackFit.Reduced]: Dolby Vision 7 as its HDR10 base layer, HDR on an SDR screen) move
@@ -89,23 +93,42 @@ public fun rankReleases(
     details: List<SearchResult>,
     viewing: Viewing,
     device: PlaybackCapabilities,
-): List<Release> =
-    answers
+): List<Release> {
+    val titleLanguage = viewing.titleLanguage?.let(SpokenLanguage::of)
+    return answers
         .flatMap { response -> releasesOf(response, details, device, viewing) }
-        .map { Ranked(it, distanceFrom(viewing.quality, it.stream, it.detail)) }
-        .sortedWith(compareBy({ it.described.availability.rank }, { it.described.fit.wontPlay }, { it.distance }))
+        .map { Ranked(it, distanceFrom(viewing.quality, it.stream, it.detail), it.isIn(titleLanguage)) }
+        .sortedWith(
+            compareBy(
+                { it.described.availability.rank },
+                { it.described.fit.wontPlay },
+                { !it.inTitleLanguage },
+                { it.distance },
+            )
+        )
         .reducedBehindMadeOfTheirHeight()
         .fittedTo(viewing, device)
         .map { it.described.release }
+}
 
 internal val PlaybackFit.wontPlay: Boolean
     get() = this == PlaybackFit.WontPlay
 
-/** A release with how far it is from the preferred quality. */
-internal class Ranked(val described: Described, val distance: Int)
+/** Whether this release says it is in [language] and may be lifted for it (see [rankReleases], step 3). */
+private fun Described.isIn(language: SpokenLanguage?): Boolean =
+    language != null && !mayNeedDownload && language.isNamedIn(text)
 
-private val Ranked.group: Triple<Int, Boolean, Int>
-    get() = Triple(described.availability.rank, described.fit.wontPlay, distance)
+/**
+ * A release with how far it is from the preferred quality, and whether it is in the language its title is watched in
+ * ([Viewing.titleLanguage]).
+ */
+internal class Ranked(val described: Described, val distance: Int, val inTitleLanguage: Boolean = false)
+
+/** What makes releases equally ranked before their height and fit: a run of them shares it. */
+private data class Group(val rank: Int, val wontPlay: Boolean, val inTitleLanguage: Boolean, val distance: Int)
+
+private val Ranked.group: Group
+    get() = Group(described.availability.rank, described.fit.wontPlay, inTitleLanguage, distance)
 
 /**
  * Within each run of equally ranked releases, those of one height are put as-made first, then reduced, each keeping its
@@ -146,6 +169,10 @@ internal class Described(
 ) {
     val stream: Stream = release.stream
     val availability: ReleaseAvailability = release.availability
+
+    /** Everything that names it: the stream's own words and, from the Search API, its file's name. */
+    val text: String
+        get() = listOfNotNull(stream.text, detail?.filename).joinToString("\n")
 }
 
 /** The playable releases in one add-on's [response], each described for ranking on [device]. */

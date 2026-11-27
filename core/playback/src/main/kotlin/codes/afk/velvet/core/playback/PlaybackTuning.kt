@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.text.TextOutput
@@ -20,14 +21,20 @@ import java.util.ArrayList
 private const val US_PER_MS = 1_000L
 
 /**
- * How far the viewer has moved the sound and the subtitles against the picture. The controller sets it, the renderers
- * built by [TunedRenderersFactory] read it; both live on the main thread, but a renderer may be asked from the playback
- * thread, so the values are volatile.
+ * How far the viewer has moved the sound and the subtitles against the picture, and how the sound is shaped. The
+ * controller sets it, the renderers and the sink built by [TunedRenderersFactory] read it; the controller lives on the
+ * main thread, but the renderers and the sink's processors run on the playback thread, so the values are volatile.
  */
 internal class PlaybackTuning {
     @Volatile var audioDelayUs: Long = 0
 
     @Volatile var subtitleDelayUs: Long = 0
+
+    /** Loud scenes evened out ([SoundShaper]). */
+    @Volatile var nightMode: Boolean = false
+
+    /** Voices raised over music and effects ([SoundShaper]). */
+    @Volatile var dialogueBoost: Boolean = false
 
     fun setAudioDelayMs(delayMs: Int) {
         audioDelayUs = delayMs * US_PER_MS
@@ -64,19 +71,26 @@ internal class DelayedTextRenderer(renderer: Renderer, private val tuning: Playb
 
 /**
  * The default renderers, with the sound and the subtitles moved by [tuning] and the video renderer replaced by
- * [VideoRenderer], which plays a Dolby Vision stream the device can't decode as its HDR10 base layer.
+ * [VideoRenderer], which plays a Dolby Vision stream the device can't decode as its HDR10 base layer. The sound Velvet
+ * decodes is shaped by night mode and dialogue boost ([SoundShapingProcessor]) before Media3's own processors (speed).
  */
 @OptIn(UnstableApi::class)
 internal class TunedRenderersFactory(context: Context, private val tuning: PlaybackTuning) :
     DefaultRenderersFactory(context) {
+    // Built as Media3's own is (DefaultRenderersFactory.buildAudioSink), with Velvet's processor first in its chain.
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioTrackPlaybackParams: Boolean,
-    ): AudioSink? =
-        super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let {
-            DelayedAudioSink(it, tuning)
-        }
+    ): AudioSink =
+        DelayedAudioSink(
+            DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
+                .setAudioProcessors(arrayOf(SoundShapingProcessor(tuning)))
+                .build(),
+            tuning,
+        )
 
     override fun buildVideoRenderers(
         context: Context,

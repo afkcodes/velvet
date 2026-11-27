@@ -18,6 +18,7 @@ import codes.afk.velvet.core.model.VideoCodec
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
+import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.addon
@@ -138,6 +139,62 @@ class ReleasePickerTest {
 
             speeds.speed.value = null
             assertSame(bigRemux, picker.best(ContentType.Movie, "tt1")?.stream)
+        }
+
+    @Test
+    fun `when the connection makes Play choose, a show watched in Hindi keeps to a Hindi release`() = runTest {
+        val meta = FakeMetaRepository().apply { respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail())) }
+        val speeds = FakeConnectionSpeedRepository(ConnectionSpeed(Transport.Wifi, 25_000_000))
+        val choices = FakePlayerChoicesRepository()
+        val picker =
+            ReleasePicker(
+                streams,
+                preferences,
+                holder,
+                FakePlaybackCapabilities(),
+                viewingLoader(preferences, speeds, meta, choices),
+                Dispatchers.Unconfined,
+            )
+        preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
+        val bigRemux = remux.copy(hints = remux.hints.copy(videoSize = 60_000_000_000))
+        val english =
+            stream("[TB+] Dune.2021.2160p.WEB-DL.English.DDP5.1.DV.HDR10.H.265", url = "https://cdn.example.net/e.mkv")
+                .let { it.copy(hints = it.hints.copy(videoSize = 12_000_000_000)) }
+        val hindi =
+            stream("[TB+] Dune.2021.2160p.WEB-DL.Hindi.DDP5.1.DV.HDR10.H.265", url = "https://cdn.example.net/h.mkv")
+                .let { it.copy(hints = it.hints.copy(videoSize = 12_000_000_000)) }
+        streams.respond("tt1", snapshot(ok(aio, bigRemux, english, hindi)))
+
+        assertSame(english, picker.best(ContentType.Movie, "tt1")?.stream)
+
+        choices.setAudioLanguage("tt1", "hin")
+        assertSame(hindi, picker.best(ContentType.Movie, "tt1")?.stream)
+    }
+
+    @Test
+    fun `a show watched in Hindi starts with a Hindi release, and one watched in Settings' own language as before`() =
+        runTest {
+            val choices = FakePlayerChoicesRepository()
+            val picker =
+                ReleasePicker(
+                    streams,
+                    preferences,
+                    holder,
+                    FakePlaybackCapabilities(),
+                    viewingLoader(preferences, choices = choices),
+                    Dispatchers.Unconfined,
+                )
+            preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
+            val english = stream("[TB+] Show.S01E02.1080p.WEB-DL.English", url = "https://cdn.example.net/e.mkv")
+            val hindi = stream("[TB+] Show.S01E02.1080p.WEB-DL.Hindi", url = "https://cdn.example.net/h.mkv")
+            streams.respond("tt5:1:2", snapshot(ok(aio, ready4k, english, hindi)))
+
+            choices.setAudioLanguage("tt5", "hin")
+            assertSame(hindi, picker.best(ContentType.Series, "tt5:1:2")?.stream)
+
+            // English is Settings' own: the few releases that say so are not lifted over the 4K that doesn't.
+            choices.setAudioLanguage("tt5", "eng")
+            assertSame(ready4k, picker.best(ContentType.Series, "tt5:1:2")?.stream)
         }
 
     @Test

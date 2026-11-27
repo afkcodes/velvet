@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.playback
 
 import codes.afk.velvet.core.model.ClearKeyInfo
+import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
@@ -16,6 +17,8 @@ import codes.afk.velvet.core.model.Subtitle
  * @property title shown by the system's "Now playing" and media controls.
  * @property release names the release apart from its link, so what the storage buffer holds of it outlives the link;
  *   null when nothing names it, and the link (without its query) stands in.
+ * @property pickedSubtitles what the viewer last picked by hand in this title (a language, or off), which the subtitles
+ *   start with ahead of the preferred languages' rules; null when they never picked.
  */
 public data class PlaybackRequest(
     val url: String,
@@ -27,11 +30,12 @@ public data class PlaybackRequest(
     val preferredSubtitleLanguages: List<String> = emptyList(),
     val clearKey: ClearKeyInfo? = null,
     val release: ReleaseIdentity? = null,
+    val pickedSubtitles: PickedSubtitles? = null,
 ) {
     override fun toString(): String =
         "PlaybackRequest(title=$title, headers=${requestHeaders.keys}, startPositionMs=$startPositionMs, " +
             "subtitles=${subtitles.size}, audio=$preferredAudioLanguages, text=$preferredSubtitleLanguages, " +
-            "clearKey=${clearKey != null}, release=${release != null})"
+            "clearKey=${clearKey != null}, release=${release != null}, picked=$pickedSubtitles)"
 
     public companion object {
         /**
@@ -47,6 +51,7 @@ public data class PlaybackRequest(
             preferredAudioLanguages: List<String> = emptyList(),
             preferredSubtitleLanguages: List<String> = emptyList(),
             release: ReleaseIdentity? = null,
+            pickedSubtitles: PickedSubtitles? = null,
         ): PlaybackRequest =
             PlaybackRequest(
                 url = source.url,
@@ -58,6 +63,7 @@ public data class PlaybackRequest(
                 preferredSubtitleLanguages = preferredSubtitleLanguages,
                 clearKey = hints.clearKey,
                 release = release,
+                pickedSubtitles = pickedSubtitles,
             )
     }
 }

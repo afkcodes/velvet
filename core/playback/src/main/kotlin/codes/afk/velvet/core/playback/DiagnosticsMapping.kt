@@ -7,6 +7,13 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 
+/**
+ * Whether an audio output opened with [outputEncoding] (a `C.ENCODING_*`) sends the sound on as a bitstream, to a
+ * receiver that decodes it, rather than as PCM Velvet decoded. The stats and the player's state both ask this.
+ */
+@OptIn(UnstableApi::class)
+internal fun passesThrough(outputEncoding: Int): Boolean = !Util.isEncodingLinearPcm(outputEncoding)
+
 /** Reads what the stats overlay shows out of Media3's formats. Pure, so it is tested without a player. */
 @OptIn(UnstableApi::class)
 internal object DiagnosticsMapping {
@@ -104,7 +111,7 @@ internal object DiagnosticsMapping {
         outputChannelMask: Int? = null,
         deviceChannels: Int? = null,
     ): AudioDiagnostics {
-        val decoded = outputEncoding != null && Util.isEncodingLinearPcm(outputEncoding)
+        val decoded = outputEncoding != null && !passesThrough(outputEncoding)
         val sent = outputChannelMask?.takeIf { decoded }?.let(Integer::bitCount)
         return AudioDiagnostics(
             codec =

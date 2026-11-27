@@ -6,16 +6,19 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import codes.afk.velvet.core.model.PickedSubtitles
 import java.util.Locale
 
 /**
- * Chooses tracks on the player: the defaults from the request's preferred languages, and the viewer's own picks. A
- * viewer's pick stands for the rest of the media; defaults only apply to a kind of track the viewer hasn't touched.
+ * Chooses tracks on the player: the defaults from the request's preferred languages (and the subtitles the viewer last
+ * picked in the title), and the viewer's own picks. A viewer's pick stands for the rest of the media; defaults only
+ * apply to a kind of track the viewer hasn't touched.
  */
 @OptIn(UnstableApi::class)
 internal class TrackSelection(private val player: ExoPlayer, private val locale: Locale = Locale.getDefault()) {
     private var preferredAudioLanguages: List<String> = emptyList()
     private var preferredSubtitleLanguages: List<String> = emptyList()
+    private var pickedSubtitles: PickedSubtitles? = null
     private var audioChosenByViewer = false
     private var subtitleChosenByViewer = false
 
@@ -23,6 +26,7 @@ internal class TrackSelection(private val player: ExoPlayer, private val locale:
     fun reset(request: PlaybackRequest) {
         preferredAudioLanguages = request.preferredAudioLanguages
         preferredSubtitleLanguages = request.preferredSubtitleLanguages
+        pickedSubtitles = request.pickedSubtitles
         audioChosenByViewer = false
         subtitleChosenByViewer = false
         update { clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false) }
@@ -41,7 +45,13 @@ internal class TrackSelection(private val player: ExoPlayer, private val locale:
             }
         }
         if (!subtitleChosenByViewer) {
-            val wanted = TrackDefaults.subtitle(options.subtitles, audio?.languageCode, preferredSubtitleLanguages)
+            val wanted =
+                TrackDefaults.subtitle(
+                    options.subtitles,
+                    audio?.languageCode,
+                    preferredSubtitleLanguages,
+                    pickedSubtitles,
+                )
             val shown = options.subtitles.firstOrNull { it.isSelected }?.id
             if (wanted != (shown?.let(SubtitleChoice::Track) ?: SubtitleChoice.Off)) applySubtitle(wanted)
         }
