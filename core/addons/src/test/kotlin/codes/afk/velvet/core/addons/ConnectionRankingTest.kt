@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.Resolution
@@ -19,6 +20,7 @@ import org.junit.Test
  */
 class ConnectionRankingTest {
     private val torrentio = addon("torrentio")
+    private val aiostreams = addon("aiostreams", isAiostreams = true)
     private val hints = StreamHints(null, null, null, null, emptyMap(), emptyMap(), emptyList())
     private val obsession = 109.minutes
 
@@ -54,6 +56,8 @@ class ConnectionRankingTest {
                 "Dual Audio / 🇬🇧 / 🇹🇷",
         )
 
+    private val ytsBluRay = release("1080p", "Obsession 2025 1080p BluRay\n👤 491 💾 2 GB ⚙️ YTS")
+
     /** The POCO F4: a 1080 × 2400 panel that shows Dolby Vision, and decoders that play up to 4K. */
     private val phone = FakeDevice(screenLines = Resolution.FullHd.height)
 
@@ -67,10 +71,11 @@ class ConnectionRankingTest {
         runtime: Duration? = obsession,
         quality: PreferredQuality = PreferredQuality.Best,
         languages: List<String> = listOf("eng", "en"),
+        from: Addon = torrentio,
     ): List<Stream> {
         val viewing = Viewing(quality, languages, speedMbps?.let { it * 1_000_000 }, runtime)
         return rankReleases(
-                listOf(AddonResponse(torrentio, Outcome.Success(streams.toList()))),
+                listOf(AddonResponse(from, Outcome.Success(streams.toList()))),
                 emptyList(),
                 viewing,
                 device,
@@ -161,6 +166,72 @@ class ConnectionRankingTest {
         val order = ranked(webDolbyVision, remux, bdRipDolbyVision, device = tv, speedMbps = 25)
 
         assertEquals(listOf(webDolbyVision, bdRipDolbyVision, remux), order)
+    }
+
+    /**
+     * [release] as AIOStreams lays it out without its Search API, sorted as it sorts by default, ready ones first: with
+     * its TorBox layout, which says "(Instant TB)" in the name of a ready release and "(TB)" in one TorBox must fetch;
+     * or with Prism, its Debrid starter template's, which names the height and says "⚡Ready (TB)" or "❌ Not Ready (TB)"
+     * in the description.
+     */
+    private fun laidOut(release: Stream, ready: Boolean, prism: Boolean): Stream {
+        val height = release.name.orEmpty().substringAfter('\n').substringBefore(' ')
+        return if (prism) {
+            val status = if (ready) "⚡Ready (TB) 🔍Torrentio " else "❌ Not Ready (TB) 🔍Torrentio "
+            release.copy(name = "🔥 $height", description = "${release.description}\n$status")
+        } else {
+            release.copy(name = "Torrentio ${if (ready) "(Instant TB)" else "(TB)"} ($height)")
+        }
+    }
+
+    @Test
+    fun `at a slow speed Play's first choice is a ready release, never a smaller one TorBox must fetch first`() {
+        // At 10 Mb/s only the YTS release fits (2.5 Mb/s), and TorBox would have to fetch it: the ready BluRay
+        // (10.8 Mb/s, just over the speed) comes first, then the ready remux, then those TorBox must fetch.
+        for (prism in listOf(false, true)) {
+            val ready = listOf(remux, bluRayStandard).map { laidOut(it, ready = true, prism) }
+            val fetch = listOf(webDolbyVision, bdRipDolbyVision, ytsBluRay).map { laidOut(it, ready = false, prism) }
+
+            val order = ranked(*(ready + fetch).toTypedArray(), device = phone, speedMbps = 10, from = aiostreams)
+
+            assertEquals(listOf(ready[1], ready[0]), order.take(2))
+        }
+    }
+
+    /** [release]'s text under another add-on's [label], which says nothing a reader knows of the file's cache. */
+    private fun relabelled(release: Stream, label: String): Stream =
+        release.copy(name = release.name.orEmpty().replace("[RD+] Torrentio", label))
+
+    @Test
+    fun `an add-on that names its debrid service but not the cache keeps its own order whatever the speed`() {
+        // A template nobody reads the cache from: at 10 Mb/s only the YTS release fits (2.5 Mb/s), and it is the one
+        // the add-on listed last, where debrid add-ons put the releases the service must download first.
+        val custom = { release: Stream -> relabelled(release, "TorBox · My Debrid") }
+        val listed = listOf(remux, webDolbyVision, ytsBluRay).map(custom)
+
+        assertEquals(listed, ranked(*listed.toTypedArray(), device = tv, speedMbps = 10))
+    }
+
+    @Test
+    fun `a plain add-on's releases, whose readiness nothing says, are still fitted to the connection`() {
+        val plain = { release: Stream -> relabelled(release, "My Library") }
+        val listed = listOf(remux, webDolbyVision, ytsBluRay).map(plain)
+
+        assertEquals(
+            listOf(listed[2], listed[1], listed[0]),
+            ranked(*listed.toTypedArray(), device = tv, speedMbps = 10),
+        )
+    }
+
+    @Test
+    fun `an Easynews add-on's releases are still fitted, as Easynews streams every file it lists`() {
+        val easynews = { release: Stream -> relabelled(release, "Easynews+") }
+        val listed = listOf(remux, webDolbyVision, ytsBluRay).map(easynews)
+
+        assertEquals(
+            listOf(listed[2], listed[1], listed[0]),
+            ranked(*listed.toTypedArray(), device = tv, speedMbps = 10),
+        )
     }
 
     @Test

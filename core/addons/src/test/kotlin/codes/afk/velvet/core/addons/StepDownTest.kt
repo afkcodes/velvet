@@ -226,6 +226,14 @@ class StepDownTest {
     }
 
     @Test
+    fun `a release whose readiness nothing says, from an add-on that plays through a debrid service, is never taken`() {
+        // The add-on's other releases say RealDebrid has them; this one says nothing, so it may need a download.
+        val unsaid = webDolbyVision.copy(name = "Torrentio\n4k DV")
+
+        assertEquals(bdRipDolbyVision, lighter(remux, unsaid, bdRipDolbyVision, device = tv))
+    }
+
+    @Test
     fun `a measured bitrate stands in for a release whose bitrate is unknown`() {
         // The playing release says no size: what the player measured (20 Mb/s) is what lighter is measured against.
         val unsized = release("4k DV | HDR", "Obsession.2025.2160p.UHD.BluRay.DV.HDR.x265")

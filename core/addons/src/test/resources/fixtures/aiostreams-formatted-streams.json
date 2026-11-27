@@ -1,0 +1,85 @@
+{
+  "streams": [
+    {
+      "name": "[TB+] Torrentio 2160p\nDV | HDR",
+      "description": "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos.7.1-GRP.mkv\n💾78.4 GB 👤295 ⚙️TorrentGalaxy\n🇬🇧",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0001/a.mkv"
+    },
+    {
+      "name": "[TB download] Torrentio 1080p",
+      "description": "Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H.264-GRP.mkv\n💾9.1 GB 👤88 ⚙️1337x\n🇬🇧",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0002/b.mkv"
+    },
+    {
+      "name": "Torrentio (Instant TB) (2160p)",
+      "description": "Quality: BluRay REMUX\nName: Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos.7.1-GRP.mkv\nSize: 78.4 GB | Source: TorrentGalaxy \nLanguages: English",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0003/c.mkv"
+    },
+    {
+      "name": "Torrentio (TB) (1080p)",
+      "description": "Quality: WEB-DL\nName: Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H.264-GRP.mkv\nSize: 9.1 GB | Source: 1337x \nLanguages: English",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0004/d.mkv"
+    },
+    {
+      "name": "Torrentio (Your Media)  (Instant TB) (2160p)",
+      "description": "Quality: WEB-DL\nName: Dune.Part.Two.2024.2160p.WEB-DL.DV.HDR.H.265-GRP.mkv\nSize: 24.6 GB \nLanguages: English",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0005/e.mkv"
+    },
+    {
+      "name": "[TB⚡] Torrentio 2160p",
+      "description": "🎥 BluRay REMUX 🏷️ GRP \n📺 DV | HDR 🎧 TrueHD | Atmos 🔊 7.1\n📦 78.4 GB 👥 295 🔍 TorrentGalaxy\n📁 Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos.7.1-GRP.mkv",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0006/f.mkv"
+    },
+    {
+      "name": "[TB⏳] Torrentio 1080p",
+      "description": "🎥 WEB-DL 🏷️ GRP \n🎧 DD+ | Atmos 🔊 5.1\n📦 9.1 GB 👥 88 🔍 1337x\n📁 Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H.264-GRP.mkv",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0007/g.mkv"
+    },
+    {
+      "name": "[TB☁️⚡] Torrentio 2160p",
+      "description": "📁 Dune: Part Two (2024)\n🎥 WEB-DL 🏷️ GRP\n📺 DV • HDR\n📦 24.6 GB 🔍 TorrentGalaxy",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0008/h.mkv"
+    },
+    {
+      "name": "[TB☁️⏳] Torrentio 1080p",
+      "description": "📁 Dune: Part Two (2024)\n🎥 WEB-DL 🏷️ GRP\n📦 9.1 GB 🔍 1337x",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0009/i.mkv"
+    },
+    {
+      "name": "✨ 4K 🎫 \nBLURAY REMUX",
+      "description": "🔆 DV • HDR  🔊 TrueHD • Atmos\n📦 78.4 GB \n🌎 English",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0010/j.mkv"
+    },
+    {
+      "name": "🧿1080p 🎟️ \nWEB-DL",
+      "description": "🔊 DD+ • Atmos\n📦 9.1 GB \n🌎 English",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0011/k.mkv"
+    },
+    {
+      "name": "🔥4K UHD",
+      "description": "🎬 Dune: Part Two (2024) \n🎥 BluRay REMUX 📺 DV | HDR 🎞️ HEVC \n🎧 TrueHD | Atmos 🔊 7.1 🗣️ 🇬🇧\n📦 78.4 GB 📊 95.9 Mbps \n🏷️ GRP 📡 TorrentGalaxy \n⚡Ready (TB) 🔍Torrentio ",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0012/l.mkv"
+    },
+    {
+      "name": "🚀 FHD",
+      "description": "🎬 Dune: Part Two (2024) \n🎥 WEB-DL 🎞️ AVC \n🎧 DD+ | Atmos 🔊 5.1 🗣️ 🇬🇧\n📦 9.1 GB 📊 11.1 Mbps 🌱 88 \n🏷️ GRP 📡 1337x \n❌ Not Ready (TB) 🔍Torrentio ",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0013/m.mkv"
+    },
+    {
+      "name": "   4K ‍‍    ‍‍‍⚡‍‍\n  〈Remux〉‍     ",
+      "description": "⛉ [TB] Torrentio · GRP · TorrentGalaxy\n📦 78.4 GB",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0014/n.mkv"
+    },
+    {
+      "name": "  1080P‍‍    ‍‍‍‍⏳‍​‍‍\n  〈Web‍-‍dl〉‍     ",
+      "description": "⛉ [TB] Torrentio · GRP · 1337x · ⇄ 88❦\n📦 9.1 GB",
+      "url": "https://aio.example.net/api/v1/proxy/fake-token-0015/o.mkv"
+    },
+    {
+      "name": "[P2P] Torrentio 2160p",
+      "description": "Dune.Part.Two.2024.2160p.WEB-DL.DV.HDR.H.265-GRP.mkv\n💾24.6 GB 👤214 ⚙️ThePirateBay",
+      "infoHash": "ffffffffffffffffffffffffffffffffffffffff",
+      "fileIdx": 0
+    }
+  ]
+}

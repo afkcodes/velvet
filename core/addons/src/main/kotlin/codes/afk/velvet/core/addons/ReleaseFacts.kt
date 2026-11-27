@@ -10,39 +10,15 @@ import java.math.BigDecimal
 // description by conventions that are read here. Nothing is read from a stream's link: it is a secret.
 
 /**
- * The tag debrid add-ons put in a stream's name: a service's short code and whether the file is already there.
- * Torrentio and AIOStreams write `[RD+]` and `[RD download]`, Comet and others `[RD⚡]` and `[RD⏳]` or `[RD⬇️]`.
- */
-private val CacheTag = Regex("""\[(RD|AD|PM|TB|DL|ED|OC|PKP|EN) ?(\+|download|⚡️?|⏳|⬇️?)]""")
-
-/** The short codes in [CacheTag], as AIOStreams' Search API names the services. */
-private val ServiceIds =
-    mapOf(
-        "RD" to "realdebrid",
-        "AD" to "alldebrid",
-        "PM" to "premiumize",
-        "TB" to "torbox",
-        "DL" to "debridlink",
-        "ED" to "easydebrid",
-        "OC" to "offcloud",
-        "PKP" to "pikpak",
-        "EN" to "easynews",
-    )
-
-private val NotCachedMarks = setOf("download", "⏳", "⬇", "⬇️")
-
-/**
  * Whether [stream] can start at once and through which service: what AIOStreams' [detail] says where it says it, else
- * the cache tag in the stream's name (see [CacheTag]); [ReleaseAvailability.Unknown] when neither says.
+ * what the stream's name and description sign (see [cacheSaidBy]: "[TB+]", "[TB download]", "[TB⚡]", "(Instant TB)",
+ * "⚡Ready (TB)", "🎫"); [ReleaseAvailability.Unknown] when neither says.
  */
 public fun availabilityOf(stream: Stream, detail: SearchResult?): ReleaseAvailability {
-    val tag = CacheTag.find(stream.name.orEmpty())
-    val tagged = tag?.let {
-        ReleaseAvailability(cached = it.groupValues[2] !in NotCachedMarks, service = ServiceIds[it.groupValues[1]])
-    }
+    val said = cacheSaidBy(stream)
     return ReleaseAvailability(
-        cached = detail?.cached ?: tagged?.cached,
-        service = detail?.service?.lowercase() ?: tagged?.service,
+        cached = detail?.cached ?: said.cached,
+        service = detail?.service?.lowercase() ?: said.service,
     )
 }
 

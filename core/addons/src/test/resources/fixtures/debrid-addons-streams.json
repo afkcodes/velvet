@@ -1,0 +1,88 @@
+{
+  "streams": [
+    {
+      "name": "[TB+] Torrentio\n1080p",
+      "title": "Movie.2020.1080p.BluRay.x264-GRP.mkv\n👤 12 💾 1.5 GB ⚙️ ThePirateBay",
+      "url": "https://torrentio.example.org/resolve/torbox/fake-key-0001/aaaaaaaa/null/0/Movie.mkv",
+      "behaviorHints": { "bingeGroup": "torrentio|1080p|BluRay" }
+    },
+    {
+      "name": "[TB download] Torrentio\n1080p",
+      "title": "Movie.2020.1080p.WEB-DL.x264-GRP.mkv\n👤 3 💾 1.4 GB ⚙️ 1337x",
+      "url": "https://torrentio.example.org/resolve/torbox/fake-key-0001/bbbbbbbb/null/0/Movie.mkv",
+      "behaviorHints": { "bingeGroup": "torrentio|1080p|WEB-DL" }
+    },
+    {
+      "name": "[RD+] knightcrawler\n1080p",
+      "title": "Movie.2020.1080p.BluRay.x264-GRP.mkv\n👤 12 💾 1.5 GB ⚙️ ThePirateBay",
+      "url": "https://knightcrawler.example.org/realdebrid/fake-key-0002/cccccccc/null/0/Movie.mkv"
+    },
+    {
+      "name": "[TB⚡] Comet 1080p",
+      "description": "Movie.2020.1080p.BluRay.x264-GRP\n💾 1.5 GB 🔎 ThePirateBay",
+      "url": "https://comet.example.org/fake-config-0003/playback/dddddddd/0/Movie.mkv",
+      "behaviorHints": { "bingeGroup": "comet|torbox|dddddddd" }
+    },
+    {
+      "name": "[TB⬇️] Comet 1080p",
+      "description": "Movie.2020.1080p.WEB-DL.x264-GRP\n💾 1.4 GB 🔎 1337x",
+      "url": "https://comet.example.org/fake-config-0003/playback/eeeeeeee/n/Movie.mkv",
+      "behaviorHints": { "bingeGroup": "comet|torbox|eeeeeeee" }
+    },
+    {
+      "name": "MediaFusion 🧲 TRB ⚡️ 1080P",
+      "description": "Movie 2020 1080p BluRay x264-GRP\n💾 1.5 GB 👤 12\n🔗 ThePirateBay",
+      "url": "https://mediafusion.example.org/streaming_provider/fake-key-0004/playback/ffffffff/Movie.mkv"
+    },
+    {
+      "name": "MediaFusion 🧲 TRB ⏳ 1080P",
+      "description": "Movie 2020 1080p WEB-DL x264-GRP\n💾 1.4 GB 👤 3\n🔗 1337x",
+      "url": "https://mediafusion.example.org/streaming_provider/fake-key-0004/playback/gggggggg/Movie.mkv"
+    },
+    {
+      "name": "⚡️ [TB]\nTorz\n1080p",
+      "description": "Movie.2020.1080p.BluRay.x264-GRP\n💾 1.5 GB",
+      "url": "https://stremthru.example.org/stremio/torz/fake-config-0005/strem/hhhhhhhh/0/Movie.mkv"
+    },
+    {
+      "name": "[TB]\nTorz\n1080p",
+      "description": "Movie.2020.1080p.WEB-DL.x264-GRP\n💾 1.4 GB",
+      "url": "https://stremthru.example.org/stremio/torz/fake-config-0005/strem/iiiiiiii/0/Movie.mkv"
+    },
+    {
+      "name": "[TB+] Jackettio 1080p",
+      "description": "Movie.2020.1080p.BluRay.x264-GRP\n💾 1.5 GB 👥 12",
+      "url": "https://jackettio.example.org/fake-config-0006/download/jjjjjjjj/Movie.mkv"
+    },
+    {
+      "name": "[TB] Jackettio 1080p",
+      "description": "Movie.2020.1080p.WEB-DL.x264-GRP\n💾 1.4 GB 👥 3\n⬇️ 45% 2.1 MB/s",
+      "url": "https://jackettio.example.org/fake-config-0006/download/kkkkkkkk/Movie.mkv"
+    },
+    {
+      "name": "[TB+] Sootio\n1080p",
+      "description": "Movie.2020.1080p.BluRay.x264-GRP\n💾 1.5 GB | Cached",
+      "url": "https://sootio.example.org/resolve/torbox/fake-key-0007/llllllll/Movie.mkv"
+    },
+    {
+      "name": "[ED ⚡] \nDebridio 1080p",
+      "description": "⚡ 📺 1080p 💾 1.5 GB\nMovie.2020.1080p.BluRay.x264-GRP",
+      "url": "https://debridio.example.org/play/fake-key-0008/mmmmmmmm/Movie.mkv"
+    },
+    {
+      "name": "[RD download] Peerflix 🇪🇸 4K",
+      "description": "Movie.2020.2160p.WEB-DL.x265-GRP\n💾 6.9 GB",
+      "url": "https://peerflix.example.org/realdebrid/fake-key-0009/nnnnnnnn/Movie.mkv"
+    },
+    {
+      "name": "🚀 ORION\n[Offcloud]",
+      "description": "Movie.2020.1080p.BluRay.x264-GRP\n💾 1.5 GB",
+      "url": "https://orion.example.org/fake-key-0010/oooooooo/Movie.mkv"
+    },
+    {
+      "name": "Easynews+\n1080p",
+      "description": "Movie.2020.1080p.BluRay.x264-GRP\n💾 1.5 GB",
+      "url": "https://easynews.example.org/fake-key-0011/pppppppp/Movie.mkv"
+    }
+  ]
+}

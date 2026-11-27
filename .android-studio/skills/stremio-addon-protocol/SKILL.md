@@ -87,15 +87,44 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   (`ConnectionSpeedRepository`, read with the runtime through `ViewingLoader` into a `Viewing`), the
   order is fitted to it (`ConnectionOrder.kt`): a release fits when its bitrate (`bitrateOf`: the
   Search API's, else size over runtime) is at most 75 % of the speed, and speed never lowers quality
-  beyond what the device can show and the connection forces.
+  beyond what the device can show and the connection forces. Speed never moves a release across
+  readiness, so a known uncached release is never picked over a ready one for being smaller. When
+  nothing says whether a release is ready but its add-on plays through a debrid service (another of
+  its releases, or the Search API, names one; Easynews streams every file, so it doesn't count), speed
+  never reorders those releases (`Described.mayNeedDownload`): such add-ons list the ready ones
+  first, and moving a smaller one ahead could start one the service must download first, which
+  doesn't play. A plain add-on's releases, whose readiness is unknown too, are fitted as any.
   Every Play button starts the first through `ReleasePicker` (`:core:data`), the title page's
   sources show the same list (its first row is the pick by construction), and a failed release
   falls to the next. Never re-rank in a feature. There is no separate stream list. Stepping down mid-film
-  (S4) chooses with `lighterRelease`, S1's `FitOrder` kept around the release playing.
+  (S4) chooses with `lighterRelease`, S1's `FitOrder` kept around the release playing; it never takes
+  a release that isn't known ready from a debrid add-on.
 - A row that says nothing about its cache reads "From <add-on>", with no glyph.
 - Cached or not, the service, size and file name come from the Search API, else the add-ons'
-  conventions (`[RD+]`, `[TB download]`, `[RD⚡]`, "💾 24.6 GB"): `availabilityOf`, `sizeOf`,
-  `releaseNameOf`. Never from the link.
+  conventions: `availabilityOf`, `sizeOf` ("💾 24.6 GB"), `releaseNameOf`. Never from the link.
+- Cache signs (`CacheSigns.kt`) are one vocabulary, not a regex per add-on: a service by its code or
+  name, and signs beside it (`+`, ⚡, ⏳, ⬇️, ❌, 🎫, 🎟️; "Instant", "Cached", "Ready", "Download",
+  "Uncached", "Not Ready"), written with or without brackets, emoji style or text style. The forms in
+  the wild, all recorded in `fixtures/aiostreams-formatted-streams.json` and
+  `fixtures/debrid-addons-streams.json`:
+
+  | Add-on | Ready | Must fetch first |
+  | --- | --- | --- |
+  | Torrentio, KnightCrawler, Peerflix; AIOStreams' Torrentio layout | `[TB+] Torrentio` | `[TB download] Torrentio` |
+  | Comet | `[TB⚡] Comet 1080p` | `[TB⬇️] Comet 1080p` |
+  | MediaFusion | `MediaFusion 🧲 TRB ⚡️ 1080P` | `MediaFusion 🧲 TRB ⏳ 1080P` |
+  | StremThru Torz; Jackettio | `⚡️ [TB]`; `[TB+] Jackettio` | `[TB]` (bare) |
+  | AIOStreams Google Drive (default), Light Google Drive | `[TB⚡]`, `[TB☁️⚡]` | `[TB⏳]`, `[TB☁️⏳]` |
+  | AIOStreams TorBox layout | `Torrentio (Instant TB) (2160p)` | `Torrentio (TB) (2160p)` |
+  | AIOStreams Prism (Debrid starter template), in the description | `⚡Ready (TB)` | `❌ Not Ready (TB)` |
+  | AIOStreams Minimalistic Google Drive, Tamtaro (no service) | `✨ 4K 🎫`, `4K ⚡` | `🧿1080p 🎟️`, `4K ⏳` |
+
+  Only where the sign can't be part of a release's name: a code only in a tag or right before an
+  emoji sign ("TB" is terabytes, "DL" ends "WEB-DL", "EN" is English); a word only beside a service
+  ("Instant Family" is a film); an emoji alone only in the stream's name; "+" only by a code in a
+  tag ("Easynews+" is an add-on). A bare code tag in the name is not ready; in the description it
+  says nothing. Never ☁️ (AIOStreams' library, others' not ready) or 🚀 (AIOStreams' 1080p). A new
+  form goes into the vocabulary with its recorded string, not a new regex.
 - Group into tiers in the ViewModel's mapper, not in the UI: Reference (2160p remux / DV / lossless
   audio), 4K, 1080p, Smaller. Within a tier keep the add-on order.
 - Annotate each release with `DeviceCapabilities` from `:core:playback`: will this device play DV

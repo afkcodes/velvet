@@ -79,7 +79,10 @@ internal val ReleaseAvailability.rank: Int
  * of releases equal in 1 and 2 (see [fittedTo]): those whose bitrate the connection carries (see [fitsConnection]; an
  * unknown bitrate fits) come first, and when the first release doesn't fit, the one that keeps most of what this screen
  * shows of it takes its place. Speed never lowers quality beyond what this device can show and the connection forces.
- * With the speed unknown, or every release fitting, the order is exactly as above.
+ * With the speed unknown, or every release fitting, the order is exactly as above. Speed never moves a release across
+ * readiness, and never reorders releases whose readiness nothing says from an add-on that plays through a debrid
+ * service ([Described.mayNeedDownload]): such an add-on lists the ready ones first, and a smaller one moved ahead could
+ * be one the service must download first, which doesn't play.
  */
 public fun rankReleases(
     answers: List<AddonResponse<List<Stream>>>,
@@ -124,12 +127,22 @@ private fun List<Ranked>.reducedBehindMadeOfTheirHeight(): List<Ranked> {
     return result
 }
 
-/** A release with what ranking reads of it more than once: the Search API's details, its traits and how it plays. */
+/**
+ * A release with what ranking reads of it more than once: the Search API's details, its traits, how it plays, and
+ * whether it [mayNeedDownload].
+ */
 internal class Described(
     val release: Release,
     val detail: SearchResult?,
     val traits: ReleaseTraits,
     val fit: PlaybackFit,
+    /**
+     * Nothing says whether it is ready, but its add-on plays through a debrid service (one of its releases, or the
+     * Search API, names one that may fetch first, see [mayFetchFirst]): it may be a release the service must download
+     * first, which doesn't start. Only the add-on's own order tells, as such add-ons list the ready ones first, so
+     * speed never reorders it (see [fittedTo]) and the player never steps down to it (see [lighterRelease]).
+     */
+    val mayNeedDownload: Boolean,
 ) {
     val stream: Stream = release.stream
     val availability: ReleaseAvailability = release.availability
@@ -144,12 +157,16 @@ internal fun releasesOf(
 ): List<Described> {
     val known = if (response.addon.isAiostreams) details else emptyList()
     val streams = (response.outcome as? Outcome.Success)?.value.orEmpty()
-    return streams.mapIndexedNotNull { position, stream ->
+    val releases = streams.mapIndexedNotNull { position, stream ->
         if (stream.source !is StreamSource.Url) return@mapIndexedNotNull null
         val detail = known.detailsOf(stream)
-        val traits = traitsOf(stream, detail)
-        val release = releaseOf(response.addon, position, stream, detail, viewing.runtime)
-        Described(release, detail, traits, fitOf(traits, device))
+        releaseOf(response.addon, position, stream, detail, viewing.runtime) to detail
+    }
+    val throughService = releases.any { (release, _) -> release.availability.service?.let(::mayFetchFirst) == true }
+    return releases.map { (release, detail) ->
+        val traits = traitsOf(release.stream, detail)
+        val mayNeedDownload = throughService && release.availability.cached == null
+        Described(release, detail, traits, fitOf(traits, device), mayNeedDownload)
     }
 }
 
