@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.player.preview
 
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.PictureArea
 import codes.afk.velvet.core.playback.SubtitleCue
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.ui.FileSize
@@ -43,14 +44,22 @@ private const val MOCK_BUFFERED_MS = MOCK_DURATION_MS * 52 / 100
 /** Where the credits roll under the up-next card: 92 % of the way. */
 private const val CREDITS_POSITION_MS = MOCK_DURATION_MS * 92 / 100
 
-/** The phone's made-up film, where the mock has it (or [inTheCredits]): lit, so the glass has something to blur. */
-internal fun phoneLive(vararg cues: SubtitleCue, inTheCredits: Boolean = false): PreviewLive =
+/**
+ * The phone's made-up film, where the mock has it (or [inTheCredits]): lit, so the glass has something to blur. With
+ * [bars], encoded with black bars around its picture in a 16:9 frame.
+ */
+internal fun phoneLive(
+    vararg cues: SubtitleCue,
+    inTheCredits: Boolean = false,
+    bars: PictureArea? = null,
+): PreviewLive =
     PreviewLive(
         if (inTheCredits) CREDITS_POSITION_MS else MOCK_POSITION_MS,
         MOCK_BUFFERED_MS,
         MOCK_DURATION_MS,
         cues.toList(),
         lamps = true,
+        bars = bars,
     )
 
 /**

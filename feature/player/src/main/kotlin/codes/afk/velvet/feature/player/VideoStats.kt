@@ -4,6 +4,7 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.DisplayModeInfo
 import codes.afk.velvet.core.playback.HdrFormat
 import codes.afk.velvet.core.playback.HdrMastering
+import codes.afk.velvet.core.playback.ShownPicture
 import codes.afk.velvet.core.playback.VideoDiagnostics
 import java.util.Locale
 
@@ -56,14 +57,21 @@ private fun codecWords(video: VideoDiagnostics): String {
         .joinToString(STAT_SEPARATOR)
 }
 
-/** "3840 × 2160 · PAR 1.333 · shown 2400 × 1350 (Fill)". */
+/**
+ * "3840 × 2160 · PAR 1.333 · shown 2400 × 1350 (Fill)", and for a film with bars in its frame its picture's own shape:
+ * "1920 × 1080 · picture 2.39:1 · shown 2400 × 1004 (Fit, bars removed)".
+ */
 private fun sizeWords(video: VideoDiagnostics): String =
     listOfNotNull(
             "${video.widthPx} × ${video.heightPx}",
             video.details.pixelAspectRatio?.let { "PAR ${String.format(Locale.ROOT, "%.3f", it)}" },
-            video.shown?.let { "shown ${it.widthPx} × ${it.heightPx} (${FitNames.getValue(it.fit)})" },
+            video.pictureAspect?.let { "picture ${String.format(Locale.ROOT, "%.2f", it)}:1" },
+            video.shown?.let { "shown ${it.widthPx} × ${it.heightPx} (${fitWords(it)})" },
         )
         .joinToString(STAT_SEPARATOR)
+
+private fun fitWords(shown: ShownPicture): String =
+    FitNames.getValue(shown.fit) + if (shown.barsRemoved) ", bars removed" else ""
 
 private fun frameRateRow(video: VideoDiagnostics, display: DisplayModeInfo?): StatRow? {
     val rate = video.frameRate?.let { rateLabel(it) }

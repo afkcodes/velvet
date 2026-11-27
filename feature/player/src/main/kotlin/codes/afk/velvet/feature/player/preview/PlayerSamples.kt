@@ -2,14 +2,20 @@ package codes.afk.velvet.feature.player.preview
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.FittedFrame
+import codes.afk.velvet.core.playback.PictureArea
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.StyledRun
 import codes.afk.velvet.core.playback.SubtitleCue
@@ -69,7 +75,9 @@ private val Lamps =
 
 /**
  * A player with nothing behind it: a fixed position and a made-up frame where the video would be, with a few [lamps]
- * lit in it for the phone, whose glass blurs what is under it.
+ * lit in it for the phone, whose glass blurs what is under it. With [bars] the frame is a 16:9 one with black bars
+ * around its picture, laid out as the player's surface lays the video ([FittedFrame]), so Fit takes them off a screen
+ * of another shape.
  */
 internal class PreviewLive(
     positionMs: Long = SAMPLE_POSITION_MS,
@@ -77,6 +85,7 @@ internal class PreviewLive(
     durationMs: Long = SAMPLE_DURATION_MS,
     cues: List<SubtitleCue> = emptyList(),
     private val lamps: Boolean = false,
+    private val bars: PictureArea? = null,
 ) : PlayerLive {
     override val progress: StateFlow<PlaybackProgress> =
         MutableStateFlow(PlaybackProgress(positionMs, bufferedMs, durationMs))
@@ -85,7 +94,14 @@ internal class PreviewLive(
 
     @Composable
     override fun Video(fit: PictureFit, modifier: Modifier) {
-        Box(modifier.background(Brush.linearGradient(FRAME_COLOURS)).drawBehind { if (lamps) drawLamps() })
+        val picture = bars
+        if (picture == null) {
+            Box(modifier.background(Brush.linearGradient(FRAME_COLOURS)).drawBehind { if (lamps) drawLamps() })
+        } else {
+            FittedFrame(SAMPLE_FRAME, picture, fit, modifier.background(Color.Black)) {
+                Spacer(Modifier.fillMaxSize().drawBehind { drawBarredFrame(picture, lamps) })
+            }
+        }
     }
 
     /** The made-up frame is drawn by the screen itself, so its copy is simply the frame again. */
@@ -101,8 +117,25 @@ internal class PreviewLive(
 
     private companion object {
         const val SAMPLE_ASPECT = 16f / 9f
+        val SAMPLE_FRAME = Size(1920f, 1080f)
     }
 }
+
+/** A frame of black with its picture (the made-up film) inside [area], as a film with bars in its frame is encoded. */
+private fun DrawScope.drawBarredFrame(area: PictureArea, lamps: Boolean) {
+    drawRect(Color.Black)
+    val left = size.width * area.left
+    val top = size.height * area.top
+    val right = size.width * area.right
+    val bottom = size.height * area.bottom
+    clipRect(left, top, right, bottom) {
+        drawRect(Brush.linearGradient(FRAME_COLOURS, start = Offset(left, top), end = Offset(right, bottom)))
+        if (lamps) drawLamps()
+    }
+}
+
+/** A 2.39:1 film in a 16:9 frame: its picture is the middle 74 % of the frame's height. */
+internal val ScopeInSixteenNine = PictureArea(0f, .128f, 1f, .872f)
 
 private object NoControls : ControlsActions {
     override fun onToggleControls() = Unit
