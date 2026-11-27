@@ -231,6 +231,29 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         assertEquals(listOf("addAddon"), taps)
     }
 
+    @Test
+    fun withNoCatalogsThereIsAWayToAddCinemeta() {
+        show(HomeSamples.noCatalogs)
+        compose.onNodeWithTag("home:add-cinemeta").assertHeightIsAtLeast(MIN_TARGET).performClick()
+        assertEquals(listOf("addCinemeta"), taps)
+    }
+
+    private fun settingsOpensFrom(state: HomeUiState, tag: String = "home:settings") {
+        show(state)
+        compose.onNodeWithTag(tag).assertHeightIsAtLeast(MIN_TARGET).performClick()
+        assertEquals(listOf("settings"), taps)
+    }
+
+    @Test fun settingsOpensFromTheHomeWithNoCatalogs() = settingsOpensFrom(HomeSamples.noCatalogs)
+
+    @Test fun settingsOpensFromTheEmptyHome() = settingsOpensFrom(HomeSamples.empty)
+
+    @Test fun settingsOpensFromTheHomeWithNoAddOns() = settingsOpensFrom(HomeSamples.noAddons)
+
+    @Test fun settingsOpensFromTheOfflineHome() = settingsOpensFrom(HomeSamples.offline)
+
+    @Test fun settingsOpensFromTheLoadingHome() = settingsOpensFrom(HomeSamples.loading, "home:settings-waiting")
+
     private companion object {
         val MIN_TARGET = 48.dp
 

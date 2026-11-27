@@ -68,6 +68,10 @@ internal class RecordingActions : HomeActions {
         calls += "addAddon"
     }
 
+    override fun onAddCinemeta() {
+        calls += "addCinemeta"
+    }
+
     override fun onOpenSettings() {
         calls += "settings"
     }

@@ -7,6 +7,11 @@
     <string name="home_add_addon">Add an add-on</string>
     <string name="home_empty_title">Nothing to show yet</string>
     <string name="home_empty_body">Your add-ons did not return any titles. Check that they are online, then open Home again.</string>
+    <string name="home_no_catalogs_title">No catalogs yet</string>
+    <string name="home_no_catalogs_body">Your add-ons give streams, but none has catalogs to fill Home. Cinemeta is the usual one.</string>
+    <string name="home_add_cinemeta">Add Cinemeta</string>
+    <string name="home_adding_cinemeta">Adding Cinemeta</string>
+    <string name="home_add_cinemeta_failed">Cinemeta could not be added. Check the connection and try again.</string>
     <string name="home_offline_title">You’re offline</string>
     <string name="home_offline_body">Velvet will pick up the moment the connection is back. What you were watching is safe.</string>
     <string name="home_retry">Try again</string>

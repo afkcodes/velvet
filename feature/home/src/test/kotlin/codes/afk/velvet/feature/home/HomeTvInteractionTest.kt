@@ -142,6 +142,24 @@ class HomeTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
+    fun withNoCatalogsFocusStartsOnAddCinemetaAndReachesSettingsWithoutTraps() {
+        show(HomeSamples.noCatalogs)
+        compose.onNodeWithTag("home:add-cinemeta").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("nav:Home").assertIsFocused()
+        // Along the top bar to Settings, its last entry; Right at the end stays put.
+        repeat(8) { press(Key.DirectionRight) }
+        compose.onNodeWithTag("nav:Settings").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf(TopDestination.Settings), selected)
+        // And back down to the offer: focus is never lost.
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("home:add-cinemeta").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals("addCinemeta", actions.calls.last())
+    }
+
+    @Test
     fun theBarTheHeroAndTheRowsAreFreeOfTraps() {
         show()
         press(Key.DirectionRight)

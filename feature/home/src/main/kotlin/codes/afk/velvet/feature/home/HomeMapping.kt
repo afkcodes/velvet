@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.home
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
+import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.ui.ContinueCardModel
 import kotlinx.collections.immutable.ImmutableList
@@ -54,24 +55,51 @@ internal fun HomeRows.noticesFor(tab: HomeTab): ImmutableList<String> =
 
 internal fun List<ContinueCardModel>.admitted(tab: HomeTab): List<ContinueCardModel> = filter { tab.admits(it.type) }
 
+/** What the switched-on add-ons give Home to work from. */
+internal enum class AddonSet {
+    /** None is installed. */
+    None,
+
+    /** Some are, but none declares a catalog: a stream add-on alone. */
+    WithoutCatalogs,
+
+    /** At least one declares a catalog. */
+    WithCatalogs,
+}
+
+internal fun List<Addon>.addonSet(): AddonSet =
+    when {
+        isEmpty() -> AddonSet.None
+        none { it.manifest.catalogs.isNotEmpty() } -> AddonSet.WithoutCatalogs
+        else -> AddonSet.WithCatalogs
+    }
+
 /**
- * What Home shows from what has arrived. [noAddons] and [rows] are null until their first answer, which is Loading.
- * Rows still being fetched with nothing to show yet is Loading too; nothing to show and nothing coming is Empty, or
- * Offline when the reason is that the device has no connection.
+ * What Home shows from what has arrived. [set] and [rows] are null until their first answer, which is Loading. Rows
+ * still being fetched with nothing to show yet is Loading too; nothing to show and nothing coming is Empty, or Offline
+ * when the reason is that the device has no connection, or [HomeContent.NoCatalogs] when no add-on has a catalog to
+ * ask. [add] is how adding Cinemeta from that screen is going.
  */
 internal fun contentOf(
     tab: HomeTab,
-    noAddons: Boolean?,
+    set: AddonSet?,
     rows: HomeRows?,
     cards: List<ContinueCardModel>?,
+    add: CinemetaAdd = CinemetaAdd.Idle,
 ): HomeContent =
     when {
-        noAddons == true -> HomeContent.NoAddons
-        noAddons == null || rows == null || cards == null -> HomeContent.Loading
-        else -> loadedOrEmpty(tab, rows, cards)
+        set == AddonSet.None -> HomeContent.NoAddons
+        set == null || rows == null || cards == null -> HomeContent.Loading
+        else -> loadedOrEmpty(tab, rows, cards, set, add)
     }
 
-private fun loadedOrEmpty(tab: HomeTab, rows: HomeRows, cards: List<ContinueCardModel>): HomeContent {
+private fun loadedOrEmpty(
+    tab: HomeTab,
+    rows: HomeRows,
+    cards: List<ContinueCardModel>,
+    set: AddonSet,
+    add: CinemetaAdd,
+): HomeContent {
     val shownRows = rows.rowsFor(tab)
     val shownCards = cards.admitted(tab)
     val notices = rows.noticesFor(tab)
@@ -86,6 +114,7 @@ private fun loadedOrEmpty(tab: HomeTab, rows: HomeRows, cards: List<ContinueCard
             )
         rows.isOffline -> HomeContent.Offline
         rows.isRefreshing -> HomeContent.Loading
+        set == AddonSet.WithoutCatalogs -> HomeContent.NoCatalogs(add)
         else -> HomeContent.Empty(notices)
     }
 }

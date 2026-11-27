@@ -56,6 +56,8 @@ internal object NoActions : HomeActions, CardMenuControls by NoCardMenu {
 
     override fun onAddAddon() = Unit
 
+    override fun onAddCinemeta() = Unit
+
     override fun onOpenSettings() = Unit
 }
 
