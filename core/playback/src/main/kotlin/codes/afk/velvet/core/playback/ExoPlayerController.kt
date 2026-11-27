@@ -69,6 +69,14 @@ internal class ExoPlayerController(
     private val tracks = TrackSelection(player)
     private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
     private val cueTracker = CueTracker().also(player::addListener)
+
+    /**
+     * Finds the picture's part of the frame ([pictureArea]). [PlayerSurface] gives it its source (a [SurfaceSampler] on
+     * the surface showing the video) while it shows the video.
+     */
+    internal val pictureWatch =
+        PictureAreaWatch(ownScope, { player.currentPosition }, { player.playbackState == Player.STATE_READY }, logger)
+            .also(player::addListener)
     private var released = false
 
     init {
@@ -84,10 +92,14 @@ internal class ExoPlayerController(
             .stateIn(ownScope, SharingStarted.WhileSubscribed(), PlaybackProgress.Zero)
 
     override val diagnostics: StateFlow<PlaybackDiagnostics> =
-        every(DIAGNOSTICS_PERIOD_MS) { collector.snapshot(player.readings(context, parts, pictureLayout)) }
+        every(DIAGNOSTICS_PERIOD_MS) {
+                collector.snapshot(player.readings(context, parts, pictureLayout, pictureWatch.area.value))
+            }
             .stateIn(ownScope, SharingStarted.WhileSubscribed(), PlaybackDiagnostics.Empty)
 
     override val cues: StateFlow<SubtitleCues> = cueTracker.state
+
+    override val pictureArea: StateFlow<PictureArea?> = pictureWatch.area
 
     /** When the video now prepared was prepared, on the player's clock: speed is measured again from there. */
     private var preparedAtMs = 0L
@@ -143,6 +155,7 @@ internal class ExoPlayerController(
         playsFile = Util.inferContentTypeForUriAndMimeType(request.url.toUri(), null) == C.CONTENT_TYPE_OTHER
         collector.reset(request, atMs = preparedAtMs)
         cueTracker.reset()
+        pictureWatch.onNewMedia()
         val item = MediaItems.of(request)
         if (ExoPlayers.canPlay(item)) {
             player.setMediaItem(item, request.startPositionMs)
@@ -193,6 +206,8 @@ internal class ExoPlayerController(
         machine.detach()
         player.removeListener(cueTracker)
         cueTracker.reset()
+        player.removeListener(pictureWatch)
+        pictureWatch.release()
         collector.listeners.forEach(player::removeAnalyticsListener)
         readAhead?.close()
         job.cancel()
@@ -218,9 +233,12 @@ private fun <T> every(periodMs: Long, read: () -> T): Flow<T> = flow {
     }
 }
 
-/** What one snapshot of the stats reads off the player and the screen: the moment's buffer, tracks and counters. */
+/**
+ * What one snapshot of the stats reads off the player and the screen: the moment's buffer, tracks and counters, and the
+ * picture's part of the frame ([area]).
+ */
 @OptIn(UnstableApi::class)
-private fun ExoPlayer.readings(context: Context, parts: EngineParts, layout: PictureLayout) =
+private fun ExoPlayer.readings(context: Context, parts: EngineParts, layout: PictureLayout, area: PictureArea?) =
     EngineReadings(
         bufferedMs = totalBufferedDuration,
         display = DisplayDiagnostics(currentDisplayMode(context), displayHdrFormats(context)),
@@ -230,6 +248,7 @@ private fun ExoPlayer.readings(context: Context, parts: EngineParts, layout: Pic
         videoCounters = videoDecoderCounters?.also { it.ensureUpdated() },
         videoSize = videoSize,
         layout = layout,
+        pictureArea = area,
         nowMs = clock.elapsedRealtime(),
     )
 

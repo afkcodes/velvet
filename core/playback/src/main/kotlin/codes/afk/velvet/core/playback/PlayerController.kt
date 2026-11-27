@@ -39,6 +39,16 @@ public interface PlayerController {
      */
     public val cues: StateFlow<SubtitleCues>
 
+    /**
+     * The part of the video's frame its picture fills, for a film encoded with black bars in its frame (a 2.39:1 film
+     * stored at 16:9): measured from a handful of small copies of the frame on screen, early in each video and after a
+     * seek, and settled once several agree. [PictureArea.Whole] when the frame has none. Null while it is not known:
+     * before it settles, while no [PlayerSurface] shows the video, when the picture can't be copied (protected
+     * content), or when the copies disagree. A new video starts unknown; a seek can only widen it. [PlayerSurface]'s
+     * Fit fits this part to the screen.
+     */
+    public val pictureArea: StateFlow<PictureArea?>
+
     /** The playback position right now. Cheap: reads one number, so it can be called every frame or on a timer. */
     public fun currentPositionMs(): Long
 

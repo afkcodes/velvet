@@ -18,11 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
 import java.util.concurrent.Executor
@@ -98,24 +96,24 @@ public class VideoFrames {
         ready = false
     }
 
-    /** Where the video stands in the box the surface fills, in that box's pixels. */
-    internal var area: Rect by mutableStateOf(Rect.Zero)
+    /** Where the surface puts the video's frame in its box, zoom and all; null until it has laid it out. */
+    internal var placement: FramePlacement? by mutableStateOf(null)
 }
 
 /**
  * The latest copy of the video's picture, drawn where the video stands in a box as large as the surface's (see
- * [VideoFrames]). For a backdrop's recording, under glass: on screen the video itself is there.
+ * [VideoFrames]), placed as the surface places it, its zoom included. For a backdrop's recording, under glass: on
+ * screen the video itself is there.
  */
 @Composable
 public fun VideoStill(frames: VideoFrames, modifier: Modifier = Modifier) {
+    val placement = frames.placement
     Spacer(
-        modifier.drawBehind {
+        modifier.then(placement?.let { Modifier.placedAs(it) } ?: Modifier).drawBehind {
             val picture = frames.latest ?: return@drawBehind
-            val area = frames.area
             drawImage(
                 picture,
-                dstOffset = IntOffset(area.left.roundToInt(), area.top.roundToInt()),
-                dstSize = IntSize(area.width.roundToInt(), area.height.roundToInt()),
+                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
                 filterQuality = FilterQuality.Low,
             )
         }

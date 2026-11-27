@@ -54,6 +54,12 @@ public data class VideoDiagnostics(
     val decoder: DecoderDetails? = null,
     /** The decoder's frame counts; null while there is no decoder. */
     val frames: FrameCounts? = null,
+    /**
+     * The picture's own shape (width over height) when the film was encoded with bars in its frame, such as 2.39 for a
+     * scope film stored at 16:9 ([PlayerController.pictureArea]); null when the frame has none, or while that is not
+     * known.
+     */
+    val pictureAspect: Float? = null,
     /** How large the picture is drawn on the screen; null until the screen has laid it out. */
     val shown: ShownPicture? = null,
 )

@@ -111,7 +111,7 @@ device and the video, and never make viewing worse.
 
 | Feature | What it does |
 | --- | --- |
-| **Fill the screen without cropping** (building) | Velvet finds the black bars burned into a film's frame (a 2.39:1 film encoded at 16:9) and zooms just enough to remove them, never into the picture itself. Decided from the device's screen shape and the video's real picture area: on a 20:9 phone a scope film fills the screen; on a 16:9 TV, or for a film with no bars, nothing changes. |
+| **Fill the screen without cropping** (built; see `docs/specs/player.md`) | Velvet finds the black bars burned into a film's frame (a 2.39:1 film encoded at 16:9) and zooms just enough to remove them, never into the picture itself. Decided from the device's screen shape and the video's real picture area: on a 20:9 phone a scope film fills the screen; on a 16:9 TV, or for a film with no bars, nothing changes. |
 | **Chapters** | Chapter marks from the file (many remuxes have them) on the seek bar, and a way to jump to the next one. |
 | **Play on TV from the phone** | Choose a film on the phone and it starts on the Fire TV, with the phone as the remote. Comes with the TV build. |
 

@@ -94,6 +94,34 @@ class PlayerStatsTest {
     }
 
     @Test
+    fun `a film with bars in its frame says its picture's shape, and that Fit took the bars off the screen`() {
+        val scope =
+            hevc.copy(
+                widthPx = 1920,
+                heightPx = 1080,
+                details = VideoDetails(),
+                pictureAspect = 2.39f,
+                shown = ShownPicture(2400, 1004, PictureFit.Fit, barsRemoved = true),
+            )
+
+        assertEquals("1920 × 1080 · picture 2.39:1 · shown 2400 × 1004 (Fit, bars removed)", video(scope)["Size"])
+    }
+
+    @Test
+    fun `where the screen is as wide as the picture, Fit removes nothing and the stats say only the shape`() {
+        val scope =
+            hevc.copy(
+                widthPx = 1920,
+                heightPx = 1080,
+                details = VideoDetails(),
+                pictureAspect = 2.386f,
+                shown = ShownPicture(1920, 805, PictureFit.Fit),
+            )
+
+        assertEquals("1920 × 1080 · picture 2.39:1 · shown 1920 × 805 (Fit)", video(scope)["Size"])
+    }
+
+    @Test
     fun `a value wraps only between its parts, never inside one`() {
         val size = statsOf(PlaybackDiagnostics(video = hevc)).first().rows.first { it.label == "Size" }.value
 

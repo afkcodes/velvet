@@ -25,6 +25,7 @@ import codes.afk.velvet.feature.player.preview.PhoneSamples
 import codes.afk.velvet.feature.player.preview.PlayerSamples
 import codes.afk.velvet.feature.player.preview.PreviewLive
 import codes.afk.velvet.feature.player.preview.SampleLevels
+import codes.afk.velvet.feature.player.preview.ScopeInSixteenNine
 import codes.afk.velvet.feature.player.preview.phoneLive
 import codes.afk.velvet.feature.player.ui.phone.PlayerPhoneScreen
 import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
@@ -89,6 +90,12 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     fun pictureFit() {
         show(PhoneSamples.fit)
         capture("phone-player-fit")
+    }
+
+    @Test
+    fun aScopeFilmStoredAtSixteenByNineFillsTheWidthWithItsBarsPastTheScreensEdges() {
+        show(PhoneSamples.playing.copy(controlsVisible = false), phoneLive(bars = ScopeInSixteenNine))
+        capture("phone-player-fit-bars-removed")
     }
 
     @Test
@@ -279,6 +286,12 @@ class PlayerTvScreenshotTest : TvScreenshotTest() {
     private fun show(state: PlayerUiState, live: PreviewLive = PreviewLive()) {
         compose.setContent { VelvetTheme(FormFactor.Tv) { PlayerTvScreen(state, live, NoActions) } }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun aScopeFilmStoredAtSixteenByNineStaysAsItIsOnASixteenByNineScreen() {
+        show(PlayerSamples.playing.copy(controlsVisible = false), PreviewLive(bars = ScopeInSixteenNine))
+        capture("tv-player-fit-bars-kept")
     }
 
     @Test
