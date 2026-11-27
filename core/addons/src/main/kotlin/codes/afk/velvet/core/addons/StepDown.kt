@@ -70,7 +70,6 @@ private fun described(release: Release, details: List<SearchResult>, device: Pla
 private fun Described.canReplace(needBps: Long, height: Int?, languages: List<String>): Boolean {
     val bitrate = release.bitrateBps
     val own = release.quality.resolution?.height
-    val text = listOfNotNull(stream.text, detail?.filename).joinToString("\n")
     return bitrate != null &&
         bitrate <= needBps * (1 - OVERSHOOT_STEP) &&
         own != null &&

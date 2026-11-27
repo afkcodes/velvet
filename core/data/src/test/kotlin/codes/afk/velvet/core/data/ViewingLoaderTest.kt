@@ -57,8 +57,20 @@ class ViewingLoaderTest {
         preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
         choices.setAudioLanguage("tt0903747", "hin")
 
-        assertEquals(listOf("hin", "hi"), viewings.viewing(ContentType.Series, "tt0903747:2:5").first().audioLanguages)
-        assertEquals(listOf("eng", "en"), viewings.viewing(ContentType.Series, "tt7366338:1:1").first().audioLanguages)
+        val show = viewings.viewing(ContentType.Series, "tt0903747:2:5").first()
+        assertEquals(listOf("hin", "hi"), show.audioLanguages)
+        assertEquals("hin", show.titleLanguage)
+        val other = viewings.viewing(ContentType.Series, "tt7366338:1:1").first()
+        assertEquals(listOf("eng", "en"), other.audioLanguages)
+        assertEquals(null, other.titleLanguage)
+    }
+
+    @Test
+    fun `a show watched in Settings' own language has no language of its own for Play to lift`() = runTest {
+        preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
+        choices.setAudioLanguage("tt0903747", "eng")
+
+        assertEquals(null, viewings.viewing(ContentType.Series, "tt0903747:1:1").first().titleLanguage)
     }
 
     @Test

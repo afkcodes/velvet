@@ -33,7 +33,8 @@ constructor(
      *
      * The audio language is the one the viewer last picked by hand in the title (a show watched in Hindi), else
      * Settings'. It stands alone: ranking asks whether a release lacks every language it is given, so Settings' beside
-     * it would let a release in those count as well.
+     * it would let a release in those count as well. When it isn't Settings' own it is also the title's language
+     * ([Viewing.titleLanguage]), whose releases Play puts first.
      */
     public fun viewing(type: ContentType, videoId: String): Flow<Viewing> =
         combine(
@@ -42,7 +43,14 @@ constructor(
             speeds.current.map { it?.bitsPerSecond }.distinctUntilChanged(),
             flow { emit(runtime(type, videoId)) },
         ) { playback, picked, speed, runtime ->
-            Viewing(playback.quality, picked?.let(::spellingsOf) ?: playback.audioLanguageCodes(), speed, runtime)
+            val settings = playback.audioLanguageCodes()
+            Viewing(
+                quality = playback.quality,
+                audioLanguages = picked?.let(::spellingsOf) ?: settings,
+                speedBps = speed,
+                runtime = runtime,
+                titleLanguage = picked?.takeIf { it !in settings },
+            )
         }
 
     private suspend fun runtime(type: ContentType, videoId: String): Duration? =

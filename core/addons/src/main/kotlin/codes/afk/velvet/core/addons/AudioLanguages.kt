@@ -1,9 +1,11 @@
 package codes.afk.velvet.core.addons
 
 import java.util.Locale
+import java.util.MissingResourceException
 
-// The languages of a release's sound, as release names and the add-ons' descriptions say them. Ranking reads them only
-// to keep the viewer's language when the connection makes it choose another release (see ConnectionOrder.kt).
+// The languages of a release's sound, as release names and the add-ons' descriptions say them. Ranking reads them to
+// keep the viewer's language when the connection makes it choose another release (see ConnectionOrder.kt), and to put
+// first the releases in the language a title is watched in ([SpokenLanguage], see rankReleases).
 
 /** The languages read from release names, as two-letter codes: the common ones, and those of India's big releases. */
 private val KnownLanguages =
@@ -120,4 +122,43 @@ internal fun lacksLanguage(text: String, preferred: List<String>): Boolean {
     if (preferred.isEmpty() || ManyLanguages.containsMatchIn(text)) return false
     val named = audioLanguagesOf(text)
     return named.isNotEmpty() && named.none { it in preferred }
+}
+
+/** Every language the device knows, by its three-letter codes (`hin`, and `fre` beside `fra`), as two letters. */
+private val TwoLetterCodes: Map<String, String> by lazy {
+    Locale.getISOLanguages().mapNotNull { two -> threeLetterOf(two)?.let { it to two } }.toMap() + BibliographicCodes
+}
+
+private fun threeLetterOf(two: String): String? =
+    try {
+        Locale.forLanguageTag(two).isO3Language.takeIf { it.isNotEmpty() }
+    } catch (_: MissingResourceException) {
+        null
+    }
+
+/**
+ * One language as release names and the add-ons' descriptions say it: by its flag, its English name or its three-letter
+ * codes (`Hindi`, `HIN`, 🇮🇳), read as [audioLanguagesOf] reads them, and for a language that reading doesn't list, by
+ * its own name and codes. A bare two-letter code in a release's text is never read, as there: "HI" also says
+ * hearing-impaired, "IT" is a word. A release that names no language, or only "MULTi", does not name this one.
+ */
+internal class SpokenLanguage private constructor(private val code: String, private val words: Regex?) {
+    /** Whether [text] says a release's sound is in this language. */
+    fun isNamedIn(text: String): Boolean = code in audioLanguagesOf(text) || words?.containsMatchIn(text) == true
+
+    companion object {
+        /** [language] as a two- or three-letter code (`hi`, `hin`, `fre`); null for one the device doesn't know. */
+        fun of(language: String): SpokenLanguage? {
+            val lower = language.lowercase(Locale.ROOT)
+            val code = if (lower.length == 2) lower else TwoLetterCodes[lower] ?: return null
+            val name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH).takeIf { it.isNotBlank() }
+            val names =
+                (listOfNotNull(name, threeLetterOf(code)) + BibliographicCodes.filterValues { it == code }.keys)
+                    .filter { it.lowercase(Locale.ROOT) !in AmbiguousCodes && it.length > 2 }
+            return SpokenLanguage(
+                code,
+                names.takeIf { it.isNotEmpty() }?.let { word(it.joinToString("|", transform = Regex::escape)) },
+            )
+        }
+    }
 }

@@ -172,6 +172,32 @@ class ReleasePickerTest {
     }
 
     @Test
+    fun `a show watched in Hindi starts with a Hindi release, and one watched in Settings' own language as before`() =
+        runTest {
+            val choices = FakePlayerChoicesRepository()
+            val picker =
+                ReleasePicker(
+                    streams,
+                    preferences,
+                    holder,
+                    FakePlaybackCapabilities(),
+                    viewingLoader(preferences, choices = choices),
+                    Dispatchers.Unconfined,
+                )
+            preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
+            val english = stream("[TB+] Show.S01E02.1080p.WEB-DL.English", url = "https://cdn.example.net/e.mkv")
+            val hindi = stream("[TB+] Show.S01E02.1080p.WEB-DL.Hindi", url = "https://cdn.example.net/h.mkv")
+            streams.respond("tt5:1:2", snapshot(ok(aio, ready4k, english, hindi)))
+
+            choices.setAudioLanguage("tt5", "hin")
+            assertSame(hindi, picker.best(ContentType.Series, "tt5:1:2")?.stream)
+
+            // English is Settings' own: the few releases that say so are not lifted over the 4K that doesn't.
+            choices.setAudioLanguage("tt5", "eng")
+            assertSame(ready4k, picker.best(ContentType.Series, "tt5:1:2")?.stream)
+        }
+
+    @Test
     fun `it does not wait for slower add-ons once one release is there`() = runTest {
         // Torrentio never answers: the first release is what Play starts all the same.
         streams.respond(
