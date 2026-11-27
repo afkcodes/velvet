@@ -92,7 +92,13 @@ internal fun PhoneControls(
             Modifier.align(Alignment.BottomCenter).padding(start = BottomSide, end = BottomSide, bottom = BottomFoot),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PhoneScrubber(live, actions.transport::onScrubStart, actions.transport::onScrubEnd, Modifier.fillMaxWidth())
+            PhoneScrubber(
+                live,
+                state.chapters.list,
+                actions.transport::onScrubStart,
+                actions.transport::onScrubEnd,
+                Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(BarAbove))
             OptionsBar(state, actions, chrome.picture, chrome.anchors)
         }

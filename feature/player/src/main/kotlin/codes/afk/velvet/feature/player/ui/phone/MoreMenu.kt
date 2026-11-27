@@ -26,6 +26,7 @@ import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.feature.player.ChapterJump
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.R
@@ -57,14 +58,16 @@ private val FactsFoot = 8.dp
 private const val BIG_STEP = 10
 
 /**
- * More (the mock's `pl-more`): the rest of the player one tap away, each with what it is set to: the sleep timer, the
- * two delays, the stats, and what the release playing is.
+ * More (the mock's `pl-more`): the rest of the player one tap away, each with what it is set to: the chapters when the
+ * file has them (which open on the app's sheet), the sleep timer, the two delays, the stats, and what the release
+ * playing is.
  */
 @Composable
 internal fun ColumnScope.MoreMenu(more: PopContent.More, actions: PlayerActions) {
     val tuning = more.tuning
     val sleep =
         tuning.sleepMinutesLeft?.let { stringResource(R.string.player_sleep_left, it) } ?: sleepName(tuning.sleep)
+    ChaptersItem(more, actions)
     MenuItem(
         stringResource(R.string.player_sleep),
         sleep,
@@ -112,6 +115,29 @@ internal fun ColumnScope.MoreMenu(more: PopContent.More, actions: PlayerActions)
             icon = RemixIcon.Info,
         )
     }
+}
+
+/**
+ * The chapters' row, with where the playhead is among them ("3 of 12"): the popover goes and the chapters rise on the
+ * app's sheet. Only for a file with chapters, and only where there is a sheet.
+ */
+@Composable
+private fun ChaptersItem(more: PopContent.More, actions: PlayerActions) {
+    val chapters = more.chapters
+    if (chapters.list.isEmpty()) return
+    val show = rememberShowChapters(chapters) { actions.transport.onChapter(ChapterJump.To(it)) } ?: return
+    val count = chapters.list.size
+    MenuItem(
+        stringResource(R.string.player_chapters),
+        chapters.current?.let { stringResource(R.string.player_chapter_of, it + 1, count) } ?: count.toString(),
+        on = false,
+        onClick = {
+            actions.controls.onClosePanel()
+            show()
+        },
+        modifier = Modifier.testTag("player:more-chapters"),
+        icon = RemixIcon.Chapters,
+    )
 }
 
 /** The audio or the subtitle delay: earlier and later either side of the value, 10 ms a tap and 100 ms a long press. */

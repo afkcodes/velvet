@@ -75,6 +75,9 @@ internal enum class PlayerPanel {
 
     /** What the release playing is: its file, size, source and add-on. */
     About,
+
+    /** The video's chapters, to jump to one (TV; the phone lists them on the app's sheet). */
+    Chapters,
 }
 
 /**
@@ -177,6 +180,8 @@ internal data class PlayerUiState(
     val skip: SkipUi? = null,
     /** The notice that the player stepped down to keep playing, or the pill offering to; null otherwise. */
     val stepDown: StepDownUi? = null,
+    /** The video's chapters (marked on the seek bar, listed to jump to) and the one playing; none for most files. */
+    val chapters: ChaptersUi = ChaptersUi(),
     /**
      * The episode after this one, by its video id, once the series' episodes are known; null for a film or the last.
      */

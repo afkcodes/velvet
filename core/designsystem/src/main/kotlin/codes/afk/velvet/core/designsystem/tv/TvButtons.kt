@@ -108,7 +108,7 @@ public fun TvIconButton(
 
 /**
  * A 46 dp circle button for TV with only an [icon], for controls over video, in the fill of [style]. The icon is the
- * fill while the button is focused.
+ * fill while the button is focused. [onLongClick], when given, is what holding OK does (the screen shows its hint).
  */
 @Composable
 public fun TvCircleIconButton(
@@ -117,12 +117,14 @@ public fun TvCircleIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Secondary,
+    onLongClick: (() -> Unit)? = null,
 ) {
     TvButtonSurface(
         onClick = onClick,
         fill = style.container(),
         shape = VelvetShapes.circle,
         modifier = modifier.size(ButtonHeight),
+        onLongClick = onLongClick,
     ) { focused ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             VelvetIcon(
@@ -164,7 +166,7 @@ public fun TvRoundButton(
 
 /**
  * The tv-material `Surface` every TV button shares: Velvet's fill, Marquee's focus lift, no border, no glow. [content]
- * is told whether the button is focused, so its icon can switch to the fill.
+ * is told whether the button is focused, so its icon can switch to the fill. [onLongClick] is a held OK's.
  */
 @Composable
 internal fun TvButtonSurface(
@@ -172,12 +174,14 @@ internal fun TvButtonSurface(
     fill: Color,
     shape: Shape,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused = interactions.collectIsFocusedAsState().value
     Surface(
         onClick = onClick,
+        onLongClick = onLongClick,
         modifier = modifier.tvFocusLift(interactions, shape),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors =

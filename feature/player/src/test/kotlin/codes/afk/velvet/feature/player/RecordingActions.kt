@@ -56,6 +56,15 @@ internal class RecordingActions(pip: Boolean = true) {
 
                     override fun onSelectSubtitle(id: TrackId?) =
                         note("subtitle(${id?.let { "${it.groupIndex}, ${it.trackIndex}" }})")
+
+                    override fun onChapter(jump: ChapterJump) =
+                        note(
+                            when (jump) {
+                                is ChapterJump.To -> "chapter(${jump.index})"
+                                ChapterJump.Next -> "nextChapter"
+                                ChapterJump.Previous -> "previousChapter"
+                            }
+                        )
                 },
             moments =
                 object : MomentActions {
