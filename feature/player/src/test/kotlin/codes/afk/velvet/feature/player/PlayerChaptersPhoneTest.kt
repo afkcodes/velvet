@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.down
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.moveTo
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -99,6 +100,27 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
 
         compose.onNodeWithTag("player:more-chapters").assertExists()
         capture("phone-player-chapters-more")
+    }
+
+    @Test
+    fun withSixRowsMoreReachesWhereTheEndCirclesStandSoTheyStepAsideAndComeBackToWorkWhenItCloses() {
+        show(PhoneSamples.withChapters)
+        val lock = compose.onNodeWithTag("player:lock").getBoundsInRoot()
+
+        state = PhoneSamples.moreWithChapters
+        compose.waitForIdle()
+
+        // More with the chapters and About rises past the circles' foot: they are gone while it is open.
+        assertTrue(compose.onNodeWithTag("player:popover").getBoundsInRoot().top < lock.bottom)
+        compose.onNodeWithTag("player:pip").assertDoesNotExist()
+        compose.onNodeWithTag("player:lock").assertDoesNotExist()
+
+        state = PhoneSamples.withChapters
+        compose.waitForIdle()
+        compose.onNodeWithTag("player:pip").performClick()
+        compose.onNodeWithTag("player:lock").performClick()
+
+        assertEquals(listOf("enterPictureInPicture", "lock"), recorder.calls)
     }
 
     @Test
