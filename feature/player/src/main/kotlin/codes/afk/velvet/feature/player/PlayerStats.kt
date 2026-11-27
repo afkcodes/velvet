@@ -111,16 +111,13 @@ private fun networkRows(network: NetworkDiagnostics, context: StatsContext): Lis
                 connections.takeIf { it > 0 }?.let { if (it == 1) "1 connection" else "$it connections" },
             )
             .joinToString(STAT_SEPARATOR)
-    val started = network.startupMs
     return listOfNotNull(
         speed.takeIf { it.isNotEmpty() }?.let { StatRow("Download", it) },
         usual?.let { StatRow("Usual speed", "${megabits(it.bitsPerSecond)} (${transportName(it.transport)})") },
         bytesLabel(network.downloadedBytes)?.let { StatRow("Downloaded", it) },
         StatRow("Buffer", bufferWords(network)),
-        StatRow("Stalls", stallWords(network)).takeIf { started != null },
-        started?.let { StatRow("Startup", "${secondsLabel(it)} to first frame") },
-        context.steppedDown?.let { StatRow("Stepped down", stepWords(it)) },
-    )
+        StatRow("Stalls", stallWords(network)).takeIf { network.startupMs != null },
+    ) + startRows(network) + listOfNotNull(context.steppedDown?.let { StatRow("Stepped down", stepWords(it)) })
 }
 
 /**

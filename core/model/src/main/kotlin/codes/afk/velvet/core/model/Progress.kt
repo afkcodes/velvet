@@ -31,3 +31,14 @@ public val WatchProgress.isWatched: Boolean
 /** Started and not yet watched to the end. */
 public val WatchProgress.isInProgress: Boolean
     get() = position.isPositive() && !isWatched
+
+/** Less than this far in is nothing worth resuming: the video starts from the beginning. */
+private const val MIN_RESUME_MS = 10_000L
+
+/**
+ * Where a player resumes this video: where the viewer stopped, unless that is too little to be worth resuming or the
+ * video is watched; null then, and it starts from the beginning. The player and the title page's warm-up start from it
+ * alike.
+ */
+public val WatchProgress.resumeAtMs: Long?
+    get() = position.inWholeMilliseconds.takeIf { it >= MIN_RESUME_MS && !isWatched }

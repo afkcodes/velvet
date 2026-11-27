@@ -51,9 +51,10 @@ constructor(
      * with its best release.
      */
     suspend fun forResume(type: ContentType, videoId: String): NavKey {
-        chosen.get(videoId)?.let {
-            return Player(type.value, videoId, it.title)
-        }
+        if (picker.handAgain(videoId))
+            chosen.get(videoId)?.let {
+                return Player(type.value, videoId, it.title)
+            }
         return start(type, videoId, videoInfo.info(type, videoId)?.name ?: videoId)
     }
 

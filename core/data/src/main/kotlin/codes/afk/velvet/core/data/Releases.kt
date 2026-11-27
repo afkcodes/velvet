@@ -92,8 +92,16 @@ constructor(
     }
 }
 
-/** This release as the player is handed it: with the viewer's language choices, ready for [ChosenStreamHolder]. */
-public fun Release.toChosen(videoId: String, title: String, playback: PlaybackPreferences): ChosenStream =
+/**
+ * This release as the player is handed it: with the viewer's language choices, ready for [ChosenStreamHolder]; [marks]
+ * say when the start was asked for and the release chosen.
+ */
+public fun Release.toChosen(
+    videoId: String,
+    title: String,
+    playback: PlaybackPreferences,
+    marks: StartMarks? = null,
+): ChosenStream =
     ChosenStream(
         videoId = videoId,
         title = title,
@@ -102,6 +110,7 @@ public fun Release.toChosen(videoId: String, title: String, playback: PlaybackPr
         preferredAudioLanguages = playback.audioLanguageCodes(),
         preferredSubtitleLanguages = playback.subtitleLanguageCodes(),
         release = this,
+        marks = marks,
     )
 
 /** A three-letter code's two-letter twin (`fra` to `fr`), for the languages the device knows. */

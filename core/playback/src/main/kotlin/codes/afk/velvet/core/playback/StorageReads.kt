@@ -99,7 +99,8 @@ internal class ReadCursor {
  *
  * A cache that fails while it is read or written is passed by: `FLAG_IGNORE_CACHE_ON_ERROR` makes the player's retry of
  * the failed load read from [upstream] alone. Only [upstream] touches the network, so the download meter on it counts
- * network bytes and never what is read back from storage.
+ * network bytes and never what is read back from storage. The first bytes the player reads of the media, from storage
+ * or the network, are when its start's link answered ([start]).
  */
 @OptIn(UnstableApi::class)
 internal class StorageReads(
@@ -107,6 +108,7 @@ internal class StorageReads(
     private val storage: MediaStorage?,
     private val cursor: ReadCursor,
     private val plan: ReadAheadPlan = ReadAheadPlan(),
+    private val start: StartTrace? = null,
 ) : DataSource.Factory {
     override fun createDataSource(): DataSource = RoutedSource()
 
@@ -115,6 +117,7 @@ internal class StorageReads(
         private var direct: DataSource? = null
         private var stored: DataSource? = null
         private var current: DataSource? = null
+        private var asked: Uri? = null
 
         override fun addTransferListener(transferListener: TransferListener) {
             listeners += transferListener
@@ -126,11 +129,12 @@ internal class StorageReads(
             val cache = if (StorageKeys.isStored(dataSpec.key)) storage?.cacheWithin(CACHE_WAIT_MS) else null
             val source = if (cache == null) direct ?: newDirect() else stored ?: newStored(cache)
             current = source
+            asked = dataSpec.uri
             return source.open(dataSpec)
         }
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-            checkNotNull(current).read(buffer, offset, length)
+            checkNotNull(current).read(buffer, offset, length).also { if (it > 0) start?.read(asked) }
 
         override fun getUri(): Uri? = current?.uri
 

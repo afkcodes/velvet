@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.data.StartMarks
 import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackStatus
@@ -77,11 +78,12 @@ internal class FailureModel(
     /** Plays the release that was kept ready, from where the failed one stopped. */
     fun playAlternative() {
         val release = alternative ?: return
+        val asked = StartMarks.at(services.time.markNow())
         scope.launch {
             val playing = session.playing.value ?: return@launch
             val playback = services.preferences.preferences.first().playback
             session.begin(
-                release.toChosen(playing.videoId, playing.choice.title, playback),
+                release.toChosen(playing.videoId, playing.choice.title, playback, asked),
                 playing.videoId,
                 StartAt.Position(stoppedAtMs),
             )

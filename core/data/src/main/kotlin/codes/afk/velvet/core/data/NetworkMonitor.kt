@@ -29,6 +29,13 @@ public interface NetworkMonitor {
      * null while it has none, or one of another kind. Only the kind: knowing which Wi-Fi would take a permission.
      */
     public val transport: Flow<Transport?>
+
+    /**
+     * True while the network the device uses costs by the byte (mobile data, or a hotspot the system marks metered),
+     * following changes (the current state first); true with no network. A start got ready ahead then fetches its link
+     * and index, not its media.
+     */
+    public val isMetered: Flow<Boolean>
 }
 
 @Singleton
@@ -57,6 +64,11 @@ internal class ConnectivityNetworkMonitor @Inject constructor(@ApplicationContex
     override val isOnline: Flow<Boolean> = capabilities.map { it?.hasInternet() == true }.distinctUntilChanged()
 
     override val transport: Flow<Transport?> = capabilities.map { it?.transport() }.distinctUntilChanged()
+
+    override val isMetered: Flow<Boolean> =
+        capabilities
+            .map { it?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) != true }
+            .distinctUntilChanged()
 }
 
 private fun NetworkCapabilities.hasInternet(): Boolean = hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)

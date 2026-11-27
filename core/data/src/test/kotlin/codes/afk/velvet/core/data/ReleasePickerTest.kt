@@ -2,6 +2,7 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.AddonResponse
 import codes.afk.velvet.core.addons.AddonResponses
+import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
@@ -20,11 +21,17 @@ import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
+import codes.afk.velvet.core.testing.FakeSubtitleRepository
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
+import codes.afk.velvet.core.testing.startLookups
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.subtitle
 import codes.afk.velvet.core.testing.viewingLoader
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -49,6 +56,8 @@ class ReleasePickerTest {
             FakePlaybackCapabilities(),
             viewingLoader(preferences),
             Dispatchers.Unconfined,
+            startLookups(),
+            TimeSource.Monotonic,
         )
     private val aio = addon("AIOStreams", isAiostreams = true)
     private val torrentio = addon("Torrentio")
@@ -79,7 +88,16 @@ class ReleasePickerTest {
 
     // A phone whose Dolby Vision decoder takes 5 and 8 but not 7 (the POCO F4), and one that cannot decode AV1.
     private fun pickerOn(device: FakePlaybackCapabilities) =
-        ReleasePicker(streams, preferences, holder, device, viewingLoader(preferences), Dispatchers.Unconfined)
+        ReleasePicker(
+            streams,
+            preferences,
+            holder,
+            device,
+            viewingLoader(preferences),
+            Dispatchers.Unconfined,
+            startLookups(),
+            TimeSource.Monotonic,
+        )
 
     private val phone =
         FakePlaybackCapabilities(dolbyVision = mapOf(DolbyVisionProfile.Profile7 to DolbyVisionPlayback.BaseLayer))
@@ -128,6 +146,8 @@ class ReleasePickerTest {
                     FakePlaybackCapabilities(),
                     viewings,
                     Dispatchers.Unconfined,
+                    startLookups(),
+                    TimeSource.Monotonic,
                 )
             // Over the title's 120 minutes: 60 GB is about 67 Mb/s, 12 GB about 13.
             val bigRemux = remux.copy(hints = remux.hints.copy(videoSize = 60_000_000_000))
@@ -185,5 +205,46 @@ class ReleasePickerTest {
 
         assertFalse(picker.start(ContentType.Movie, "tt1", "Dune"))
         assertNull(holder.get("tt1"))
+    }
+
+    private val time = TestTimeSource()
+    private val asked = FakeSubtitleRepository()
+
+    private fun timedPicker() =
+        ReleasePicker(
+            streams,
+            preferences,
+            holder,
+            FakePlaybackCapabilities(),
+            viewingLoader(preferences),
+            Dispatchers.Unconfined,
+            startLookups(asked),
+            time,
+        )
+
+    @Test
+    fun `handing a release over marks when it was asked for and chosen, and asks for its subtitles at once`() =
+        runTest {
+            val named = ready4k.copy(hints = ready4k.hints.copy(filename = "Dune.2021.mkv"))
+            val release = releaseOf(aio, 0, named, null)
+            val tapped = time.markNow()
+            time += 300.milliseconds
+
+            timedPicker().hand(ContentType.Movie, "tt1", "Dune", release, tapped)
+
+            assertEquals(300L, holder.get("tt1")?.marks?.choosingMs)
+            assertEquals(listOf("tt1"), asked.requests)
+            assertEquals(mapOf("filename" to "Dune.2021.mkv"), asked.extras.single())
+        }
+
+    @Test
+    fun `starting the release held in memory again marks it asked for now`() = runTest {
+        val picker = timedPicker()
+        picker.hand(ContentType.Movie, "tt1", "Dune", releaseOf(aio, 0, ready4k, null), time.markNow() - 5.seconds)
+
+        assertTrue(picker.handAgain("tt1"))
+
+        assertEquals(0L, holder.get("tt1")?.marks?.choosingMs)
+        assertFalse(picker.handAgain("tt2"))
     }
 }

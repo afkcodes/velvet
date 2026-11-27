@@ -62,7 +62,10 @@ constructor(
     private val stepDown = StepDownModel(request, controller, services, session, sameSecond, local)
     private val failure = FailureModel(request, controller, services, session, local, viewModelScope)
     private val upNext = UpNextModel(request, controller, services, session, local, viewModelScope)
-    private val episodes = EpisodesModel(request, services, session, local, viewModelScope)
+    private val episodes =
+        EpisodesModel(request, services, session, local, viewModelScope) { videoId ->
+            upNext.found?.takeIf { it.videoId == videoId }?.release
+        }
     private val tuningModel = TuningModel(controller, services, session, local, viewModelScope)
     private val skips =
         SkipModel(controller, local, session.playing.map { it?.videoId }, services.introTimings::timings)

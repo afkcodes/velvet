@@ -21,8 +21,10 @@ import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
+import codes.afk.velvet.core.testing.startLookups
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.viewingLoader
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -48,6 +50,8 @@ class PlayLauncherTest {
                 FakePlaybackCapabilities(),
                 viewingLoader(meta = meta),
                 Dispatchers.Unconfined,
+                startLookups(),
+                TimeSource.Monotonic,
             ),
             watchlist,
         )

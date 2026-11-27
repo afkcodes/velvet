@@ -14,6 +14,7 @@ import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.test.utils.FakeDataSource
+import codes.afk.velvet.core.model.PlaybackRequest
 import codes.afk.velvet.core.model.Subtitle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

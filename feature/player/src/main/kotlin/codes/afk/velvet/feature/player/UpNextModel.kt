@@ -1,11 +1,17 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.addons.opensWithoutFetching
 import codes.afk.velvet.core.data.EpisodeRelease
+import codes.afk.velvet.core.data.StartMarks
+import codes.afk.velvet.core.data.playbackRequestOf
 import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerController
+import codes.afk.velvet.core.playback.WarmDepth
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -34,8 +40,10 @@ private fun cardOf(next: NextUp, secondsLeft: Int) =
 
 /**
  * The end of an episode. Near the credits it finds the next episode's release (the same one, by `bingeGroup`, else the
- * best), offers it with a [COUNTDOWN_SECONDS]-second countdown and plays it by itself; "Watch credits" cancels. After
- * [STILL_WATCHING_AFTER] episodes played by themselves with no touch it pauses before the next and asks.
+ * best) and gets its start ready ([StartWarmer], from the beginning, with its subtitles and what it is), so the next
+ * episode starts from storage; it offers it with a [COUNTDOWN_SECONDS]-second countdown and plays it by itself; "Watch
+ * credits" cancels. After [STILL_WATCHING_AFTER] episodes played by themselves with no touch it pauses before the next
+ * and asks. The controls' Next plays the release found for that episode ([found]).
  *
  * Does nothing for a film, for the last episode, for an episode not out yet, or while the sleep timer is set to the end
  * of the episode.
@@ -53,6 +61,10 @@ internal class UpNextModel(
     private var offered: NextUp? = null
     private var asking: NextUp? = null
 
+    /** The next episode and the release found for it before the credits (and likely got ready); null before. */
+    var found: FoundNext? = null
+        private set
+
     /** Any touch or key starts the count of episodes that played by themselves over. */
     suspend fun resetOnTouch() {
         local.map { it.interactions }.distinctUntilChanged().drop(1).collect { autoPlayed = 0 }
@@ -64,7 +76,15 @@ internal class UpNextModel(
             watchingCredits = false
             offered = null
             asking = null
-            prepare(playing)?.let { offer(it.up, it.creditsMs) }
+            found = null
+            coroutineScope {
+                prepare(playing)?.let { prepared ->
+                    val next = prepared.up
+                    found = FoundNext(next.video.id, next.release)
+                    launch { services.warmNext(request, next.video.id, next.release.release) }
+                    offer(next, prepared.creditsMs)
+                }
+            }
         }
     }
 
@@ -136,9 +156,10 @@ internal class UpNextModel(
     }
 
     private fun play(next: NextUp) {
+        val asked = StartMarks.at(services.time.markNow())
         scope.launch {
             val playback = services.preferences.preferences.first().playback
-            val choice = next.release.release.toChosen(next.video.id, request.title, playback)
+            val choice = next.release.release.toChosen(next.video.id, request.title, playback, asked)
             session.begin(choice, next.video.id, StartAt.Beginning)
         }
     }
@@ -162,6 +183,24 @@ internal class UpNextModel(
         asking = null
         local.update { it.copy(stillWatching = null) }
         if (keep) play(next)
+    }
+}
+
+/** The next episode, [videoId], and the [release] found for it. */
+internal class FoundNext(val videoId: String, val release: EpisodeRelease)
+
+/**
+ * Gets [release]'s start of the next episode, [videoId], ready while this one plays: its subtitles and what it is, and,
+ * when it opens without a debrid service fetching it and the storage buffer keeps it, its link, header, index and first
+ * seconds (only the link, header and index on a metered network). This near the credits the episode playing has its
+ * buffer full, so the few megabytes don't starve it.
+ */
+private suspend fun PlayerServices.warmNext(request: PlayerRequest, videoId: String, release: Release) {
+    val choice = release.toChosen(videoId, request.title, preferences.preferences.first().playback)
+    lookups.warm(request.type, choice)
+    val start = playbackRequestOf(choice, null, 0)?.takeIf { release.opensWithoutFetching && warmer.keeps(it) }
+    if (start != null) {
+        warmer.warm(start, if (network.isMetered.first()) WarmDepth.Index else WarmDepth.Start, besidePlayer = true)
     }
 }
 

@@ -12,10 +12,12 @@ import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakeNetworkMonitor
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeQualityRepository
+import codes.afk.velvet.core.testing.FakeStartWarmer
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
 import codes.afk.velvet.core.testing.FakeTitleArtRepository
@@ -23,9 +25,11 @@ import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
+import codes.afk.velvet.core.testing.startLookups
 import codes.afk.velvet.core.testing.subtitle
 import codes.afk.velvet.core.testing.viewingLoader
 import codes.afk.velvet.core.ui.ArtworkAnalysis
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -46,6 +50,8 @@ abstract class DetailViewModelTestBase {
     internal val watchlist = FakeWatchlistRepository()
     internal val quality = FakeQualityRepository()
     internal val speeds = FakeConnectionSpeedRepository()
+    internal val warmer = FakeStartWarmer()
+    internal val network = FakeNetworkMonitor()
     internal var darkLogos = true
 
     /** When set, looking at a logo waits for this answer. */
@@ -90,6 +96,8 @@ abstract class DetailViewModelTestBase {
                     FakePlaybackCapabilities(),
                     viewingLoader(preferences, speeds, meta),
                     main.dispatcher,
+                    startLookups(),
+                    TimeSource.Monotonic,
                 ),
                 quality,
                 FakePlaybackCapabilities(),
@@ -97,6 +105,7 @@ abstract class DetailViewModelTestBase {
             ),
             TitleMarks(progress, watchlist, CardActions(progress, watchlist, meta, FixedClock())),
             FixedClock(),
+            PlayWarming(warmer, startLookups(subtitles, meta), network),
         )
 
     internal suspend fun ReceiveTurbine<DetailUiState>.page(): DetailUiState.Loaded =

@@ -16,6 +16,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.ui.qualityBadges
 import javax.inject.Inject
+import kotlin.time.ComparableTimeMark
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -80,11 +81,20 @@ constructor(
 
     /**
      * Hands [release] of [videoId] (of the title called [title]) to the player, with the subtitles the add-on offered
-     * with it and the viewer's languages. Call it right before opening the player.
+     * with it and the viewer's languages; the viewer asked for it at [tapped]. Call it right before opening the player.
      */
-    suspend fun choose(videoId: String, title: String, release: Release) {
-        picker.hand(videoId, title, release)
+    suspend fun choose(
+        type: ContentType,
+        videoId: String,
+        title: String,
+        release: Release,
+        tapped: ComparableTimeMark,
+    ) {
+        picker.hand(type, videoId, title, release, tapped)
     }
+
+    /** Now, as when the viewer asked for a start: its timeline runs from here. */
+    fun tapped(): ComparableTimeMark = picker.markTap()
 
     private suspend fun hasCaptions(type: ContentType, videoId: String): Boolean =
         (subtitles.subtitles(type, videoId) as? Outcome.Success)?.value.orEmpty().values.any { it.isNotEmpty() }

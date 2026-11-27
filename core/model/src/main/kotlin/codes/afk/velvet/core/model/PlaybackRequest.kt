@@ -1,12 +1,9 @@
-package codes.afk.velvet.core.playback
-
-import codes.afk.velvet.core.model.ClearKeyInfo
-import codes.afk.velvet.core.model.StreamHints
-import codes.afk.velvet.core.model.StreamSource
-import codes.afk.velvet.core.model.Subtitle
+package codes.afk.velvet.core.model
 
 /**
- * What to play. The link and the headers can carry debrid tokens, so [toString] prints neither.
+ * What to play. The link and the headers can carry debrid tokens, so [toString] prints neither. Plain data, so the data
+ * layer builds it (one mapping for the player and the warm-up, which must file the release under the same key) and the
+ * player's module plays it.
  *
  * @property requestHeaders sent with every request to the stream's host (the add-on's `proxyHeaders`).
  * @property startPositionMs where to begin, such as the saved resume position.
@@ -16,6 +13,8 @@ import codes.afk.velvet.core.model.Subtitle
  * @property title shown by the system's "Now playing" and media controls.
  * @property release names the release apart from its link, so what the storage buffer holds of it outlives the link;
  *   null when nothing names it, and the link (without its query) stands in.
+ * @property lead what the start took before the player was asked to prepare it, for the start's timeline; null when
+ *   nobody measured it (a link opened again to mend it).
  */
 public data class PlaybackRequest(
     val url: String,
@@ -27,6 +26,7 @@ public data class PlaybackRequest(
     val preferredSubtitleLanguages: List<String> = emptyList(),
     val clearKey: ClearKeyInfo? = null,
     val release: ReleaseIdentity? = null,
+    val lead: StartLead? = null,
 ) {
     override fun toString(): String =
         "PlaybackRequest(title=$title, headers=${requestHeaders.keys}, startPositionMs=$startPositionMs, " +
@@ -60,4 +60,16 @@ public data class PlaybackRequest(
                 release = release,
             )
     }
+}
+
+/**
+ * What a start took before the player was asked to prepare it, so its timeline runs from the viewer's tap (or the next
+ * episode's turn): from the tap until the release was chosen ([choosingMs]), from then until the player opened
+ * ([openingMs]), and from then until prepare was called ([preparingMs]). A step that was not part of this start is
+ * null: the next episode needs no choosing and no opening, as its release was found before and the player is open.
+ */
+public data class StartLead(val choosingMs: Long?, val openingMs: Long?, val preparingMs: Long) {
+    /** All of it. */
+    public val totalMs: Long
+        get() = (choosingMs ?: 0) + (openingMs ?: 0) + preparingMs
 }

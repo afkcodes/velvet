@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.data.EpisodeRelease
+import codes.afk.velvet.core.data.StartMarks
 import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.model.WatchProgress
 import kotlinx.coroutines.CoroutineScope
@@ -18,7 +20,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The season's episodes while the episodes panel is open: each watched, in progress, unwatched or playing, following
- * what is saved. Choosing one plays it in the best release (the same one the series is in, when the add-ons offer it).
+ * what is saved. Choosing one plays it in the best release (the same one the series is in, when the add-ons offer it);
+ * the next episode plays in the release up-next already found for it ([foundFor]), whose start is likely ready.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: the list follows the panel, the season and what plays
 internal class EpisodesModel(
@@ -27,6 +30,7 @@ internal class EpisodesModel(
     private val session: PlayerSession,
     private val local: MutableStateFlow<Local>,
     private val scope: CoroutineScope,
+    private val foundFor: (String) -> EpisodeRelease?,
 ) {
     /** The season the viewer switched to; null follows the season of what plays. */
     private val chosenSeason = MutableStateFlow<Int?>(null)
@@ -65,12 +69,21 @@ internal class EpisodesModel(
 
     /** Plays [videoId] in the best release; the panel closes once it starts. Nothing happens when nothing plays it. */
     fun play(videoId: String) {
+        val tapped = services.time.markNow()
         scope.launch {
             val current = session.playing.value ?: return@launch
             if (videoId == current.videoId) return@launch close()
-            val found = services.releases.forEpisode(request.type, videoId, current.choice.bingeGroup) ?: return@launch
+            val found =
+                foundFor(videoId)
+                    ?: services.releases.forEpisode(request.type, videoId, current.choice.bingeGroup)
+                    ?: return@launch
             val playback = services.preferences.preferences.first().playback
-            session.begin(found.release.toChosen(videoId, current.choice.title, playback), videoId, StartAt.Prompt)
+            val marks = StartMarks(tapped, services.time.markNow())
+            session.begin(
+                found.release.toChosen(videoId, current.choice.title, playback, marks),
+                videoId,
+                StartAt.Prompt,
+            )
             chosenSeason.value = null
         }
     }

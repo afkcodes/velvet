@@ -6,6 +6,7 @@ import codes.afk.velvet.core.model.Subtitle
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.ComparableTimeMark
 
 /**
  * The release the viewer chose for [videoId], with what the player needs besides the link: [subtitles] the add-on
@@ -15,6 +16,8 @@ import javax.inject.Singleton
  * @property release what is known of the release (its add-on, quality, service, size and name), when the list knew.
  * @property creditsStartMs where the credits begin when the add-on says so (the protocol has no field for it yet, so
  *   nothing sets it today); the player falls back to the container's chapters, then to the last 40 seconds.
+ * @property marks when the viewer asked for this start and when its release was chosen, for the start's timeline; null
+ *   when nobody measured it.
  */
 public class ChosenStream(
     public val videoId: String,
@@ -25,7 +28,22 @@ public class ChosenStream(
     public val preferredSubtitleLanguages: List<String>,
     public val release: Release? = null,
     public val creditsStartMs: Long? = null,
+    public val marks: StartMarks? = null,
 ) {
+    /** This choice, asked for again: [marks] say when. */
+    public fun askedAgain(marks: StartMarks): ChosenStream =
+        ChosenStream(
+            videoId,
+            title,
+            stream,
+            subtitles,
+            preferredAudioLanguages,
+            preferredSubtitleLanguages,
+            release,
+            creditsStartMs,
+            marks,
+        )
+
     /**
      * What ties this release to the other episodes of its series, so the next one can follow on in the same release.
      */
@@ -33,6 +51,22 @@ public class ChosenStream(
         get() = stream.hints.bingeGroup
 
     override fun toString(): String = "ChosenStream(videoId=$videoId, title=$title)"
+}
+
+/**
+ * When a start was asked for ([tapped]: Play, a source, a card's Resume, the next episode's turn) and when its release
+ * was chosen ([chosen]), on one monotonic clock: the start's timeline runs from the tap, through the wait for the
+ * add-ons' answers, to the first frame.
+ */
+public class StartMarks(public val tapped: ComparableTimeMark, public val chosen: ComparableTimeMark) {
+    /** From the tap until the release was chosen. */
+    public val choosingMs: Long
+        get() = (chosen - tapped).inWholeMilliseconds
+
+    public companion object {
+        /** A start whose release was known when it was asked for, [now]. */
+        public fun at(now: ComparableTimeMark): StartMarks = StartMarks(now, now)
+    }
 }
 
 /**

@@ -61,10 +61,14 @@ internal val Release.key: String
 internal fun badgesOf(sources: VideoSources?): ImmutableList<String> = qualityBadges(sources?.summary)
 
 /**
- * The list of sources for [sources], showing [filter]'s rows. A filter whose resolution is no longer offered shows
- * every release instead.
+ * The list of sources for [sources], showing [filter]'s rows, the row [pick] (a row key) marked as what Play picks: the
+ * first, unless Play passes it over. A filter whose resolution is no longer offered shows every release instead.
  */
-internal fun sourcesContentOf(sources: VideoSources?, filter: SourceFilter): SourcesContent {
+internal fun sourcesContentOf(
+    sources: VideoSources?,
+    filter: SourceFilter,
+    pick: String? = sources?.releases?.firstOrNull()?.key,
+): SourcesContent {
     val answered = sources?.results?.sources?.answered ?: return SourcesContent.Searching
     val notices =
         answered
@@ -72,14 +76,19 @@ internal fun sourcesContentOf(sources: VideoSources?, filter: SourceFilter): Sou
             .map { "No answer from ${it.addon.manifest.name}" }
             .toImmutableList()
     return when {
-        sources.releases.isNotEmpty() -> found(sources, filter, notices)
+        sources.releases.isNotEmpty() -> found(sources, filter, notices, pick)
         !sources.isComplete -> SourcesContent.Searching
         answered.isNotEmpty() && notices.size == answered.size -> SourcesContent.Failed(notices)
         else -> SourcesContent.NoneFound(notices)
     }
 }
 
-private fun found(sources: VideoSources, filter: SourceFilter, notices: ImmutableList<String>): SourcesContent.Found {
+private fun found(
+    sources: VideoSources,
+    filter: SourceFilter,
+    notices: ImmutableList<String>,
+    pick: String?,
+): SourcesContent.Found {
     val releases = sources.releases
     val byResolution = releases.groupingBy { it.quality.resolution }.eachCount()
     val offered = Resolution.entries.filter { (byResolution[it] ?: 0) > 0 }
@@ -97,9 +106,8 @@ private fun found(sources: VideoSources, filter: SourceFilter, notices: Immutabl
         }
     val rows =
         releases
-            .mapIndexed { index, release -> release to rowOf(release, isPick = index == 0, sources.speedBps) }
-            .filter { (release, _) -> shown.admits(release) }
-            .map { (_, row) -> row }
+            .filter { shown.admits(it) }
+            .map { release -> rowOf(release, isPick = release.key == pick, sources.speedBps) }
     return SourcesContent.Found(
         found = releases.size,
         filters = filters.toImmutableList(),

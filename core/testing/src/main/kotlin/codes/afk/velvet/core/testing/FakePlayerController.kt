@@ -1,10 +1,10 @@
 package codes.afk.velvet.core.testing
 
+import codes.afk.velvet.core.model.PlaybackRequest
 import codes.afk.velvet.core.playback.PictureArea
 import codes.afk.velvet.core.playback.PlaybackAdjustments
 import codes.afk.velvet.core.playback.PlaybackDiagnostics
 import codes.afk.velvet.core.playback.PlaybackProgress
-import codes.afk.velvet.core.playback.PlaybackRequest
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.PlayerControllerFactory

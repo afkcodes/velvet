@@ -7,6 +7,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.test.utils.FakeClock
 import androidx.media3.test.utils.FakeDataSource
 import androidx.media3.test.utils.TestExoPlayerBuilder
+import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope

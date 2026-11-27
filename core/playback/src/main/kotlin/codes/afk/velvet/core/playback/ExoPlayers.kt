@@ -45,14 +45,15 @@ internal object ExoPlayers {
      * - Audio is sent to the receiver as it is whenever the device reports it can take the format (Media3's default
      *   audio sink reads the device's capabilities); otherwise it is decoded, by the device's decoders first and by
      *   FFmpeg for what they lack ([renderersFactory]). Tunneling stays off.
-     * - Redirects are followed, including between http and https; debrid links redirect to a CDN.
+     * - Redirects are followed, including between http and https; debrid links redirect to a CDN. Where a link led is
+     *   remembered for the process ([redirects]), so later opens of it go straight there.
      * - A file's media is read through the storage buffer ([storage], [StorageReads]); adaptive streams and subtitle
      *   files are not. Without a storage buffer everything comes from the network, as it did before.
      * - The picture's frame rate is also offered to the display on Android 11+ (Media3's default strategy, seamless
      *   switches only); [FrameRateMatcher] covers the rest.
      * - The player takes audio focus and pauses when headphones are unplugged.
      * - What the stats read while it plays (the buffer's memory, the bytes downloaded, each track's bitrate, the frames
-     *   converted) is kept in [parts].
+     *   converted, how the start went) is kept in [parts].
      */
     fun create(
         context: Context,
@@ -62,8 +63,10 @@ internal object ExoPlayers {
         tuning: PlaybackTuning = PlaybackTuning(),
         parts: EngineParts = EngineParts(),
         storage: MediaStorage? = null,
+        redirects: RedirectMemory = RedirectMemory(),
     ): ExoPlayer {
-        val reads = StorageReads(upstream(headers, parts), storage, parts.cursor)
+        val reads =
+            StorageReads(upstream(headers, parts, redirects, logger), storage, parts.cursor, start = parts.start)
         val mediaSources =
             DefaultMediaSourceFactory(reads, extractorsFactory(context, logger, parts))
                 .setDrmSessionManagerProvider(clearKeyDrm)
@@ -80,16 +83,30 @@ internal object ExoPlayers {
 
     /**
      * Where every read that needs the network goes, the player's and its read-ahead's: Media3's HTTP source, following
-     * redirects, with the add-on's [headers] and its bytes counted by [EngineParts.downloads].
+     * redirects and going straight to where a link last led ([redirects], [RedirectingSource]), with the add-on's
+     * [headers], its bytes counted by [EngineParts.downloads] and its opens told to [EngineParts.start].
      */
-    fun upstream(headers: StreamHeaders, parts: EngineParts): DataSource.Factory =
+    fun upstream(
+        headers: StreamHeaders,
+        parts: EngineParts,
+        redirects: RedirectMemory,
+        logger: Logger,
+    ): DataSource.Factory =
         headers.wrap(
-            DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
-                .setReadTimeoutMs(READ_TIMEOUT_MS)
-                .setTransferListener(parts.downloads)
+            RedirectingSource.Factory(
+                http(CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS).setTransferListener(parts.downloads),
+                redirects,
+                logger,
+                parts.start::opened,
+            )
         )
+
+    /** Media3's HTTP source as Velvet opens links: following redirects, between http and https too. */
+    fun http(connectTimeoutMs: Int, readTimeoutMs: Int): DefaultHttpDataSource.Factory =
+        DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(connectTimeoutMs)
+            .setReadTimeoutMs(readTimeoutMs)
 
     /**
      * Media3's extractors for every container, Matroska's reading its chapters Velvet's way

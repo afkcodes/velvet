@@ -6,7 +6,6 @@ import app.cash.turbine.test
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
 import codes.afk.velvet.core.data.ReleaseFinder
-import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.playback.AudioTrackOption
 import codes.afk.velvet.core.playback.HdrFormat
@@ -23,19 +22,23 @@ import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeIntroTimingsRepository
 import codes.afk.velvet.core.testing.FakeLogger
 import codes.afk.velvet.core.testing.FakeMetaRepository
+import codes.afk.velvet.core.testing.FakeNetworkMonitor
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
 import codes.afk.velvet.core.testing.FakePlayerController
 import codes.afk.velvet.core.testing.FakePlayerControllerFactory
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
+import codes.afk.velvet.core.testing.FakeStartWarmer
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeSubtitleRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.report
+import codes.afk.velvet.core.testing.startLookups
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.viewingLoader
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -62,6 +65,9 @@ internal abstract class PlayerViewModelTestBase {
     val logger = FakeLogger()
 
     val speeds = FakeConnectionSpeedRepository()
+    val warmer = FakeStartWarmer()
+    val network = FakeNetworkMonitor()
+    val time = TestTimeSource()
 
     val releases =
         ReleaseFinder(streams, viewingLoader(preferences, speeds, meta), FakePlaybackCapabilities(), main.dispatcher)
@@ -96,8 +102,7 @@ internal abstract class PlayerViewModelTestBase {
                 PlayerServices(
                     holder,
                     progress,
-                    subtitles,
-                    VideoInfoLoader(meta),
+                    startLookups(subtitles, meta),
                     preferences,
                     meta,
                     choices,
@@ -106,6 +111,9 @@ internal abstract class PlayerViewModelTestBase {
                     speeds,
                     clock,
                     logger,
+                    warmer,
+                    network,
+                    time,
                 ),
             )
             .also { store.put("player-${created++}", it) }

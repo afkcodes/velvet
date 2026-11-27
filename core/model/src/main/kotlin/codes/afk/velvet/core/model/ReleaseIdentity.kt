@@ -1,9 +1,9 @@
-package codes.afk.velvet.core.playback
+package codes.afk.velvet.core.model
 
 /**
  * What names a release apart from its link. Debrid links expire and rotate, so the storage buffer keeps a release's
- * bytes under its identity ([StorageKeys]), and a fresh link to the same release (expired-link recovery) reads what the
- * old one downloaded.
+ * bytes under its identity (the player's `StorageKeys`), and a fresh link to the same release (expired-link recovery)
+ * reads what the old one downloaded.
  *
  * Not a secret, but a file name says what the viewer watches: [toString] leaves it out, and it is never logged above
  * debug.

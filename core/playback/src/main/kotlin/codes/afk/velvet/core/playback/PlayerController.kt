@@ -2,6 +2,7 @@ package codes.afk.velvet.core.playback
 
 import android.content.Context
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -97,14 +98,20 @@ public fun interface PlayerControllerFactory {
 }
 
 /**
- * How a player fills the storage buffer ahead of where it reads: the process's [storage] buffer, and how many
- * connections at once each host is fetched over ([parallel]).
+ * How a player fills the storage buffer ahead of where it reads: the process's [storage] buffer, how many connections
+ * at once each host is fetched over ([parallel]), and the warm-up that may be getting the media ready ([warmer]), which
+ * stops when the player opens it.
  */
-internal class StorageFill(val storage: MediaStorage, val parallel: ParallelDownloads)
+internal class StorageFill(
+    val storage: MediaStorage,
+    val parallel: ParallelDownloads,
+    val warmer: StorageWarmer? = null,
+)
 
 /**
  * Creates Velvet's Media3 engine behind [PlayerController], reading through the process's storage buffer and filling it
- * ahead ([ReadAhead]) as [fill] says; without it, it reads only from the network.
+ * ahead ([ReadAhead]) as [fill] says; without it, it reads only from the network. Its opens of a link go straight to
+ * where the link last led, as the process remembers it ([redirects]).
  *
  * @param scope owns the controller's coroutines; its dispatcher must be the main one. The controller never outlives it.
  */
@@ -113,16 +120,19 @@ internal fun createPlayerController(
     scope: CoroutineScope,
     logger: Logger,
     fill: StorageFill? = null,
+    redirects: RedirectMemory = RedirectMemory(),
 ): PlayerController {
     val appContext = context.applicationContext
     val headers = StreamHeaders()
     val clearKeyDrm = ClearKeyDrmProvider()
     val tuning = PlaybackTuning()
-    val parts = EngineParts()
-    val readAhead = fill?.let { ReadAhead(it.storage, ExoPlayers.upstream(headers, parts), parts, it.parallel, logger) }
+    val parts = EngineParts(start = StartTrace(logger))
+    val readAhead = fill?.let {
+        ReadAhead(it.storage, ExoPlayers.upstream(headers, parts, redirects, logger), parts, it.parallel, logger)
+    }
     return ExoPlayerController(
         appContext,
-        ExoPlayers.create(appContext, headers, clearKeyDrm, logger, tuning, parts, fill?.storage),
+        ExoPlayers.create(appContext, headers, clearKeyDrm, logger, tuning, parts, fill?.storage, redirects),
         headers,
         clearKeyDrm,
         scope,
@@ -130,5 +140,8 @@ internal fun createPlayerController(
         tuning,
         parts,
         readAhead,
+        redirects,
+        fill?.warmer,
+        answerWithinMs = ExoPlayerController.NO_ANSWER_MS,
     )
 }

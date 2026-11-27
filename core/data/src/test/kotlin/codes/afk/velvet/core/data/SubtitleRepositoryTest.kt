@@ -7,7 +7,11 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.Subtitle
 import codes.afk.velvet.core.testing.FakeAddonRepository
+import codes.afk.velvet.core.testing.FixedClock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,12 +24,13 @@ import org.robolectric.RobolectricTestRunner
 class SubtitleRepositoryTest {
     private val harness = Harness(AddonTimeouts(subtitles = 400.milliseconds))
     private val addons = FakeAddonRepository()
+    private val clock = FixedClock()
     private lateinit var repository: DefaultSubtitleRepository
 
     @Before
     fun setUp() {
         harness.start()
-        repository = DefaultSubtitleRepository(addons = addons, client = harness.client)
+        repository = DefaultSubtitleRepository(addons, harness.client, clock, Dispatchers.Unconfined)
     }
 
     @After fun tearDown() = harness.stop()
@@ -128,5 +133,68 @@ class SubtitleRepositoryTest {
         val merged = subtitles(linkedMapOf("videoHash" to "8465d5a8c8b3d6d0", "videoSize" to "84183982080")).value()
 
         assertEquals(listOf("eng"), merged.keys.toList())
+    }
+
+    @Test
+    fun `the same video and file asked again is answered from memory`() = runBlocking {
+        addon("a")
+        serve("a", "eng" to "https://s.example.net/a.srt")
+
+        subtitles()
+        val again = subtitles().value()
+
+        assertEquals(listOf("eng"), again.keys.toList())
+        assertEquals(1, harness.requested.size)
+    }
+
+    @Test
+    fun `another file of the same video is asked for itself`() = runBlocking {
+        addon("a")
+        serve("a", "eng" to "https://s.example.net/a.srt")
+        serve("a", "eng" to "https://s.example.net/b.srt", extras = "/filename=b.mkv")
+
+        subtitles()
+        subtitles(mapOf("filename" to "b.mkv"))
+
+        assertEquals(2, harness.requested.size)
+    }
+
+    @Test
+    fun `callers asking at once share one request`() = runBlocking {
+        addon("a")
+        harness.route(
+            "/a/subtitles/movie/tt1.json",
+            """{"subtitles":[${subtitleJson("eng", "https://s.example.net/a.srt")}]}""",
+            delayMillis = 200,
+        )
+
+        val first = async { subtitles() }
+        val second = async { subtitles() }
+
+        assertEquals(first.await().value(), second.await().value())
+        assertEquals(1, harness.requested.size)
+    }
+
+    @Test
+    fun `a failure is not kept, so the next caller asks again`() = runBlocking {
+        addon("a")
+        harness.route("/a/subtitles/movie/tt1.json", "{}", code = 503)
+        subtitles()
+        serve("a", "eng" to "https://s.example.net/a.srt")
+
+        assertEquals(listOf("eng"), subtitles().value().keys.toList())
+        assertEquals(2, harness.requested.size)
+    }
+
+    @Test
+    fun `an answer is asked for again once it is ten minutes old`() = runBlocking {
+        addon("a")
+        serve("a", "eng" to "https://s.example.net/a.srt")
+        subtitles()
+
+        clock.advanceBy(10.minutes)
+        subtitles()
+
+        assertEquals(2, harness.requested.size)
     }
 }

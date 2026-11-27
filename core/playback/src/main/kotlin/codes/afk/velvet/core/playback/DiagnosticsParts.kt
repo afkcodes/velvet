@@ -156,6 +156,8 @@ public data class NetworkDiagnostics(
     val stalledMs: Long = 0,
     /** From prepare to the first frame; null until it is shown. */
     val startupMs: Long? = null,
+    /** The start from the viewer's tap to the first frame, step by step; null until the first frame is shown. */
+    val start: StartTimeline? = null,
     /** What the storage buffer holds ahead of the player; null for media it doesn't keep, and until measured. */
     val storageAhead: StorageAhead? = null,
     /** The connections the read-ahead downloads over now (parallel downloading); 0 while it isn't downloading. */
