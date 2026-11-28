@@ -1,7 +1,6 @@
 package codes.afk.velvet.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -88,36 +86,56 @@ public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String
  */
 @Composable
 public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier = Modifier) {
-    val sheet = LocalSheet.current
-    val shape = RoundedCornerShape(SheetDims.GroupRadius)
     val scroll = rememberScrollState()
     val place = remember { SelectedPlace() }
     LaunchedEffect(place.known) { if (place.known) scroll.scrollTo(place.centred()) }
     Column(modifier.fillMaxWidth().onSizeChanged { place.viewport = it.height }.verticalScroll(scroll)) {
-        Column(
-            Modifier.padding(horizontal = SheetDims.GroupSide)
-                .clip(shape)
-                .background(SheetDims.GroupFill)
-                .border(1.dp, SheetDims.GroupRim, shape)
-        ) {
-            choices.forEachIndexed { index, choice ->
-                ChoiceRow(
-                    choice,
-                    ruled = index > 0,
-                    onClick =
-                        choice.onClick?.let { pick ->
-                            {
-                                pick()
-                                sheet?.dismiss()
-                            }
-                        },
-                    modifier =
-                        if (choice.selected) Modifier.onPlaced { place.row(it.positionInParent().y, it.size.height) }
-                        else Modifier,
-                )
-            }
-        }
+        ChoiceGroup(choices, onSelectedPlace = place::row)
         Spacer(Modifier.height(sheetFoot()))
+    }
+}
+
+/**
+ * A setting's choices in one rounded group, as [SheetChoices] draws them, for a body that shows more than one setting
+ * (the player's subtitles, then its audio): it neither scrolls nor ends with the sheet's foot, which the body does once
+ * for all it shows. Choosing one calls it and lowers the sheet.
+ */
+@Composable
+public fun SheetChoiceGroup(choices: ImmutableList<SheetChoice>, modifier: Modifier = Modifier) {
+    ChoiceGroup(choices, modifier)
+}
+
+/**
+ * The choices' rows in one group. Choosing one calls it and lowers the sheet; [onSelectedPlace] is told where the
+ * selected one stands in the group (its top and height, in pixels) as it is placed.
+ */
+@Composable
+private fun ChoiceGroup(
+    choices: ImmutableList<SheetChoice>,
+    modifier: Modifier = Modifier,
+    onSelectedPlace: ((top: Float, height: Int) -> Unit)? = null,
+) {
+    val sheet = LocalSheet.current
+    SheetGroup(modifier) {
+        choices.forEachIndexed { index, choice ->
+            ChoiceRow(
+                choice,
+                ruled = index > 0,
+                onClick =
+                    choice.onClick?.let { pick ->
+                        {
+                            pick()
+                            sheet?.dismiss()
+                        }
+                    },
+                modifier =
+                    if (choice.selected && onSelectedPlace != null) {
+                        Modifier.onPlaced { onSelectedPlace(it.positionInParent().y, it.size.height) }
+                    } else {
+                        Modifier
+                    },
+            )
+        }
     }
 }
 

@@ -5,6 +5,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 
+/** How wide a sheet may stand, where the window is wider than the sheet should be ([SheetHost]'s `widest`). */
+public object SheetWidth {
+    /**
+     * The player's sheet over the film (the owner, 2026-11-28; ADR 0015): centred and at most this wide, so in
+     * landscape the film shows on both sides of it. A window narrower than this (the phone upright) has it full width,
+     * as the app's sheets are.
+     */
+    public val OverFilm: Dp = 600.dp
+}
+
 /**
  * The sheet's numbers, from the mock's `.sheet`, `.sheet2`, `.shd`, `.acts3` and `.pick`, and Uta's drag thresholds.
  */

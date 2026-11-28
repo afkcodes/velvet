@@ -182,10 +182,17 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
  * while it rises, after what it shows changes, and as it goes down, so a second tap that comes too soon chooses
  * nothing. While the keyboard is up (a field on the sheet) the sheet stands on it.
  *
- * Its glass reads [backdrop], which must not contain the sheet: the pages under it.
+ * Its glass reads [backdrop], which must not contain the sheet: the pages under it, or the player's copy of the film.
+ * It is as wide as the window, or at most [widest] and centred where the window is wider ([SheetWidth.OverFilm]: the
+ * player's sheet in landscape); the dim always takes the whole window.
  */
 @Composable
-public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier = Modifier) {
+public fun SheetHost(
+    state: SheetState,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    widest: Dp = Dp.Unspecified,
+) {
     val gone by remember(state) { derivedStateOf { !state.open && state.progress.value <= 0f } }
     LaunchedEffect(gone) { if (gone) state.content = null }
     val content = state.content ?: return
@@ -226,6 +233,7 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
                 content,
                 backdrop,
                 tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
+                widest = widest,
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .then(if (state.open && state.settled) Modifier else Modifier.takesNoTouch())
