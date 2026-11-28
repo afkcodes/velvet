@@ -24,6 +24,7 @@ import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
 import codes.afk.velvet.core.designsystem.component.SheetWidth
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
+import codes.afk.velvet.core.designsystem.component.sheetDim
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
@@ -74,10 +75,11 @@ internal fun PlayerPhoneScreen(
         Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
             live.Video(state.tuning.fit, Modifier.fillMaxSize())
             // What the glass reads, recorded and not drawn: the sheet and the rest of the glass stand outside it, so
-            // none of them is in what it reads. The copy of the film is a layer of its own: a new copy, twelve a
-            // second, draws again that layer alone, and not this box, whose every change, as large as the screen,
-            // would have the whole window drawn again.
-            Box(Modifier.fillMaxSize().graphicsLayer().backdropSource(picture, shown = false)) {
+            // none of them is in what it reads. Under the sheet it is dimmed as the screen is, so the sheet's glass
+            // frosts the stage dimmed under it (its words keep their contrast over a bright film). The copy of the
+            // film is a layer of its own: a new copy, twelve a second, draws again that layer alone, and not this box,
+            // whose every change, as large as the screen, would have the whole window drawn again.
+            Box(Modifier.fillMaxSize().graphicsLayer().backdropSource(picture, shown = false).sheetDim(sheet)) {
                 live.Still(look.glass, Modifier.fillMaxSize().graphicsLayer())
                 Darkening(state, look, treatment)
             }

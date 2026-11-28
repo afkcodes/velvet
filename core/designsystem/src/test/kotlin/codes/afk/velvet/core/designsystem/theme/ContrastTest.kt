@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import codes.afk.velvet.core.designsystem.component.ArtShades
 import codes.afk.velvet.core.designsystem.component.ShadeStop
+import codes.afk.velvet.core.designsystem.component.SheetDims
+import codes.afk.velvet.core.designsystem.frost.Frost
 import kotlin.math.pow
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -150,6 +152,21 @@ class ContrastTest {
             assertContrast(BODY, VelvetColors.chrome, chosen, "the chosen segment's words $where")
             assertContrast(BODY, VelvetColors.fg2, chosen, "the chosen segment's count $where")
         }
+    }
+
+    @Test
+    fun aSheetsWordsPassOverAWhiteFilmWhenItsGlassFrostsTheDimUnderIt() {
+        // The player's sheet frosts the film with the sheet's dim on it (`sheetDim`), as the mock's `.sheet` frosts its
+        // `.scrim`. Over a white frame, the brightest a film has: the title on the glass's brightest sheen at its top,
+        // and every word role where the rows stand, under the sheen's fall to a third of the sheet's height.
+        val dimmed = SheetDims.Dim.copy(alpha = SheetDims.DIM).compositeOver(Color.White)
+        val glass = Frost.SheetGlass.tint.compositeOver(dimmed)
+        val top = Frost.SheetGlass.sheen.first().second.compositeOver(glass)
+        val rows = Frost.SheetGlass.sheen[1].second.compositeOver(glass)
+        assertContrast(BODY, VelvetColors.fg, top, "a sheet's title over a white film")
+        assertContrast(BODY, VelvetColors.fg, rows, "a sheet's choice over a white film")
+        assertContrast(BODY, VelvetColors.fg2, rows, "a sheet's secondary words over a white film")
+        assertContrast(BODY, VelvetColors.fg3, rows, "a sheet's value or meaning over a white film")
     }
 
     private fun Color.dimmed(brightness: Float = DIMMED): Color =

@@ -33,7 +33,6 @@ import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetActionGroup
 import codes.afk.velvet.core.designsystem.component.SheetChoice
 import codes.afk.velvet.core.designsystem.component.SheetChoiceGroup
-import codes.afk.velvet.core.designsystem.component.SheetGroup
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.component.SwitchSize
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
@@ -55,15 +54,12 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-// A switch's row as a sheet's choice is (`.pick`): at least 62 tall, its words 16 in and 12 from the switch.
+// A switch's row as a sheet's choice is (`.pick`): at least 62 tall, its words as far in as the sheet's title and 12
+// from the switch, a hairline over it from where its words start to as far from the other side.
 private val SwitchRowHeight = 62.dp
-private val SwitchRowSide = 16.dp
 private val SwitchRowVertical = 10.dp
 private val WordsToSwitch = 12.dp
 private val RuleWidth = 1.dp
-
-/** What the sheet says under the switches stands where their words do: the group's 12 and the row's 16. */
-private val NoteSide = 28.dp
 
 /** A switch that can't act is drawn faint; its words stay readable in tertiary. */
 private const val INACTIVE_SWITCH = .4f
@@ -72,10 +68,10 @@ private const val INACTIVE_SWITCH = .4f
  * Subtitles & Audio: the two lists one under the other, each under its name, the track playing ticked and each said in
  * full ("English · Dolby Digital Plus 5.1 · Atmos"); under each, its delay, and under the audio's, night mode and
  * dialogue boost. Choosing a track lowers the sheet. Opened from Audio ([opensAtAudio]) it opens scrolled to the audio.
- * Stacked rather than side by side, measured: at the sheet's 600 dp two columns leave a track's name 210 dp (a column's
- * group, its row's padding and the tick), and "English · Dolby Digital Plus 5.1 · Atmos" needs 265 in the choice's
- * type, "Português (Brasil) · Dolby Digital Plus 5.1 · Atmos" 341, so every surround track would wrap; one under the
- * other they have 510 and stand on one line, and the one layout serves the phone upright too.
+ * Stacked rather than side by side, measured: at the sheet's 600 dp two columns leave a track's name 226 dp (a column's
+ * sides and the tick), and "English · Dolby Digital Plus 5.1 · Atmos" needs 265 in the choice's type, "Português
+ * (Brasil) · Dolby Digital Plus 5.1 · Atmos" 341, so every surround track would wrap; one under the other they have 526
+ * and stand on one line, and the one layout serves the phone upright too.
  */
 @Composable
 internal fun TracksSheet(state: PlayerUiState, actions: PlayerActions, opensAtAudio: Boolean) {
@@ -135,36 +131,34 @@ private fun TrackSection(
 }
 
 /**
- * Night mode and dialogue boost, under the audio, in a group of the sheet: a row each, its name and what it does, and
- * the switch the whole row turns. While the sound goes to the sound system as it is ([SoundUi.passedThrough]) neither
- * can act: both are quiet and one line under them says why.
+ * Night mode and dialogue boost, under the audio: a row each, its name and what it does, and the switch the whole row
+ * turns. While the sound goes to the sound system as it is ([SoundUi.passedThrough]) neither can act: both are quiet
+ * and one line under them says why.
  */
 @Composable
 private fun SoundSwitches(sound: SoundUi, actions: TuningActions) {
     val active = !sound.passedThrough
     Column(Modifier.padding(top = GroupGap)) {
-        SheetGroup {
-            SoundSwitch(
-                R.string.player_night_mode,
-                R.string.player_night_mode_line,
-                sound.nightMode,
-                active,
-                { actions.onSetNightMode(!sound.nightMode) },
-                Modifier.testTag("player:night-mode"),
-            )
-            SoundSwitch(
-                R.string.player_dialogue_boost,
-                R.string.player_dialogue_boost_line,
-                sound.dialogueBoost,
-                active,
-                { actions.onSetDialogueBoost(!sound.dialogueBoost) },
-                Modifier.ruleAbove().testTag("player:dialogue-boost"),
-            )
-        }
+        SoundSwitch(
+            R.string.player_night_mode,
+            R.string.player_night_mode_line,
+            sound.nightMode,
+            active,
+            { actions.onSetNightMode(!sound.nightMode) },
+            Modifier.testTag("player:night-mode"),
+        )
+        SoundSwitch(
+            R.string.player_dialogue_boost,
+            R.string.player_dialogue_boost_line,
+            sound.dialogueBoost,
+            active,
+            { actions.onSetDialogueBoost(!sound.dialogueBoost) },
+            Modifier.ruleAbove().testTag("player:dialogue-boost"),
+        )
         if (!active) {
             BasicText(
                 stringResource(R.string.player_sound_passed_through),
-                Modifier.padding(start = NoteSide, end = NoteSide, top = GroupGap)
+                Modifier.padding(start = SheetWordsSide, end = SheetWordsSide, top = GroupGap)
                     .testTag("player:sound-passed-through"),
                 style = VelvetTheme.typography.sheetExplainer,
             )
@@ -187,9 +181,9 @@ private fun SoundSwitch(
     Row(
         modifier
             .fillMaxWidth()
-            .rowPress(onToggle, enabled = active, role = Role.Switch, source = press)
+            .rowPress(onToggle, enabled = active, role = Role.Switch, contentInset = SheetWordsSide, source = press)
             .heightIn(min = SwitchRowHeight)
-            .padding(horizontal = SwitchRowSide, vertical = SwitchRowVertical),
+            .padding(horizontal = SheetWordsSide, vertical = SwitchRowVertical),
         horizontalArrangement = Arrangement.spacedBy(WordsToSwitch),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -202,7 +196,8 @@ private fun SoundSwitch(
     }
 }
 
-/** The hairline over a row of the group, from where its words start, as between a sheet's choices. */
+/** The hairline over a row, from where its words start to as far from the other side, as between a sheet's choices. */
 private fun Modifier.ruleAbove(): Modifier = drawBehind {
-    drawLine(VelvetColors.rule, Offset(SwitchRowSide.toPx(), 0f), Offset(size.width, 0f), RuleWidth.toPx())
+    val side = SheetWordsSide.toPx()
+    drawLine(VelvetColors.rule, Offset(side, 0f), Offset(size.width - side, 0f), RuleWidth.toPx())
 }

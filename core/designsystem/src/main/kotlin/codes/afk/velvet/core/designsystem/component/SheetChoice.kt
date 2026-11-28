@@ -23,8 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
@@ -34,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.Swatch
@@ -80,9 +77,9 @@ public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String
 }
 
 /**
- * A setting's choices on its sheet, in one rounded group as a sheet's actions are (`.acts3` of `.pick`), and the
- * sheet's foot under them. Choosing one calls it and lowers the sheet. More than the sheet holds (a catalog's genres, a
- * language) scroll, and open with the [SheetChoice.selected] one in the middle of the view.
+ * A setting's choices on its sheet, straight on its glass as a sheet's actions are (`.pick`), and the sheet's foot
+ * under them. Choosing one calls it and lowers the sheet. More than the sheet holds (a catalog's genres, a language)
+ * scroll, and open with the [SheetChoice.selected] one in the middle of the view.
  */
 @Composable
 public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier = Modifier) {
@@ -96,9 +93,9 @@ public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier 
 }
 
 /**
- * A setting's choices in one rounded group, as [SheetChoices] draws them, for a body that shows more than one setting
- * (the player's subtitles, then its audio): it neither scrolls nor ends with the sheet's foot, which the body does once
- * for all it shows. Choosing one calls it and lowers the sheet.
+ * A setting's choices as [SheetChoices] draws them, for a body that shows more than one setting (the player's
+ * subtitles, then its audio): they neither scroll nor end with the sheet's foot, which the body does once for all it
+ * shows. Choosing one calls it and lowers the sheet.
  */
 @Composable
 public fun SheetChoiceGroup(choices: ImmutableList<SheetChoice>, modifier: Modifier = Modifier) {
@@ -106,8 +103,8 @@ public fun SheetChoiceGroup(choices: ImmutableList<SheetChoice>, modifier: Modif
 }
 
 /**
- * The choices' rows in one group. Choosing one calls it and lowers the sheet; [onSelectedPlace] is told where the
- * selected one stands in the group (its top and height, in pixels) as it is placed.
+ * The choices' rows, a hairline between them. Choosing one calls it and lowers the sheet; [onSelectedPlace] is told
+ * where the selected one stands among them (its top and height, in pixels) as it is placed.
  */
 @Composable
 private fun ChoiceGroup(
@@ -116,7 +113,7 @@ private fun ChoiceGroup(
     onSelectedPlace: ((top: Float, height: Int) -> Unit)? = null,
 ) {
     val sheet = LocalSheet.current
-    SheetGroup(modifier) {
+    Column(modifier.fillMaxWidth()) {
         choices.forEachIndexed { index, choice ->
             ChoiceRow(
                 choice,
@@ -146,12 +143,15 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
         modifier
             .fillMaxWidth()
             .heightIn(min = SheetDims.PickMinHeight)
-            .then(if (ruled) Modifier.choiceRule() else Modifier)
+            .then(if (ruled) Modifier.sheetRule(SheetDims.RowSide) else Modifier)
             .then(
                 if (onClick == null) Modifier
-                else Modifier.rowPress(onClick, role = Role.RadioButton).semantics { selected = choice.selected }
+                else
+                    Modifier.rowPress(onClick, role = Role.RadioButton, contentInset = SheetDims.RowSide).semantics {
+                        selected = choice.selected
+                    }
             )
-            .padding(horizontal = SheetDims.PickPaddingSide, vertical = SheetDims.PickPaddingVertical)
+            .padding(horizontal = SheetDims.RowSide, vertical = SheetDims.PickPaddingVertical)
             .testTag("sheet:choice:${choice.label}"),
         horizontalArrangement = Arrangement.spacedBy(SheetDims.PickGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -213,9 +213,4 @@ private fun ChoiceTag(text: String) {
         style = VelvetTheme.typography.sheetTag,
         maxLines = 1,
     )
-}
-
-/** `.pick + .pick::before`: the hairline over a choice, from where its words start. */
-private fun Modifier.choiceRule(): Modifier = drawBehind {
-    drawLine(SheetDims.RowRule, Offset(SheetDims.PickRuleStart.toPx(), 0f), Offset(size.width, 0f), 1.dp.toPx())
 }

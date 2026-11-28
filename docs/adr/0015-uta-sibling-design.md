@@ -208,9 +208,21 @@ the owner then directed the opposite (2026-11-28):
   row's circles; what is on it scrolls past that.
 - A panel opened from another (More's rows, the delays under the tracks) shows its sheet in the other's place, the
   sheet never lowered between. Subtitles & Audio stacks its two lists, each under its name with its delay below it and
-  the sound switches under the audio, because at 600 dp two columns leave a track's name 210 dp and its long names
+  the sound switches under the audio, because at 600 dp two columns leave a track's name 226 dp and its long names
   ("English · Dolby Digital Plus 5.1 · Atmos", 265 dp) would wrap; opened from Audio it opens at the audio. Episodes has
   the seasons at the end of its title's line, as the title page does (segments while they fit, else the picker).
+- **No card inside the sheet** (the owner: "I don't think we need a card inside the sheet"): every sheet's rows, the
+  app's too, stand straight on its glass, their words as far in as its title, a hairline between them.
+- **The fog is dimmed as the stage is.** The player's copy of the film is dimmed under the sheet as the screen is, so the
+  sheet's glass frosts the dimmed stage, as the mock's `.sheet` frosts its `.scrim`. Over a white frame its words then
+  stand at 9.6:1 and more (primary) and 5.9:1 (secondary); without it the secondary words fell to 4.0:1. The tertiary
+  words (a row's value or meaning) stand at 4.5:1 from a third of the sheet's height down and at 4.2:1 at its very top
+  over a frame that is all white.
+- **Cheap over the film.** A new copy of the film (twelve a second) is a layer of its own, so it no longer redraws the
+  full-screen box it is recorded in; each piece of glass draws its backdrop through its own layer clipped to it, so a
+  copy redraws only where glass stands; what stands on the sheet is cached as a layer of its own, so the rows are laid
+  back as one picture rather than drawn again row by row; and nothing recomposes for a copy (pinned by tests). The blur
+  itself was already small: once per recipe, on the backdrop at about a twentieth of the screen (121 x 55 px on the POCO).
 - While a sheet is up the controls stay under its dim, but for the jumps and play, which step aside as they did for the
   popovers (the sheet rises where they stand).
 - **The TV is unchanged**: its right-side panels stay, with the same items, order and words (AGENTS.md rule 3).

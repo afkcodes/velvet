@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetActionGroup
-import codes.afk.velvet.core.designsystem.component.SheetGroup
 import codes.afk.velvet.core.designsystem.component.sheetFoot
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
@@ -49,15 +48,15 @@ internal val UnderGrab = 8.dp
 /** Between two groups of a sheet, and between the last and what a sheet says under it. */
 internal val GroupGap = 12.dp
 
-/** A sheet's own words (a release's facts) stand where its title does, 20 in. */
+/** A sheet's own words (a release's facts, its rows) stand where its title does, 20 in. */
 internal val SheetWordsSide = 20.dp
 
-// The delay's stepper: two round buttons 40 across, the chrome's 10 %, either side of the value, in a group.
+// The delay's stepper: two round buttons 40 across, the chrome's 10 %, either side of the value, their edges as far in
+// as the sheet's words.
 private val StepSize = 40.dp
 private val StepGlyph = 20.dp
-private val StepperPad = 10.dp
 
-// The steppers answer in 48 dp: 4 dp more each side, which the stepper's padding gives up.
+// The steppers answer in 48 dp: 4 dp more each side, which the stepper's side padding gives up.
 private val StepBleed = (MinimumTouchTarget - StepSize) / 2
 
 // About this release: its facts as the stats lay theirs out, names 64 wide, 10 before their values, 4 apart.
@@ -135,27 +134,22 @@ private fun chaptersAction(chapters: ChaptersUi, open: (PlayerPanel) -> Unit): S
     )
 }
 
-/**
- * The audio or the subtitle delay, in a group of the sheet: earlier and later either side of the value, 10 ms a tap and
- * 100 ms a long press.
- */
+/** The audio or the subtitle delay: earlier and later either side of the value, 10 ms a tap and 100 ms a long press. */
 @Composable
 internal fun DelayStepper(audio: Boolean, delayMs: Int, actions: PlayerActions) {
     val nudge: (Int) -> Unit = if (audio) actions.tuning::onNudgeAudioDelay else actions.tuning::onNudgeSubtitleDelay
     Column(Modifier.fillMaxWidth()) {
-        SheetGroup {
-            Row(
-                Modifier.fillMaxWidth().padding(StepperPad - StepBleed),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Step(RemixIcon.Minus, stringResource(R.string.player_earlier), { nudge(-1) }, { nudge(-BIG_STEP) })
-                BasicText(
-                    delayLabel(delayMs),
-                    Modifier.weight(1f).testTag("player:delay"),
-                    style = VelvetTheme.typography.sheetHeadTitle.copy(textAlign = TextAlign.Center),
-                )
-                Step(RemixIcon.Plus, stringResource(R.string.player_later), { nudge(1) }, { nudge(BIG_STEP) })
-            }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = SheetWordsSide - StepBleed),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Step(RemixIcon.Minus, stringResource(R.string.player_earlier), { nudge(-1) }, { nudge(-BIG_STEP) })
+            BasicText(
+                delayLabel(delayMs),
+                Modifier.weight(1f).testTag("player:delay"),
+                style = VelvetTheme.typography.sheetHeadTitle.copy(textAlign = TextAlign.Center),
+            )
+            Step(RemixIcon.Plus, stringResource(R.string.player_later), { nudge(1) }, { nudge(BIG_STEP) })
         }
         Spacer(Modifier.height(sheetFoot()))
     }

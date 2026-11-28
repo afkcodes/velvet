@@ -24,7 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -218,7 +218,7 @@ public fun SheetHost(
     Box(modifier.fillMaxSize().imePadding()) {
         Spacer(
             Modifier.fillMaxSize()
-                .drawBehind { drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * SheetDims.DIM) }
+                .sheetDim(state)
                 .then(if (state.open) Modifier.tapToDismiss(state) else Modifier)
                 .testTag("sheet:scrim")
         )
@@ -248,6 +248,17 @@ public fun SheetHost(
             )
         }
     }
+}
+
+/**
+ * Dims what it draws as the sheet's dim does, as far as the sheet has risen ([state], read while drawing): the dim
+ * [SheetHost] lays over the page. Put it on a backdrop that the sheet's glass reads (the player's copy of its film), so
+ * the glass frosts the stage dimmed under it, as the mock's `.sheet` frosts its `.scrim`: its words then keep their
+ * contrast over a bright film as over the app's dark pages.
+ */
+public fun Modifier.sheetDim(state: SheetState): Modifier = drawWithContent {
+    drawContent()
+    drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * SheetDims.DIM)
 }
 
 /**

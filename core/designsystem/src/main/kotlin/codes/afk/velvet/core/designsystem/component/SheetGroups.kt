@@ -1,28 +1,24 @@
 package codes.afk.velvet.core.designsystem.component
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -30,40 +26,23 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * One rounded group of a sheet (`.acts3`), 12 dp in from its sides: a sheet's actions stand in one, a setting's choices
- * in another, and rows of a body's own (the player's sound switches) may stand in one too.
- */
-@Composable
-public fun SheetGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(SheetDims.GroupRadius)
-    Column(
-        modifier
-            .padding(horizontal = SheetDims.GroupSide)
-            .clip(shape)
-            .background(SheetDims.GroupFill)
-            .border(1.dp, SheetDims.GroupRim, shape),
-        content = content,
-    )
-}
-
-/**
- * A sheet's actions in one rounded group, for a [SheetContent.body] that shows them under something of its own (what a
- * release is) or that scrolls (the player's More, taller than the sheet in landscape). A row runs its action and leaves
- * the sheet up: what the action does with the sheet (lower it, show something else in its place) is its own to say.
+ * A sheet's actions, for a [SheetContent.body] that shows them under something of its own (what a release is) or that
+ * scrolls (the player's More, taller than the sheet in landscape). A row runs its action and leaves the sheet up: what
+ * the action does with the sheet (lower it, show something else in its place) is its own to say.
  */
 @Composable
 public fun SheetActionGroup(actions: ImmutableList<SheetAction>, modifier: Modifier = Modifier) {
     SheetActionRows(actions, onAction = { it.onClick() }, modifier)
 }
 
-/** The actions in one rounded group, a hairline between rows from where the words start. */
+/** The actions straight on the sheet's glass, a hairline between rows from where the words start. */
 @Composable
 internal fun SheetActionRows(
     actions: ImmutableList<SheetAction>,
     onAction: (SheetAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SheetGroup(modifier) {
+    Column(modifier.fillMaxWidth()) {
         actions.forEachIndexed { index, action -> SheetRow(action, ruled = index > 0, onClick = { onAction(action) }) }
     }
 }
@@ -74,9 +53,9 @@ private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .height(SheetDims.RowHeight)
-            .then(if (ruled) Modifier.rule() else Modifier)
-            .rowPress(onClick, contentDescription = action.label)
-            .padding(horizontal = SheetDims.RowPadding)
+            .then(if (ruled) Modifier.sheetRule(SheetDims.RowRuleStart) else Modifier)
+            .rowPress(onClick, contentDescription = action.label, contentInset = SheetDims.RowSide)
+            .padding(horizontal = SheetDims.RowSide)
             .testTag("sheet:action:${action.label}"),
         horizontalArrangement = Arrangement.spacedBy(SheetDims.RowGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -110,7 +89,11 @@ private fun RowGlyph(action: SheetAction) {
     )
 }
 
-/** The hairline over a row, from where its words start. */
-private fun Modifier.rule(): Modifier = drawBehind {
-    drawLine(SheetDims.RowRule, Offset(SheetDims.RowRuleStart.toPx(), 0f), Offset(size.width, 0f), 1.dp.toPx())
+/**
+ * The hairline over a row of a sheet, from where its words start ([start]) to as far from the other side as its words
+ * stand from the sheet's edge.
+ */
+internal fun Modifier.sheetRule(start: Dp): Modifier = drawBehind {
+    val end = size.width - SheetDims.RowSide.toPx()
+    drawLine(SheetDims.RowRule, Offset(start.toPx(), 0f), Offset(end, 0f), 1.dp.toPx())
 }
