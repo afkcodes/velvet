@@ -92,6 +92,7 @@ internal fun PhoneControls(
             PhoneScrubber(
                 live,
                 state.chapters.list,
+                state.isPlaying,
                 actions.transport::onScrubStart,
                 actions.transport::onScrubEnd,
                 Modifier.fillMaxWidth(),

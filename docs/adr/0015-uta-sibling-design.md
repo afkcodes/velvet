@@ -299,4 +299,5 @@ for the phone's player, the sheet's place, the held frost and the sheet's tint a
   sheet over the controls drew. The copy itself (3.6 ms read back on the render thread) and the swap are as before, so
   a frame that carries only a copy should take about 6 to 7 ms of the render thread on the little cores, under the
   8.3 ms of 120 Hz, against 10 at the median before; the window is still damaged whole (#87). The position's ticks
-  draw nothing while a menu is up (the times are away).
+  draw nothing while a menu is up (the times are away), and nowhere change what a screen reader reads (#88): the times
+  are drawn, and the scrub bar says the position, to the 10 seconds while the film plays.

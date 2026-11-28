@@ -70,7 +70,7 @@ engine on Media3; native modules where Media3 stops). The player's look follows 
 
 | Feature | How | Phase |
 | --- | --- | --- |
-| Play/pause, seek ±10 s (configurable), long-press to scan faster, scrub bar with time | Velvet controls (TV: D-pad; phone: touch) | P2 |
+| Play/pause, seek ±10 s (configurable), long-press to scan faster, scrub bar with time. On the phone a screen reader finds the scrub bar as a seek control that says where the film is of how long ("18:10 of 49:16", and the chapter there when the file names it) and seeks when set or stepped (10 s a step); the times over it are drawn and not said apart from it. What it says changes when the viewer moves the playhead, when the film stops or starts, and while it plays every 10 seconds, never with the position's ticks (#88) | Velvet controls (TV: D-pad; phone: touch); `PhoneScrubber`'s `heardPositionMs` | P2 |
 | Resume from the saved position, with "Start over" | `ProgressRepository` | P2 |
 | Progress saved every 10 s and on pause/stop; marked watched at 90 % | `ProgressRepository` | P2 |
 | Playback speed 0.5×–2× | Media3 `PlaybackParameters`; the sound's speed changed in Velvet's stage, Media3's Sonic on float before the output (on every output, unlike AudioTrack's own speed, which Media3 calls less reliable and a TV's direct outputs refuse), its clock mapped back to the film's (`Stretch`, `SpeedTimeline`) | P3 |

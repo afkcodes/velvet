@@ -8,11 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isRoot
@@ -232,7 +234,13 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("player:elapsed").assertTextEquals("17:44 · The Break Room")
+        // What the finger would land on, drawn over the bar (the screenshot) and said by the bar.
+        compose
+            .onNodeWithTag("player:scrub")
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "17:44 of 49:16 · The Break Room")
+            )
+        capture("phone-player-chapters-scrub")
     }
 
     private companion object {
