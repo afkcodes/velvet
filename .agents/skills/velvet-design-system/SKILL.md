@@ -105,9 +105,16 @@ while it is up moves on `Feels.Sheet`. Its head is `SheetHead` (a picture and a 
 it action rows (`SheetAction`: a glyph, a verb, a value at the end, in one rounded group; the first, whole, is Resume
 or Play), a setting's choices (`SheetChoices` of `SheetChoice`: a name, a tag, its meaning, a value at the end, the
 tick, a colour's `swatch` before its name; a long list scrolls) or a body of its own (the sources), which ends with
-`sheetFoot()`. A choice made from a sheet
-that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and gives it back when it goes. A
-card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your own.
+`sheetFoot()`; a body that shows several things builds them from `SheetGroup`, `SheetActionGroup` (rows that run their
+action and leave the sheet up) and `SheetChoiceGroup` (choices that lower it), which neither scroll nor end with the
+foot. A choice made from a sheet that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and
+gives it back when it goes. A card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your
+own.
+
+The phone's player hosts its own `SheetHost` over the film (ADR 0015, amended 2026-11-28), provided as `LocalSheet`:
+its glass reads the film's copy, so it fogs the film, and it is centred and at most `SheetWidth.OverFilm` (600 dp) wide
+where the window is wider (landscape: 295 dp tall at most on the POCO), full width upright. Every menu of the player is
+on it, following `PlayerUiState.panel` (`FollowPanel`). The TV keeps its side panels.
 
 ## Subtitles (`m-substyle.html`, ADR 0015's subtitle amendment)
 

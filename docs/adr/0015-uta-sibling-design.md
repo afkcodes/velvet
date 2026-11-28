@@ -189,3 +189,28 @@ the architect, to whom they delegated the rest, decided:
   cues at the very same place are one block, a line each.
 - **Picture-in-picture** shows the film and its subtitles alone, the subtitles scaled with the window; its three buttons
   are the transport's glyphs, white, drawn into bitmaps once (`RemixIcon.toBitmap`).
+
+## Amendment: the phone player's menus on the app's sheet, fogged over the film (2026-11-28)
+The owner liked the chapters' list on the app's sheet (`SheetTitle` and `SheetChoices`) but not its fog: that sheet
+frosts the pages, which hold no film, so the film showed through it sharp. #81 moved the chapters into More's popover;
+the owner then directed the opposite (2026-11-28):
+- **Every menu of the phone's player is the app's sheet**: Speed, Fit and More, each thing More opens (Chapters, Sleep
+  timer, Audio delay, Subtitle delay, About this release; Stats for nerds puts the sheet away and shows the stats), and
+  the two side panels, Subtitles & Audio and Episodes. The phone's popovers (`.pop`) and side panels (`.ppanel`, with
+  their lit edge, shadow and dim) are gone; the 2026-11-23 amendment's side panels and the 2026-11-24 amendment's "the
+  player's speeds stay a row of Bone pills" no longer hold on the phone.
+- **Fogged over the film.** The player hosts its own `SheetHost` over the film and provides it as `LocalSheet`, so
+  nothing in the player raises the app's sheet; its glass reads the film's copy, the backdrop the popovers read, and it
+  is not in what it reads. One sheet implementation: the same parts, springs, dim, grab, pull and Back.
+- **Centred and 600 dp at most** (`SheetWidth.OverFilm`) wherever the window is wider than that (landscape), so the film
+  shows on both sides; full width upright, as the app's sheets are. Height by the sheet's own rule (652 dp, never more
+  than three quarters of the window): 295 dp of the POCO's 393 in landscape, its top 98 dp down and 40 under the top
+  row's circles; what is on it scrolls past that.
+- A panel opened from another (More's rows, the delays under the tracks) shows its sheet in the other's place, the
+  sheet never lowered between. Subtitles & Audio stacks its two lists, each under its name with its delay below it and
+  the sound switches under the audio, because at 600 dp two columns leave a track's name 210 dp and its long names
+  ("English · Dolby Digital Plus 5.1 · Atmos", 265 dp) would wrap; opened from Audio it opens at the audio. Episodes has
+  the seasons at the end of its title's line, as the title page does (segments while they fit, else the picker).
+- While a sheet is up the controls stay under its dim, but for the jumps and play, which step aside as they did for the
+  popovers (the sheet rises where they stand).
+- **The TV is unchanged**: its right-side panels stay, with the same items, order and words (AGENTS.md rule 3).
