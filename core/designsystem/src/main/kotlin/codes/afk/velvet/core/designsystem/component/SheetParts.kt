@@ -62,6 +62,7 @@ internal fun SheetSurface(
     backdrop: Backdrop?,
     tallest: Dp,
     widest: Dp,
+    glass: GlassStyle,
     modifier: Modifier = Modifier,
 ) {
     val body = content.body
@@ -72,7 +73,7 @@ internal fun SheetSurface(
             .heightIn(max = tallest + SheetDims.Radius)
             .offset(y = SheetDims.Radius)
             .graphicsLayer { translationY = (1f - state.progress.value) * size.height }
-            .frostGlass(backdrop, SheetDims.Radius, tracks = { state.progress.value }, style = GlassStyle.Sheet)
+            .frostGlass(backdrop, SheetDims.Radius, tracks = { state.progress.value }, style = glass)
             // What is on the glass, kept as a picture of its own: when the glass under it is drawn again (the player's
             // film, twelve times a second) the rows are laid back as that one picture, not drawn again row by row.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

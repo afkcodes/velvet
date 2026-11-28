@@ -37,6 +37,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import codes.afk.velvet.core.designsystem.frost.Backdrop
+import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.motion.Feel
 import codes.afk.velvet.core.designsystem.motion.Feels
@@ -184,7 +185,8 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
  *
  * Its glass reads [backdrop], which must not contain the sheet: the pages under it, or the player's copy of the film.
  * It is as wide as the window, or at most [widest] and centred where the window is wider ([SheetWidth.OverFilm]: the
- * player's sheet in landscape); the dim always takes the whole window.
+ * player's sheet in landscape); the dim always takes the whole window. Its [glass] is the sheet's, or
+ * [GlassStyle.SheetOverFilm] over the player's film.
  */
 @Composable
 public fun SheetHost(
@@ -192,6 +194,7 @@ public fun SheetHost(
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
     widest: Dp = Dp.Unspecified,
+    glass: GlassStyle = GlassStyle.Sheet,
 ) {
     val gone by remember(state) { derivedStateOf { !state.open && state.progress.value <= 0f } }
     LaunchedEffect(gone) { if (gone) state.content = null }
@@ -234,6 +237,7 @@ public fun SheetHost(
                 backdrop,
                 tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
                 widest = widest,
+                glass = glass,
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .then(if (state.open && state.settled) Modifier else Modifier.takesNoTouch())

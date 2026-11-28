@@ -115,8 +115,8 @@ gives it back when it goes. A card's long-press menu is `CardMenuSheet` in `:cor
 own.
 
 The phone's player hosts its own `SheetHost` over the film (ADR 0015, amended 2026-11-28), provided as `LocalSheet`:
-its glass reads the film's copy, dimmed under it as the screen is (`sheetDim`), so it fogs the film and its words keep
-their contrast over a bright frame; it is centred and at most `SheetWidth.OverFilm` (600 dp) wide where the window is
+its glass (`GlassStyle.SheetOverFilm`: the sheet's, its tint at .82) reads the film's copy, dimmed under it as the
+screen is (`sheetDim`), so it fogs the film and its words keep AA contrast over a frame that is all white; it is centred and at most `SheetWidth.OverFilm` (600 dp) wide where the window is
 wider (landscape: 295 dp tall at most on the POCO), full width upright. Every menu of the player is
 on it, following `PlayerUiState.panel` (`FollowPanel`). The TV keeps its side panels.
 

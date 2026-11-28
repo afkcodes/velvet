@@ -2,11 +2,14 @@ package codes.afk.velvet.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import codes.afk.velvet.core.designsystem.component.ArtShades
 import codes.afk.velvet.core.designsystem.component.ShadeStop
 import codes.afk.velvet.core.designsystem.component.SheetDims
 import codes.afk.velvet.core.designsystem.frost.Frost
+import codes.afk.velvet.core.designsystem.frost.GlassRecipe
 import kotlin.math.pow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -155,18 +158,38 @@ class ContrastTest {
     }
 
     @Test
-    fun aSheetsWordsPassOverAWhiteFilmWhenItsGlassFrostsTheDimUnderIt() {
+    fun theSheetOverTheFilmKeepsEveryWordAtAaOverAnAllWhiteFrameDownToTheFirstRowOfAnUntitledSheet() {
         // The player's sheet frosts the film with the sheet's dim on it (`sheetDim`), as the mock's `.sheet` frosts its
-        // `.scrim`. Over a white frame, the brightest a film has: the title on the glass's brightest sheen at its top,
-        // and every word role where the rows stand, under the sheen's fall to a third of the sheet's height.
+        // `.scrim`, under its own stronger tint (`GlassStyle.SheetOverFilm`). The worst case is a frame that is all
+        // white and the first row of an untitled sheet (More): its top stands 21 dp under the glass's (8 over the grab,
+        // the grab's 5, 8 under it), on a glass 323 dp tall in the POCO's landscape (295 shown, 28 under the screen),
+        // where the sheen is still near its brightest.
+        val recipe = Frost.SheetOverFilmGlass
         val dimmed = SheetDims.Dim.copy(alpha = SheetDims.DIM).compositeOver(Color.White)
-        val glass = Frost.SheetGlass.tint.compositeOver(dimmed)
-        val top = Frost.SheetGlass.sheen.first().second.compositeOver(glass)
-        val rows = Frost.SheetGlass.sheen[1].second.compositeOver(glass)
+        val glass = recipe.tint.compositeOver(dimmed)
+        val firstRow = sheenAt(recipe, FIRST_ROW_DP / OVER_FILM_GLASS_DP).compositeOver(glass)
+        val top = recipe.sheen.first().second.compositeOver(glass)
         assertContrast(BODY, VelvetColors.fg, top, "a sheet's title over a white film")
-        assertContrast(BODY, VelvetColors.fg, rows, "a sheet's choice over a white film")
-        assertContrast(BODY, VelvetColors.fg2, rows, "a sheet's secondary words over a white film")
-        assertContrast(BODY, VelvetColors.fg3, rows, "a sheet's value or meaning over a white film")
+        assertContrast(BODY, VelvetColors.fg, firstRow, "a sheet's first row over a white film")
+        assertContrast(BODY, VelvetColors.fg2, firstRow, "its secondary words over a white film")
+        assertContrast(BODY, VelvetColors.fg3, firstRow, "its value or meaning over a white film")
+    }
+
+    @Test
+    fun theAppsOwnSheetsKeepTheMocksTintAndPassOverTheDarkPages() {
+        assertEquals(.74f, Frost.SheetGlass.tint.alpha, .005f)
+        val glass = Frost.SheetGlass.tint.compositeOver(VelvetColors.page)
+        val top = Frost.SheetGlass.sheen.first().second.compositeOver(glass)
+        assertContrast(BODY, VelvetColors.fg3, top, "a sheet's quietest words over the page")
+    }
+
+    /** The recipe's sheen at [fraction] of the glass's height, between the stops it stands between. */
+    private fun sheenAt(recipe: GlassRecipe, fraction: Float): Color {
+        val stops = recipe.sheen
+        val after = stops.indexOfFirst { it.first >= fraction }.coerceAtLeast(1)
+        val (from, a) = stops[after - 1]
+        val (to, b) = stops[after]
+        return lerp(a, b, ((fraction - from) / (to - from)).coerceIn(0f, 1f))
     }
 
     private fun Color.dimmed(brightness: Float = DIMMED): Color =
@@ -180,6 +203,12 @@ class ContrastTest {
         const val DIMMED = 0.42f
         const val LOUPE_DIMMED = 0.62f
         const val DEPTH_DIMMED = 0.70f
+
+        /** The top of an untitled sheet's first row, under its glass's top. */
+        const val FIRST_ROW_DP = 21f
+
+        /** The sheet's glass over the film in the POCO's landscape: 295 dp shown, 28 of its foot under the screen. */
+        const val OVER_FILM_GLASS_DP = 323f
 
         /** A sheet's glass (`GlassStyle.Sheet`): `#161619` at 74 %. */
         val SheetGlass = Color(0xFF161619).copy(alpha = 0.74f)

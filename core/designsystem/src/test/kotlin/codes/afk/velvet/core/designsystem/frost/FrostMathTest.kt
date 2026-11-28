@@ -28,7 +28,7 @@ class FrostMathTest {
     fun `every recipe blurs at its own scale, so a sheet's wider blur is two passes too`() {
         // At the chrome's scale a sheet's 30 dp was 4.15 pixels on the POCO: past 4, Skia shrinks its input first.
         assertTrue(Frost.SheetGlass.blur.value * 2.75f * glassBlurScale(2.75f) > 4f)
-        listOf(Frost.NavGlass, Frost.SheetGlass).forEach { recipe ->
+        listOf(Frost.NavGlass, Frost.SheetGlass, Frost.SheetOverFilmGlass).forEach { recipe ->
             listOf(2.75f, 3.5f, 2f).forEach { density ->
                 val sigma = recipe.blur.value * density * glassBlurScale(density, recipe.blur)
                 assertTrue("a sigma of $sigma for ${recipe.blur} at $density", sigma <= Frost.GLASS_BLUR_SIGMA + .001f)

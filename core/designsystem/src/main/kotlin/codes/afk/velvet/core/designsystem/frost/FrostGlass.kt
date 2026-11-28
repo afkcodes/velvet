@@ -63,11 +63,14 @@ public fun Modifier.frostGlass(
 /**
  * Which of Uta's glass recipes a surface is. [Nav]: the chrome's and the buttons' (blur 26, tint `#1C1A18` .32).
  * [Sheet]: a sheet's, the mock's `.sheet` (blur 30, saturate 1.5, tint `#161619` .74, a sheen of white .06 to .015 at
- * 30 %, a white .05 rim and a .10 top edge): darker, so the rows on it read over any page.
+ * 30 %, a white .05 rim and a .10 top edge): darker, so the rows on it read over any page. [SheetOverFilm]: the same
+ * sheet over the player's film, its tint at .82, so its quietest words keep AA contrast over a frame that is all white
+ * (the app's pages are dark, and their sheets keep .74).
  */
 public enum class GlassStyle {
     Nav,
     Sheet,
+    SheetOverFilm,
 }
 
 private data class FrostGlassElement(
@@ -111,7 +114,12 @@ private class FrostGlassNode(
     private val rim = GlassRim()
 
     private val recipe: GlassRecipe
-        get() = if (style == GlassStyle.Sheet) Frost.SheetGlass else Frost.NavGlass
+        get() =
+            when (style) {
+                GlassStyle.Nav -> Frost.NavGlass
+                GlassStyle.Sheet -> Frost.SheetGlass
+                GlassStyle.SheetOverFilm -> Frost.SheetOverFilmGlass
+            }
 
     fun update(backdrop: Backdrop?, radius: Dp, tracks: (() -> Unit)?, style: GlassStyle) {
         if (radius != this.radius || style != this.style) builtFor = Size.Unspecified

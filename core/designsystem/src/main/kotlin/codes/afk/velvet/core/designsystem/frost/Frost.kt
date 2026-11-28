@@ -43,6 +43,12 @@ internal object Frost {
             rimTop = White.copy(alpha = .10f),
         )
 
+    /**
+     * A sheet over the player's film: the sheet's glass with its tint at .82, the least that keeps its tertiary words
+     * at 4.5:1 on the first row of an untitled sheet (More) over a frame that is all white, dimmed under the sheet.
+     */
+    val SheetOverFilmGlass: GlassRecipe = SheetGlass.copy(tint = Color(0xFF161619).copy(alpha = .82f))
+
     /** What glass stands for where there is no live blur (Android 11 and below, or blurs turned off). */
     val Solid = Color(0xFF1C1D20)
 

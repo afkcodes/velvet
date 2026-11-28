@@ -26,6 +26,7 @@ import codes.afk.velvet.core.designsystem.component.SheetWidth
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.component.sheetDim
 import codes.afk.velvet.core.designsystem.frost.Backdrop
+import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.motion.Feels
@@ -96,7 +97,7 @@ internal fun PlayerPhoneScreen(
                 PhoneControls(state, live, actions, chrome, Modifier.graphicsLayer { alpha = shown() })
             }
             Moments(state, look, live, actions, glass)
-            SheetHost(sheet, glass, widest = SheetWidth.OverFilm)
+            SheetHost(sheet, glass, widest = SheetWidth.OverFilm, glass = GlassStyle.SheetOverFilm)
         }
     }
 }
