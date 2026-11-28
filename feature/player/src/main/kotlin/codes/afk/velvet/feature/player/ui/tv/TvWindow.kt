@@ -11,8 +11,8 @@ import codes.afk.velvet.feature.player.VideoFrame
 
 /**
  * Sets the window up for watching on TV, and puts it back on leaving: the screen stays on, and the display is switched
- * to the video's frame rate (and size, when the TV has a mode for it) once the video says what they are, then handed
- * back to the system's own choice.
+ * to the video's frame rate (and up to its size, when the video is taller than the display's mode and the TV has a mode
+ * for it) once the video says what they are, then handed back to the system's own choice.
  */
 @Composable
 internal fun TvPlayerWindow(videoFrame: VideoFrame?) {
