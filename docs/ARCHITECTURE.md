@@ -56,7 +56,7 @@ UI (Compose)  →  ViewModel  →  Repository  →  Data source (network, Room, 
 | `:core:network` | JVM library | `createHttpClient` (the one OkHttp client), `HttpFetcher` (JSON GET, every failure mapped to `DomainError` in one place), `velvetJson`, URL redaction (`redact`: a link's host alone, by `:core:common`'s rule) | `:core:common` |
 | `:core:database` | Android library | Room database behind `VelvetDatabase` and its typed stores (manifests, catalog pages, meta, watchlist, watch progress, and `LibraryStore`: the watchlist and progress whole, read and replaced in one transaction for a backup); entities, DAOs and the cached JSON are `internal`; exported schemas in `schemas/`; migrations (version 2 replaced the unused `library` table with `watchlist`; each migration is tested against the exported schemas) | `:core:model`, `:core:common` |
 | `:core:datastore` | Android library | The secrets: the installed add-on list (URLs) and the AIOStreams account, encrypted with Tink AES-256-GCM (keyset wrapped by an Android Keystore key) in DataStore. Beside them two plain JSON stores for what is not secret: the viewer's choices (`PreferencesStore`: playback, TV focus style, subtitle style) and their recent searches; when the last backup was made (`LastBackupStore`); the connection's usual speed per kind of network (`ConnectionSpeedStore`, `connection_speed.json`) and how many connections at once each host served fastest (`HostConnectionsStore`, `host_connections.json`, by host, a Tailscale host as `tailnet`, never a link), which are about this device and never in a backup. Its disk work runs on the injected `@IoDispatcher`, and a store that had to be reset because it was unreadable logs one warning (no secret in it) | `:core:model`, `:core:common` |
-| `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine (see "Playback" below): device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, track labels (each with a short name and badge for a list) and defaults (with the subtitles picked in a title, `PlaybackRequest.pickedSubtitles`), night mode, dialogue boost and Velvet's own stereo mix down (`SoundShapingProcessor`, Media3's side of the pure `SoundShaper`, first in the audio sink's chain; `StereoFollowingSink` decides and follows the output), MediaSession, diagnostics and the connection's sustained speed (`SustainedSpeedMeter`); `PlayerSurface` (the video on Velvet's own `SurfaceView`, on TV and phone alike, laid out by the picture fit (`FramePlacement`; `FittedFrame` lays a preview's made-up frame the same way), and in Fit with the bars in a film's frame taken off the screen (`PlayerController.pictureArea`, see "Picture" below); on the phone `VideoFrames` copies its picture with `PixelCopy` at a sixth of its size while the screen's glass is shown, and once ahead of it as a finger comes down on the film (`prepare`), for `VideoStill` to stand behind the frost, placed and zoomed as the video is, ADR 0015) and the subtitle cue stream (`PlayerController.cues`: text and bitmap cues the screen draws itself; text from an ASS/SSA track keeps its colours, its box and its file's place and size, `OwnLook`); the picture's shape (`PlayerState.videoAspectRatio`); Dolby Vision profile 7 made into 8.1 between Media3's extractors and the sample queue (`Profile7TrackOutput`, libdovi); `PlayerControllerFactory`, the Hilt seam that makes a controller for a player screen; Instant start (`StartWarmer` and its `StorageWarmer`, the redirect memory `RedirectMemory` and `RedirectingSource`, the start's timeline `StartTrace`; see "Instant start" below); the storage buffer (`MediaStorage` and each player's `ReadAhead`; Settings sees it as `StorageBuffer`, and its budget comes from `StorageBudget`, bound by `:app`) and parallel downloading (`ParallelDownloads`, `ConnectionProbe`; the viewer's choice and each host's connections come from `ParallelDownloadsMemory`, bound by `:app` to `PreferencesRepository` and `HostConnectionsRepository`); FFmpeg's and libdovi's licence notices in its assets |  Media3 (exoplayer, session, ui-compose; the storage buffer's cache classes come from media3-datasource and media3-database, which exoplayer brings), Media3's FFmpeg audio decoder (an AAR built by `third_party/ffmpeg`, runtime only), Velvet's libdovi bridge (an AAR built by `third_party/libdovi`), `:core:model`, `:core:common` |
+| `:core:playback` | Android library | `PlayerController` API and Velvet's Media3 engine (see "Playback" below): device capabilities (HDR, Dolby Vision, passthrough), frame-rate matching, track labels (each with a short name and badge for a list) and defaults (with the subtitles picked in a title, `PlaybackRequest.pickedSubtitles`), decoded sound in float from the decoder to the AudioTrack through Velvet's stage in front of Media3's sink (`ShapingSink`: night mode, dialogue boost, Velvet's own mix down to stereo or 7.1 into 5.1, and the speed; `SoundShapingProcessor`, Media3's side of the pure `SoundShaper`; `MixFollowingSink` decides the mix and follows the output), MediaSession, diagnostics and the connection's sustained speed (`SustainedSpeedMeter`); `PlayerSurface` (the video on Velvet's own `SurfaceView`, on TV and phone alike, laid out by the picture fit (`FramePlacement`; `FittedFrame` lays a preview's made-up frame the same way), and in Fit with the bars in a film's frame taken off the screen (`PlayerController.pictureArea`, see "Picture" below); on the phone `VideoFrames` copies its picture with `PixelCopy` at a sixth of its size while the screen's glass is shown, and once ahead of it as a finger comes down on the film (`prepare`), for `VideoStill` to stand behind the frost, placed and zoomed as the video is, ADR 0015) and the subtitle cue stream (`PlayerController.cues`: text and bitmap cues the screen draws itself; text from an ASS/SSA track keeps its colours, its box and its file's place and size, `OwnLook`); the picture's shape (`PlayerState.videoAspectRatio`); Dolby Vision profile 7 made into 8.1 between Media3's extractors and the sample queue (`Profile7TrackOutput`, libdovi); `PlayerControllerFactory`, the Hilt seam that makes a controller for a player screen; Instant start (`StartWarmer` and its `StorageWarmer`, the redirect memory `RedirectMemory` and `RedirectingSource`, the start's timeline `StartTrace`; see "Instant start" below); the storage buffer (`MediaStorage` and each player's `ReadAhead`; Settings sees it as `StorageBuffer`, and its budget comes from `StorageBudget`, bound by `:app`) and parallel downloading (`ParallelDownloads`, `ConnectionProbe`; the viewer's choice and each host's connections come from `ParallelDownloadsMemory`, bound by `:app` to `PreferencesRepository` and `HostConnectionsRepository`); FFmpeg's and libdovi's licence notices in its assets |  Media3 (exoplayer, session, ui-compose; the storage buffer's cache classes come from media3-datasource and media3-database, which exoplayer brings), Media3's FFmpeg audio decoder (an AAR built by `third_party/ffmpeg`, runtime only), Velvet's libdovi bridge (an AAR built by `third_party/libdovi`), `:core:model`, `:core:common` |
 | `:core:model` | JVM library | Plain data types shared everywhere: add-on manifest, meta (with writers and the trailer's YouTube id), streams, Search API results, whether a release can start at once (`ReleaseAvailability`), the one rule for a watched video (`WatchProgress.isWatched`, from 90 %) and where a player resumes one (`resumeAtMs`), what to play (`PlaybackRequest`, with `ReleaseIdentity` and the start's `StartLead`: plain data the data layer builds and the player plays), a card's long-press menu (`CardSubject`, `CardMenu`, `CardAction`), how the viewer wants subtitles to look (`SubtitleStyle`), the quality a video is offered in (`QualitySummary` with its best-first `Resolution`, `DynamicRange` and `AudioFormat`: facts, never display words), and when the last backup was made (`LastBackup`), the secret-carrying `AddonUrl` and `AiostreamsAccount` (their `toString` prints nothing; hosts can identify the owner's network) | nothing |
 | `:core:common` | JVM library | `Outcome` and `DomainError` (with `BackupFault`, why a backup does not open), the `Logger` facade and the one rule for a host in a log line (`redactedHost`: a Tailscale host, `*.ts.net` or 100.64.0.0/10, prints as `tailnet`), dispatcher qualifiers (`@IoDispatcher`, `@DefaultDispatcher`) and the Hilt module that provides them and the `Clock` | nothing |
 | `:core:testing` | Android library | A fake for every repository interface and store, `FakeLogger`, `FixedClock`, `MainDispatcherRule`, model builders (fixtures of recorded add-on responses stay with `:core:addons`); the Roborazzi/Robolectric base classes (`TvScreenshotTest`, `PhoneScreenshotTest`, and `PocoScreenshotTest`: the POCO's size, insets and live glass, where the phone's pages are measured), `Pixels` and `Track`; `installFakeArtwork`, which makes every Coil image a made-up picture; `FakePlayerController` and its factory | the modules it fakes |
@@ -235,33 +235,67 @@ no Media3 type is public.
   E-AC-3, TrueHD and DTS on phones) is decoded by Media3's FFmpeg audio renderer, which `ExoPlayers.renderersFactory`
   puts after the device's renderers (`EXTENSION_RENDERER_MODE_ON`) and which writes to the same delayed sink. When no
   audio track can play at all, `PlayerState.unplayableAudio` names the formats.
-- **Sound shaping.** The sink (`TunedRenderersFactory.buildAudioSink`, built as Media3 builds its own, float output
-  left off because the sink would then skip every processor) is `DelayedAudioSink` over `StereoFollowingSink` over
-  Media3's `DefaultAudioSink`, whose chain (`SoundChain`) is Velvet's `SoundShapingProcessor` then Media3's speed
-  (Sonic; Media3's silence skipping is left out, as it refuses float and Velvet never turns it on). The processor runs
-  dialogue boost (`DialogueBoost`: the centre channel, else the voice band of what left and right share, else a gentle
-  lift in mono), night mode's compressor (`NightCompressor`, linked across channels, -24 dBFS, 4:1, 5 ms and 250 ms, 6 dB
-  of makeup), Velvet's mix down to stereo when there is one (`StereoDownmix`, ITU-R BS.775 Lo/Ro at 0 dB) and one
-  look-ahead peak limiter at -1 dBFS for all of them (`LookAheadLimiter`, 4 ms). The DSP is pure Kotlin over float
-  samples (`SoundShaper`), tested on the JVM with made-up signals; the processor moves 16-bit or float PCM in and out,
-  and writes stereo float when it mixes down, so nothing is rounded to 16-bit after the limiter. Media3 asks whether a
-  processor is active only when the sink is configured, so it stays active and reads `PlaybackTuning` (set by
-  `PlayerController.adjust`) for every buffer: each switch ramps over 50 ms, and with both off, no mix down and the
-  limiter at rest the samples pass through bit for bit, 4 ms late (the look-ahead, the same on and off). A bitstream
-  passed through to a receiver never reaches the chain; `PlayerState.audioPassthrough` says so (`AudioOutputWatch`, from
-  the output's encoding as it opens, the rule the stats use, `passesThrough`), and the player's switches then say why
-  they can't act.
-- **Stereo mix down.** `StereoFollowingSink` decides for each configuration whether Velvet mixes down (`mixesToStereo`,
-  pure: a layout `StereoDownmix` knows, on an output that takes two channels, unless it is a bitstream, a Dolby stream
-  the device's own decoder plays, or a layout the system's spatializer renders there) from `SystemOutput` (the device's
-  channel counts through `PlaybackAudio.outputDevice`, the spatializer by Media3's `SpatializerWrapper` rule) and keeps
-  it in `StereoMix` (`EngineParts.stereo`), which the processor reads as the sink configures it and the stats read as
-  "mixed by Velvet". `DeviceAudioRenderer`, Media3's device audio renderer, marks the configurations of a Dolby stream it
-  decodes. While a multichannel film plays the sink reads the output again at most once a second, between buffers, and
-  configures itself again with the same format when the decision changes (headphones in, a USB headset, the spatializer
-  on), which Media3 doesn't do on a routing change. Tunneling off, redirects followed, audio focus and
-  becoming-noisy handled. `BufferPolicy` sizes the buffer from the app's heap; `RetryPolicy` retries a dropped
-  connection in place for about half a minute, so the position survives, and gives up at once on a dead link.
+- **Sound shaping, in float.** The sink (`TunedRenderersFactory.buildAudioSink`) is `DelayedAudioSink` over
+  `MixFollowingSink` over `ShapingSink`, Velvet's stage, over Media3's `DefaultAudioSink` with float output on and an
+  empty chain (`NoProcessing`), which then only writes float to its output. Media3's sink can't shape float itself:
+  with float output off it rounds everything to 16 bits before its processors (`ToInt16PcmAudioProcessor` truncates
+  24- and 32-bit sound and clamps float's overshoot) and has decoders give 16 bits; with it on it skips its processors,
+  speed included, for float and 24-bit sound. So decoded sound stays in float from the decoder to the AudioTrack: the
+  stage reports every linear PCM as the inner sink takes float, so `MediaCodecAudioRenderer` asks MediaCodec for float
+  (Android 7+), and FFmpeg's renderer sees the sink through `FloatDecodingSink`, which takes no 16 bits, so FFmpeg
+  decodes every codec to float (left alone it keeps AC-3 at 16 bits, and FFmpeg's AC-3 overshoots full scale). The
+  stage (`ShapingSink`, the face; `SoundStage`, configurations; `DecodedStream` and `FilmClock`, the stream and its
+  clock; `StageFlow`, the processors and the handing over) runs Media3's trimming and channel mapping, then
+  `SoundShapingProcessor` (any linear PCM read exactly as float, `PcmReading`), then Media3's Sonic on float away from
+  normal speed (`Stretch`), and hands the float to the inner sink; a bitstream passed through goes straight to it,
+  untouched. The processor runs dialogue boost (`DialogueBoost`: the centre channel, else the voice band of what left
+  and right share, else a gentle lift in mono), night mode's compressor (`NightCompressor`, linked across channels,
+  -24 dBFS, 4:1, 5 ms and 250 ms, 6 dB of makeup), Velvet's mix into fewer channels when there is one (`Downmix`) and
+  one look-ahead peak limiter at -1 dBFS for all of them (`LookAheadLimiter`, 4 ms); a sample over full scale (only a
+  float decoder gives one) goes to -1 dBFS whatever is on, and nothing is clamped before the limiter. The DSP is pure
+  Kotlin over float samples (`SoundShaper`), tested on the JVM with made-up signals, and the stage is tested driving
+  Media3's own sink to the AudioTrack. Media3 asks whether a processor is active only when the sink is configured, so
+  it stays active and reads `PlaybackTuning` (set by `PlayerController.adjust`) for every buffer: each switch ramps over
+  50 ms, and with both off, no mix and the limiter at rest the samples pass through bit for bit.
+- **The route out.** The inner sink's output is Media3's own AudioTrack output through `RoutedOutputs`, which opens
+  the AudioTrack in the encoding the layout's route takes (`PcmRoute`, `SoundRoutes`). Android's audio policy sends PCM
+  of two channels or fewer to its mixer, but looks first for a direct output for more, so float could lose a direct
+  route a 16-bit sink had (a TV whose HDMI takes 16-bit 5.1 directly, and whose mixer may be stereo). For more than two
+  channels, `AudioTrack.isDirectPlaybackSupported` (Android 10+) picks the first encoding a direct route takes: float,
+  then 32- and 24-bit (Android 12+), then 16-bit; with none, the mixer has it anyway, so float; before Android 10,
+  16-bit, as before. Stereo, and anything mixed to stereo, is always float. When the route takes integers, the float
+  the sink writes is quantized as the very last step (`PcmQuantizer`): exact where a sample is on the encoding's grid
+  (a 16-bit source with nothing done to it reaches a 16-bit route bit for bit, a 24-bit one a 24- or 32-bit route),
+  else TPDF dither of ±1 LSB, then rounding. The sink itself can't write 24- or 32-bit integers (float output on turns
+  them into float), which is why the encoding is chosen where the AudioTrack opens. The route is chosen at each
+  configuration and followed with the mix (`MixFollowingSink`, `OutputChooser`): when it moves, the sink is configured
+  again and the output, asked whether it can be reused, says no. The stats read the route the output opened with
+  (`SoundRoutes.opened`), and the log says it per configuration ("goes out as 16-bit, 6 ch, direct: ...").
+- **Time through the stage.** The limiter's look-ahead holds 4 ms back without delaying anything: frame `k` out is
+  frame `k` in, the first frames after a start come out once the frames after them are in, and the last ones at the end
+  of the stream or before a new configuration (the stage drains what it holds into the inner sink first; only a flush
+  drops it). So at normal speed the inner sink's clock is the film's and its position is the film's, as without the
+  stage. Away from normal speed the inner sink plays the stretched sound at its own pace and `SpeedTimeline` maps its
+  clock back to the film's, run by run (Sonic's own measure in the run open, the counts of a closed run). A jump in the
+  film's time (`FilmClock`: announced by the renderer and over a millisecond, else over 200 ms) is drained and passed
+  on as a jump of the inner sink's clock, so Media3's sink re-syncs and tells the renderer as it always does. The CPU,
+  measured on the JVM: under 5 ms per second of 7.1 at 48 kHz with everything on, nothing allocated per buffer at
+  normal speed. A bitstream passed through to a receiver never reaches the stage; `PlayerState.audioPassthrough` says so
+  (`AudioOutputWatch`, from the output's encoding as it opens, the rule the stats use, `passesThrough`), and the
+  player's switches then say why they can't act.
+- **Velvet's mix down.** `MixFollowingSink` decides for each configuration whether Velvet mixes down and to what
+  (`mixDownChannels`, pure: to stereo for a layout `Downmix` knows on an output that takes two channels; 7.1 to 5.1 on
+  one that takes six or seven, where Android's fold adds side and back at full gain; never for a bitstream, a Dolby
+  stream the device's own decoder plays, or a layout the system's spatializer renders there) from `SystemOutput` (the
+  device's channel counts through `PlaybackAudio.outputDevice`, the spatializer by Media3's `SpatializerWrapper` rule)
+  and keeps it in `MixDown` (`EngineParts.mix`), which the processor reads as the sink configures it and the stats read
+  as "mixed by Velvet". `DeviceAudioRenderer`, Media3's device audio renderer, marks the configurations of a Dolby
+  stream it decodes. While a multichannel film plays the sink reads the output again at most once a second, between
+  buffers, and configures itself again with the same format when the decision changes (headphones in, a USB headset,
+  the spatializer on), which Media3 doesn't do on a routing change; the old layout plays out to its last frame first.
+  Tunneling off, redirects followed, audio focus and becoming-noisy handled. `BufferPolicy` sizes the buffer from the
+  app's heap; `RetryPolicy` retries a dropped connection in place for about half a minute, so the position survives,
+  and gives up at once on a dead link.
 - **Dolby Vision** (`DolbyVisionFallback.route`, one decision for every stream): a stream a Dolby Vision decoder here
   takes plays as it is; profile 7 where a decoder takes profile 8 at its level and the screen shows Dolby Vision is
   converted to 8.1 while it plays; anything else with an HEVC base layer plays that layer as HDR10 (`VideoRenderer`
