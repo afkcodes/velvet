@@ -77,25 +77,84 @@ internal class MixDown {
 }
 
 /**
- * Decides, for each configuration, whether Velvet mixes the sound down and to what ([mixDownChannels], kept in [mix]
- * for the processor and the stats), and keeps that true while the film plays: when the output changes (headphones in, a
- * USB headset, the spatializer turned on), the sink is configured again with the same format, so the processor takes
- * the new decision. Media3 doesn't do that itself: a change of audio capabilities only reselects the tracks, and a
- * routing change that leaves them equal (speaker to headphones) tells nothing.
+ * Velvet's choices about a configuration's output, from what the output takes now: whether it mixes the sound down and
+ * to what ([mixDownChannels], from the device's channels and the spatializer, [output]), and in which encoding decoded
+ * sound leaves for it ([PcmRoute], from its direct routes, [routes]).
+ */
+@OptIn(UnstableApi::class)
+internal class OutputChooser(private val output: OutputReader, private val routes: SoundRoutes) {
+    /** The mix for [config] (null for none); [deviceDolby] when the device's own decoder plays a Dolby stream. */
+    fun mixFor(config: AudioSink.AudioSinkConfig, deviceDolby: Boolean): Int? {
+        val channels = channelsOf(config)
+        val facts = output.read(channels, config.format.sampleRate)
+        return mixDownChannels(
+            channels,
+            facts.deviceChannels,
+            facts.spatialized,
+            passthrough = isBitstream(config),
+            deviceDolbyDecoder = deviceDolby,
+            television = facts.television,
+        )
+    }
+
+    /** The route of [config]'s decoded sound mixed down to [mix]; null for a bitstream, which goes as it is. */
+    fun routeFor(config: AudioSink.AudioSinkConfig, mix: Int?): PcmRoute? =
+        if (isBitstream(config)) {
+            null
+        } else {
+            routes.routeFor(stageChannelMask(config.format, outputChannels(config, mix)), config.format.sampleRate)
+        }
+
+    /**
+     * Whether the mix can change with the output: Velvet would mix the layout for a plain stereo output. A bitstream,
+     * the device's own Dolby decoding, stereo and mono never read the output again while they play.
+     */
+    fun mixFollows(config: AudioSink.AudioSinkConfig, deviceDolby: Boolean): Boolean =
+        mixDownChannels(
+            channelsOf(config),
+            Downmix.STEREO,
+            spatialized = false,
+            passthrough = isBitstream(config),
+            deviceDolbyDecoder = deviceDolby,
+            television = false,
+        ) != null
+
+    /** Whether the route can change with the output: decoded sound of more than two channels after the mix. */
+    fun routeFollows(config: AudioSink.AudioSinkConfig, mix: Int?): Boolean =
+        !isBitstream(config) && outputChannels(config, mix) > Downmix.STEREO
+
+    private fun isBitstream(config: AudioSink.AudioSinkConfig) = config.format.sampleMimeType != MimeTypes.AUDIO_RAW
+
+    // What reaches the processor: the decoder's channels, or as many as the sink's channel mapping keeps.
+    private fun channelsOf(config: AudioSink.AudioSinkConfig): Int =
+        config.outputChannelMapping?.length() ?: config.format.channelCount
+
+    private fun outputChannels(config: AudioSink.AudioSinkConfig, mix: Int?): Int =
+        channelsOf(config).let { Downmix.of(it, mix)?.outputChannels ?: it }
+}
+
+/**
+ * Decides, for each configuration, whether Velvet mixes the sound down and to what (kept in [mix] for the processor and
+ * the stats) and the route decoded sound takes ([OutputChooser]), and keeps both true while the film plays: when the
+ * output changes (headphones in, a USB headset, the spatializer turned on, a receiver whose HDMI takes another encoding
+ * directly), the sink is configured again with the same format, so the processor takes the new mix and the output opens
+ * again on the new route ([RoutedOutputs]). Media3 doesn't do that itself: a change of audio capabilities only
+ * reselects the tracks, and a routing change that leaves them equal (speaker to headphones) tells nothing.
  *
- * The output is read again at most every [FOLLOW_EVERY_MS], between buffers, and only for a layout the decision is
- * about; a stereo film never asks. A change mid-film costs the output's own restart, as any change of format does: the
- * sound before it plays out first, to its last frame ([ShapingSink]).
+ * The output is read again at most every [FOLLOW_EVERY_MS], between buffers, and only for a configuration whose mix or
+ * route can change; a stereo film never asks. A change mid-film costs the output's own restart, as any change of format
+ * does: the sound before it plays out first, to its last frame ([ShapingSink]).
  */
 @OptIn(UnstableApi::class)
 internal class MixFollowingSink(
     sink: AudioSink,
     private val mix: MixDown,
-    private val output: OutputReader,
+    private val chooser: OutputChooser,
     private val logger: Logger,
     private val nowMs: () -> Long = SystemClock::elapsedRealtime,
 ) : ForwardingAudioSink(sink) {
     private var config: AudioSink.AudioSinkConfig? = null
+    private var route: PcmRoute? = null
     private var deviceDolby = false
     private var readAtMs = 0L
 
@@ -105,7 +164,7 @@ internal class MixFollowingSink(
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
         config = audioSinkConfig
         deviceDolby = mix.configuringDeviceDolby
-        decide(audioSinkConfig)
+        decide(audioSinkConfig, readOutput = true)
         super.configure(audioSinkConfig)
     }
 
@@ -124,62 +183,42 @@ internal class MixFollowingSink(
     override fun reset() {
         midBuffer = false
         config = null
+        route = null
         mix.channels = null
         super.reset()
     }
 
     private fun follow() {
-        val config = config?.takeIf { outputMatters(it) && nowMs() - readAtMs >= FOLLOW_EVERY_MS } ?: return
-        val was = mix.channels
-        if (decide(config) != was) configureAgain(config, was)
+        val config = config
+        if (config != null && nowMs() - readAtMs >= FOLLOW_EVERY_MS) {
+            val readOutput = chooser.mixFollows(config, deviceDolby)
+            if (readOutput || chooser.routeFollows(config, mix.channels)) {
+                val was = mix.channels to route
+                if (decide(config, readOutput) != was) configureAgain(config, was)
+            }
+        }
     }
 
-    private fun configureAgain(config: AudioSink.AudioSinkConfig, was: Int?) {
+    private fun configureAgain(config: AudioSink.AudioSinkConfig, was: Pair<Int?, PcmRoute?>) {
         try {
             super.configure(config)
         } catch (e: AudioSink.ConfigurationException) {
             // The output can't take the new layout: it plays on as it was configured, which it took before.
-            val refused = if (was == null) "Velvet's mix" else "the sound's own channels"
+            val refused = if (was.first == null) "Velvet's mix" else "the sound's own channels"
             logger.warn(TAG, "the output refused $refused, so it plays on as it was: $e")
-            mix.channels = was
+            mix.channels = was.first
+            route = was.second
             super.configure(config)
         }
     }
 
-    private fun decide(config: AudioSink.AudioSinkConfig): Int? {
+    // The mix (read from the output when [readOutput], else kept) and the route, now.
+    private fun decide(config: AudioSink.AudioSinkConfig, readOutput: Boolean): Pair<Int?, PcmRoute?> {
         readAtMs = nowMs()
-        val channels = channelsOf(config)
-        val facts = output.read(channels, config.format.sampleRate)
-        val target =
-            mixDownChannels(
-                channels,
-                facts.deviceChannels,
-                facts.spatialized,
-                passthrough = isBitstream(config),
-                deviceDolbyDecoder = deviceDolby,
-                television = facts.television,
-            )
-        mix.channels = target
-        return target
+        if (readOutput) mix.channels = chooser.mixFor(config, deviceDolby)
+        route = chooser.routeFor(config, mix.channels)
+        return mix.channels to route
     }
-
-    // Whether the output decides anything for this configuration: Velvet would mix it for a plain stereo output. A
-    // bitstream, the device's own Dolby decoding, stereo and mono never ask the system again while they play.
-    private fun outputMatters(config: AudioSink.AudioSinkConfig): Boolean =
-        mixDownChannels(
-            channelsOf(config),
-            Downmix.STEREO,
-            spatialized = false,
-            passthrough = isBitstream(config),
-            deviceDolbyDecoder = deviceDolby,
-            television = false,
-        ) != null
-
-    private fun isBitstream(config: AudioSink.AudioSinkConfig) = config.format.sampleMimeType != MimeTypes.AUDIO_RAW
-
-    // What reaches the processor: the decoder's channels, or as many as the sink's channel mapping keeps.
-    private fun channelsOf(config: AudioSink.AudioSinkConfig): Int =
-        config.outputChannelMapping?.length() ?: config.format.channelCount
 
     internal companion object {
         const val FOLLOW_EVERY_MS = 1_000L

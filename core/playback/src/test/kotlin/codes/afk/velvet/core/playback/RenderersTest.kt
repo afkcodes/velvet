@@ -16,6 +16,7 @@ import androidx.media3.common.util.Util
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioOutputProvider
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
@@ -106,6 +107,8 @@ class RenderersTest {
             inner.getFormatSupport(pcm51.buildUpon().setPcmEncoding(C.ENCODING_PCM_FLOAT).build()),
         )
         assertTrue(chain.audioProcessors.isEmpty())
+        // Its output opens the AudioTrack in the encoding the layout's route takes.
+        assertTrue(fieldOf<AudioOutputProvider>(inner, DefaultAudioSink::class.java) is RoutedOutputs)
     }
 
     @Test

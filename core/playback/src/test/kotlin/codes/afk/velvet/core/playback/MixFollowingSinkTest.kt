@@ -30,6 +30,18 @@ class MixFollowingSinkTest {
     private val mix = MixDown()
     private val logger = RecordingLogger()
 
+    // What the output takes directly, as Android 15 is asked: nothing until a test says so.
+    private var direct = emptySet<Int>()
+    private var routeAsks = 0
+    private val routes =
+        SoundRoutes(
+            { encoding, _, _ ->
+                routeAsks++
+                encoding in direct
+            },
+            sdk = 35,
+        )
+
     // The sink underneath: it keeps what it was configured with, and takes or refuses buffers as told.
     private val inner =
         Proxy.newProxyInstance(javaClass.classLoader, arrayOf(AudioSink::class.java)) { _, method, args ->
@@ -51,10 +63,13 @@ class MixFollowingSinkTest {
         MixFollowingSink(
             inner,
             mix,
-            { _, _ ->
-                reads++
-                facts
-            },
+            OutputChooser(
+                { _, _ ->
+                    reads++
+                    facts
+                },
+                routes,
+            ),
             logger,
             { nowMs },
         )
@@ -163,11 +178,12 @@ class MixFollowingSinkTest {
     }
 
     @Test
-    fun `stereo, a bitstream and the device's Dolby decoding never ask the system again while they play`() {
+    fun `stereo, a bitstream and the device's Dolby decoding never read the output's channels again while they play`() {
         sink.configure(pcm(2))
         for (second in 1..5) buffer(atMs = second * 1_000L)
         sink.configure(atmos)
         for (second in 6..10) buffer(atMs = second * 1_000L)
+        val asksBeforeDolby = routeAsks
         mix.configuringDeviceDolby = true
         sink.configure(pcm(6))
         mix.configuringDeviceDolby = false
@@ -175,6 +191,52 @@ class MixFollowingSinkTest {
 
         // Once at each configuration, and never between.
         assertEquals(3, reads)
+        // Stereo and a bitstream have no route to follow; the device's 5.1 does, and it stayed where it was.
+        assertEquals(0, asksBeforeDolby)
+        assertTrue(routeAsks > 0)
+        assertEquals(3, configured.size)
+    }
+
+    @Test
+    fun `when the output's direct route for the layout changes mid-film, the sink is configured again`() {
+        facts = receiver51
+        sink.configure(pcm(6))
+
+        buffer(atMs = 500)
+        assertEquals(1, configured.size)
+
+        // The receiver's HDMI now takes 16-bit 5.1 directly: the output must open again on that route.
+        direct = setOf(C.ENCODING_PCM_16BIT)
+        buffer(atMs = 1_000)
+        assertEquals(listOf(pcm(6), pcm(6)), configured)
+
+        // And while it holds, never again.
+        for (second in 2..5) buffer(atMs = second * 1_000L)
+        assertEquals(2, configured.size)
+    }
+
+    @Test
+    fun `the device's own Dolby decoding follows its route without reading the output's channels`() {
+        mix.configuringDeviceDolby = true
+        sink.configure(pcm(8))
+        mix.configuringDeviceDolby = false
+
+        direct = setOf(C.ENCODING_PCM_FLOAT)
+        buffer(atMs = 1_000)
+
+        assertEquals(2, configured.size)
+        assertEquals(1, reads)
+    }
+
+    @Test
+    fun `a layout mixed to stereo has no route to follow`() {
+        sink.configure(pcm(6))
+        direct = setOf(C.ENCODING_PCM_16BIT)
+
+        for (second in 1..5) buffer(atMs = second * 1_000L)
+
+        assertEquals(1, configured.size)
+        assertEquals(0, routeAsks)
     }
 
     @Test

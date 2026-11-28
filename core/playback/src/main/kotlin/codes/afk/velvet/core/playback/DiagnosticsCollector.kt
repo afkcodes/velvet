@@ -46,7 +46,7 @@ internal class DiagnosticsCollector(
     private val hardware: DecoderHardware = DecoderHardware(),
 ) {
     val video = VideoTrace()
-    val audio = AudioTrace(outputDevice) { parts.mix.active }
+    val audio = AudioTrace(outputDevice, readMixedByVelvet = { parts.mix.active }, readRoute = { parts.routes.opened })
     val bandwidth = BandwidthTrace()
     val timing = TimingTrace()
     private val recent = RecentRate()

@@ -27,6 +27,7 @@ internal class SoundStage(
     tuning: PlaybackTuning,
     mix: MixDown,
     private val logger: Logger,
+    private val routes: SoundRoutes,
 ) {
     private val flow = StageFlow(inner, tuning, mix)
     private val stream = DecodedStream(inner, flow)
@@ -46,7 +47,7 @@ internal class SoundStage(
         get() = if (plan?.decoded == false) inner.playbackParameters else params
 
     fun configure(config: AudioSink.AudioSinkConfig) {
-        val plan = StagePlan.of(config, flow, logger)
+        val plan = StagePlan.of(config, flow, logger, routes)
         if (holdsSound) {
             plan.checkTakenBy(inner)
             next = plan
@@ -155,9 +156,16 @@ private constructor(val decoded: Boolean, val inner: AudioSink.AudioSinkConfig, 
         private const val BITS_PER_BYTE = 8
         private const val TAG = "Sound"
 
-        /** The plan for [config]: decoded sound configures [flow]'s processors (applied when the plan is). */
-        fun of(config: AudioSink.AudioSinkConfig, flow: StageFlow, logger: Logger): StagePlan =
-            if (isDecoded(config.format)) decoded(config, flow, logger) else StagePlan(false, config, C.LENGTH_UNSET)
+        /**
+         * The plan for [config]: decoded sound configures [flow]'s processors (applied when the plan is), and says on
+         * [logger] what the decoder gives and how it leaves ([routes]).
+         */
+        fun of(config: AudioSink.AudioSinkConfig, flow: StageFlow, logger: Logger, routes: SoundRoutes): StagePlan =
+            if (isDecoded(config.format)) {
+                decoded(config, flow, logger, routes)
+            } else {
+                StagePlan(false, config, C.LENGTH_UNSET)
+            }
 
         /**
          * What the inner sink is asked about for [format]: decoded sound of any encoding reaches it as float, exactly.
@@ -168,15 +176,23 @@ private constructor(val decoded: Boolean, val inner: AudioSink.AudioSinkConfig, 
         private fun isDecoded(format: Format): Boolean =
             format.sampleMimeType == MimeTypes.AUDIO_RAW && Util.isEncodingLinearPcm(format.pcmEncoding)
 
-        private fun decoded(config: AudioSink.AudioSinkConfig, flow: StageFlow, logger: Logger): StagePlan {
+        private fun decoded(
+            config: AudioSink.AudioSinkConfig,
+            flow: StageFlow,
+            logger: Logger,
+            routes: SoundRoutes,
+        ): StagePlan {
             val format = config.format
             val channels = flow.configure(config).channelCount
             val inputFrameBytes = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount)
-            // What the decoder gives, for the device's measurements: float unless it ignored being asked.
+            // What the decoder gives and how it leaves, for the device's measurements: float in unless the decoder
+            // ignored being asked; out as the layout's route takes it.
+            val route = routes.routeFor(stageChannelMask(format, channels), format.sampleRate)
             logger.debug(
                 TAG,
                 "decoded sound comes as ${depthOf(format.pcmEncoding)}, ${format.channelCount} ch at " +
-                    "${format.sampleRate} Hz, and goes out as float, $channels ch",
+                    "${format.sampleRate} Hz, and goes out as ${depthOf(route.encoding)}, $channels ch, " +
+                    route.why.words,
             )
             return StagePlan(true, innerConfig(config, channels, inputFrameBytes), inputFrameBytes)
         }

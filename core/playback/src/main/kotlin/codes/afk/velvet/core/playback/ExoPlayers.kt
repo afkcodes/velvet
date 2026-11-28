@@ -71,7 +71,7 @@ internal object ExoPlayers {
             DefaultMediaSourceFactory(reads, extractorsFactory(context, logger, parts))
                 .setDrmSessionManagerProvider(clearKeyDrm)
                 .setLoadErrorHandlingPolicy(RetryPolicy())
-        return ExoPlayer.Builder(context, renderersFactory(context, tuning, logger, parts.mix))
+        return ExoPlayer.Builder(context, renderersFactory(context, tuning, logger, parts.mix, parts.routes))
             .setMediaSourceFactory(mediaSources)
             .setLoadControl(BufferPolicy.loadControl(allocator = parts.allocator))
             .setAudioAttributes(PlaybackAudio.attributes, /* handleAudioFocus= */ true)
@@ -128,15 +128,16 @@ internal object ExoPlayers {
      * FFmpeg audio decoder (third_party/ffmpeg), which plays AC-3, E-AC-3, TrueHD and DTS on devices that can neither
      * decode them nor pass them through, such as phones without Dolby or DTS decoders. Every audio renderer writes to
      * the same delayed sink, so the audio delay holds whichever one plays, and Velvet mixes down for whichever one it
-     * is as [mix] says.
+     * is as [mix] says, its output opened in the encoding [routes] takes.
      */
     fun renderersFactory(
         context: Context,
         tuning: PlaybackTuning,
         logger: Logger,
         mix: MixDown = MixDown(),
+        routes: SoundRoutes = SoundRoutes(),
     ): DefaultRenderersFactory =
-        TunedRenderersFactory(context, tuning, logger, mix)
+        TunedRenderersFactory(context, tuning, logger, mix, routes)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setMediaCodecSelector(HardwareFirstSelector)
             .setEnableDecoderFallback(true)

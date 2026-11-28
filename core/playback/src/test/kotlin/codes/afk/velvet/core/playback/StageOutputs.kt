@@ -60,13 +60,21 @@ private class InstantOutput(
     override fun getPositionUs(): Long = Util.sampleCountToDurationUs(frames, config.sampleRate)
 }
 
-/** Media3's sink as it sits under the stage in the app: float output on, nothing in its chain. */
+/**
+ * Media3's sink as it sits under the stage in the app: float output on, nothing in its chain, its output opened on the
+ * route [routes] picks (by default the system's, which Robolectric's AudioTrack answers: nothing direct unless a test
+ * says so).
+ */
 @OptIn(UnstableApi::class)
-internal fun mediaSink(context: Context, fullAfterBytes: Int = Int.MAX_VALUE): DefaultAudioSink =
+internal fun mediaSink(
+    context: Context,
+    fullAfterBytes: Int = Int.MAX_VALUE,
+    routes: SoundRoutes = SoundRoutes(),
+): DefaultAudioSink =
     DefaultAudioSink.Builder(context)
         .setEnableFloatOutput(true)
         .setAudioProcessorChain(NoProcessing)
-        .setAudioOutputProvider(InstantOutputs(context, fullAfterBytes))
+        .setAudioOutputProvider(RoutedOutputs(InstantOutputs(context, fullAfterBytes), routes))
         .build()
 
 /** One write to an AudioTrack: its format and its bytes. */
@@ -74,13 +82,35 @@ internal class TrackWrite(val format: android.media.AudioFormat, val bytes: Byte
     val channels: Int
         get() = format.channelCount
 
+    /** How many bytes a sample takes in it. */
+    val sampleBytes: Int
+        get() = PcmQuantizer.bytesOf(format.encoding)
+
     /** Its samples, as floats; only for a float track. */
     fun floats(): FloatArray {
         check(format.encoding == android.media.AudioFormat.ENCODING_PCM_FLOAT) { "Not float: ${format.encoding}" }
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
         return FloatArray(buffer.remaining()).also { buffer.get(it) }
     }
+
+    /** Its samples, as the integers of a 16-, 24- or 32-bit track. */
+    fun ints(): IntArray {
+        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        return IntArray(bytes.size / sampleBytes) {
+            when (format.encoding) {
+                android.media.AudioFormat.ENCODING_PCM_16BIT -> buffer.getShort().toInt()
+                android.media.AudioFormat.ENCODING_PCM_32BIT -> buffer.getInt()
+                else ->
+                    (buffer.get().toInt() and 0xFF) or
+                        ((buffer.get().toInt() and 0xFF) shl 8) or
+                        (buffer.get().toInt() shl 16)
+            }
+        }
+    }
 }
+
+/** The integer samples of [writes] one after the other. */
+internal fun List<TrackWrite>.ints(): IntArray = flatMap { it.ints().asList() }.toIntArray()
 
 /** The samples of [writes] one after the other, as floats. */
 internal fun List<TrackWrite>.samples(): FloatArray {
@@ -95,7 +125,7 @@ internal fun List<TrackWrite>.samples(): FloatArray {
 }
 
 /** How many frames [writes] carried. */
-internal fun List<TrackWrite>.frames(): Int = sumOf { it.bytes.size / (4 * it.channels) }
+internal fun List<TrackWrite>.frames(): Int = sumOf { it.bytes.size / (it.sampleBytes * it.channels) }
 
 /** Media3's sink ramps the sound up over its first 20 ms after every flush (DefaultAudioSink.maybeRampUpVolume). */
 internal fun rampFrames(rate: Int): Int = rate / 50

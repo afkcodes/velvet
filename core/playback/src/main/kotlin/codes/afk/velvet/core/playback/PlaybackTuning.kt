@@ -16,6 +16,7 @@ import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
@@ -119,7 +120,8 @@ internal class FloatDecodingSink(sink: AudioSink) : ForwardingAudioSink(sink) {
  * [DeviceAudioRenderer] (which says when the device decodes a Dolby stream itself) and the video renderer by
  * [VideoRenderer], which plays a Dolby Vision stream the device can't decode as its HDR10 base layer. The sound Velvet
  * decodes stays in float from the decoder to the output: shaped by night mode and dialogue boost, mixed down when the
- * output needs it and [mix] says so, and its speed changed, in [ShapingSink] ([MixFollowingSink] decides the mix).
+ * output needs it and [mix] says so, and its speed changed, in [ShapingSink] ([MixFollowingSink] decides the mix), and
+ * leaves in the encoding its route takes ([routes]).
  */
 @OptIn(UnstableApi::class)
 internal class TunedRenderersFactory(
@@ -127,10 +129,12 @@ internal class TunedRenderersFactory(
     private val tuning: PlaybackTuning,
     private val logger: Logger,
     private val mix: MixDown,
+    private val routes: SoundRoutes,
 ) : DefaultRenderersFactory(context) {
     // Media3's sink underneath writes float to the output and does nothing else: its processors would round to 16 bits
     // or be skipped for float (DefaultAudioSink.configure), so Velvet's stage does their work in front of it, speed
-    // included, and the sink never changes speed itself (its chain is empty and the stage hands it normal speed).
+    // included, and the sink never changes speed itself (its chain is empty and the stage hands it normal speed). Its
+    // output is Media3's own AudioTrack output, opened in the encoding the route takes (RoutedOutputs).
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
@@ -142,13 +146,17 @@ internal class TunedRenderersFactory(
                     DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(true)
                         .setAudioProcessorChain(NoProcessing)
+                        .setAudioOutputProvider(
+                            RoutedOutputs(AudioTrackAudioOutputProvider.Builder(context).build(), routes)
+                        )
                         .build(),
                     tuning,
                     mix,
                     logger,
+                    routes,
                 ),
                 mix,
-                SystemOutput(context),
+                OutputChooser(SystemOutput(context), routes),
                 logger,
             ),
             tuning,

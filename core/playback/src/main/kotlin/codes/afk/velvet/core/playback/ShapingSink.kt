@@ -22,7 +22,9 @@ import java.nio.ByteBuffer
  *   mix into fewer channels and the -1 dBFS limiter, which holds 4 ms back to look ahead and lets it out at the end;
  * - the speed (Media3's Sonic, on float), only away from normal speed;
  *
- * and hands the float to [inner]. A bitstream passed through goes straight to [inner], untouched.
+ * and hands the float to [inner], whose output opens the AudioTrack in the encoding the layout's route takes (float, or
+ * the integers a direct multichannel route takes, quantized last, [RoutedOutputs]). A bitstream passed through goes
+ * straight to [inner], untouched.
  *
  * Time: frame `k` out is frame `k` in, so at normal speed the inner sink's clock is the film's from the first frame
  * after a flush, and the position it reports is the film's: the look-ahead never moves the sound against the picture.
@@ -31,9 +33,14 @@ import java.nio.ByteBuffer
  * the stream, the stage drains what it holds into the inner sink, so nothing is lost ([SoundStage], [DecodedStream]).
  */
 @OptIn(UnstableApi::class)
-internal class ShapingSink(inner: AudioSink, tuning: PlaybackTuning, mix: MixDown, logger: Logger) :
-    ForwardingAudioSink(inner) {
-    private val stage = SoundStage(inner, tuning, mix, logger)
+internal class ShapingSink(
+    inner: AudioSink,
+    tuning: PlaybackTuning,
+    mix: MixDown,
+    logger: Logger,
+    routes: SoundRoutes,
+) : ForwardingAudioSink(inner) {
+    private val stage = SoundStage(inner, tuning, mix, logger, routes)
 
     // Decoded sound of any encoding is taken as the inner sink takes float, so the decoders are asked for float
     // (MediaCodecAudioRenderer on Android 7 and later, FFmpeg's renderer).

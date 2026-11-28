@@ -45,7 +45,7 @@ class ShapingSinkTest {
     @After fun stopListening() = ShadowAudioTrack.removeAudioDataListener(listener)
 
     private fun stage(fullAfterBytes: Int = Int.MAX_VALUE) =
-        ShapingSink(mediaSink(context, fullAfterBytes), tuning, mix, RecordingLogger())
+        ShapingSink(mediaSink(context, fullAfterBytes), tuning, mix, RecordingLogger(), SoundRoutes())
 
     private val rate = 48_000
     private val ceiling = SoundShaper.CEILING + 1e-6f
@@ -250,7 +250,7 @@ class ShapingSinkTest {
                     else -> null
                 }
             } as AudioSink
-        val sink = ShapingSink(inner, tuning, mix, RecordingLogger())
+        val sink = ShapingSink(inner, tuning, mix, RecordingLogger(), SoundRoutes())
         val truehd =
             AudioSink.AudioSinkConfig.Builder(
                     Format.Builder()
@@ -286,7 +286,7 @@ class ShapingSinkTest {
                 if (method.name == "configure") configured += args[0] as AudioSink.AudioSinkConfig
                 if (method.name == "getPlaybackParameters") PlaybackParameters.DEFAULT else null
             } as AudioSink
-        val sink = ShapingSink(inner, tuning, mix, RecordingLogger())
+        val sink = ShapingSink(inner, tuning, mix, RecordingLogger(), SoundRoutes())
         // 16-bit 5.1, a thousand frames of it, its channels reordered as a Vorbis decoder's are.
         val pcm51 = Util.getPcmFormat(C.ENCODING_PCM_16BIT, 6, rate)
 
@@ -315,7 +315,8 @@ class ShapingSinkTest {
         val output = OutputFacts(deviceChannels = 2, spatialized = false, television = false)
         var facts = output
         var nowMs = 0L
-        val sink = MixFollowingSink(stage(fullAfterBytes = 8_192), mix, { _, _ -> facts }, RecordingLogger(), { nowMs })
+        val chooser = OutputChooser({ _, _ -> facts }, SoundRoutes())
+        val sink = MixFollowingSink(stage(fullAfterBytes = 8_192), mix, chooser, RecordingLogger(), { nowMs })
         val input = Signal.tone(997.0, db = -3.0, seconds = 2.0, channels = 6, rate).onGrid(16)
 
         sink.playSignal(input, encoding = C.ENCODING_PCM_16BIT) { timeUs ->

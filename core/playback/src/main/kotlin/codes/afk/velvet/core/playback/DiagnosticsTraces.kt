@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.playback
 
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderCounters
@@ -55,12 +56,14 @@ internal data class OutputDevice(val kind: AudioDevice?, val maxChannels: Int?)
 /**
  * The audio format, its decoder (none when passing through), how the audio output was opened, the device it plays on
  * ([readDevice], read when the output opens), whether Velvet mixed it down for it ([readMixedByVelvet], read then too)
- * and how often it ran dry.
+ * and how often it ran dry. Decoded sound's output says the encoding the AudioTrack was opened in ([readRoute]):
+ * Media3's sink reports the float it writes, which Velvet's output quantizes for a direct route that takes integers.
  */
 @OptIn(UnstableApi::class)
 internal class AudioTrace(
     private val readDevice: () -> OutputDevice? = { null },
     private val readMixedByVelvet: () -> Boolean = { false },
+    private val readRoute: () -> PcmRoute? = { null },
 ) : AnalyticsListener {
     var format: Format? = null
         private set
@@ -111,7 +114,13 @@ internal class AudioTrace(
     }
 
     override fun onAudioTrackInitialized(eventTime: EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
-        output = audioTrackConfig
+        val route = readRoute()?.takeIf { audioTrackConfig.encoding == C.ENCODING_PCM_FLOAT }
+        output =
+            route?.let {
+                audioTrackConfig.run {
+                    AudioSink.AudioTrackConfig(it.encoding, sampleRate, channelConfig, tunneling, offload, bufferSize)
+                }
+            } ?: audioTrackConfig
         device = readDevice()
         mixedByVelvet = readMixedByVelvet()
     }
