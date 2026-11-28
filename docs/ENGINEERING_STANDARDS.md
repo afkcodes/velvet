@@ -85,8 +85,12 @@ these checks, in review and in its tests:
   burst after silence) and assert nothing comes out over the ceiling.
 - **Off is bit-exact.** With the viewer's processing off (night mode, dialogue boost), the samples come out as they went
   in, bit for bit, at most delayed; a test compares raw bits.
-- **No 16-bit re-quantization after float processing** where the sink can take float: a step that computes new samples
-  (a mix, a gain) writes float.
+- **Float from the decoder to the output.** Decoded sound reaches the output as float: the decoders are asked for
+  float, every PCM encoding is read into float exactly, and nothing rounds it to 16 bits on the way. A value over full
+  scale (a lossy decoder's overshoot) is never clamped before the limiter, which brings it to -1 dBFS.
+- **No time shift.** A step that looks ahead holds frames back but plays each in its own time: the position the sink
+  reports is the film's time of the frame playing, as without the step, and the frames held come out at the end of the
+  stream and before a new configuration; a test compares positions and counts frames in and out.
 - **No needless resampling.** Velvet never changes the sample rate; the decoder's rate goes to the output.
 - **No scaling of the video beyond what the fit asks.** The picture is drawn at the size the chosen fit gives it, and no
   Velvet step scales, crops or converts it otherwise.
