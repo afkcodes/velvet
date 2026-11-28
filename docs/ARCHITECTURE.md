@@ -237,7 +237,7 @@ no Media3 type is public.
   audio track can play at all, `PlayerState.unplayableAudio` names the formats.
 - **Sound shaping, in float.** The sink (`TunedRenderersFactory.buildAudioSink`) is `DelayedAudioSink` over
   `MixFollowingSink` over `ShapingSink`, Velvet's stage, over Media3's `DefaultAudioSink` with float output on and an
-  empty chain (`NoProcessing`), which then only writes float to the AudioTrack. Media3's sink can't shape float itself:
+  empty chain (`NoProcessing`), which then only writes float to its output. Media3's sink can't shape float itself:
   with float output off it rounds everything to 16 bits before its processors (`ToInt16PcmAudioProcessor` truncates
   24- and 32-bit sound and clamps float's overshoot) and has decoders give 16 bits; with it on it skips its processors,
   speed included, for float and 24-bit sound. So decoded sound stays in float from the decoder to the AudioTrack: the
@@ -257,6 +257,20 @@ no Media3 type is public.
   Media3's own sink to the AudioTrack. Media3 asks whether a processor is active only when the sink is configured, so
   it stays active and reads `PlaybackTuning` (set by `PlayerController.adjust`) for every buffer: each switch ramps over
   50 ms, and with both off, no mix and the limiter at rest the samples pass through bit for bit.
+- **The route out.** The inner sink's output is Media3's own AudioTrack output through `RoutedOutputs`, which opens
+  the AudioTrack in the encoding the layout's route takes (`PcmRoute`, `SoundRoutes`). Android's audio policy sends PCM
+  of two channels or fewer to its mixer, but looks first for a direct output for more, so float could lose a direct
+  route a 16-bit sink had (a TV whose HDMI takes 16-bit 5.1 directly, and whose mixer may be stereo). For more than two
+  channels, `AudioTrack.isDirectPlaybackSupported` (Android 10+) picks the first encoding a direct route takes: float,
+  then 32- and 24-bit (Android 12+), then 16-bit; with none, the mixer has it anyway, so float; before Android 10,
+  16-bit, as before. Stereo, and anything mixed to stereo, is always float. When the route takes integers, the float
+  the sink writes is quantized as the very last step (`PcmQuantizer`): exact where a sample is on the encoding's grid
+  (a 16-bit source with nothing done to it reaches a 16-bit route bit for bit, a 24-bit one a 24- or 32-bit route),
+  else TPDF dither of ±1 LSB, then rounding. The sink itself can't write 24- or 32-bit integers (float output on turns
+  them into float), which is why the encoding is chosen where the AudioTrack opens. The route is chosen at each
+  configuration and followed with the mix (`MixFollowingSink`, `OutputChooser`): when it moves, the sink is configured
+  again and the output, asked whether it can be reused, says no. The stats read the route the output opened with
+  (`SoundRoutes.opened`), and the log says it per configuration ("goes out as 16-bit, 6 ch, direct: ...").
 - **Time through the stage.** The limiter's look-ahead holds 4 ms back without delaying anything: frame `k` out is
   frame `k` in, the first frames after a start come out once the frames after them are in, and the last ones at the end
   of the stream or before a new configuration (the stage drains what it holds into the inner sink first; only a flush
