@@ -9,6 +9,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.AudioSink
+import com.google.common.primitives.ImmutableIntArray
 import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
 import kotlin.math.abs
@@ -274,6 +275,37 @@ class ShapingSinkTest {
         assertTrue(calls.any { it.first == "handleDiscontinuity" })
         assertTrue(calls.any { it.first == "setPlaybackParameters" })
         assertEquals(123_456L, sink.getCurrentPositionUs(false))
+    }
+
+    @Test
+    @Suppress("DEPRECATION") // The override Media3 deprecates but still honours, which the stage must carry.
+    fun `a buffer size the renderer asks for reaches the inner sink as long in frames, without the channel mapping`() {
+        val configured = ArrayList<AudioSink.AudioSinkConfig>()
+        val inner =
+            Proxy.newProxyInstance(javaClass.classLoader, arrayOf(AudioSink::class.java)) { _, method, args ->
+                if (method.name == "configure") configured += args[0] as AudioSink.AudioSinkConfig
+                if (method.name == "getPlaybackParameters") PlaybackParameters.DEFAULT else null
+            } as AudioSink
+        val sink = ShapingSink(inner, tuning, mix, RecordingLogger())
+        // 16-bit 5.1, a thousand frames of it, its channels reordered as a Vorbis decoder's are.
+        val pcm51 = Util.getPcmFormat(C.ENCODING_PCM_16BIT, 6, rate)
+
+        sink.configure(
+            AudioSink.AudioSinkConfig.Builder(pcm51)
+                .setPreferredBufferSizeOverride(1_000 * 6 * 2)
+                .setOutputChannelMapping(ImmutableIntArray.of(0, 2, 1, 5, 3, 4))
+                .build()
+        )
+        mix.channels = Downmix.STEREO
+        sink.configure(AudioSink.AudioSinkConfig.Builder(pcm51).setPreferredBufferSizeOverride(1_000 * 6 * 2).build())
+
+        // A thousand frames of float: 5.1 as it is, then mixed to stereo; the stage applied the mapping itself.
+        assertEquals(listOf(1_000 * 6 * 4, 1_000 * 2 * 4), configured.map { it.preferredBufferSizeOverride })
+        assertTrue(configured.all { it.outputChannelMapping == null })
+        assertEquals(listOf(6, 2), configured.map { it.format.channelCount })
+        // Left unset, it stays unset.
+        sink.configure(AudioSink.AudioSinkConfig.Builder(pcm51).build())
+        assertEquals(0, configured.last().preferredBufferSizeOverride)
     }
 
     // --- configurations and jumps -----------------------------------------------------------------------------------

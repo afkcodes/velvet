@@ -170,30 +170,41 @@ private constructor(val decoded: Boolean, val inner: AudioSink.AudioSinkConfig, 
 
         private fun decoded(config: AudioSink.AudioSinkConfig, flow: StageFlow, logger: Logger): StagePlan {
             val format = config.format
-            val shaped = flow.configure(config)
-            val innerFormat =
-                format
-                    .buildUpon()
-                    .setPcmEncoding(C.ENCODING_PCM_FLOAT)
-                    .setChannelCount(shaped.channelCount)
-                    .setChannelMask(
-                        if (shaped.channelCount == format.channelCount) format.channelMask else Format.NO_VALUE
-                    )
-                    .setEncoderDelay(0)
-                    .setEncoderPadding(0)
-                    .build()
+            val channels = flow.configure(config).channelCount
+            val inputFrameBytes = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount)
             // What the decoder gives, for the device's measurements: float unless it ignored being asked.
             logger.debug(
                 TAG,
                 "decoded sound comes as ${depthOf(format.pcmEncoding)}, ${format.channelCount} ch at " +
-                    "${format.sampleRate} Hz, and goes out as float, ${shaped.channelCount} ch",
+                    "${format.sampleRate} Hz, and goes out as float, $channels ch",
             )
-            val innerConfig =
-                AudioSink.AudioSinkConfig.Builder(innerFormat)
-                    .setTimeline(config.timeline)
-                    .setMediaPeriodId(config.mediaPeriodId)
+            return StagePlan(true, innerConfig(config, channels, inputFrameBytes), inputFrameBytes)
+        }
+
+        // Float in the layout the shaping gives (the channel mapping, the trimming applied already), with a buffer
+        // override the renderer asked for as long in frames.
+        @Suppress("DEPRECATION") // Media3 deprecates the override for its callers but still opens the output with it.
+        private fun innerConfig(
+            config: AudioSink.AudioSinkConfig,
+            channels: Int,
+            inputFrameBytes: Int,
+        ): AudioSink.AudioSinkConfig {
+            val format = config.format
+            val innerFormat =
+                format
+                    .buildUpon()
+                    .setPcmEncoding(C.ENCODING_PCM_FLOAT)
+                    .setChannelCount(channels)
+                    .setChannelMask(if (channels == format.channelCount) format.channelMask else Format.NO_VALUE)
+                    .setEncoderDelay(0)
+                    .setEncoderPadding(0)
                     .build()
-            return StagePlan(true, innerConfig, Util.getPcmFrameSize(format.pcmEncoding, format.channelCount))
+            val frames = config.preferredBufferSizeOverride / inputFrameBytes
+            return AudioSink.AudioSinkConfig.Builder(innerFormat)
+                .setPreferredBufferSizeOverride(frames * Util.getPcmFrameSize(C.ENCODING_PCM_FLOAT, channels))
+                .setTimeline(config.timeline)
+                .setMediaPeriodId(config.mediaPeriodId)
+                .build()
         }
 
         private fun depthOf(encoding: Int): String =
