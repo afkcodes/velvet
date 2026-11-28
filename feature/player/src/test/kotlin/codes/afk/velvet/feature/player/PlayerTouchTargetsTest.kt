@@ -3,10 +3,9 @@ package codes.afk.velvet.feature.player
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.testing.Edge
 import codes.afk.velvet.core.testing.tapAt
-import codes.afk.velvet.core.testing.tapJustInsideTheTarget
 import codes.afk.velvet.feature.player.preview.PhoneSamples
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,56 +20,67 @@ import org.junit.Test
 class PlayerTouchTargetsTest : PhonePlayerTouchTest() {
     private fun bounds(tag: String) = compose.onNodeWithTag(tag).getBoundsInRoot()
 
+    /** Two rows of a stack with no gap: each at least 48 tall, meeting on one line. */
+    private fun assertMeetTall(upper: String, lower: String) {
+        val a = bounds(upper)
+        val b = bounds(lower)
+        assertTrue("$upper is ${a.bottom - a.top} tall", (a.bottom - a.top).value >= 47.9f)
+        assertTrue("$lower is ${b.bottom - b.top} tall", (b.bottom - b.top).value >= 47.9f)
+        assertEquals(a.bottom.value, b.top.value, 0.1f)
+    }
+
     @Test
-    fun aSpeedDrawn38TallAnswersIn48AndTheNextOneIsTheNextsAcrossTheirGap() {
+    fun twoSpeedsOnTheSheetAreEachAtLeast48TallAndATapJustAboveTheirLineIsTheUppers() {
         show(PhoneSamples.speed)
-        compose.tapJustInsideTheTarget(compose.onNodeWithTag("player:speed-1.5"), Edge.Top)
-        compose.tapJustInsideTheTarget(compose.onNodeWithTag("player:speed-1.5"), Edge.Bottom)
-        assertEquals(listOf("speed(1.5)", "closePanel", "speed(1.5)", "closePanel"), recorder.calls)
+        assertMeetTall("sheet:choice:1.25×", "sheet:choice:1.5×")
+        val a = bounds("sheet:choice:1.25×")
+        compose.tapAt((a.left + a.right) / 2, a.bottom - 1.dp)
+        assertEquals(listOf("speed(1.25)", "closePanel"), recorder.calls)
     }
 
     @Test
-    fun twoSpeedsSideBySideEachKeepTheirOwnSideOfTheGap() {
+    fun aTapJustBelowTheLineBetweenTwoSpeedsIsTheLowers() {
         show(PhoneSamples.speed)
-        val a = bounds("player:speed-1.25")
-        val b = bounds("player:speed-1.5")
-        assertEquals(2f, (b.left - a.right).value, 0.5f)
-        val middle = (a.top + a.bottom) / 2
-        compose.tapAt(a.right - 1.dp, middle)
-        compose.tapAt(b.left + 1.dp, middle)
-        assertEquals(listOf("speed(1.25)", "closePanel", "speed(1.5)", "closePanel"), recorder.calls)
+        val b = bounds("sheet:choice:1.5×")
+        compose.tapAt((b.left + b.right) / 2, b.top + 1.dp)
+        assertEquals(listOf("speed(1.5)", "closePanel"), recorder.calls)
     }
 
     @Test
-    fun theSidePanelsCloseCircleDrawn36AnswersIn48OnEverySide() {
+    fun theTracksOnTheSheetAreEachAtLeast48TallAndMeetWithoutAGap() {
         show(PhoneSamples.tracksPanel)
-        for (edge in Edge.entries) {
-            compose.tapJustInsideTheTarget(compose.onNodeWithTag("player:close-panel"), edge)
-        }
-        assertEquals(List(Edge.entries.size) { "closePanel" }, recorder.calls)
+        assertMeetTall("sheet:choice:Off", "sheet:choice:English · SRT")
+        val off = bounds("sheet:choice:Off")
+        compose.tapAt((off.left + off.right) / 2, off.bottom - 1.dp)
+        assertEquals(listOf("subtitle(null)", "closePanel"), recorder.calls)
     }
 
     @Test
-    fun theTracksOfASidePanelAreEach48TallAndMeetWithoutAGap() {
+    fun theDelayRowUnderTheTracksAnswersAcrossItsWholeHeight() {
         show(PhoneSamples.tracksPanel)
-        val off = bounds("panel:off")
-        val english = bounds("panel:2-0")
-        assertTrue("a choice is ${off.bottom - off.top} tall", (off.bottom - off.top).value >= 47.9f)
-        assertEquals(off.bottom.value, english.top.value, 0.1f)
-        val x = (off.left + off.right) / 2
-        compose.tapAt(x, off.bottom - 1.dp)
-        compose.tapAt(x, english.top + 1.dp)
-        assertEquals(listOf("subtitle(null)", "subtitle(2, 0)"), recorder.calls)
-    }
-
-    @Test
-    fun theDelayLinkUnderTheTracksIs48Tall() {
-        show(PhoneSamples.tracksPanel)
-        val link = compose.onNodeWithText("Subtitle delay").getBoundsInRoot()
-        assertTrue("the link is ${link.bottom - link.top} tall", (link.bottom - link.top).value >= 47.9f)
-        compose.tapAt((link.left + link.right) / 2, link.bottom - 1.dp)
-        compose.tapAt((link.left + link.right) / 2, link.top + 1.dp)
+        compose.onNodeWithTag("sheet:action:Subtitle delay").performScrollTo()
+        compose.waitForIdle()
+        val row = bounds("sheet:action:Subtitle delay")
+        assertTrue("the row is ${row.bottom - row.top} tall", (row.bottom - row.top).value >= 47.9f)
+        compose.tapAt((row.left + row.right) / 2, row.bottom - 1.dp)
+        compose.tapAt((row.left + row.right) / 2, row.top + 1.dp)
         assertEquals(listOf("open(SubtitleDelay)", "open(SubtitleDelay)"), recorder.calls)
+    }
+
+    @Test
+    fun theDelaysStepsDrawn40AnswerA48DpThumbTo1DpInsideEachEdge() {
+        show(PhoneSamples.audioDelay)
+        // The step's target is its 48 dp square, the 40 dp circle drawn in its middle.
+        val step = bounds("player:delay-Later")
+        assertEquals(48f, (step.right - step.left).value, 0.1f)
+        assertEquals(48f, (step.bottom - step.top).value, 0.1f)
+        val middleX = (step.left + step.right) / 2
+        val middleY = (step.top + step.bottom) / 2
+        compose.tapAt(step.left + 1.dp, middleY)
+        compose.tapAt(step.right - 1.dp, middleY)
+        compose.tapAt(middleX, step.top + 1.dp)
+        compose.tapAt(middleX, step.bottom - 1.dp)
+        assertEquals(List(4) { "audioDelay(1)" }, recorder.calls)
     }
 
     /** A pill laid out in 48 dp: its box is 48 tall, and a tap 1 dp inside the top edge, past the drawing, answers. */

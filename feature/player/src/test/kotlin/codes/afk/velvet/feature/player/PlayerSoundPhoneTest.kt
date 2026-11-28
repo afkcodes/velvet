@@ -24,7 +24,7 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 /**
- * Night mode and dialogue boost on the phone, under the audio tracks of the Subtitles & Audio panel, at the POCO's size
+ * Night mode and dialogue boost on the phone, under the audio tracks of the Subtitles & Audio sheet, at the POCO's size
  * in landscape: off, on, and quiet with the reason when the sound goes to a receiver as it is.
  */
 @Config(qualifiers = "w873dp-h393dp-land-440dpi")

@@ -5,6 +5,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 
+/** How wide a sheet may stand, where the window is wider than the sheet should be ([SheetHost]'s `widest`). */
+public object SheetWidth {
+    /**
+     * The player's sheet over the film (the owner, 2026-11-28; ADR 0015): centred and at most this wide, so in
+     * landscape the film shows on both sides of it. A window narrower than this (the phone upright) has it full width,
+     * as the app's sheets are.
+     */
+    public val OverFilm: Dp = 600.dp
+}
+
 /**
  * The sheet's numbers, from the mock's `.sheet`, `.sheet2`, `.shd`, `.acts3` and `.pick`, and Uta's drag thresholds.
  */
@@ -39,17 +49,15 @@ internal object SheetDims {
     /** Pulled upward it follows at this share of the finger. */
     const val UPWARD_RUBBER: Float = .2f
 
-    // `.acts3` and `.act`: the actions in one rounded group.
-    val GroupSide: Dp = 12.dp
+    // `.act`: the actions straight on the sheet's glass (the owner took away the card that grouped them, 2026-11-28),
+    // their words as far in as the sheet's title, a hairline between rows from where the words start to as far from
+    // the other side.
     val GroupTop: Dp = 2.dp
-    val GroupRadius: Dp = 18.dp
-    val GroupFill: Color = Color.White.copy(alpha = .04f)
-    val GroupRim: Color = Color.White.copy(alpha = .05f)
     val RowHeight: Dp = 52.dp
-    val RowPadding: Dp = 16.dp
+    val RowSide: Dp = 20.dp
     val RowGap: Dp = 14.dp
     val RowIcon: Dp = 21.dp
-    val RowRuleStart: Dp = 50.dp
+    val RowRuleStart: Dp = RowSide + RowIcon + RowGap
     val RowRule: Color = VelvetColors.rule
 
     // `.shd`: the head, a picture and its name.
@@ -72,14 +80,13 @@ internal object SheetDims {
     val TitleGap: Dp = 4.dp
     val TitleFoot: Dp = 12.dp
 
-    // `.pick`: a choice, at least 62 tall, its words 16 in and 12 from the tick; a hairline over it from 16 in.
+    // `.pick`: a choice, at least 62 tall, its words as far in as the actions' and 12 from the tick; a hairline over it
+    // from where its words start.
     val PickMinHeight: Dp = 62.dp
-    val PickPaddingSide: Dp = 16.dp
     val PickPaddingVertical: Dp = 10.dp
     val PickGap: Dp = 12.dp
     val PickMeaningGap: Dp = 2.dp
     val PickTick: Dp = 22.dp
-    val PickRuleStart: Dp = 16.dp
 
     // `.pick b em`: the "Default" tag, 18 tall, 6 in, radius 9, 8 after the name, on the chrome at 12 %.
     val TagHeight: Dp = 18.dp

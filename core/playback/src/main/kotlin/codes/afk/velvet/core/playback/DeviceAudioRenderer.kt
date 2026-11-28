@@ -14,16 +14,16 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 
 /**
- * Media3's renderer for the device's own audio decoders, which tells [stereo] when the stream it is about to hand the
- * sink is a Dolby one the device decodes ([isDolbyAudio]): that sound is the device's Dolby renderer's to mix, and
- * Velvet never mixes it down ([mixesToStereo]). FFmpeg's renderer says nothing, so a Dolby stream it decodes (a phone
+ * Media3's renderer for the device's own audio decoders, which tells [mix] when the stream it is about to hand the sink
+ * is a Dolby one the device decodes ([isDolbyAudio]): that sound is the device's Dolby renderer's to mix, and Velvet
+ * never mixes it down ([mixDownChannels]). FFmpeg's renderer says nothing, so a Dolby stream it decodes (a phone
  * without Dolby decoders playing Atmos as its 5.1 or 7.1 bed) is mixed as any other.
  */
 @OptIn(UnstableApi::class)
 internal class DeviceAudioRenderer(
     parts: Parts,
     sink: AudioSink,
-    private val stereo: StereoMix,
+    private val mix: MixDown,
 ) :
     MediaCodecAudioRenderer(
         parts.context,
@@ -46,11 +46,11 @@ internal class DeviceAudioRenderer(
 
     // Media3 configures the sink in here, for the stream [format] describes.
     override fun onOutputFormatChanged(format: Format, mediaFormat: MediaFormat?) {
-        stereo.configuringDeviceDolby = isDolbyAudio(format.sampleMimeType)
+        mix.configuringDeviceDolby = isDolbyAudio(format.sampleMimeType)
         try {
             super.onOutputFormatChanged(format, mediaFormat)
         } finally {
-            stereo.configuringDeviceDolby = false
+            mix.configuringDeviceDolby = false
         }
     }
 }

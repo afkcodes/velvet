@@ -86,16 +86,16 @@ class SoundShaperTest {
     // --- off --------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `off, every sample passes through untouched, only later by the look-ahead`() =
+    fun `off, every sample passes through untouched, first to last and never later`() =
         forEveryLayout { channels, rate ->
+            // Full scale both ways: a 16-bit decoder's -32768 is -1 exactly, and still the source's own sample.
             val input = Signal.tone(997.0, db = -1.0, seconds = 0.5, channels, rate)
+            input.samples[0] = -1f
+            input.samples[1] = 1f
 
             val out = shaped(input, night = false, boost = false)
 
-            val delay = SoundShaper.framesIn(SoundShaper.LOOKAHEAD_S, rate) * channels
-            for (i in delay until input.samples.size) {
-                assertEquals(input.samples[i - delay].toRawBits(), out.samples[i].toRawBits())
-            }
+            for (i in input.samples.indices) assertEquals(input.samples[i].toRawBits(), out.samples[i].toRawBits())
         }
 
     @Test
@@ -105,11 +105,45 @@ class SoundShaperTest {
 
             val out = shaped(input) { at -> (at < 1.0) to (at < 1.0) }
 
-            val delay = SoundShaper.framesIn(SoundShaper.LOOKAHEAD_S, rate) * channels
             for (i in input.frameOf(2.0) * channels until input.samples.size) {
-                assertEquals(input.samples[i - delay].toRawBits(), out.samples[i].toRawBits())
+                assertEquals(input.samples[i].toRawBits(), out.samples[i].toRawBits())
             }
         }
+
+    // --- over full scale --------------------------------------------------------------------------------------------
+
+    @Test
+    fun `off, a decoder's overshoot over full scale comes out at -1 dBFS, never clipped, and only around it`() =
+        forEveryLayout { channels, rate ->
+            // +0.84 dBFS for 20 ms in the middle of a tone at -6 dBFS: Sintel's AC-3 centre, decoded in float.
+            val input = Signal.tone(1_000.0, db = -6.0, seconds = 2.0, channels, rate)
+            val over = Signal.tone(1_000.0, db = 0.84, seconds = 2.0, channels, rate)
+            val burst = input.frameOf(0.5) * channels until input.frameOf(0.52) * channels
+            for (i in burst) input.samples[i] = over.samples[i]
+
+            val out = shaped(input, night = false, boost = false)
+
+            assertEquals(Signal.dbOf(SoundShaper.CEILING.toDouble()), out.peakDb(0.5, 0.52), 0.01)
+            assertTrue(out.samples.maxOf { abs(it) } <= SoundShaper.CEILING + 1e-6f)
+            // Before the limiter looks ahead to it, and once it has let go, every sample is the decoder's own.
+            for (i in 0 until input.frameOf(0.49) * channels) {
+                assertEquals(input.samples[i].toRawBits(), out.samples[i].toRawBits())
+            }
+            for (i in input.frameOf(1.4) * channels until input.samples.size) {
+                assertEquals(input.samples[i].toRawBits(), out.samples[i].toRawBits())
+            }
+        }
+
+    @Test
+    fun `with either on, an overshoot comes out at -1 dBFS too`() {
+        val input = Signal.tone(1_000.0, db = 0.84, seconds = 1.0, channels = 6, rate = 48_000)
+
+        for ((night, boost) in listOf(true to false, false to true, true to true)) {
+            val out = shaped(input, night, boost)
+
+            assertTrue("$night, $boost", out.samples.maxOf { abs(it) } <= SoundShaper.CEILING + 1e-6f)
+        }
+    }
 
     // --- no clicks --------------------------------------------------------------------------------------------------
 
@@ -199,9 +233,45 @@ class SoundShaperTest {
         }
     }
 
+    // --- the look-ahead ---------------------------------------------------------------------------------------------
+
     @Test
-    fun `the shaping is always as late as its look-ahead, about 4 ms`() {
-        assertEquals(192, SoundShaper(48_000, 2).latencyFrames)
-        assertEquals(176, SoundShaper(44_100, 2).latencyFrames)
+    fun `it holds back about 4 ms to look ahead, and gives every frame back when drained`() {
+        for ((rate, lookahead) in listOf(48_000 to 192, 44_100 to 176)) {
+            val shaper = SoundShaper(rate, 2)
+            val input = FloatArray(200 * 2) { (it % 7) / 10f }
+            val output = FloatArray(200 * 2)
+
+            assertEquals(lookahead, shaper.lookahead)
+            assertEquals(0, shaper.process(input, 100, output, nightMode = false, dialogueBoost = false))
+            assertEquals(200 - lookahead, shaper.process(input, 100, output, nightMode = false, dialogueBoost = false))
+            assertEquals(lookahead, shaper.drain(output))
+            assertEquals(0, shaper.drain(output))
+        }
+    }
+
+    @Test
+    fun `drained mid-film, nothing is lost or moved, and it looks ahead afresh for an overshoot right after`() {
+        val input = Signal.tone(997.0, db = -1.0, seconds = 1.0, channels = 2, rate = 48_000)
+        val cut = input.frameOf(0.5)
+        // Over full scale from the very frame after the drain: the limiter must catch it without having seen it come.
+        for (i in cut * 2 until input.frameOf(0.6) * 2) input.samples[i] = if (i % 2 == 0) 1.1f else -1.1f
+        val shaper = SoundShaper(48_000, 2)
+        val tail = FloatArray(shaper.lookahead * 2)
+
+        val before = FloatArray(cut * 2)
+        val written = shaper.process(input.samples, cut, before, nightMode = false, dialogueBoost = false)
+        val drained = shaper.drain(tail)
+        System.arraycopy(tail, 0, before, written * 2, drained * 2)
+        val rest = input.samples.copyOfRange(cut * 2, input.samples.size)
+        val after = FloatArray(rest.size)
+        val more = shaper.process(rest, rest.size / 2, after, nightMode = false, dialogueBoost = false)
+        val end = shaper.drain(tail)
+        System.arraycopy(tail, 0, after, more * 2, end * 2)
+
+        assertEquals(cut, written + drained)
+        assertEquals(rest.size / 2, more + end)
+        for (i in before.indices) assertEquals(input.samples[i].toRawBits(), before[i].toRawBits())
+        assertEquals(SoundShaper.CEILING, after.maxOf { abs(it) }, 1e-6f)
     }
 }

@@ -108,7 +108,7 @@ class SheetTest : PhoneScreenshotTest() {
         )
 
     @Composable
-    private fun Page() {
+    private fun Page(widest: Dp) {
         val pages = rememberBackdrop()
         PreviewSurface(FormFactor.Phone) {
             Box(Modifier.fillMaxSize()) {
@@ -121,14 +121,14 @@ class SheetTest : PhoneScreenshotTest() {
                     )
                     Box(Modifier.fillMaxWidth().height(260.dp).padding(top = 16.dp).background(Color(0xFF2B4F8A)))
                 }
-                SheetHost(sheet, pages)
+                SheetHost(sheet, pages, widest = widest)
             }
         }
     }
 
-    private fun open(content: SheetContent = actions) {
+    private fun open(content: SheetContent = actions, widest: Dp = Dp.Unspecified) {
         allowWindowBlurs()
-        compose.setContent { Page() }
+        compose.setContent { Page(widest) }
         compose.runOnIdle { sheet.show(content) }
         compose.waitForIdle()
     }
@@ -234,6 +234,66 @@ class SheetTest : PhoneScreenshotTest() {
         assertEquals(652f, shownHeight().value, .5f)
         compose.onNodeWithTag("rows").performScrollToIndex(39)
         compose.onNodeWithTag("row:39").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a sheet held to a width stands centred at that width over a wider window, the dim over all of it`() {
+        open(widest = 300.dp)
+
+        val window = compose.onRoot().getBoundsInRoot()
+        val shown = compose.onNodeWithTag("sheet").getBoundsInRoot()
+        assertEquals(300f, (shown.right - shown.left).value, .5f)
+        assertEquals((shown.left - window.left).value, (window.right - shown.right).value, .5f)
+        assertEquals(window, compose.onNodeWithTag("sheet:scrim").getBoundsInRoot())
+    }
+
+    @Test
+    fun `the player's width is the whole width of a window narrower than it`() {
+        open(widest = SheetWidth.OverFilm)
+
+        val window = compose.onRoot().getBoundsInRoot()
+        val shown = compose.onNodeWithTag("sheet").getBoundsInRoot()
+        assertEquals(window.left, shown.left)
+        assertEquals(window.right, shown.right)
+    }
+
+    @Test
+    fun `an action of a body's group runs and leaves the sheet up for what it shows next`() {
+        open(
+            SheetContent(
+                body = {
+                    SheetActionGroup(
+                        persistentListOf(SheetAction(RemixIcon.Timer, "Sleep timer", { chosen = "sleep" }))
+                    )
+                },
+                onDismissed = { dismissed++ },
+            )
+        )
+        compose.onNodeWithTag("sheet:action:Sleep timer").performClick()
+        compose.waitForIdle()
+
+        assertEquals("sleep", chosen)
+        assertTrue(sheet.isOpen)
+        assertEquals(0, dismissed)
+    }
+
+    @Test
+    fun `a choice of a body's group is chosen and lowers the sheet`() {
+        open(
+            SheetContent(
+                body = {
+                    Column {
+                        SheetChoiceGroup(persistentListOf(SheetChoice("Off", { chosen = "off" }, selected = true)))
+                        SheetChoiceGroup(persistentListOf(SheetChoice("English", { chosen = "English" })))
+                    }
+                }
+            )
+        )
+        compose.onNodeWithTag("sheet:choice:English").performClick()
+        compose.waitForIdle()
+
+        assertEquals("English", chosen)
+        assertFalse(sheet.isOpen)
     }
 
     @Test

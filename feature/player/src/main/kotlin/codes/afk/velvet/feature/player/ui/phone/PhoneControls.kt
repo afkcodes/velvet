@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.player.ui.phone
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
@@ -69,14 +67,15 @@ private val BarAbove = 12.dp
 /** How far up the screen the controls' bottom reaches: subtitles, the skip pill and the up-next card stay above it. */
 internal val ControlsFoot = 112.dp
 
-/** What the controls' glass reads and where the bar's buttons stand, for the popovers that rise over them. */
-@Stable internal class PhoneChrome(val picture: Backdrop?, val anchors: OptionAnchors)
+/** What the controls' glass reads. */
+@Stable internal class PhoneChrome(val picture: Backdrop?)
 
 /**
  * The controls over the picture (the mock's `player.html`): back, the title, picture-in-picture (where the device has
- * it) and the lock along the top (those two stepping aside while a popover is open); the two jumps and play in the
- * middle (stepping aside too); the times, the scrub bar and the options bar at the foot. Every button is glass over the
- * picture.
+ * it) and the lock along the top; the two jumps and play in the middle; the times, the scrub bar and the options bar at
+ * the foot. Every button is glass over the picture. While a menu's sheet is up they stay, under its dim, but for the
+ * jumps and play, which step aside on `Feels.Fade` as they did for the popovers: the sheet rises where they stand, and
+ * would leave the tops of their circles showing over its edge.
  */
 @Composable
 internal fun PhoneControls(
@@ -88,7 +87,7 @@ internal fun PhoneControls(
 ) {
     Box(modifier.fillMaxSize().testTag("player:controls")) {
         TopRow(state, actions, chrome.picture)
-        Appearing(Unit.takeIf { !state.panel.isPopover }, Feels.Fade) { _, shown ->
+        Appearing(Unit.takeIf { state.sheetPanel == null }, Feels.Fade) { _, shown ->
             Transport(state, actions, chrome.picture, Modifier.graphicsLayer { alpha = shown() })
         }
         Column(
@@ -103,7 +102,7 @@ internal fun PhoneControls(
                 Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(BarAbove))
-            OptionsBar(state, actions, chrome.picture, chrome.anchors)
+            OptionsBar(state, actions, chrome.picture)
         }
     }
 }
@@ -130,24 +129,14 @@ private fun TopRow(state: PlayerUiState, actions: PlayerActions, picture: Backdr
                 BasicText(it, style = typography.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        EndButtons(state, actions, picture)
+        EndButtons(actions, picture)
     }
 }
 
-/**
- * Picture-in-picture (where the device has it) and the lock, at the top row's end. While a popover is open they step
- * aside as the transport does, fading on `Feels.Fade`, so a tall popover (More with the chapters) never meets them, and
- * come back when it goes. They keep their place, so the title never moves; meanwhile the popover's scrim takes the
- * touches and they are left out of what is read aloud.
- */
+/** Picture-in-picture (where the device has it) and the lock, at the top row's end. */
 @Composable
-private fun EndButtons(state: PlayerUiState, actions: PlayerActions, picture: Backdrop?) {
-    val aside = state.panel.isPopover
-    val shown = animateFloatAsState(if (aside) 0f else 1f, Feels.Fade.progress(), label = "ends")
-    Row(
-        Modifier.graphicsLayer { alpha = shown.value }.then(if (aside) Modifier.clearAndSetSemantics {} else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(TopEndGap - TopBleed * 2),
-    ) {
+private fun EndButtons(actions: PlayerActions, picture: Backdrop?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TopEndGap - TopBleed * 2)) {
         actions.window?.let { window ->
             GlassCircleButton(
                 RemixIcon.PictureInPicture,

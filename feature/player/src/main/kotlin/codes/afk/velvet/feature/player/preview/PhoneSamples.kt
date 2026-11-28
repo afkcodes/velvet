@@ -133,10 +133,10 @@ internal object PhoneSamples {
     val withChapters = playing.copy(chapters = ChaptersUi(chapters, CURRENT_CHAPTER))
     val moreWithChapters = withChapters.copy(panel = PlayerPanel.Menu)
 
-    /** The episode's chapters opened from More, in its popover. */
-    val chaptersPopover = withChapters.copy(panel = PlayerPanel.Chapters)
+    /** The episode's chapters opened from More, on the sheet. */
+    val chaptersSheet = withChapters.copy(panel = PlayerPanel.Chapters)
 
-    /** A file with three chapters, the second (unnamed) playing: the popover holds them whole. */
+    /** A file with three chapters, the second (unnamed) playing: the sheet holds them whole. */
     val fewChapters =
         playing.copy(
             panel = PlayerPanel.Chapters,
@@ -154,8 +154,8 @@ internal object PhoneSamples {
         )
 
     /**
-     * A file with fourteen chapters, one unnamed and one named at length, the eighth playing: more than the popover
-     * holds, so it scrolls, opened with that one in the middle.
+     * A file with fourteen chapters, one unnamed and one named at length, the eighth playing: more than the sheet holds
+     * in landscape, so it scrolls, opened with that one in the middle.
      */
     val manyChapters =
         playing.copy(
@@ -186,10 +186,10 @@ internal object PhoneSamples {
     val bufferingWithControls = playing.copy(playback = PlaybackUi.Buffering(BUFFER))
     val tracksPanel = playing.copy(panel = PlayerPanel.Subtitles)
 
-    /** The panel opened from Audio, with night mode and dialogue boost both on. */
+    /** Subtitles & Audio opened from Audio, with night mode and dialogue boost both on. */
     val soundOn = playing.copy(panel = PlayerPanel.Audio, sound = SoundUi(nightMode = true, dialogueBoost = true))
 
-    /** The sound goes to a receiver as it is: neither switch can act, and the panel says why. */
+    /** The sound goes to a receiver as it is: neither switch can act, and the sheet says why. */
     val soundPassedThrough = soundOn.copy(sound = SoundUi(nightMode = true, passedThrough = true))
 
     val episodesPanel =

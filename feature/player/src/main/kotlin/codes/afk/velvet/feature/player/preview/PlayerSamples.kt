@@ -116,6 +116,12 @@ internal class PreviewLive(
         Video(PictureFit.Fit, modifier)
     }
 
+    /** Held, the made-up frame is the frame again: it never moves. */
+    @Composable
+    override fun HeldStill(modifier: Modifier) {
+        Video(PictureFit.Fit, modifier)
+    }
+
     override val stillReady: Boolean = true
 
     /** The made-up frame is always there to copy. */
