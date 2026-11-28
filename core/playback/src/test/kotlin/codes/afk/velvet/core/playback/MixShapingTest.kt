@@ -58,7 +58,7 @@ class MixShapingTest {
     }
 
     @Test
-    fun `a quiet 5_1 or 7_1 comes out exactly as the ITU mix, as late as the look-ahead, the limiter idle`() {
+    fun `a quiet 5_1 or 7_1 comes out exactly as the ITU mix, never later, the limiter idle`() {
         for (channels in listOf(6, 8)) {
             for (rate in rates) {
                 // A tone at a different level in every channel, well under -1 dBFS even summed.
@@ -66,9 +66,8 @@ class MixShapingTest {
 
                 val out = mixedDown(input)
 
-                val delay = SoundShaper.framesIn(SoundShaper.LOOKAHEAD_S, rate)
-                for (frame in delay until input.frames) {
-                    val x = { c: Int -> input.samples[(frame - delay) * channels + c] }
+                for (frame in 0 until input.frames) {
+                    val x = { c: Int -> input.samples[frame * channels + c] }
                     var left = x(0) + h * x(2) + h * x(4)
                     var right = x(1) + h * x(2) + h * x(5)
                     if (channels == 8) {
@@ -102,15 +101,15 @@ class MixShapingTest {
     }
 
     @Test
-    fun `a mix comes out in its channels, as late as the shaping always is`() {
+    fun `a mix comes out in its channels, looking as far ahead as the shaping always does`() {
         val stereo = SoundShaper(48_000, 8, Downmix.stereo(8))
         val fiveOne = SoundShaper(48_000, 8, Downmix.fiveOne(8))
 
         assertEquals(2, stereo.outputChannels)
         assertEquals(6, fiveOne.outputChannels)
         assertEquals(8, SoundShaper(48_000, 8).outputChannels)
-        assertEquals(SoundShaper(48_000, 8).latencyFrames, stereo.latencyFrames)
-        assertEquals(SoundShaper(48_000, 8).latencyFrames, fiveOne.latencyFrames)
+        assertEquals(SoundShaper(48_000, 8).lookahead, stereo.lookahead)
+        assertEquals(SoundShaper(48_000, 8).lookahead, fiveOne.lookahead)
     }
 
     // --- 7.1 into 5.1 -----------------------------------------------------------------------------------------------
@@ -135,15 +134,14 @@ class MixShapingTest {
     }
 
     @Test
-    fun `a quiet 7_1 folds into 5_1 exactly, front, centre and LFE as they are, as late as the look-ahead`() {
+    fun `a quiet 7_1 folds into 5_1 exactly, front, centre and LFE as they are, never later`() {
         for (rate in rates) {
             val input = Signal.tone(997.0, db = -20.0, seconds = 0.5, channels = 8, rate) { 1f - it * .05f }
 
             val out = folded(input)
 
-            val delay = SoundShaper.framesIn(SoundShaper.LOOKAHEAD_S, rate)
-            for (frame in delay until input.frames) {
-                val x = { c: Int -> input.samples[(frame - delay) * 8 + c] }
+            for (frame in 0 until input.frames) {
+                val x = { c: Int -> input.samples[frame * 8 + c] }
                 val y = { c: Int -> out.samples[frame * 6 + c] }
                 for (c in 0 until 4) assertEquals(x(c).toRawBits(), y(c).toRawBits())
                 assertEquals((h * x(4) + h * x(6)).toRawBits(), y(4).toRawBits())

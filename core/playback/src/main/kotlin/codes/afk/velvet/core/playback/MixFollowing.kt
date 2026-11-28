@@ -84,8 +84,8 @@ internal class MixDown {
  * routing change that leaves them equal (speaker to headphones) tells nothing.
  *
  * The output is read again at most every [FOLLOW_EVERY_MS], between buffers, and only for a layout the decision is
- * about; a stereo film never asks. A change mid-film costs the 4 ms the processor holds back and the output's own
- * restart, as any change of format does.
+ * about; a stereo film never asks. A change mid-film costs the output's own restart, as any change of format does: the
+ * sound before it plays out first, to its last frame ([ShapingSink]).
  */
 @OptIn(UnstableApi::class)
 internal class MixFollowingSink(

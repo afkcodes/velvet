@@ -4,10 +4,12 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessorChain
-import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ForwardingRenderer
@@ -77,40 +79,47 @@ internal class DelayedTextRenderer(renderer: Renderer, private val tuning: Playb
 }
 
 /**
- * The sink's processors: Velvet's [SoundShapingProcessor], then Media3's speed ([SonicAudioProcessor]), which takes
- * 16-bit and float alike. Media3's default chain (`DefaultAudioSink.DefaultAudioProcessorChain`) also has its silence
- * skipping, which Velvet never turns on and which refuses float when it is configured, on or off: Velvet's mix down
- * writes float, so it is left out, and the rest is the default chain's.
+ * The chain of [ShapingSink]'s inner sink: nothing. The stage hands it float, which its chain never sees, and the speed
+ * is the stage's, so the inner sink plays at its own pace.
  */
 @OptIn(UnstableApi::class)
-internal class SoundChain(
-    shaping: SoundShapingProcessor,
-    private val speed: SonicAudioProcessor = SonicAudioProcessor(),
-) : AudioProcessorChain {
-    private val processors: Array<AudioProcessor> = arrayOf(shaping, speed)
+internal object NoProcessing : AudioProcessorChain {
+    override fun getAudioProcessors(): Array<AudioProcessor> = emptyArray()
 
-    override fun getAudioProcessors(): Array<AudioProcessor> = processors
-
-    override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
-        speed.setSpeed(playbackParameters.speed)
-        speed.setPitch(playbackParameters.pitch)
-        return playbackParameters
-    }
+    override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters =
+        PlaybackParameters.DEFAULT
 
     override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean = false
 
-    override fun getMediaDuration(playoutDuration: Long): Long =
-        if (speed.isActive) speed.getMediaDuration(playoutDuration) else playoutDuration
+    override fun getMediaDuration(playoutDuration: Long): Long = playoutDuration
 
     override fun getSkippedOutputFrameCount(): Long = 0
+}
+
+/**
+ * What FFmpeg's renderer sees of the sink: the same sink, which takes no 16-bit sound. Left to itself the renderer has
+ * FFmpeg decode AC-3 to 16 bits whenever the sink takes them (`FfmpegAudioRenderer.shouldOutputFloat`: "AC-3 is always
+ * 16-bit"), but FFmpeg's AC-3 decoder computes in float and overshoots full scale (Sintel's centre reaches +0.84 dBFS),
+ * which 16 bits clip. Told that the sink takes float only, it decodes every codec to float, which reaches the stage as
+ * it is ([ShapingSink]).
+ */
+@OptIn(UnstableApi::class)
+internal class FloatDecodingSink(sink: AudioSink) : ForwardingAudioSink(sink) {
+    override fun supportsFormat(format: Format): Boolean = !is16Bit(format) && super.supportsFormat(format)
+
+    override fun getFormatSupport(format: Format): Int =
+        if (is16Bit(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
+
+    private fun is16Bit(format: Format) =
+        format.sampleMimeType == MimeTypes.AUDIO_RAW && format.pcmEncoding == C.ENCODING_PCM_16BIT
 }
 
 /**
  * The default renderers, with the sound and the subtitles moved by [tuning], the device's audio renderer replaced by
  * [DeviceAudioRenderer] (which says when the device decodes a Dolby stream itself) and the video renderer by
  * [VideoRenderer], which plays a Dolby Vision stream the device can't decode as its HDR10 base layer. The sound Velvet
- * decodes is shaped by night mode and dialogue boost, and mixed down when the output needs it and [mix] says so
- * ([SoundShapingProcessor], [MixFollowingSink]), before Media3's speed.
+ * decodes stays in float from the decoder to the output: shaped by night mode and dialogue boost, mixed down when the
+ * output needs it and [mix] says so, and its speed changed, in [ShapingSink] ([MixFollowingSink] decides the mix).
  */
 @OptIn(UnstableApi::class)
 internal class TunedRenderersFactory(
@@ -119,10 +128,9 @@ internal class TunedRenderersFactory(
     private val logger: Logger,
     private val mix: MixDown,
 ) : DefaultRenderersFactory(context) {
-    // Built as Media3's own is (DefaultRenderersFactory.buildAudioSink), with Velvet's chain. Float output stays as
-    // Media3 sets it, off: with it on the sink skips every processor for float and 24-bit sound (DefaultAudioSink.
-    // configure), and Media3's decoders would then hand it float, so night mode, dialogue boost, the mix down and speed
-    // would all be gone. Velvet's mix down writes float itself, which the sink opens its output with.
+    // Media3's sink underneath writes float to the output and does nothing else: its processors would round to 16 bits
+    // or be skipped for float (DefaultAudioSink.configure), so Velvet's stage does their work in front of it, speed
+    // included, and the sink never changes speed itself (its chain is empty and the stage hands it normal speed).
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
@@ -130,11 +138,15 @@ internal class TunedRenderersFactory(
     ): AudioSink =
         DelayedAudioSink(
             MixFollowingSink(
-                DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(enableFloatOutput)
-                    .setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
-                    .setAudioProcessorChain(SoundChain(SoundShapingProcessor(tuning, mix)))
-                    .build(),
+                ShapingSink(
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(true)
+                        .setAudioProcessorChain(NoProcessing)
+                        .build(),
+                    tuning,
+                    mix,
+                    logger,
+                ),
                 mix,
                 SystemOutput(context),
                 logger,
@@ -153,12 +165,14 @@ internal class TunedRenderersFactory(
         out: ArrayList<Renderer>,
     ) {
         val before = out.size
+        // The extensions (FFmpeg) decode to float for the same sink; the device's renderer, replaced below, takes the
+        // sink itself, as a device decoder may give 16 bits whatever it is asked.
         super.buildAudioRenderers(
             context,
             extensionRendererMode,
             mediaCodecSelector,
             enableDecoderFallback,
-            audioSink,
+            FloatDecodingSink(audioSink),
             eventHandler,
             eventListener,
             out,
