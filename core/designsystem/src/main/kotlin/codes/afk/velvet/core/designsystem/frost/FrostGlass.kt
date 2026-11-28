@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -43,9 +44,10 @@ public val GlassPill: Dp = 999.dp
  *
  * The backdrop is drawn small (about a twentieth on the POCO) into a layer of its own with the blur on it, a little
  * wider than the surface so what is about to pass under its edge is already in the light, and stretched back up.
- * Nothing recomposes while the content behind moves: the render thread redraws the blur from the recorded node. Over a
- * shared backdrop (`rememberBackdrop(shared = true)`) the glass instead draws its part of the one blur of the whole
- * backdrop that every piece of glass over it shares.
+ * Nothing recomposes while the content behind moves: the render thread redraws the blur from the recorded node, and the
+ * glass is a layer of its own clipped to it, so only that layer is drawn again and nothing around it. Over a shared
+ * backdrop (`rememberBackdrop(shared = true)`) the glass instead draws its part of the one blur of the whole backdrop
+ * that every piece of glass over it shares.
  *
  * [tracks] is read while drawing, so the glass redraws as it changes: pass it for glass that moves across its backdrop
  * (a pager's page swiping over the art behind it). Below Android 12, with blurs turned off, or with no backdrop, the
@@ -93,6 +95,14 @@ private class FrostGlassNode(
     private var blur: GraphicsLayer? = null
     private var effectFor = -1f
 
+    /**
+     * The glass itself, apart from what stands on it, in a layer of its own clipped to its bounds: when what is behind
+     * changes (the player's film, twelve times a second) this layer alone is drawn again, and what changed is only
+     * where the glass stands. Drawn straight into its host, the backdrop it draws (as large as the backdrop, scaled up
+     * from its blur and only clipped while drawing) made every new frame behind any glass redraw the whole window.
+     */
+    private var pane: GraphicsLayer? = null
+
     // Rebuilt when the size or the corner changes, and not otherwise.
     private var builtFor = Size.Unspecified
     private val clip = Path()
@@ -114,14 +124,30 @@ private class FrostGlassNode(
     }
 
     override fun onDetach() {
-        blur?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
+        val context = requireGraphicsContext()
+        blur?.let { context.releaseGraphicsLayer(it) }
         blur = null
+        pane?.let { context.releaseGraphicsLayer(it) }
+        pane = null
         effectFor = -1f
     }
 
     override fun ContentDrawScope.draw() {
         tracks?.invoke()
         prepare()
+        val layer = pane ?: requireGraphicsContext().createGraphicsLayer().also { pane = it }
+        // Clipped a pixel past the glass's own edges, so the edge's antialiasing is drawn whole, as without the layer.
+        val outset = PANE_OUTSET.toFloat()
+        layer.clip = true
+        val bounds = IntSize(ceil(size.width + outset * 2).toInt(), ceil(size.height + outset * 2).toInt())
+        // Inset back to the glass's own size and place, which everything it draws is measured against.
+        layer.record(this, layoutDirection, bounds) { inset(outset) { drawGlass() } }
+        translate(-outset, -outset) { drawLayer(layer) }
+        drawContent()
+    }
+
+    /** The backdrop through the blur (or the solid stand-in), the tint, the sheen and the rim. */
+    private fun DrawScope.drawGlass() {
         val source = backdrop
         val coordinates = source?.blurrable()
         if (source != null && coordinates != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -133,7 +159,6 @@ private class FrostGlassNode(
         drawRoundRect(color = recipe.tint, cornerRadius = corner)
         sheen?.let { drawRoundRect(brush = it, cornerRadius = corner) }
         with(rim) { drawRim() }
-        drawContent()
     }
 
     private fun DrawScope.prepare() {
@@ -147,7 +172,7 @@ private class FrostGlassNode(
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun ContentDrawScope.drawBackdrop(source: Backdrop, origin: Offset, bounds: IntSize) {
+    private fun DrawScope.drawBackdrop(source: Backdrop, origin: Offset, bounds: IntSize) {
         val shared = source.shared ?: return drawOwnBlur(source, origin, bounds)
         val k = glassBlurScale(density)
         val one = shared.of(style)
@@ -163,7 +188,7 @@ private class FrostGlassNode(
 
     /** What lies behind this glass alone, drawn small into a layer of its own with the blur on it. */
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun ContentDrawScope.drawOwnBlur(source: Backdrop, origin: Offset, bounds: IntSize) {
+    private fun DrawScope.drawOwnBlur(source: Backdrop, origin: Offset, bounds: IntSize) {
         val k = glassBlurScale(density)
         val layer = blur ?: requireGraphicsContext().createGraphicsLayer().also { blur = it }
         val sigma = recipe.blur.toPx() * k
@@ -190,6 +215,9 @@ private class FrostGlassNode(
         clipPath(clip) { translate(-left, -top) { scale(1f / k, 1f / k, pivot = Offset.Zero) { drawLayer(layer) } } }
     }
 }
+
+/** How far past the glass's edges, in pixels, its layer reaches: the width of an antialiased edge. */
+private const val PANE_OUTSET = 1
 
 /**
  * The radius Android asks for to get a Gaussian of [sigma] pixels. CSS writes a blur by its standard deviation,

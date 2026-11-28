@@ -73,10 +73,12 @@ internal fun PlayerPhoneScreen(
     CompositionLocalProvider(LocalSheet provides sheet) {
         Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
             live.Video(state.tuning.fit, Modifier.fillMaxSize())
-            // A layer of its own, so a new copy of the film records only this, not the screen around it; the sheet
-            // and the rest of the glass stand outside it, so none of them is in what it reads.
+            // What the glass reads, recorded and not drawn: the sheet and the rest of the glass stand outside it, so
+            // none of them is in what it reads. The copy of the film is a layer of its own: a new copy, twelve a
+            // second, draws again that layer alone, and not this box, whose every change, as large as the screen,
+            // would have the whole window drawn again.
             Box(Modifier.fillMaxSize().graphicsLayer().backdropSource(picture, shown = false)) {
-                live.Still(look.glass, Modifier.fillMaxSize())
+                live.Still(look.glass, Modifier.fillMaxSize().graphicsLayer())
                 Darkening(state, look, treatment)
             }
             if (state.pip) {

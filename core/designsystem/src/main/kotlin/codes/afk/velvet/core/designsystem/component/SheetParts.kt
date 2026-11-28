@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -47,7 +48,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /**
  * The sheet itself: frost from the top, rounded at the top (its bottom corners stand below the screen), moved by the
- * state's progress in a layer's block. Its glass redraws as it moves over the pages.
+ * state's progress in a layer's block. Its glass redraws as it moves over the pages, and what stands on the glass is a
+ * layer of its own, drawn again only when it changes.
  *
  * It is as tall as what is on it, at most [tallest] on screen, and as wide as it is given, at most [widest]. When what
  * is on it changes height while it is up (a list of sources filling in) it grows or shrinks on [Feels.Sheet], the sheet
@@ -71,6 +73,9 @@ internal fun SheetSurface(
             .offset(y = SheetDims.Radius)
             .graphicsLayer { translationY = (1f - state.progress.value) * size.height }
             .frostGlass(backdrop, SheetDims.Radius, tracks = { state.progress.value }, style = GlassStyle.Sheet)
+            // What is on the glass, kept as a picture of its own: when the glass under it is drawn again (the player's
+            // film, twelve times a second) the rows are laid back as that one picture, not drawn again row by row.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .animateContentSize(Feels.Sheet.spec(IntSize.VisibilityThreshold))
             .padding(top = SheetDims.PaddingTop, bottom = SheetDims.Radius)
             .testTag("sheet")
