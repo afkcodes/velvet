@@ -76,7 +76,7 @@ internal enum class PlayerPanel {
     /** What the release playing is: its file, size, source and add-on. */
     About,
 
-    /** The video's chapters, to jump to one (TV; the phone lists them on the app's sheet). */
+    /** The video's chapters, to jump to one: the TV's panel, and on the phone More's popover. */
     Chapters,
 }
 

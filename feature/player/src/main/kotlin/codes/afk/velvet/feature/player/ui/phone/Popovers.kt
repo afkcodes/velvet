@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
@@ -59,11 +60,18 @@ private val LabelFoot = 6.dp
 
 // `.mi`: 42 tall, 12 in, radius 14, 10 between its parts; its glyph 19, the tick 19. Kept at the mock's 42, not 48: a
 // popover with a label and five rows at 48 rises over the top bar's circles in landscape.
-private val ItemHeight = 42.dp
+internal val ItemHeight = 42.dp
 private val ItemShape = RoundedCornerShape(14.dp)
 private val ItemGap = 10.dp
 internal val ItemGlyph = 19.dp
 internal val FitWidth = 270.dp
+
+/**
+ * A label and five rows at 42 stand under the top row's circles in landscape, and a sixth would not: the most a popover
+ * holds. A longer list scrolls in the five rows' room.
+ */
+internal const val MOST_ROWS = 5
+internal val MostRowsHeight = ItemHeight * MOST_ROWS
 
 /** What a popover shows, kept whole so it goes as it was; [key] is the button it rises over. */
 @Immutable
@@ -96,6 +104,12 @@ internal sealed interface PopContent {
         override val width: Dp? = FitWidth
     }
 
+    /** As wide as About: a chapter's name and its start time, "Previously on Severance" and all. */
+    data class Chapters(val chapters: ChaptersUi) : PopContent {
+        override val key = OptionKey.More
+        override val width: Dp? = AboutWidth
+    }
+
     data class Delay(val audio: Boolean, val delayMs: Int) : PopContent {
         override val key = if (audio) OptionKey.Audio else OptionKey.Subtitles
         override val width: Dp? = MoreWidth
@@ -113,6 +127,7 @@ internal fun popContentOf(state: PlayerUiState): PopContent? =
         PlayerPanel.Fit -> PopContent.Fit(state.tuning.fit)
         PlayerPanel.Menu -> PopContent.More(state.tuning, state.stats != null, state.about != null, state.chapters)
         PlayerPanel.Sleep -> PopContent.Sleep(state.tuning)
+        PlayerPanel.Chapters -> state.chapters.takeIf { it.list.isNotEmpty() }?.let(PopContent::Chapters)
         PlayerPanel.AudioDelay -> PopContent.Delay(audio = true, state.tuning.audioDelayMs)
         PlayerPanel.SubtitleDelay -> PopContent.Delay(audio = false, state.tuning.subtitleDelayMs)
         PlayerPanel.About -> state.about?.let(PopContent::About)
@@ -157,6 +172,7 @@ private fun ColumnScope.PopBody(pop: PopContent, actions: PlayerActions) {
         is PopContent.Fit -> FitChoices(pop.fit, actions)
         is PopContent.More -> MoreMenu(pop, actions)
         is PopContent.Sleep -> SleepChoices(pop.tuning, actions)
+        is PopContent.Chapters -> ChapterChoices(pop.chapters, actions)
         is PopContent.Delay -> DelayStepper(pop, actions)
         is PopContent.About -> AboutRelease(pop.about, actions)
     }
@@ -188,7 +204,9 @@ internal fun PopLabel(text: String) {
 
 /**
  * A row of a popover (`.mi`): an optional [icon] (the chrome's quieter ink), its [name], and on its right what it is
- * set to ([value]); the one [on] is lit and ticked, the tick at its end and the value between.
+ * set to ([value]); the one [on] is lit and ticked, the tick at its end and the value between. In a list whose values
+ * line up ([tickColumn]: the chapters' start times) every row keeps the tick's room at its end, its value just before
+ * it, and a long name gives way to them, ending in an ellipsis.
  */
 @Composable
 internal fun MenuItem(
@@ -198,8 +216,8 @@ internal fun MenuItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: RemixIcon? = null,
+    tickColumn: Boolean = false,
 ) {
-    val typography = VelvetTheme.typography.player
     Row(
         modifier
             .fillMaxWidth()
@@ -214,16 +232,47 @@ internal fun MenuItem(
             VelvetIcon(it, null, Modifier.size(ItemGlyph), active = on, tint = VelvetColors.chrome2)
             Spacer(Modifier.width(ItemGap))
         }
-        BasicText(name, style = if (on) typography.menuRowOn else typography.menuRow, maxLines = 1)
-        value?.let {
-            Pushed()
-            BasicText(it, style = typography.menuValue, maxLines = 1)
-        }
-        if (on) {
-            Pushed()
-            VelvetIcon(RemixIcon.Check, null, Modifier.size(ItemGlyph), active = true, tint = VelvetColors.fg)
-        }
+        if (tickColumn) ColumnEnd(name, value, on) else PushedEnd(name, value, on)
     }
+}
+
+/** The mock's row: the name, then the value and the tick each pushed along the row (`margin-left: auto`). */
+@Composable
+private fun RowScope.PushedEnd(name: String, value: String?, on: Boolean) {
+    val typography = VelvetTheme.typography.player
+    BasicText(name, style = if (on) typography.menuRowOn else typography.menuRow, maxLines = 1)
+    value?.let {
+        Pushed()
+        BasicText(it, style = typography.menuValue, maxLines = 1)
+    }
+    if (on) {
+        Pushed()
+        Tick()
+    }
+}
+
+/** A row of a list whose values line up: the name takes what the value and the tick's room leave it. */
+@Composable
+private fun RowScope.ColumnEnd(name: String, value: String?, on: Boolean) {
+    val typography = VelvetTheme.typography.player
+    BasicText(
+        name,
+        Modifier.weight(1f),
+        style = if (on) typography.menuRowOn else typography.menuRow,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    value?.let {
+        Spacer(Modifier.width(ItemGap))
+        BasicText(it, style = typography.menuValue, maxLines = 1)
+    }
+    Spacer(Modifier.width(ItemGap))
+    if (on) Tick() else Spacer(Modifier.width(ItemGlyph))
+}
+
+@Composable
+private fun Tick() {
+    VelvetIcon(RemixIcon.Check, null, Modifier.size(ItemGlyph), active = true, tint = VelvetColors.fg)
 }
 
 /** `gap: 10px` and `margin-left: auto`: the gap, then a share of what is left of the row. */
