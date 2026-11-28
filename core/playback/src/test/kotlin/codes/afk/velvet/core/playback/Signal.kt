@@ -58,28 +58,32 @@ internal class Signal(val samples: FloatArray, val channels: Int, val rate: Int)
 
 /**
  * The shaping of [input], fed as a decoder would, 10 ms at a time, with night mode and dialogue boost as [switches]
- * says at each piece's start (in seconds).
+ * says at each piece's start (in seconds), and mixed down to stereo by Velvet when [mixDown] says so.
  */
-internal fun shaped(input: Signal, switches: (Double) -> Pair<Boolean, Boolean>): Signal {
-    val shaper = SoundShaper(input.rate, input.channels)
-    val out = input.samples.copyOf()
+internal fun shaped(input: Signal, mixDown: Boolean = false, switches: (Double) -> Pair<Boolean, Boolean>): Signal {
+    val shaper = SoundShaper(input.rate, input.channels, StereoDownmix.of(input.channels)?.takeIf { mixDown })
+    val channels = shaper.outputChannels
+    val out = FloatArray(input.frames * channels)
     val chunk = input.rate / 100
     val piece = FloatArray(chunk * input.channels)
     var frame = 0
     while (frame < input.frames) {
         val frames = minOf(chunk, input.frames - frame)
-        val count = frames * input.channels
-        System.arraycopy(out, frame * input.channels, piece, 0, count)
+        System.arraycopy(input.samples, frame * input.channels, piece, 0, frames * input.channels)
         val (night, boost) = switches(frame.toDouble() / input.rate)
         shaper.process(piece, frames, night, boost)
-        System.arraycopy(piece, 0, out, frame * input.channels, count)
+        System.arraycopy(piece, 0, out, frame * channels, frames * channels)
         frame += frames
     }
-    return Signal(out, input.channels, input.rate)
+    return Signal(out, channels, input.rate)
 }
 
 /** The shaping of [input] with night mode and dialogue boost as given, throughout. */
 internal fun shaped(input: Signal, night: Boolean, boost: Boolean): Signal = shaped(input) { night to boost }
+
+/** [input] mixed down to stereo by Velvet, with night mode and dialogue boost as given, throughout. */
+internal fun mixedDown(input: Signal, night: Boolean = false, boost: Boolean = false): Signal =
+    shaped(input, mixDown = true) { night to boost }
 
 /** Every layout and rate the shaping is asked for: mono, stereo, 5.1 and 7.1, at 44.1 and 48 kHz. */
 internal val layouts: List<Pair<Int, Int>> =

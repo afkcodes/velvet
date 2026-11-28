@@ -11,6 +11,7 @@ import codes.afk.velvet.core.playback.DecoderDetails
 import codes.afk.velvet.core.playback.DeviceDiagnostics
 import codes.afk.velvet.core.playback.DisplayDiagnostics
 import codes.afk.velvet.core.playback.DisplayModeInfo
+import codes.afk.velvet.core.playback.Downmixer
 import codes.afk.velvet.core.playback.FrameCounts
 import codes.afk.velvet.core.playback.HdrFormat
 import codes.afk.velvet.core.playback.HdrMastering
@@ -200,6 +201,23 @@ class PlayerStatsTest {
         assertEquals("PCM 16-bit · 48 kHz · 7.1", rows["Output"])
         assertEquals("Bluetooth", rows["Device"])
         assertEquals("2", rows["Underruns"])
+    }
+
+    @Test
+    fun `the way out says who mixed the sound down to stereo`() {
+        val byVelvet =
+            trueHd.copy(
+                outputEncoding = "PCM float",
+                output = AudioOutputDetails(48_000, 2, offload = false, tunneling = false),
+                mixedDownBy = Downmixer.VELVET,
+            )
+
+        assertEquals("TrueHD 7.1 → FFmpeg → stereo, mixed by Velvet", audio(byVelvet)["Way out"])
+        assertEquals("PCM float · 48 kHz · stereo", audio(byVelvet)["Output"])
+        assertEquals(
+            "TrueHD 7.1 → FFmpeg → stereo, mixed by the system",
+            audio(trueHd.copy(mixedDownBy = Downmixer.SYSTEM))["Way out"],
+        )
     }
 
     @Test

@@ -18,9 +18,10 @@ internal object PlaybackAudio {
 
     /**
      * The device Velvet's audio plays on: its kind (speaker, Bluetooth, HDMI...) and the most channels it takes (2 for
-     * a phone's speakers, 6 for a 5.1 receiver), so the stats can say where the sound goes and when the system mixes it
-     * down; null when the system doesn't say (before Android 13). One call to the audio service, no permission: read it
-     * when the output opens.
+     * a phone's speakers, 6 for a 5.1 receiver, 8 for a USB 7.1 headset, from its profiles), so Velvet can decide
+     * whether to mix the sound down ([SystemOutput]) and the stats can say where the sound goes and who mixes it down;
+     * null when the system doesn't say (before Android 13). One call to the audio service, no permission: read it when
+     * the output opens.
      */
     fun outputDevice(context: Context): OutputDevice? =
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {

@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.playback
 
+import android.media.AudioFormat
 import android.media.MediaCodecInfo.CodecCapabilities
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.os.Handler
@@ -8,7 +9,9 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.audio.AudioProcessorChain
+import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.exoplayer.DecoderReuseEvaluation
@@ -23,6 +26,9 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.VideoRendererEventListener
+import codes.afk.velvet.core.testing.FakeLogger
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -39,7 +45,7 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class RenderersTest {
     private fun renderers(): List<Renderer> =
-        ExoPlayers.renderersFactory(RuntimeEnvironment.getApplication(), PlaybackTuning())
+        ExoPlayers.renderersFactory(RuntimeEnvironment.getApplication(), PlaybackTuning(), FakeLogger())
             .createRenderers(
                 Handler(Looper.getMainLooper()),
                 object : VideoRendererEventListener {},
@@ -81,11 +87,65 @@ class RenderersTest {
     @Test
     fun `whatever decodes the sound, it goes through night mode and dialogue boost before Media3's own processors`() {
         val sink = sinkOf(audioRenderers().first())
-        val inner = fieldOf<AudioSink>(checkNotNull(sink), ForwardingAudioSink::class.java)
+        val following = fieldOf<AudioSink>(checkNotNull(sink), ForwardingAudioSink::class.java)
+        val inner = fieldOf<AudioSink>(following, ForwardingAudioSink::class.java)
         val chain = fieldOf<AudioProcessorChain>(inner, DefaultAudioSink::class.java)
 
+        assertTrue(following is StereoFollowingSink)
         assertTrue(inner is DefaultAudioSink)
-        assertTrue(chain.audioProcessors.first() is SoundShapingProcessor)
+        // Velvet's shaping, then Media3's speed; no silence skipping, which would refuse the mix down's float.
+        assertEquals(
+            listOf(SoundShapingProcessor::class, SonicAudioProcessor::class),
+            chain.audioProcessors.map { it::class },
+        )
+    }
+
+    @Test
+    fun `the device's own decoders play through the renderer that says when they decode Dolby themselves`() {
+        assertTrue(audioRenderers().first() is DeviceAudioRenderer)
+    }
+
+    @Test
+    fun `when Velvet mixes 5_1 down, the sink opens its output in stereo float, and speed still applies`() {
+        val sink = checkNotNull(sinkOf(audioRenderers().first()))
+        var opened: AudioSink.AudioTrackConfig? = null
+        sink.setListener(
+            object : AudioSink.Listener {
+                override fun onPositionDiscontinuity() = Unit
+
+                override fun onUnderrun(bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) = Unit
+
+                override fun onSkipSilenceEnabledChanged(skipSilenceEnabled: Boolean) = Unit
+
+                override fun onAudioTrackInitialized(audioTrackConfig: AudioSink.AudioTrackConfig) {
+                    opened = audioTrackConfig
+                }
+            }
+        )
+        val pcm51 =
+            Format.Builder()
+                .setSampleMimeType(MimeTypes.AUDIO_RAW)
+                .setPcmEncoding(C.ENCODING_PCM_16BIT)
+                .setChannelCount(6)
+                .setSampleRate(48_000)
+                .build()
+
+        // A phone (Robolectric's device is one) whose output doesn't say what it takes: stereo, so Velvet mixes.
+        sink.configure(AudioSink.AudioSinkConfig.Builder(pcm51).build())
+        sink.playbackParameters = PlaybackParameters(1.25f)
+        val buffer = ByteBuffer.allocateDirect(480 * 6 * 2).order(ByteOrder.nativeOrder())
+        sink.handleBuffer(buffer, 0, 1)
+
+        val output = checkNotNull(opened)
+        assertEquals(C.ENCODING_PCM_FLOAT, output.encoding)
+        assertEquals(AudioFormat.CHANNEL_OUT_STEREO, output.channelConfig)
+        val inner =
+            fieldOf<AudioSink>(
+                fieldOf<AudioSink>(sink, ForwardingAudioSink::class.java),
+                ForwardingAudioSink::class.java,
+            )
+        val speed = fieldOf<AudioProcessorChain>(inner, DefaultAudioSink::class.java).audioProcessors.last()
+        assertTrue("Media3's speed takes the float mix", speed.isActive)
     }
 
     // A field of [owner] declared by [declaring], found by its type.

@@ -98,6 +98,14 @@ public data class AudioOutputDetails(
     val tunneling: Boolean,
 )
 
+/** Who mixes decoded sound down to the fewer channels its device takes. */
+public enum class Downmixer {
+    /** Velvet, in float before the output, to stereo with ITU-R BS.775's Lo/Ro and a limiter: nothing clips. */
+    VELVET,
+    /** The system, after the output, because its device takes fewer channels than the output was opened with. */
+    SYSTEM,
+}
+
 /** The kind of device the sound plays on. */
 public enum class AudioDevice {
     SPEAKER,

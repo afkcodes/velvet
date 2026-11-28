@@ -171,6 +171,28 @@ class DiagnosticsMappingTest {
     }
 
     @Test
+    fun `the stats say who mixed the sound down, Velvet before the output or the system after it`() {
+        val byVelvet =
+            DiagnosticsMapping.audio(
+                Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).setChannelCount(6).build(),
+                C.ENCODING_PCM_FLOAT,
+                "c2.android.aac.decoder",
+                AudioFormat.CHANNEL_OUT_STEREO,
+                deviceChannels = 2,
+                mixedByVelvet = true,
+            )
+        val bySystem =
+            audio(MimeTypes.AUDIO_AAC, 6, C.ENCODING_PCM_16BIT, mask = AudioFormat.CHANNEL_OUT_5POINT1, device = 2)
+        val whole =
+            audio(MimeTypes.AUDIO_AAC, 6, C.ENCODING_PCM_16BIT, mask = AudioFormat.CHANNEL_OUT_5POINT1, device = 8)
+
+        assertEquals(Downmixer.VELVET, byVelvet.mixedDownBy)
+        assertEquals(2, byVelvet.outputChannels)
+        assertEquals(Downmixer.SYSTEM, bySystem.mixedDownBy)
+        assertNull(whole.mixedDownBy)
+    }
+
+    @Test
     fun `the stream's codec is named as engineers name it`() {
         assertEquals("AC-3", audio(MimeTypes.AUDIO_AC3, 6, null).codec)
         assertEquals("E-AC-3", audio(MimeTypes.AUDIO_E_AC3, 6, null).codec)

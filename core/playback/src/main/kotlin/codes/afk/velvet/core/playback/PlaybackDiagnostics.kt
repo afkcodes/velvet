@@ -96,10 +96,12 @@ public data class AudioDiagnostics(
     val decoderName: String?,
     /**
      * How many channels of decoded sound reach the output device (2 for stereo, 6 for 5.1): those the audio output was
-     * opened with, or fewer when the device takes fewer and the system mixes them down, as on a phone's speakers. Null
-     * when passing through or before the output opens.
+     * opened with, or fewer when the device takes fewer and the system mixes them down. Null when passing through or
+     * before the output opens.
      */
     val outputChannels: Int? = null,
+    /** Who mixed the decoded sound down to [outputChannels]; null when it reaches the device with all its channels. */
+    val mixedDownBy: Downmixer? = null,
     /** The track itself: its language, title, codec in words and place among the file's audio tracks. */
     val track: AudioTrackDetails? = null,
     val bitrate: TrackBitrate = TrackBitrate(),

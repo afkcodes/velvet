@@ -71,7 +71,7 @@ internal object ExoPlayers {
             DefaultMediaSourceFactory(reads, extractorsFactory(context, logger, parts))
                 .setDrmSessionManagerProvider(clearKeyDrm)
                 .setLoadErrorHandlingPolicy(RetryPolicy())
-        return ExoPlayer.Builder(context, renderersFactory(context, tuning))
+        return ExoPlayer.Builder(context, renderersFactory(context, tuning, logger, parts.stereo))
             .setMediaSourceFactory(mediaSources)
             .setLoadControl(BufferPolicy.loadControl(allocator = parts.allocator))
             .setAudioAttributes(PlaybackAudio.attributes, /* handleAudioFocus= */ true)
@@ -127,10 +127,16 @@ internal object ExoPlayers {
      * audio the receiver through passthrough), then the extensions on the classpath. The one extension is Media3's
      * FFmpeg audio decoder (third_party/ffmpeg), which plays AC-3, E-AC-3, TrueHD and DTS on devices that can neither
      * decode them nor pass them through, such as phones without Dolby or DTS decoders. Every audio renderer writes to
-     * the same delayed sink, so the audio delay holds whichever one plays.
+     * the same delayed sink, so the audio delay holds whichever one plays, and Velvet mixes down to stereo for
+     * whichever one it is as [stereo] says.
      */
-    fun renderersFactory(context: Context, tuning: PlaybackTuning): DefaultRenderersFactory =
-        TunedRenderersFactory(context, tuning)
+    fun renderersFactory(
+        context: Context,
+        tuning: PlaybackTuning,
+        logger: Logger,
+        stereo: StereoMix = StereoMix(),
+    ): DefaultRenderersFactory =
+        TunedRenderersFactory(context, tuning, logger, stereo)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setMediaCodecSelector(HardwareFirstSelector)
             .setEnableDecoderFallback(true)

@@ -103,6 +103,7 @@ internal object DiagnosticsMapping {
      * @param outputChannelMask the `AudioFormat.CHANNEL_OUT_*` mask it was opened with, or null before it opened.
      * @param deviceChannels the most channels its device takes, or null when the system doesn't say. Decoded sound with
      *   more channels than that is mixed down by the system, so that is what reaches the speakers.
+     * @param mixedByVelvet whether Velvet mixed the decoded sound down to stereo before the output ([StereoMix]).
      */
     fun audio(
         format: Format,
@@ -110,9 +111,11 @@ internal object DiagnosticsMapping {
         decoderName: String?,
         outputChannelMask: Int? = null,
         deviceChannels: Int? = null,
+        mixedByVelvet: Boolean = false,
     ): AudioDiagnostics {
         val decoded = outputEncoding != null && !passesThrough(outputEncoding)
-        val sent = outputChannelMask?.takeIf { decoded }?.let(Integer::bitCount)
+        val (reaching, mixedDownBy) =
+            reachingDevice(outputChannelMask?.takeIf { decoded }?.let(Integer::bitCount), deviceChannels, mixedByVelvet)
         return AudioDiagnostics(
             codec =
                 audioCodecNames[format.sampleMimeType]
@@ -123,9 +126,25 @@ internal object DiagnosticsMapping {
             isPassthrough = outputEncoding != null && !decoded,
             outputEncoding = outputEncoding?.let { outputEncodingNames[it] ?: "Encoding $it" },
             decoderName = decoderName,
-            outputChannels = sent?.let { channels -> deviceChannels?.takeIf { it in 1 until channels } ?: channels },
+            outputChannels = reaching,
+            mixedDownBy = mixedDownBy,
             bitrate = declaredBitrate(format),
         )
+    }
+
+    /**
+     * How many channels of decoded sound the output was opened with ([sent], null for none) reach a device that takes
+     * [deviceChannels], and who mixed them down: Velvet before the output, or the system after it.
+     */
+    private fun reachingDevice(sent: Int?, deviceChannels: Int?, mixedByVelvet: Boolean): Pair<Int?, Downmixer?> {
+        val systemMixes = sent != null && deviceChannels != null && deviceChannels in 1 until sent
+        val by =
+            when {
+                sent != null && mixedByVelvet -> Downmixer.VELVET
+                systemMixes -> Downmixer.SYSTEM
+                else -> null
+            }
+        return (if (systemMixes) deviceChannels else sent) to by
     }
 
     private fun videoCodecName(format: Format, dolbyVision: DolbyVisionStream?): String =
