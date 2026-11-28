@@ -1,13 +1,17 @@
 package codes.afk.velvet.core.playback
 
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
+import androidx.media3.common.util.ConditionVariable
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
@@ -31,8 +35,11 @@ import androidx.media3.test.utils.FakeRenderer
 import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.FakeVideoRenderer
 import androidx.media3.test.utils.TestExoPlayerBuilder
+import androidx.media3.test.utils.robolectric.RobolectricUtil
 import codes.afk.velvet.core.common.Logger
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import org.robolectric.RuntimeEnvironment
 
@@ -157,6 +164,75 @@ internal class ControllerHarness(
             redirects = answers?.redirects,
             answerWithinMs = answers?.withinMs,
         )
+
+    /** Whether the player has drawn a first frame; listened for from the start, so none is missed. */
+    var drewFirstFrame: Boolean = false
+        private set
+
+    init {
+        player.addListener(
+            object : Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    drewFirstFrame = true
+                }
+            }
+        )
+    }
+
+    /**
+     * Runs the main looper until [condition] holds; fails at once on a player error, and after [timeoutMs] of the
+     * player's clock (issue #83). Media3's own waits (`TestPlayerRunHelper`) time out on the wall clock, which jumps
+     * when the machine sleeps mid-test, so a test failed for a moment it never saw. The player's clock moves only as
+     * the player does, and stands still while nothing runs.
+     */
+    fun runUntil(timeoutMs: Long = RobolectricUtil.DEFAULT_TIMEOUT_MS, condition: () -> Boolean) {
+        RobolectricUtil.runMainLooperUntil({ player.playerError != null || condition() }, timeoutMs, player.clock)
+        player.playerError?.let { throw IllegalStateException("the player failed", it) }
+    }
+
+    fun runUntilState(@Player.State state: Int) = runUntil { player.playbackState == state }
+
+    /** Until the player's thread has handled everything asked of it so far, and the main looper what it said back. */
+    fun runUntilCommandsHandled() {
+        val done = AtomicBoolean(false)
+        val back = player.clock.createHandler(Looper.getMainLooper(), null)
+        player.clock.createHandler(player.playbackLooper, null).post { back.post { done.set(true) } }
+        runUntil { done.get() }
+    }
+
+    /**
+     * Plays to [positionMs] and stops exactly there: the film stands still once this returns (issue #83).
+     *
+     * Media3's own `playUntilPosition` leaves the film playing on the player's thread, so where a test then finds the
+     * playhead depends on how busy the machine is. Here the player's thread waits at the position until the pause has
+     * been asked for, and the main looper waits until the player's thread is done with that moment. In between, the
+     * player's clock is never free to move on to another thread's message (it would skip ahead, up to a second, to
+     * deliver one, and the film with it), so the pause is the next thing the player does, at the position asked for.
+     */
+    fun playToAndStop(positionMs: Long) {
+        val paused = AtomicBoolean(false)
+        player
+            .createMessage { _, _ ->
+                val pauseAsked = ConditionVariable()
+                val momentDone = CountDownLatch(1)
+                // Runs on the player's thread after this message, and after the clock's bookkeeping for it.
+                Handler(player.playbackLooper).post { momentDone.countDown() }
+                player.clock.createHandler(Looper.getMainLooper(), null).post {
+                    controller.pause()
+                    paused.set(true)
+                    pauseAsked.open()
+                    momentDone.await()
+                }
+                player.clock.onThreadBlocked()
+                pauseAsked.block()
+            }
+            .setPosition(positionMs)
+            .send()
+        val budgetMs = positionMs - player.currentPosition + RobolectricUtil.DEFAULT_TIMEOUT_MS
+        controller.play()
+        runUntil(budgetMs) { paused.get() }
+        runUntilCommandsHandled()
+    }
 }
 
 /** A controller that waits [withinMs] for its media's first byte, and forgets where links led in [redirects]. */
