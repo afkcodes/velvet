@@ -108,7 +108,7 @@ class SheetTest : PhoneScreenshotTest() {
         )
 
     @Composable
-    private fun Page(widest: Dp) {
+    private fun Page() {
         val pages = rememberBackdrop()
         PreviewSurface(FormFactor.Phone) {
             Box(Modifier.fillMaxSize()) {
@@ -121,14 +121,15 @@ class SheetTest : PhoneScreenshotTest() {
                     )
                     Box(Modifier.fillMaxWidth().height(260.dp).padding(top = 16.dp).background(Color(0xFF2B4F8A)))
                 }
-                SheetHost(sheet, pages, widest = widest)
+                SheetHost(sheet, pages)
             }
         }
     }
 
-    private fun open(content: SheetContent = actions, widest: Dp = Dp.Unspecified) {
+    private fun open(content: SheetContent = actions) {
         allowWindowBlurs()
-        compose.setContent { Page(widest) }
+        compose.setContent { Page() }
+
         compose.runOnIdle { sheet.show(content) }
         compose.waitForIdle()
     }
@@ -237,24 +238,29 @@ class SheetTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun `a sheet held to a width stands centred at that width over a wider window, the dim over all of it`() {
-        open(widest = 300.dp)
-
-        val window = compose.onRoot().getBoundsInRoot()
-        val shown = compose.onNodeWithTag("sheet").getBoundsInRoot()
-        assertEquals(300f, (shown.right - shown.left).value, .5f)
-        assertEquals((shown.left - window.left).value, (window.right - shown.right).value, .5f)
-        assertEquals(window, compose.onNodeWithTag("sheet:scrim").getBoundsInRoot())
-    }
-
-    @Test
-    fun `the player's width is the whole width of a window narrower than it`() {
-        open(widest = SheetWidth.OverFilm)
+    fun `a sheet from the foot is the window's whole width, the dim over all of it`() {
+        open()
 
         val window = compose.onRoot().getBoundsInRoot()
         val shown = compose.onNodeWithTag("sheet").getBoundsInRoot()
         assertEquals(window.left, shown.left)
         assertEquals(window.right, shown.right)
+        assertEquals(window, compose.onNodeWithTag("sheet:scrim").getBoundsInRoot())
+    }
+
+    @Test
+    fun `a sheet with a way back goes back on Back and stays up, and one without it goes`() {
+        var back = 0
+        open(SheetContent(head = { SheetTitle("Sleep timer") }, back = SheetBack("Back") { back++ }))
+        compose.runOnIdle { sheet.back() }
+        compose.waitForIdle()
+        assertEquals(1, back)
+        assertTrue(sheet.isOpen)
+
+        compose.runOnIdle { sheet.show(actions) }
+        compose.runOnIdle { sheet.back() }
+        compose.waitForIdle()
+        assertFalse(sheet.isOpen)
     }
 
     @Test

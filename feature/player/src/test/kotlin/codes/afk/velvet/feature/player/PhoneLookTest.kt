@@ -92,7 +92,24 @@ class PhoneLookTest {
     }
 
     @Test
+    fun `while a menu is up the controls step away, and the up-next card stays away too`() {
+        val look = phoneLookOf(PhoneSamples.speed.copy(upNext = PhoneSamples.upNext.upNext))
+
+        assertFalse(look.controls)
+        assertFalse(look.upNext)
+        assertTrue("the menu's glass wants the film", look.glass)
+        // Back as it goes.
+        assertTrue(phoneLookOf(PhoneSamples.speed.copy(panel = PlayerPanel.None)).controls)
+    }
+
+    @Test
+    fun `a menu with nothing to show yet keeps the controls until it has`() {
+        assertTrue(phoneLookOf(PhoneSamples.playing.copy(panel = PlayerPanel.Episodes, episodes = null)).controls)
+    }
+
+    @Test
     fun `each panel belongs to its button, which is lit while its sheet is up`() {
+
         assertEquals(OptionKey.Subtitles, PlayerPanel.SubtitleDelay.option)
         assertEquals(OptionKey.Audio, PlayerPanel.AudioDelay.option)
         assertEquals(OptionKey.More, PlayerPanel.About.option)

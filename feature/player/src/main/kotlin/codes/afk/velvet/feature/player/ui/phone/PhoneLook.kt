@@ -54,13 +54,21 @@ internal fun phoneLookOf(state: PlayerUiState): PhoneLook = if (state.pip) Pictu
 
 private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
     val moment = momentOf(state)
-    val free = moment == null && !state.lock.locked
+    val free = state.leavesTheControlsTheirPlace(moment)
     val controls = state.controlsVisible && free
-    val upNext = state.upNext != null && !controls && free
+    val upNext = state.upNext != null && !state.controlsVisible && free
     val buffering = (state.playback as? PlaybackUi.Buffering)?.percent?.takeIf { !controls && moment == null }
     val glass = controls || moment != null || upNext || buffering != null || state.hasGlassOfItsOwn
     return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), glass)
 }
+
+/**
+ * Whether nothing takes the screen from the controls: no [moment], no lock, and no menu up. While a menu's panel or
+ * sheet is up the controls step away (the owner, 2026-11-28): the menu stands alone over the film, and they come back
+ * as it goes.
+ */
+private fun PlayerUiState.leavesTheControlsTheirPlace(moment: Moment?): Boolean =
+    moment == null && !lock.locked && sheetPanel == null
 
 /**
  * Glass that shows whatever the controls do: a menu's sheet, the stats, a gesture, the lock's hint, a skip, the step

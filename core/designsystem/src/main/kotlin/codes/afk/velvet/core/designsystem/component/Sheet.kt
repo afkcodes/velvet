@@ -1,11 +1,11 @@
 package codes.afk.velvet.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,10 +28,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.min
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -43,9 +43,7 @@ import codes.afk.velvet.core.designsystem.motion.Feel
 import codes.afk.velvet.core.designsystem.motion.Feels
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * One thing a sheet offers: a glyph, a verb and, when it helps, what it is about at the row's end ([value]: "E4",
@@ -65,11 +63,15 @@ public class SheetAction(
  * [actions] (rows of what can be done with it) or a [body] of its own (a list of sources, a setting's choices).
  *
  * Every sheet is as tall as what is on it (Uta's action sheet), up to the mock's 652 dp and never more than three
- * quarters of the window. A [body] is given what is left under the head and wraps its content within it, so a list in
- * it scrolls only once it is taller than that; it ends with the room the system's navigation needs ([sheetFoot]).
+ * quarters of the window. A [body] is given what is left under the head, which stays where it is, and wraps its content
+ * within it, so a list in it scrolls only once it is taller than that ([scrollFade] on its viewport); it ends with the
+ * room the system's navigation needs ([sheetFoot]).
  *
  * @param tag the caller's name for what the sheet is about, so it can tell whether it is still up
  *   ([SheetState.isShowing]).
+ * @param back for a sheet shown in the place of the one it was opened from: the way back to that one, which a
+ *   [SheetTitle] in its [head] shows as an arrow before its name and which Back takes. Without it Back lowers the
+ *   sheet.
  * @param onDismissed told once the sheet goes, however it goes (an action, the scrim, Back, a pull down).
  */
 @Immutable
@@ -78,16 +80,35 @@ public class SheetContent(
     public val actions: ImmutableList<SheetAction> = persistentListOf(),
     public val body: (@Composable () -> Unit)? = null,
     public val tag: String? = null,
+    public val back: SheetBack? = null,
     public val onDismissed: (() -> Unit)? = null,
 )
+
+/** The way back from a sheet to the one it was opened from: [onClick] goes there, and [label] says so to a reader. */
+@Immutable public class SheetBack(public val label: String, public val onClick: () -> Unit)
+
+/** Where the sheet stands. */
+public enum class SheetPlacement {
+    /** Rising from the window's foot, as wide as the window (Uta's sheet). */
+    Bottom,
+
+    /**
+     * A panel at the window's end, its whole height and [SheetWidth.Side] wide, coming in from that edge: the player's
+     * menus in landscape, so the film beside it stays where it is (the owner, 2026-11-28; ADR 0015).
+     */
+    Side,
+}
 
 /**
  * The one sheet in the app, and how anything under it asks for it (Uta's sheet). The app hosts one [SheetHost] above
  * the pages and the tab bar, so every sheet is the same sheet over the same dim; a screen asks with [show] from a
  * click, through [LocalSheet], and never composes a sheet of its own.
+ *
+ * Its [glass] is the sheet's, or [GlassStyle.SheetOverFilm] for the player's over the film, which dims the film less
+ * ([SheetDims.FILM_DIM]) and has the words on it take the quiet ink its lighter frost needs ([SheetInk]).
  */
 @Stable
-public class SheetState internal constructor() {
+public class SheetState internal constructor(internal val glass: GlassStyle = GlassStyle.Sheet) {
     internal var content: SheetContent? by mutableStateOf(null)
     internal var open: Boolean by mutableStateOf(false)
 
@@ -145,6 +166,12 @@ public class SheetState internal constructor() {
         }
     }
 
+    /** Back: to the sheet this one was opened from ([SheetContent.back]) where it has one, else [dismiss]. */
+    internal fun back() {
+        val way = content?.back
+        if (way != null) way.onClick() else dismiss()
+    }
+
     /** Whether the sheet is up. */
     public val isOpen: Boolean
         get() = open
@@ -168,7 +195,9 @@ public class SheetState internal constructor() {
     }
 }
 
-@Composable public fun rememberSheetState(): SheetState = remember { SheetState() }
+/** The app's sheet, or with [glass] one of another glass (the player's over its film). */
+@Composable
+public fun rememberSheetState(glass: GlassStyle = GlassStyle.Sheet): SheetState = remember(glass) { SheetState(glass) }
 
 /**
  * Where a screen finds the sheet. Null where there is none (a preview, a test of a screen alone): a screen then offers
@@ -191,21 +220,59 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
  * nothing. While the keyboard is up (a field on the sheet) the sheet stands on it.
  *
  * Its glass reads [backdrop], which must not contain the sheet: the pages under it, or the player's copy of the film.
- * It is as wide as the window, or at most [widest] and centred where the window is wider ([SheetWidth.OverFilm]: the
- * player's sheet in landscape); the dim always takes the whole window. Its [glass] is the sheet's, or
- * [GlassStyle.SheetOverFilm] over the player's film.
+ * At the [SheetPlacement.Side] it is a panel at the window's end instead ([SideSurface]): it comes in from that edge on
+ * the same springs, and a pull towards the edge does what a pull down does. The dim always takes the whole window.
  */
 @Composable
 public fun SheetHost(
     state: SheetState,
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    widest: Dp = Dp.Unspecified,
-    glass: GlassStyle = GlassStyle.Sheet,
+    placement: SheetPlacement = SheetPlacement.Bottom,
 ) {
     val gone by remember(state) { derivedStateOf { !state.open && state.progress.value <= 0f } }
     LaunchedEffect(gone) { if (gone) state.content = null }
     val content = state.content ?: return
+    SheetMotion(state, content)
+    Box(modifier.fillMaxSize().imePadding()) {
+        Spacer(
+            Modifier.fillMaxSize()
+                .sheetDim(state)
+                .then(if (state.open) Modifier.tapToDismiss(state) else Modifier)
+                .testTag("sheet:scrim")
+        )
+        val side = placement == SheetPlacement.Side
+        val scope = rememberCoroutineScope()
+        val density = LocalDensity.current
+        // At the end of a window laid out right to left the panel is at the left, and is pulled out leftwards.
+        val outwards = if (side && LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+        val pull = remember(state, outwards) { SheetPull(state, scope, density, outwards) }
+        val dragged = remember(pull) { DraggableState(pull::moved) }
+        val touch = Modifier.sheetTouch(state, pull, dragged, side)
+        // What is on the sheet finds it too (a heading's close button), wherever the app put the host.
+        CompositionLocalProvider(LocalSheet provides state) {
+            if (side) {
+                SideSurface(state, content, backdrop, Modifier.align(Alignment.CenterEnd).then(touch))
+            } else {
+                val window = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+                SheetSurface(
+                    state,
+                    content,
+                    backdrop,
+                    tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
+                    modifier = Modifier.align(Alignment.BottomCenter).then(touch),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * How the sheet moves: up on [Feels.Sheet] when it opens, away as it closes (with a pull's speed), settling for a
+ * moment after what it shows changes, and Back while it is up.
+ */
+@Composable
+private fun SheetMotion(state: SheetState, content: SheetContent) {
     LaunchedEffect(content) {
         state.settled = false
         delay(SheetDims.SETTLE_MILLIS)
@@ -222,54 +289,38 @@ public fun SheetHost(
     if (state.open) {
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-            onBackCompleted = { state.dismiss() },
+            onBackCompleted = { state.back() },
         )
-    }
-    Box(modifier.fillMaxSize().imePadding()) {
-        Spacer(
-            Modifier.fillMaxSize()
-                .sheetDim(state)
-                .then(if (state.open) Modifier.tapToDismiss(state) else Modifier)
-                .testTag("sheet:scrim")
-        )
-        val scope = rememberCoroutineScope()
-        val density = LocalDensity.current
-        val pull = remember(state) { SheetPull(state, scope, density) }
-        val window = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
-        // What is on the sheet finds it too (a heading's close button), wherever the app put the host.
-        CompositionLocalProvider(LocalSheet provides state) {
-            SheetSurface(
-                state,
-                content,
-                backdrop,
-                tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
-                widest = widest,
-                glass = glass,
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .then(if (state.open && state.settled) Modifier else Modifier.takesNoTouch())
-                        .onHeight { pull.heightPx = it }
-                        .draggable(
-                            rememberDraggableState(pull::moved),
-                            Orientation.Vertical,
-                            enabled = state.open,
-                            onDragStarted = { pull.started() },
-                            onDragStopped = { velocity -> pull.letGo(velocity) },
-                        ),
-            )
-        }
     }
 }
 
 /**
- * Dims what it draws as the sheet's dim does, as far as the sheet has risen ([state], read while drawing): the dim
- * [SheetHost] lays over the page. Put it on a backdrop that the sheet's glass reads (the player's copy of its film), so
- * the glass frosts the stage dimmed under it, as the mock's `.sheet` frosts its `.scrim`: its words then keep their
- * contrast over a bright film as over the app's dark pages.
+ * What a finger does on the sheet: nothing while it moves or has just changed, and a pull ([pull], through [dragged])
+ * down, or towards the edge a panel stands at ([side]).
  */
-public fun Modifier.sheetDim(state: SheetState): Modifier = drawWithContent {
-    drawContent()
-    drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * SheetDims.DIM)
+private fun Modifier.sheetTouch(state: SheetState, pull: SheetPull, dragged: DraggableState, side: Boolean): Modifier =
+    then(if (state.open && state.settled) Modifier else Modifier.takesNoTouch())
+        .onExtent(side) { pull.extentPx = it }
+        .draggable(
+            dragged,
+            if (side) Orientation.Horizontal else Orientation.Vertical,
+            enabled = state.open,
+            onDragStarted = { pull.started() },
+            onDragStopped = { velocity -> pull.letGo(velocity) },
+        )
+
+/**
+ * Dims what it draws as the sheet's dim does, as far as the sheet has risen ([state], read while drawing): the dim
+ * [SheetHost] lays over the page under it, lighter over the player's film. Put it on a backdrop that the sheet's glass
+ * reads (the player's copy of its film), so the glass frosts the stage dimmed under it, as the mock's `.sheet` frosts
+ * its `.scrim`.
+ */
+public fun Modifier.sheetDim(state: SheetState): Modifier {
+    val dim = if (state.glass == GlassStyle.SheetOverFilm) SheetDims.FILM_DIM else SheetDims.DIM
+    return drawWithContent {
+        drawContent()
+        drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * dim)
+    }
 }
 
 /**
@@ -290,48 +341,3 @@ private fun Modifier.tapToDismiss(state: SheetState): Modifier =
             state.dismiss()
         }
     }
-
-/** A finger on the sheet: how far it has pulled it, and where it lets go. */
-private class SheetPull(
-    private val state: SheetState,
-    private val scope: CoroutineScope,
-    private val density: Density,
-) {
-    var heightPx: Float = 0f
-    private var pulled = 0f
-
-    fun started() {
-        pulled = (1f - state.progress.value) * heightPx
-    }
-
-    fun moved(delta: Float) {
-        if (!state.open || heightPx <= 0f) return
-        pulled += delta
-        val d = if (pulled > 0f) pulled else pulled * SheetDims.UPWARD_RUBBER
-        scope.launch { state.progress.snapTo(1f - d / heightPx) }
-    }
-
-    fun letGo(velocityPxPerSecond: Float) {
-        if (!state.open || heightPx <= 0f) return
-        val movedDp = with(density) { pulled.coerceAtLeast(0f).toDp() }
-        val speed = with(density) { velocityPxPerSecond.toDp().value } / MS_PER_SECOND
-        if (sheetGoes(movedDp, speed)) {
-            val left = with(density) { (heightPx - pulled).coerceAtLeast(0f).toDp().value }
-            state.closing = Feels.DragOut to -Feels.handedVelocity(speed, left)
-            state.dismiss()
-        } else {
-            val handed = -Feels.handedVelocity(speed, with(density) { pulled.coerceAtLeast(0f).toDp().value })
-            scope.launch { state.progress.animateTo(1f, Feels.SheetReturn.progress(), initialVelocity = handed) }
-        }
-        pulled = 0f
-    }
-}
-
-/**
- * Whether a sheet let go after a pull of [moved] at [speed] (dp per millisecond, downward positive) goes: past
- * [SheetDims.DismissDistance], or flicked down faster than [SheetDims.DISMISS_SPEED]. Pure.
- */
-internal fun sheetGoes(moved: Dp, speed: Float): Boolean =
-    moved > SheetDims.DismissDistance || speed > SheetDims.DISMISS_SPEED
-
-private const val MS_PER_SECOND = 1000f

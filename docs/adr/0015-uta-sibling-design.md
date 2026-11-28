@@ -244,3 +244,59 @@ the owner then directed the opposite (2026-11-28):
   SurfaceFlinger presents all but 2 in 15 s on time. The renderer still damages the whole window on every frame
   (`Drawing 0 0 2400 1080`), so the copy's redraw is not yet confined to the sheet's glass: issue #87.
 - **The TV is unchanged**: its right-side panels stay, with the same items, order and words (AGENTS.md rule 3).
+
+## Amendment: the player's menus at the side, the controls away, real frost (2026-11-28, later)
+The owner, on the POCO, of the sheet above: "on sheet from bottom is not looking good". The owner chose a panel at the
+right in landscape and left the rest to the architect ("you choose which has the best ux and easy ux"). This replaces,
+for the phone's player, the sheet's place, the held frost and the sheet's tint above; the rest of that amendment holds.
+- **Landscape: a panel at the right, the window's whole height** (`SheetPlacement.Side`, `SheetWidth.Side`, 360 dp).
+  It is the same sheet (`SheetHost`, `SheetState`, its parts, springs, dim, Back), placed at the end: it comes in from
+  the edge on `Feels.Sheet` and goes on `SheetClose`; a pull towards the edge past 110 dp or faster than .5 dp/ms puts it
+  away on `DragOut`, else it springs back on `SheetReturn`; a tap on the film beside it and Back put it away too. Its
+  start corners are the sheet's 28 dp, its others past the screen's edge. Its words keep clear of the system's bars and
+  the camera's cutout at its top and its end, on whichever side the phone is turned (the POCO's cutout is at the left
+  or the right in landscape), and its glass reaches under them. The film does not move: the panel stands over it. 360
+  holds a track's long name on one line ("English · Dolby Digital Plus 5.1 · Atmos" needs 265 dp in the choice's type
+  and has 286) and leaves the POCO 513 dp of film, its middle clear; 340 left one dp to spare, 380 takes 20 more of the
+  film for nothing a row needs. Upright the player keeps the sheet from the foot, full width.
+- **One way back.** A panel opened from another (More's rows, the delays under the tracks) takes its place, never a
+  second panel over it, and has the way back to it: an arrow in a 36 dp circle before its name (`SheetBack`, shown by
+  `SheetTitle` in its head), which Back takes too; Back on a panel opened by itself puts it away, as a tap on the film
+  and a pull do. Where a panel was opened from is the ViewModel's (`PlayerUiState.panelFrom`, `onPanelBack`). The
+  architect's choice: Back undoes the last step, as Android's Back does, and the film and the pull put everything away.
+- **Every panel has its name at its top, which stays** while what is under it scrolls; a list fades over 24 dp at an
+  edge it can still be scrolled past (`scrollFade`, `ScrollFadeLength`), and its last row comes to rest the window's
+  bottom inset and 10 dp over its foot (`sheetFoot`). More is "More"; Subtitles & Audio is under that name, its two lists
+  under their names as the TV's panels set theirs (the kicker, uppercase): the subtitles and their delay, then the audio,
+  night mode and dialogue boost (the TV's audio panel's order) and the audio's delay. The fade is the sheet's, so the
+  app's sheets whose choices scroll (Settings' languages and licences) fade their last row where the screen's edge cut
+  it; a list that does not scroll is drawn as it was.
+- **The controls step away while any menu is up**, in either orientation (`PhoneLook.controls`): the top row, the
+  transport, the times, the scrub bar and the options bar fade out on `Feels.Fade` as it opens and back as it goes. From
+  the moment it opens they are out of what a screen reader reads (#88). The held frost of the amendment above
+  (`PlayerLive.HeldStill`, `VideoStill`'s held copy, `heldShare` and the controls as one offscreen picture while held)
+  is gone: it kept the dimmed controls' glass from taking new copies under the sheet, and with the controls away there
+  is no glass under the menu to hold. Each piece of glass is no longer a render node of its own clipped to its bounds
+  either: it was there to confine what a new copy of the film dirties, and it cannot: every Compose layer that changes
+  has the window's whole view drawn again (`GraphicsLayerOwnerLayer.invalidate` calls `AndroidComposeView.invalidate`,
+  checked in Compose UI 1.13), and the renderer damages a view whose drawing is recorded again over all of its bounds.
+  Confining it (#87) needs the copy drawn outside Compose's invalidation, a change of its own.
+- **The film behind is dimmed as Uta dims a page under a push** (`SheetDims.FILM_DIM` = `Poses.PUSH_DIM`, .26, where the
+  app's sheets keep the scrim's .5): with the controls away nothing else on the film needs setting apart from the menu,
+  and the glass's own tint keeps its words' contrast.
+- **Real frost.** `GlassStyle.SheetOverFilm` is the sheet's glass with its blur at 24 dp (the film's shapes still move in
+  it), its saturation at 1.8 (their colours come through) and its tint at .77, over the film dimmed by .26: the film
+  shows through it at 17 % of its light, where it showed at 9 % under .82 and the full dim. Its quiet words (a row's
+  value, a choice's meaning, a title's line, an episode's number and length, a fact's name, a season not chosen) are
+  secondary there, not tertiary (`SheetInk`); the episode playing is all primary on its lit row. .77 is the least tint
+  that holds every word at 4.5:1 at the glass's brightest (the sheen's top) over a frame that is all white: a season not
+  chosen on the segments' 6 % capsule is the word that sets it (4.5:1), then the chosen one on its 12 % pill (5.0:1),
+  the secondary words on the glass (5.1:1) and the primary (8.0:1); over a typical frame (`#6B7B88`) the least is 5.9:1.
+  `ContrastTest` pins every one. The app's sheets keep the mock's `.sheet` (.74, blur 30, saturate 1.5) over the pages.
+- **Cost, expected** (not yet measured on the POCO): with the controls away, a new copy of the film blurs once, for the
+  menu's recipe alone (two passes, where the controls' recipe made two more), and the main pass draws the film's hole,
+  the darkening, the dim and the menu's glass with what stands on it as one picture: about a third of the 47 ops the
+  sheet over the controls drew. The copy itself (3.6 ms read back on the render thread) and the swap are as before, so
+  a frame that carries only a copy should take about 6 to 7 ms of the render thread on the little cores, under the
+  8.3 ms of 120 Hz, against 10 at the median before; the window is still damaged whole (#87). The position's ticks
+  draw nothing while a menu is up (the times are away).

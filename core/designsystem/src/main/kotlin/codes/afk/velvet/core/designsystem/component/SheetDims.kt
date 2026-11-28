@@ -3,16 +3,21 @@ package codes.afk.velvet.core.designsystem.component
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.frost.GlassStyle
+import codes.afk.velvet.core.designsystem.motion.Poses
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 
-/** How wide a sheet may stand, where the window is wider than the sheet should be ([SheetHost]'s `widest`). */
+/** How wide a sheet stands where it is not as wide as the window. */
 public object SheetWidth {
     /**
-     * The player's sheet over the film (the owner, 2026-11-28; ADR 0015): centred and at most this wide, so in
-     * landscape the film shows on both sides of it. A window narrower than this (the phone upright) has it full width,
-     * as the app's sheets are.
+     * The sheet as a panel at the window's end ([SheetPlacement.Side]: the player's menus in landscape, the owner's
+     * direction of 2026-11-28, ADR 0015), not counting the system's insets on that side. 360 dp holds a choice's long
+     * name on one line: "English · Dolby Digital Plus 5.1 · Atmos" needs 265 dp in the choice's type, and a choice's
+     * words have 286 here (its sides 20 each, 12 to the tick and the tick's 22), where 340 left them 266, one to spare.
+     * It leaves the POCO's landscape 513 dp of film, 59 % of the width, its middle (436) still clear of the panel; 380
+     * would take 20 dp more of the film for nothing a row needs.
      */
-    public val OverFilm: Dp = 600.dp
+    public val Side: Dp = 360.dp
 }
 
 /**
@@ -36,6 +41,13 @@ internal object SheetDims {
     /** `.scrim`: the page under a sheet. */
     val Dim: Color = Color(0xFF050506)
     const val DIM: Float = .5f
+
+    /**
+     * The film under the player's sheet or panel ([GlassStyle.SheetOverFilm]): set back as Uta sets back a page under a
+     * push ([Poses.PUSH_DIM]), and no further. The controls step away while it is up, so nothing else on the film needs
+     * the dim to stand apart from the sheet, and the sheet's glass keeps its words' contrast with its own tint.
+     */
+    const val FILM_DIM: Float = Poses.PUSH_DIM
 
     /** How long the sheet takes no touch after it shows something: a little over its rise, which is at rest by then. */
     const val SETTLE_MILLIS: Long = 300L
@@ -79,6 +91,13 @@ internal object SheetDims {
     val TitleSide: Dp = 20.dp
     val TitleGap: Dp = 4.dp
     val TitleFoot: Dp = 12.dp
+
+    // The way back of a sheet shown in another's place: a 36 dp circle (the heading's close button), its 20 dp glyph
+    // over the rows' glyphs, and the title then as far in as the rows' words.
+    val BackSize: Dp = 36.dp
+    val BackGlyph: Dp = 20.dp
+    val BackStart: Dp = RowSide + RowIcon / 2 - BackSize / 2
+    val BackTitleGap: Dp = RowRuleStart - BackStart - BackSize
 
     // `.pick`: a choice, at least 62 tall, its words as far in as the actions' and 12 from the tick; a hairline over it
     // from where its words start.

@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetActionGroup
+import codes.afk.velvet.core.designsystem.component.SheetInk
+import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
@@ -41,9 +43,6 @@ import codes.afk.velvet.feature.player.ReleaseAboutUi
 import codes.afk.velvet.feature.player.delayLabel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-
-/** A sheet with no head has its first group as far under the grab as the sheet's edge stands over it. */
-internal val UnderGrab = 8.dp
 
 /** Between two groups of a sheet, and between the last and what a sheet says under it. */
 internal val GroupGap = 12.dp
@@ -71,7 +70,7 @@ private const val BIG_STEP = 10
 /**
  * More (the mock's `pl-more`): the rest of the player one tap away, each with what it is set to: the chapters when the
  * file has them ("4 of 12"), the sleep timer, the two delays, the stats, and what the release playing is. A row opens
- * its sheet in this one's place; the stats put the sheet away. Taller than the sheet in landscape, it scrolls.
+ * its sheet in this one's place; the stats put the sheet away. Taller than the room under its name, it scrolls.
  */
 @Composable
 internal fun MoreActions(state: PlayerUiState, actions: PlayerActions) {
@@ -115,8 +114,9 @@ internal fun MoreActions(state: PlayerUiState, actions: PlayerActions) {
                 SheetAction(RemixIcon.Info, stringResource(R.string.player_about), { open(PlayerPanel.About) })
             },
         )
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("player:more")) {
-        SheetActionGroup(rows.toImmutableList(), Modifier.padding(top = UnderGrab))
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxWidth().scrollFade(scroll).verticalScroll(scroll).testTag("player:more")) {
+        SheetActionGroup(rows.toImmutableList())
         Spacer(Modifier.height(sheetFoot()))
     }
 }
@@ -176,7 +176,8 @@ private fun Step(icon: RemixIcon, description: String, onClick: () -> Unit, onLo
 @Composable
 internal fun AboutRelease(about: ReleaseAboutUi?, actions: PlayerActions) {
     if (about == null) return
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxWidth().scrollFade(scroll).verticalScroll(scroll)) {
         Column(
             Modifier.padding(horizontal = SheetWordsSide).testTag("player:about"),
             verticalArrangement = Arrangement.spacedBy(FactRowGap),
@@ -205,7 +206,7 @@ internal fun AboutRelease(about: ReleaseAboutUi?, actions: PlayerActions) {
 private fun Fact(name: String, value: String) {
     val typography = VelvetTheme.typography.player
     Row(horizontalArrangement = Arrangement.spacedBy(FactGap)) {
-        BasicText(name, Modifier.width(FactName), style = typography.statName)
+        BasicText(name, Modifier.width(FactName), style = typography.statName.copy(color = SheetInk.quiet))
         BasicText(value, style = typography.statValue)
     }
 }
