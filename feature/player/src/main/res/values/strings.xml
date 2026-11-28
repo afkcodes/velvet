@@ -21,7 +21,6 @@
     <string name="player_brightness">Brightness</string>
     <string name="player_volume">Volume</string>
     <string name="player_retry">Try again</string>
-    <string name="player_close">Close</string>
     <string name="player_error_network_title">The connection dropped</string>
     <string name="player_error_network_body">Velvet kept trying, but the stream stopped. Your place is saved.</string>
     <string name="player_error_source_title">This release is not available</string>
@@ -42,7 +41,6 @@
     <string name="player_speed">Speed</string>
     <string name="player_fit">Fit</string>
     <string name="player_next">Next</string>
-    <string name="player_subtitles_and_audio">Subtitles &amp; Audio</string>
     <string name="player_subtitle_delay">Subtitle delay</string>
     <string name="player_audio_delay">Audio delay</string>
     <!-- The sound's two switches in the Audio panel, each with what it does. -->

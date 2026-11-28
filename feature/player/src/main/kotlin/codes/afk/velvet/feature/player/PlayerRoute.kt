@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * How the picture eases to its new size when the bars in a film's frame become known (Fit takes them off the screen):
- * Nav's spring, which the side panels' dim moves on. Critically damped, so the picture never overshoots into a crop.
+ * Nav's spring, which pages are pushed on. Critically damped, so the picture never overshoots into a crop.
  */
 private val PictureMotion = Feels.Nav.progress()
 

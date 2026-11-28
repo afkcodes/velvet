@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.player
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.down
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.up
@@ -19,7 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The player on the phone, by touch: its controls, gestures, lock, panels and popovers. */
+/** The player on the phone, by touch: its controls, gestures, lock, and the menus on its sheet. */
 class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
     @Test
     fun theButtonsOfTheControlsDoWhatTheySay() {
@@ -114,11 +117,29 @@ class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
     }
 
     @Test
-    fun whileAPopoverIsOpenTheTransportStepsAside() {
+    fun whileASheetIsUpTheControlsStayUnderItsDimButTheTransportStepsAsideAndATapOnTheDimLowersIt() {
         show(PhoneSamples.speed)
 
+        compose.onNodeWithTag("sheet").assertIsDisplayed()
+        compose.onNodeWithTag("player:lock").assertIsDisplayed()
+        compose.onNodeWithTag("player:options").assertExists()
         compose.onNodeWithTag("player:play-pause").assertDoesNotExist()
-        compose.onNodeWithTag("player:popover").assertExists()
+        // Beside the sheet, over the film: the dim takes the tap, not the controls under it.
+        compose.onNodeWithTag("sheet:scrim").performTouchInput { click(Offset(width * .05f, height * .5f)) }
+        compose.waitForIdle()
+
+        assertEquals(listOf("closePanel"), recorder.calls)
+        compose.onNodeWithTag("sheet").assertDoesNotExist()
+    }
+
+    @Test
+    fun inLandscapeTheSheetIsCentredAndAtMost600DpWideWithTheFilmOnBothSides() {
+        show(PhoneSamples.speed)
+
+        val screen = compose.onRoot().getBoundsInRoot()
+        val sheet = compose.onNodeWithTag("sheet").getBoundsInRoot()
+        assertEquals(600f, (sheet.right - sheet.left).value, 0.5f)
+        assertEquals((sheet.left - screen.left).value, (screen.right - sheet.right).value, 0.5f)
     }
 
     @Test
@@ -234,38 +255,49 @@ class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
     }
 
     @Test
-    fun aTrackIsChosenFromThePanelAndOffToo() {
+    fun aSubtitleTrackIsChosenFromTheSheetWhichGoes() {
         show(PhoneSamples.tracksPanel)
 
-        tap("panel:2-2")
-        tap("panel:off")
-        tap("panel:1-2")
+        compose.onNodeWithTag("sheet:choice:English · SRT").assertIsSelected()
+        tap("sheet:choice:Español · SRT")
+        compose.waitForIdle()
 
-        assertEquals(listOf("subtitle(2, 2)", "subtitle(null)", "audio(1, 2)"), recorder.calls)
+        assertEquals(listOf("subtitle(2, 2)", "closePanel"), recorder.calls)
+        compose.onNodeWithTag("sheet").assertDoesNotExist()
     }
 
     @Test
-    fun thePanelsLinksOpenTheDelays() {
+    fun subtitlesAreTurnedOffFromTheSheet() {
         show(PhoneSamples.tracksPanel)
 
-        compose.onNodeWithText("Subtitle delay").performClick()
-        compose.onNodeWithText("Audio delay").performClick()
+        tap("sheet:choice:Off")
+
+        assertEquals(listOf("subtitle(null)", "closePanel"), recorder.calls)
+    }
+
+    @Test
+    fun anAudioTrackIsChosenFromTheSheetOpenedAtTheAudio() {
+        show(PhoneSamples.soundOn)
+
+        // Opened from Audio: the audio's tracks are in view without a scroll.
+        compose.onNodeWithTag("sheet:choice:English · Dolby Digital Plus 5.1 · Atmos").assertIsDisplayed()
+        tap("sheet:choice:English · AAC 2.0")
+
+        assertEquals(listOf("audio(1, 2)", "closePanel"), recorder.calls)
+    }
+
+    @Test
+    fun theDelayRowsUnderTheTracksOpenTheDelaysInTheSheetsPlace() {
+        show(PhoneSamples.tracksPanel)
+
+        compose.onNodeWithTag("sheet:action:Subtitle delay").performScrollTo().performClick()
+        compose.onNodeWithTag("sheet:action:Audio delay").performScrollTo().performClick()
 
         assertEquals(listOf("open(SubtitleDelay)", "open(AudioDelay)"), recorder.calls)
     }
 
     @Test
-    fun aTapBesideAPanelOrItsCloseButtonClosesIt() {
-        show(PhoneSamples.tracksPanel)
-
-        compose.onNodeWithTag("player:panel-scrim").performTouchInput { click(Offset(10f, 10f)) }
-        tap("player:close-panel")
-
-        assertEquals(listOf("closePanel", "closePanel"), recorder.calls)
-    }
-
-    @Test
-    fun anEpisodeOrASeasonIsChosenFromItsPanel() {
+    fun anEpisodeOrASeasonIsChosenFromItsSheet() {
         show(PhoneSamples.episodesPanel)
 
         tap("player:episode-tt11280740:2:4")
@@ -275,46 +307,51 @@ class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
     }
 
     @Test
-    fun aSpeedIsChosenAndThePopoverGoes() {
+    fun aSpeedIsChosenAndTheSheetGoes() {
         show(PhoneSamples.speed)
 
-        tap("player:speed-1.5")
+        compose.onNodeWithTag("sheet:choice:1.25×").assertIsSelected()
+        tap("sheet:choice:1.5×")
+        compose.waitForIdle()
 
         assertEquals(listOf("speed(1.5)", "closePanel"), recorder.calls)
+        compose.onNodeWithTag("sheet").assertDoesNotExist()
     }
 
     @Test
-    fun aPictureFitIsChosenAndThePopoverGoes() {
+    fun aPictureFitIsChosenAndTheSheetGoes() {
         show(PhoneSamples.fit)
 
-        tap("player:fit-Fill")
+        compose.onNodeWithTag("sheet:choice:Fit").assertIsSelected()
+        tap("sheet:choice:Fill")
 
         assertEquals(listOf("fit(Fill)", "closePanel"), recorder.calls)
     }
 
     @Test
-    fun aSleepTimeIsChosenAndThePopoverGoes() {
+    fun aSleepTimeIsChosenAndTheSheetGoes() {
         show(PhoneSamples.sleep)
 
-        tap("player:sleep-Minutes30")
+        tap("sheet:choice:30 min")
 
         assertEquals(listOf("sleep(Minutes30)", "closePanel"), recorder.calls)
     }
 
     @Test
-    fun moreOpensWhatItLists() {
+    fun moreOpensWhatItListsAndStaysUpForTheSheetThatTakesItsPlace() {
         show(PhoneSamples.more)
 
-        tap("player:more-sleep")
-        tap("player:more-audio-delay")
-        tap("player:more-subtitle-delay")
-        tap("player:more-stats")
-        tap("player:more-about")
+        tap("sheet:action:Sleep timer")
+        tap("sheet:action:Audio delay")
+        tap("sheet:action:Subtitle delay")
+        tap("sheet:action:Stats for nerds")
+        tap("sheet:action:About this release")
 
         assertEquals(
             listOf("open(Sleep)", "open(AudioDelay)", "open(SubtitleDelay)", "stats", "toggleControls", "open(About)"),
             recorder.calls,
         )
+        compose.onNodeWithText("+120 ms").assertIsDisplayed()
     }
 
     @Test
@@ -333,9 +370,20 @@ class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
 
         compose.onNodeWithText("Severance.S02E03.2160p.ATVP.WEB-DL.DV.HDR.DDP5.1.Atmos.H.265").assertExists()
         compose.onNodeWithText("AIOStreams").assertExists()
-        tap("player:another")
+        tap("sheet:action:Choose another release")
 
         assertEquals(listOf("another"), recorder.calls)
+    }
+
+    @Test
+    fun backLowersTheSheetFirst() {
+        show(PhoneSamples.speed)
+
+        back()
+
+        assertEquals(listOf("closePanel"), recorder.calls)
+        compose.onNodeWithTag("sheet").assertDoesNotExist()
+        compose.onNodeWithTag("player:controls").assertExists()
     }
 
     private companion object {

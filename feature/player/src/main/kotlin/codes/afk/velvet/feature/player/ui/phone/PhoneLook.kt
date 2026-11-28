@@ -63,8 +63,8 @@ private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
 }
 
 /**
- * Glass that shows whatever the controls do: a panel or popover, the stats, a gesture, the lock's hint, a skip, the
- * step down's pill.
+ * Glass that shows whatever the controls do: a menu's sheet, the stats, a gesture, the lock's hint, a skip, the step
+ * down's pill.
  */
 private val PlayerUiState.hasGlassOfItsOwn: Boolean
     get() =
@@ -93,16 +93,13 @@ private fun momentOf(state: PlayerUiState): Moment? =
         else -> null
     }
 
-/**
- * Which button of the options bar a panel or popover belongs to: it is lit while open, and a popover stands over it.
- */
+/** Which button of the options bar a panel belongs to: it is lit while the panel's sheet is up. */
 internal enum class OptionKey {
     Episodes,
     Subtitles,
     Audio,
     Speed,
     Fit,
-    Next,
     More,
 }
 
@@ -123,25 +120,3 @@ internal val PlayerPanel.option: OptionKey?
             PlayerPanel.About -> OptionKey.More
             PlayerPanel.None -> null
         }
-
-/** The panels that open as a small popover over their button, not as a side panel. */
-internal val PlayerPanel.isPopover: Boolean
-    get() =
-        when (this) {
-            PlayerPanel.Speed,
-            PlayerPanel.Fit,
-            PlayerPanel.Menu,
-            PlayerPanel.Sleep,
-            PlayerPanel.AudioDelay,
-            PlayerPanel.SubtitleDelay,
-            PlayerPanel.Chapters,
-            PlayerPanel.About -> true
-            PlayerPanel.None,
-            PlayerPanel.Audio,
-            PlayerPanel.Subtitles,
-            PlayerPanel.Episodes -> false
-        }
-
-/** The panels that slide in from the right edge over a dimmed stage. */
-internal val PlayerPanel.isSidePanel: Boolean
-    get() = this == PlayerPanel.Audio || this == PlayerPanel.Subtitles || this == PlayerPanel.Episodes

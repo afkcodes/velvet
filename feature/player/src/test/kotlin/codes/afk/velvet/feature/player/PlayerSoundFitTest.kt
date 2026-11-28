@@ -6,6 +6,8 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -50,17 +52,17 @@ class PlayerSoundFitTest : ScreenshotTest() {
         compose.waitForIdle()
     }
 
-    /** [tag] scrolled to and then seen whole: cut neither by the list nor by the panel's foot. */
+    /** [tag] scrolled to and then seen whole: cut neither by the sheet nor by the screen's foot. */
     private fun assertWhole(tag: String) {
         val node = compose.onNodeWithTag(tag)
         node.performScrollTo()
         compose.waitForIdle()
         val seen = node.getBoundsInRoot()
         val whole = node.getUnclippedBoundsInRoot()
-        val panel = compose.onNodeWithTag("player:panel").getBoundsInRoot()
+        val screen = compose.onAllNodes(isRoot()).onFirst().getBoundsInRoot()
         assertEquals("$tag is cut", whole, seen)
         assertTrue("$tag is empty", whole.bottom > whole.top)
-        assertTrue("$tag runs under the foot: ${whole.bottom} of ${panel.bottom}", whole.bottom <= panel.bottom)
+        assertTrue("$tag runs under the foot: ${whole.bottom} of ${screen.bottom}", whole.bottom <= screen.bottom)
     }
 
     @Test
@@ -99,9 +101,9 @@ class PlayerSoundFitTest : ScreenshotTest() {
         repeat(3) { row.performTouchInput { swipeUp() } }
         compose.waitForIdle()
         val seen = row.getBoundsInRoot()
-        val panel = compose.onNodeWithTag("player:panel").getBoundsInRoot()
+        val screen = compose.onAllNodes(isRoot()).onFirst().getBoundsInRoot()
         assertEquals(row.getUnclippedBoundsInRoot(), seen)
-        assertTrue("${seen.bottom} of ${panel.bottom}", seen.bottom <= panel.bottom - NAVIGATION_BAR_DP)
+        assertTrue("${seen.bottom} of ${screen.bottom}", seen.bottom <= screen.bottom - NAVIGATION_BAR_DP)
     }
 
     private companion object {

@@ -1,72 +1,38 @@
 package codes.afk.velvet.feature.player.ui.phone
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.phone.pressable
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
-import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.component.SheetChoice
+import codes.afk.velvet.core.designsystem.component.SheetChoices
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.feature.player.ChapterJump
+import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SPEEDS
 import codes.afk.velvet.feature.player.SleepChoice
 import codes.afk.velvet.feature.player.TuningUi
 import codes.afk.velvet.feature.player.speedLabel
-
-// `.segrow`: 2 apart and 2 in; each speed 38 tall, at least 52 wide, 10 in.
-private val SegmentGap = 2.dp
-private val SegmentHeight = 38.dp
-private val SegmentMin = 52.dp
-private val SegmentInset = 10.dp
+import codes.afk.velvet.feature.player.ui.name
+import kotlinx.collections.immutable.toImmutableList
 
 private const val MINUTES_15 = 15
 private const val MINUTES_30 = 30
 private const val MINUTES_60 = 60
 
-/** A single choice is made, and the popover goes. */
-private inline fun choose(actions: PlayerActions, make: () -> Unit) {
-    make()
-    actions.controls.onClosePanel()
-}
+// The sheets of a single choice, each under its name (the sheet's head): the one set ticked and, in a list longer than
+// the sheet, scrolled to the middle of it; choosing one lowers the sheet.
 
-/** Speed (the mock's `pl-speed`): every speed in a row, the one playing on a Bone pill. Choosing one closes it. */
+/** Speed: every speed, the one playing ticked. */
 @Composable
-internal fun ColumnScope.SpeedChoices(speed: Float, actions: PlayerActions) {
-    val typography = VelvetTheme.typography.player
-    PopLabel(stringResource(R.string.player_speed))
-    Row(Modifier.padding(SegmentGap), horizontalArrangement = Arrangement.spacedBy(SegmentGap)) {
-        SPEEDS.forEach { choice ->
-            val on = choice == speed
-            Box(
-                Modifier.pressable({ choose(actions) { actions.tuning.onSetSpeed(choice) } })
-                    .height(SegmentHeight)
-                    .defaultMinSize(minWidth = SegmentMin)
-                    .then(if (on) Modifier.background(VelvetColors.action, VelvetShapes.pill) else Modifier)
-                    .padding(horizontal = SegmentInset)
-                    .semantics { selected = on }
-                    .testTag("player:speed-$choice"),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(speedLabel(choice), style = if (on) typography.speedOn else typography.speed)
+internal fun SpeedChoices(speed: Float, actions: PlayerActions) {
+    SheetChoices(
+        SPEEDS.map { choice ->
+                SheetChoice(speedLabel(choice), { actions.tuning.onSetSpeed(choice) }, selected = choice == speed)
             }
-        }
-    }
+            .toImmutableList()
+    )
 }
 
 /** One picture fit: its name and what it does. */
@@ -81,35 +47,40 @@ private val FitChoices =
         FitChoice(PictureFit.Original, R.string.player_original, null),
     )
 
-/** Picture (the mock's `pl-fit`): what the picture does with the screen, the one set ticked. Choosing one closes it. */
+/** Picture: what the picture does with the screen, each with what it does under its name, the one set ticked. */
 @Composable
-internal fun ColumnScope.FitChoices(fit: PictureFit, actions: PlayerActions) {
-    PopLabel(stringResource(R.string.player_picture))
-    FitChoices.forEach { choice ->
-        MenuItem(
-            name = stringResource(choice.name),
-            value = choice.note?.let { stringResource(it) },
-            on = choice.fit == fit,
-            onClick = { choose(actions) { actions.tuning.onSetFit(choice.fit) } },
-            modifier = Modifier.testTag("player:fit-${choice.fit.name}"),
-        )
-    }
+internal fun FitChoices(fit: PictureFit, actions: PlayerActions) {
+    val resources = LocalResources.current
+    SheetChoices(
+        FitChoices.map { choice ->
+                SheetChoice(
+                    resources.getString(choice.name),
+                    { actions.tuning.onSetFit(choice.fit) },
+                    meaning = choice.note?.let(resources::getString),
+                    selected = choice.fit == fit,
+                )
+            }
+            .toImmutableList()
+    )
 }
 
-/** Sleep timer: off, at the end of the episode, or after a time; the one set ticked. Choosing one closes it. */
+/** Sleep timer: off, at the end of the episode, or after a time; the one set ticked, with the minutes it has left. */
 @Composable
-internal fun ColumnScope.SleepChoices(tuning: TuningUi, actions: PlayerActions) {
-    PopLabel(stringResource(R.string.player_sleep))
-    SleepChoice.entries.forEach { choice ->
-        val on = choice == tuning.sleep
-        MenuItem(
-            name = sleepName(choice),
-            value = tuning.sleepMinutesLeft?.takeIf { on }?.let { stringResource(R.string.player_sleep_left, it) },
-            on = on,
-            onClick = { choose(actions) { actions.tuning.onSetSleep(choice) } },
-            modifier = Modifier.testTag("player:sleep-${choice.name}"),
-        )
-    }
+internal fun SleepChoices(tuning: TuningUi, actions: PlayerActions) {
+    val left = tuning.sleepMinutesLeft?.let { stringResource(R.string.player_sleep_left, it) }
+    SheetChoices(
+        SleepChoice.entries
+            .map { choice ->
+                val on = choice == tuning.sleep
+                SheetChoice(
+                    sleepName(choice),
+                    { actions.tuning.onSetSleep(choice) },
+                    selected = on,
+                    value = left?.takeIf { on },
+                )
+            }
+            .toImmutableList()
+    )
 }
 
 /** What a sleep timer choice is called: "Off", "End of episode", "15 min". */
@@ -122,3 +93,25 @@ internal fun sleepName(choice: SleepChoice): String =
         SleepChoice.Minutes30 -> stringResource(R.string.player_sleep_minutes, MINUTES_30)
         SleepChoice.Minutes60 -> stringResource(R.string.player_sleep_minutes, MINUTES_60)
     }
+
+/**
+ * Chapters (More's row): the file's chapters, each with its name (its place for one the file leaves unnamed) and where
+ * it starts at the row's end, the one playing ticked and, in a long list, in the middle of it. A tap plays from that
+ * chapter's start.
+ */
+@Composable
+internal fun ChapterChoices(chapters: ChaptersUi, actions: PlayerActions) {
+    val resources = LocalResources.current
+    SheetChoices(
+        chapters.list
+            .mapIndexed { index, chapter ->
+                SheetChoice(
+                    chapter.name(index, resources),
+                    { actions.transport.onChapter(ChapterJump.To(index)) },
+                    selected = index == chapters.current,
+                    value = chapter.time,
+                )
+            }
+            .toImmutableList()
+    )
+}
