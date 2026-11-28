@@ -3,14 +3,15 @@ package codes.afk.velvet.core.playback
 import android.view.Window
 
 /**
- * Switches the display to the video's frame rate while it plays and back afterwards. The player screen owns one for its
- * window: call [match] when the video's frame rate is known (it is in
- * [PlaybackDiagnostics.video][VideoDiagnostics.frameRate]) and [restore] when the screen closes.
+ * Switches the display to the video's frame rate while it plays, and up to the video's resolution when the video is
+ * taller than the display's current mode (a 4K film on a 4K TV set to 1080p), and back afterwards. The player screen
+ * owns one for its window: call [match] once, when the video's frame rate and size are known (they are in
+ * [PlaybackDiagnostics.video][VideoDiagnostics.frameRate]), and [restore] when the screen closes.
  *
  * It asks the system for a display mode through `preferredDisplayModeId`, which works on Fire OS 7 and up and on
- * Android 11+, where the mode switch may blank the screen for a moment (see [DisplayModeChooser] for how a mode is
- * chosen). On Android 11+ Media3 additionally tells the surface the frame rate (`Surface.setFrameRate`), which handles
- * the seamless cases by itself.
+ * Android 11+, where the mode switch may blank the screen for a moment, longer when the resolution changes too (see
+ * [DisplayModeChooser] for how a mode is chosen). On Android 11+ Media3 additionally tells the surface the frame rate
+ * (`Surface.setFrameRate`), which handles the seamless cases by itself.
  */
 public class FrameRateMatcher
 internal constructor(private val window: Window, private val readDisplay: () -> DisplayModes?) {

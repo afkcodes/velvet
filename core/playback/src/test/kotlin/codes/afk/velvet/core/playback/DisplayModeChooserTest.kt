@@ -120,7 +120,7 @@ class DisplayModeChooserTest {
     }
 
     @Test
-    fun `4K content on a display driven at 1080p stays at 1080p`() {
+    fun `4K content on a display that offers only 1080p stays at 1080p`() {
         val result = choose(23.976f, modes.filter { it.heightPx == 1080 }.plus(mode(11, 1920, 1080, ntsc24)), modes[8])
         assertEquals(11, result?.id)
     }
@@ -155,5 +155,144 @@ class DisplayModeChooserTest {
     @Test
     fun `a display without modes has nothing to pick`() {
         assertNull(choose(24f, emptyList()))
+    }
+
+    // Mode lists as Android reports a TV's HDMI modes: what the TV offers, whatever the system's output is set to.
+
+    private val uhd720At50 = mode(101, 1280, 720, 50f)
+    private val uhd720At60 = mode(102, 1280, 720, 60f)
+    private val uhd1080At23976 = mode(103, 1920, 1080, ntsc24)
+    private val uhd1080At24 = mode(104, 1920, 1080, 24f)
+    private val uhd1080At25 = mode(105, 1920, 1080, 25f)
+    private val uhd1080At50 = mode(106, 1920, 1080, 50f)
+    private val uhd1080At5994 = mode(107, 1920, 1080, ntsc60)
+    private val uhd1080At60 = mode(108, 1920, 1080, 60f)
+    private val uhd2160At23976 = mode(109, 3840, 2160, ntsc24)
+    private val uhd2160At24 = mode(110, 3840, 2160, 24f)
+    private val uhd2160At50 = mode(111, 3840, 2160, 50f)
+    private val uhd2160At60 = mode(112, 3840, 2160, 60f)
+
+    /** A 4K TV offering 2160p at 23.976, 24, 50 and 60 Hz, and 1080p and 720p below it. */
+    private val uhdTv =
+        listOf(
+            uhd720At50,
+            uhd720At60,
+            uhd1080At23976,
+            uhd1080At24,
+            uhd1080At25,
+            uhd1080At50,
+            uhd1080At5994,
+            uhd1080At60,
+            uhd2160At23976,
+            uhd2160At24,
+            uhd2160At50,
+            uhd2160At60,
+        )
+
+    /** One video and the mode it should get; null for none. */
+    private class Row(val rate: Float, val width: Int, val height: Int, val expected: DisplayModeInfo?)
+
+    private fun assertChooses(available: List<DisplayModeInfo>, from: DisplayModeInfo, vararg rows: Row) {
+        for (row in rows) {
+            val video = "${row.width} x ${row.height} at ${row.rate}"
+            assertEquals(video, row.expected, choose(row.rate, available, from, row.width, row.height))
+        }
+    }
+
+    @Test
+    fun `a 4K TV set to 1080p plays a 4K film at 2160p and the film's rate, in one switch`() {
+        assertChooses(
+            uhdTv,
+            from = uhd1080At60,
+            Row(23.976f, 3840, 2160, uhd2160At23976),
+            Row(24f, 3840, 2160, uhd2160At24),
+            Row(25f, 3840, 2160, uhd2160At50),
+            Row(29.97f, 3840, 2160, uhd2160At60),
+            Row(30f, 3840, 2160, uhd2160At60),
+            Row(50f, 3840, 2160, uhd2160At50),
+            Row(59.94f, 3840, 2160, uhd2160At60),
+            Row(60f, 3840, 2160, uhd2160At60),
+            Row(23.976f, 3840, 1608, uhd2160At23976), // a scope film, cropped: still taller than 1080
+            Row(24f, 4096, 2160, uhd2160At24), // DCI width: no mode is that wide, 2160p still shows every line
+        )
+    }
+
+    @Test
+    fun `a 4K TV set to 1080p keeps 1080p for a 1080p film and never goes down for a 720p one`() {
+        assertChooses(
+            uhdTv,
+            from = uhd1080At60,
+            Row(23.976f, 1920, 1080, uhd1080At23976),
+            Row(24f, 1920, 800, uhd1080At24),
+            Row(50f, 1280, 720, uhd1080At50),
+            Row(60f, 1280, 720, uhd1080At60),
+            Row(23.976f, 0, 0, uhd1080At23976), // size unknown
+        )
+    }
+
+    @Test
+    fun `720p never switches the display down, even where only 720p has the film's rate`() {
+        assertChooses(listOf(uhd720At50, uhd1080At24, uhd1080At60), from = uhd1080At60, Row(50f, 1280, 720, null))
+        assertChooses(
+            uhdTv,
+            from = uhd2160At60,
+            Row(23.976f, 1280, 720, uhd2160At23976),
+            Row(50f, 1280, 720, uhd2160At50),
+        )
+    }
+
+    @Test
+    fun `a 1080p-only TV keeps a 4K film at 1080p, at its rate`() {
+        val hdTv = uhdTv.filter { it.heightPx <= 1080 }
+        assertChooses(
+            hdTv,
+            from = uhd1080At60,
+            Row(23.976f, 3840, 2160, uhd1080At23976),
+            Row(25f, 3840, 2160, uhd1080At25),
+            Row(30f, 3840, 2160, uhd1080At60),
+            Row(60f, 3840, 2160, uhd1080At60),
+        )
+    }
+
+    @Test
+    fun `a TV with 4K only at 60 Hz moves up only for a film 60 Hz shows without judder`() {
+        val fourKAt60Only = listOf(uhd1080At23976, uhd1080At24, uhd1080At50, uhd1080At60, uhd2160At60)
+        assertChooses(
+            fourKAt60Only,
+            from = uhd1080At60,
+            Row(23.976f, 3840, 2160, uhd1080At23976),
+            Row(25f, 3840, 2160, uhd1080At50),
+            Row(30f, 3840, 2160, uhd2160At60),
+            Row(60f, 3840, 2160, uhd2160At60),
+        )
+    }
+
+    @Test
+    fun `an 8K TV set to 1080p takes a 4K film to 2160p, the nearest size at or above it`() {
+        val eightK24 = mode(113, 7680, 4320, 24f)
+        val eightKTv = uhdTv + eightK24
+        assertChooses(
+            eightKTv,
+            from = uhd1080At60,
+            Row(24f, 3840, 2160, uhd2160At24),
+            Row(24f, 7680, 4320, eightK24),
+        )
+    }
+
+    @Test
+    fun `a video taller than every mode the TV offers keeps the rate-only choice`() {
+        assertChooses(uhdTv, from = uhd1080At60, Row(24f, 7680, 4320, uhd1080At24))
+    }
+
+    @Test
+    fun `a TV's PC modes never narrow a wide film`() {
+        val sxga = mode(120, 1280, 1024, 60f)
+        assertChooses(listOf(uhd720At60, sxga, uhd1080At60), from = uhd720At60, Row(60f, 1920, 800, uhd1080At60))
+    }
+
+    @Test
+    fun `a video wider but not taller than the mode never changes the resolution`() {
+        val dci24 = mode(121, 4096, 2160, 24f)
+        assertChooses(uhdTv + dci24, from = uhd2160At60, Row(24f, 4096, 2160, uhd2160At24))
     }
 }
