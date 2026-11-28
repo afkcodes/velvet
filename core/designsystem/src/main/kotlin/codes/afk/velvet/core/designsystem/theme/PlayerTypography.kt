@@ -30,28 +30,10 @@ public class PlayerTypography internal constructor() {
     /** What an option is set to ("English", "1×"): 13 medium, the chrome's quieter ink. */
     public val optionValue: TextStyle = cut(MEDIUM, 13f, VelvetColors.chrome2, lineHeight = NORMAL_LINE)
 
-    // ---- Panels and popovers.
+    // ---- Lists over the film: the stats, the episodes.
 
-    /** A panel's heading ("Subtitles & Audio"): 20 bold, -0.3 dp. */
-    public val panelTitle: TextStyle = cut(BOLD, 20f, VelvetColors.fg, spacing = -.3f / 20f, lineHeight = NORMAL_LINE)
-
-    /** A list's or a popover's label ("SUBTITLES", "SPEED"): 10.5 semibold, +0.1 em, tertiary. */
+    /** A list's label (the stats' "STATS FOR NERDS"): 10.5 semibold, +0.1 em, tertiary. */
     public val label: TextStyle = cut(SEMI_BOLD, 10.5f, VelvetColors.fg3, spacing = .1f, lineHeight = NORMAL_LINE)
-
-    /** A choice in a panel: 14 medium, secondary. */
-    public val choice: TextStyle = cut(MEDIUM, 14f, VelvetColors.fg2, lineHeight = NORMAL_LINE)
-
-    /** The current choice in a panel: 14 semibold, primary. */
-    public val choiceOn: TextStyle = cut(SEMI_BOLD, 14f, VelvetColors.fg, lineHeight = NORMAL_LINE)
-
-    /** What a switch in a panel does, under its name ("Evens out loud scenes"): 12/16, tertiary. */
-    public val choiceNote: TextStyle = cut(REGULAR, 12f, VelvetColors.fg3, lineHeight = 16f / 12f)
-
-    /** A track's tag ("ATMOS", "SDH"): 9.5/17 bold, +0.03 em, secondary. */
-    public val tag: TextStyle = cut(BOLD, 9.5f, VelvetColors.fg2, spacing = .03f, lineHeight = 17f / 9.5f)
-
-    /** A link under a list ("Audio delay"): 13 semibold, secondary. */
-    public val link: TextStyle = cut(SEMI_BOLD, 13f, VelvetColors.fg2, lineHeight = NORMAL_LINE)
 
     /** An episode's title: 14/18 medium. */
     public val episodeTitle: TextStyle = cut(MEDIUM, 14f, VelvetColors.fg, lineHeight = 18f / 14f)
@@ -64,21 +46,6 @@ public class PlayerTypography internal constructor() {
 
     /** The episode playing's line ("Playing · 31 min left"): 12/16 semibold, primary. */
     public val episodeMetaOn: TextStyle = cut(SEMI_BOLD, 12f, VelvetColors.fg, lineHeight = 16f / 12f)
-
-    /** A speed: 13.5 medium, the chrome's ink. */
-    public val speed: TextStyle = cut(MEDIUM, 13.5f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
-
-    /** The speed chosen, on its Bone pill: 13.5 semibold, near-black. */
-    public val speedOn: TextStyle = cut(SEMI_BOLD, 13.5f, VelvetColors.onAction, lineHeight = NORMAL_LINE)
-
-    /** A row of a popover ("Sleep timer"): 14 medium, the chrome's ink. */
-    public val menuRow: TextStyle = cut(MEDIUM, 14f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
-
-    /** The row chosen: 14 semibold. */
-    public val menuRowOn: TextStyle = cut(SEMI_BOLD, 14f, VelvetColors.chrome, lineHeight = NORMAL_LINE)
-
-    /** What a popover's row says on its right ("Off", "+120 ms"): 13 medium, the chrome's quieter ink. */
-    public val menuValue: TextStyle = cut(MEDIUM, 13f, VelvetColors.chrome2, lineHeight = NORMAL_LINE)
 
     /** A group of the stats ("VIDEO", "NETWORK"): the label's smaller sibling, 9.5 semibold, +0.1 em, tertiary. */
     public val statSection: TextStyle = cut(SEMI_BOLD, 9.5f, VelvetColors.fg3, spacing = .1f, lineHeight = NORMAL_LINE)

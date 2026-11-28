@@ -127,6 +127,20 @@ class DiagnosticsCollectorTest {
     }
 
     @Test
+    fun `decoded sound's output says the encoding its route opened the AudioTrack in, a bitstream its own`() {
+        collector.audio.onAudioInputFormatChanged(eventTime, audio, null)
+        parts.routes.opened = PcmRoute(C.ENCODING_PCM_16BIT, PcmRoute.Why.DIRECT)
+
+        // Media3's sink reports the float it writes; the output quantized it for a direct 16-bit route.
+        collector.audio.onAudioTrackInitialized(eventTime, audioTrack(C.ENCODING_PCM_FLOAT))
+        assertEquals("PCM 16-bit", snapshot().audio!!.outputEncoding)
+
+        parts.routes.opened = null
+        collector.audio.onAudioTrackInitialized(eventTime, audioTrack(C.ENCODING_E_AC3_JOC))
+        assertEquals("E-AC-3 JOC", snapshot().audio!!.outputEncoding)
+    }
+
+    @Test
     fun `underruns add up, and a new audio track keeps counting them`() {
         collector.audio.onAudioInputFormatChanged(eventTime, audio, null)
         repeat(2) { collector.audio.onAudioUnderrun(eventTime, 0, 0, 0) }
