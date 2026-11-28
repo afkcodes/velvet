@@ -132,6 +132,57 @@ internal object PhoneSamples {
 
     val withChapters = playing.copy(chapters = ChaptersUi(chapters, CURRENT_CHAPTER))
     val moreWithChapters = withChapters.copy(panel = PlayerPanel.Menu)
+
+    /** The episode's chapters opened from More, in its popover. */
+    val chaptersPopover = withChapters.copy(panel = PlayerPanel.Chapters)
+
+    /** A file with three chapters, the second (unnamed) playing: the popover holds them whole. */
+    val fewChapters =
+        playing.copy(
+            panel = PlayerPanel.Chapters,
+            chapters =
+                ChaptersUi(
+                    chapterRowsOf(
+                        listOf(
+                            Chapter(0, "Previously on Severance"),
+                            Chapter(MINUTE + 35 * SECOND),
+                            Chapter(46 * MINUTE + 50 * SECOND, "End Credits"),
+                        )
+                    ),
+                    PLAYING_OF_FEW,
+                ),
+        )
+
+    /**
+     * A file with fourteen chapters, one unnamed and one named at length, the eighth playing: more than the popover
+     * holds, so it scrolls, opened with that one in the middle.
+     */
+    val manyChapters =
+        playing.copy(
+            panel = PlayerPanel.Chapters,
+            chapters =
+                ChaptersUi(
+                    chapterRowsOf(
+                        listOf(
+                            Chapter(0, "Previously on Severance"),
+                            Chapter(MINUTE + 35 * SECOND, "Opening Titles"),
+                            Chapter(3 * MINUTE + 20 * SECOND, "Morning at Lumon"),
+                            Chapter(5 * MINUTE + 48 * SECOND),
+                            Chapter(8 * MINUTE + 12 * SECOND, "The Perpetuity Wing"),
+                            Chapter(11 * MINUTE + 5 * SECOND, "Mr. Milchick Reads the Compliance Handbook Aloud"),
+                            Chapter(14 * MINUTE + 30 * SECOND, "Waffle Party Rumours"),
+                            Chapter(17 * MINUTE + 4 * SECOND, "The Break Room"),
+                            Chapter(20 * MINUTE + 41 * SECOND, "Helly's Choice"),
+                            Chapter(24 * MINUTE + 18 * SECOND, "Outie Dinner"),
+                            Chapter(28 * MINUTE + 55 * SECOND, "The Goat Room"),
+                            Chapter(33 * MINUTE + 12 * SECOND, "Cold Harbor"),
+                            Chapter(41 * MINUTE + 30 * SECOND, "Woe's Hollow"),
+                            Chapter(46 * MINUTE + 50 * SECOND, "End Credits"),
+                        )
+                    ),
+                    PLAYING_OF_MANY,
+                ),
+        )
     val bufferingWithControls = playing.copy(playback = PlaybackUi.Buffering(BUFFER))
     val tracksPanel = playing.copy(panel = PlayerPanel.Subtitles)
 
@@ -275,6 +326,8 @@ internal object PhoneSamples {
 
     private const val BUFFER = 43
     private const val CURRENT_CHAPTER = 3
+    private const val PLAYING_OF_FEW = 1
+    private const val PLAYING_OF_MANY = 7
     private const val START = 62
     private const val PLAYED = .37f
     private const val FAST = 1.25f

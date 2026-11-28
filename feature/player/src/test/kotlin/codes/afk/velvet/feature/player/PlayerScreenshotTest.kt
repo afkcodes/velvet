@@ -123,6 +123,18 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun aFewChaptersStandWholeInMoresPopover() {
+        show(PhoneSamples.fewChapters)
+        capture("phone-player-chapters-few")
+    }
+
+    @Test
+    fun manyChaptersScrollInMoresPopoverOpenedWithTheOnePlayingInTheMiddle() {
+        show(PhoneSamples.manyChapters)
+        capture("phone-player-chapters-many")
+    }
+
+    @Test
     fun starting() {
         show(PhoneSamples.starting)
         capture("phone-player-start")

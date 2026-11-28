@@ -26,7 +26,6 @@ import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.feature.player.ChapterJump
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.R
@@ -59,8 +58,7 @@ private const val BIG_STEP = 10
 
 /**
  * More (the mock's `pl-more`): the rest of the player one tap away, each with what it is set to: the chapters when the
- * file has them (which open on the app's sheet), the sleep timer, the two delays, the stats, and what the release
- * playing is.
+ * file has them, the sleep timer, the two delays, the stats, and what the release playing is.
  */
 @Composable
 internal fun ColumnScope.MoreMenu(more: PopContent.More, actions: PlayerActions) {
@@ -118,23 +116,19 @@ internal fun ColumnScope.MoreMenu(more: PopContent.More, actions: PlayerActions)
 }
 
 /**
- * The chapters' row, with where the playhead is among them ("3 of 12"): the popover goes and the chapters rise on the
- * app's sheet. Only for a file with chapters, and only where there is a sheet.
+ * The chapters' row, with where the playhead is among them ("3 of 12"): it opens the chapters in this popover, as the
+ * sleep timer opens. Only for a file with chapters.
  */
 @Composable
 private fun ChaptersItem(more: PopContent.More, actions: PlayerActions) {
     val chapters = more.chapters
     if (chapters.list.isEmpty()) return
-    val show = rememberShowChapters(chapters) { actions.transport.onChapter(ChapterJump.To(it)) } ?: return
     val count = chapters.list.size
     MenuItem(
         stringResource(R.string.player_chapters),
         chapters.current?.let { stringResource(R.string.player_chapter_of, it + 1, count) } ?: count.toString(),
         on = false,
-        onClick = {
-            actions.controls.onClosePanel()
-            show()
-        },
+        onClick = { actions.controls.onOpenPanel(PlayerPanel.Chapters) },
         modifier = Modifier.testTag("player:more-chapters"),
         icon = RemixIcon.Chapters,
     )

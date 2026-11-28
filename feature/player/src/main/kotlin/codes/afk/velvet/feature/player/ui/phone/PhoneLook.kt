@@ -119,9 +119,8 @@ internal val PlayerPanel.option: OptionKey?
             PlayerPanel.Fit -> OptionKey.Fit
             PlayerPanel.Menu,
             PlayerPanel.Sleep,
-            PlayerPanel.About -> OptionKey.More
-            // The phone lists the chapters on the app's sheet, never as a panel of its own.
             PlayerPanel.Chapters,
+            PlayerPanel.About -> OptionKey.More
             PlayerPanel.None -> null
         }
 
@@ -135,12 +134,12 @@ internal val PlayerPanel.isPopover: Boolean
             PlayerPanel.Sleep,
             PlayerPanel.AudioDelay,
             PlayerPanel.SubtitleDelay,
+            PlayerPanel.Chapters,
             PlayerPanel.About -> true
             PlayerPanel.None,
             PlayerPanel.Audio,
             PlayerPanel.Subtitles,
-            PlayerPanel.Episodes,
-            PlayerPanel.Chapters -> false
+            PlayerPanel.Episodes -> false
         }
 
 /** The panels that slide in from the right edge over a dimmed stage. */
