@@ -5,7 +5,6 @@ import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import app.cash.turbine.test
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,7 +20,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowLooper
 
 /** The progress and diagnostics flows: what a progress bar and the stats overlay collect. */
 @OptIn(UnstableApi::class)
@@ -30,19 +28,16 @@ import org.robolectric.shadows.ShadowLooper
 class ControllerFlowsTest {
     private val request = PlaybackRequest(url = "https://cdn.example/movie.mkv", title = "Dune")
 
-    /** Plays 10 s of the fake media, onto a surface when [onSurface] (only then is a first frame drawn). */
+    /**
+     * Plays 10 s of the fake media and stops there, onto a surface when [onSurface] (only then is a first frame drawn).
+     * The harness's waits are on the player's clock and its stop is exact (issue #83).
+     */
     private fun TestScope.playing(onSurface: Boolean = false): ControllerHarness {
         val harness = ControllerHarness(backgroundScope)
         if (onSurface) harness.player.setVideoSurface(Surface(SurfaceTexture(0)))
         harness.controller.prepare(request)
-        TestPlayerRunHelper.runUntilPlaybackState(harness.player, Player.STATE_READY)
-        harness.controller.play()
-        TestPlayerRunHelper.playUntilPosition(harness.player, 0, 10_000)
-        // Renderer and analytics events hop between handlers, so the main looper needs a few turns to deliver them.
-        repeat(3) {
-            harness.clock.advanceTime(1)
-            ShadowLooper.idleMainLooper()
-        }
+        harness.runUntilState(Player.STATE_READY)
+        harness.playToAndStop(10_000)
         return harness
     }
 
@@ -73,7 +68,7 @@ class ControllerFlowsTest {
         h.controller.progress.test {
             runCurrent()
             val first = expectMostRecentItem()
-            TestPlayerRunHelper.playUntilPosition(h.player, 0, first.positionMs + 5_000)
+            h.playToAndStop(first.positionMs + 5_000)
             testScheduler.advanceTimeBy(249)
             testScheduler.runCurrent()
             expectNoEvents()
@@ -137,7 +132,7 @@ class ControllerFlowsTest {
         h.controller.diagnostics.test {
             runCurrent()
             expectMostRecentItem()
-            TestPlayerRunHelper.playUntilPosition(h.player, 0, 60_000)
+            h.playToAndStop(60_000)
             testScheduler.advanceTimeBy(999)
             testScheduler.runCurrent()
             expectNoEvents()
