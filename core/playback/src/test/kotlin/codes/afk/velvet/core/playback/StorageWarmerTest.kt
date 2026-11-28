@@ -213,6 +213,9 @@ class StorageWarmerTest {
         val warming = async { warmer.warm(request(), WarmDepth.Start) }
         runCurrent()
         storage.acquire()
+        // The warm-up sees the player open while its network is still held (issue #83): opened first, the gate let a
+        // fast IO thread finish the warm-up before the test's dispatcher ran what watches for the player.
+        runCurrent()
         gate.countDown()
 
         assertEquals(Warmed.Stopped, warming.await())

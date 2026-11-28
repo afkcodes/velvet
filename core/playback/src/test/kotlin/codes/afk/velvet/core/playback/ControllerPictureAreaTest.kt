@@ -1,12 +1,16 @@
 package codes.afk.velvet.core.playback
 
 import android.graphics.SurfaceTexture
+import android.os.Looper
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
+import androidx.media3.common.util.ConditionVariable
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.test.utils.robolectric.RobolectricUtil
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PlaybackRequest
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -17,7 +21,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowLooper
 
 /**
  * The controller's [PlayerController.pictureArea] on Media3's test player: sampled from the first frame as the film
@@ -30,6 +33,7 @@ class ControllerPictureAreaTest {
     private var copies = 0
     private val scope = PictureSample.Counted(Bars(14f / 108, 14f / 108, 0f, 0f), sharp = true)
 
+    /** Prepared and showing its first frame, paused at the start. */
     private fun TestScope.started(): ControllerHarness {
         val harness = ControllerHarness(backgroundScope)
         harness.controller.pictureWatch.source = PictureSource {
@@ -39,25 +43,50 @@ class ControllerPictureAreaTest {
         // Only a player with a surface draws a first frame.
         harness.player.setVideoSurface(Surface(SurfaceTexture(0)))
         harness.controller.prepare(PlaybackRequest(url = "https://cdn.example/film.mkv", title = "Film"))
+        TestPlayerRunHelper.advance(harness.player).untilFirstFrameIsRendered()
         TestPlayerRunHelper.runUntilPlaybackState(harness.player, Player.STATE_READY)
-        harness.controller.play()
         deliver(harness)
         return harness
     }
 
-    /** Plays to [positionMs] and lets the controller's coroutines catch up with the player. */
-    private fun TestScope.playTo(harness: ControllerHarness, positionMs: Long) {
-        TestPlayerRunHelper.playUntilPosition(harness.player, 0, positionMs)
+    /**
+     * Plays [STEP_MS] on from where the film stands and stops, then lets the controller's coroutines catch up.
+     *
+     * The film must stand still while they read the playhead: Media3's own `playUntilPosition` leaves it playing on the
+     * player's thread, so where they found it depended on how busy the machine was (issue #83). Here the player's
+     * thread waits at the position until the pause is asked for. The pause can still land a little past the position
+     * (the player's clock may move on while its thread waits), never before it, so each step is measured from where the
+     * last one stopped: each is longer than the wait between samples, and each takes one sample.
+     */
+    private fun TestScope.playStep(harness: ControllerHarness) {
+        val player = harness.player
+        val paused = AtomicBoolean(false)
+        player
+            .createMessage { _, _ ->
+                val pauseAsked = ConditionVariable()
+                player.clock.createHandler(Looper.getMainLooper(), null).post {
+                    harness.controller.pause()
+                    paused.set(true)
+                    pauseAsked.open()
+                }
+                player.clock.onThreadBlocked()
+                pauseAsked.block()
+            }
+            .setPosition(player.currentPosition + STEP_MS)
+            .send()
+        harness.controller.play()
+        // Timed on the player's clock, which moves only as the film does, with room for the step: the main looper's own
+        // clock runs ahead through its delayed tasks while a busy machine holds the player's thread back.
+        RobolectricUtil.runMainLooperUntil({ paused.get() }, STEP_MS + RobolectricUtil.DEFAULT_TIMEOUT_MS, player.clock)
         deliver(harness)
     }
 
-    // Renderer events hop between handlers, so the main looper needs a few turns; the controller's coroutines run on
-    // the test's clock, which moves a sample's wait along.
+    /**
+     * Delivers what the player has to say and moves the test's clock past a sample's wait, with the film standing
+     * still: the controller's coroutines run on the test's clock and read the playhead where the test left it.
+     */
     private fun TestScope.deliver(harness: ControllerHarness) {
-        repeat(3) {
-            harness.clock.advanceTime(1)
-            ShadowLooper.idleMainLooper()
-        }
+        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(harness.player)
         advanceTimeBy(SAMPLE_WAIT_MS)
         runCurrent()
     }
@@ -65,8 +94,8 @@ class ControllerPictureAreaTest {
     @Test
     fun `the picture area settles as the film plays, and the next video starts unknown`() = runTest {
         val harness = started()
-        playTo(harness, 10_500)
-        playTo(harness, 21_000)
+        playStep(harness)
+        playStep(harness)
 
         assertEquals(scope.bars.area(), harness.controller.pictureArea.value)
         assertEquals(3, copies)
@@ -79,8 +108,8 @@ class ControllerPictureAreaTest {
     @Test
     fun `a seek samples the picture again where it lands`() = runTest {
         val harness = started()
-        playTo(harness, 10_500)
-        playTo(harness, 21_000)
+        playStep(harness)
+        playStep(harness)
         val before = copies
 
         harness.controller.seekTo(60_000)
@@ -94,5 +123,8 @@ class ControllerPictureAreaTest {
     private companion object {
         /** Longer than any wait between looks at the playhead (10 s). */
         const val SAMPLE_WAIT_MS = 10_000L
+
+        /** A little longer than the 10 s of playback between samples. */
+        const val STEP_MS = 10_500L
     }
 }
