@@ -90,6 +90,7 @@ choose the simpler design that keeps the module seams intact.
    skip or weaken a test, lint or detekt rule to get green.
 9. **No speculation.** No abstractions for imagined needs, no dead code, no `TODO` without an issue.
 10. **Decisions.** Don't silently change anything decided in `docs/adr/`.
+11. **Picture and sound quality.** Velvet never lowers the quality of the picture or the sound it plays. Nothing in its path clips, bands, drops frames, downscales, re-quantizes or resamples where it need not; what the viewer turns on (night mode, dialogue boost, a picture fit) changes only what it says, and with it off the signal passes untouched. The one trade is a lighter release when the connection can't sustain one, which the viewer's settings allow and the player says. Every processing step ships with a test that pins it and a measurement on a real device; a known loss of quality is a bug.
 
 ## Ask the owner first
 
