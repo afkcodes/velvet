@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,21 +25,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.SheetTitle
+import codes.afk.velvet.core.designsystem.component.sheetFoot
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
@@ -58,13 +54,12 @@ import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.R
 import kotlinx.collections.immutable.toImmutableList
 
-// `.seasons`: 12 under the heading.
-private val SeasonsAbove = 12.dp
+// The seasons stand at the end of the title's line, as far in as the title (`.sheet2 h3`, 20).
+private val SeasonsEnd = SheetWordsSide
 
-// `.elist`: 10 under the seasons, rows 4 apart, fading out over its last fifth.
-private val ListAbove = 10.dp
+// The list: as far in as the sheet's groups, rows 4 apart.
+private val ListSide = 12.dp
 private val RowGap = 4.dp
-private const val SOLID_TO = .8f
 
 // `.erow`: padding 7 by 8, radius 14, 12 between the still and the words; the one playing lit with a hairline.
 private val RowPadV = 7.dp
@@ -88,23 +83,41 @@ private val NumberGap = 6.dp
 private val MetaAbove = 2.dp
 
 /**
- * Episodes in the player (the mock's `pl-episodes`): the seasons in a capsule, then the season's episodes as on the
- * title page, the one playing lit with how much is left, the watched ones dimmed and ticked. Choosing one plays it.
+ * The head of Episodes in the player (the mock's `pl-episodes`): its name, and at the end of its line the seasons when
+ * there are several, as the title page has them: segments while they fit, else the seasons' picker, whose list takes
+ * this sheet's place and gives it back.
  */
 @Composable
-internal fun ColumnScope.EpisodesPanel(episodes: EpisodesUi, actions: PlayerActions) {
-    PanelHeading(stringResource(R.string.player_episodes), actions)
-    if (episodes.seasons.size > 1) {
-        Spacer(Modifier.height(SeasonsAbove))
-        Seasons(episodes, actions)
+internal fun EpisodesHead(episodes: EpisodesUi, actions: PlayerActions) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        SheetTitle(stringResource(R.string.player_episodes), Modifier.weight(1f))
+        if (episodes.seasons.size > 1) {
+            val segments = episodes.seasons.map { Segment(it.toString(), stringResource(R.string.player_season, it)) }
+            // On the sheet, whose own glass is between it and the film: a quiet fill on that glass.
+            GlassSegments(
+                segments.toImmutableList(),
+                episodes.season.toString(),
+                { actions.moments.onSelectSeason(it.toInt()) },
+                SegmentsSurface.OnGlass,
+                stringResource(R.string.player_seasons),
+                Modifier.padding(end = SeasonsEnd),
+            )
+        }
     }
-    Spacer(Modifier.height(ListAbove))
+}
+
+/**
+ * The season's episodes as on the title page, the one playing lit with how much is left and shown with the one before
+ * it, the watched ones dimmed and ticked. Choosing one plays it.
+ */
+@Composable
+internal fun EpisodeList(episodes: EpisodesUi, actions: PlayerActions) {
     val playing = episodes.rows.indexOfFirst { it.state == EpisodeState.Playing }
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = (playing - 2).coerceAtLeast(0))
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = (playing - 1).coerceAtLeast(0))
     LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().fadeAtFoot().testTag("player:episodes"),
+        Modifier.fillMaxWidth().testTag("player:episodes"),
         list,
-        contentPadding = PaddingValues(bottom = RowGap),
+        contentPadding = PaddingValues(start = ListSide, end = ListSide, bottom = sheetFoot()),
         verticalArrangement = Arrangement.spacedBy(RowGap),
     ) {
         items(episodes.rows, key = { it.videoId }, contentType = { "episode" }) { row ->
@@ -112,32 +125,6 @@ internal fun ColumnScope.EpisodesPanel(episodes: EpisodesUi, actions: PlayerActi
         }
     }
 }
-
-@Composable
-private fun Seasons(episodes: EpisodesUi, actions: PlayerActions) {
-    val segments = episodes.seasons.map { Segment(it.toString(), stringResource(R.string.player_season, it)) }
-    // Inside the panel, whose own glass is between it and the film: a quiet fill on that glass. Five seasons and more
-    // are the seasons' picker.
-    GlassSegments(
-        segments.toImmutableList(),
-        episodes.season.toString(),
-        { actions.moments.onSelectSeason(it.toInt()) },
-        SegmentsSurface.OnGlass,
-        stringResource(R.string.player_seasons),
-    )
-}
-
-/** `mask-image: linear-gradient(to bottom, #000 80%, transparent)`. */
-private fun Modifier.fadeAtFoot(): Modifier = graphicsLayer {
-    compositingStrategy = CompositingStrategy.Offscreen
-}
-    .drawWithCache {
-        val mask = Brush.verticalGradient(SOLID_TO to Color.Black, 1f to Color.Transparent)
-        onDrawWithContent {
-            drawContent()
-            drawRect(mask, blendMode = BlendMode.DstIn)
-        }
-    }
 
 @Composable
 private fun EpisodeRow(row: EpisodeRowUi, onClick: () -> Unit) {

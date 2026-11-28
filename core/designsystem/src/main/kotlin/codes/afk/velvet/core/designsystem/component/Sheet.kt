@@ -24,7 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -37,6 +37,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import codes.afk.velvet.core.designsystem.frost.Backdrop
+import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.motion.Feel
 import codes.afk.velvet.core.designsystem.motion.Feels
@@ -148,6 +149,13 @@ public class SheetState internal constructor() {
     public val isOpen: Boolean
         get() = open
 
+    /**
+     * How far the sheet stands: 0 down, 1 up, between while it rises, goes down or follows a finger. Read it while
+     * drawing (or through `derivedStateOf`): it changes every frame the sheet moves.
+     */
+    public val risen: Float
+        get() = progress.value
+
     /** Whether the sheet is up and about what [tag] names. */
     public fun isShowing(tag: String): Boolean = open && content?.tag == tag
 
@@ -182,10 +190,19 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
  * while it rises, after what it shows changes, and as it goes down, so a second tap that comes too soon chooses
  * nothing. While the keyboard is up (a field on the sheet) the sheet stands on it.
  *
- * Its glass reads [backdrop], which must not contain the sheet: the pages under it.
+ * Its glass reads [backdrop], which must not contain the sheet: the pages under it, or the player's copy of the film.
+ * It is as wide as the window, or at most [widest] and centred where the window is wider ([SheetWidth.OverFilm]: the
+ * player's sheet in landscape); the dim always takes the whole window. Its [glass] is the sheet's, or
+ * [GlassStyle.SheetOverFilm] over the player's film.
  */
 @Composable
-public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier = Modifier) {
+public fun SheetHost(
+    state: SheetState,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    widest: Dp = Dp.Unspecified,
+    glass: GlassStyle = GlassStyle.Sheet,
+) {
     val gone by remember(state) { derivedStateOf { !state.open && state.progress.value <= 0f } }
     LaunchedEffect(gone) { if (gone) state.content = null }
     val content = state.content ?: return
@@ -211,7 +228,7 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
     Box(modifier.fillMaxSize().imePadding()) {
         Spacer(
             Modifier.fillMaxSize()
-                .drawBehind { drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * SheetDims.DIM) }
+                .sheetDim(state)
                 .then(if (state.open) Modifier.tapToDismiss(state) else Modifier)
                 .testTag("sheet:scrim")
         )
@@ -226,6 +243,8 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
                 content,
                 backdrop,
                 tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
+                widest = widest,
+                glass = glass,
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .then(if (state.open && state.settled) Modifier else Modifier.takesNoTouch())
@@ -240,6 +259,17 @@ public fun SheetHost(state: SheetState, backdrop: Backdrop?, modifier: Modifier 
             )
         }
     }
+}
+
+/**
+ * Dims what it draws as the sheet's dim does, as far as the sheet has risen ([state], read while drawing): the dim
+ * [SheetHost] lays over the page. Put it on a backdrop that the sheet's glass reads (the player's copy of its film), so
+ * the glass frosts the stage dimmed under it, as the mock's `.sheet` frosts its `.scrim`: its words then keep their
+ * contrast over a bright film as over the app's dark pages.
+ */
+public fun Modifier.sheetDim(state: SheetState): Modifier = drawWithContent {
+    drawContent()
+    drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * SheetDims.DIM)
 }
 
 /**

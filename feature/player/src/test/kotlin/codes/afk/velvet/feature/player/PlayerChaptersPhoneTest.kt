@@ -8,8 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
@@ -17,8 +17,9 @@ import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.moveTo
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.component.LocalSheet
@@ -45,8 +46,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The chapters on the phone, at the POCO's size in landscape under the app's one sheet, as the player stands in the
- * app: the cuts in the seek bar, the name under a finger that scrubs, More's row and the list in More's popover (never
- * on the app's sheet, whose glass cannot see the film).
+ * app: the cuts in the seek bar, the name under a finger that scrubs, More's row and the list on the player's own
+ * sheet, fogged over the film (never on the app's sheet, whose glass cannot see the film).
  */
 @Config(qualifiers = "w873dp-h393dp-land-440dpi")
 class PlayerChaptersPhoneTest : ScreenshotTest() {
@@ -83,13 +84,18 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
         compose.waitForIdle()
     }
 
-    /** More's row opens the chapters' panel, which the popover shows once the screen's state says so. */
+    private fun sheetTop() = compose.onNodeWithTag("sheet").getBoundsInRoot().top
+
+    /** More's row opens the chapters' panel, whose sheet takes More's place once the screen's state says so. */
     private fun openTheList() {
         show(PhoneSamples.moreWithChapters)
-        compose.onNodeWithTag("player:more-chapters").performClick()
+        compose.onNodeWithTag("sheet:action:Chapters").performClick()
         assertEquals("open(Chapters)", recorder.calls.last())
-        state = PhoneSamples.chaptersPopover
+        state = PhoneSamples.chaptersSheet
         compose.waitForIdle()
+        // The sheet takes no touch for a moment after what it shows changes, so a second tap that comes too soon
+        // chooses nothing: a finger waits that long.
+        compose.mainClock.advanceTimeBy(SETTLE_MS)
     }
 
     @Test
@@ -102,25 +108,27 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
     fun moreOffersTheChaptersWithWhereThePlayheadIsAmongThem() {
         show(PhoneSamples.moreWithChapters)
 
-        compose.onNodeWithTag("player:more-chapters").assertExists()
+        compose.onNodeWithTag("sheet:action:Chapters").assertIsDisplayed()
+        compose.onNodeWithText("4 of 6").assertIsDisplayed()
         capture("phone-player-chapters-more")
     }
 
     @Test
-    fun withSixRowsMoreReachesWhereTheEndCirclesStandSoTheyStepAsideAndComeBackToWorkWhenItCloses() {
+    fun withSixRowsMoreScrollsOnTheSheetWhichNeverReachesTheTopRowsCirclesAndTheyWorkOnceItGoes() {
         show(PhoneSamples.withChapters)
         val lock = compose.onNodeWithTag("player:lock").getBoundsInRoot()
 
         state = PhoneSamples.moreWithChapters
         compose.waitForIdle()
 
-        // More with the chapters and About rises past the circles' foot: they are gone while it is open.
-        assertTrue(compose.onNodeWithTag("player:popover").getBoundsInRoot().top < lock.bottom)
-        compose.onNodeWithTag("player:pip").assertDoesNotExist()
-        compose.onNodeWithTag("player:lock").assertDoesNotExist()
+        // As tall as the sheet gets in landscape, three quarters of the window: its top stays under the circles.
+        assertTrue("${sheetTop()} over ${lock.bottom}", sheetTop() > lock.bottom)
+        compose.onNodeWithTag("player:lock").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:action:About this release").performScrollTo().assertIsDisplayed()
 
         state = PhoneSamples.withChapters
         compose.waitForIdle()
+        compose.onNodeWithTag("sheet").assertDoesNotExist()
         compose.onNodeWithTag("player:pip").performClick()
         compose.onNodeWithTag("player:lock").performClick()
 
@@ -131,49 +139,68 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
     fun moreHasNoChaptersRowForAFileWithout() {
         show(PhoneSamples.more)
 
-        compose.onNodeWithTag("player:more-chapters").assertDoesNotExist()
+        compose.onNodeWithTag("sheet:action:Sleep timer").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:action:Chapters").assertDoesNotExist()
     }
 
     @Test
-    fun theListOpensInMoresPopoverWithTheCurrentChapterTickedAndAnUnnamedOneNamedByItsPlace() {
+    fun theListTakesMoresPlaceOnThePlayersSheetWithTheCurrentChapterTickedAndAnUnnamedOneNamedByItsPlace() {
         openTheList()
 
-        assertFalse(sheet.isOpen)
-        compose.onNodeWithTag("player:popover").assertExists()
-        compose.onNodeWithTag("player:chapter-3").assertIsSelected().assertContentDescriptionEquals("The Break Room")
-        compose.onNodeWithTag("player:chapter-1").assertIsNotSelected().assertContentDescriptionEquals("Opening Titles")
-        compose.onNodeWithTag("player:chapter-2").assertContentDescriptionEquals("Chapter 3")
+        assertFalse("the app's sheet stays down", sheet.isOpen)
+        compose.onNodeWithTag("sheet:choice:The Break Room").assertIsSelected()
+        compose.onNodeWithTag("sheet:choice:Opening Titles").assertIsNotSelected()
+        compose.onNodeWithTag("sheet:choice:Chapter 3").assertExists()
+        compose.onNodeWithText("17:04").assertExists()
         capture("phone-player-chapters")
     }
 
     @Test
-    fun tappingAChapterPlaysFromItsStart() {
-        openTheList()
+    fun moreGivesWayToTheChaptersInPlaceAndNeverGoesDownBetween() {
+        show(PhoneSamples.moreWithChapters)
+        val rest = sheetTop()
 
-        compose.onNodeWithTag("player:chapter-4").performClick()
+        compose.mainClock.autoAdvance = false
+        state = PhoneSamples.chaptersSheet
+        // Frame by frame through the change: the sheet keeps its place (both are as tall as it gets in landscape),
+        // never lowered and raised again.
+        repeat(FRAMES) {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals(rest.value, sheetTop().value, 1f)
+        }
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
 
-        assertEquals("chapter(4)", recorder.calls.last())
-        assertFalse(sheet.isOpen)
+        compose.onNodeWithTag("sheet:choice:The Break Room").assertIsSelected()
+        assertEquals(listOf<String>(), recorder.calls)
     }
 
     @Test
-    fun manyChaptersScrollInsideThePopoverWhichNeverRisesOverTheTopRow() {
+    fun tappingAChapterPlaysFromItsStartAndLowersTheSheet() {
+        openTheList()
+
+        compose.onNodeWithTag("sheet:choice:Woe's Hollow").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf("open(Chapters)", "chapter(4)", "closePanel"), recorder.calls)
+        compose.onNodeWithTag("sheet").assertDoesNotExist()
+    }
+
+    @Test
+    fun manyChaptersScrollOnTheSheetWhichNeverRisesOverTheTopRow() {
         show(PhoneSamples.withChapters)
         val lock = compose.onNodeWithTag("player:lock").getBoundsInRoot()
 
         state = PhoneSamples.manyChapters
         compose.waitForIdle()
 
-        // A label and five rows, no more: the popover's top stays under the top row's circles.
-        assertTrue(compose.onNodeWithTag("player:popover").getBoundsInRoot().top > lock.bottom)
-        // It opens with the chapter playing (the eighth of fourteen) in the middle, the rest a scroll away.
-        compose.onNodeWithTag("player:chapter-7").assertIsDisplayed().assertIsSelected()
-        compose.onNodeWithTag("player:chapter-0").assertDoesNotExist()
-        compose.onNodeWithTag("player:chapters").performScrollToIndex(13)
-        compose.onNodeWithTag("player:chapter-13").performClick()
+        assertTrue("${sheetTop()} over ${lock.bottom}", sheetTop() > lock.bottom)
+        // It opens with the chapter playing (the eighth of fourteen) in view, the first a scroll away.
+        compose.onNodeWithTag("sheet:choice:The Break Room").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithTag("sheet:choice:Previously on Severance").assertIsNotDisplayed()
+        compose.onNodeWithTag("sheet:choice:End Credits").performScrollTo().performClick()
 
-        assertEquals("chapter(13)", recorder.calls.last())
+        assertEquals("chapter(13)", recorder.calls.first())
     }
 
     @Test
@@ -188,5 +215,13 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
         compose.waitForIdle()
 
         compose.onNodeWithTag("player:elapsed").assertTextEquals("17:44 · The Break Room")
+    }
+
+    private companion object {
+        /** Half a second of frames: longer than the sheet's change of height and its settling. */
+        const val FRAMES = 30
+
+        /** Longer than the sheet's wait before it takes touches again. */
+        const val SETTLE_MS = 400L
     }
 }

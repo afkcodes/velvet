@@ -4,11 +4,9 @@ import codes.afk.velvet.feature.player.preview.PhoneSamples
 import codes.afk.velvet.feature.player.ui.phone.Moment
 import codes.afk.velvet.feature.player.ui.phone.OptionKey
 import codes.afk.velvet.feature.player.ui.phone.countWord
-import codes.afk.velvet.feature.player.ui.phone.firstChapterShown
-import codes.afk.velvet.feature.player.ui.phone.isPopover
-import codes.afk.velvet.feature.player.ui.phone.isSidePanel
 import codes.afk.velvet.feature.player.ui.phone.option
 import codes.afk.velvet.feature.player.ui.phone.phoneLookOf
+import codes.afk.velvet.feature.player.ui.phone.sheetPanel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -94,38 +92,31 @@ class PhoneLookTest {
     }
 
     @Test
-    fun `each panel belongs to its button and opens as a side panel or a popover`() {
+    fun `each panel belongs to its button, which is lit while its sheet is up`() {
         assertEquals(OptionKey.Subtitles, PlayerPanel.SubtitleDelay.option)
         assertEquals(OptionKey.Audio, PlayerPanel.AudioDelay.option)
         assertEquals(OptionKey.More, PlayerPanel.About.option)
-        assertNull(PlayerPanel.None.option)
-        val side = PlayerPanel.entries.filter { it.isSidePanel }
-        val popovers = PlayerPanel.entries.filter { it.isPopover }
-        assertEquals(listOf(PlayerPanel.Audio, PlayerPanel.Subtitles, PlayerPanel.Episodes), side)
-        assertTrue(popovers.none { it in side })
-        // Nothing is open at None; everything else is one or the other.
-        val neither = PlayerPanel.entries.filterNot { it.isSidePanel || it.isPopover }
-        assertEquals(listOf(PlayerPanel.None), neither)
-    }
-
-    @Test
-    fun `the chapters open in More's popover, as the sleep timer does`() {
-        assertTrue(PlayerPanel.Chapters.isPopover)
         assertEquals(OptionKey.More, PlayerPanel.Chapters.option)
+        assertNull(PlayerPanel.None.option)
     }
 
     @Test
-    fun `the chapters' list opens with the one playing in the middle of its five rows, where it can`() {
-        // Fourteen, the eighth playing: two rows above it and two below.
-        assertEquals(5, firstChapterShown(current = 7, count = 14))
-        // Near the start or the end the list cannot centre it: it opens at that end.
-        assertEquals(0, firstChapterShown(current = 1, count = 14))
-        assertEquals(9, firstChapterShown(current = 13, count = 14))
-        // Six: the fourth playing shows the last five.
-        assertEquals(1, firstChapterShown(current = 3, count = 6))
-        // Few enough to show whole, or before the first chapter: from the top.
-        assertEquals(0, firstChapterShown(current = 2, count = 3))
-        assertEquals(0, firstChapterShown(current = null, count = 14))
+    fun `every panel opens on the sheet, and none is no sheet`() {
+        val rich = PhoneSamples.withChapters.copy(episodes = PhoneSamples.episodesPanel.episodes)
+
+        PlayerPanel.entries.forEach { panel ->
+            val expected = panel.takeIf { it != PlayerPanel.None }
+            assertEquals("$panel", expected, rich.copy(panel = panel).sheetPanel)
+        }
+    }
+
+    @Test
+    fun `a sheet with nothing to show stays down until it has`() {
+        // A file without chapters, a release not yet known, the episodes still being looked up.
+        assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.Chapters).sheetPanel)
+        assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.About, about = null).sheetPanel)
+        assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.Episodes, episodes = null).sheetPanel)
+        assertEquals(PlayerPanel.Episodes, PhoneSamples.episodesPanel.sheetPanel)
     }
 
     @Test

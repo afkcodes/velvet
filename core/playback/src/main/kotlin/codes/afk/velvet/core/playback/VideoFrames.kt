@@ -16,10 +16,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
@@ -34,8 +36,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** A copy is this share of the video's size on screen: glass blurs it far past what a sixth loses. */
-private const val COPY_SHARE = 6
+/**
+ * A copy is this share of the video's size on screen. Glass reads it at about a twentieth (its blur's own scale), so a
+ * twelfth loses nothing it shows; a sixth was four times the pixels to read back and upload at every copy (0.66 ms of
+ * the render thread's frame on the POCO's little cores, for a 400 x 170 copy).
+ */
+private const val COPY_SHARE = 12
 
 /** How often the picture is copied while it plays under glass. */
 internal const val COPIES_PER_SECOND: Int = 12
@@ -46,10 +52,10 @@ private const val MS_PER_SECOND = 1_000L
  *
  * The video is on a surface of its own, composited by the system under the window: nothing the window draws can read
  * it, so frost over the video would see only the hole the surface punches. While [wanted] (the screen sets it while any
- * of its glass is shown) the picture is copied ([PixelCopy]) at a sixth of its size, [COPIES_PER_SECOND] times a second
- * while it plays and once while it is paused, and [VideoStill] draws the latest copy where the video stands, for a
- * backdrop to record. Copying stops the moment nothing wants it. Where the platform cannot copy the picture (protected
- * content, a surface it cannot read) [ready] stays false and the glass is its solid stand-in.
+ * of its glass is shown) the picture is copied ([PixelCopy]) at a twelfth of its size, [COPIES_PER_SECOND] times a
+ * second while it plays and once while it is paused, and [VideoStill] draws the latest copy where the video stands, for
+ * a backdrop to record. Copying stops the moment nothing wants it. Where the platform cannot copy the picture
+ * (protected content, a surface it cannot read) [ready] stays false and the glass is its solid stand-in.
  */
 @Stable
 public class VideoFrames {
@@ -104,13 +110,19 @@ public class VideoFrames {
  * The latest copy of the video's picture, drawn where the video stands in a box as large as the surface's (see
  * [VideoFrames]), placed as the surface places it, its zoom included. For a backdrop's recording, under glass: on
  * screen the video itself is there.
+ *
+ * While [held], the copy as it was when it was first drawn here, kept as a picture of its own (the copies take turns in
+ * two bitmaps), for glass that is not to follow the film for now: no new copy redraws it.
  */
 @Composable
-public fun VideoStill(frames: VideoFrames, modifier: Modifier = Modifier) {
+public fun VideoStill(frames: VideoFrames, modifier: Modifier = Modifier, held: Boolean = false) {
     val placement = frames.placement
+    // Read without observing: a held still is drawn from this one copy, and no copy after it recomposes anything.
+    val pinned = remember(held) { if (held) Snapshot.withoutReadObservation { frames.latest }?.let(::copyOf) else null }
     Spacer(
         modifier.then(placement?.let { Modifier.placedAs(it) } ?: Modifier).drawBehind {
-            val picture = frames.latest ?: return@drawBehind
+            val picture = if (held) pinned else frames.latest
+            if (picture == null) return@drawBehind
             drawImage(
                 picture,
                 dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
@@ -119,6 +131,10 @@ public fun VideoStill(frames: VideoFrames, modifier: Modifier = Modifier) {
         }
     )
 }
+
+/** A copy of its own of [picture], which the copier would otherwise write over in turn. */
+private fun copyOf(picture: ImageBitmap): ImageBitmap =
+    picture.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false).asImageBitmap()
 
 /** Copies [view]'s picture into [frames] while they are wanted: steadily while [playing] says so, once otherwise. */
 @Composable
