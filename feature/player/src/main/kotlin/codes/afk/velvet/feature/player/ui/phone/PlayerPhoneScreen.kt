@@ -9,24 +9,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
-import codes.afk.velvet.core.designsystem.component.SheetState
-import codes.afk.velvet.core.designsystem.component.SheetWidth
+import codes.afk.velvet.core.designsystem.component.SheetPlacement
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.component.sheetDim
 import codes.afk.velvet.core.designsystem.frost.Backdrop
@@ -49,9 +46,10 @@ private val SubtitleClearance = ControlsFoot + 8.dp
  *
  * In layers: the video and what darkens it (the start's art, the dim behind a moment, the soft shades); the subtitles;
  * the touch layer (taps, double taps and swipes, or the lock); the controls, fading on Uta's `Fade`; the moments; and
- * over everything the player's own sheet, which every menu rises on (ADR 0015, amended 2026-11-28; [FollowPanel]),
- * centred and at most [SheetWidth.OverFilm] wide in landscape so the film shows on both sides. Every piece of chrome is
- * Uta's frost over the film, the sheet included: the video is on a surface the window cannot read, so the glass blurs a
+ * over everything the player's own sheet, which every menu stands on (ADR 0015, amended 2026-11-28; [FollowPanel]): a
+ * panel at the right, the window's whole height, in landscape, so the film beside it stays where it is; the sheet from
+ * the foot upright. While it is up the controls step away, and come back as it goes. Every piece of chrome is Uta's
+ * frost over the film, the menu's included: the video is on a surface the window cannot read, so the glass blurs a
  * small copy of its latest frame ([PlayerLive.Still]) under the same darkening, recorded as the [Backdrop] it reads and
  * not drawn (the app's sheet reads the pages, which hold no film, so the player has a sheet of its own, and nothing in
  * the player raises the app's). Until there is a copy, or where the film cannot be copied, the glass is its solid
@@ -73,22 +71,16 @@ internal fun PlayerPhoneScreen(
     val picture = rememberBackdrop(shared = true)
     val glass = picture.takeIf { live.stillReady || look.moment == Moment.Starting }
     val treatment = rememberTreatment(look)
-    val sheet = rememberSheetState()
+    val sheet = rememberSheetState(GlassStyle.SheetOverFilm)
     FollowPanel(state, actions, sheet)
-    // While a sheet is up the controls under its dim read the film as it was when it rose (the owner, 2026-11-28):
-    // their glass takes no new copies, and they are one picture that no new copy redraws.
-    val hold = remember(sheet) { HeldFrost(sheet) }
-    val held = rememberBackdrop(shared = true)
-    val chromeGlass = if (hold.holding) held.takeIf { glass != null } else glass
-    val chrome = remember(chromeGlass) { PhoneChrome(chromeGlass) }
+    val chrome = remember(glass) { PhoneChrome(glass) }
     CompositionLocalProvider(LocalSheet provides sheet) {
         Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
             live.Video(state.tuning.fit, Modifier.fillMaxSize())
-            // What the glass reads, recorded and not drawn: the sheet and the rest of the glass stand outside it, so
-            // none of them is in what it reads. Under the sheet it is dimmed as the screen is, so the sheet's glass
-            // frosts the stage dimmed under it (its words keep their contrast over a bright film). The copy of the
-            // film is a layer of its own: a new copy, twelve a second, draws again that layer alone, and not this box,
-            // whose every change, as large as the screen, would have the whole window drawn again.
+            // What the glass reads, recorded and not drawn: the menu and the rest of the glass stand outside it, so
+            // none of them is in what it reads. Under the menu it is dimmed as the screen is, so the menu's glass
+            // frosts the stage dimmed under it. The copy of the film is a layer of its own: a new copy, twelve a
+            // second, records that layer alone, and nothing of this box or of the screen around it.
             Box(Modifier.fillMaxSize().graphicsLayer().backdropSource(picture, shown = false).sheetDim(sheet)) {
                 live.Still(look.glass, Modifier.fillMaxSize().graphicsLayer())
                 Darkening(state, look, treatment)
@@ -97,69 +89,34 @@ internal fun PlayerPhoneScreen(
                 SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance = 0.dp, scale = windowScale())
                 return@Box
             }
-            if (hold.holding) HeldFilm(state, live, look, treatment, hold, held, sheet)
             Darkening(state, look, treatment)
             val clearance = if (look.controls) SubtitleClearance else 0.dp
             SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance)
             // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
             TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
             Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
+                // Going, they are already gone for a screen reader: a menu over them is all there is to read.
+                val going = !look.controls
                 PhoneControls(
                     state,
                     live,
                     actions,
                     chrome,
-                    Modifier.graphicsLayer {
-                        alpha = shown()
-                        compositingStrategy =
-                            if (hold.share > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                    },
+                    Modifier.graphicsLayer { alpha = shown() }
+                        .then(if (going) Modifier.clearAndSetSemantics {} else Modifier),
                 )
             }
             Moments(state, look, live, actions, glass)
-            SheetHost(sheet, glass, widest = SheetWidth.OverFilm, glass = GlassStyle.SheetOverFilm)
+            SheetHost(sheet, glass, placement = menuPlacement())
         }
     }
 }
 
-/** The share of the controls' frost that is held ([heldShare]), read from the player's [sheet] as it moves. */
-@Stable
-private class HeldFrost(sheet: SheetState) {
-    private val shareState = derivedStateOf { heldShare(sheet.isOpen, sheet.risen) }
-
-    /** Read while drawing: it changes every frame the sheet moves. */
-    val share: Float
-        get() = shareState.value
-
-    /** Whether the controls read the held frame at all: from the moment a sheet opens until it is down. */
-    val holding: Boolean by derivedStateOf { shareState.value > 0f }
-
-    /** Whether the live film shows through the held frame: as the sheet goes down. */
-    val following: Boolean by derivedStateOf { shareState.value < 1f }
-}
-
-/**
- * What the controls' glass reads while a sheet holds it: the frame the film showed as the sheet rose
- * ([PlayerLive.HeldStill], a picture of its own), under the same darkening and the sheet's dim as the film's own
- * backdrop, recorded and not drawn. While the sheet stands it holds nothing that changes, so no new copy of the film
- * redraws it or the glass that reads it; as the sheet goes down the live film comes back under the held frame, which
- * fades as the sheet lowers.
- */
+/** Where the menus stand: a panel at the side in landscape, the sheet from the foot upright. */
 @Composable
-private fun HeldFilm(
-    state: PlayerUiState,
-    live: PlayerLive,
-    look: PhoneLook,
-    treatment: Treatment,
-    hold: HeldFrost,
-    backdrop: Backdrop,
-    sheet: SheetState,
-) {
-    Box(Modifier.fillMaxSize().graphicsLayer().backdropSource(backdrop, shown = false).sheetDim(sheet)) {
-        if (hold.following) live.Still(look.glass, Modifier.fillMaxSize().graphicsLayer())
-        live.HeldStill(Modifier.fillMaxSize().graphicsLayer { alpha = hold.share })
-        Darkening(state, look, treatment)
-    }
+private fun menuPlacement(): SheetPlacement {
+    val window = LocalWindowInfo.current.containerSize
+    return if (window.width > window.height) SheetPlacement.Side else SheetPlacement.Bottom
 }
 
 /**

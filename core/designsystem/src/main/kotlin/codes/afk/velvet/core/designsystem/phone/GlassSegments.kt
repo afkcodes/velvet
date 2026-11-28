@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.frost.glassInlay
@@ -224,6 +225,8 @@ private fun SegmentWords(
 private fun Label(label: String, chosen: Boolean, ink: () -> Float, readOut: Boolean) {
     val type = VelvetTheme.typography.segment
     val bold = remember(type) { type.copy(fontWeight = FontWeight.SemiBold) }
+    // At rest the chrome at 52 %, or on the player's lighter frost over the film the sheet's quiet ink.
+    val rest = SheetInk.segmentRest
     Layout(
         content = {
             // Measured for its width and never placed: it draws nothing and says nothing.
@@ -232,7 +235,7 @@ private fun Label(label: String, chosen: Boolean, ink: () -> Float, readOut: Boo
                 label,
                 if (readOut) Modifier else Modifier.clearAndSetSemantics {},
                 style = if (chosen) bold else type,
-                color = { tabInk(ink()) },
+                color = { lerp(rest, VelvetColors.chrome, ink().coerceIn(0f, 1f)) },
                 maxLines = 1,
                 softWrap = false,
             )

@@ -25,17 +25,23 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.ScrollFadeLength
 import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetActionGroup
 import codes.afk.velvet.core.designsystem.component.SheetChoice
 import codes.afk.velvet.core.designsystem.component.SheetChoiceGroup
-import codes.afk.velvet.core.designsystem.component.SheetTitle
+import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.component.SwitchSize
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
+import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.phone.PressSource
@@ -61,73 +67,88 @@ private val SwitchRowVertical = 10.dp
 private val WordsToSwitch = 12.dp
 private val RuleWidth = 1.dp
 
-/** A switch that can't act is drawn faint; its words stay readable in tertiary. */
+// A list's name, the TV's panels' kicker (`eyebrow`, set uppercase), as far in as the rows' words: 4 under the
+// panel's name for the first, a group's gap and as much again over the second, 8 over its rows.
+private val FirstLabelTop = 4.dp
+private val LabelTop = GroupGap * 2
+private val LabelFoot = 8.dp
+
+/** A switch that can't act is drawn faint; its words stay readable in the sheet's quiet ink. */
 private const val INACTIVE_SWITCH = .4f
 
 /**
- * Subtitles & Audio: the two lists one under the other, each under its name, the track playing ticked and each said in
- * full ("English · Dolby Digital Plus 5.1 · Atmos"); under each, its delay, and under the audio's, night mode and
- * dialogue boost. Choosing a track lowers the sheet. Opened from Audio ([opensAtAudio]) it opens scrolled to the audio.
- * Stacked rather than side by side, measured: at the sheet's 600 dp two columns leave a track's name 226 dp (a column's
- * sides and the tick), and "English · Dolby Digital Plus 5.1 · Atmos" needs 265 in the choice's type, "Português
- * (Brasil) · Dolby Digital Plus 5.1 · Atmos" 341, so every surround track would wrap; one under the other they have 526
- * and stand on one line, and the one layout serves the phone upright too.
+ * Subtitles & Audio, under that name: the two lists one under the other, each under its own (the TV's panels' names and
+ * order: the subtitles; then the audio, night mode and dialogue boost under its tracks), the track playing ticked and
+ * each said in full ("English · Dolby Digital Plus 5.1 · Atmos"), and each list's delay at its end. Choosing a track
+ * puts the sheet away. Opened from Audio ([opensAtAudio]) it opens scrolled to the audio. One list under the other
+ * because a track's long names need the width: "English · Dolby Digital Plus 5.1 · Atmos" takes 265 dp in the choice's
+ * type, which the side panel's 360 dp gives it on one line (286), and two columns would not.
  */
 @Composable
 internal fun TracksSheet(state: PlayerUiState, actions: PlayerActions, opensAtAudio: Boolean) {
     val scroll = rememberScrollState()
     val audio = remember { AudioPlace() }
-    LaunchedEffect(audio.top) { if (opensAtAudio && audio.top >= 0) scroll.scrollTo(audio.top) }
-    Column(Modifier.fillMaxWidth().verticalScroll(scroll).testTag("player:tracks")) {
-        TrackSection(
-            R.string.player_subtitles,
-            state.subtitleTracks,
-            { actions.transport.onSelectSubtitle(it.id) },
-            SheetAction(
-                RemixIcon.Captions,
-                stringResource(R.string.player_subtitle_delay),
-                { actions.controls.onOpenPanel(PlayerPanel.SubtitleDelay) },
-                value = delayLabel(state.tuning.subtitleDelayMs),
-            ),
+    val clear = with(LocalDensity.current) { ScrollFadeLength.roundToPx() }
+    // The audio's name stands clear of the fade at the list's top.
+    LaunchedEffect(audio.top) { if (opensAtAudio && audio.top >= 0) scroll.scrollTo(audio.top - clear) }
+    Column(Modifier.fillMaxWidth().scrollFade(scroll).verticalScroll(scroll).testTag("player:tracks")) {
+        TrackList(R.string.player_subtitles, state.subtitleTracks, FirstLabelTop) {
+            actions.transport.onSelectSubtitle(it.id)
+        }
+        DelayRow(
+            RemixIcon.Captions,
+            R.string.player_subtitle_delay,
+            state.tuning.subtitleDelayMs,
+            { actions.controls.onOpenPanel(PlayerPanel.SubtitleDelay) },
         )
-        TrackSection(
-            R.string.player_audio,
-            state.audioTracks,
-            { row -> row.id?.let(actions.transport::onSelectAudio) },
-            SheetAction(
+        Column(Modifier.onPlaced { audio.top = it.positionInParent().y.toInt() }) {
+            TrackList(R.string.player_audio, state.audioTracks, LabelTop) { row ->
+                row.id?.let(actions.transport::onSelectAudio)
+            }
+            SoundSwitches(state.sound, actions.tuning)
+            DelayRow(
                 RemixIcon.Clock,
-                stringResource(R.string.player_audio_delay),
+                R.string.player_audio_delay,
+                state.tuning.audioDelayMs,
                 { actions.controls.onOpenPanel(PlayerPanel.AudioDelay) },
-                value = delayLabel(state.tuning.audioDelayMs),
-            ),
-            Modifier.onPlaced { audio.top = it.positionInParent().y.toInt() },
-        )
-        SoundSwitches(state.sound, actions.tuning)
+            )
+        }
         Spacer(Modifier.height(sheetFoot()))
     }
 }
 
-/** Where the audio's section starts in the scrolled sheet, once it is placed; -1 until then. */
+/** Where the audio's list starts in the scrolled sheet, once it is placed; -1 until then. */
 private class AudioPlace {
     var top by mutableIntStateOf(-1)
 }
 
-/** A list of tracks under its name, the one playing ticked, and the row of its delay under it. */
+/** A list of tracks under its name, [labelTop] under what is above it, the one playing ticked. */
 @Composable
-private fun TrackSection(
+private fun TrackList(
     @StringRes name: Int,
     rows: ImmutableList<TrackRowUi>,
+    labelTop: Dp,
     onChoose: (TrackRowUi) -> Unit,
-    delay: SheetAction,
-    modifier: Modifier = Modifier,
 ) {
-    Column(modifier) {
-        SheetTitle(stringResource(name))
-        SheetChoiceGroup(
-            rows.map { row -> SheetChoice(row.label, { onChoose(row) }, selected = row.selected) }.toImmutableList()
-        )
-        SheetActionGroup(persistentListOf(delay), Modifier.padding(top = GroupGap))
-    }
+    BasicText(
+        stringResource(name).uppercase(),
+        Modifier.padding(start = SheetWordsSide, end = SheetWordsSide, top = labelTop, bottom = LabelFoot).semantics {
+            heading()
+        },
+        style = VelvetTheme.typography.eyebrow,
+    )
+    SheetChoiceGroup(
+        rows.map { row -> SheetChoice(row.label, { onChoose(row) }, selected = row.selected) }.toImmutableList()
+    )
+}
+
+/** A list's delay, the row that opens its stepper in this sheet's place, with the delay set at its end. */
+@Composable
+private fun DelayRow(icon: RemixIcon, @StringRes name: Int, delayMs: Int, open: () -> Unit) {
+    SheetActionGroup(
+        persistentListOf(SheetAction(icon, stringResource(name), open, value = delayLabel(delayMs))),
+        Modifier.padding(top = GroupGap),
+    )
 }
 
 /**
@@ -160,7 +181,7 @@ private fun SoundSwitches(sound: SoundUi, actions: TuningActions) {
                 stringResource(R.string.player_sound_passed_through),
                 Modifier.padding(start = SheetWordsSide, end = SheetWordsSide, top = GroupGap)
                     .testTag("player:sound-passed-through"),
-                style = VelvetTheme.typography.sheetExplainer,
+                style = VelvetTheme.typography.sheetExplainer.copy(color = SheetInk.quiet),
             )
         }
     }
@@ -188,10 +209,12 @@ private fun SoundSwitch(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            val title = if (active) type.sheetAction else type.sheetAction.copy(color = VelvetColors.fg3)
+            val quiet = SheetInk.quiet
+            val title = if (active) type.sheetAction else type.sheetAction.copy(color = quiet)
             BasicText(stringResource(name), style = title)
-            BasicText(stringResource(line), style = type.rowDetail)
+            BasicText(stringResource(line), style = type.rowDetail.copy(color = quiet))
         }
+
         VelvetSwitch(on, Modifier.alpha(if (active) 1f else INACTIVE_SWITCH), press, SwitchSize.Large)
     }
 }

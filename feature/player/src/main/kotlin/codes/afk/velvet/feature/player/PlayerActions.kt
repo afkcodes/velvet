@@ -20,6 +20,9 @@ internal interface ControlsActions {
 
     fun onOpenPanel(panel: PlayerPanel)
 
+    /** The way back of a panel opened from another: that one again (a panel opened by itself closes). */
+    fun onPanelBack()
+
     fun onClosePanel()
 
     fun onToggleStats()
@@ -188,13 +191,6 @@ internal interface PlayerLive {
      * few times a second only while [wanted] (glass is shown). For a backdrop to record; on screen the video is there.
      */
     @Composable fun Still(wanted: Boolean, modifier: Modifier)
-
-    /**
-     * The video's picture as [Still] had it when this was first drawn, held: for glass that is not to follow the film
-     * for now (the controls dimmed under a sheet). It takes no new copies and asks for none, and a new copy redraws
-     * nothing of it.
-     */
-    @Composable fun HeldStill(modifier: Modifier)
 
     /** Whether [Still] has a picture; until it has, or where the video cannot be copied, glass over it is solid. */
     val stillReady: Boolean

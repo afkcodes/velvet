@@ -68,7 +68,7 @@ private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        action.value?.let { BasicText(it, style = type.sheetValue, maxLines = 1) }
+        action.value?.let { BasicText(it, style = type.sheetValue.copy(color = SheetInk.quiet), maxLines = 1) }
     }
 }
 

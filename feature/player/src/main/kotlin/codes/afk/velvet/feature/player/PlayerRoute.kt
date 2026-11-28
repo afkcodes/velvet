@@ -59,12 +59,6 @@ private class ControllerLive(
         VideoStill(frames, modifier)
     }
 
-    @Composable
-    override fun HeldStill(modifier: Modifier) {
-        val frames = frames ?: return
-        VideoStill(frames, modifier, held = true)
-    }
-
     override val stillReady: Boolean
         get() = frames?.ready == true
 

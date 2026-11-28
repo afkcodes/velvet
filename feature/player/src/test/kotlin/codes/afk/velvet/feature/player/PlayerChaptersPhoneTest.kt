@@ -8,19 +8,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.moveTo
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
@@ -84,7 +89,7 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
         compose.waitForIdle()
     }
 
-    private fun sheetTop() = compose.onNodeWithTag("sheet").getBoundsInRoot().top
+    private fun panel() = compose.onNodeWithTag("sheet").getBoundsInRoot()
 
     /** More's row opens the chapters' panel, whose sheet takes More's place once the screen's state says so. */
     private fun openTheList() {
@@ -114,17 +119,19 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
     }
 
     @Test
-    fun withSixRowsMoreScrollsOnTheSheetWhichNeverReachesTheTopRowsCirclesAndTheyWorkOnceItGoes() {
+    fun withSixRowsMoreScrollsUnderItsNameWhileTheControlsAreAwayAndTheyWorkOnceItGoes() {
         show(PhoneSamples.withChapters)
-        val lock = compose.onNodeWithTag("player:lock").getBoundsInRoot()
 
         state = PhoneSamples.moreWithChapters
         compose.waitForIdle()
 
-        // As tall as the sheet gets in landscape, three quarters of the window: its top stays under the circles.
-        assertTrue("${sheetTop()} over ${lock.bottom}", sheetTop() > lock.bottom)
-        compose.onNodeWithTag("player:lock").assertIsDisplayed()
+        compose.onNodeWithTag("player:lock").assertDoesNotExist()
+        val name = compose.onNodeWithText("More").getBoundsInRoot()
         compose.onNodeWithTag("sheet:action:About this release").performScrollTo().assertIsDisplayed()
+        // The name stays where it stood: only the rows under it move.
+        assertEquals(name, compose.onNodeWithText("More").getBoundsInRoot())
+        val last = compose.onNodeWithTag("sheet:action:About this release").getBoundsInRoot()
+        assertTrue("${last.top} under ${name.bottom}", last.top > name.bottom)
 
         state = PhoneSamples.withChapters
         compose.waitForIdle()
@@ -156,17 +163,17 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
     }
 
     @Test
-    fun moreGivesWayToTheChaptersInPlaceAndNeverGoesDownBetween() {
+    fun moreGivesWayToTheChaptersInPlaceAndNeverGoesAwayBetween() {
         show(PhoneSamples.moreWithChapters)
-        val rest = sheetTop()
+        val rest = panel()
 
         compose.mainClock.autoAdvance = false
         state = PhoneSamples.chaptersSheet
-        // Frame by frame through the change: the sheet keeps its place (both are as tall as it gets in landscape),
-        // never lowered and raised again.
+        // Frame by frame through the change: the panel keeps its place, never put away and brought back.
         repeat(FRAMES) {
             compose.mainClock.advanceTimeByFrame()
-            assertEquals(rest.value, sheetTop().value, 1f)
+            assertEquals(rest.left.value, panel().left.value, 1f)
+            assertEquals(rest.top.value, panel().top.value, 1f)
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
@@ -187,14 +194,27 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
     }
 
     @Test
-    fun manyChaptersScrollOnTheSheetWhichNeverRisesOverTheTopRow() {
+    fun manyChaptersScrollUnderTheirNameAndTheLastComesToRestClearOfTheFoot() {
         show(PhoneSamples.withChapters)
-        val lock = compose.onNodeWithTag("player:lock").getBoundsInRoot()
 
         state = PhoneSamples.manyChapters
         compose.waitForIdle()
 
-        assertTrue("${sheetTop()} over ${lock.bottom}", sheetTop() > lock.bottom)
+        // Scrolled to their end, the last stands its foot's 10 dp over the window's foot, not cut by it.
+        val screen = compose.onAllNodes(isRoot()).onFirst().getBoundsInRoot()
+        compose.onNodeWithTag("sheet").performTouchInput { repeat(3) { swipeUp() } }
+        compose.waitForIdle()
+        val last = compose.onNodeWithTag("sheet:choice:End Credits").getBoundsInRoot()
+        assertEquals(screen.bottom.value - FOOT_DP, last.bottom.value, 1f)
+    }
+
+    @Test
+    fun manyChaptersOpenWithTheOnePlayingInView() {
+        show(PhoneSamples.withChapters)
+
+        state = PhoneSamples.manyChapters
+        compose.waitForIdle()
+
         // It opens with the chapter playing (the eighth of fourteen) in view, the first a scroll away.
         compose.onNodeWithTag("sheet:choice:The Break Room").assertIsDisplayed().assertIsSelected()
         compose.onNodeWithTag("sheet:choice:Previously on Severance").assertIsNotDisplayed()
@@ -214,7 +234,13 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("player:elapsed").assertTextEquals("17:44 · The Break Room")
+        // What the finger would land on, drawn over the bar (the screenshot) and said by the bar.
+        compose
+            .onNodeWithTag("player:scrub")
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "17:44 of 49:16 · The Break Room")
+            )
+        capture("phone-player-chapters-scrub")
     }
 
     private companion object {
@@ -223,5 +249,8 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
 
         /** Longer than the sheet's wait before it takes touches again. */
         const val SETTLE_MS = 400L
+
+        /** The room under a sheet's last row, with no bar at the window's foot (`sheetFoot`). */
+        const val FOOT_DP = 10f
     }
 }

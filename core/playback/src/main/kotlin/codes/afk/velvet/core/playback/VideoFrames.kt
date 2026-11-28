@@ -16,12 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
@@ -110,19 +108,13 @@ public class VideoFrames {
  * The latest copy of the video's picture, drawn where the video stands in a box as large as the surface's (see
  * [VideoFrames]), placed as the surface places it, its zoom included. For a backdrop's recording, under glass: on
  * screen the video itself is there.
- *
- * While [held], the copy as it was when it was first drawn here, kept as a picture of its own (the copies take turns in
- * two bitmaps), for glass that is not to follow the film for now: no new copy redraws it.
  */
 @Composable
-public fun VideoStill(frames: VideoFrames, modifier: Modifier = Modifier, held: Boolean = false) {
+public fun VideoStill(frames: VideoFrames, modifier: Modifier = Modifier) {
     val placement = frames.placement
-    // Read without observing: a held still is drawn from this one copy, and no copy after it recomposes anything.
-    val pinned = remember(held) { if (held) Snapshot.withoutReadObservation { frames.latest }?.let(::copyOf) else null }
     Spacer(
         modifier.then(placement?.let { Modifier.placedAs(it) } ?: Modifier).drawBehind {
-            val picture = if (held) pinned else frames.latest
-            if (picture == null) return@drawBehind
+            val picture = frames.latest ?: return@drawBehind
             drawImage(
                 picture,
                 dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
@@ -131,10 +123,6 @@ public fun VideoStill(frames: VideoFrames, modifier: Modifier = Modifier, held: 
         }
     )
 }
-
-/** A copy of its own of [picture], which the copier would otherwise write over in turn. */
-private fun copyOf(picture: ImageBitmap): ImageBitmap =
-    picture.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false).asImageBitmap()
 
 /** Copies [view]'s picture into [frames] while they are wanted: steadily while [playing] says so, once otherwise. */
 @Composable

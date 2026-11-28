@@ -50,4 +50,5 @@ internal fun Local.freshFor(starting: StartingUi, about: ReleaseAboutUi?): Local
         stepDown = null,
         steppedDown = null,
         panel = PlayerPanel.None,
+        panelFrom = PlayerPanel.None,
     )

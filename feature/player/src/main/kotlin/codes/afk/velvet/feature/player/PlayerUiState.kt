@@ -158,6 +158,11 @@ internal data class PlayerUiState(
     val durationMs: Long? = null,
     val controlsVisible: Boolean = true,
     val panel: PlayerPanel = PlayerPanel.None,
+    /**
+     * The panel [panel] was opened from (More for its rows, Subtitles & Audio for the delays), to which its way back
+     * returns; None for a panel opened by itself.
+     */
+    val panelFrom: PlayerPanel = PlayerPanel.None,
     val audioTracks: ImmutableList<TrackRowUi> = persistentListOf(),
     val subtitleTracks: ImmutableList<TrackRowUi> = persistentListOf(),
     /** The selected audio track's label for the chip, or null while the tracks are unknown. */

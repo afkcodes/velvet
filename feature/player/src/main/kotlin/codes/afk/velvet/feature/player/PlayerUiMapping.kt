@@ -33,6 +33,7 @@ internal fun uiStateOf(
             durationMs = engine.durationMs,
             controlsVisible = local.controlsVisible,
             panel = local.panel,
+            panelFrom = local.panelFrom,
             stats = stats?.toImmutableList(),
             videoFrame = local.videoFrame,
             starting = local.starting.takeIf { !local.hasPlayed && local.resume == null && playback.isStarting },

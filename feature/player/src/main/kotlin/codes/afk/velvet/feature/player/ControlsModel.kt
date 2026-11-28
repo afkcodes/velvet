@@ -8,6 +8,9 @@ private fun MutableStateFlow<Local>.showLockHint() {
     update { it.copy(lock = it.lock.copy(hintVisible = true), interactions = it.interactions + 1) }
 }
 
+/** No panel open, and none to go back to. */
+private fun Local.closed(): Local = copy(panel = PlayerPanel.None, panelFrom = PlayerPanel.None)
+
 /** Does [action] unless the screen is locked, which only shows the lock's hint. */
 private inline fun ControlsModel.unlessLocked(action: () -> Unit) {
     if (locked) local.showLockHint() else action()
@@ -36,20 +39,32 @@ internal class ControlsModel : ControlsActions {
         local.update { it.copy(controlsVisible = true, interactions = it.interactions + 1) }
     }
 
+    /**
+     * Opens [panel]; opened from another (More's rows, the delays under the tracks) it takes that one's place and
+     * remembers it, for its way back.
+     */
     override fun onOpenPanel(panel: PlayerPanel) = unlessLocked {
-        local.update { it.copy(panel = panel, controlsVisible = true, interactions = it.interactions + 1) }
+        local.update {
+            val from = it.panel.takeIf { open -> open != PlayerPanel.None && open != panel } ?: PlayerPanel.None
+            it.copy(panel = panel, panelFrom = from, controlsVisible = true, interactions = it.interactions + 1)
+        }
+    }
+
+    /** Back from a panel to the one it was opened from, or closed when it was opened by itself. */
+    override fun onPanelBack() {
+        local.update { it.copy(panel = it.panelFrom, panelFrom = PlayerPanel.None, interactions = it.interactions + 1) }
     }
 
     override fun onClosePanel() {
-        local.update { it.copy(panel = PlayerPanel.None, interactions = it.interactions + 1) }
+        local.update { it.closed().copy(interactions = it.interactions + 1) }
     }
 
     override fun onToggleStats() {
-        local.update { it.copy(statsOn = !it.statsOn, panel = PlayerPanel.None) }
+        local.update { it.closed().copy(statsOn = !it.statsOn) }
     }
 
     override fun onLock() {
-        local.update { it.copy(lock = LockUi(locked = true), controlsVisible = false, panel = PlayerPanel.None) }
+        local.update { it.closed().copy(lock = LockUi(locked = true), controlsVisible = false) }
     }
 
     override fun onUnlockPressed() {
@@ -66,13 +81,8 @@ internal class ControlsModel : ControlsActions {
      */
     override fun onPictureInPicture(on: Boolean) {
         local.update {
-            if (on) it.copy(pip = true, panel = PlayerPanel.None, controlsVisible = false)
+            if (on) it.closed().copy(pip = true, controlsVisible = false)
             else it.copy(pip = false, controlsVisible = true, interactions = it.interactions + 1)
         }
-    }
-
-    /** A scrub is under way (or over): the controls stay while it is. */
-    fun scrubbing(on: Boolean) {
-        local.update { it.copy(scrubbing = on, interactions = it.interactions + 1) }
     }
 }

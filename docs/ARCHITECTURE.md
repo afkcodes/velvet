@@ -443,10 +443,12 @@ no Media3 type is public.
   sound: a release whose audio can't play here, with Choose another or Keep watching), the
   up-next card and the credits, the buffer's glass, and whether any glass is shown (then the film's picture is copied for it to
   blur). Every menu is on the player's own sheet (ADR 0015, amended 2026-11-28): the screen hosts a `SheetHost` over the film,
-  provided as `LocalSheet`, whose glass reads the film's copy, centred and at most `SheetWidth.OverFilm` wide in landscape;
-  `FollowPanel` keeps it showing what `PlayerUiState.panel` says (a panel opened from another takes its place, a closed one
-  lowers it, a sheet lowered by the viewer closes its panel), with Speed, Fit, More, Sleep, Chapters, the delays, About,
-  Subtitles & Audio and Episodes built from the sheet's parts; the controls and the moments fade on `Feels.Fade`; everything that moves comes and goes through `Appearing`, read in layer or layout blocks. The TV
+  provided as `LocalSheet`, whose glass (`GlassStyle.SheetOverFilm`) reads the film's copy: a panel at the right in
+  landscape (`SheetPlacement.Side`), the sheet from the foot upright; `FollowPanel` keeps it showing what
+  `PlayerUiState.panel` says (a panel opened from another takes its place with the way back to `panelFrom`, a closed one
+  puts it away, a sheet put away by the viewer closes its panel), with Speed, Fit, More, Sleep, Chapters, the delays,
+  About, Subtitles & Audio and Episodes built from the sheet's parts; while one is up the controls step away
+  (`PhoneLook.controls`); the controls and the moments fade on `Feels.Fade`; everything that moves comes and goes through `Appearing`, read in layer or layout blocks. The TV
   keeps its own layout until its restyle.
 - **Picture-in-picture** (the phone). The app's one activity supports it; the player alone asks for it and gives it back as it
   leaves (`PictureInPictureWindow`, `PictureInPictureEffects`): the top row's button enters it, and going home while the film plays
