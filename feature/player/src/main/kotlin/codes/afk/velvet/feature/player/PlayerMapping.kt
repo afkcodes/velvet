@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.data.EpisodeInfo
 import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.model.resumeAtMs
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerState
 
@@ -11,7 +12,6 @@ private const val SECONDS_PER_HOUR = 3_600
 private const val MS_PER_SECOND = 1_000L
 private const val WATCHED_PERCENT = 90
 private const val PERCENT = 100
-private const val MIN_RESUME_MS = 10_000L
 
 /**
  * The engine's status as the screen shows it. Buffering is "starting" until the film has played ([hasPlayed]): then the
@@ -97,13 +97,8 @@ internal fun stoppedLabel(positionMs: Long): String {
     return "You stopped $where in."
 }
 
-/** Where to start a video the viewer has begun: null when there is nothing worth resuming (see [MIN_RESUME_MS]). */
-internal fun resumePositionMs(saved: WatchProgress?): Long? {
-    val positionMs = saved?.position?.inWholeMilliseconds ?: return null
-    val durationMs = saved.duration.inWholeMilliseconds
-    val finished = durationMs > 0 && isWatched(positionMs, durationMs)
-    return positionMs.takeIf { it >= MIN_RESUME_MS && !finished }
-}
+/** Where to start a video the viewer has begun: null when there is nothing worth resuming (see [resumeAtMs]). */
+internal fun resumePositionMs(saved: WatchProgress?): Long? = saved?.resumeAtMs
 
 /** True from ninety percent of the way: the point at which a video counts as watched. */
 internal fun isWatched(positionMs: Long, durationMs: Long?): Boolean =

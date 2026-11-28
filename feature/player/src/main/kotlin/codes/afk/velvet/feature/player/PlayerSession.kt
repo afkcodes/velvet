@@ -8,24 +8,28 @@ import codes.afk.velvet.core.data.ChosenStreamHolder
 import codes.afk.velvet.core.data.ConnectionSpeedRepository
 import codes.afk.velvet.core.data.IntroTimingsRepository
 import codes.afk.velvet.core.data.MetaRepository
+import codes.afk.velvet.core.data.NetworkMonitor
 import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.ReleaseFinder
-import codes.afk.velvet.core.data.SubtitleRepository
+import codes.afk.velvet.core.data.StartLookups
 import codes.afk.velvet.core.data.VideoInfo
-import codes.afk.velvet.core.data.VideoInfoLoader
 import codes.afk.velvet.core.data.label
+import codes.afk.velvet.core.data.playbackRequestOf
 import codes.afk.velvet.core.data.titleIdOf
 import codes.afk.velvet.core.data.toChosen
 import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.StartLead
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle
 import codes.afk.velvet.core.model.TitleChoices
-import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.playback.PlayerController
+import codes.afk.velvet.core.playback.StartWarmer
 import java.time.Clock
 import javax.inject.Inject
+import kotlin.time.ComparableTimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -38,10 +42,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Add-on subtitles are waited for this long before playback starts without them. */
+/**
+ * Add-on subtitles are waited for this long before playback starts without them, when nothing asked for them ahead
+ * (`StartLookups.warm`): side-loaded subtitles can't be added once the player has prepared.
+ */
 internal const val SUBTITLE_WAIT_MILLIS = 2_000L
 
-/** What the add-on knows about the video (its names, its logo) is waited for this long before the start goes on. */
+/** What the add-on knows about the video (its names, its logo) is waited for this long; the start never waits on it. */
 internal const val INFO_WAIT_MILLIS = 2_000L
 
 /** Everything the player asks of the app's data layer, in one place so the ViewModel's constructor stays small. */
@@ -50,8 +57,7 @@ internal class PlayerServices
 constructor(
     val chosen: ChosenStreamHolder,
     val progress: ProgressRepository,
-    val subtitles: SubtitleRepository,
-    val videoInfo: VideoInfoLoader,
+    val lookups: StartLookups,
     val preferences: PreferencesRepository,
     val meta: MetaRepository,
     val choices: PlayerChoicesRepository,
@@ -60,6 +66,9 @@ constructor(
     val speeds: ConnectionSpeedRepository,
     val clock: Clock,
     val logger: Logger,
+    val warmer: StartWarmer,
+    val network: NetworkMonitor,
+    val time: TimeSource.WithComparableMarks,
 )
 
 /** Where a video starts. */
@@ -83,8 +92,12 @@ internal data class PlayingVideo(val videoId: String, val choice: ChosenStream)
 /**
  * Starts videos on the controller, one after another: the one the viewer chose, another release of it when it failed,
  * the next episode, an episode picked from the list. Each start saves where the last one was, finds the saved place and
- * the add-ons' subtitles, and plays, or (for a saved place, when the viewer wants to be asked) waits for the viewer's
- * answer.
+ * the add-ons' subtitles (from memory when they were asked for ahead), prepares at once, and plays, or (for a saved
+ * place, when the viewer wants to be asked) waits for the viewer's answer. What the video is (its name, its episode) is
+ * shown when it comes; the start never waits for it.
+ *
+ * Each start tells the engine what it took before prepare ([StartLead]), so the start's timeline runs from the viewer's
+ * tap: the first from when its release was chosen and the player opened, the ones after from when they began.
  */
 internal class PlayerSession(
     private val request: PlayerRequest,
@@ -101,6 +114,9 @@ internal class PlayerSession(
     private var picked: TitleChoices? = null
     private var starting: Job? = null
     private val detail = scope.async(start = CoroutineStart.LAZY) { loadDetail() }
+
+    /** When the player opened; the first start counts its opening until then, and later ones have none. */
+    private var opened: ComparableTimeMark? = services.time.markNow()
 
     /** What is playing; null until the first start has prepared its video. */
     val playing: StateFlow<PlayingVideo?>
@@ -121,32 +137,50 @@ internal class PlayerSession(
 
     /** Starts [choice] for [videoId] at [at], replacing whatever is playing or still being started. */
     fun begin(choice: ChosenStream, videoId: String, at: StartAt) {
+        val begun = services.time.markNow()
+        val openedAt = opened.also { opened = null }
         starting?.cancel()
-        starting = scope.launch { start(choice, videoId, at) }
+        starting = scope.launch { start(choice, videoId, at, Began(begun, openedAt)) }
     }
 
-    private suspend fun start(choice: ChosenStream, videoId: String, at: StartAt) {
-        val source = choice.stream.source as? StreamSource.Url
-        if (source == null) {
+    /** When a start began, and when the player opened if it is the first. */
+    private class Began(val at: ComparableTimeMark, val opened: ComparableTimeMark?)
+
+    private suspend fun start(choice: ChosenStream, videoId: String, at: StartAt, began: Began) = coroutineScope {
+        if (choice.stream.source !is StreamSource.Url) {
             local.update { it.copy(noStream = true) }
-            return
+            return@coroutineScope
         }
         saver.save()
         saver.switchTo(videoId)
         services.chosen.set(choice)
         val release = choice.release
         local.update { it.freshFor(StartingUi(null, null, null, release?.let(::releaseUiOf)), release?.let(::aboutOf)) }
-        val (saved, found, info) = lookUp(choice, videoId)
+        val info = async { withTimeoutOrNull(INFO_WAIT_MILLIS) { services.lookups.info(request.type, videoId) } }
+        val saved = services.progress.progress(videoId).first()
         saved?.title?.let(saver::know)
-        info?.let(saver::know)
+        launch { info.await()?.let(::learn) }
+        val found = withTimeoutOrNull(SUBTITLE_WAIT_MILLIS) { services.lookups.subtitles(request.type, choice) }
         val resumeAt = (at as? StartAt.Prompt)?.let { resumePositionMs(saved) }
         val askAt = resumeAt?.takeIf { services.preferences.preferences.first().playback.askBeforeResuming }
         addOnSubtitles = found
         picked = services.choices.choices.first().titles[titleIdOf(videoId)]
-        controller.prepare(playbackRequestOf(choice, source, found, resumeAt ?: startOf(at), picked))
+        val lead = leadOf(choice, began)
+        playbackRequestOf(choice, found, resumeAt ?: startOf(at), lead, picked)?.let(controller::prepare)
         current.value = PlayingVideo(videoId, choice)
-        if (askAt != null) local.update { it.copy(resume = resumePromptOf(info, request.title, askAt)) }
+        if (askAt != null) local.update { it.copy(resume = resumePromptOf(info.await(), request.title, askAt)) }
         else controller.play()
+    }
+
+    /**
+     * What [choice]'s start took before prepare: from the tap until its release was chosen, from then until the player
+     * opened (the first start only), and from then, or from when it [began], until now.
+     */
+    private fun leadOf(choice: ChosenStream, began: Began): StartLead {
+        val chosen = choice.marks?.chosen
+        val opening = began.opened?.let { opened -> chosen?.let { (opened - it).inWholeMilliseconds.coerceAtLeast(0) } }
+        val since = began.opened ?: chosen?.takeIf { it < began.at } ?: began.at
+        return StartLead(choice.marks?.choosingMs, opening, since.elapsedNow().inWholeMilliseconds)
     }
 
     /**
@@ -174,29 +208,12 @@ internal class PlayerSession(
 
     // The tracks heard and read are put back by SameSecond; the title's picks only start them as the first start did.
     private fun prepareAgain(choice: ChosenStream, positionMs: Long) {
-        val source = choice.stream.source as? StreamSource.Url ?: return
-        controller.prepare(playbackRequestOf(choice, source, addOnSubtitles, positionMs, picked))
+        playbackRequestOf(choice, addOnSubtitles, positionMs, picked = picked)?.let(controller::prepare)
     }
 
-    private data class Found(
-        val saved: WatchProgress?,
-        val subtitles: Map<String, List<Subtitle>>?,
-        val info: VideoInfo?,
-    )
-
-    private suspend fun lookUp(choice: ChosenStream, videoId: String): Found = coroutineScope {
-        val info = async { withTimeoutOrNull(INFO_WAIT_MILLIS) { services.videoInfo.info(request.type, videoId) } }
-        val saved = async { services.progress.progress(videoId).first() }
-        val found = async { withTimeoutOrNull(SUBTITLE_WAIT_MILLIS) { addOnSubtitles(choice, videoId) } }
-        launch { info.await()?.let(::learn) }
-        Found(saved.await(), found.await(), info.await())
-    }
-
-    private suspend fun addOnSubtitles(choice: ChosenStream, videoId: String) =
-        (services.subtitles.subtitles(request.type, videoId, subtitleExtrasOf(choice)) as? Outcome.Success)?.value
-
-    /** What is now known of the video: its episode, and what the start screen shows of it. */
+    /** What is now known of the video: its episode, what the start screen shows of it, and its title for saving. */
     private fun learn(info: VideoInfo) {
+        saver.know(info)
         local.update {
             it.copy(
                 episode = info.episode?.label,
@@ -211,14 +228,3 @@ internal class PlayerSession(
         }
     }
 }
-
-/** What add-ons match subtitles by: the file's hash, size and name. */
-private fun subtitleExtrasOf(choice: ChosenStream): Map<String, String> =
-    with(choice.stream.hints) {
-        listOfNotNull(
-                videoHash?.let { "videoHash" to it },
-                videoSize?.let { "videoSize" to it.toString() },
-                filename?.let { "filename" to it },
-            )
-            .toMap()
-    }

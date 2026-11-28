@@ -7,6 +7,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import codes.afk.velvet.core.model.PlaybackRequest
 import codes.afk.velvet.core.model.Subtitle
 
 /** Turns a [PlaybackRequest] into what the engine plays. */

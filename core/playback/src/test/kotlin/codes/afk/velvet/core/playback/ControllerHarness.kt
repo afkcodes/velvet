@@ -74,7 +74,8 @@ internal object TestFormats {
 
 /** Records what the controller logs, so tests can check that no secret reaches the log. */
 internal class RecordingLogger : Logger {
-    val lines = mutableListOf<String>()
+    // Loading threads and the warm-up log too, beside the main thread.
+    val lines: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
 
     override fun debug(tag: String, message: String) {
         lines += "$tag: $message"
@@ -112,6 +113,7 @@ internal class ControllerHarness(
     durationMs: Long = 100_000,
     unsupportedAudio: Set<String> = emptySet(),
     rendersPicture: Boolean = true,
+    answers: AnswerSetup? = null,
 ) {
     val clock = FakeClock(/* isAutoAdvancing= */ true)
     val logger = RecordingLogger()
@@ -138,11 +140,27 @@ internal class ControllerHarness(
             }
             .build()
     val clearKeyDrm = ClearKeyDrmProvider()
+    val parts = EngineParts()
+
     /** What the controller tells the renderers and the sink: the delays, night mode and dialogue boost. */
     val tuning = PlaybackTuning()
     val controller =
-        ExoPlayerController(RuntimeEnvironment.getApplication(), player, headers, clearKeyDrm, scope, logger, tuning)
+        ExoPlayerController(
+            RuntimeEnvironment.getApplication(),
+            player,
+            headers,
+            clearKeyDrm,
+            scope,
+            logger,
+            tuning,
+            parts = parts,
+            redirects = answers?.redirects,
+            answerWithinMs = answers?.withinMs,
+        )
 }
+
+/** A controller that waits [withinMs] for its media's first byte, and forgets where links led in [redirects]. */
+internal class AnswerSetup(val withinMs: Long, val redirects: RedirectMemory)
 
 @OptIn(UnstableApi::class)
 internal class FakeSourceFactory(

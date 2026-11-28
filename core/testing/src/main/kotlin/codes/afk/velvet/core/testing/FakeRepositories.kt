@@ -168,12 +168,16 @@ public class FakeSubtitleRepository : SubtitleRepository {
     /** The video ids [subtitles] was asked for. */
     public val requests: MutableList<String> = mutableListOf()
 
+    /** The file details each of [requests] came with. */
+    public val extras: MutableList<Map<String, String>> = mutableListOf()
+
     override suspend fun subtitles(
         type: ContentType,
         videoId: String,
         extras: Map<String, String>,
     ): Outcome<Map<String, List<Subtitle>>> {
         requests += videoId
+        this.extras += extras
         return outcome
     }
 }

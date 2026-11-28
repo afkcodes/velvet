@@ -19,12 +19,17 @@ internal object PlaybackModule {
         logger: Logger,
         storage: MediaStorage,
         parallel: ParallelDownloads,
+        warmer: StorageWarmer,
+        redirects: RedirectMemory,
     ): PlayerControllerFactory = PlayerControllerFactory { scope ->
-        createPlayerController(context, scope, logger, StorageFill(storage, parallel))
+        createPlayerController(context, scope, logger, StorageFill(storage, parallel, warmer), redirects)
     }
 
     /** The process's one storage buffer, as Settings sees it. Its budget comes from the app ([StorageBudget]). */
     @Provides fun storageBuffer(storage: MediaStorage): StorageBuffer = storage
+
+    /** The process's one warm-up, which gets a start ready in the storage buffer before the player opens it. */
+    @Provides fun startWarmer(warmer: StorageWarmer): StartWarmer = warmer
 
     /** What this device plays, read once (each part the first time it is asked) and shared by every ranking. */
     @Provides

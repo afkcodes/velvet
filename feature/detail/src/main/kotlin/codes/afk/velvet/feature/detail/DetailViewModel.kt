@@ -10,10 +10,12 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -37,6 +40,10 @@ internal data class DetailRequest(val type: ContentType, val id: String, val ope
  * A title's page. The title's meta and the viewer's progress make the page and decide what Play plays; the releases of
  * that video are fetched while the page is shown, so Play starts at once with the first of them (the one the sources
  * list marks), and an episode starts with the first of its own.
+ *
+ * Once the viewer has stayed [WARM_AFTER_MILLIS] on the page, what Play starts is got ready ([PlayWarming]): a newer
+ * target or release replaces it. A release the warm-up finds refused or silent is passed over by Play, which takes the
+ * next that qualifies and gets that one ready; the sources list keeps its order, and marks what Play picks.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a new attempt, video or genre replaces the one in flight
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)
@@ -48,6 +55,7 @@ constructor(
     private val sources: TitleSources,
     private val marks: TitleMarks,
     private val clock: Clock,
+    private val warming: PlayWarming,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -63,7 +71,10 @@ constructor(
 
     /** The video "Choose another" asked the sources of; null once the sheet is closed, and then they are Play's. */
     private val sourcesFor = MutableStateFlow(request.opening.sourcesFor)
-    private val starts = Starts(viewModelScope, sources)
+    private val starts = Starts(viewModelScope, sources, request.type)
+
+    /** The releases of what Play plays that its warm-up found dead: Play passes them over. */
+    private val dead = MutableStateFlow(DeadReleases())
 
     private val title: Flow<TitleState> =
         combine(
@@ -115,16 +126,37 @@ constructor(
                 }
             }
 
+    /**
+     * The work the page does while it is shown, which changes nothing it shows: once the viewer has stayed
+     * [WARM_AFTER_MILLIS], what Play starts is got ready, again whenever that changes; a release that turns out dead is
+     * passed over, and the next is got ready.
+     */
+    private val warmingPlay: Flow<Unit> = flow {
+        emit(Unit)
+        delay(WARM_AFTER_MILLIS)
+        combine(target, targetSources, dead) { played, found, gone ->
+                playStartOf(played, found, gone, warming::qualifies)
+            }
+            .distinctUntilChanged()
+            .collectLatest { start ->
+                if (start != null && warming.warm(request.type, loadedName ?: request.id, start)) {
+                    dead.update { it.with(start.videoId, start.release.key) }
+                }
+            }
+    }
+
     private val live: Flow<LiveParts> =
         combine(
-            combine(shownSources, filter) { found, chosen ->
+            combine(shownSources, filter, dead) { found, chosen, gone ->
                 val shown = chosen.filter.takeIf { chosen.videoId == found?.videoId } ?: SourceFilter.All
-                SourcesPart(found?.videoId, sourcesContentOf(found, shown))
+                val pick = found?.let { warming.pick(it, gone) }
+                SourcesPart(found?.videoId, sourcesContentOf(found, shown, pick?.key))
             },
             combine(targetSources, more, ::Pair),
             marks.onMyList(request.type, request.id),
             starts.state,
-        ) { shown, (play, more), onMyList, starting ->
+            warmingPlay,
+        ) { shown, (play, more), onMyList, starting, _ ->
             LiveParts(play, shown, more, onMyList, starting)
         }
 
@@ -138,11 +170,11 @@ constructor(
                 DetailUiState.Loading,
             )
 
-    /** Play (or Resume): starts what [PlayUi] says, with its best release. */
+    /** Play (or Resume): starts what [PlayUi] says, with its best release (the next when its warm-up found it dead). */
     fun onPlay() {
         val video = target.value?.videoId ?: return
         val name = loadedName ?: return
-        starts.best(video, name, releasesOf(video), playsSaySo = true)
+        starts.best(video, name, releasesOf(video), playsSaySo = true) { warming.pick(it, dead.value) }
     }
 
     /** An episode: starts it with its best release, from where the viewer stopped in it. */

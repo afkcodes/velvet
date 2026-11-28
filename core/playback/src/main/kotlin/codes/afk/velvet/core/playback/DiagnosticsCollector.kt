@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import codes.afk.velvet.core.common.redactedHost
+import codes.afk.velvet.core.model.PlaybackRequest
 import java.util.Locale
 
 /**
@@ -53,7 +54,7 @@ internal class DiagnosticsCollector(
     private var externalSubtitles: Set<String> = emptySet()
 
     /** Every listener to register on the player. */
-    val listeners: List<AnalyticsListener> = listOf(video, audio, bandwidth, timing)
+    val listeners: List<AnalyticsListener> = listOf(video, audio, bandwidth, timing, parts.start)
 
     /** Forgets everything about the previous media; [request] is prepared next, at [atMs] on the player's clock. */
     fun reset(request: PlaybackRequest? = null, atMs: Long? = null) {
@@ -63,6 +64,7 @@ internal class DiagnosticsCollector(
         recent.reset()
         timing.reset(atMs)
         parts.reset()
+        parts.start.begin(request, atMs)
         // The link's host alone is kept (its path and query carry tokens), and a Tailscale host only as `tailnet`.
         host = request?.url?.let(TrackMapping::hostOf)?.let(::redactedHost)
         externalSubtitles = request?.subtitles.orEmpty().map { it.id }.toSet()
@@ -147,6 +149,7 @@ internal class DiagnosticsCollector(
             stalls = timing.stalls,
             stalledMs = timing.stalledMs(readings.nowMs),
             startupMs = timing.startupMs,
+            start = parts.start.timeline,
             storageAhead = parts.storage.ahead,
             connections = parts.readAhead.connections,
             measuringConnections = parts.readAhead.measuring,

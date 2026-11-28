@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.data.ChosenStream
+import codes.afk.velvet.core.model.ReleaseIdentity
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.playback.AudioTrackOption
@@ -9,7 +10,6 @@ import codes.afk.velvet.core.playback.PlaybackError
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerState
-import codes.afk.velvet.core.playback.ReleaseIdentity
 import codes.afk.velvet.core.playback.SubtitleTrackOption
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.testing.report

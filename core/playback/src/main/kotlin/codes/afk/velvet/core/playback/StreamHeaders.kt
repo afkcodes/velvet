@@ -6,6 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
+import codes.afk.velvet.core.model.PlaybackRequest
 
 /**
  * The add-on's request headers, applied to every request the player makes to the stream's host: the first request, each

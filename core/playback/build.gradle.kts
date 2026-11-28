@@ -27,6 +27,8 @@ dependencies {
     // DASH (.mpd), which some add-ons serve for ClearKey DRM content. Also found on the classpath by name.
     runtimeOnly(libs.androidx.media3.exoplayer.dash)
 
+    // The data layer's request mapping, so a test pins that the warm-up and the player file a release under one key.
+    testImplementation(projects.core.testing)
     testImplementation(libs.androidx.media3.decoder.ffmpeg)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

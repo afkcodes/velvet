@@ -6,6 +6,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import codes.afk.velvet.core.model.ClearKeyInfo
+import codes.afk.velvet.core.model.PlaybackRequest
+import codes.afk.velvet.core.model.ReleaseIdentity
 import codes.afk.velvet.core.model.StreamHints
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.model.Subtitle

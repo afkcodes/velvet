@@ -38,7 +38,20 @@ public data class Release(
      * runtime ([bitrateOf]); null when neither is known.
      */
     val bitrateBps: Long? = null,
+    /**
+     * Nothing says whether it is ready, but [addon] plays through a debrid service that may fetch first (see
+     * [Described.mayNeedDownload]): opening its link may make the service start downloading it.
+     */
+    val mayNeedDownload: Boolean = false,
 )
+
+/**
+ * Whether opening this release's link makes no service fetch anything: it is known ready, or its add-on plays without a
+ * debrid service that may fetch first. One not cached, or one [Release.mayNeedDownload] covers, is opened only when the
+ * viewer plays it: resolving its link starts the service downloading the torrent.
+ */
+public val Release.opensWithoutFetching: Boolean
+    get() = availability.cached != false && !mayNeedDownload
 
 /**
  * The release playing and what it needs of the connection, in bits per second: its own bitrate when known, else what
@@ -193,7 +206,13 @@ internal fun releasesOf(
     return releases.map { (release, detail) ->
         val traits = traitsOf(release.stream, detail)
         val mayNeedDownload = throughService && release.availability.cached == null
-        Described(release, detail, traits, fitOf(traits, device), mayNeedDownload)
+        Described(
+            release.copy(mayNeedDownload = mayNeedDownload),
+            detail,
+            traits,
+            fitOf(traits, device),
+            mayNeedDownload,
+        )
     }
 }
 

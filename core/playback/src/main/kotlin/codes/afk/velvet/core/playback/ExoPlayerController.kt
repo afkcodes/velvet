@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.playback
 
 import android.content.Context
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.C
@@ -10,6 +11,7 @@ import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.model.PlaybackRequest
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -34,6 +36,11 @@ import kotlinx.coroutines.launch
  * [parts] are the ones [player] was built with ([ExoPlayers.create]): the stats read the buffer, the downloads, the
  * tracks' bitrates and the Dolby Vision conversion from them. [readAhead] fills the storage buffer ahead of the media
  * prepared, while this controller lives.
+ *
+ * A start whose media sends no byte within [answerWithinMs] (its reads followed by [parts], so only the real engine's)
+ * is taken as a refused link ([PlaybackError.SourceUnavailable]), which the player's link recovery mends, and where the
+ * link last led is forgotten ([redirects]). A warm-up getting the media prepared ready stops ([warmer]): the player
+ * reads what it stored.
  */
 @OptIn(UnstableApi::class)
 internal class ExoPlayerController(
@@ -46,6 +53,9 @@ internal class ExoPlayerController(
     private val tuning: PlaybackTuning = PlaybackTuning(),
     private val parts: EngineParts = EngineParts(),
     private val readAhead: ReadAhead? = null,
+    private val redirects: RedirectMemory? = null,
+    private val warmer: StorageWarmer? = null,
+    answerWithinMs: Long? = null,
 ) : PlayerController {
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val ownScope = CoroutineScope(scope.coroutineContext + job)
@@ -78,6 +88,23 @@ internal class ExoPlayerController(
         PictureAreaWatch(ownScope, { player.currentPosition }, { player.playbackState == Player.STATE_READY }, logger)
             .also(player::addListener)
     private var released = false
+
+    /** The link of the media prepared last, kept only to forget where it led when it answers nothing. */
+    private var link: Uri? = null
+
+    /** Waits for the first byte of the media prepared last, while it buffers with nothing else wrong. */
+    private val answers = answerWithinMs?.let { withinMs ->
+        val waiting = {
+            player.playbackState == Player.STATE_BUFFERING && player.playerError == null && !parts.start.hasAnswer
+        }
+        AnswerWatch(ownScope, withinMs, waiting) {
+            // Never the link itself: it carries credentials.
+            logger.warn(TAG, "no answer from the link in ${withinMs / MS_PER_SECOND} s: taken as refused")
+            link?.let { redirects?.forget(it) }
+            player.stop()
+            machine.onRefused(PlaybackError.SourceUnavailable(httpCode = null))
+        }
+    }
 
     init {
         readAhead?.open()
@@ -156,15 +183,21 @@ internal class ExoPlayerController(
         collector.reset(request, atMs = preparedAtMs)
         cueTracker.reset()
         pictureWatch.onNewMedia()
+        link = request.url.toUri()
         val item = MediaItems.of(request)
+        val key = item.localConfiguration?.customCacheKey
+        // A warm-up of this media stops now: the player reads what it stored, and fetches the rest itself.
+        key?.let { warmer?.yieldTo(it) }
         if (ExoPlayers.canPlay(item)) {
             player.setMediaItem(item, request.startPositionMs)
             player.prepare()
             machine.onNewMedia()
-            readAhead?.follow(ownScope, item.localConfiguration?.customCacheKey, request.url, machine.state)
+            answers?.start()
+            readAhead?.follow(ownScope, key, request.url, machine.state)
         } else {
             // Never the link itself: it carries credentials.
             logger.warn(TAG, "prepare: the player has no module for this kind of link")
+            answers?.cancel()
             player.clearMediaItems()
             readAhead?.stop()
             machine.onNewMedia()
@@ -199,12 +232,14 @@ internal class ExoPlayerController(
     override fun retry() {
         player.prepare()
         machine.onRetry()
+        answers?.start()
     }
 
     override fun release() {
         if (released) return
         positionAtRelease = player.currentPosition
         released = true
+        answers?.cancel()
         machine.detach()
         player.removeListener(cueTracker)
         cueTracker.reset()
@@ -218,12 +253,21 @@ internal class ExoPlayerController(
         player.release()
     }
 
-    private companion object {
-        val sessionCount = AtomicInteger()
-        const val TAG = "PlayerController"
-        const val PROGRESS_PERIOD_MS = 250L
-        const val DIAGNOSTICS_PERIOD_MS = 1_000L
-        const val SPEED_TICK_MS = 1_000L
+    companion object {
+        /**
+         * How long a start waits for its media's first byte before taking the link as refused: a debrid resolver asking
+         * its service for a download link answers within a few seconds, while Media3 alone would wait 10 s to connect,
+         * 20 s for each read and retry for half a minute more. The player's link recovery then opens the link again,
+         * then asks the add-ons for a fresh one, then offers the next release.
+         */
+        const val NO_ANSWER_MS: Long = 8_000L
+
+        private val sessionCount = AtomicInteger()
+        private const val TAG = "PlayerController"
+        private const val PROGRESS_PERIOD_MS = 250L
+        private const val DIAGNOSTICS_PERIOD_MS = 1_000L
+        private const val SPEED_TICK_MS = 1_000L
+        private const val MS_PER_SECOND = 1_000L
     }
 }
 

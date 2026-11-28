@@ -17,7 +17,12 @@ public class FakeNetworkMonitor(initiallyOnline: Boolean = true, initialKind: Tr
     /** Set `value` to move to another kind of network, or to none. */
     public val kind: MutableStateFlow<Transport?> = MutableStateFlow(initialKind)
 
+    /** Set `value` to move onto a network that costs by the byte (mobile data), or off it. */
+    public val metered: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
     override val isOnline: Flow<Boolean> = online
 
     override val transport: Flow<Transport?> = kind
+
+    override val isMetered: Flow<Boolean> = metered
 }

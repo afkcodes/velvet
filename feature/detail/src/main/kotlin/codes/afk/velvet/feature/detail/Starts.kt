@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.model.ContentType
+import kotlin.time.ComparableTimeMark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,7 +20,11 @@ internal const val STILL_LOOKING_MILLIS = 8_000L
  * Starting a video from the page: the one start under way (a new one replaces it), and what came of it. A start hands
  * the release to the player through [sources] and then says [Starting.Open], which the screen turns into the player.
  */
-internal class Starts(private val scope: CoroutineScope, private val sources: TitleSources) {
+internal class Starts(
+    private val scope: CoroutineScope,
+    private val sources: TitleSources,
+    private val type: ContentType,
+) {
     private val current = MutableStateFlow<Starting?>(null)
     private var job: Job? = null
 
@@ -26,21 +32,29 @@ internal class Starts(private val scope: CoroutineScope, private val sources: Ti
     val state: StateFlow<Starting?> = current
 
     /**
-     * Starts [videoId] of the title called [title] with the first of [releases] as soon as one has arrived: for what
-     * Play plays, the very first row of the sources list. With none once every add-on has answered, an episode says
-     * [Starting.NothingToPlay]; Play says so itself ([PlayStatus.NothingToPlay]) when [playsSaySo].
+     * Starts [videoId] of the title called [title] with what [pick] chooses of [releases] as soon as they are decided:
+     * the first, the very first row of the sources list, unless Play's warm-up found it dead (see [playPick]). With
+     * none once every add-on has answered, an episode says [Starting.NothingToPlay]; Play says so itself
+     * ([PlayStatus.NothingToPlay]) when [playsSaySo]. The start's timeline runs from now, the tap.
      */
-    fun best(videoId: String, title: String, releases: Flow<VideoSources>, playsSaySo: Boolean) {
+    fun best(
+        videoId: String,
+        title: String,
+        releases: Flow<VideoSources>,
+        playsSaySo: Boolean,
+        pick: (VideoSources) -> Release? = { it.releases.firstOrNull() },
+    ) {
+        val tapped = sources.tapped()
         replace {
             current.value = Starting.Finding(videoId)
             val slow = launch {
                 delay(STILL_LOOKING_MILLIS)
                 current.update { if (it is Starting.Finding && it.videoId == videoId) it.copy(slow = true) else it }
             }
-            val best = releases.firstOrNull { it.isDecided }?.releases?.firstOrNull()
+            val best = releases.firstOrNull { it.isDecided }?.let(pick)
             slow.cancel()
             when {
-                best != null -> open(videoId, title, best)
+                best != null -> open(videoId, title, best, tapped)
                 playsSaySo -> current.value = null
                 else -> current.value = Starting.NothingToPlay(videoId)
             }
@@ -49,7 +63,8 @@ internal class Starts(private val scope: CoroutineScope, private val sources: Ti
 
     /** Starts [release] of [videoId], chosen from the sources. */
     fun chosen(videoId: String, title: String, release: Release) {
-        replace { open(videoId, title, release) }
+        val tapped = sources.tapped()
+        replace { open(videoId, title, release, tapped) }
     }
 
     /** The screen opened the player for [Starting.Open], or the viewer dismissed [Starting.NothingToPlay]. */
@@ -57,8 +72,8 @@ internal class Starts(private val scope: CoroutineScope, private val sources: Ti
         current.update { it as? Starting.Finding }
     }
 
-    private suspend fun open(videoId: String, title: String, release: Release) {
-        sources.choose(videoId, title, release)
+    private suspend fun open(videoId: String, title: String, release: Release, tapped: ComparableTimeMark) {
+        sources.choose(type, videoId, title, release, tapped)
         current.value = Starting.Open(videoId)
     }
 

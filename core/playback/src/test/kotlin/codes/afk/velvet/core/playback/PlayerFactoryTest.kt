@@ -3,6 +3,7 @@ package codes.afk.velvet.core.playback
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

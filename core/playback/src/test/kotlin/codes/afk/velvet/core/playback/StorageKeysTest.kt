@@ -1,6 +1,8 @@
 package codes.afk.velvet.core.playback
 
 import codes.afk.velvet.core.model.ClearKeyInfo
+import codes.afk.velvet.core.model.PlaybackRequest
+import codes.afk.velvet.core.model.ReleaseIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
