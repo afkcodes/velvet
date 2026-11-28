@@ -2,12 +2,10 @@ package codes.afk.velvet.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import codes.afk.velvet.core.designsystem.component.ArtShades
 import codes.afk.velvet.core.designsystem.component.ShadeStop
 import codes.afk.velvet.core.designsystem.component.SheetDims
 import codes.afk.velvet.core.designsystem.frost.Frost
-import codes.afk.velvet.core.designsystem.frost.GlassRecipe
 import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -158,21 +156,56 @@ class ContrastTest {
     }
 
     @Test
-    fun theSheetOverTheFilmKeepsEveryWordAtAaOverAnAllWhiteFrameDownToTheFirstRowOfAnUntitledSheet() {
-        // The player's sheet frosts the film with the sheet's dim on it (`sheetDim`), as the mock's `.sheet` frosts its
-        // `.scrim`, under its own stronger tint (`GlassStyle.SheetOverFilm`). The worst case is a frame that is all
-        // white and the first row of an untitled sheet (More): its top stands 21 dp under the glass's (8 over the grab,
-        // the grab's 5, 8 under it), on a glass 323 dp tall in the POCO's landscape (295 shown, 28 under the screen),
-        // where the sheen is still near its brightest.
-        val recipe = Frost.SheetOverFilmGlass
-        val dimmed = SheetDims.Dim.copy(alpha = SheetDims.DIM).compositeOver(Color.White)
-        val glass = recipe.tint.compositeOver(dimmed)
-        val firstRow = sheenAt(recipe, FIRST_ROW_DP / OVER_FILM_GLASS_DP).compositeOver(glass)
-        val top = recipe.sheen.first().second.compositeOver(glass)
-        assertContrast(BODY, VelvetColors.fg, top, "a sheet's title over a white film")
-        assertContrast(BODY, VelvetColors.fg, firstRow, "a sheet's first row over a white film")
-        assertContrast(BODY, VelvetColors.fg2, firstRow, "its secondary words over a white film")
-        assertContrast(BODY, VelvetColors.fg3, firstRow, "its value or meaning over a white film")
+    fun theFilmsFrostIsTheLowestTintThatKeepsEveryWordAtAaAndTheFilmIsDimmedAsAPageUnderAPush() {
+        // The owner's "real frost, not a grey slab" (2026-11-28): the panel's quiet words are secondary, which lets the
+        // tint come down from .82 to .77, the least that holds every word below at 4.5:1 over a white frame.
+        assertEquals(.77f, Frost.SheetOverFilmGlass.tint.alpha, .005f)
+        assertEquals(.26f, SheetDims.FILM_DIM, .001f)
+        // A step lower and the segment's words not chosen, which set it, fall under AA.
+        val lower = Frost.SheetOverFilmGlass.tint.copy(alpha = .75f)
+        val glass = filmGlass(Color.White, TOP_SHEEN, lower)
+        assertTrue(contrast(VelvetColors.fg2, VelvetColors.chromeInlay.compositeOver(glass)) < BODY)
+    }
+
+    @Test
+    fun everyWordOnThePlayersSheetOverTheFilmPassesAtTheGlasssBrightestOverAWhiteFrameAndATypicalOne() {
+        // The worst place: the glass's top, under the sheen's brightest, over a frame that is all white, dimmed under
+        // the sheet (`sheetDim`) and frosted (blur and saturation leave white white). A typical frame passes with room.
+        val type = VelvetTypography(FormFactor.Phone)
+        val player = type.player
+        // The sheet's quiet ink over the film (`SheetInk.quiet`, `SheetInk.segmentRest`): secondary.
+        val quiet = VelvetColors.fg2
+        for ((name, frame) in mapOf("a white frame" to Color.White, "a typical frame" to TypicalFrame)) {
+            val glass = filmGlass(frame, TOP_SHEEN)
+            val words =
+                mapOf(
+                    "the panel's name (sectionTitle)" to type.sectionTitle.color,
+                    "a row's words (sheetAction)" to type.sheetAction.color,
+                    "a delay's value (sheetHeadTitle)" to type.sheetHeadTitle.color,
+                    "a row's value (sheetValue)" to quiet,
+                    "a choice's meaning, a switch's line (rowDetail)" to quiet,
+                    "a title's line, why the switches can't act (sheetExplainer)" to quiet,
+                    "a switch that can't act (sheetAction, quiet)" to quiet,
+                    "a list's name (eyebrow)" to type.eyebrow.color,
+                    "a release's badge (badge)" to type.badge.color,
+                    "an episode's title (episodeTitle)" to player.episodeTitle.color,
+                    "an episode's number (episodeNumber)" to quiet,
+                    "an episode's length (episodeMeta)" to quiet,
+                    "a fact's name (statName)" to quiet,
+                    "a fact (statValue)" to player.statValue.color,
+                )
+            for ((what, ink) in words) assertContrast(BODY, ink, glass, "$what over $name")
+            val inlay = VelvetColors.chromeInlay.compositeOver(glass)
+            assertContrast(BODY, quiet, inlay, "a season not chosen over $name")
+            assertContrast(BODY, VelvetColors.chrome, VelvetColors.chromeOnGlass.compositeOver(inlay), "the chosen")
+            val playing = VelvetColors.chrome.copy(alpha = PLAYING_ROW).compositeOver(glass)
+            assertContrast(BODY, player.episodeMetaOn.color, playing, "the episode playing's line over $name")
+            assertContrast(BODY, VelvetColors.fg, playing, "its number and title over $name")
+            // Glyphs, at 3:1: a row's, the seasons' picker's, the way back's on its circle.
+            assertContrast(LARGE, VelvetColors.fg2, glass, "a row's glyph over $name")
+            assertContrast(LARGE, VelvetColors.chrome2, inlay, "the picker's glyph over $name")
+            assertContrast(LARGE, VelvetColors.chrome, VelvetColors.line.compositeOver(glass), "the way back")
+        }
     }
 
     @Test
@@ -183,13 +216,13 @@ class ContrastTest {
         assertContrast(BODY, VelvetColors.fg3, top, "a sheet's quietest words over the page")
     }
 
-    /** The recipe's sheen at [fraction] of the glass's height, between the stops it stands between. */
-    private fun sheenAt(recipe: GlassRecipe, fraction: Float): Color {
-        val stops = recipe.sheen
-        val after = stops.indexOfFirst { it.first >= fraction }.coerceAtLeast(1)
-        val (from, a) = stops[after - 1]
-        val (to, b) = stops[after]
-        return lerp(a, b, ((fraction - from) / (to - from)).coerceIn(0f, 1f))
+    /**
+     * The player's sheet over [frame]: the frame dimmed as the sheet dims it, under the glass's [tint] and its sheen at
+     * [sheen]. Blur and saturation are left out: they leave a frame of one colour as it is.
+     */
+    private fun filmGlass(frame: Color, sheen: Float, tint: Color = Frost.SheetOverFilmGlass.tint): Color {
+        val dimmed = SheetDims.Dim.copy(alpha = SheetDims.FILM_DIM).compositeOver(frame)
+        return Color.White.copy(alpha = sheen).compositeOver(tint.compositeOver(dimmed))
     }
 
     private fun Color.dimmed(brightness: Float = DIMMED): Color =
@@ -204,11 +237,14 @@ class ContrastTest {
         const val LOUPE_DIMMED = 0.62f
         const val DEPTH_DIMMED = 0.70f
 
-        /** The top of an untitled sheet's first row, under its glass's top. */
-        const val FIRST_ROW_DP = 21f
+        /** The sheen at the glass's top, its brightest (`Frost.SheetGlass`). */
+        const val TOP_SHEEN = .06f
 
-        /** The sheet's glass over the film in the POCO's landscape: 295 dp shown, 28 of its foot under the screen. */
-        const val OVER_FILM_GLASS_DP = 323f
+        /** The episode playing's row: the chrome at 8 %. */
+        const val PLAYING_ROW = .08f
+
+        /** A frame of a film as it usually is: a mid grey-blue, brighter than most. */
+        val TypicalFrame = Color(0xFF6B7B88)
 
         /** A sheet's glass (`GlassStyle.Sheet`): `#161619` at 74 %. */
         val SheetGlass = Color(0xFF161619).copy(alpha = 0.74f)

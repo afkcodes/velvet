@@ -2,6 +2,7 @@ package codes.afk.velvet.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -32,11 +34,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.Swatch
+import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlinx.collections.immutable.ImmutableList
 
@@ -60,19 +65,49 @@ public class SheetChoice(
 
 /**
  * A setting's name at the head of its sheet, set as a section's, and what it does under it ([line]): the mock's
- * `.sheet2 h3` and `.sub`.
+ * `.sheet2 h3` and `.sub`. At the head of a sheet shown in the place of the one it was opened from, the way [back] to
+ * it (the sheet's own, [SheetContent.back]) stands before the name: a 36 dp circle over the rows' glyphs, the name then
+ * as far in as the rows' words.
  */
 @Composable
-public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String? = null) {
+public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String? = null, back: SheetBack? = null) {
     val type = VelvetTheme.typography
-    Column(
+
+    Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = SheetDims.TitleSide)
-            .padding(top = SheetDims.TitleTop, bottom = SheetDims.TitleFoot)
+            .padding(start = if (back != null) SheetDims.BackStart else SheetDims.TitleSide, end = SheetDims.TitleSide)
+            .padding(top = SheetDims.TitleTop, bottom = SheetDims.TitleFoot),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(title, style = type.sectionTitle, maxLines = 1)
-        line?.let { BasicText(it, Modifier.padding(top = SheetDims.TitleGap), style = type.sheetExplainer) }
+        if (back != null) {
+            SheetBackButton(back)
+            Spacer(Modifier.width(SheetDims.BackTitleGap))
+        }
+        Column(Modifier.weight(1f)) {
+            BasicText(title, style = type.sectionTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            line?.let {
+                BasicText(
+                    it,
+                    Modifier.padding(top = SheetDims.TitleGap),
+                    style = type.sheetExplainer.copy(color = SheetInk.quiet),
+                )
+            }
+        }
+    }
+}
+
+/** The way back: the heading's round button (`VelvetColors.line`) with the left chevron, as the pages' Back has it. */
+@Composable
+private fun SheetBackButton(back: SheetBack) {
+    Box(
+        Modifier.pressable(back.onClick, contentDescription = back.label)
+            .size(SheetDims.BackSize)
+            .background(VelvetColors.line, VelvetShapes.circle)
+            .testTag("sheet:back"),
+        contentAlignment = Alignment.Center,
+    ) {
+        VelvetIcon(RemixIcon.ChevronLeft, null, Modifier.size(SheetDims.BackGlyph), tint = VelvetColors.chrome)
     }
 }
 
@@ -86,7 +121,9 @@ public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier 
     val scroll = rememberScrollState()
     val place = remember { SelectedPlace() }
     LaunchedEffect(place.known) { if (place.known) scroll.scrollTo(place.centred()) }
-    Column(modifier.fillMaxWidth().onSizeChanged { place.viewport = it.height }.verticalScroll(scroll)) {
+    Column(
+        modifier.fillMaxWidth().onSizeChanged { place.viewport = it.height }.scrollFade(scroll).verticalScroll(scroll)
+    ) {
         ChoiceGroup(choices, onSelectedPlace = place::row)
         Spacer(Modifier.height(sheetFoot()))
     }
@@ -169,10 +206,14 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
                 choice.tag?.let { ChoiceTag(it) }
             }
             choice.meaning?.let {
-                BasicText(it, Modifier.padding(top = SheetDims.PickMeaningGap), style = type.rowDetail)
+                BasicText(
+                    it,
+                    Modifier.padding(top = SheetDims.PickMeaningGap),
+                    style = type.rowDetail.copy(color = SheetInk.quiet),
+                )
             }
         }
-        choice.value?.let { BasicText(it, style = type.sheetValue, maxLines = 1) }
+        choice.value?.let { BasicText(it, style = type.sheetValue.copy(color = SheetInk.quiet), maxLines = 1) }
         if (choice.selected) {
             VelvetIcon(RemixIcon.Check, null, Modifier.size(SheetDims.PickTick), active = true, tint = VelvetColors.fg)
         } else if (choice.value != null) {

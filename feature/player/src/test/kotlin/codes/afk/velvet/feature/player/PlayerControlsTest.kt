@@ -214,6 +214,52 @@ internal class PlayerControlsTest : PlayerViewModelTestBase() {
         }
     }
 
+    @Test
+    fun `a panel opened from another goes back to it, and then closes`() = runPlayerTest {
+        choose()
+        val model = viewModel()
+        model.state.observe {
+            expectMostRecentItem()
+            model.controls.onOpenPanel(PlayerPanel.Menu)
+            model.controls.onOpenPanel(PlayerPanel.Sleep)
+            expectMostRecentItem().let {
+                assertEquals(PlayerPanel.Sleep, it.panel)
+                assertEquals(PlayerPanel.Menu, it.panelFrom)
+            }
+
+            model.controls.onPanelBack()
+            expectMostRecentItem().let {
+                assertEquals(PlayerPanel.Menu, it.panel)
+                assertEquals(PlayerPanel.None, it.panelFrom)
+            }
+
+            model.controls.onPanelBack()
+            assertEquals(PlayerPanel.None, expectMostRecentItem().panel)
+        }
+    }
+
+    @Test
+    fun `a delay opened from the audio goes back to the audio, and a panel opened by itself has nowhere to go back`() =
+        runPlayerTest {
+            choose()
+            val model = viewModel()
+            model.state.observe {
+                expectMostRecentItem()
+                model.controls.onOpenPanel(PlayerPanel.Audio)
+                assertEquals(PlayerPanel.None, expectMostRecentItem().panelFrom)
+                model.controls.onOpenPanel(PlayerPanel.AudioDelay)
+                assertEquals(PlayerPanel.Audio, expectMostRecentItem().panelFrom)
+
+                model.controls.onClosePanel()
+                expectMostRecentItem().let {
+                    assertEquals(PlayerPanel.None, it.panel)
+                    assertEquals(PlayerPanel.None, it.panelFrom)
+                }
+                model.controls.onOpenPanel(PlayerPanel.Speed)
+                assertEquals(PlayerPanel.None, expectMostRecentItem().panelFrom)
+            }
+        }
+
     // --- lock -----------------------------------------------------------------------------------------------------
 
     @Test

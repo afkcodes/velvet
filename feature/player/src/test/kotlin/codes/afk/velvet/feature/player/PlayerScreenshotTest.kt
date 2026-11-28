@@ -69,7 +69,7 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
-    fun subtitlesAndAudioOnTheSheetCentredOverTheFilm() {
+    fun subtitlesAndAudioOnThePanelAtTheRightWithTheFilmWhereItWas() {
         show(PhoneSamples.tracksPanel)
         capture("phone-player-panel")
     }
@@ -111,7 +111,13 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
-    fun sleepTimer() {
+    fun moreOverABrightFrameKeepsItsWordsReadableAndShowsTheFilmThroughItsFrost() {
+        show(PhoneSamples.more, phoneLive(bright = true))
+        capture("phone-player-more-bright")
+    }
+
+    @Test
+    fun theSleepTimerOpenedFromMoreTakesItsPlaceWithTheWayBack() {
         show(PhoneSamples.sleep)
         capture("phone-player-sleep")
     }
@@ -295,30 +301,6 @@ class PlayerPhoneScreenshotTest : ScreenshotTest() {
         val style = SubtitleStyle(size = SubtitleSize.Huge, color = SubtitleColor.Cyan, edge = SubtitleEdge.None)
         show(PhoneSamples.playing.copy(controlsVisible = false, subtitleStyle = style), phoneLive(*AssSamples.cues))
         capture("phone-player-subtitles-ass")
-    }
-}
-
-/**
- * The player's sheet on the phone held upright (393 x 873 dp at 2.75x): full width, as the app's sheets are, where in
- * landscape it is centred over the film at most 600 dp wide.
- */
-@Config(qualifiers = "w393dp-h873dp-port-440dpi")
-class PlayerPhonePortraitScreenshotTest : ScreenshotTest() {
-    @Before
-    fun glassAndArt() {
-        installFakeArtwork(ApplicationProvider.getApplicationContext())
-        allowWindowBlurs()
-    }
-
-    @Test
-    fun subtitlesAndAudioTakeTheWholeWidthUpright() {
-        compose.setContent {
-            VelvetTheme(FormFactor.Phone) {
-                PlayerPhoneScreen(PhoneSamples.tracksPanel, phoneLive(), NoActions, SampleLevels)
-            }
-        }
-        compose.waitForIdle()
-        capture("phone-player-panel-portrait")
     }
 }
 

@@ -9,6 +9,8 @@ internal data class Local(
     val controlsVisible: Boolean = true,
     val lock: LockUi = LockUi(),
     val panel: PlayerPanel = PlayerPanel.None,
+    /** The panel [panel] was opened from, which its way back returns to; None for a panel opened by itself. */
+    val panelFrom: PlayerPanel = PlayerPanel.None,
     val statsOn: Boolean = false,
     val scrubbing: Boolean = false,
     val noStream: Boolean = false,

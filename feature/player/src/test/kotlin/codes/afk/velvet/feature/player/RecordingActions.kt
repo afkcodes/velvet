@@ -24,6 +24,8 @@ internal class RecordingActions(pip: Boolean = true) {
 
                     override fun onOpenPanel(panel: PlayerPanel) = note("open(${panel.name})")
 
+                    override fun onPanelBack() = note("panelBack")
+
                     override fun onClosePanel() = note("closePanel")
 
                     override fun onToggleStats() = note("stats")

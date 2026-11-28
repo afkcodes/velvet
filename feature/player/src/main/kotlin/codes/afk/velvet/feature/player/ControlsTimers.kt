@@ -30,6 +30,11 @@ private data class IdleKey(
         get() = panel != PlayerPanel.None || scrubbing
 }
 
+/** A scrub is under way (or over): the controls stay while it is ([hideWhenIdle]). */
+internal fun ControlsModel.scrubbing(on: Boolean) {
+    local.update { it.copy(scrubbing = on, interactions = it.interactions + 1) }
+}
+
 /** Unlocks once the lock has been held for [UNLOCK_HOLD_MILLIS]; letting go sooner starts it over. */
 internal suspend fun ControlsModel.unlockWhenHeld() {
     local

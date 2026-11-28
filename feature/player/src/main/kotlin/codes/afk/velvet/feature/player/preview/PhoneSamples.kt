@@ -50,12 +50,13 @@ private const val CREDITS_POSITION_MS = MOCK_DURATION_MS * 92 / 100
 
 /**
  * The phone's made-up film, where the mock has it (or [inTheCredits]): lit, so the glass has something to blur. With
- * [bars], encoded with black bars around its picture in a 16:9 frame.
+ * [bars], encoded with black bars around its picture in a 16:9 frame; [bright], a sunlit frame, nearly white.
  */
 internal fun phoneLive(
     vararg cues: SubtitleCue,
     inTheCredits: Boolean = false,
     bars: PictureArea? = null,
+    bright: Boolean = false,
 ): PreviewLive =
     PreviewLive(
         if (inTheCredits) CREDITS_POSITION_MS else MOCK_POSITION_MS,
@@ -64,6 +65,7 @@ internal fun phoneLive(
         cues.toList(),
         lamps = true,
         bars = bars,
+        bright = bright,
     )
 
 /**
@@ -133,13 +135,14 @@ internal object PhoneSamples {
     val withChapters = playing.copy(chapters = ChaptersUi(chapters, CURRENT_CHAPTER))
     val moreWithChapters = withChapters.copy(panel = PlayerPanel.Menu)
 
-    /** The episode's chapters opened from More, on the sheet. */
-    val chaptersSheet = withChapters.copy(panel = PlayerPanel.Chapters)
+    /** The episode's chapters opened from More, in its place. */
+    val chaptersSheet = withChapters.copy(panel = PlayerPanel.Chapters, panelFrom = PlayerPanel.Menu)
 
-    /** A file with three chapters, the second (unnamed) playing: the sheet holds them whole. */
+    /** A file with three chapters, the second (unnamed) playing, opened from More: the sheet holds them whole. */
     val fewChapters =
         playing.copy(
             panel = PlayerPanel.Chapters,
+            panelFrom = PlayerPanel.Menu,
             chapters =
                 ChaptersUi(
                     chapterRowsOf(
@@ -160,6 +163,7 @@ internal object PhoneSamples {
     val manyChapters =
         playing.copy(
             panel = PlayerPanel.Chapters,
+            panelFrom = PlayerPanel.Menu,
             chapters =
                 ChaptersUi(
                     chapterRowsOf(
@@ -224,9 +228,17 @@ internal object PhoneSamples {
     val speed = playing.copy(panel = PlayerPanel.Speed, tuning = TuningUi(speed = FAST))
     val fit = playing.copy(panel = PlayerPanel.Fit, tuning = TuningUi(fit = PictureFit.Fit))
     val more = playing.copy(panel = PlayerPanel.Menu, tuning = TuningUi(subtitleDelayMs = SUBTITLE_DELAY))
-    val sleep = playing.copy(panel = PlayerPanel.Sleep)
-    val audioDelay = playing.copy(panel = PlayerPanel.AudioDelay, tuning = TuningUi(audioDelayMs = AUDIO_DELAY))
-    val about = playing.copy(panel = PlayerPanel.About)
+    /** Opened from More, in its place, with the way back to it. */
+    val sleep = playing.copy(panel = PlayerPanel.Sleep, panelFrom = PlayerPanel.Menu)
+
+    /** Opened from the audio's list on Subtitles & Audio. */
+    val audioDelay =
+        playing.copy(
+            panel = PlayerPanel.AudioDelay,
+            panelFrom = PlayerPanel.Audio,
+            tuning = TuningUi(audioDelayMs = AUDIO_DELAY),
+        )
+    val about = playing.copy(panel = PlayerPanel.About, panelFrom = PlayerPanel.Menu)
 
     val starting =
         playing.copy(

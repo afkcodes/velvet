@@ -16,14 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
-import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
@@ -73,9 +71,7 @@ internal val ControlsFoot = 112.dp
 /**
  * The controls over the picture (the mock's `player.html`): back, the title, picture-in-picture (where the device has
  * it) and the lock along the top; the two jumps and play in the middle; the times, the scrub bar and the options bar at
- * the foot. Every button is glass over the picture. While a menu's sheet is up they stay, under its dim, but for the
- * jumps and play, which step aside on `Feels.Fade` as they did for the popovers: the sheet rises where they stand, and
- * would leave the tops of their circles showing over its edge.
+ * the foot. Every button is glass over the picture. While a menu is up they are away ([PhoneLook.controls]).
  */
 @Composable
 internal fun PhoneControls(
@@ -87,9 +83,8 @@ internal fun PhoneControls(
 ) {
     Box(modifier.fillMaxSize().testTag("player:controls")) {
         TopRow(state, actions, chrome.picture)
-        Appearing(Unit.takeIf { state.sheetPanel == null }, Feels.Fade) { _, shown ->
-            Transport(state, actions, chrome.picture, Modifier.graphicsLayer { alpha = shown() })
-        }
+        Transport(state, actions, chrome.picture)
+
         Column(
             Modifier.align(Alignment.BottomCenter).padding(start = BottomSide, end = BottomSide, bottom = BottomFoot),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -97,6 +92,7 @@ internal fun PhoneControls(
             PhoneScrubber(
                 live,
                 state.chapters.list,
+                state.isPlaying,
                 actions.transport::onScrubStart,
                 actions.transport::onScrubEnd,
                 Modifier.fillMaxWidth(),

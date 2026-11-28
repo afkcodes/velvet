@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
@@ -23,13 +24,13 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 /**
- * The sheet over a backdrop that changes many times a second, as the player's copy of its film does (twelve a second):
+ * The player's panel over a backdrop that changes many times a second, as its copy of the film does (twelve a second):
  * each new frame behind is drawn into the glass on the render thread, and nothing on the sheet is composed again for
  * it.
  */
 @Config(qualifiers = "w873dp-h393dp-land-440dpi")
 class SheetOverMovingBackdropTest : PhoneScreenshotTest() {
-    private val sheet = SheetState()
+    private val sheet = SheetState(GlassStyle.SheetOverFilm)
 
     /** The film's frame: read only while drawing, as the player's copy is. */
     private val frame = mutableIntStateOf(0)
@@ -52,7 +53,7 @@ class SheetOverMovingBackdropTest : PhoneScreenshotTest() {
                             }
                         )
                     }
-                    SheetHost(sheet, film, widest = SheetWidth.OverFilm)
+                    SheetHost(sheet, film, placement = SheetPlacement.Side)
                 }
             }
         }

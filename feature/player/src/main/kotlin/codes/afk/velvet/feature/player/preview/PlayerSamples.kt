@@ -54,6 +54,10 @@ import kotlinx.coroutines.flow.StateFlow
 
 private const val SECOND = 1_000L
 private val FRAME_COLOURS = listOf(Color(0xFF1B3B4B), Color(0xFF2F5560), Color(0xFF0F1D26))
+
+/** A sunlit frame: warm light, a peach glow and a pale sky, about as bright as a film gets. */
+private val BRIGHT_FRAME_COLOURS = listOf(Color(0xFFFFF4D6), Color(0xFFFFD2B3), Color(0xFFBFE3F7))
+
 private const val MINUTE = 60 * SECOND
 private const val SAMPLE_POSITION_MS = 43 * MINUTE + 22 * SECOND
 private const val SAMPLE_BUFFERED_MS = 45 * MINUTE
@@ -92,7 +96,10 @@ internal class PreviewLive(
     cues: List<SubtitleCue> = emptyList(),
     private val lamps: Boolean = false,
     private val bars: PictureArea? = null,
+    bright: Boolean = false,
 ) : PlayerLive {
+    private val frame = if (bright) BRIGHT_FRAME_COLOURS else FRAME_COLOURS
+
     override val progress: StateFlow<PlaybackProgress> =
         MutableStateFlow(PlaybackProgress(positionMs, bufferedMs, durationMs))
 
@@ -102,7 +109,7 @@ internal class PreviewLive(
     override fun Video(fit: PictureFit, modifier: Modifier) {
         val picture = bars
         if (picture == null) {
-            Box(modifier.background(Brush.linearGradient(FRAME_COLOURS)).drawBehind { if (lamps) drawLamps() })
+            Box(modifier.background(Brush.linearGradient(frame)).drawBehind { if (lamps) drawLamps() })
         } else {
             FittedFrame(SAMPLE_FRAME, picture, fit, modifier.background(Color.Black)) {
                 Spacer(Modifier.fillMaxSize().drawBehind { drawBarredFrame(picture, lamps) })
@@ -113,12 +120,6 @@ internal class PreviewLive(
     /** The made-up frame is drawn by the screen itself, so its copy is simply the frame again. */
     @Composable
     override fun Still(wanted: Boolean, modifier: Modifier) {
-        Video(PictureFit.Fit, modifier)
-    }
-
-    /** Held, the made-up frame is the frame again: it never moves. */
-    @Composable
-    override fun HeldStill(modifier: Modifier) {
         Video(PictureFit.Fit, modifier)
     }
 
@@ -155,6 +156,8 @@ private object NoControls : ControlsActions {
     override fun onInteraction() = Unit
 
     override fun onOpenPanel(panel: PlayerPanel) = Unit
+
+    override fun onPanelBack() = Unit
 
     override fun onClosePanel() = Unit
 

@@ -44,10 +44,16 @@ internal object Frost {
         )
 
     /**
-     * A sheet over the player's film: the sheet's glass with its tint at .82, the least that keeps its tertiary words
-     * at 4.5:1 on the first row of an untitled sheet (More) over a frame that is all white, dimmed under the sheet.
+     * The player's sheet and panel over the film (the owner, 2026-11-28: "real frost, not a grey slab"): the sheet's
+     * glass, its blur 24 so the film's shapes still move in it and its saturation 1.8 so their colours come through,
+     * over the film dimmed by [codes.afk.velvet.core.designsystem.component.SheetDims.FILM_DIM], its tint at .77: the
+     * least that keeps every word on it at 4.5:1 at its brightest (the sheen's top) over a frame that is all white, its
+     * quiet words being secondary there. The words that set it are a season's segment not chosen, on the segments' 6 %
+     * capsule (4.5:1), and the chosen one's on its 12 % pill (5.0:1). The film shows through at 17 % of its light,
+     * where it showed at 9 % under the .82 of tertiary words and the full sheet's dim.
      */
-    val SheetOverFilmGlass: GlassRecipe = SheetGlass.copy(tint = Color(0xFF161619).copy(alpha = .82f))
+    val SheetOverFilmGlass: GlassRecipe =
+        SheetGlass.copy(blur = 24.dp, saturation = 1.8f, tint = Color(0xFF161619).copy(alpha = .77f))
 
     /** What glass stands for where there is no live blur (Android 11 and below, or blurs turned off). */
     val Solid = Color(0xFF1C1D20)

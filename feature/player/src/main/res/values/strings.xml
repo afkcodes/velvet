@@ -8,6 +8,9 @@
     <string name="player_subtitles">Subtitles</string>
     <string name="player_audio">Audio</string>
     <string name="player_more">More</string>
+    <string name="player_tracks">Subtitles &amp; Audio</string>
+    <string name="player_position">Position</string>
+    <string name="player_position_of">%1$s of %2$s</string>
     <string name="player_lock">Lock the screen</string>
     <string name="player_pip">Picture in picture</string>
     <string name="player_info">Playback info</string>

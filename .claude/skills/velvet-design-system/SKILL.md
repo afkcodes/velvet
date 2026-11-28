@@ -108,18 +108,26 @@ tick, a colour's `swatch` before its name; a long list scrolls) or a body of its
 `sheetFoot()`. Rows stand straight on the sheet's glass, no card around them (the owner, 2026-11-28): their words 20
 in, as the title's, a hairline between them from where the words start to 20 from the other side. A body that shows
 several things builds them from `SheetActionGroup` (rows that run their action and leave the sheet up) and
-`SheetChoiceGroup` (choices that lower it), which neither scroll nor end with the foot. What stands on the sheet is a
-layer of its own, and each piece of glass draws its backdrop through its own layer clipped to it: a new frame behind
-(the player's film) draws those layers again and nothing else. A choice made from a sheet that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and
-gives it back when it goes. A card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your
+`SheetChoiceGroup` (choices that lower it), which neither scroll nor end with the foot. The head stays where it is;
+a list in the body scrolls under it, fades over `ScrollFadeLength` (24 dp) at an edge it can still be scrolled past
+(`Modifier.scrollFade`, on the viewport, before `verticalScroll`; a lazy list has its own), and ends with
+`sheetFoot()`, so its last row comes to rest over the window's bars. What stands on the sheet is a layer of its own:
+a new frame behind (the player's film) draws it again as one picture. A choice made from a sheet that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and
+gives it back when it goes. A sheet shown in the place of the one it was opened from has the way back to it
+(`SheetContent.back`, a `SheetBack`), which Back takes and its head's `SheetTitle(back = ...)` shows as a 36 dp
+circle with the left chevron before the name, the name then as far in as the rows' words. A card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your
 own.
 
-The phone's player hosts its own `SheetHost` over the film (ADR 0015, amended 2026-11-28), provided as `LocalSheet`:
-its glass (`GlassStyle.SheetOverFilm`: the sheet's, its tint at .82) reads the film's copy, dimmed under it as the
-screen is (`sheetDim`), so it fogs the film and its words keep AA contrast over a frame that is all white; it is centred and at most `SheetWidth.OverFilm` (600 dp) wide where the window is
-wider (landscape: 295 dp tall at most on the POCO), full width upright. Every menu of the player is
-on it, following `PlayerUiState.panel` (`FollowPanel`). While one is up the controls under its dim hold their frost (the
-frame as it rose, `HeldStill`) and are one offscreen picture; the sheet's fog stays live. The TV keeps its side panels.
+The phone's player hosts its own `SheetHost` over the film (ADR 0015, amended 2026-11-28), provided as `LocalSheet`,
+its state `rememberSheetState(GlassStyle.SheetOverFilm)`: real frost that shows the film (blur 24, saturate 1.8,
+`#161619` at .77) over the film's copy dimmed by `SheetDims.FILM_DIM` (.26, Uta's dim under a push; `sheetDim`). On it
+every quiet word takes `SheetInk.quiet` (secondary over the film, tertiary on the app's sheets), so every word keeps
+4.5:1 over a frame that is all white (pinned in `ContrastTest`). In landscape it is a panel at the right
+(`SheetPlacement.Side`): the window's whole height, `SheetWidth.Side` (360 dp) wide inside the bars and the cutout at
+its top and end, its glass reaching under them, its start corners the sheet's 28; it comes in from the edge on the
+sheet's springs and goes with a pull towards the edge, a tap beside it or Back. Upright it is the sheet from the foot.
+Every menu of the player is on it, following `PlayerUiState.panel` (`FollowPanel`); while one is up the controls step
+away. The TV keeps its side panels.
 
 ## Subtitles (`m-substyle.html`, ADR 0015's subtitle amendment)
 
@@ -173,7 +181,8 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   count or `Segment.detail` at the end, the tick on the chosen one); from a sheet that is up it uses `showOver`, so the
   sheet comes back. Its `SegmentsSurface`: `OnPage(backdrop)` is frost, its highlight the chrome's 10 %; `OnGlass` (in a
   sheet or a panel) is a quiet fill, the chrome at 6 % under the frost's rim and never a blur or the solid stand-in, its
-  highlight 12 %. Words: chosen semibold chrome, the rest chrome at 52 %; a count tertiary, secondary on the chosen one
+  highlight 12 %. Words: chosen semibold chrome, the rest chrome at 52 % (secondary on the player's frost over the film,
+  `SheetInk`); a count tertiary, secondary on the chosen one
   (4.5:1 on 12 %). Where it shares a row (Library's order, Search's count), the other side shortens first.
   `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
 - `SectionHeader`: title and "See all ›" on one baseline.

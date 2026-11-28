@@ -35,7 +35,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.component.SheetTitle
+import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
@@ -115,7 +117,7 @@ internal fun EpisodeList(episodes: EpisodesUi, actions: PlayerActions) {
     val playing = episodes.rows.indexOfFirst { it.state == EpisodeState.Playing }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (playing - 1).coerceAtLeast(0))
     LazyColumn(
-        Modifier.fillMaxWidth().testTag("player:episodes"),
+        Modifier.fillMaxWidth().scrollFade(list).testTag("player:episodes"),
         list,
         contentPadding = PaddingValues(start = ListSide, end = ListSide, bottom = sheetFoot()),
         verticalArrangement = Arrangement.spacedBy(RowGap),
@@ -141,16 +143,22 @@ private fun EpisodeRow(row: EpisodeRowUi, onClick: () -> Unit) {
     ) {
         EpisodeStill(row)
         Column(Modifier.weight(1f)) {
+            // Quiet in the sheet's quiet ink; the one playing, on its lit row, all in the primary.
+            val quiet = SheetInk.quiet
             Row {
                 row.number?.let {
-                    BasicText(it.toString(), style = typography.episodeNumber)
+                    BasicText(
+                        it.toString(),
+                        style = typography.episodeNumber.copy(color = if (on) VelvetColors.fg else quiet),
+                    )
                     Spacer(Modifier.width(NumberGap))
                 }
                 BasicText(row.title, style = typography.episodeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             row.meta?.let {
                 Spacer(Modifier.height(MetaAbove))
-                BasicText(it, style = if (on) typography.episodeMetaOn else typography.episodeMeta, maxLines = 1)
+                val meta = if (on) typography.episodeMetaOn else typography.episodeMeta.copy(color = quiet)
+                BasicText(it, style = meta, maxLines = 1)
             }
         }
     }
