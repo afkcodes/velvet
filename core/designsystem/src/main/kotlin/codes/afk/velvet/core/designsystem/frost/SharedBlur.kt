@@ -57,11 +57,16 @@ internal class SharedBlur(context: GraphicsContext) {
     private var scaleFor = 0f
     private var sigmaFor = -1f
 
-    /** Brings the blur up to date for a backdrop [source] drawn at [scale] into [size] pixels, with [sigma]. */
+    /**
+     * Brings the blur up to date for a backdrop [source] drawn at [scale] into [size] pixels, with [sigma]. The blur is
+     * the layer's effect and the saturation its paint, applied as it is drawn into [held]: as a second effect after the
+     * blur it was a render pass of its own at every new frame behind.
+     */
     @RequiresApi(Build.VERSION_CODES.S)
     fun update(scope: DrawScope, source: GraphicsLayer, size: IntSize, scale: Float, sigma: Float, saturation: Float) {
         if (sigma != sigmaFor) {
-            blurred.renderEffect = glassEffect(sigma, saturation)
+            blurred.renderEffect = blurEffect(sigma)
+            blurred.colorFilter = saturationFilter(saturation)
             sigmaFor = sigma
         }
         if (size == recordedFor && scale == scaleFor) return

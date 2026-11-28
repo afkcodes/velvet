@@ -34,8 +34,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** A copy is this share of the video's size on screen: glass blurs it far past what a sixth loses. */
-private const val COPY_SHARE = 6
+/**
+ * A copy is this share of the video's size on screen. Glass reads it at about a twentieth (its blur's own scale), so a
+ * twelfth loses nothing it shows; a sixth was four times the pixels to read back and upload at every copy (0.66 ms of
+ * the render thread's frame on the POCO's little cores, for a 400 x 170 copy).
+ */
+private const val COPY_SHARE = 12
 
 /** How often the picture is copied while it plays under glass. */
 internal const val COPIES_PER_SECOND: Int = 12
@@ -46,10 +50,10 @@ private const val MS_PER_SECOND = 1_000L
  *
  * The video is on a surface of its own, composited by the system under the window: nothing the window draws can read
  * it, so frost over the video would see only the hole the surface punches. While [wanted] (the screen sets it while any
- * of its glass is shown) the picture is copied ([PixelCopy]) at a sixth of its size, [COPIES_PER_SECOND] times a second
- * while it plays and once while it is paused, and [VideoStill] draws the latest copy where the video stands, for a
- * backdrop to record. Copying stops the moment nothing wants it. Where the platform cannot copy the picture (protected
- * content, a surface it cannot read) [ready] stays false and the glass is its solid stand-in.
+ * of its glass is shown) the picture is copied ([PixelCopy]) at a twelfth of its size, [COPIES_PER_SECOND] times a
+ * second while it plays and once while it is paused, and [VideoStill] draws the latest copy where the video stands, for
+ * a backdrop to record. Copying stops the moment nothing wants it. Where the platform cannot copy the picture
+ * (protected content, a surface it cannot read) [ready] stays false and the glass is its solid stand-in.
  */
 @Stable
 public class VideoFrames {

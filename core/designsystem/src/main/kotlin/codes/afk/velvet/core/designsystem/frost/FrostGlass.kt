@@ -174,7 +174,8 @@ private class FrostGlassNode(
     @RequiresApi(Build.VERSION_CODES.S)
     private fun DrawScope.drawBackdrop(source: Backdrop, origin: Offset, bounds: IntSize) {
         val shared = source.shared ?: return drawOwnBlur(source, origin, bounds)
-        val k = glassBlurScale(density)
+        // Each recipe at its own scale, so its blur stays two passes (the film's, twelve times a second).
+        val k = glassBlurScale(density, recipe.blur)
         val one = shared.of(style)
         val inner =
             IntSize(ceil(bounds.width * k).toInt().coerceAtLeast(1), ceil(bounds.height * k).toInt().coerceAtLeast(1))
@@ -231,8 +232,22 @@ private const val SIGMA_PER_RADIUS = .57735f
 /** A blur of [sigma] and then a saturation of [saturation], as CSS's `blur() saturate()`. */
 @RequiresApi(Build.VERSION_CODES.S)
 internal fun glassEffect(sigma: Float, saturation: Float): androidx.compose.ui.graphics.RenderEffect {
-    val radius = blurRadiusFor(sigma)
-    val blurred = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
     val saturate = ColorMatrix().apply { setSaturation(saturation) }
-    return RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(saturate), blurred).asComposeRenderEffect()
+    return RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(saturate), blurOf(sigma)).asComposeRenderEffect()
 }
+
+/** A blur of [sigma] alone, its edges clamped. */
+@RequiresApi(Build.VERSION_CODES.S)
+internal fun blurEffect(sigma: Float): androidx.compose.ui.graphics.RenderEffect = blurOf(sigma).asComposeRenderEffect()
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun blurOf(sigma: Float): RenderEffect {
+    val radius = blurRadiusFor(sigma)
+    return RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+}
+
+/** CSS's `saturate()` as a colour filter, for a layer to apply as it is drawn. */
+internal fun saturationFilter(saturation: Float): androidx.compose.ui.graphics.ColorFilter =
+    androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+        androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(saturation) }
+    )

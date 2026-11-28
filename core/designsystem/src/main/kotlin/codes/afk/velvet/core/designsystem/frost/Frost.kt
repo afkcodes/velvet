@@ -103,8 +103,10 @@ internal data class GlassRecipe(
 )
 
 /**
- * How much of a backdrop's resolution glass blurs at, at [density] pixels to the dp: as small as gives
- * [Frost.GLASS_BLUR_SIGMA], about a twentieth on the POCO, never more than a strip's. Pure.
+ * How much of a backdrop's resolution glass blurs at, at [density] pixels to the dp, for a blur of [blur]: as small as
+ * gives [Frost.GLASS_BLUR_SIGMA], about a twentieth on the POCO for the chrome's 26 dp, never more than a strip's. A
+ * blur any wider in its own pixels has Skia shrink its input first: a sheet's 30 dp at the chrome's scale was 4.15
+ * pixels, and six passes where two do. Pure.
  */
-internal fun glassBlurScale(density: Float): Float =
-    (Frost.GLASS_BLUR_SIGMA / (Frost.Blur.value * density)).coerceAtMost(Frost.STRIP_INPUT_SCALE)
+internal fun glassBlurScale(density: Float, blur: Dp = Frost.Blur): Float =
+    (Frost.GLASS_BLUR_SIGMA / (blur.value * density)).coerceAtMost(Frost.STRIP_INPUT_SCALE)
