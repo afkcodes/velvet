@@ -118,7 +118,8 @@ The phone's player hosts its own `SheetHost` over the film (ADR 0015, amended 20
 its glass (`GlassStyle.SheetOverFilm`: the sheet's, its tint at .82) reads the film's copy, dimmed under it as the
 screen is (`sheetDim`), so it fogs the film and its words keep AA contrast over a frame that is all white; it is centred and at most `SheetWidth.OverFilm` (600 dp) wide where the window is
 wider (landscape: 295 dp tall at most on the POCO), full width upright. Every menu of the player is
-on it, following `PlayerUiState.panel` (`FollowPanel`). The TV keeps its side panels.
+on it, following `PlayerUiState.panel` (`FollowPanel`). While one is up the controls under its dim hold their frost (the
+frame as it rose, `HeldStill`) and are one offscreen picture; the sheet's fog stays live. The TV keeps its side panels.
 
 ## Subtitles (`m-substyle.html`, ADR 0015's subtitle amendment)
 

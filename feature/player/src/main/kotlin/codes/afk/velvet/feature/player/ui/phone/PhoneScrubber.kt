@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -91,13 +92,16 @@ internal fun PhoneScrubber(
     val progress = live.progress.collectAsStateWithLifecycle()
     val drag = remember { mutableFloatStateOf(NO_DRAG) }
     val reads = remember(progress, drag) { ScrubReads(progress, drag) }
+    // The times and the bar each draw in a layer of their own: the position, a few times a second, draws them again and
+    // nothing around them (the controls, one picture of their own under a sheet).
     Column(modifier) {
-        Times(reads, chapters)
+        Times(reads, chapters, Modifier.graphicsLayer())
         Spacer(Modifier.height(TimesGap))
         Spacer(
             Modifier.fillMaxWidth()
                 .height(BarHeight)
                 .scrubbing(reads, { drag.floatValue = it }, onScrubStart, onScrubEnd)
+                .graphicsLayer()
                 .drawBar(reads, chapters)
                 .testTag("player:scrub")
         )
@@ -105,13 +109,13 @@ internal fun PhoneScrubber(
 }
 
 @Composable
-private fun Times(reads: ScrubReads, chapters: ImmutableList<ChapterUi>) {
+private fun Times(reads: ScrubReads, chapters: ImmutableList<ChapterUi>, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography.player
     val shown = reads.shownMs()
     val left = reads.now.durationMs?.let { "−" + timeLabel(it - shown) }.orEmpty()
     // While a finger holds the bar, the time it would land on says which chapter that is.
     val chapter = reads.dragged?.let { chapterTitleAt(chapters, shown) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TimesGap)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TimesGap)) {
         BasicText(
             chapter?.let { timeLabel(shown) + STAT_SEPARATOR + it } ?: timeLabel(shown),
             Modifier.weight(1f).testTag("player:elapsed"),

@@ -149,6 +149,13 @@ public class SheetState internal constructor() {
     public val isOpen: Boolean
         get() = open
 
+    /**
+     * How far the sheet stands: 0 down, 1 up, between while it rises, goes down or follows a finger. Read it while
+     * drawing (or through `derivedStateOf`): it changes every frame the sheet moves.
+     */
+    public val risen: Float
+        get() = progress.value
+
     /** Whether the sheet is up and about what [tag] names. */
     public fun isShowing(tag: String): Boolean = open && content?.tag == tag
 

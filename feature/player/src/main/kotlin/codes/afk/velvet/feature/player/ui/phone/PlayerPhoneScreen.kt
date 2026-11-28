@@ -9,19 +9,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
+import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.SheetWidth
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.component.sheetDim
@@ -68,10 +72,15 @@ internal fun PlayerPhoneScreen(
     // Every piece of glass over the film shares one blur of it: the film changes 12 times a second under up to a dozen.
     val picture = rememberBackdrop(shared = true)
     val glass = picture.takeIf { live.stillReady || look.moment == Moment.Starting }
-    val chrome = remember(glass) { PhoneChrome(glass) }
     val treatment = rememberTreatment(look)
     val sheet = rememberSheetState()
     FollowPanel(state, actions, sheet)
+    // While a sheet is up the controls under its dim read the film as it was when it rose (the owner, 2026-11-28):
+    // their glass takes no new copies, and they are one picture that no new copy redraws.
+    val hold = remember(sheet) { HeldFrost(sheet) }
+    val held = rememberBackdrop(shared = true)
+    val chromeGlass = if (hold.holding) held.takeIf { glass != null } else glass
+    val chrome = remember(chromeGlass) { PhoneChrome(chromeGlass) }
     CompositionLocalProvider(LocalSheet provides sheet) {
         Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
             live.Video(state.tuning.fit, Modifier.fillMaxSize())
@@ -88,17 +97,68 @@ internal fun PlayerPhoneScreen(
                 SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance = 0.dp, scale = windowScale())
                 return@Box
             }
+            if (hold.holding) HeldFilm(state, live, look, treatment, hold, held, sheet)
             Darkening(state, look, treatment)
             val clearance = if (look.controls) SubtitleClearance else 0.dp
             SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance)
             // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
             TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
             Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
-                PhoneControls(state, live, actions, chrome, Modifier.graphicsLayer { alpha = shown() })
+                PhoneControls(
+                    state,
+                    live,
+                    actions,
+                    chrome,
+                    Modifier.graphicsLayer {
+                        alpha = shown()
+                        compositingStrategy =
+                            if (hold.share > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                    },
+                )
             }
             Moments(state, look, live, actions, glass)
             SheetHost(sheet, glass, widest = SheetWidth.OverFilm, glass = GlassStyle.SheetOverFilm)
         }
+    }
+}
+
+/** The share of the controls' frost that is held ([heldShare]), read from the player's [sheet] as it moves. */
+@Stable
+private class HeldFrost(sheet: SheetState) {
+    private val shareState = derivedStateOf { heldShare(sheet.isOpen, sheet.risen) }
+
+    /** Read while drawing: it changes every frame the sheet moves. */
+    val share: Float
+        get() = shareState.value
+
+    /** Whether the controls read the held frame at all: from the moment a sheet opens until it is down. */
+    val holding: Boolean by derivedStateOf { shareState.value > 0f }
+
+    /** Whether the live film shows through the held frame: as the sheet goes down. */
+    val following: Boolean by derivedStateOf { shareState.value < 1f }
+}
+
+/**
+ * What the controls' glass reads while a sheet holds it: the frame the film showed as the sheet rose
+ * ([PlayerLive.HeldStill], a picture of its own), under the same darkening and the sheet's dim as the film's own
+ * backdrop, recorded and not drawn. While the sheet stands it holds nothing that changes, so no new copy of the film
+ * redraws it or the glass that reads it; as the sheet goes down the live film comes back under the held frame, which
+ * fades as the sheet lowers.
+ */
+@Composable
+private fun HeldFilm(
+    state: PlayerUiState,
+    live: PlayerLive,
+    look: PhoneLook,
+    treatment: Treatment,
+    hold: HeldFrost,
+    backdrop: Backdrop,
+    sheet: SheetState,
+) {
+    Box(Modifier.fillMaxSize().graphicsLayer().backdropSource(backdrop, shown = false).sheetDim(sheet)) {
+        if (hold.following) live.Still(look.glass, Modifier.fillMaxSize().graphicsLayer())
+        live.HeldStill(Modifier.fillMaxSize().graphicsLayer { alpha = hold.share })
+        Darkening(state, look, treatment)
     }
 }
 
