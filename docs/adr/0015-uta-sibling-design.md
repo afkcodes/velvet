@@ -63,7 +63,7 @@ landscape) and asked that every piece of its chrome be the same frost as Home's.
 - **Frost over the film.** The video is on a `SurfaceView` (HDR, Dolby Vision, tunneling and secure decode need it;
   a `TextureView` is not an option), composited under the window, so a `Backdrop` of the screen holds only the hole the
   surface punches. While any of the player's glass is shown, `:core:playback` copies the picture (`PixelCopy`) at a
-  sixth of its size, 12 times a second while it plays and once while it is paused (`VideoFrames`), and the screen
+  sixth of its size (a twelfth since 2026-11-28, below), 12 times a second while it plays and once while it is paused (`VideoFrames`), and the screen
   records that copy, under the same dim and shades as the film, as the backdrop its glass reads
   (`backdropSource(shown = false)`: recorded, not drawn). Copying stops the moment the glass goes. Where the picture
   cannot be copied the glass is its solid stand-in, as below Android 12. Twelve was measured on the POCO against 8 and
@@ -189,3 +189,58 @@ the architect, to whom they delegated the rest, decided:
   cues at the very same place are one block, a line each.
 - **Picture-in-picture** shows the film and its subtitles alone, the subtitles scaled with the window; its three buttons
   are the transport's glyphs, white, drawn into bitmaps once (`RemixIcon.toBitmap`).
+
+## Amendment: the phone player's menus on the app's sheet, fogged over the film (2026-11-28)
+The owner liked the chapters' list on the app's sheet (`SheetTitle` and `SheetChoices`) but not its fog: that sheet
+frosts the pages, which hold no film, so the film showed through it sharp. #81 moved the chapters into More's popover;
+the owner then directed the opposite (2026-11-28):
+- **Every menu of the phone's player is the app's sheet**: Speed, Fit and More, each thing More opens (Chapters, Sleep
+  timer, Audio delay, Subtitle delay, About this release; Stats for nerds puts the sheet away and shows the stats), and
+  the two side panels, Subtitles & Audio and Episodes. The phone's popovers (`.pop`) and side panels (`.ppanel`, with
+  their lit edge, shadow and dim) are gone; the 2026-11-23 amendment's side panels and the 2026-11-24 amendment's "the
+  player's speeds stay a row of Bone pills" no longer hold on the phone.
+- **Fogged over the film.** The player hosts its own `SheetHost` over the film and provides it as `LocalSheet`, so
+  nothing in the player raises the app's sheet; its glass reads the film's copy, the backdrop the popovers read, and it
+  is not in what it reads. One sheet implementation: the same parts, springs, dim, grab, pull and Back.
+- **Centred and 600 dp at most** (`SheetWidth.OverFilm`) wherever the window is wider than that (landscape), so the film
+  shows on both sides; full width upright, as the app's sheets are. Height by the sheet's own rule (652 dp, never more
+  than three quarters of the window): 295 dp of the POCO's 393 in landscape, its top 98 dp down and 40 under the top
+  row's circles; what is on it scrolls past that.
+- A panel opened from another (More's rows, the delays under the tracks) shows its sheet in the other's place, the
+  sheet never lowered between. Subtitles & Audio stacks its two lists, each under its name with its delay below it and
+  the sound switches under the audio, because at 600 dp two columns leave a track's name 226 dp and its long names
+  ("English · Dolby Digital Plus 5.1 · Atmos", 265 dp) would wrap; opened from Audio it opens at the audio. Episodes has
+  the seasons at the end of its title's line, as the title page does (segments while they fit, else the picker).
+- **No card inside the sheet** (the owner: "I don't think we need a card inside the sheet"): every sheet's rows, the
+  app's too, stand straight on its glass, their words as far in as its title, a hairline between them.
+- **The fog is dimmed as the stage is.** The player's copy of the film is dimmed under the sheet as the screen is, so the
+  sheet's glass frosts the dimmed stage, as the mock's `.sheet` frosts its `.scrim`. Over a white frame its words then
+  stand at 9.6:1 and more (primary) and 5.9:1 (secondary); without it the secondary words fell to 4.0:1. The tertiary
+  words (a row's value or meaning) were 4.2:1 at the top of an untitled sheet over a frame that is all white, so the
+  sheet over the film has its own glass, `GlassStyle.SheetOverFilm`: the sheet's recipe with its tint at .82 (the
+  app's sheets keep the mock's .74, their pages being dark), the least that holds them at 4.5:1 on More's first row
+  over white (the architect's decision).
+- **Cheap over the film.** Measured with More up over a playing 24 fps film on the POCO at 120 Hz (Perfetto, 15 s):
+  90 % of frames janky, the render thread's frame 10.5 ms at the median and 12.3 at p90, 94 % of it on the little
+  cores (0 to 3, at 1.5 to 1.8 GHz), every frame drawn whole (2400 x 1080); per copy of the film 11 offscreen passes (2.5 ms:
+  two shared blurs, the sheet's 30 dp at the chrome's scale being 4.15 pixels, past the 4 where Skia shrinks first, and
+  each saturation a pass of its own), the copy read back on the render thread (`copySurfaceInto`, 3.7 ms) and uploaded
+  again (0.66 ms for 400 x 170), the main pass's 47 ops (3.3 ms) and the swap (1.3 ms); the GPU 4.2 ms a frame. So:
+  each recipe blurs at its own scale (two passes), the saturation is the blurred layer's paint (no pass of its own),
+  the film is copied at a twelfth (a quarter of the pixels to read back and upload; glass reads it at about a
+  twentieth), a copy is a layer of its own and redraws nothing around it, each piece of glass is a layer of its own,
+  what stands on the sheet is cached as one, and nothing recomposes for a copy (pinned by tests).
+- While a sheet is up the controls stay under its dim, but for the jumps and play, which step aside as they did for the
+  popovers (the sheet rises where they stand).
+- **Hold the dimmed controls' frost while a sheet is up; the sheet's fog stays live** (the owner, 2026-11-28, on the
+  architect's measurements). From the moment a sheet opens the controls' glass reads the film's frame as it was then
+  (`PlayerLive.HeldStill`, a copy of its own) under the same darkening and dim, and takes no new copies; one sheet
+  taking another's place keeps it held; as the sheet goes down the live film comes back under the held frame, which
+  fades as the sheet lowers (`heldShare`), so nothing cuts. While held the controls are one offscreen picture, each
+  piece of glass is a render node clipped to its bounds, and the position's ticks (four a second) draw the times and
+  the scrub bar in layers of their own. Measured on the POCO (2026-11-28, the 5.1 test film playing): scrolling a sheet
+  over the film, 918 frames, 1.4 % past their deadline (90th percentile 9 ms, 99th 11 ms); a sheet standing, 37 % of
+  the frames that carry only a new copy or a tick finish past 8.3 ms (median 10 ms, was 90.5 % at 17 ms), and
+  SurfaceFlinger presents all but 2 in 15 s on time. The renderer still damages the whole window on every frame
+  (`Drawing 0 0 2400 1080`), so the copy's redraw is not yet confined to the sheet's glass: issue #87.
+- **The TV is unchanged**: its right-side panels stay, with the same items, order and words (AGENTS.md rule 3).

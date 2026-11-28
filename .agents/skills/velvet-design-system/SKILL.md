@@ -102,12 +102,24 @@ faster than .5 dp/ms it goes on `DragOut`, else it springs back on `SheetReturn`
 to 652 dp and never more than three quarters of the window (a list in it scrolls past that), and a change of height
 while it is up moves on `Feels.Sheet`. Its head is `SheetHead` (a picture and a name, a line and a progress bar),
 `SheetHeading` (a section title, a line and a close button) or `SheetTitle` (a setting's name and what it does); under
-it action rows (`SheetAction`: a glyph, a verb, a value at the end, in one rounded group; the first, whole, is Resume
+it action rows (`SheetAction`: a glyph, a verb, a value at the end; the first, whole, is Resume
 or Play), a setting's choices (`SheetChoices` of `SheetChoice`: a name, a tag, its meaning, a value at the end, the
 tick, a colour's `swatch` before its name; a long list scrolls) or a body of its own (the sources), which ends with
-`sheetFoot()`. A choice made from a sheet
-that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and gives it back when it goes. A
-card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your own.
+`sheetFoot()`. Rows stand straight on the sheet's glass, no card around them (the owner, 2026-11-28): their words 20
+in, as the title's, a hairline between them from where the words start to 20 from the other side. A body that shows
+several things builds them from `SheetActionGroup` (rows that run their action and leave the sheet up) and
+`SheetChoiceGroup` (choices that lower it), which neither scroll nor end with the foot. What stands on the sheet is a
+layer of its own, and each piece of glass draws its backdrop through its own layer clipped to it: a new frame behind
+(the player's film) draws those layers again and nothing else. A choice made from a sheet that is up (a picker on the sources) uses `showOver`: it takes the sheet's place and
+gives it back when it goes. A card's long-press menu is `CardMenuSheet` in `:core:ui`. Never compose a sheet of your
+own.
+
+The phone's player hosts its own `SheetHost` over the film (ADR 0015, amended 2026-11-28), provided as `LocalSheet`:
+its glass (`GlassStyle.SheetOverFilm`: the sheet's, its tint at .82) reads the film's copy, dimmed under it as the
+screen is (`sheetDim`), so it fogs the film and its words keep AA contrast over a frame that is all white; it is centred and at most `SheetWidth.OverFilm` (600 dp) wide where the window is
+wider (landscape: 295 dp tall at most on the POCO), full width upright. Every menu of the player is
+on it, following `PlayerUiState.panel` (`FollowPanel`). While one is up the controls under its dim hold their frost (the
+frame as it rose, `HeldStill`) and are one offscreen picture; the sheet's fog stays live. The TV keeps its side panels.
 
 ## Subtitles (`m-substyle.html`, ADR 0015's subtitle amendment)
 

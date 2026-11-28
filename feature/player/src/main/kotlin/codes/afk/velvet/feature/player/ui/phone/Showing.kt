@@ -12,9 +12,9 @@ import codes.afk.velvet.core.designsystem.motion.Feel
 private class Last<T : Any>(var value: T?)
 
 /**
- * Something that comes and goes on one of Uta's springs ([feel]): a panel sliding in, a popover rising, a card fading.
- * While [content] is set, [body] shows it; when it becomes null, [body] goes on showing what was last there until the
- * spring has taken it away. `progress` is 0 gone and 1 here: read it in a layer's block or a layout lambda, so nothing
+ * Something that comes and goes on one of Uta's springs ([feel]): the controls, a moment's card, the start's art. While
+ * [content] is set, [body] shows it; when it becomes null, [body] goes on showing what was last there until the spring
+ * has taken it away. `progress` is 0 gone and 1 here: read it in a layer's block or a layout lambda, so nothing
  * recomposes while it moves. What is there at the first composition is simply there.
  */
 @Composable

@@ -21,16 +21,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -45,17 +43,17 @@ import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.motion.Feels
-import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The sheet itself: frost from the top, rounded at the top (its bottom corners stand below the screen), moved by the
- * state's progress in a layer's block. Its glass redraws as it moves over the pages.
+ * state's progress in a layer's block. Its glass redraws as it moves over the pages, and what stands on the glass is a
+ * layer of its own, drawn again only when it changes.
  *
- * It is as tall as what is on it, at most [tallest] on screen. When what is on it changes height while it is up (a list
- * of sources filling in) it grows or shrinks on [Feels.Sheet], the sheet rising, rather than jumping.
+ * It is as tall as what is on it, at most [tallest] on screen, and as wide as it is given, at most [widest]. When what
+ * is on it changes height while it is up (a list of sources filling in) it grows or shrinks on [Feels.Sheet], the sheet
+ * rising, rather than jumping.
  */
 @Composable
 internal fun SheetSurface(
@@ -63,16 +61,22 @@ internal fun SheetSurface(
     content: SheetContent,
     backdrop: Backdrop?,
     tallest: Dp,
+    widest: Dp,
+    glass: GlassStyle,
     modifier: Modifier = Modifier,
 ) {
     val body = content.body
     Column(
         modifier
+            .widthIn(max = widest)
             .fillMaxWidth()
             .heightIn(max = tallest + SheetDims.Radius)
             .offset(y = SheetDims.Radius)
             .graphicsLayer { translationY = (1f - state.progress.value) * size.height }
-            .frostGlass(backdrop, SheetDims.Radius, tracks = { state.progress.value }, style = GlassStyle.Sheet)
+            .frostGlass(backdrop, SheetDims.Radius, tracks = { state.progress.value }, style = glass)
+            // What is on the glass, kept as a picture of its own: when the glass under it is drawn again (the player's
+            // film, twelve times a second) the rows are laid back as that one picture, not drawn again row by row.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .animateContentSize(Feels.Sheet.spec(IntSize.VisibilityThreshold))
             .padding(top = SheetDims.PaddingTop, bottom = SheetDims.Radius)
             .testTag("sheet")
@@ -83,7 +87,7 @@ internal fun SheetSurface(
             // What is left under the head, which the body wraps: a list in it scrolls once it is taller.
             Box(Modifier.fillMaxWidth().weight(1f, fill = false)) { body() }
         } else {
-            SheetActions(content.actions, state::act)
+            SheetActionRows(content.actions, state::act, Modifier.padding(top = SheetDims.GroupTop))
             Spacer(Modifier.height(sheetFoot()))
         }
     }
@@ -105,68 +109,6 @@ private fun Grab(modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(SheetDims.GrabHeight / 2))
             .background(VelvetColors.fg4)
     )
-}
-
-/** The actions in one rounded group, a hairline between rows from where the words start. */
-@Composable
-private fun SheetActions(actions: ImmutableList<SheetAction>, onAction: (SheetAction) -> Unit) {
-    val shape = RoundedCornerShape(SheetDims.GroupRadius)
-    Column(
-        Modifier.padding(horizontal = SheetDims.GroupSide)
-            .padding(top = SheetDims.GroupTop)
-            .clip(shape)
-            .background(SheetDims.GroupFill)
-            .border(1.dp, SheetDims.GroupRim, shape)
-    ) {
-        actions.forEachIndexed { index, action -> SheetRow(action, ruled = index > 0, onClick = { onAction(action) }) }
-    }
-}
-
-@Composable
-private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
-    val type = VelvetTheme.typography
-    Row(
-        Modifier.fillMaxWidth()
-            .height(SheetDims.RowHeight)
-            .then(if (ruled) Modifier.rule() else Modifier)
-            .rowPress(onClick, contentDescription = action.label)
-            .padding(horizontal = SheetDims.RowPadding)
-            .testTag("sheet:action:${action.label}"),
-        horizontalArrangement = Arrangement.spacedBy(SheetDims.RowGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowGlyph(action)
-        BasicText(
-            action.label,
-            Modifier.weight(1f),
-            style = type.sheetAction,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        action.value?.let { BasicText(it, style = type.sheetValue, maxLines = 1) }
-    }
-}
-
-/**
- * An action's glyph. Remix's line at rest, as the mock draws every row, even for an icon that is a fact elsewhere (Mark
- * watched's check is solid on a watched episode but a line here); the primary row (Play, a solid transport glyph) keeps
- * its fill.
- */
-@Composable
-private fun RowGlyph(action: SheetAction) {
-    val tint = if (action.primary) VelvetColors.fg else VelvetColors.fg2
-    val colorFilter = remember(tint) { ColorFilter.tint(tint) }
-    Image(
-        imageVector = if (action.primary) action.icon.activeVector else action.icon.restVector,
-        contentDescription = null,
-        modifier = Modifier.size(SheetDims.RowIcon),
-        colorFilter = colorFilter,
-    )
-}
-
-/** The hairline over a row, from where its words start. */
-private fun Modifier.rule(): Modifier = drawBehind {
-    drawLine(SheetDims.RowRule, Offset(SheetDims.RowRuleStart.toPx(), 0f), Offset(size.width, 0f), 1.dp.toPx())
 }
 
 /**

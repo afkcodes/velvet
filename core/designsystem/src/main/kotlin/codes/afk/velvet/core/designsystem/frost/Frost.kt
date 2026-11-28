@@ -43,6 +43,12 @@ internal object Frost {
             rimTop = White.copy(alpha = .10f),
         )
 
+    /**
+     * A sheet over the player's film: the sheet's glass with its tint at .82, the least that keeps its tertiary words
+     * at 4.5:1 on the first row of an untitled sheet (More) over a frame that is all white, dimmed under the sheet.
+     */
+    val SheetOverFilmGlass: GlassRecipe = SheetGlass.copy(tint = Color(0xFF161619).copy(alpha = .82f))
+
     /** What glass stands for where there is no live blur (Android 11 and below, or blurs turned off). */
     val Solid = Color(0xFF1C1D20)
 
@@ -103,8 +109,10 @@ internal data class GlassRecipe(
 )
 
 /**
- * How much of a backdrop's resolution glass blurs at, at [density] pixels to the dp: as small as gives
- * [Frost.GLASS_BLUR_SIGMA], about a twentieth on the POCO, never more than a strip's. Pure.
+ * How much of a backdrop's resolution glass blurs at, at [density] pixels to the dp, for a blur of [blur]: as small as
+ * gives [Frost.GLASS_BLUR_SIGMA], about a twentieth on the POCO for the chrome's 26 dp, never more than a strip's. A
+ * blur any wider in its own pixels has Skia shrink its input first: a sheet's 30 dp at the chrome's scale was 4.15
+ * pixels, and six passes where two do. Pure.
  */
-internal fun glassBlurScale(density: Float): Float =
-    (Frost.GLASS_BLUR_SIGMA / (Frost.Blur.value * density)).coerceAtMost(Frost.STRIP_INPUT_SCALE)
+internal fun glassBlurScale(density: Float, blur: Dp = Frost.Blur): Float =
+    (Frost.GLASS_BLUR_SIGMA / (blur.value * density)).coerceAtMost(Frost.STRIP_INPUT_SCALE)
