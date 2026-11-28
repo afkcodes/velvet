@@ -56,7 +56,7 @@ class PlaybackAudioTest {
         val device = PlaybackAudio.outputDevice(context)
 
         assertEquals(OutputDevice(AudioDevice.USB, 8), device)
-        assertEquals(false, mixesToStereo(8, device?.maxChannels, false, false, false, television = false))
+        assertNull(mixDownChannels(8, device?.maxChannels, false, false, false, television = false))
     }
 
     @Test
@@ -66,7 +66,7 @@ class PlaybackAudioTest {
         val device = PlaybackAudio.outputDevice(context)
 
         assertEquals(OutputDevice(AudioDevice.SPEAKER, 2), device)
-        assertEquals(true, mixesToStereo(6, device?.maxChannels, false, false, false, television = false))
+        assertEquals(Downmix.STEREO, mixDownChannels(6, device?.maxChannels, false, false, false, television = false))
     }
 
     @Test

@@ -54,8 +54,8 @@ internal data class OutputDevice(val kind: AudioDevice?, val maxChannels: Int?)
 
 /**
  * The audio format, its decoder (none when passing through), how the audio output was opened, the device it plays on
- * ([readDevice], read when the output opens), whether Velvet mixed it down to stereo for it ([readMixedByVelvet], read
- * then too) and how often it ran dry.
+ * ([readDevice], read when the output opens), whether Velvet mixed it down for it ([readMixedByVelvet], read then too)
+ * and how often it ran dry.
  */
 @OptIn(UnstableApi::class)
 internal class AudioTrace(

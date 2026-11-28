@@ -91,7 +91,7 @@ class RenderersTest {
         val inner = fieldOf<AudioSink>(following, ForwardingAudioSink::class.java)
         val chain = fieldOf<AudioProcessorChain>(inner, DefaultAudioSink::class.java)
 
-        assertTrue(following is StereoFollowingSink)
+        assertTrue(following is MixFollowingSink)
         assertTrue(inner is DefaultAudioSink)
         // Velvet's shaping, then Media3's speed; no silence skipping, which would refuse the mix down's float.
         assertEquals(

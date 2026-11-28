@@ -15,10 +15,11 @@ import org.junit.Test
 
 /** Velvet's decision to mix down, taken for each configuration and kept true to the output while the film plays. */
 @OptIn(UnstableApi::class)
-class StereoFollowingSinkTest {
+class MixFollowingSinkTest {
     private val speaker = OutputFacts(deviceChannels = 2, spatialized = false, television = false)
     private val usb71Headset = OutputFacts(deviceChannels = 8, spatialized = false, television = false)
     private val spatialHeadphones = OutputFacts(deviceChannels = 2, spatialized = true, television = false)
+    private val receiver51 = OutputFacts(deviceChannels = 6, spatialized = false, television = true)
 
     private var facts = speaker
     private var reads = 0
@@ -26,7 +27,7 @@ class StereoFollowingSinkTest {
     private val configured = mutableListOf<AudioSink.AudioSinkConfig>()
     private var handles = true
     private var refuseNext = false
-    private val mix = StereoMix()
+    private val mix = MixDown()
     private val logger = RecordingLogger()
 
     // The sink underneath: it keeps what it was configured with, and takes or refuses buffers as told.
@@ -47,7 +48,7 @@ class StereoFollowingSinkTest {
         } as AudioSink
 
     private val sink =
-        StereoFollowingSink(
+        MixFollowingSink(
             inner,
             mix,
             { _, _ ->
@@ -96,6 +97,29 @@ class StereoFollowingSinkTest {
         facts = spatialHeadphones
         sink.configure(pcm(6))
         assertFalse(mix.active)
+    }
+
+    @Test
+    fun `7_1 on a 5_1 output is folded into 5_1 by Velvet, 5_1 on it is left as it is`() {
+        facts = receiver51
+
+        sink.configure(pcm(8))
+        assertEquals(Downmix.FIVE_ONE, mix.channels)
+
+        sink.configure(pcm(6))
+        assertEquals(null, mix.channels)
+    }
+
+    @Test
+    fun `7_1 playing when the output changes from stereo to a 5_1 receiver is folded instead of mixed`() {
+        sink.configure(pcm(8))
+        assertEquals(Downmix.STEREO, mix.channels)
+
+        facts = receiver51
+        buffer(atMs = 1_000)
+
+        assertEquals(listOf(pcm(8), pcm(8)), configured)
+        assertEquals(Downmix.FIVE_ONE, mix.channels)
     }
 
     @Test
@@ -183,7 +207,7 @@ class StereoFollowingSinkTest {
         assertTrue(
             logger.lines
                 .single()
-                .startsWith("StereoMix: the output refused the sound's own channels, so it plays on as it was")
+                .startsWith("MixDown: the output refused the sound's own channels, so it plays on as it was")
         )
     }
 }

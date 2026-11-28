@@ -109,15 +109,15 @@ internal class SoundChain(
  * The default renderers, with the sound and the subtitles moved by [tuning], the device's audio renderer replaced by
  * [DeviceAudioRenderer] (which says when the device decodes a Dolby stream itself) and the video renderer by
  * [VideoRenderer], which plays a Dolby Vision stream the device can't decode as its HDR10 base layer. The sound Velvet
- * decodes is shaped by night mode and dialogue boost, and mixed down to stereo when the output needs it and [stereo]
- * says so ([SoundShapingProcessor], [StereoFollowingSink]), before Media3's speed.
+ * decodes is shaped by night mode and dialogue boost, and mixed down when the output needs it and [mix] says so
+ * ([SoundShapingProcessor], [MixFollowingSink]), before Media3's speed.
  */
 @OptIn(UnstableApi::class)
 internal class TunedRenderersFactory(
     context: Context,
     private val tuning: PlaybackTuning,
     private val logger: Logger,
-    private val stereo: StereoMix,
+    private val mix: MixDown,
 ) : DefaultRenderersFactory(context) {
     // Built as Media3's own is (DefaultRenderersFactory.buildAudioSink), with Velvet's chain. Float output stays as
     // Media3 sets it, off: with it on the sink skips every processor for float and 24-bit sound (DefaultAudioSink.
@@ -129,13 +129,13 @@ internal class TunedRenderersFactory(
         enableAudioTrackPlaybackParams: Boolean,
     ): AudioSink =
         DelayedAudioSink(
-            StereoFollowingSink(
+            MixFollowingSink(
                 DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
-                    .setAudioProcessorChain(SoundChain(SoundShapingProcessor(tuning, stereo)))
+                    .setAudioProcessorChain(SoundChain(SoundShapingProcessor(tuning, mix)))
                     .build(),
-                stereo,
+                mix,
                 SystemOutput(context),
                 logger,
             ),
@@ -173,7 +173,7 @@ internal class TunedRenderersFactory(
                 eventHandler,
                 eventListener,
             )
-        out[device] = DeviceAudioRenderer(parts, audioSink, stereo)
+        out[device] = DeviceAudioRenderer(parts, audioSink, mix)
     }
 
     override fun buildVideoRenderers(

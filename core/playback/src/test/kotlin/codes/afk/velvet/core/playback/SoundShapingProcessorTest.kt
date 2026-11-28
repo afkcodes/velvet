@@ -21,10 +21,10 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SoundShapingProcessorTest {
     private val tuning = PlaybackTuning()
-    private val stereo = StereoMix()
+    private val mix = MixDown()
 
     private fun processor(encoding: Int, channels: Int = 2, rate: Int = 48_000): SoundShapingProcessor =
-        SoundShapingProcessor(tuning, stereo).also {
+        SoundShapingProcessor(tuning, mix).also {
             it.configure(AudioFormat(rate, channels, encoding))
             it.flush(AudioProcessor.StreamMetadata.DEFAULT)
         }
@@ -122,11 +122,11 @@ class SoundShapingProcessorTest {
     // --------------------------------------------------------------------------------------------
 
     private fun outputOf(encoding: Int, channels: Int, rate: Int = 48_000): AudioFormat =
-        SoundShapingProcessor(tuning, stereo).configure(AudioFormat(rate, channels, encoding))
+        SoundShapingProcessor(tuning, mix).configure(AudioFormat(rate, channels, encoding))
 
     @Test
     fun `when Velvet mixes down, 5_1 and 7_1 come out as two channels of float`() {
-        stereo.active = true
+        mix.channels = Downmix.STEREO
         for (encoding in listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT)) {
             for (channels in listOf(6, 8)) {
                 assertEquals(AudioFormat(44_100, 2, C.ENCODING_PCM_FLOAT), outputOf(encoding, channels, 44_100))
@@ -135,12 +135,19 @@ class SoundShapingProcessorTest {
     }
 
     @Test
+    fun `when Velvet folds 7_1 into 5_1, it comes out as six channels of float`() {
+        mix.channels = Downmix.FIVE_ONE
+        assertEquals(AudioFormat(48_000, 6, C.ENCODING_PCM_FLOAT), outputOf(C.ENCODING_PCM_16BIT, 8))
+        assertEquals(AudioFormat(48_000, 6, C.ENCODING_PCM_16BIT), outputOf(C.ENCODING_PCM_16BIT, 6))
+    }
+
+    @Test
     fun `otherwise the output format is the input's`() {
         for (channels in listOf(1, 2, 6, 8)) {
             assertEquals(AudioFormat(48_000, channels, C.ENCODING_PCM_16BIT), outputOf(C.ENCODING_PCM_16BIT, channels))
         }
         // Mixing down, but stereo, mono and a layout with height are not Velvet's to mix.
-        stereo.active = true
+        mix.channels = Downmix.STEREO
         for (channels in listOf(1, 2, 12)) {
             assertEquals(AudioFormat(48_000, channels, C.ENCODING_PCM_16BIT), outputOf(C.ENCODING_PCM_16BIT, channels))
         }
@@ -148,13 +155,13 @@ class SoundShapingProcessorTest {
 
     @Test
     fun `mixed down, quiet 16-bit 5_1 comes out as the ITU mix of its samples, in float`() {
-        stereo.active = true
+        mix.channels = Downmix.STEREO
         val input = Signal.tone(440.0, db = -20.0, seconds = 0.3, channels = 6, rate = 48_000) { 1f - it * .1f }
 
         val out =
             processor(C.ENCODING_PCM_16BIT, channels = 6).run(input, C.ENCODING_PCM_16BIT, 2, C.ENCODING_PCM_FLOAT)
 
-        val h = StereoDownmix.MINUS_3_DB
+        val h = Downmix.MINUS_3_DB
         val delay = SoundShaper.framesIn(SoundShaper.LOOKAHEAD_S, 48_000)
         for (frame in delay until input.frames) {
             val x = { c: Int -> shortOf(input.samples[(frame - delay) * 6 + c]) / 32_768f }
@@ -165,7 +172,7 @@ class SoundShapingProcessorTest {
 
     @Test
     fun `mixed down, full-scale 16-bit 5_1 and 7_1 never come out over -1 dBFS`() {
-        stereo.active = true
+        mix.channels = Downmix.STEREO
         for (channels in listOf(6, 8)) {
             val loud = Signal.tone(120.0, db = 0.0, seconds = 1.0, channels, 48_000)
             loud.samples.fill(0f, 0, loud.frameOf(0.3) * channels)
@@ -178,7 +185,7 @@ class SoundShapingProcessorTest {
 
     @Test
     fun `stereo and mono pass through untouched with everything off, even while Velvet mixes down`() {
-        stereo.active = true
+        mix.channels = Downmix.STEREO
         for (encoding in listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT)) {
             for (channels in listOf(1, 2)) {
                 val input = Signal.tone(997.0, db = 0.0, seconds = 0.3, channels, rate = 48_000)

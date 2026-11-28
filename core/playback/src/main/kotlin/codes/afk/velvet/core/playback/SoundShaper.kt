@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 /**
  * Velvet's own shaping of decoded sound, in one chain: dialogue boost ([DialogueBoost], on the whole layout, where the
- * centre is), then night mode's compressor ([NightCompressor]), then the mix down to stereo when there is one
+ * centre is), then night mode's compressor ([NightCompressor]), then a mix into fewer channels when there is one
  * ([downmix]), then one peak limiter for all of them ([LookAheadLimiter]) at -1 dBFS, so nothing any of them does ever
  * clips. Pure Kotlin over interleaved float samples (full scale is 1) of [channels] channels at [sampleRate]; what
  * comes out has [outputChannels].
@@ -17,20 +17,20 @@ import kotlin.math.roundToInt
  * The sound always comes out [latencyFrames] later than it goes in (4 ms, what the limiter looks ahead), on or off, so
  * turning either on or off never moves the sound in time.
  */
-internal class SoundShaper(sampleRate: Int, private val channels: Int, private val downmix: StereoDownmix? = null) {
+internal class SoundShaper(sampleRate: Int, private val channels: Int, private val downmix: Downmix? = null) {
     private val boost = DialogueBoost(sampleRate, channels)
     private val compressor = NightCompressor(sampleRate)
     private val limiter = LookAheadLimiter(framesIn(LOOKAHEAD_S, sampleRate), sampleRate)
     private val night = Ramp(framesIn(RAMP_S, sampleRate))
     private val dialogue = Ramp(framesIn(RAMP_S, sampleRate))
 
-    /** How many channels come out: two when it mixes down, else as many as go in. */
-    val outputChannels: Int = if (downmix == null) channels else StereoDownmix.STEREO
+    /** How many channels come out: the mix's when there is one, else as many as go in. */
+    val outputChannels: Int = downmix?.outputChannels ?: channels
 
     private val delayed = FloatArray(limiter.lookahead * outputChannels)
     private var slot = 0
     private val frame = FloatArray(channels)
-    private val mixed = FloatArray(StereoDownmix.STEREO)
+    private val mixed = FloatArray(outputChannels)
 
     /** Both are off and nothing is left of them: frames only pass through the delay. Never while mixing down. */
     private var resting = downmix == null

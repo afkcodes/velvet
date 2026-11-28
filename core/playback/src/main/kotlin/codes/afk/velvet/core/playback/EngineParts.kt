@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * @property storage what the storage buffer holds ahead of it, as the read-ahead measured it.
  * @property readAhead whether the read-ahead is downloading now.
  * @property start how the start of the media prepared goes, step by step, to its first frame.
- * @property stereo whether Velvet mixes the sound down to stereo now ([StereoFollowingSink]).
+ * @property mix whether Velvet mixes the sound down now, and to how many channels ([MixFollowingSink]).
  */
 @OptIn(UnstableApi::class)
 internal class EngineParts(
@@ -38,7 +38,7 @@ internal class EngineParts(
     val storage: StorageReadings = StorageReadings(),
     val readAhead: ReadAheadActivity = ReadAheadActivity(),
     val start: StartTrace = StartTrace(),
-    val stereo: StereoMix = StereoMix(),
+    val mix: MixDown = MixDown(),
 ) {
     /**
      * Whether the network is busy for the title now: the read-ahead is downloading, or the player is loading

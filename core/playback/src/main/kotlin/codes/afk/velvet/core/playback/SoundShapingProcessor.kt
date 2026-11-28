@@ -15,9 +15,9 @@ import kotlin.math.roundToInt
  * writes the same unless it mixes down (below); anything else passes by untouched (it says it is inactive). The sink
  * sends it only sound Velvet decodes: a bitstream passed through to a receiver never reaches its chain.
  *
- * When [stereo] says Velvet mixes down ([StereoFollowingSink] decides it before it configures the sink), a layout
- * [StereoDownmix] knows comes out as two channels of float: the mix is a sum, and 16-bit would round it again after the
- * limiter. The sink then opens its output in stereo float, as it opens it for whatever the chain writes.
+ * When [mix] says Velvet mixes down ([MixFollowingSink] decides it before it configures the sink), a layout [Downmix]
+ * knows comes out in the mix's channels, in float: the mix is a sum, and 16-bit would round it again after the limiter.
+ * The sink then opens its output in float, as it opens it for whatever the chain writes.
  *
  * Media3 asks whether a processor is active only when the sink is configured, so it stays active and reads [tuning] for
  * every buffer: off is samples passed through as they came, and a change mid-film is heard at once, without a click.
@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 @OptIn(UnstableApi::class)
 internal class SoundShapingProcessor(
     private val tuning: PlaybackTuning,
-    private val stereo: StereoMix,
+    private val mix: MixDown,
 ) : BaseAudioProcessor() {
     private var shaper: SoundShaper? = null
     private var samples = FloatArray(0)
@@ -33,9 +33,10 @@ internal class SoundShapingProcessor(
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat =
         when {
             inputAudioFormat.encoding !in shapedEncodings -> AudioFormat.NOT_SET
-            stereo.active && StereoDownmix.knows(inputAudioFormat.channelCount) ->
-                AudioFormat(inputAudioFormat.sampleRate, StereoDownmix.STEREO, C.ENCODING_PCM_FLOAT)
-            else -> inputAudioFormat
+            else ->
+                Downmix.of(inputAudioFormat.channelCount, mix.channels)?.let {
+                    AudioFormat(inputAudioFormat.sampleRate, it.outputChannels, C.ENCODING_PCM_FLOAT)
+                } ?: inputAudioFormat
         }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -61,13 +62,13 @@ internal class SoundShapingProcessor(
     // A flush comes after every configuration and seek: the shaping starts again, its delay empty.
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         val input = inputAudioFormat
-        val mixesDown = outputAudioFormat.channelCount != input.channelCount
+        val target = outputAudioFormat.channelCount.takeIf { it != input.channelCount }
         shaper =
             if (input.encoding in shapedEncodings) {
                 SoundShaper(
                     input.sampleRate,
                     input.channelCount,
-                    StereoDownmix.of(input.channelCount)?.takeIf { mixesDown },
+                    Downmix.of(input.channelCount, target),
                 )
             } else {
                 null

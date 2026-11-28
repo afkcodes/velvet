@@ -103,7 +103,7 @@ internal object DiagnosticsMapping {
      * @param outputChannelMask the `AudioFormat.CHANNEL_OUT_*` mask it was opened with, or null before it opened.
      * @param deviceChannels the most channels its device takes, or null when the system doesn't say. Decoded sound with
      *   more channels than that is mixed down by the system, so that is what reaches the speakers.
-     * @param mixedByVelvet whether Velvet mixed the decoded sound down to stereo before the output ([StereoMix]).
+     * @param mixedByVelvet whether Velvet mixed the decoded sound down before the output ([MixDown]).
      */
     fun audio(
         format: Format,

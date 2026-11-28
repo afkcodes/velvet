@@ -58,10 +58,10 @@ internal class Signal(val samples: FloatArray, val channels: Int, val rate: Int)
 
 /**
  * The shaping of [input], fed as a decoder would, 10 ms at a time, with night mode and dialogue boost as [switches]
- * says at each piece's start (in seconds), and mixed down to stereo by Velvet when [mixDown] says so.
+ * says at each piece's start (in seconds), and mixed into [mix] channels by Velvet when it is set.
  */
-internal fun shaped(input: Signal, mixDown: Boolean = false, switches: (Double) -> Pair<Boolean, Boolean>): Signal {
-    val shaper = SoundShaper(input.rate, input.channels, StereoDownmix.of(input.channels)?.takeIf { mixDown })
+internal fun shaped(input: Signal, mix: Int? = null, switches: (Double) -> Pair<Boolean, Boolean>): Signal {
+    val shaper = SoundShaper(input.rate, input.channels, Downmix.of(input.channels, mix))
     val channels = shaper.outputChannels
     val out = FloatArray(input.frames * channels)
     val chunk = input.rate / 100
@@ -83,7 +83,11 @@ internal fun shaped(input: Signal, night: Boolean, boost: Boolean): Signal = sha
 
 /** [input] mixed down to stereo by Velvet, with night mode and dialogue boost as given, throughout. */
 internal fun mixedDown(input: Signal, night: Boolean = false, boost: Boolean = false): Signal =
-    shaped(input, mixDown = true) { night to boost }
+    shaped(input, mix = Downmix.STEREO) { night to boost }
+
+/** [input], 7.1, folded into 5.1 by Velvet, with night mode and dialogue boost as given, throughout. */
+internal fun folded(input: Signal, night: Boolean = false, boost: Boolean = false): Signal =
+    shaped(input, mix = Downmix.FIVE_ONE) { night to boost }
 
 /** Every layout and rate the shaping is asked for: mono, stereo, 5.1 and 7.1, at 44.1 and 48 kHz. */
 internal val layouts: List<Pair<Int, Int>> =
