@@ -12,7 +12,7 @@ package codes.afk.velvet.core.playback
  */
 internal class LookAheadLimiter(val lookahead: Int, sampleRate: Int, releaseSeconds: Double = RELEASE_S) {
     private val window = lookahead + 1
-    private val release = smoothing(releaseSeconds, sampleRate)
+    private val release = smoothing(releaseSeconds, sampleRate).toDouble()
 
     // The running minimum: a queue of gains rising from its head, each with the frame it came with.
     private val queuedGains = FloatArray(window) { 1f }
@@ -21,7 +21,9 @@ internal class LookAheadLimiter(val lookahead: Int, sampleRate: Int, releaseSeco
     private var queued = 0
     private var frame = 0L
 
-    private var held = 1f
+    // In double: near 1 each step of the release is smaller than a float can tell from 1 (under 3e-8 once it is within
+    // 1e-4), so in float it would stall short of SETTLED and never let go.
+    private var held = 1.0
 
     // The average: the last `lookahead` held gains, their sum, and how many are below 1.
     private val recent = FloatArray(lookahead) { 1f }
@@ -31,15 +33,15 @@ internal class LookAheadLimiter(val lookahead: Int, sampleRate: Int, releaseSeco
 
     /** Nothing is being limited, nor about to be: every gain held and averaged is 1. */
     val isIdle: Boolean
-        get() = below == 0 && held == 1f && queuedGains[head] == 1f
+        get() = below == 0 && held == 1.0 && queuedGains[head] == 1f
 
     /** Takes the gain the frame coming in needs ([required], at most 1) and gives the gain for the frame leaving. */
     fun next(required: Float): Float {
-        val least = runningMinimum(required)
+        val least = runningMinimum(required).toDouble()
         held = minOf(least, release * held + (1 - release) * least)
         // Recovered all but a hair (-80 dB) is recovered: the gain then is exactly 1, and the sound untouched.
-        if (least == 1f && held > SETTLED) held = 1f
-        average(held)
+        if (least == 1.0 && held > SETTLED) held = 1.0
+        average(held.toFloat())
         return if (below == 0) 1f else (sum / lookahead).toFloat()
     }
 
@@ -69,6 +71,6 @@ internal class LookAheadLimiter(val lookahead: Int, sampleRate: Int, releaseSeco
 
     internal companion object {
         const val RELEASE_S = .08
-        private const val SETTLED = .9999f
+        private const val SETTLED = .9999
     }
 }
