@@ -5,7 +5,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.test.TestScope
@@ -60,13 +59,13 @@ class ControllerTracksTest {
     // The controller reacts to a tracks change with a command of its own, so one round isn't enough to settle.
     private fun ControllerHarness.settle() {
         repeat(3) {
-            TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
+            runUntilCommandsHandled()
             ShadowLooper.idleMainLooper()
         }
     }
 
     private fun ControllerHarness.untilReady() {
-        TestPlayerRunHelper.runUntilPlaybackState(player, Player.STATE_READY)
+        runUntilState(Player.STATE_READY)
         settle()
     }
 

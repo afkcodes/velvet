@@ -41,7 +41,7 @@ class ControllerPictureAreaTest {
         // Only a player with a surface draws a first frame.
         harness.player.setVideoSurface(Surface(SurfaceTexture(0)))
         harness.controller.prepare(PlaybackRequest(url = "https://cdn.example/film.mkv", title = "Film"))
-        harness.runUntil { harness.drewFirstFrame }
+        harness.runUntilFirstFrame()
         harness.runUntilState(Player.STATE_READY)
         deliver(harness)
         return harness

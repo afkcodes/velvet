@@ -5,8 +5,6 @@ import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.test.utils.robolectric.RobolectricUtil
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -40,7 +38,7 @@ class FirstFrameWatchdogTest {
     // The player runs its commands on its own thread and reports back through the main looper. Waiting only for the
     // main looper to be idle races that thread, so a command may land after the clock has moved; wait for it instead.
     private fun ControllerHarness.settle() {
-        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
+        runUntilCommandsHandled()
         ShadowLooper.idleMainLooper()
     }
 
@@ -49,7 +47,7 @@ class FirstFrameWatchdogTest {
     // Starts the media and asks to play, the way the player screen does once it is ready.
     private fun TestScope.started(h: ControllerHarness): ControllerHarness {
         h.controller.prepare(request)
-        TestPlayerRunHelper.runUntilPlaybackState(h.player, Player.STATE_READY)
+        h.runUntilState(Player.STATE_READY)
         h.controller.play()
         h.settle()
         testScheduler.runCurrent()
@@ -100,9 +98,8 @@ class FirstFrameWatchdogTest {
         h.player.setVideoSurface(Surface(SurfaceTexture(0)))
         started(h)
         // The first frame itself, the event that disarms the watchdog, heard from the start: the fake renderer may draw
-        // it as soon as the player is ready. Playing on to a later position only added work that could outlast the
-        // helper's real-time timeout while the whole build loads the machine.
-        RobolectricUtil.runMainLooperUntil { drawn }
+        // it as soon as the player is ready.
+        h.runUntil { drawn }
         ShadowLooper.idleMainLooper()
 
         after(60_000)
@@ -133,7 +130,7 @@ class FirstFrameWatchdogTest {
     fun `media that never asked to play never fails`() = runTest {
         val h = ControllerHarness(backgroundScope, rendersPicture = false)
         h.controller.prepare(request)
-        TestPlayerRunHelper.runUntilPlaybackState(h.player, Player.STATE_READY)
+        h.runUntilState(Player.STATE_READY)
         ShadowLooper.idleMainLooper()
 
         after(60_000)
@@ -172,7 +169,7 @@ class FirstFrameWatchdogTest {
         after(4_000)
 
         h.controller.prepare(request.copy(url = "https://cdn.example/next.mkv"))
-        TestPlayerRunHelper.runUntilPlaybackState(h.player, Player.STATE_READY)
+        h.runUntilState(Player.STATE_READY)
         h.controller.play()
         ShadowLooper.idleMainLooper()
         after(4_000)
@@ -189,7 +186,7 @@ class FirstFrameWatchdogTest {
         assertEquals(PlaybackError.UnsupportedFormat, h.error())
 
         h.controller.retry()
-        TestPlayerRunHelper.runUntilPlaybackState(h.player, Player.STATE_READY)
+        h.runUntilState(Player.STATE_READY)
         ShadowLooper.idleMainLooper()
         testScheduler.runCurrent()
         assertEquals(null, h.error())

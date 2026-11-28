@@ -8,7 +8,6 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.test.utils.FakeDataSet
 import androidx.media3.test.utils.FakeDataSource
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PlaybackRequest
 import codes.afk.velvet.core.model.Subtitle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,12 +38,12 @@ class ExoPlayerControllerTest {
 
     // The player's events reach the controller on the main looper, after the state they describe has changed.
     private fun ControllerHarness.settle() {
-        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
+        runUntilCommandsHandled()
         ShadowLooper.idleMainLooper()
     }
 
     private fun ControllerHarness.untilState(state: Int) {
-        TestPlayerRunHelper.runUntilPlaybackState(player, state)
+        runUntilState(state)
         settle()
     }
 
@@ -136,7 +135,7 @@ class ExoPlayerControllerTest {
     fun `a refused link is an error that says to choose another release`() = runTest {
         val h = harness(behavior = SourceBehavior.Fails(403))
         h.controller.prepare(request)
-        TestPlayerRunHelper.runUntilError(h.player)
+        h.runUntilError()
         h.settle()
         assertEquals(PlaybackStatus.Error(PlaybackError.SourceUnavailable(403)), h.status)
         assertEquals(Recovery.CHOOSE_ANOTHER_RELEASE, PlaybackError.SourceUnavailable(403).recovery)
@@ -146,7 +145,7 @@ class ExoPlayerControllerTest {
     fun `a failure never puts the link in the log`() = runTest {
         val h = harness(behavior = SourceBehavior.Fails(403))
         h.controller.prepare(request.copy(requestHeaders = mapOf("Authorization" to "Bearer hunter2")))
-        TestPlayerRunHelper.runUntilError(h.player)
+        h.runUntilError()
         h.settle()
         assertTrue(h.logger.lines.isNotEmpty())
         h.logger.lines.forEach {
@@ -158,7 +157,7 @@ class ExoPlayerControllerTest {
     fun `retry after an error plays on from the same position`() = runTest {
         val h = harness(behavior = SourceBehavior.Fails(503))
         h.controller.prepare(request.copy(startPositionMs = 20_000))
-        TestPlayerRunHelper.runUntilError(h.player)
+        h.runUntilError()
         h.settle()
         assertEquals(Recovery.RETRY, (h.status as PlaybackStatus.Error).error.recovery)
         h.source.behavior = SourceBehavior.Plays
