@@ -236,11 +236,11 @@ the owner then directed the opposite (2026-11-28):
   architect's measurements). From the moment a sheet opens the controls' glass reads the film's frame as it was then
   (`PlayerLive.HeldStill`, a copy of its own) under the same darkening and dim, and takes no new copies; one sheet
   taking another's place keeps it held; as the sheet goes down the live film comes back under the held frame, which
-  fades as the sheet lowers (`heldShare`), so nothing cuts. While held the controls are one offscreen picture, and each
-  piece of glass is a render node clipped to its bounds, so a new copy of the film (still twelve a second, for the
-  sheet) re-records only the copy's own layer and dirties only the sheet's glass: the renderer's damage stops at the
-  sheet's glass node, at most 1652 x 812 px from (374, 268) in the POCO's landscape (a sheet at its tallest), where
-  every glass node and the backdrop box made it the whole window. The position's ticks (four a second) draw the times and the scrub bar in
-  layers of their own. Expected per copy on the little cores: the render thread about 2.7 ms (was 10.5), the GPU about
-  2 ms (was 4.2), the main thread about 0.7 ms (was 2.9).
+  fades as the sheet lowers (`heldShare`), so nothing cuts. While held the controls are one offscreen picture, each
+  piece of glass is a render node clipped to its bounds, and the position's ticks (four a second) draw the times and
+  the scrub bar in layers of their own. Measured on the POCO (2026-11-28, the 5.1 test film playing): scrolling a sheet
+  over the film, 918 frames, 1.4 % past their deadline (90th percentile 9 ms, 99th 11 ms); a sheet standing, 37 % of
+  the frames that carry only a new copy or a tick finish past 8.3 ms (median 10 ms, was 90.5 % at 17 ms), and
+  SurfaceFlinger presents all but 2 in 15 s on time. The renderer still damages the whole window on every frame
+  (`Drawing 0 0 2400 1080`), so the copy's redraw is not yet confined to the sheet's glass: issue #87.
 - **The TV is unchanged**: its right-side panels stay, with the same items, order and words (AGENTS.md rule 3).
