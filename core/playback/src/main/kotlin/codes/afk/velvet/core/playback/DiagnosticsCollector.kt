@@ -46,7 +46,7 @@ internal class DiagnosticsCollector(
     private val hardware: DecoderHardware = DecoderHardware(),
 ) {
     val video = VideoTrace()
-    val audio = AudioTrace(outputDevice)
+    val audio = AudioTrace(outputDevice) { parts.stereo.active }
     val bandwidth = BandwidthTrace()
     val timing = TimingTrace()
     private val recent = RecentRate()
@@ -129,6 +129,7 @@ internal class DiagnosticsCollector(
                 audio.decoder,
                 output?.channelConfig,
                 audio.device?.maxChannels,
+                audio.mixedByVelvet,
             )
         return base.copy(
             track = TrackMapping.audioTrack(format, place, locale),

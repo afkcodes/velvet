@@ -54,10 +54,14 @@ internal data class OutputDevice(val kind: AudioDevice?, val maxChannels: Int?)
 
 /**
  * The audio format, its decoder (none when passing through), how the audio output was opened, the device it plays on
- * ([readDevice], read when the output opens) and how often it ran dry.
+ * ([readDevice], read when the output opens), whether Velvet mixed it down to stereo for it ([readMixedByVelvet], read
+ * then too) and how often it ran dry.
  */
 @OptIn(UnstableApi::class)
-internal class AudioTrace(private val readDevice: () -> OutputDevice? = { null }) : AnalyticsListener {
+internal class AudioTrace(
+    private val readDevice: () -> OutputDevice? = { null },
+    private val readMixedByVelvet: () -> Boolean = { false },
+) : AnalyticsListener {
     var format: Format? = null
         private set
 
@@ -68,6 +72,9 @@ internal class AudioTrace(private val readDevice: () -> OutputDevice? = { null }
         private set
 
     var device: OutputDevice? = null
+        private set
+
+    var mixedByVelvet = false
         private set
 
     var underruns = 0
@@ -83,6 +90,7 @@ internal class AudioTrace(private val readDevice: () -> OutputDevice? = { null }
         decoder = null
         output = null
         device = null
+        mixedByVelvet = false
     }
 
     override fun onAudioInputFormatChanged(eventTime: EventTime, format: Format, reuse: DecoderReuseEvaluation?) {
@@ -105,6 +113,7 @@ internal class AudioTrace(private val readDevice: () -> OutputDevice? = { null }
     override fun onAudioTrackInitialized(eventTime: EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
         output = audioTrackConfig
         device = readDevice()
+        mixedByVelvet = readMixedByVelvet()
     }
 
     override fun onAudioUnderrun(

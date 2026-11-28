@@ -120,7 +120,7 @@ class SoundShaperTest {
             val input = Signal.tone(hz, db = -12.0, seconds = 2.0, channels, rate)
             val schedule = { at: Double -> (at in 0.3..1.2) to (at in 0.6..1.5) }
 
-            val out = shaped(input, schedule)
+            val out = shaped(input, switches = schedule)
 
             // A sine's samples move at most its angular step times its height; a click would be far more than that.
             val peak = out.samples.maxOf { abs(it) }

@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.playback.AudioDevice
 import codes.afk.velvet.core.playback.AudioDiagnostics
 import codes.afk.velvet.core.playback.AudioOutputDetails
+import codes.afk.velvet.core.playback.Downmixer
 
 private val DeviceNames =
     mapOf(
@@ -71,8 +72,8 @@ private fun channelsRow(audio: AudioDiagnostics): StatRow? =
         ?.let { StatRow("Channels", it.joinToString(STAT_SEPARATOR)) }
 
 /**
- * The sound's way out, as far as it is known: "E-AC-3 5.1 → FFmpeg → stereo", "AAC stereo → platform decoder → stereo",
- * "TrueHD 7.1 → sent to the receiver as TrueHD".
+ * The sound's way out, as far as it is known: "E-AC-3 5.1 → FFmpeg → stereo, mixed by Velvet", "AAC stereo → platform
+ * decoder → stereo", "TrueHD 7.1 → sent to the receiver as TrueHD".
  */
 private fun wayOut(audio: AudioDiagnostics): List<String> {
     val stream = listOfNotNull(audio.codec, audio.channels?.let(::channelLayout)).joinToString(" ")
@@ -82,11 +83,15 @@ private fun wayOut(audio: AudioDiagnostics): List<String> {
         } else {
             listOfNotNull(
                 audio.decoderName?.let { if (audio.isFfmpeg) "FFmpeg" else "platform decoder" },
-                audio.outputChannels?.let(::channelLayout),
+                audio.outputChannels?.let { channels ->
+                    listOfNotNull(channelLayout(channels), audio.mixedDownBy?.let(MixedBy::getValue)).joinToString(", ")
+                },
             )
         }
     return listOf(stream) + onward
 }
+
+private val MixedBy = mapOf(Downmixer.VELVET to "mixed by Velvet", Downmixer.SYSTEM to "mixed by the system")
 
 /** "PCM 16-bit · 48 kHz · stereo", with "passthrough", "offload" or "tunneled" when the output is so. */
 private fun outputWords(audio: AudioDiagnostics, output: AudioOutputDetails): String =

@@ -75,6 +75,24 @@ each other, choose the simpler design that keeps the module seams intact.
   commit as the code they describe.
 - A change that makes code harder to understand simplifies it in the same change.
 
+## Picture and sound quality
+
+AGENTS.md rule 11: Velvet never lowers the quality of what it plays. Each processing step in the player's path is held to
+these checks, in review and in its tests:
+
+- **No clipping.** No sample at or over full scale comes out of Velvet's processing: anything that can add level goes
+  through the -1 dBFS look-ahead limiter, and its tests feed full-scale signals (every channel, alone and together, a
+  burst after silence) and assert nothing comes out over the ceiling.
+- **Off is bit-exact.** With the viewer's processing off (night mode, dialogue boost), the samples come out as they went
+  in, bit for bit, at most delayed; a test compares raw bits.
+- **No 16-bit re-quantization after float processing** where the sink can take float: a step that computes new samples
+  (a mix, a gain) writes float.
+- **No needless resampling.** Velvet never changes the sample rate; the decoder's rate goes to the output.
+- **No scaling of the video beyond what the fit asks.** The picture is drawn at the size the chosen fit gives it, and no
+  Velvet step scales, crops or converts it otherwise.
+- **Measured on the device.** An audio or video change is measured on a real device (the POCO, the Fire TV) with the
+  same capture before it is called done; the PR states the numbers.
+
 ## Toolchain (latest stable, ADR 0011)
 
 | Item | Version | Why |
