@@ -9,7 +9,6 @@ import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.Chapter as ContainerChapter
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -59,9 +58,9 @@ class ControllerChaptersTest {
     }
 
     private fun ControllerHarness.untilReady() {
-        TestPlayerRunHelper.runUntilPlaybackState(player, Player.STATE_READY)
+        runUntilState(Player.STATE_READY)
         repeat(3) {
-            TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(player)
+            runUntilCommandsHandled()
             ShadowLooper.idleMainLooper()
         }
     }

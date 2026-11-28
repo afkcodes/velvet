@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -73,7 +72,7 @@ class ControllerAnswerTest {
     fun `a start that plays is never taken as refused`() = runTest {
         val h = harness(SourceBehavior.Plays)
         h.controller.prepare(request)
-        TestPlayerRunHelper.runUntilPlaybackState(h.player, Player.STATE_READY)
+        h.runUntilState(Player.STATE_READY)
         ShadowLooper.idleMainLooper()
 
         after(60_000)

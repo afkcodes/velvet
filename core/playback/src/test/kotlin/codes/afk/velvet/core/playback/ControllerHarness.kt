@@ -8,6 +8,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
@@ -18,9 +19,12 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RendererCapabilities
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.drm.DrmSessionEventListener
 import androidx.media3.exoplayer.drm.DrmSessionManager
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MediaSourceEventListener
@@ -180,17 +184,40 @@ internal class ControllerHarness(
     }
 
     /**
-     * Runs the main looper until [condition] holds; fails at once on a player error, and after [timeoutMs] of the
-     * player's clock (issue #83). Media3's own waits (`TestPlayerRunHelper`) time out on the wall clock, which jumps
+     * Runs the main looper until [condition] holds, and fails after [timeoutMs] of the player's clock (issue #83). The
+     * waits of Media3's `TestPlayerRunHelper` and `RobolectricUtil`'s defaults time out on the wall clock, which jumps
      * when the machine sleeps mid-test, so a test failed for a moment it never saw. The player's clock moves only as
-     * the player does, and stands still while nothing runs.
+     * the player does, and stands still while nothing runs. Every wait of the player tests goes through here.
      */
-    fun runUntil(timeoutMs: Long = RobolectricUtil.DEFAULT_TIMEOUT_MS, condition: () -> Boolean) {
-        RobolectricUtil.runMainLooperUntil({ player.playerError != null || condition() }, timeoutMs, player.clock)
-        player.playerError?.let { throw IllegalStateException("the player failed", it) }
+    fun runUntil(timeoutMs: Long = RobolectricUtil.DEFAULT_TIMEOUT_MS, condition: () -> Boolean) =
+        RobolectricUtil.runMainLooperUntil(condition, timeoutMs, player.clock)
+
+    /**
+     * Like [runUntil], and fails on an error the player reports meanwhile, as Media3's waits for a state or a frame do:
+     * a fatal error at once, a non-fatal load, codec, sink or DRM error when the wait ends.
+     */
+    private fun runUntilWithoutErrors(condition: () -> Boolean) {
+        val errors = ErrorWatch()
+        player.addListener(errors)
+        player.addAnalyticsListener(errors)
+        try {
+            runUntil { errors.fatal != null || condition() }
+        } finally {
+            player.removeListener(errors)
+            player.removeAnalyticsListener(errors)
+        }
+        errors.rethrow()
     }
 
-    fun runUntilState(@Player.State state: Int) = runUntil { player.playbackState == state }
+    fun runUntilState(@Player.State state: Int) = runUntilWithoutErrors { player.playbackState == state }
+
+    fun runUntilFirstFrame() = runUntilWithoutErrors { drewFirstFrame }
+
+    /** Until the player has failed; the error it failed with. */
+    fun runUntilError(): PlaybackException {
+        runUntil { player.playerError != null }
+        return checkNotNull(player.playerError)
+    }
 
     /** Until the player's thread has handled everything asked of it so far, and the main looper what it said back. */
     fun runUntilCommandsHandled() {
@@ -230,8 +257,58 @@ internal class ControllerHarness(
             .send()
         val budgetMs = positionMs - player.currentPosition + RobolectricUtil.DEFAULT_TIMEOUT_MS
         controller.play()
-        runUntil(budgetMs) { paused.get() }
+        // A player that fails on the way stops its clock, and would never reach the position.
+        runUntil(budgetMs) { paused.get() || player.playerError != null }
+        player.playerError?.let { throw it }
         runUntilCommandsHandled()
+    }
+}
+
+/** The errors the player reports while a test waits, kept the way Media3's own waits keep them. */
+@OptIn(UnstableApi::class)
+private class ErrorWatch : Player.Listener, AnalyticsListener {
+    var fatal: PlaybackException? = null
+        private set
+
+    private val nonFatal = mutableListOf<Exception>()
+
+    override fun onPlayerError(error: PlaybackException) {
+        fatal = error
+    }
+
+    override fun onLoadError(
+        eventTime: AnalyticsListener.EventTime,
+        loadEventInfo: LoadEventInfo,
+        mediaLoadData: MediaLoadData,
+        error: IOException,
+        wasCanceled: Boolean,
+    ) {
+        nonFatal += error
+    }
+
+    override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
+        nonFatal += audioSinkError
+    }
+
+    override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
+        nonFatal += audioCodecError
+    }
+
+    override fun onVideoCodecError(eventTime: AnalyticsListener.EventTime, videoCodecError: Exception) {
+        nonFatal += videoCodecError
+    }
+
+    override fun onDrmSessionManagerError(eventTime: AnalyticsListener.EventTime, error: Exception) {
+        nonFatal += error
+    }
+
+    fun rethrow() {
+        fatal?.let { throw it }
+        if (nonFatal.isNotEmpty()) {
+            throw IllegalStateException("the player reported errors while the test waited").apply {
+                nonFatal.forEach(::addSuppressed)
+            }
+        }
     }
 }
 

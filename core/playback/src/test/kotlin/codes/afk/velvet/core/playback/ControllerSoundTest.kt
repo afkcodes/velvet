@@ -6,7 +6,6 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -24,7 +23,7 @@ class ControllerSoundTest {
     private fun TestScope.ready(): ControllerHarness {
         val harness = ControllerHarness(backgroundScope)
         harness.controller.prepare(PlaybackRequest(url = "https://cdn.example/movie.mkv", title = "t"))
-        TestPlayerRunHelper.runUntilPlaybackState(harness.player, Player.STATE_READY)
+        harness.runUntilState(Player.STATE_READY)
         ShadowLooper.idleMainLooper()
         return harness
     }

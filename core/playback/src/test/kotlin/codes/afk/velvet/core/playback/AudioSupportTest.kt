@@ -8,7 +8,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -61,7 +60,7 @@ class AudioSupportTest {
                 unsupportedAudio = setOf(MimeTypes.AUDIO_DTS_UHD_P2),
             )
         harness.controller.prepare(PlaybackRequest(url = "https://cdn.example/movie.mkv", title = "t"))
-        TestPlayerRunHelper.runUntilPlaybackState(harness.player, Player.STATE_READY)
+        harness.runUntilState(Player.STATE_READY)
         ShadowLooper.idleMainLooper()
 
         val state = harness.controller.state.value
@@ -79,7 +78,7 @@ class AudioSupportTest {
                 unsupportedAudio = setOf(MimeTypes.AUDIO_DTS_UHD_P2),
             )
         harness.controller.prepare(PlaybackRequest(url = "https://cdn.example/movie.mkv", title = "t"))
-        TestPlayerRunHelper.runUntilPlaybackState(harness.player, Player.STATE_READY)
+        harness.runUntilState(Player.STATE_READY)
         ShadowLooper.idleMainLooper()
 
         assertEquals(emptyList<String>(), harness.controller.state.value.unplayableAudio)
