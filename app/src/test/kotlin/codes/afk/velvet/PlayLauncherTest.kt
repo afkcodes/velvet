@@ -107,25 +107,43 @@ class PlayLauncherTest {
     }
 
     @Test
-    fun `resuming the release that is still remembered goes straight to the player`() = runTest {
-        remember("tt1", "Dune")
+    fun `resuming the release that is still remembered goes straight to the player, resuming without asking`() =
+        runTest {
+            remember("tt1", "Dune")
 
-        assertEquals(Player("movie", "tt1", "Dune"), launcher.forResume(ContentType.Movie, "tt1"))
-    }
+            assertEquals(
+                Player("movie", "tt1", "Dune", resume = true),
+                launcher.forVideo(ContentType.Movie, "tt1", resume = true),
+            )
+        }
 
     @Test
-    fun `resuming a video whose release is not remembered starts its best release`() = runTest {
-        meta.respond(ContentType.Series, "tt5", Outcome.Success(metaDetail("tt5", "Severance", ContentType.Series)))
-        offering("tt5:2:3", best)
-        remember("tt2", "Other")
+    fun `resuming a video whose release is not remembered starts its best release, resuming without asking`() =
+        runTest {
+            meta.respond(ContentType.Series, "tt5", Outcome.Success(metaDetail("tt5", "Severance", ContentType.Series)))
+            offering("tt5:2:3", best)
+            remember("tt2", "Other")
 
-        assertEquals(Player("series", "tt5:2:3", "Severance"), launcher.forResume(ContentType.Series, "tt5:2:3"))
-        assertSame(best, holder.get("tt5:2:3")?.stream)
+            assertEquals(
+                Player("series", "tt5:2:3", "Severance", resume = true),
+                launcher.forVideo(ContentType.Series, "tt5:2:3", resume = true),
+            )
+            assertSame(best, holder.get("tt5:2:3")?.stream)
+        }
+
+    @Test
+    fun `playing a video the viewer was in from a poster opens the player to ask`() = runTest {
+        remember("tt1", "Dune")
+
+        assertEquals(
+            Player("movie", "tt1", "Dune", resume = false),
+            launcher.forVideo(ContentType.Movie, "tt1", resume = false),
+        )
     }
 
     @Test
     fun `resuming something with nothing to play opens its title's page`() = runTest {
-        assertEquals(Detail("series", "tt404"), launcher.forResume(ContentType.Series, "tt404:1:2"))
+        assertEquals(Detail("series", "tt404"), launcher.forVideo(ContentType.Series, "tt404:1:2", resume = true))
     }
 
     @Test

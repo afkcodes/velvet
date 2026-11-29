@@ -33,8 +33,16 @@ import kotlinx.coroutines.withContext
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-/** The video to play. The release itself is in the chosen-stream holder, never in a navigation key. */
-internal data class PlayerRequest(val type: ContentType, val videoId: String, val title: String)
+/**
+ * The video to play. The release itself is in the chosen-stream holder, never in a navigation key. [resume] says the
+ * viewer already chose to resume, so the saved place plays without the question.
+ */
+internal data class PlayerRequest(
+    val type: ContentType,
+    val videoId: String,
+    val title: String,
+    val resume: Boolean = false,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: the overlay's diagnostics are collected only while it is on
 @HiltViewModel(assistedFactory = PlayerViewModel.Factory::class)

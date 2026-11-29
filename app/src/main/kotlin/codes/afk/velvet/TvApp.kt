@@ -63,7 +63,13 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
                         DetailTvRoute(key.type, key.id, rememberDetailNavigation(navigator), sourcesFor = key.sources)
                     }
                     entry<Player> { key ->
-                        PlayerTvRoute(key.type, key.videoId, key.title, rememberPlayerNavigation(navigator, key))
+                        PlayerTvRoute(
+                            key.type,
+                            key.videoId,
+                            key.title,
+                            key.resume,
+                            rememberPlayerNavigation(navigator, key),
+                        )
                     }
                 },
         )

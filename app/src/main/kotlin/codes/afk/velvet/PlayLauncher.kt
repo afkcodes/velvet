@@ -47,18 +47,19 @@ constructor(
     }
 
     /**
-     * Where resuming [videoId] leads: the player with the release it was playing when that is still in memory, else
-     * with its best release.
+     * Where playing [videoId], one the viewer was in, leads: the player with the release it was playing when that is
+     * still in memory, else with its best release. With [resume] (the viewer tapped something that said Resume) the
+     * player plays from the saved place without asking; without, it asks when Settings say to.
      */
-    suspend fun forResume(type: ContentType, videoId: String): NavKey {
+    suspend fun forVideo(type: ContentType, videoId: String, resume: Boolean): NavKey {
         if (picker.handAgain(videoId))
             chosen.get(videoId)?.let {
-                return Player(type.value, videoId, it.title)
+                return Player(type.value, videoId, it.title, resume)
             }
-        return start(type, videoId, videoInfo.info(type, videoId)?.name ?: videoId)
+        return start(type, videoId, videoInfo.info(type, videoId)?.name ?: videoId, resume)
     }
 
-    private suspend fun start(type: ContentType, videoId: String, name: String): NavKey =
-        if (picker.start(type, videoId, name)) Player(type.value, videoId, name)
+    private suspend fun start(type: ContentType, videoId: String, name: String, resume: Boolean = false): NavKey =
+        if (picker.start(type, videoId, name)) Player(type.value, videoId, name, resume)
         else Detail(type.value, titleIdOf(videoId))
 }

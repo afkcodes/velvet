@@ -66,8 +66,8 @@ internal fun LibraryHost(
                 override fun onResume(card: ContinueCardModel) = navigation.onResume(card.type, card.videoId)
 
                 override fun onOpen(poster: LibraryPoster) {
-                    // What the viewer was in is resumed; anything else opens the title.
-                    if (poster.videoId != null) navigation.onResume(poster.type, poster.videoId)
+                    // What the viewer was in plays (the player asks whether to resume); anything else opens the title.
+                    if (poster.videoId != null) navigation.onPlayVideo(poster.type, poster.videoId)
                     else navigation.onOpenTitle(poster.type, poster.id, poster.art.cover)
                 }
 

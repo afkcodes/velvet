@@ -7,9 +7,10 @@ import codes.afk.velvet.core.model.ContentType
 public class DetailNavigation(
     /**
      * Opens the player for [videoId] (a movie, or an episode of [title]): its release has already been handed over, so
-     * nothing but the video's names rides in the key.
+     * nothing but the video's names rides in the key. [resume] is true when the viewer tapped Resume, which needs no
+     * second question in the player.
      */
-    public val onOpenPlayer: (type: String, videoId: String, title: String) -> Unit,
+    public val onOpenPlayer: (type: String, videoId: String, title: String, resume: Boolean) -> Unit,
     /** Opens the page of another title ("More Drama"), whose card showed [cover]. */
     public val onOpenTitle: (type: ContentType, id: String, cover: String?) -> Unit,
     /** Opens the trailer, a YouTube id already checked to be one, outside the app. */

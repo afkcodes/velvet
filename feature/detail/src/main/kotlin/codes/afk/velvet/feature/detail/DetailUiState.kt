@@ -224,7 +224,8 @@ internal enum class SourceStatus {
 /**
  * Play (or an episode, or a source) was chosen. While [Finding], the best release of [videoId] is being looked for,
  * [slow] once that has taken 8 seconds; [Open] is the moment to open the player, which the screen does once and then
- * reports; [NothingToPlay] (an episode no add-on has) stays until the viewer dismisses it.
+ * reports, resuming at once when the viewer tapped Resume ([Open.resume]); [NothingToPlay] (an episode no add-on has)
+ * stays until the viewer dismisses it.
  */
 @Immutable
 internal sealed interface Starting {
@@ -232,7 +233,7 @@ internal sealed interface Starting {
 
     data class Finding(override val videoId: String, val slow: Boolean = false) : Starting
 
-    data class Open(override val videoId: String) : Starting
+    data class Open(override val videoId: String, val resume: Boolean = false) : Starting
 
     data class NothingToPlay(override val videoId: String) : Starting
 }
