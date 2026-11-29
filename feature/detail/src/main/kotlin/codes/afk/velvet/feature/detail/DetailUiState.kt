@@ -187,7 +187,10 @@ internal sealed interface SourcesContent {
 @Immutable
 internal data class SourceFilterUi(val filter: SourceFilter, val label: String, val count: Int, val selected: Boolean)
 
-/** One release. [isPick] marks the one Play starts by itself: the first of them all. */
+/**
+ * One release. [isPick] marks the one Play starts by itself: the first of them all, or, for a Resume, the release the
+ * video last played on when it still can.
+ */
 @Immutable
 internal data class SourceRowUi(
     val key: String,

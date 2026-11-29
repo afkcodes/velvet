@@ -188,7 +188,7 @@ internal class StepDownModel(
                 stepDown = if (notice) stepDownUiOf(release, step.fromHeight, offered = false) else null,
             )
         }
-        sameSecond.swap(release)
+        sameSecond.swap(release, stepDown = true)
     }
 
     /**

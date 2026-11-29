@@ -8,11 +8,13 @@ import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.WatchlistRepository
+import codes.afk.velvet.core.data.remembering
 import codes.afk.velvet.core.model.AppPreferences
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
@@ -213,6 +215,10 @@ public class FakePlayerChoicesRepository(initial: PlayerChoices = PlayerChoices(
 
     override suspend fun setSubtitles(titleId: String, subtitles: PickedSubtitles?): Outcome<Unit> = write {
         it.changeTitle(titleId) { title -> title.copy(subtitles = subtitles) }
+    }
+
+    override suspend fun rememberRelease(videoId: String, release: PlayedRelease): Outcome<Unit> = write {
+        it.copy(releases = it.releases.remembering(videoId, release))
     }
 
     private fun write(change: (PlayerChoices) -> PlayerChoices): Outcome<Unit> =

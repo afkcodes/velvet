@@ -2,8 +2,10 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.DefaultDispatcher
+import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackCapabilities
+import codes.afk.velvet.core.model.PlayedRelease
 import javax.inject.Inject
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.map
  *
  * Handing a release over also marks when the start was asked for and its release chosen ([StartMarks]), and asks for
  * what the player looks up before it prepares ([StartLookups.warm]), so that is on its way while the player opens.
+ *
+ * A Resume ([resume]) plays the release the video last played on instead, when it still can ([resumeMatchOf]).
  */
 public class ReleasePicker
 @Inject
@@ -33,6 +37,8 @@ constructor(
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val lookups: StartLookups,
     private val time: TimeSource.WithComparableMarks,
+    private val choices: PlayerChoicesRepository,
+    private val logger: Logger,
 ) {
     /**
      * The release Play starts for [videoId] (a movie id, or an episode id such as `tt0903747:1:1`): the first ranked
@@ -83,6 +89,43 @@ constructor(
     }
 
     /**
+     * Picks what a Resume of [videoId] plays and hands it to the player: the release it last played on when the add-ons
+     * still offer it, it plays here and it is not known to need a download ([resumeMatchOf]), waiting for its add-on's
+     * answer; else what Play would pick, and the log says why (naming no file). True when there was one to hand over.
+     */
+    public suspend fun resume(type: ContentType, videoId: String, title: String): Boolean {
+        val tapped = markTap()
+        val release = resumed(type, videoId) ?: return false
+        hand(type, videoId, title, release, tapped)
+        return true
+    }
+
+    private suspend fun resumed(type: ContentType, videoId: String): Release? {
+        val played = choices.choices.first().releases[videoId]
+        return if (played == null) best(type, videoId) else resumedOn(type, videoId, played)
+    }
+
+    private suspend fun resumedOn(type: ContentType, videoId: String, played: PlayedRelease): Release? {
+        val viewing = viewings.viewing(type, videoId).first()
+        val (ranked, match) =
+            streams
+                .streams(type, videoId)
+                .map { results ->
+                    val ranked = results.ranked(viewing, device)
+                    ranked to resumeMatchOf(played, results, ranked, device)
+                }
+                .flowOn(defaultDispatcher)
+                .firstOrNull { (_, match) -> match != ResumeMatch.Waiting }
+                ?: (emptyList<Release>() to ResumeMatch.Waiting)
+        return when (match) {
+            is ResumeMatch.Found -> match.release
+            is ResumeMatch.Instead ->
+                ranked.firstOrNull().also { logger.debug(TAG, "resume: ${match.why.words}; Play's pick plays") }
+            ResumeMatch.Waiting -> ranked.firstOrNull()
+        }
+    }
+
+    /**
      * Starts again the release the player last played of [videoId], while it is still in memory: true when it is, and
      * the player can open with it.
      */
@@ -92,3 +135,5 @@ constructor(
         return true
     }
 }
+
+private const val TAG = "ReleasePicker"

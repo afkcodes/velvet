@@ -45,10 +45,13 @@ public data class TitleChoices(
  * What the viewer set in the player and wants kept. The audio delay, night mode and dialogue boost belong to the device
  * (the speakers or the receiver it is connected to, and the room), the rest to a title, by its title id (every episode
  * of a series shares its choices).
+ *
+ * @property releases the release each video last played on, by video id, the latest last: Resume plays it again.
  */
 public data class PlayerChoices(
     val audioDelayMs: Int = 0,
     val titles: Map<String, TitleChoices> = emptyMap(),
     val nightMode: Boolean = false,
     val dialogueBoost: Boolean = false,
+    val releases: Map<String, PlayedRelease> = emptyMap(),
 )

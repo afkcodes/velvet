@@ -11,9 +11,11 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
+import codes.afk.velvet.core.testing.FakeLogger
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeNetworkMonitor
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
+import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeQualityRepository
@@ -45,6 +47,7 @@ abstract class DetailViewModelTestBase {
     internal val subtitles = FakeSubtitleRepository()
     internal val preferences = FakePreferencesRepository()
     internal val holder = ChosenStreamHolder()
+    internal val choices = FakePlayerChoicesRepository()
     internal val catalogs = FakeCatalogRepository()
     internal val progress = FakeProgressRepository()
     internal val watchlist = FakeWatchlistRepository()
@@ -98,10 +101,13 @@ abstract class DetailViewModelTestBase {
                     main.dispatcher,
                     startLookups(),
                     TimeSource.Monotonic,
+                    choices,
+                    FakeLogger(),
                 ),
                 quality,
                 FakePlaybackCapabilities(),
                 main.dispatcher,
+                choices,
             ),
             TitleMarks(progress, watchlist, CardActions(progress, watchlist, meta, FixedClock())),
             FixedClock(),

@@ -4,6 +4,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.testing.FakePlayerChoicesStore
 import java.io.IOException
@@ -50,6 +51,27 @@ class PlayerChoicesRepositoryTest {
         repository.setAudioLanguage("tt1", null)
 
         assertEquals(null, repository.choices.first().titles.getValue("tt1").audioLanguage)
+    }
+
+    private fun played(n: Int) = PlayedRelease("addon", "group", "Film.$n.mkv", "Film $n", n.toLong())
+
+    @Test
+    fun `the release a video last played on is kept, and a later one replaces it, the latest last`() = runTest {
+        repository.rememberRelease("tt1", played(1))
+        repository.rememberRelease("tt2", played(2))
+        repository.rememberRelease("tt1", played(3))
+
+        assertEquals(listOf("tt2" to played(2), "tt1" to played(3)), repository.choices.first().releases.toList())
+    }
+
+    @Test
+    fun `the releases of the 200 videos played last are kept, the oldest forgotten first`() = runTest {
+        (1..MAX_REMEMBERED_RELEASES + 1).forEach { repository.rememberRelease("tt$it", played(it)) }
+
+        val kept = repository.choices.first().releases
+        assertEquals(MAX_REMEMBERED_RELEASES, kept.size)
+        assertEquals(null, kept["tt1"])
+        assertEquals(played(MAX_REMEMBERED_RELEASES + 1), kept["tt${MAX_REMEMBERED_RELEASES + 1}"])
     }
 
     @Test

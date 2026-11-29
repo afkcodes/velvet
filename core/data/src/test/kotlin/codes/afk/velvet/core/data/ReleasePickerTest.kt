@@ -17,6 +17,7 @@ import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.model.VideoCodec
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
+import codes.afk.velvet.core.testing.FakeLogger
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
@@ -49,6 +50,7 @@ class ReleasePickerTest {
     private val streams = FakeStreamRepository()
     private val preferences = FakePreferencesRepository()
     private val holder = ChosenStreamHolder()
+    private val choices = FakePlayerChoicesRepository()
     private val picker =
         ReleasePicker(
             streams,
@@ -59,6 +61,8 @@ class ReleasePickerTest {
             Dispatchers.Unconfined,
             startLookups(),
             TimeSource.Monotonic,
+            choices,
+            FakeLogger(),
         )
     private val aio = addon("AIOStreams", isAiostreams = true)
     private val torrentio = addon("Torrentio")
@@ -98,6 +102,8 @@ class ReleasePickerTest {
             Dispatchers.Unconfined,
             startLookups(),
             TimeSource.Monotonic,
+            choices,
+            FakeLogger(),
         )
 
     private val phone =
@@ -149,6 +155,8 @@ class ReleasePickerTest {
                     Dispatchers.Unconfined,
                     startLookups(),
                     TimeSource.Monotonic,
+                    choices,
+                    FakeLogger(),
                 )
             // Over the title's 120 minutes: 60 GB is about 67 Mb/s, 12 GB about 13.
             val bigRemux = remux.copy(hints = remux.hints.copy(videoSize = 60_000_000_000))
@@ -176,6 +184,8 @@ class ReleasePickerTest {
                 Dispatchers.Unconfined,
                 startLookups(),
                 TimeSource.Monotonic,
+                choices,
+                FakeLogger(),
             )
         preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
         val bigRemux = remux.copy(hints = remux.hints.copy(videoSize = 60_000_000_000))
@@ -207,6 +217,8 @@ class ReleasePickerTest {
                     Dispatchers.Unconfined,
                     startLookups(),
                     TimeSource.Monotonic,
+                    choices,
+                    FakeLogger(),
                 )
             preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
             val english = stream("[TB+] Show.S01E02.1080p.WEB-DL.English", url = "https://cdn.example.net/e.mkv")
@@ -281,6 +293,8 @@ class ReleasePickerTest {
             Dispatchers.Unconfined,
             startLookups(asked),
             time,
+            choices,
+            FakeLogger(),
         )
 
     @Test

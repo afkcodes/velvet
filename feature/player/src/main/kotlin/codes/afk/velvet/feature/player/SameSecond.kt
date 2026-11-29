@@ -37,9 +37,9 @@ internal class SameSecond(
         restoreTracks()
     }
 
-    /** Plays [release] in place of what is playing, from the marked second. */
-    suspend fun swap(release: Release) {
-        session.swap(release, atMs)
+    /** Plays [release] in place of what is playing, from the marked second; [stepDown] as [PlayerSession.swap] says. */
+    suspend fun swap(release: Release, stepDown: Boolean = false) {
+        session.swap(release, atMs, stepDown)
         restoreTracks()
     }
 

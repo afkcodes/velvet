@@ -147,7 +147,10 @@ to `VelvetTheme`.
   are dropped) and joins the `AiostreamsSearchClient` details when they arrive, ranks them (`rankReleases`) and puts the first
   in `ChosenStreamHolder`, marked with when the start was asked for and its release chosen (`StartMarks`), and asks
   `StartLookups` for its subtitles and what the video is at once; the app then navigates to `Player` (type, video id and
-  title only). The player's "Choose another"
+  title only). A Resume (`ReleasePicker.resume`, the title page's Resume) puts in the release the video last played on
+  instead, when the add-ons still offer it, it plays here and it is not known to need a download (`resumeMatchOf`, told
+  as `ReleaseFinder.again` tells a release); the player keeps that release per video as it saves progress
+  (`PlayerChoices.releases`, `PlayedRelease`: never a link, the last 200 videos). The player's "Choose another"
   is the title page's sources for that video. `PlayerViewModel`
   takes it from the holder, reads the saved position from `ProgressRepository`, takes the add-ons' subtitles from
   `StartLookups` (from memory when asked ahead, else waiting up to two seconds; what the video is never holds it up),

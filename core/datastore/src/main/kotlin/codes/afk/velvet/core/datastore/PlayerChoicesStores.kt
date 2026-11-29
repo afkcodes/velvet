@@ -3,6 +3,7 @@ package codes.afk.velvet.core.datastore
 import androidx.datastore.core.DataStore
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.TitleChoices
 import java.io.File
@@ -39,12 +40,24 @@ internal data class StoredTitleChoices(
     val subtitlesOff: Boolean = false,
 )
 
+/** The release [videoId] last played on (see [PlayedRelease]); a list of these keeps their order, the latest last. */
+@Serializable
+internal data class StoredPlayedRelease(
+    val videoId: String,
+    val addon: String,
+    val bingeGroup: String? = null,
+    val fileName: String? = null,
+    val name: String? = null,
+    val sizeBytes: Long? = null,
+)
+
 @Serializable
 internal data class StoredPlayerChoices(
     val audioDelayMs: Int = 0,
     val titles: Map<String, StoredTitleChoices> = emptyMap(),
     val nightMode: Boolean = false,
     val dialogueBoost: Boolean = false,
+    val releases: List<StoredPlayedRelease> = emptyList(),
 )
 
 internal fun StoredPlayerChoices.toModel(): PlayerChoices =
@@ -53,6 +66,10 @@ internal fun StoredPlayerChoices.toModel(): PlayerChoices =
         titles = titles.mapValues { (_, it) -> it.toModel() },
         nightMode = nightMode,
         dialogueBoost = dialogueBoost,
+        releases =
+            releases.associate {
+                it.videoId to PlayedRelease(it.addon, it.bingeGroup, it.fileName, it.name, it.sizeBytes)
+            },
     )
 
 internal fun PlayerChoices.toStored(): StoredPlayerChoices =
@@ -61,6 +78,10 @@ internal fun PlayerChoices.toStored(): StoredPlayerChoices =
         titles = titles.mapValues { (_, it) -> it.toStored() },
         nightMode = nightMode,
         dialogueBoost = dialogueBoost,
+        releases =
+            releases.map { (videoId, it) ->
+                StoredPlayedRelease(videoId, it.addon, it.bingeGroup, it.fileName, it.name, it.sizeBytes)
+            },
     )
 
 private fun StoredTitleChoices.toModel(): TitleChoices =

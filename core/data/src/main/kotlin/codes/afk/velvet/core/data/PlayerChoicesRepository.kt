@@ -4,13 +4,18 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.datastore.PlayerChoicesStore
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.TitleChoices
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /** The most titles whose player choices are kept; the ones set longest ago are forgotten first. */
 internal const val MAX_REMEMBERED_TITLES = 200
+
+/** The most videos whose last release is kept; the ones played longest ago are forgotten first. */
+internal const val MAX_REMEMBERED_RELEASES = 200
 
 /**
  * What the viewer set in the player and wants kept (for a title: the picture fit, the subtitle delay and the languages
@@ -43,6 +48,12 @@ public interface PlayerChoicesRepository {
 
     /** Remembers [subtitles], the viewer's own pick for [titleId]; null forgets it. */
     public suspend fun setSubtitles(titleId: String, subtitles: PickedSubtitles?): Outcome<Unit>
+
+    /**
+     * Remembers [release] as the one [videoId] last played on, for Resume to play again; it replaces the one kept
+     * before. Writes nothing when it is already the latest kept, as it is for every save of a video that plays on.
+     */
+    public suspend fun rememberRelease(videoId: String, release: PlayedRelease): Outcome<Unit>
 }
 
 internal class DefaultPlayerChoicesRepository @Inject constructor(private val store: PlayerChoicesStore) :
@@ -71,6 +82,13 @@ internal class DefaultPlayerChoicesRepository @Inject constructor(private val st
     override suspend fun setSubtitles(titleId: String, subtitles: PickedSubtitles?): Outcome<Unit> =
         changeTitle(titleId) { it.copy(subtitles = subtitles) }
 
+    override suspend fun rememberRelease(videoId: String, release: PlayedRelease): Outcome<Unit> {
+        if (store.choices.first().releases.entries.lastOrNull()?.toPair() == (videoId to release)) {
+            return Outcome.Success(Unit)
+        }
+        return storage { store.update { it.copy(releases = it.releases.remembering(videoId, release)) } }
+    }
+
     private suspend fun changeTitle(titleId: String, change: (TitleChoices) -> TitleChoices): Outcome<Unit> = storage {
         store.update { choices ->
             val changed = change(choices.titles[titleId] ?: TitleChoices())
@@ -80,3 +98,9 @@ internal class DefaultPlayerChoicesRepository @Inject constructor(private val st
         }
     }
 }
+
+/** These releases with [release] as [videoId]'s, set again at the end so the oldest are the ones to go. */
+public fun Map<String, PlayedRelease>.remembering(videoId: String, release: PlayedRelease): Map<String, PlayedRelease> =
+    (this - videoId + (videoId to release)).entries.toList().takeLast(MAX_REMEMBERED_RELEASES).associate {
+        it.key to it.value
+    }

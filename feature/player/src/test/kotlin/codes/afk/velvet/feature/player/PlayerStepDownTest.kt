@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
+import codes.afk.velvet.core.data.playedReleaseOf
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.Stream
@@ -20,6 +21,7 @@ import codes.afk.velvet.core.testing.streamResults
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -135,6 +137,24 @@ internal class PlayerStepDownTest : PlayerViewModelTestBase() {
         assertEquals(StepDownUi("4K", sameHeight = true, offered = false), model.state.value.stepDown)
         assertEquals(web, holder.get("tt1")?.stream)
     }
+
+    @Test
+    fun `a step down leaves the remembered release the one chosen, so the next Resume plays the remux again`() =
+        runPlayerTest {
+            playing(remux, web)
+            player()
+            filmPlays()
+            connectionFallsBehind(mbps = 25.0)
+            assertEquals(web, holder.get("tt1")?.stream)
+
+            filmPlays()
+            advanceTimeBy(SAVE_EVERY_MILLIS + 1)
+
+            assertEquals(
+                playedReleaseOf(releaseOf(torrentio, 0, remux, null, runtime)),
+                choices.choices.first().releases["tt1"],
+            )
+        }
 
     @Test
     fun `stepping to another height, the notice names it`() = runPlayerTest {

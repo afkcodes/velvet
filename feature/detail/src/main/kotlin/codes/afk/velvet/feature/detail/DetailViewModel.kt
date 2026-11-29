@@ -2,7 +2,9 @@ package codes.afk.velvet.feature.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.data.ResumeMatch
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.WatchedTitle
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -43,7 +45,9 @@ internal data class DetailRequest(val type: ContentType, val id: String, val ope
  *
  * Once the viewer has stayed [WARM_AFTER_MILLIS] on the page, what Play starts is got ready ([PlayWarming]): a newer
  * target or release replaces it. A release the warm-up finds refused or silent is passed over by Play, which takes the
- * next that qualifies and gets that one ready; the sources list keeps its order, and marks what Play picks.
+ * next that qualifies and gets that one ready; the sources list keeps its order, and marks what Play picks. When Play
+ * says Resume, what it picks, gets ready and marks is the release the video last played on, when it still can
+ * (`resumeMatchOf`), and Play's own pick otherwise.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a new attempt, video or genre replaces the one in flight
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)
@@ -75,6 +79,10 @@ constructor(
 
     /** The releases of what Play plays that its warm-up found dead: Play passes them over. */
     private val dead = MutableStateFlow(DeadReleases())
+
+    /** The release each video last played on, by video id: what Resume plays again, when it still can. */
+    private val remembered: StateFlow<Map<String, PlayedRelease>> =
+        sources.playedReleases().stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val title: Flow<TitleState> =
         combine(
@@ -134,8 +142,8 @@ constructor(
     private val warmingPlay: Flow<Unit> = flow {
         emit(Unit)
         delay(WARM_AFTER_MILLIS)
-        combine(target, targetSources, dead) { played, found, gone ->
-                playStartOf(played, found, gone, warming::qualifies)
+        combine(target, targetSources, dead, remembered) { played, found, gone, memory ->
+                playStartOf(played, found, gone, warming::qualifies, sources.resumeOf(found, played, memory))
             }
             .distinctUntilChanged()
             .collectLatest { start ->
@@ -147,9 +155,9 @@ constructor(
 
     private val live: Flow<LiveParts> =
         combine(
-            combine(shownSources, filter, dead) { found, chosen, gone ->
+            combine(shownSources, filter, dead, target, remembered) { found, chosen, gone, played, memory ->
                 val shown = chosen.filter.takeIf { chosen.videoId == found?.videoId } ?: SourceFilter.All
-                val pick = found?.let { warming.pick(it, gone) }
+                val pick = found?.let { warming.pick(it, gone, sources.resumeOf(it, played, memory)) }
                 SourcesPart(found?.videoId, sourcesContentOf(found, shown, pick?.key))
             },
             combine(targetSources, more, ::Pair),
@@ -177,8 +185,16 @@ constructor(
     fun onPlay() {
         val target = target.value ?: return
         val name = loadedName ?: return
-        starts.best(target.videoId, name, releasesOf(target.videoId), playsSaySo = true, resume = target.resumes) {
-            warming.pick(it, dead.value)
+        val memory = remembered.value
+        starts.best(
+            target.videoId,
+            name,
+            releasesOf(target.videoId),
+            playsSaySo = true,
+            resume = target.resumes,
+            decided = { it.isDecided && sources.resumeOf(it, target, memory) != ResumeMatch.Waiting },
+        ) {
+            warming.pick(it, dead.value, sources.resumeOf(it, target, memory))
         }
     }
 

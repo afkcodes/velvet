@@ -36,7 +36,8 @@ internal class Starts(
      * the first, the very first row of the sources list, unless Play's warm-up found it dead (see [playPick]). With
      * none once every add-on has answered, an episode says [Starting.NothingToPlay]; Play says so itself
      * ([PlayStatus.NothingToPlay]) when [playsSaySo]. The start's timeline runs from now, the tap. With [resume] (the
-     * viewer tapped Resume) the player plays from the saved place without asking.
+     * viewer tapped Resume) the player plays from the saved place without asking. [pick] chooses once [decided] says
+     * the releases are far enough in (by default once one is there, or none can come).
      */
     fun best(
         videoId: String,
@@ -44,6 +45,7 @@ internal class Starts(
         releases: Flow<VideoSources>,
         playsSaySo: Boolean,
         resume: Boolean = false,
+        decided: (VideoSources) -> Boolean = { it.isDecided },
         pick: (VideoSources) -> Release? = { it.releases.firstOrNull() },
     ) {
         val tapped = sources.tapped()
@@ -53,7 +55,7 @@ internal class Starts(
                 delay(STILL_LOOKING_MILLIS)
                 current.update { if (it is Starting.Finding && it.videoId == videoId) it.copy(slow = true) else it }
             }
-            val best = releases.firstOrNull { it.isDecided }?.let(pick)
+            val best = releases.firstOrNull(decided)?.let(pick)
             slow.cancel()
             when {
                 best != null -> open(videoId, title, best, tapped, resume)

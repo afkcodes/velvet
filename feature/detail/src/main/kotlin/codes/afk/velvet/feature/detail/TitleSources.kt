@@ -4,24 +4,30 @@ import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.summarizeQuality
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.QualityRepository
 import codes.afk.velvet.core.data.ReleasePicker
+import codes.afk.velvet.core.data.ResumeMatch
 import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.data.ViewingLoader
 import codes.afk.velvet.core.data.described
 import codes.afk.velvet.core.data.ranked
+import codes.afk.velvet.core.data.resumeMatchOf
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackCapabilities
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.ui.qualityBadges
 import javax.inject.Inject
 import kotlin.time.ComparableTimeMark
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 /**
@@ -39,6 +45,7 @@ constructor(
     private val quality: QualityRepository,
     private val device: PlaybackCapabilities,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    private val choices: PlayerChoicesRepository,
 ) {
     /** What [knownToHaveNoBadges] first said for each video: the page's words are laid out once for it. */
     private val noBadges = HashMap<String, Boolean>()
@@ -95,6 +102,20 @@ constructor(
 
     /** Now, as when the viewer asked for a start: its timeline runs from here. */
     fun tapped(): ComparableTimeMark = picker.markTap()
+
+    /** The release each video last played on, by video id ([PlayedRelease]): what a Resume plays again. */
+    fun playedReleases(): Flow<Map<String, PlayedRelease>> = choices.choices.map { it.releases }.distinctUntilChanged()
+
+    /**
+     * What [found] says of the release a Resume of [target] plays again (see [resumeMatchOf]): the one its video last
+     * played on, from [memory], when the Play button says Resume and [found] are that video's sources; for any other
+     * start, nothing ([NoResume]).
+     */
+    fun resumeOf(found: VideoSources?, target: PlayTarget?, memory: Map<String, PlayedRelease>): ResumeMatch {
+        val resumed = target?.takeIf { it.resumes && it.videoId == found?.videoId }
+        return if (found == null || resumed == null) NoResume
+        else resumeMatchOf(memory[resumed.videoId], found.results, found.releases, device)
+    }
 
     private suspend fun hasCaptions(type: ContentType, videoId: String): Boolean =
         (subtitles.subtitles(type, videoId) as? Outcome.Success)?.value.orEmpty().values.any { it.isNotEmpty() }
