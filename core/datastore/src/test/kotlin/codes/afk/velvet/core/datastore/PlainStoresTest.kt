@@ -6,6 +6,7 @@ import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
@@ -192,6 +193,25 @@ class PlainStoresTest {
         firstRun.coroutineContext.job.cancelAndJoin()
 
         assertEquals(chosen, playerChoicesStore({ file("c.json") }, scope) { resets++ }.choices.first())
+    }
+
+    @Test
+    fun `the releases Resume plays again survive a restart, in their order`() = runTest {
+        val chosen =
+            PlayerChoices(
+                releases =
+                    mapOf(
+                        "tt2" to PlayedRelease("c3d4", null, null, "Dune.2021.2160p.BluRay", 78_900_000_000),
+                        "tt9:1:2" to PlayedRelease("a1b2", "aio|remux", "Severance.S01E02.mkv", "Severance S01E02", 9),
+                    )
+            )
+        val firstRun = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        playerChoicesStore({ file("c.json") }, firstRun) {}.update { chosen }
+        firstRun.coroutineContext.job.cancelAndJoin()
+
+        val loaded = playerChoicesStore({ file("c.json") }, scope) { resets++ }.choices.first()
+        assertEquals(chosen, loaded)
+        assertEquals(listOf("tt2", "tt9:1:2"), loaded.releases.keys.toList())
     }
 
     @Test

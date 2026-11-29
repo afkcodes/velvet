@@ -13,6 +13,7 @@ import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.PlaybackPreferences
+import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
@@ -79,6 +80,11 @@ internal val everyPart: BackupData =
                     ),
                 nightMode = true,
                 dialogueBoost = true,
+                releases =
+                    mapOf(
+                        "tt9:1:2" to PlayedRelease("a1b2", "aio|remux", "Severance.S01E02.mkv", "Severance S01E02", 9),
+                        "tt2" to PlayedRelease("c3d4", null, null, "Dune.2021.2160p.BluRay", 78_900_000_000),
+                    ),
             ),
         recentSearches = listOf("severance", "dune"),
         watchlist =
@@ -109,6 +115,15 @@ class BackupPayloadTest {
     @Test
     fun `every part comes back as it went in, the add-ons in their order`() {
         assertEquals(Outcome.Success(everyPart), decodePayload(encodePayload(everyPart, created)))
+    }
+
+    @Test
+    fun `the releases Resume plays again come back in their order, the latest last, and never as links`() {
+        val json = encodePayload(everyPart, created)
+        val back = (decodePayload(json) as Outcome.Success).value.playerChoices.releases
+
+        assertEquals(listOf("tt9:1:2", "tt2"), back.keys.toList())
+        assertFalse("https://" in json.decodeToString().substringAfter("\"releases\"").substringBefore("]"))
     }
 
     @Test

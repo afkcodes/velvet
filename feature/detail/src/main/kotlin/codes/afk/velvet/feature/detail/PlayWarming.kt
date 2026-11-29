@@ -4,6 +4,8 @@ import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.opensWithoutFetching
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.NetworkMonitor
+import codes.afk.velvet.core.data.NotResumed
+import codes.afk.velvet.core.data.ResumeMatch
 import codes.afk.velvet.core.data.StartLookups
 import codes.afk.velvet.core.data.playbackRequestOf
 import codes.afk.velvet.core.data.toChosen
@@ -39,20 +41,32 @@ internal data class DeadReleases(val videoId: String? = null, val keys: Set<Stri
 internal fun playPick(releases: List<Release>, dead: Set<String>, qualifies: (Release) -> Boolean): Release? =
     releases.firstOrNull { it.key !in dead && (dead.isEmpty() || qualifies(it)) } ?: releases.firstOrNull()
 
+/** What a start that isn't a Resume of a remembered release finds of one: nothing, so Play's pick stands. */
+internal val NoResume: ResumeMatch = ResumeMatch.Instead(NotResumed.NothingRemembered)
+
+/** The release a Resume plays again: the one its video last played on when [resume] found it and it isn't [dead]. */
+internal fun resumedOf(resume: ResumeMatch, dead: Set<String>): Release? =
+    (resume as? ResumeMatch.Found)?.release?.takeIf { it.key !in dead }
+
 /**
- * What Play starts for [target] once its [sources] are decided, passing over the releases found [dead] for the next
- * that [qualifies] (for that video) to be got ready; null before that, with nothing to start, or when what Play starts
- * is already known dead (nothing left to get ready).
+ * What Play starts for [target] once its [sources] are decided: for a Resume, the release its video last played on when
+ * [resume] found it (see [resumedOf]); else Play's pick, passing over the releases found [dead] for the next that
+ * [qualifies] (for that video) to be got ready. Null before that, while a Resume still waits for its release's add-on,
+ * with nothing to start, or when what Play starts is already known dead (nothing left to get ready).
  */
 internal fun playStartOf(
     target: PlayTarget?,
     sources: VideoSources?,
     dead: DeadReleases,
     qualifies: (Release, String) -> Boolean,
+    resume: ResumeMatch = NoResume,
 ): PlayStart? {
-    if (target == null || sources?.videoId != target.videoId || !sources.isDecided) return null
+    val decided = sources?.takeIf { it.videoId == target?.videoId && it.isDecided }
+    if (target == null || decided == null || resume == ResumeMatch.Waiting) return null
     val gone = dead.of(target.videoId)
-    val release = playPick(sources.releases, gone) { qualifies(it, target.videoId) }?.takeIf { it.key !in gone }
+    val release =
+        resumedOf(resume, gone)
+            ?: playPick(decided.releases, gone) { qualifies(it, target.videoId) }?.takeIf { it.key !in gone }
     return release?.let { PlayStart(target.videoId, it, target.progress?.resumeAtMs ?: 0) }
 }
 
@@ -74,9 +88,13 @@ constructor(
         release.opensWithoutFetching &&
             playbackRequestOf(choiceOf(release, videoId, ""), null, 0)?.let(warmer::keeps) == true
 
-    /** What Play picks of [found] (see [playPick]), passing over the releases its warm-up found [dead]. */
-    fun pick(found: VideoSources, dead: DeadReleases): Release? =
-        playPick(found.releases, dead.of(found.videoId)) { qualifies(it, found.videoId) }
+    /**
+     * What Play picks of [found] (see [playPick]), passing over the releases its warm-up found [dead]; for a Resume,
+     * the release its video last played on when [resume] found it (see [resumedOf]).
+     */
+    fun pick(found: VideoSources, dead: DeadReleases, resume: ResumeMatch = NoResume): Release? =
+        resumedOf(resume, dead.of(found.videoId))
+            ?: playPick(found.releases, dead.of(found.videoId)) { qualifies(it, found.videoId) }
 
     /**
      * Gets [start] of the title called [title] ready, and returns once it is done or stopped: true when its release

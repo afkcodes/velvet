@@ -2,6 +2,7 @@ package codes.afk.velvet
 
 import codes.afk.velvet.core.addons.AddonResponse
 import codes.afk.velvet.core.addons.AddonResponses
+import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
@@ -9,13 +10,16 @@ import codes.afk.velvet.core.data.ReleasePicker
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.VideoInfoLoader
+import codes.afk.velvet.core.data.playedReleaseOf
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.Video
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Player
+import codes.afk.velvet.core.testing.FakeLogger
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakePlaybackCapabilities
+import codes.afk.velvet.core.testing.FakePlayerChoicesRepository
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStreamRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
@@ -38,6 +42,7 @@ class PlayLauncherTest {
     private val meta = FakeMetaRepository()
     private val streams = FakeStreamRepository()
     private val holder = ChosenStreamHolder()
+    private val choices = FakePlayerChoicesRepository()
     private val watchlist = FakeWatchlistRepository()
     private val launcher =
         PlayLauncher(
@@ -52,6 +57,8 @@ class PlayLauncherTest {
                 Dispatchers.Unconfined,
                 startLookups(),
                 TimeSource.Monotonic,
+                choices,
+                FakeLogger(),
             ),
             watchlist,
         )
@@ -139,6 +146,36 @@ class PlayLauncherTest {
             Player("movie", "tt1", "Dune", resume = false),
             launcher.forVideo(ContentType.Movie, "tt1", resume = false),
         )
+    }
+
+    private val chosenInSources =
+        stream(
+            "[TB+] AIOStreams 1080p",
+            url = "https://cdn.example.net/b.mkv",
+            bingeGroup = "aio|hd",
+            filename = "b.mkv",
+        )
+
+    @Test
+    fun `resuming after a restart plays the release the video last played on, not Play's pick`() = runTest {
+        meta.respond(ContentType.Series, "tt5", Outcome.Success(metaDetail("tt5", "Severance", ContentType.Series)))
+        offering("tt5:2:3", best, chosenInSources)
+        choices.rememberRelease("tt5:2:3", playedReleaseOf(releaseOf(aio, 1, chosenInSources, null)))
+
+        launcher.forVideo(ContentType.Series, "tt5:2:3", resume = true)
+
+        assertSame(chosenInSources, holder.get("tt5:2:3")?.stream)
+    }
+
+    @Test
+    fun `a poster's start after a restart plays Play's pick, whatever the video played on before`() = runTest {
+        meta.respond(ContentType.Series, "tt5", Outcome.Success(metaDetail("tt5", "Severance", ContentType.Series)))
+        offering("tt5:2:3", best, chosenInSources)
+        choices.rememberRelease("tt5:2:3", playedReleaseOf(releaseOf(aio, 1, chosenInSources, null)))
+
+        launcher.forVideo(ContentType.Series, "tt5:2:3", resume = false)
+
+        assertSame(best, holder.get("tt5:2:3")?.stream)
     }
 
     @Test

@@ -15,7 +15,8 @@ internal const val SAVE_EVERY_MILLIS = 10_000L
 
 /**
  * Writes where the viewer is to [ProgressRepository]. Nothing is saved for a video that never played. From 90 % the
- * repository counts the video as watched (see [isWatched]), so saving the position is all it takes.
+ * repository counts the video as watched (see [isWatched]), so saving the position is all it takes. Each save also
+ * [remember]s the release the video plays on, for Resume to play it again.
  */
 internal class ProgressSaver(
     private val controller: PlayerController,
@@ -23,6 +24,7 @@ internal class ProgressSaver(
     private var videoId: String,
     type: ContentType,
     name: String,
+    private val remember: suspend (videoId: String) -> Unit,
 ) {
     private var started = false
     private var title = WatchedTitle(titleIdOf(videoId), type, name, poster = null)
@@ -54,6 +56,7 @@ internal class ProgressSaver(
         val duration = controller.state.value.durationMs ?: 0
         val position = if (status == PlaybackStatus.Ended && duration > 0) duration else controller.currentPositionMs()
         progress.record(videoId, title, position.milliseconds, duration.milliseconds)
+        remember(videoId)
     }
 
     /** Saves every [SAVE_EVERY_MILLIS] while playing, for as long as it is collected. */

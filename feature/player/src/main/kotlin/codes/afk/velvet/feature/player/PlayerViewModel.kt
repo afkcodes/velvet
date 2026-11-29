@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.data.playedReleaseOf
 import codes.afk.velvet.core.data.titleIdOf
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.SubtitleStyle
@@ -59,7 +60,8 @@ constructor(
     }
 
     private val controller: PlayerController = controllerFactory.create(viewModelScope)
-    private val saver = ProgressSaver(controller, services.progress, request.videoId, request.type, request.title)
+    private val saver =
+        ProgressSaver(controller, services.progress, request.videoId, request.type, request.title, ::rememberRelease)
 
     /** The controls, panels and lock: what the touch and the remote do to the screen. */
     val controls = ControlsModel()
@@ -159,6 +161,15 @@ constructor(
         viewModelScope.launch { skips.run() }
         viewModelScope.launch { chapters.run() }
         viewModelScope.launch { learnConnectionSpeed() }
+    }
+
+    /**
+     * Keeps the release [videoId] plays on, as its progress is saved, for Resume to play it again: the one the viewer
+     * chose, or the one the player went on to (another after a failure, a lighter one after a step down).
+     */
+    private suspend fun rememberRelease(videoId: String) {
+        val release = session.playing.value?.takeIf { it.videoId == videoId }?.choice?.release ?: return
+        services.choices.rememberRelease(videoId, playedReleaseOf(release))
     }
 
     /**

@@ -48,18 +48,21 @@ constructor(
 
     /**
      * Where playing [videoId], one the viewer was in, leads: the player with the release it was playing when that is
-     * still in memory, else with its best release. With [resume] (the viewer tapped something that said Resume) the
-     * player plays from the saved place without asking; without, it asks when Settings say to.
+     * still in memory. Else, with [resume] (the viewer tapped something that said Resume), with the release it last
+     * played on when it still can ([ReleasePicker.resume]), and the player plays from the saved place without asking;
+     * without, with its best release, and the player asks when Settings say to.
      */
     suspend fun forVideo(type: ContentType, videoId: String, resume: Boolean): NavKey {
         if (picker.handAgain(videoId))
             chosen.get(videoId)?.let {
                 return Player(type.value, videoId, it.title, resume)
             }
-        return start(type, videoId, videoInfo.info(type, videoId)?.name ?: videoId, resume)
+        val name = videoInfo.info(type, videoId)?.name ?: videoId
+        val handed = if (resume) picker.resume(type, videoId, name) else picker.start(type, videoId, name)
+        return if (handed) Player(type.value, videoId, name, resume) else Detail(type.value, titleIdOf(videoId))
     }
 
-    private suspend fun start(type: ContentType, videoId: String, name: String, resume: Boolean = false): NavKey =
-        if (picker.start(type, videoId, name)) Player(type.value, videoId, name, resume)
+    private suspend fun start(type: ContentType, videoId: String, name: String): NavKey =
+        if (picker.start(type, videoId, name)) Player(type.value, videoId, name)
         else Detail(type.value, titleIdOf(videoId))
 }
