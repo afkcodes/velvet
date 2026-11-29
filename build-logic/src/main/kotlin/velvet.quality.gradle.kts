@@ -1,3 +1,5 @@
+import java.time.Duration
+
 // Quality gates every module runs in `check` (ADR 0010): ktfmt, detekt with the Compose rules,
 // the module-graph check and the source-size check. Lint and Kotlin warnings are set by the
 // Android and JVM conventions.
@@ -5,6 +7,12 @@ plugins {
     id("com.diffplug.spotless")
     id("dev.detekt")
 }
+
+// A test task still running after this has hung (issue #94), and fails instead of holding `check` forever. The slowest
+// one takes 35 s with every module's tests running at once (`:core:designsystem`, measured with --profile); this leaves
+// it some 25 times that, for a far busier machine. A Mac asleep mid-run doesn't count: Gradle times the task on a
+// scheduled executor, whose clock stands still while the machine sleeps.
+tasks.withType<Test>().configureEach { timeout.set(Duration.ofMinutes(15)) }
 
 spotless {
     kotlin {

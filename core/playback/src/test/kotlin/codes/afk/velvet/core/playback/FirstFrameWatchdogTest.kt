@@ -99,7 +99,7 @@ class FirstFrameWatchdogTest {
         started(h)
         // The first frame itself, the event that disarms the watchdog, heard from the start: the fake renderer may draw
         // it as soon as the player is ready.
-        h.runUntil { drawn }
+        h.runUntil("the first frame") { drawn }
         ShadowLooper.idleMainLooper()
 
         after(60_000)
