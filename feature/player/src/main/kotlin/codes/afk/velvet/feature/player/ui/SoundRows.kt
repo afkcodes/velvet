@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.player.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,14 +34,15 @@ private const val INACTIVE_SWITCH = .4f
 /**
  * Night mode and dialogue boost as rows of the TV's audio panel, under its tracks: OK turns one on or off, and the row
  * keeps focus. While the sound goes to the sound system as it is ([SoundUi.passedThrough]) OK does nothing, both are
- * quiet, and one line under them says why, brought into view with the last of them.
+ * quiet, and one line under them says why, brought into view with the last of them. The profile build's listening test
+ * ([SoundUi.listeningTest]) is a third row under them, when the build offers it.
  */
 internal fun LazyListScope.soundRows(sound: SoundUi, tuning: TuningActions) {
     val active = !sound.passedThrough
     item(key = "night-mode", contentType = "switch") {
         SwitchRow(
-            R.string.player_night_mode,
-            R.string.player_night_mode_line,
+            stringResource(R.string.player_night_mode),
+            stringResource(R.string.player_night_mode_line),
             sound.nightMode,
             active,
             { tuning.onSetNightMode(!sound.nightMode) },
@@ -53,8 +53,8 @@ internal fun LazyListScope.soundRows(sound: SoundUi, tuning: TuningActions) {
         val why = remember { BringIntoViewRequester() }
         val scope = rememberCoroutineScope()
         SwitchRow(
-            R.string.player_dialogue_boost,
-            R.string.player_dialogue_boost_line,
+            stringResource(R.string.player_dialogue_boost),
+            stringResource(R.string.player_dialogue_boost_line),
             sound.dialogueBoost,
             active,
             { tuning.onSetDialogueBoost(!sound.dialogueBoost) },
@@ -64,12 +64,23 @@ internal fun LazyListScope.soundRows(sound: SoundUi, tuning: TuningActions) {
         )
         if (!active) PassedThrough(Modifier.bringIntoViewRequester(why))
     }
+    val test = sound.listeningTest ?: return
+    item(key = "listening-test", contentType = "switch") {
+        SwitchRow(
+            test.name,
+            test.line,
+            test.on,
+            active,
+            { tuning.onSetHandToSystem(!test.on) },
+            Modifier.testTag("panel:listening-test"),
+        )
+    }
 }
 
 @Composable
 private fun SwitchRow(
-    @StringRes name: Int,
-    @StringRes line: Int,
+    name: String,
+    line: String,
     on: Boolean,
     active: Boolean,
     onToggle: () -> Unit,
@@ -84,10 +95,10 @@ private fun SwitchRow(
         ) {
             Column(Modifier.weight(1f)) {
                 BasicText(
-                    stringResource(name),
+                    name,
                     style = typography.cardTitle.copy(color = if (active) VelvetColors.fg2 else VelvetColors.fg3),
                 )
-                BasicText(stringResource(line), style = typography.meta)
+                BasicText(line, style = typography.meta)
             }
             VelvetSwitch(on, Modifier.alpha(if (active) 1f else INACTIVE_SWITCH))
         }

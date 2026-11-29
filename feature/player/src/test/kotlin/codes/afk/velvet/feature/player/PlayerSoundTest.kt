@@ -74,6 +74,50 @@ internal class PlayerSoundTest : PlayerViewModelTestBase() {
         }
     }
 
+    // --- the profile build's listening test
+    // ---------------------------------------------------------------------------
+
+    private val handoff =
+        object : SoundListeningTest {
+            override val name = "Listening test: surround to the system"
+            override val line = "5.1 and 7.1 go to the device as they are"
+        }
+
+    @Test
+    fun `a release offers no listening test, and never asks the engine for one`() = runPlayerTest {
+        choose()
+
+        viewModel().state.observe {
+            assertNull(expectMostRecentItem().sound.listeningTest)
+            assertTrue(controller.adjusted.none { it.handMultichannelToSystem })
+        }
+    }
+
+    @Test
+    fun `the profile build's test is offered off, tells the engine when turned, and is never kept`() = runPlayerTest {
+        listeningTest = handoff
+        choose()
+        val model = viewModel()
+        model.state.observe {
+            assertEquals(ListeningTestUi(handoff.name, handoff.line), expectMostRecentItem().sound.listeningTest)
+            assertTrue(controller.adjusted.none { it.handMultichannelToSystem })
+
+            model.tuning.onSetHandToSystem(true)
+            assertEquals(true, expectMostRecentItem().sound.listeningTest?.on)
+            assertTrue(controller.adjusted.last().handMultichannelToSystem)
+            // Night mode turned meanwhile keeps the test as it is.
+            model.tuning.onSetNightMode(true)
+            assertTrue(controller.adjusted.last().let { it.nightMode && it.handMultichannelToSystem })
+
+            model.tuning.onSetHandToSystem(false)
+            assertEquals(false, expectMostRecentItem().sound.listeningTest?.on)
+            assertFalse(controller.adjusted.last().handMultichannelToSystem)
+        }
+        // A new player starts with it off.
+        model.tuning.onSetHandToSystem(true)
+        viewModel().state.observe { assertEquals(false, expectMostRecentItem().sound.listeningTest?.on) }
+    }
+
     // --- the languages picked by hand
     // ---------------------------------------------------------------------------------
 

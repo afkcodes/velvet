@@ -131,6 +131,8 @@ internal data class TuningUi(
     val nightMode: Boolean = false,
     /** Voices raised over music and effects; kept for the device. */
     val dialogueBoost: Boolean = false,
+    /** The profile build's listening test, when it offers one ([SoundListeningTest]); null otherwise. */
+    val listeningTest: ListeningTestUi? = null,
 )
 
 /**
@@ -143,6 +145,8 @@ internal data class SoundUi(
     val nightMode: Boolean = false,
     val dialogueBoost: Boolean = false,
     val passedThrough: Boolean = false,
+    /** The profile build's listening test, a third switch under them; null when the build offers none. */
+    val listeningTest: ListeningTestUi? = null,
 )
 
 /**

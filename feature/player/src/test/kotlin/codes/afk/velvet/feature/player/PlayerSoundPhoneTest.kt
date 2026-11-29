@@ -85,6 +85,17 @@ class PlayerSoundPhoneTest : ScreenshotTest() {
     }
 
     @Test
+    fun theProfileBuildsListeningTestIsAThirdSwitchThatATapTurns() {
+        show(PhoneSamples.soundListeningTest)
+        scrollTo("player:listening-test")
+
+        switchOf("player:listening-test").assertIsOn()
+        capture("phone-player-sound-listening-test")
+        compose.onNodeWithTag("player:listening-test").performClick()
+        assertEquals(listOf("handToSystem(false)"), recorder.calls)
+    }
+
+    @Test
     fun withTheSoundPassedThroughNeitherActsAndOneLineSaysWhy() {
         show(PhoneSamples.soundPassedThrough)
         scrollTo("player:sound-passed-through")

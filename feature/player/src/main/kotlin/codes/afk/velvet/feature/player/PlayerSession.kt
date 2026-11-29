@@ -27,6 +27,7 @@ import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.StartWarmer
 import java.time.Clock
+import java.util.Optional
 import javax.inject.Inject
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
@@ -69,6 +70,7 @@ constructor(
     val warmer: StartWarmer,
     val network: NetworkMonitor,
     val time: TimeSource.WithComparableMarks,
+    val listeningTest: Optional<SoundListeningTest>,
 )
 
 /** Where a video starts. */

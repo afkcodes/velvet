@@ -40,17 +40,16 @@ internal class TuningModel(
         if (adjustments != before.toAdjustments()) controller.adjust(adjustments)
     }
 
-    private fun TuningUi.toAdjustments() =
-        PlaybackAdjustments(speed, audioDelayMs, subtitleDelayMs, nightMode = nightMode, dialogueBoost = dialogueBoost)
-
     /** Applies what was kept for the title of each video that starts, and for the device. */
     suspend fun run() {
         val device = services.choices.choices.first()
+        val test = services.listeningTest.orElse(null)
         change {
             it.copy(
                 audioDelayMs = device.audioDelayMs,
                 nightMode = device.nightMode,
                 dialogueBoost = device.dialogueBoost,
+                listeningTest = test?.let { offered -> ListeningTestUi(offered.name, offered.line) },
             )
         }
         session.playing
@@ -68,6 +67,10 @@ internal class TuningModel(
 
     override fun onSetSpeed(speed: Float) {
         change { it.copy(speed = speed) }
+    }
+
+    override fun onSetHandToSystem(on: Boolean) {
+        change { it.copy(listeningTest = it.listeningTest?.copy(on = on)) }
     }
 
     override fun onSetFit(fit: PictureFit) {
@@ -101,3 +104,14 @@ internal class TuningModel(
         scope.launch { services.choices.setDialogueBoost(on) }
     }
 }
+
+/** What the player needs of the tuning. */
+private fun TuningUi.toAdjustments() =
+    PlaybackAdjustments(
+        speed,
+        audioDelayMs,
+        subtitleDelayMs,
+        nightMode = nightMode,
+        dialogueBoost = dialogueBoost,
+        handMultichannelToSystem = listeningTest?.on == true,
+    )

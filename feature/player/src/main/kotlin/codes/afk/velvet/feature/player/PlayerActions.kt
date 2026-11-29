@@ -124,6 +124,9 @@ internal interface TuningActions {
 
     /** Dialogue boost: voices clearer over music and effects. Kept for the device. */
     fun onSetDialogueBoost(on: Boolean)
+
+    /** The profile build's listening test ([SoundListeningTest]): decoded 5.1 and 7.1 to the system. Never kept. */
+    fun onSetHandToSystem(on: Boolean)
 }
 
 /** The touch language of the picture. */

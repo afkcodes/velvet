@@ -105,6 +105,8 @@ internal class RecordingActions(pip: Boolean = true) {
                     override fun onSetNightMode(on: Boolean) = note("nightMode($on)")
 
                     override fun onSetDialogueBoost(on: Boolean) = note("dialogueBoost($on)")
+
+                    override fun onSetHandToSystem(on: Boolean) = note("handToSystem($on)")
                 },
             gestures =
                 object : GestureActions {

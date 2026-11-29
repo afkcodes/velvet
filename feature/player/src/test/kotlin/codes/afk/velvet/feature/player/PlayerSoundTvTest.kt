@@ -89,6 +89,19 @@ class PlayerSoundTvTest : TvScreenshotTest() {
     }
 
     @Test
+    fun theProfileBuildsListeningTestIsAThirdRowThatOkTurns() {
+        show(PlayerSamples.audioPanelListeningTest)
+        press(Key.DirectionDown, times = 5)
+
+        compose.onNodeWithTag("panel:listening-test").assertIsFocused()
+        switchIn("panel:listening-test").assertIsOn()
+        capture("tv-player-audio-listening-test")
+        press(Key.DirectionCenter)
+        assertEquals(listOf("handToSystem(false)"), recorder.calls)
+        compose.onNodeWithTag("panel:listening-test").assertIsFocused()
+    }
+
+    @Test
     fun withTheSoundPassedThroughOkDoesNothingAndTheLineSayingWhyIsInView() {
         show(PlayerSamples.audioPanelPassedThrough)
         press(Key.DirectionDown, times = 4)

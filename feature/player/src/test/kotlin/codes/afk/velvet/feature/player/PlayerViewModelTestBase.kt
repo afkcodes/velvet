@@ -69,6 +69,9 @@ internal abstract class PlayerViewModelTestBase {
     val network = FakeNetworkMonitor()
     val time = TestTimeSource()
 
+    /** The profile build's listening test, when a test offers it; a release offers none. */
+    var listeningTest: SoundListeningTest? = null
+
     val releases =
         ReleaseFinder(streams, viewingLoader(preferences, speeds, meta), FakePlaybackCapabilities(), main.dispatcher)
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
@@ -114,6 +117,7 @@ internal abstract class PlayerViewModelTestBase {
                     warmer,
                     network,
                     time,
+                    java.util.Optional.ofNullable(listeningTest),
                 ),
             )
             .also { store.put("player-${created++}", it) }

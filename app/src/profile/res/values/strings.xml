@@ -2,4 +2,8 @@
 <resources>
     <!-- Measuring build: a different name so it is never taken for the real app on the launcher. -->
     <string name="app_name">Velvet Profile</string>
+
+    <!-- The listening test in the player's audio panel (profile build only; ProfileListeningTestModule). -->
+    <string name="listening_test_name">Listening test: surround to the system</string>
+    <string name="listening_test_line">5.1 and 7.1 Velvet decodes go to the device as they are, for its own mix, not Velvet\'s. Applies within a second</string>
 </resources>

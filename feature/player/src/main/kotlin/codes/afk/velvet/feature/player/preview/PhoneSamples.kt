@@ -196,6 +196,9 @@ internal object PhoneSamples {
     /** The sound goes to a receiver as it is: neither switch can act, and the sheet says why. */
     val soundPassedThrough = soundOn.copy(sound = SoundUi(nightMode = true, passedThrough = true))
 
+    /** The profile build's listening test, offered and on, under night mode and dialogue boost. */
+    val soundListeningTest = soundOn.copy(sound = SoundUi(listeningTest = LISTENING_TEST))
+
     val episodesPanel =
         playing.copy(
             panel = PlayerPanel.Episodes,

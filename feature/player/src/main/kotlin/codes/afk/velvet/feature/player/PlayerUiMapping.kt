@@ -12,6 +12,10 @@ private val PlaybackUi.isStarting: Boolean
 private fun Local.soundNotice(engine: PlayerState, playback: PlaybackUi): SoundNoticeUi? =
     soundNoticeOf(engine.unplayableAudio).takeIf { playback !is PlaybackUi.Failed && !silentAccepted }
 
+/** The Audio panel's switches as the viewer set them, and whether they can act on the sound playing. */
+private fun Local.sound(engine: PlayerState): SoundUi =
+    SoundUi(tuning.nightMode, tuning.dialogueBoost, engine.audioPassthrough, tuning.listeningTest)
+
 /**
  * The screen's state from what the models set ([local]), what the engine reports ([engine]) and how the viewer wants
  * subtitles to look ([subtitleStyle]). The stats are only computed while the overlay is on, so [stats] is null
@@ -44,7 +48,7 @@ internal fun uiStateOf(
             stillWatching = local.stillWatching,
             episodes = local.episodes.takeIf { local.panel == PlayerPanel.Episodes },
             tuning = local.tuning,
-            sound = SoundUi(local.tuning.nightMode, local.tuning.dialogueBoost, engine.audioPassthrough),
+            sound = local.sound(engine),
             lock = local.lock,
             gesture = local.gesture,
             skip = local.skip,

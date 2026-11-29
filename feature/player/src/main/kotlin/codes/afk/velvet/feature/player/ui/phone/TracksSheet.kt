@@ -161,21 +161,31 @@ private fun SoundSwitches(sound: SoundUi, actions: TuningActions) {
     val active = !sound.passedThrough
     Column(Modifier.padding(top = GroupGap)) {
         SoundSwitch(
-            R.string.player_night_mode,
-            R.string.player_night_mode_line,
+            stringResource(R.string.player_night_mode),
+            stringResource(R.string.player_night_mode_line),
             sound.nightMode,
             active,
             { actions.onSetNightMode(!sound.nightMode) },
             Modifier.testTag("player:night-mode"),
         )
         SoundSwitch(
-            R.string.player_dialogue_boost,
-            R.string.player_dialogue_boost_line,
+            stringResource(R.string.player_dialogue_boost),
+            stringResource(R.string.player_dialogue_boost_line),
             sound.dialogueBoost,
             active,
             { actions.onSetDialogueBoost(!sound.dialogueBoost) },
             Modifier.ruleAbove().testTag("player:dialogue-boost"),
         )
+        sound.listeningTest?.let { test ->
+            SoundSwitch(
+                test.name,
+                test.line,
+                test.on,
+                active,
+                { actions.onSetHandToSystem(!test.on) },
+                Modifier.ruleAbove().testTag("player:listening-test"),
+            )
+        }
         if (!active) {
             BasicText(
                 stringResource(R.string.player_sound_passed_through),
@@ -189,8 +199,8 @@ private fun SoundSwitches(sound: SoundUi, actions: TuningActions) {
 
 @Composable
 private fun SoundSwitch(
-    @StringRes name: Int,
-    @StringRes line: Int,
+    name: String,
+    line: String,
     on: Boolean,
     active: Boolean,
     onToggle: () -> Unit,
@@ -211,8 +221,8 @@ private fun SoundSwitch(
         Column(Modifier.weight(1f)) {
             val quiet = SheetInk.quiet
             val title = if (active) type.sheetAction else type.sheetAction.copy(color = quiet)
-            BasicText(stringResource(name), style = title)
-            BasicText(stringResource(line), style = type.rowDetail.copy(color = quiet))
+            BasicText(name, style = title)
+            BasicText(line, style = type.rowDetail.copy(color = quiet))
         }
 
         VelvetSwitch(on, Modifier.alpha(if (active) 1f else INACTIVE_SWITCH), press, SwitchSize.Large)

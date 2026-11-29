@@ -29,6 +29,7 @@ import codes.afk.velvet.feature.player.FailureKind
 import codes.afk.velvet.feature.player.GestureActions
 import codes.afk.velvet.feature.player.LeaveActions
 import codes.afk.velvet.feature.player.LevelKind
+import codes.afk.velvet.feature.player.ListeningTestUi
 import codes.afk.velvet.feature.player.LockUi
 import codes.afk.velvet.feature.player.MomentActions
 import codes.afk.velvet.feature.player.PlaybackUi
@@ -230,6 +231,8 @@ private object NoTuning : TuningActions {
     override fun onSetNightMode(on: Boolean) = Unit
 
     override fun onSetDialogueBoost(on: Boolean) = Unit
+
+    override fun onSetHandToSystem(on: Boolean) = Unit
 }
 
 private object NoGestures : GestureActions {
@@ -310,6 +313,9 @@ internal object PlayerSamples {
 
     /** The sound goes to the receiver as it is: neither switch can act, and the panel says why. */
     val audioPanelPassedThrough = audioPanel.copy(sound = SoundUi(nightMode = true, passedThrough = true))
+
+    /** The profile build's listening test, offered and on, under night mode and dialogue boost. */
+    val audioPanelListeningTest = audioPanel.copy(sound = SoundUi(listeningTest = LISTENING_TEST))
     val subtitlesPanel = playing.copy(panel = PlayerPanel.Subtitles)
     val menuPanel = playing.copy(panel = PlayerPanel.Menu)
     val statsOverlay = playing.copy(stats = StatsSamples.televisionStats, controlsVisible = false)
@@ -354,3 +360,12 @@ internal object PlayerSamples {
     /** One line of subtitle, with the emphasis of the file: the name in italics. */
     val cue = SubtitleCue.Text(listOf(StyledRun("Lamb, you were told to wait for "), StyledRun("Coe", italic = true)))
 }
+
+/** The profile build's listening test as its binding words it, on (the samples' own copy; the build's is in app). */
+internal val LISTENING_TEST =
+    ListeningTestUi(
+        "Listening test: surround to the system",
+        "5.1 and 7.1 Velvet decodes go to the device as they are, for its own mix, not Velvet's. " +
+            "Applies within a second",
+        on = true,
+    )
