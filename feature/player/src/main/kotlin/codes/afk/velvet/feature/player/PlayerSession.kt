@@ -94,7 +94,16 @@ internal sealed interface StartAt {
 }
 
 /** The video being played and the release it plays in. */
-internal data class PlayingVideo(val videoId: String, val choice: ChosenStream)
+internal data class PlayingVideo(
+    val videoId: String,
+    val choice: ChosenStream,
+    /**
+     * The release a Resume of the video plays again: the one started (chosen, Play's or Resume's pick, or another after
+     * a failure), never a lighter one a step down switched to, which is about the connection at that moment (AGENTS.md
+     * rule 11); the next Resume plays the original, and steps down again if it must.
+     */
+    val resumeOn: Release? = choice.release,
+)
 
 /**
  * Starts videos on the controller, one after another: the one the viewer chose, another release of it when it failed,
@@ -206,14 +215,15 @@ internal class PlayerSession(
 
     /**
      * Plays [release] in place of what is playing, from [positionMs]: the failed one offered again with a fresh link,
-     * or a lighter one when the connection can't keep up (see [SameSecond]).
+     * or, on a [stepDown], a lighter one when the connection can't keep up (see [SameSecond]). A step down leaves what
+     * a Resume plays again ([PlayingVideo.resumeOn]) as it was.
      */
-    suspend fun swap(release: Release, positionMs: Long) {
+    suspend fun swap(release: Release, positionMs: Long, stepDown: Boolean = false) {
         val playing = current.value ?: return
         val playback = services.preferences.preferences.first().playback
         val choice = release.toChosen(playing.videoId, playing.choice.title, playback)
         services.chosen.set(choice)
-        current.value = PlayingVideo(playing.videoId, choice)
+        current.value = PlayingVideo(playing.videoId, choice, if (stepDown) playing.resumeOn else release)
         local.update { it.copy(about = aboutOf(release)) }
         prepareAgain(choice, positionMs)
     }

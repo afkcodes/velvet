@@ -164,11 +164,12 @@ constructor(
     }
 
     /**
-     * Keeps the release [videoId] plays on, as its progress is saved, for Resume to play it again: the one the viewer
-     * chose, or the one the player went on to (another after a failure, a lighter one after a step down).
+     * Keeps the release a Resume of [videoId] plays again, as its progress is saved: the one the viewer chose (or Play
+     * or Resume started), or another the player went on to after a failure; never a lighter one a step down switched to
+     * ([PlayingVideo.resumeOn]).
      */
     private suspend fun rememberRelease(videoId: String) {
-        val release = session.playing.value?.takeIf { it.videoId == videoId }?.choice?.release ?: return
+        val release = session.playing.value?.takeIf { it.videoId == videoId }?.resumeOn ?: return
         services.choices.rememberRelease(videoId, playedReleaseOf(release))
     }
 
