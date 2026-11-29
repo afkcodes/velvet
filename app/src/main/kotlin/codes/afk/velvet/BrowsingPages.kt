@@ -38,7 +38,7 @@ internal fun rememberSeeAllNavigation(navigator: AppNavigator, launcher: PlayLau
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
             onResume = { type: ContentType, videoId: String ->
-                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
+                scope.launch { navigator.push(launcher.forVideo(type, videoId, resume = true)) }
             },
             onBack = { navigator.back() },
         )

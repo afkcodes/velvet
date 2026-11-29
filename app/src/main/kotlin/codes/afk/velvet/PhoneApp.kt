@@ -144,7 +144,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
         }
         // The player turns the screen as it opens: it cross-fades in and out rather than sliding (ADR 0016).
         entry<Player>(metadata = StageMetadata.crossFade()) { key ->
-            PlayerPhoneRoute(key.type, key.videoId, key.title, rememberPlayerNavigation(navigator, key))
+            PlayerPhoneRoute(key.type, key.videoId, key.title, key.resume, rememberPlayerNavigation(navigator, key))
         }
     }
 }

@@ -11,8 +11,13 @@ public class LibraryNavigation(
     public val onOpenTitle: (type: ContentType, titleId: String, cover: String?) -> Unit,
     /** Plays a title from a catalog (a movie, or a series' next episode). */
     public val onPlayTitle: (type: ContentType, titleId: String) -> Unit,
-    /** Resumes the movie or episode the user was in. */
+    /** Resumes the movie or episode the user was in: a card that says how much is left, or a menu's Resume. */
     public val onResume: (type: ContentType, videoId: String) -> Unit,
+    /**
+     * Plays the movie or episode the user was in from a poster, which doesn't say it resumes: the player asks, when
+     * Settings say to, whether to resume or start over.
+     */
+    public val onPlayVideo: (type: ContentType, videoId: String) -> Unit,
     /** Goes to another page of the top navigation. */
     public val onSelectDestination: (TopDestination) -> Unit,
 )

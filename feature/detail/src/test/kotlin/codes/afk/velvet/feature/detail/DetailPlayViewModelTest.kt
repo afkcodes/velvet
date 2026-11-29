@@ -176,7 +176,7 @@ class DetailPlayViewModelTest : DetailViewModelTestBase() {
     }
 
     @Test
-    fun `Resume plays the episode under way with its own best release`() = runTest {
+    fun `Resume plays the episode under way with its own best release, resuming without a second question`() = runTest {
         showing(series())
         progress.record("tt5:2:3", seriesProgress("tt5:2:3", 18.minutes).title, 18.minutes, 50.minutes)
         answering("tt5:2:3", results(answered(aio, remux)))
@@ -187,11 +187,42 @@ class DetailPlayViewModelTest : DetailViewModelTestBase() {
 
             model.onPlay()
 
-            assertEquals(Starting.Open("tt5:2:3"), page().starting)
+            assertEquals(Starting.Open("tt5:2:3", resume = true), page().starting)
             assertSame(remux, checkNotNull(holder.get("tt5:2:3")).stream)
             assertEquals("Severance", checkNotNull(holder.get("tt5:2:3")).title)
         }
         assertEquals(listOf(ContentType.Series to "tt5:2:3"), streams.requests)
+    }
+
+    @Test
+    fun `an episode with a saved place opens the player to ask, not to resume`() = runTest {
+        showing(series())
+        progress.record("tt5:1:2", seriesProgress("tt5:1:2", 10.minutes).title, 10.minutes, 50.minutes)
+        answering("tt5:1:2", results(answered(aio, webHd)))
+        val model = viewModel(ContentType.Series, "tt5")
+
+        model.state.test {
+            model.onPlayEpisode("tt5:1:2")
+
+            assertEquals(Starting.Open("tt5:1:2", resume = false), page().starting)
+        }
+    }
+
+    @Test
+    fun `a source chosen for a video with a saved place opens the player to ask, not to resume`() = runTest {
+        showing(movie())
+        progress.record("tt1", codes.afk.velvet.core.testing.watchedTitle("tt1"), 40.minutes, 167.minutes)
+        answering("tt1", everything)
+        val model = viewModel()
+
+        model.state.test {
+            val shown = page()
+            assertEquals("Resume", shown.play?.label)
+
+            model.onChooseSource(shown.found.rows[1].key)
+
+            assertEquals(Starting.Open("tt1", resume = false), page().starting)
+        }
     }
 
     @Test

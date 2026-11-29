@@ -80,7 +80,7 @@ internal fun rememberHomeNavigation(navigator: AppNavigator, launcher: PlayLaunc
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
             onResume = { type: ContentType, videoId: String ->
-                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
+                scope.launch { navigator.push(launcher.forVideo(type, videoId, resume = true)) }
             },
             onAddAddon = navigator::openSetup,
             onSelectDestination = navigator::select,

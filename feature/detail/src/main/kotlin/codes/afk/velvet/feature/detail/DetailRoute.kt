@@ -110,7 +110,7 @@ internal fun DetailHost(
         (state as? DetailUiState.Loaded)?.let { page -> (page.starting as? Starting.Open)?.to(page.title.name) }
     LaunchedEffect(opening) {
         val (open, name) = opening ?: return@LaunchedEffect
-        navigation.onOpenPlayer(request.type.value, open.videoId, name)
+        navigation.onOpenPlayer(request.type.value, open.videoId, name, open.resume)
         viewModel.onStartHandled()
     }
     screen(state, actions, modifier)

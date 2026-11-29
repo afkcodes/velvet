@@ -93,7 +93,7 @@ internal fun rememberSearchNavigation(
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
             onResume = { type: ContentType, videoId: String ->
-                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
+                scope.launch { navigator.push(launcher.forVideo(type, videoId, resume = true)) }
             },
             onSelectDestination = navigator::select,
             onBrowse =
@@ -102,7 +102,10 @@ internal fun rememberSearchNavigation(
     }
 }
 
-/** What the Library does with a poster: open the title's page as Search does, or resume the video the viewer was in. */
+/**
+ * What the Library does with a poster: open the title's page as Search does, or play the video the viewer was in (which
+ * asks whether to resume, as a poster doesn't say it resumes); a continue-watching card or a menu's Resume resumes.
+ */
 @Composable
 internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLauncher): LibraryNavigation {
     val scope = rememberCoroutineScope()
@@ -115,7 +118,10 @@ internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLa
                 scope.launch { launcher.forTitle(type, titleId)?.let(navigator::push) }
             },
             onResume = { type: ContentType, videoId: String ->
-                scope.launch { navigator.push(launcher.forResume(type, videoId)) }
+                scope.launch { navigator.push(launcher.forVideo(type, videoId, resume = true)) }
+            },
+            onPlayVideo = { type: ContentType, videoId: String ->
+                scope.launch { navigator.push(launcher.forVideo(type, videoId, resume = false)) }
             },
             onSelectDestination = navigator::select,
         )

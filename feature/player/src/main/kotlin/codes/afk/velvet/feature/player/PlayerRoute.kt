@@ -79,28 +79,33 @@ private class Leave(
     override fun onBack() = leaveAfterSaving(navigation.onBack)
 }
 
-/** The player on the phone: landscape and full screen, with touch gestures. */
+/**
+ * The player on the phone: landscape and full screen, with touch gestures. [resume] says the viewer already chose to
+ * resume (see `Player.resume`).
+ */
 @Composable
 public fun PlayerPhoneRoute(
     type: String,
     videoId: String,
     title: String,
+    resume: Boolean,
     navigation: PlayerNavigation,
     modifier: Modifier = Modifier,
 ) {
-    PlayerPhone(PlayerRequest(ContentType(type), videoId, title), navigation, modifier)
+    PlayerPhone(PlayerRequest(ContentType(type), videoId, title, resume), navigation, modifier)
 }
 
-/** The player on TV, driven by the remote. */
+/** The player on TV, driven by the remote. [resume] as on the phone. */
 @Composable
 public fun PlayerTvRoute(
     type: String,
     videoId: String,
     title: String,
+    resume: Boolean,
     navigation: PlayerNavigation,
     modifier: Modifier = Modifier,
 ) {
-    PlayerTv(PlayerRequest(ContentType(type), videoId, title), navigation, modifier)
+    PlayerTv(PlayerRequest(ContentType(type), videoId, title, resume), navigation, modifier)
 }
 
 // The ViewModel is internal, so the public routes above hand it over as a default argument of these.

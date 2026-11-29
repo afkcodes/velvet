@@ -19,9 +19,12 @@ internal fun AppNavigator.openDetail(type: ContentType, id: String, cover: Strin
     push(Detail(type.value, id, cover = cover))
 }
 
-/** A title's page opens the player for one of its videos over itself; the release is already in the holder. */
-internal fun AppNavigator.openPlayer(type: String, videoId: String, title: String) {
-    push(Player(type, videoId, title))
+/**
+ * A title's page opens the player for one of its videos over itself; the release is already in the holder. [resume]
+ * when the viewer tapped Resume.
+ */
+internal fun AppNavigator.openPlayer(type: String, videoId: String, title: String, resume: Boolean = false) {
+    push(Player(type, videoId, title, resume))
 }
 
 /**
@@ -34,8 +37,8 @@ internal fun rememberDetailNavigation(navigator: AppNavigator, seeAll: Boolean =
     val context = LocalContext.current
     return remember(navigator, context, seeAll) {
         DetailNavigation(
-            onOpenPlayer = { type: String, videoId: String, title: String ->
-                navigator.openPlayer(type, videoId, title)
+            onOpenPlayer = { type: String, videoId: String, title: String, resume: Boolean ->
+                navigator.openPlayer(type, videoId, title, resume)
             },
             onOpenTitle = { type: ContentType, id: String, cover: String? -> navigator.openDetail(type, id, cover) },
             onOpenTrailer = { youtubeId: String -> context.openTrailer(youtubeId) },

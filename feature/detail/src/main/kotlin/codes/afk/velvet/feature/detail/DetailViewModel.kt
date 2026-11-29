@@ -170,11 +170,16 @@ constructor(
                 DetailUiState.Loading,
             )
 
-    /** Play (or Resume): starts what [PlayUi] says, with its best release (the next when its warm-up found it dead). */
+    /**
+     * Play (or Resume): starts what [PlayUi] says, with its best release (the next when its warm-up found it dead). A
+     * Resume plays from the saved place at once: the tap was the answer, so the player doesn't ask again.
+     */
     fun onPlay() {
-        val video = target.value?.videoId ?: return
+        val target = target.value ?: return
         val name = loadedName ?: return
-        starts.best(video, name, releasesOf(video), playsSaySo = true) { warming.pick(it, dead.value) }
+        starts.best(target.videoId, name, releasesOf(target.videoId), playsSaySo = true, resume = target.resumes) {
+            warming.pick(it, dead.value)
+        }
     }
 
     /** An episode: starts it with its best release, from where the viewer stopped in it. */

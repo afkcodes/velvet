@@ -35,13 +35,15 @@ internal class Starts(
      * Starts [videoId] of the title called [title] with what [pick] chooses of [releases] as soon as they are decided:
      * the first, the very first row of the sources list, unless Play's warm-up found it dead (see [playPick]). With
      * none once every add-on has answered, an episode says [Starting.NothingToPlay]; Play says so itself
-     * ([PlayStatus.NothingToPlay]) when [playsSaySo]. The start's timeline runs from now, the tap.
+     * ([PlayStatus.NothingToPlay]) when [playsSaySo]. The start's timeline runs from now, the tap. With [resume] (the
+     * viewer tapped Resume) the player plays from the saved place without asking.
      */
     fun best(
         videoId: String,
         title: String,
         releases: Flow<VideoSources>,
         playsSaySo: Boolean,
+        resume: Boolean = false,
         pick: (VideoSources) -> Release? = { it.releases.firstOrNull() },
     ) {
         val tapped = sources.tapped()
@@ -54,7 +56,7 @@ internal class Starts(
             val best = releases.firstOrNull { it.isDecided }?.let(pick)
             slow.cancel()
             when {
-                best != null -> open(videoId, title, best, tapped)
+                best != null -> open(videoId, title, best, tapped, resume)
                 playsSaySo -> current.value = null
                 else -> current.value = Starting.NothingToPlay(videoId)
             }
@@ -64,7 +66,7 @@ internal class Starts(
     /** Starts [release] of [videoId], chosen from the sources. */
     fun chosen(videoId: String, title: String, release: Release) {
         val tapped = sources.tapped()
-        replace { open(videoId, title, release, tapped) }
+        replace { open(videoId, title, release, tapped, resume = false) }
     }
 
     /** The screen opened the player for [Starting.Open], or the viewer dismissed [Starting.NothingToPlay]. */
@@ -72,9 +74,15 @@ internal class Starts(
         current.update { it as? Starting.Finding }
     }
 
-    private suspend fun open(videoId: String, title: String, release: Release, tapped: ComparableTimeMark) {
+    private suspend fun open(
+        videoId: String,
+        title: String,
+        release: Release,
+        tapped: ComparableTimeMark,
+        resume: Boolean,
+    ) {
         sources.choose(type, videoId, title, release, tapped)
-        current.value = Starting.Open(videoId)
+        current.value = Starting.Open(videoId, resume)
     }
 
     private fun replace(block: suspend CoroutineScope.() -> Unit) {

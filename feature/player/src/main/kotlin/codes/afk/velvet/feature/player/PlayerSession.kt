@@ -75,9 +75,16 @@ constructor(
 internal sealed interface StartAt {
     /**
      * At the saved place when there is one worth resuming (else the beginning): the film waits paused on it for the
-     * viewer's choice, or, with "Ask before resuming" off, plays from it at once.
+     * viewer's choice, or, with "Ask before resuming" off, plays from it at once. For starts that didn't say "resume":
+     * Play from the sources, an episode, a poster.
      */
     data object Prompt : StartAt
+
+    /**
+     * At the saved place when there is one worth resuming (else the beginning), playing at once: the viewer tapped
+     * something that said Resume, and that tap was the answer.
+     */
+    data object Resume : StartAt
 
     /** At [ms], playing at once: another release of the video that failed picks up where it stopped. */
     data class Position(val ms: Long) : StartAt
@@ -128,11 +135,14 @@ internal class PlayerSession(
     private suspend fun loadDetail(): MetaDetail? =
         (services.meta.meta(request.type, titleIdOf(request.videoId)).first() as? Outcome.Success)?.value
 
-    /** Starts the release the stream list chose, or tells the screen there is none (the process was restarted). */
+    /**
+     * Starts the release the stream list chose, from its saved place without asking when the viewer chose to resume, or
+     * tells the screen there is none (the process was restarted).
+     */
     fun startChosen() {
         val choice = services.chosen.get(request.videoId)
         if (choice == null) local.update { it.copy(noStream = true) }
-        else begin(choice, request.videoId, StartAt.Prompt)
+        else begin(choice, request.videoId, if (request.resume) StartAt.Resume else StartAt.Prompt)
     }
 
     /** Starts [choice] for [videoId] at [at], replacing whatever is playing or still being started. */
@@ -161,8 +171,10 @@ internal class PlayerSession(
         saved?.title?.let(saver::know)
         launch { info.await()?.let(::learn) }
         val found = withTimeoutOrNull(SUBTITLE_WAIT_MILLIS) { services.lookups.subtitles(request.type, choice) }
-        val resumeAt = (at as? StartAt.Prompt)?.let { resumePositionMs(saved) }
-        val askAt = resumeAt?.takeIf { services.preferences.preferences.first().playback.askBeforeResuming }
+        val resumeAt = if (at is StartAt.Prompt || at is StartAt.Resume) resumePositionMs(saved) else null
+        val askAt = resumeAt?.takeIf {
+            at is StartAt.Prompt && services.preferences.preferences.first().playback.askBeforeResuming
+        }
         addOnSubtitles = found
         picked = services.choices.choices.first().titles[titleIdOf(videoId)]
         val lead = leadOf(choice, began)
