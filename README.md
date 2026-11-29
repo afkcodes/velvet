@@ -41,26 +41,100 @@ Velvet keeps the ecosystem and replaces everything you look at:
   same release.
 - **No Stremio account.** Velvet speaks the add-on protocol itself; any add-on link works, and
   AIOStreams is the main source.
+- **Starts at once, keeps playing.** Play starts in about a second, the next episode in a quarter
+  of one, and a slow connection gets a release it can carry instead of a spinner.
+- **Never worse than the file.** Velvet never lowers the picture or the sound it was given: no
+  clipping, no needless rounding, no downscaling ([AGENTS.md](AGENTS.md) rule 11). Every sound and
+  picture step is measured on a real device.
 - **For the remote, next.** A top bar, focus shown as scale and light, rows that remember where you
   were. The TV layouts exist in code and are not tested on a TV yet.
 
-## Picture and sound
+## Features
 
-| Capability | State |
+Playback is Velvet's own engine on Google's Media3, with FFmpeg (sound) and libdovi (Dolby Vision 7)
+built from source where Media3 stops. "Checked" means seen or measured on the owner's POCO F4;
+"Done" means built and covered by tests, in use but not measured on its own; "Needs the TV" or
+"Needs the Moto" means built and tested in code, waiting for the Fire TV or a phone with its own
+Dolby decoder (both from 2026-12-04). Every feature, with how it is built and its phase, is in
+[docs/specs/player.md](docs/specs/player.md).
+
+### Picture
+
+| Feature | State |
 | --- | --- |
-| Dolby Vision 5 and 8.1 | Done: hardware decoding through Media3; 8.1 falls back to HDR10 on screens without Dolby Vision |
-| Dolby Vision 7 (UHD Blu-ray remux) | Written, not yet checked on the phone: converted to 8.1 while it plays (libdovi) where the decoder takes profile 8, as on the POCO; elsewhere its HEVC base layer plays as HDR10 |
-| HDR10, HDR10+, HLG | Passed to the display |
-| AC-3, E-AC-3, TrueHD, DTS (Atmos beds included) | Done: decoded to multichannel sound with FFmpeg, because phones have no Dolby or DTS decoders |
-| Bitstream passthrough to a receiver | Written, not yet checked on a receiver |
-| Frame-rate matching | Written, not yet checked on a TV |
-| Streams | MKV, MP4, TS and the rest through Media3, and HLS links |
-| Subtitles | SRT, WebVTT, PGS and VobSub, add-on subtitles merged by language, and a style setting (size, colour, edge, height); fully styled ASS/SSA (libass) is planned |
-| Player | Picture-in-picture, gestures, speed, fit, sleep timer, audio and subtitle delay, up next, skip intro and recap (from chapters, and from TheIntroDB for files without), a stats overlay, and a watchdog that turns a video that never shows a picture into an error |
-| Engines | Media3 only. A libmpv fallback and an external-player hand-off are planned |
+| Dolby Vision 5 and 8.1 in hardware; 8.1 falls back to HDR10 on screens without Dolby Vision | Checked |
+| Dolby Vision 7 (UHD Blu-ray remux) converted to 8.1 while it plays (libdovi) where the decoder takes profile 8, as the POCO's does; elsewhere its HEVC base layer plays as HDR10. The stats say which | Checked on a UHD remux (0 frames failed) |
+| HDR10, HDR10+ and HLG passed to the display | Done |
+| Fit that fills without cropping: a film stored with black bars in its frame (2.39:1 at 16:9) is fitted by its picture, so the bars go past the screen's edge and the picture never does | Checked |
+| Play picks a release this device plays as made: codecs, heights and Dolby Vision profiles the hardware lacks go behind those it plays | Checked |
+| Frame-rate matching on TV (23.976, 24, 25, 50, 59.94 and 60, or a multiple), and 4K films switch a TV set to 1080p up to 2160p in the same step; the resolution never goes down | Needs the TV |
+| Containers and links: MKV, MP4, TS, WebM, AVI and the rest; HLS and DASH; ClearKey-protected streams decrypted on the device | Done |
+| A video that never shows a picture ends in "Can't play this release" with Choose another, never a black screen | Done |
 
-Playback is Velvet's own engine on Google's Media3, with the FFmpeg audio decoder built from source
-where Media3 stops. The full list, with each feature's phase, is [docs/specs/player.md](docs/specs/player.md).
+### Sound
+
+| Feature | State |
+| --- | --- |
+| Full precision from the decoder to the speaker: every decoder gives float, 24-bit sound keeps its 24 bits, and a lossy decoder's overshoot is limited to −1 dBFS instead of clipped. With nothing switched on, every sample arrives as the decoder made it | Checked (Dolby Digital overshoot: flat factor 22.4 → 0.02, same loudness) |
+| Dolby Digital, Dolby Digital Plus, TrueHD and DTS decoded by FFmpeg where the device can't (every phone without a Dolby decoder); Atmos and DTS:X play their bed | Checked |
+| Velvet's own mix to stereo for phone speakers and headphones (ITU Lo/Ro, no clipping, as loud as Android's own) | Checked (75 clipped samples in 90 s → 0) |
+| Steps aside for what can use more channels: Atmos on a phone's own Dolby decoder, the system's spatializer on headphones, a receiver or a multichannel headset | Needs the Moto (Atmos) and the TV (receiver) |
+| 7.1 folded into 5.1 by Velvet for a 5.1 receiver, through the same limiter | Needs the TV |
+| 5.1 and 7.1 keep their direct route to the receiver: the output opens in the most precise format the HDMI takes as it is, dithered when it must be shortened | Needs the TV |
+| Bitstream passthrough to a receiver: Dolby Digital (Plus, Atmos), TrueHD, DTS, DTS-HD, DTS:X | Needs the TV |
+| Night mode ("Evens out loud scenes") and dialogue boost ("Voices clearer over music and effects"), switched on and off mid-film without a click | Checked (loudness range halved; dialogue +3 dB) |
+| Speed from 0.5× to 2× with lip sync held | Checked (within 15 ms of normal speed) |
+| Audio delay in 10 ms steps; the audio language you pick is remembered for the whole show | Done |
+| Never silent without saying so: a track that can't play here says "No sound" and offers another release | Done |
+
+### Subtitles
+
+| Feature | State |
+| --- | --- |
+| SRT, WebVTT, TTML, PGS, VobSub and basic ASS/SSA from the file; add-on subtitles (OpenSubtitles and others) merged by language | Done |
+| Style: size, colour, edge and height, with a live preview | Done |
+| Your pick (or Off) remembered for the whole show; forced subtitles shown when they translate what you hear; a delay | Done |
+| Fully styled ASS/SSA (libass) and two languages at once | Planned |
+
+### Starting and streaming
+
+| Feature | State |
+| --- | --- |
+| Instant start: the title page gets Play's release ready while you look at it, so Play reaches the first frame in about a second; a debrid link's redirect is remembered | Checked (6.97 s → 0.85 s) |
+| Instant next episode: the next episode is found and readied before the credits | Checked (6.68 s → 0.24 s) |
+| Fits the connection: Velvet learns the speed each network sustains and ranks what it can carry; Sources says "May stall" on a release that needs more | Done |
+| A storage buffer of 1, 2 or 4 GB that reads up to 20 minutes ahead | Checked |
+| Parallel downloading over up to 4 connections where a server caps each one, learned per host | Checked |
+| Steps down before a stall: a lighter release of the same video at the same second, automatically or when you say | Checked |
+| An expired debrid link is fetched again and the film continues at the same second | Checked |
+| A link that never answers is given up after 8 s, and Play moves to the next release that starts | Done |
+
+### The player
+
+| Feature | State |
+| --- | --- |
+| Every menu on frosted glass over the film: a panel at the right in landscape, a sheet from the bottom upright; the controls step away while it is open | Checked (0.45 % slow frames while scrolling it over a film) |
+| Chapters on the seek bar, their names while you scrub, and a list to jump between them | Checked |
+| Skip intro and recap, from the file's chapters or from TheIntroDB for files without | Checked |
+| Up next with the same release, and "Still watching?" | Checked (up next); Done ("Still watching?") |
+| Picture-in-picture, double-tap seek, swipes for brightness and volume, lock, sleep timer | Checked (picture-in-picture, swipes); Done (the rest) |
+| Stats for nerds: codec, HDR and Dolby Vision, the sound's way out, decoder, bitrates, network, buffer and the start's own timeline | Checked |
+| TalkBack: the seek bar says where you are ("18:10 of 49:16") without chattering every second | Done |
+| A libmpv fallback for files Media3 can't play, an external-player hand-off, seek thumbnails | Planned |
+
+### The app
+
+| Feature | State |
+| --- | --- |
+| Home (a hero, rows, Continue Watching), See all, Search and Library (Continue Watching, My List) | Checked |
+| Title page with seasons and episodes, and a release you can choose for any single episode | Checked |
+| Sources: releases grouped by quality with badges (Dolby Vision, HDR, Atmos), size, file name and whether each is ready to play | Checked |
+| Settings, every choice on a sheet | Checked |
+| Setup on first run: paste an add-on link (masked, kept encrypted on the phone) or restore a backup | Checked |
+| An encrypted `.velvet` backup of every setting and choice, restored on a new phone | Done |
+| Privacy: add-on links and keys encrypted, debrid links and Tailscale hosts never logged or shown | Done |
+| TV layouts: a top bar, D-pad focus, side panels in the player | Needs the TV |
+| Watch progress synced through AIOStreams' Jellyfin-compatible server; setting up the TV from the phone | Planned |
 
 ## How it fits together
 
@@ -85,11 +159,10 @@ a module-graph check, Compose stability reports, benchmarks on the Fire TV); the
 
 ## Status
 
-As of 2026-11-25 the whole phone app runs on the owner's phone as a signed release: Home (hero, rows,
-Continue Watching), See all, the title page (seasons, episodes, a release per episode), the Sources
-sheet, Search, Library, Settings, first-run Setup (add-on links, restore from a backup, a poster
-wall), the flight of a card's picture into its title page, and the player. Settings are encrypted,
-and an encrypted `.velvet` backup restores them on a new phone. The order is phone first, then TV.
+As of 2026-11-29 the whole phone app runs on the owner's phone as a signed release, with every
+feature above but those that need the TV or the Moto, or are planned. The order is phone first, then TV: from 2026-12-04 the Fire TV (TV layouts,
+passthrough, frame-rate and 4K switching, multichannel to the receiver) and a Motorola phone with
+its own Dolby Vision and Atmos decoders.
 
 | Phase | What | State |
 | --- | --- | --- |
@@ -97,8 +170,8 @@ and an encrypted `.velvet` backup restores them on a new phone. The order is pho
 | 0 · Home stack | AIOStreams + ProtonVPN proxy + Tailscale on the home server; network block check | In progress: configured, not yet run at home |
 | 1 · Benchmark | Use AIOStreams' own Android app for a week before building | Skipped in practice: the app was built without it (git history shows no trace of it) |
 | 2 · App core | Add-on client, Cinemeta, Compose UI, Velvet's Media3 player; gate: 4K Dolby Vision + Atmos plays on the Fire TV | In progress: done on the phone, TV layouts written and not yet tested on a TV |
-| 3 · Everyday use | Source picker, same-release auto-next, phone setup, backup and release signing, then watch sync and away mode | In progress: picker, auto-next, setup, backup and signing done; watch sync not started |
-| 4 · Polish | Final motion, passthrough and frame-rate checks on a TV, profile 7 to 8.1, libass, libmpv | Planned; profile 7 plays its base layer as HDR10 meanwhile |
+| 3 · Everyday use | Source picker, same-release auto-next, phone setup, backup and signing, the slow-network pack, instant start, sound, chapters, then watch sync and away mode | In progress: all of it done on the phone but watch sync and away mode |
+| 4 · Polish | Final motion, passthrough and frame-rate checks on a TV, libass, libmpv | Planned; Dolby Vision 7 to 8.1 moved earlier and is done |
 
 The full plan, with each phase's gate, is the
 [Velvet Build Plan](https://claude.ai/artifact/XgoxstMsuCCPCbj2dNzFt6).
