@@ -1,30 +1,23 @@
 package codes.afk.velvet.core.playback
 
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
-import androidx.media3.common.util.ConditionVariable
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RendererCapabilities
-import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.drm.DrmSessionEventListener
 import androidx.media3.exoplayer.drm.DrmSessionManager
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
-import androidx.media3.exoplayer.source.LoadEventInfo
-import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MediaSourceEventListener
@@ -32,18 +25,14 @@ import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.upstream.Allocator
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.test.utils.FakeAudioRenderer
-import androidx.media3.test.utils.FakeClock
 import androidx.media3.test.utils.FakeMediaPeriod
 import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.FakeRenderer
 import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.FakeVideoRenderer
 import androidx.media3.test.utils.TestExoPlayerBuilder
-import androidx.media3.test.utils.robolectric.RobolectricUtil
 import codes.afk.velvet.core.common.Logger
 import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import org.robolectric.RuntimeEnvironment
 
@@ -126,7 +115,7 @@ internal class ControllerHarness(
     rendersPicture: Boolean = true,
     answers: AnswerSetup? = null,
 ) {
-    val clock = FakeClock(/* isAutoAdvancing= */ true)
+    val clock = CountingFakeClock()
     val logger = RecordingLogger()
     val headers = StreamHeaders()
     val source = FakeSourceFactory(tracks, behavior, durationMs)
@@ -181,134 +170,6 @@ internal class ControllerHarness(
                 }
             }
         )
-    }
-
-    /**
-     * Runs the main looper until [condition] holds, and fails after [timeoutMs] of the player's clock (issue #83). The
-     * waits of Media3's `TestPlayerRunHelper` and `RobolectricUtil`'s defaults time out on the wall clock, which jumps
-     * when the machine sleeps mid-test, so a test failed for a moment it never saw. The player's clock moves only as
-     * the player does, and stands still while nothing runs. Every wait of the player tests goes through here.
-     */
-    fun runUntil(timeoutMs: Long = RobolectricUtil.DEFAULT_TIMEOUT_MS, condition: () -> Boolean) =
-        RobolectricUtil.runMainLooperUntil(condition, timeoutMs, player.clock)
-
-    /**
-     * Like [runUntil], and fails on an error the player reports meanwhile, as Media3's waits for a state or a frame do:
-     * a fatal error at once, a non-fatal load, codec, sink or DRM error when the wait ends.
-     */
-    private fun runUntilWithoutErrors(condition: () -> Boolean) {
-        val errors = ErrorWatch()
-        player.addListener(errors)
-        player.addAnalyticsListener(errors)
-        try {
-            runUntil { errors.fatal != null || condition() }
-        } finally {
-            player.removeListener(errors)
-            player.removeAnalyticsListener(errors)
-        }
-        errors.rethrow()
-    }
-
-    fun runUntilState(@Player.State state: Int) = runUntilWithoutErrors { player.playbackState == state }
-
-    fun runUntilFirstFrame() = runUntilWithoutErrors { drewFirstFrame }
-
-    /** Until the player has failed; the error it failed with. */
-    fun runUntilError(): PlaybackException {
-        runUntil { player.playerError != null }
-        return checkNotNull(player.playerError)
-    }
-
-    /** Until the player's thread has handled everything asked of it so far, and the main looper what it said back. */
-    fun runUntilCommandsHandled() {
-        val done = AtomicBoolean(false)
-        val back = player.clock.createHandler(Looper.getMainLooper(), null)
-        player.clock.createHandler(player.playbackLooper, null).post { back.post { done.set(true) } }
-        runUntil { done.get() }
-    }
-
-    /**
-     * Plays to [positionMs] and stops exactly there: the film stands still once this returns (issue #83).
-     *
-     * Media3's own `playUntilPosition` leaves the film playing on the player's thread, so where a test then finds the
-     * playhead depends on how busy the machine is. Here the player's thread waits at the position until the pause has
-     * been asked for, and the main looper waits until the player's thread is done with that moment. In between, the
-     * player's clock is never free to move on to another thread's message (it would skip ahead, up to a second, to
-     * deliver one, and the film with it), so the pause is the next thing the player does, at the position asked for.
-     */
-    fun playToAndStop(positionMs: Long) {
-        val paused = AtomicBoolean(false)
-        player
-            .createMessage { _, _ ->
-                val pauseAsked = ConditionVariable()
-                val momentDone = CountDownLatch(1)
-                // Runs on the player's thread after this message, and after the clock's bookkeeping for it.
-                Handler(player.playbackLooper).post { momentDone.countDown() }
-                player.clock.createHandler(Looper.getMainLooper(), null).post {
-                    controller.pause()
-                    paused.set(true)
-                    pauseAsked.open()
-                    momentDone.await()
-                }
-                player.clock.onThreadBlocked()
-                pauseAsked.block()
-            }
-            .setPosition(positionMs)
-            .send()
-        val budgetMs = positionMs - player.currentPosition + RobolectricUtil.DEFAULT_TIMEOUT_MS
-        controller.play()
-        // A player that fails on the way stops its clock, and would never reach the position.
-        runUntil(budgetMs) { paused.get() || player.playerError != null }
-        player.playerError?.let { throw it }
-        runUntilCommandsHandled()
-    }
-}
-
-/** The errors the player reports while a test waits, kept the way Media3's own waits keep them. */
-@OptIn(UnstableApi::class)
-private class ErrorWatch : Player.Listener, AnalyticsListener {
-    var fatal: PlaybackException? = null
-        private set
-
-    private val nonFatal = mutableListOf<Exception>()
-
-    override fun onPlayerError(error: PlaybackException) {
-        fatal = error
-    }
-
-    override fun onLoadError(
-        eventTime: AnalyticsListener.EventTime,
-        loadEventInfo: LoadEventInfo,
-        mediaLoadData: MediaLoadData,
-        error: IOException,
-        wasCanceled: Boolean,
-    ) {
-        nonFatal += error
-    }
-
-    override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
-        nonFatal += audioSinkError
-    }
-
-    override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
-        nonFatal += audioCodecError
-    }
-
-    override fun onVideoCodecError(eventTime: AnalyticsListener.EventTime, videoCodecError: Exception) {
-        nonFatal += videoCodecError
-    }
-
-    override fun onDrmSessionManagerError(eventTime: AnalyticsListener.EventTime, error: Exception) {
-        nonFatal += error
-    }
-
-    fun rethrow() {
-        fatal?.let { throw it }
-        if (nonFatal.isNotEmpty()) {
-            throw IllegalStateException("the player reported errors while the test waited").apply {
-                nonFatal.forEach(::addSuppressed)
-            }
-        }
     }
 }
 
