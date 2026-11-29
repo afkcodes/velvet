@@ -46,6 +46,9 @@ internal class PlaybackTuning {
     /** Voices raised over music and effects ([SoundShaper]). */
     @Volatile var dialogueBoost: Boolean = false
 
+    /** The listening test's: decoded multichannel goes to the system as it is ([mixDownChannels]). */
+    @Volatile var handMultichannelToSystem: Boolean = false
+
     fun setAudioDelayMs(delayMs: Int) {
         audioDelayUs = delayMs * US_PER_MS
     }
@@ -156,7 +159,7 @@ internal class TunedRenderersFactory(
                     routes,
                 ),
                 mix,
-                OutputChooser(SystemOutput(context), routes),
+                OutputChooser(SystemOutput(context), routes, tuning),
                 logger,
             ),
             tuning,

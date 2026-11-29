@@ -223,6 +223,7 @@ internal class ExoPlayerController(
         tuning.setSubtitleDelayMs(adjustments.subtitleDelayMs)
         tuning.nightMode = adjustments.nightMode
         tuning.dialogueBoost = adjustments.dialogueBoost
+        tuning.handMultichannelToSystem = adjustments.handMultichannelToSystem
     }
 
     override fun selectAudioTrack(id: TrackId) = tracks.selectAudio(id)

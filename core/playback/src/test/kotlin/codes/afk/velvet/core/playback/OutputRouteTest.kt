@@ -191,7 +191,7 @@ class OutputRouteTest {
         val routes = SoundRoutes({ encoding, _, _ -> encoding in takes }, sdk = 35)
         val receiver = OutputFacts(deviceChannels = 6, spatialized = false, television = true)
         var nowMs = 0L
-        val chooser = OutputChooser({ _, _ -> receiver }, routes)
+        val chooser = OutputChooser({ _, _ -> receiver }, routes, tuning)
         val sink = MixFollowingSink(stage(routes), mix, chooser, RecordingLogger(), { nowMs })
         val input = Signal.tone(997.0, db = -3.0, seconds = 2.0, channels = 6, rate).onGrid(16)
 

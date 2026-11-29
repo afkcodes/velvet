@@ -78,11 +78,17 @@ internal class MixDown {
 
 /**
  * Velvet's choices about a configuration's output, from what the output takes now: whether it mixes the sound down and
- * to what ([mixDownChannels], from the device's channels and the spatializer, [output]), and in which encoding decoded
- * sound leaves for it ([PcmRoute], from its direct routes, [routes]).
+ * to what ([mixDownChannels], from the device's channels and the spatializer, [output], and the profile build's
+ * listening test in [tuning]), and in which encoding decoded sound leaves for it ([PcmRoute], from its direct routes,
+ * [routes]). [effects] describes the system's own downmix, for the log when the listening test hands it the channels.
  */
 @OptIn(UnstableApi::class)
-internal class OutputChooser(private val output: OutputReader, private val routes: SoundRoutes) {
+internal class OutputChooser(
+    private val output: OutputReader,
+    private val routes: SoundRoutes,
+    private val tuning: PlaybackTuning,
+    private val effects: () -> String = SystemEffects::describe,
+) {
     /** The mix for [config] (null for none); [deviceDolby] when the device's own decoder plays a Dolby stream. */
     fun mixFor(config: AudioSink.AudioSinkConfig, deviceDolby: Boolean): Int? {
         val channels = channelsOf(config)
@@ -94,8 +100,20 @@ internal class OutputChooser(private val output: OutputReader, private val route
             passthrough = isBitstream(config),
             deviceDolbyDecoder = deviceDolby,
             television = facts.television,
+            handedToSystem = tuning.handMultichannelToSystem,
         )
     }
+
+    /**
+     * How the system mixes [config]'s channels when the listening test hands them to it as they are, for the log; null
+     * when it doesn't (a bitstream, stereo, the test off).
+     */
+    fun handedToSystem(config: AudioSink.AudioSinkConfig): String? =
+        if (!isBitstream(config) && channelsOf(config) > Downmix.STEREO && tuning.handMultichannelToSystem) {
+            "the listening test hands ${channelsOf(config)} ch to the system as they are: ${effects()}"
+        } else {
+            null
+        }
 
     /** The route of [config]'s decoded sound mixed down to [mix]; null for a bitstream, which goes as it is. */
     fun routeFor(config: AudioSink.AudioSinkConfig, mix: Int?): PcmRoute? =
@@ -165,6 +183,7 @@ internal class MixFollowingSink(
         config = audioSinkConfig
         deviceDolby = mix.configuringDeviceDolby
         decide(audioSinkConfig, readOutput = true)
+        report(audioSinkConfig)
         super.configure(audioSinkConfig)
     }
 
@@ -200,6 +219,7 @@ internal class MixFollowingSink(
     }
 
     private fun configureAgain(config: AudioSink.AudioSinkConfig, was: Pair<Int?, PcmRoute?>) {
+        report(config)
         try {
             super.configure(config)
         } catch (e: AudioSink.ConfigurationException) {
@@ -210,6 +230,10 @@ internal class MixFollowingSink(
             route = was.second
             super.configure(config)
         }
+    }
+
+    private fun report(config: AudioSink.AudioSinkConfig) {
+        chooser.handedToSystem(config)?.let { logger.debug(TAG, it) }
     }
 
     // The mix (read from the output when [readOutput], else kept) and the route, now.

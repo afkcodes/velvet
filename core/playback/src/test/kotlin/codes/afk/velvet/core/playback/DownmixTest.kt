@@ -83,6 +83,7 @@ class DownmixTest {
         val passthrough: Boolean = false,
         val deviceDolby: Boolean = false,
         val television: Boolean = false,
+        val handedToSystem: Boolean = false,
         val mixes: Int?,
     )
 
@@ -130,6 +131,30 @@ class DownmixTest {
             Row("mono", source = 1, device = 2, mixes = null),
             Row("a layout with height", source = 12, device = 2, mixes = null),
             Row("a layout with height on 5.1", source = 12, device = 6, mixes = null),
+            // The profile build's listening test: decoded multichannel to the system, as for the device's Dolby
+            // decoder.
+            Row(
+                "7.1 handed to the system on a phone's speakers",
+                source = 8,
+                device = 2,
+                handedToSystem = true,
+                mixes = null,
+            ),
+            Row("5.1 handed to the system on headphones", source = 6, device = 2, handedToSystem = true, mixes = null),
+            Row(
+                "7.1 handed to the system on a 5.1 receiver",
+                source = 8,
+                device = 6,
+                handedToSystem = true,
+                mixes = null,
+            ),
+            Row(
+                "handed to the system before Android 13",
+                source = 6,
+                device = null,
+                handedToSystem = true,
+                mixes = null,
+            ),
         )
 
     @Test
@@ -143,6 +168,7 @@ class DownmixTest {
                     row.passthrough,
                     row.deviceDolby,
                     row.television,
+                    row.handedToSystem,
                 )
             assertEquals(row.case, row.mixes, mixes)
         }

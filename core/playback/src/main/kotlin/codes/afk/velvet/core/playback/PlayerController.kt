@@ -93,6 +93,9 @@ public interface PlayerController {
  *   ([PlayerState.audioPassthrough]).
  * @property dialogueBoost voices raised over music and effects (the centre channel, or the voice band of what left and
  *   right share). Likewise only for sound Velvet decodes.
+ * @property handMultichannelToSystem a listening test only the profile build offers: decoded 5.1 and 7.1 go to the
+ *   system as they are, its own downmix rendering them for the device (a Dolby device's, say), where Velvet would mix
+ *   them to stereo or fold 7.1 into 5.1 itself. Everything else about the sound stays. A release never sets it.
  */
 public data class PlaybackAdjustments(
     val speed: Float = 1f,
@@ -100,6 +103,7 @@ public data class PlaybackAdjustments(
     val subtitleDelayMs: Int = 0,
     val nightMode: Boolean = false,
     val dialogueBoost: Boolean = false,
+    val handMultichannelToSystem: Boolean = false,
 )
 
 /** Makes the controller of a player screen. A seam so screens can be tested with a controller that plays nothing. */

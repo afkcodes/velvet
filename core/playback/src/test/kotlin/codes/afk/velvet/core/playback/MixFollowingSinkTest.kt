@@ -10,6 +10,7 @@ import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,6 +30,7 @@ class MixFollowingSinkTest {
     private var refuseNext = false
     private val mix = MixDown()
     private val logger = RecordingLogger()
+    private val tuning = PlaybackTuning()
 
     // What the output takes directly, as Android 15 is asked: nothing until a test says so.
     private var direct = emptySet<Int>()
@@ -69,6 +71,8 @@ class MixFollowingSinkTest {
                     facts
                 },
                 routes,
+                tuning,
+                { "the system downmixes with the downmix effect \"DAP Downmix\" by Dolby Laboratories" },
             ),
             logger,
             { nowMs },
@@ -271,5 +275,56 @@ class MixFollowingSinkTest {
                 .single()
                 .startsWith("MixDown: the output refused the sound's own channels, so it plays on as it was")
         )
+    }
+
+    // --- the profile build's listening test
+    // ---------------------------------------------------------------------------
+
+    @Test
+    fun `the listening test hands decoded 7_1 to the system, as for the device's Dolby decoder`() {
+        tuning.handMultichannelToSystem = true
+
+        sink.configure(pcm(8))
+        assertNull(mix.channels)
+
+        // On a 5.1 output the fold steps aside too, and a bitstream, stereo and mono have nothing to hand.
+        facts = receiver51
+        sink.configure(pcm(8))
+        assertNull(mix.channels)
+        sink.configure(pcm(2))
+        assertNull(mix.channels)
+        assertTrue(
+            logger.lines.all { it.startsWith("MixDown: the listening test hands 8 ch to the system as they are") }
+        )
+        assertEquals(2, logger.lines.size)
+    }
+
+    @Test
+    fun `turned on or off while 7_1 plays, the switch applies within a second, by configuring the sink again`() {
+        sink.configure(pcm(8))
+        assertEquals(Downmix.STEREO, mix.channels)
+
+        tuning.handMultichannelToSystem = true
+        buffer(atMs = 500)
+        assertEquals(1, configured.size)
+        buffer(atMs = 1_000)
+        assertEquals(listOf(pcm(8), pcm(8)), configured)
+        assertNull(mix.channels)
+        assertTrue(logger.lines.single().contains("\"DAP Downmix\" by Dolby Laboratories"))
+
+        tuning.handMultichannelToSystem = false
+        buffer(atMs = 2_000)
+        assertEquals(3, configured.size)
+        assertEquals(Downmix.STEREO, mix.channels)
+    }
+
+    @Test
+    fun `with the test off nothing changes, and Velvet mixes as it always has`() {
+        sink.configure(pcm(8))
+        for (second in 1..5) buffer(atMs = second * 1_000L)
+
+        assertEquals(Downmix.STEREO, mix.channels)
+        assertEquals(1, configured.size)
+        assertTrue(logger.lines.isEmpty())
     }
 }

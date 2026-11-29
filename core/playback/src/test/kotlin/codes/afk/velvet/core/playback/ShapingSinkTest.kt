@@ -315,7 +315,7 @@ class ShapingSinkTest {
         val output = OutputFacts(deviceChannels = 2, spatialized = false, television = false)
         var facts = output
         var nowMs = 0L
-        val chooser = OutputChooser({ _, _ -> facts }, SoundRoutes())
+        val chooser = OutputChooser({ _, _ -> facts }, SoundRoutes(), tuning)
         val sink = MixFollowingSink(stage(fullAfterBytes = 8_192), mix, chooser, RecordingLogger(), { nowMs })
         val input = Signal.tone(997.0, db = -3.0, seconds = 2.0, channels = 6, rate).onGrid(16)
 

@@ -107,6 +107,9 @@ internal class Downmix private constructor(private val rows: Array<FloatArray>) 
  * - [deviceDolbyDecoder]: a Dolby stream the device's own decoder plays, whose renderer keeps them, as Media3's track
  *   selector trusts it to (`DefaultTrackSelector.isAudioFormatWithinAudioChannelCountConstraints`);
  * - [spatialized]: the system's spatializer renders the layout for this output, binaurally for headphones;
+ * - [handedToSystem]: the profile build's listening test hands decoded multichannel to the system as it is, to hear
+ *   whether the device's own downmix (a Dolby device's, say) renders it better for its speakers
+ *   ([PlaybackAdjustments.handMultichannelToSystem]); a release never sets it;
  * - an output device that takes as many channels as the source ([deviceChannels]);
  * - a layout [Downmix] doesn't know, stereo and mono included.
  *
@@ -120,10 +123,11 @@ internal fun mixDownChannels(
     passthrough: Boolean,
     deviceDolbyDecoder: Boolean,
     television: Boolean,
+    handedToSystem: Boolean = false,
 ): Int? {
     val device = deviceChannels ?: Downmix.STEREO.takeUnless { television }
     return when {
-        passthrough || deviceDolbyDecoder || spatialized || device == null -> null
+        passthrough || deviceDolbyDecoder || spatialized || handedToSystem || device == null -> null
         device <= Downmix.STEREO -> Downmix.STEREO.takeIf { Downmix.stereo(sourceChannels) != null }
         device in Downmix.FIVE_ONE until sourceChannels ->
             Downmix.FIVE_ONE.takeIf { Downmix.fiveOne(sourceChannels) != null }
