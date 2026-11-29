@@ -100,8 +100,21 @@ public data class AudioDiagnostics(
      * before the output opens.
      */
     val outputChannels: Int? = null,
-    /** Who mixed the decoded sound down to [outputChannels]; null when it reaches the device with all its channels. */
+    /**
+     * Who mixed the decoded sound down to [outputChannels]; null when it reaches the device with all its channels. The
+     * system's own processing ([Downmixer.SYSTEM_PROCESSING]) takes them all: [outputChannels] are those it is given.
+     */
     val mixedDownBy: Downmixer? = null,
+    /**
+     * The speakers the decoded output was opened for, from its channel mask: "stereo", "5.1", "7.1.4". Null when
+     * passing through or before the output opens.
+     */
+    val outputLayout: String? = null,
+    /**
+     * Whether the decoded output has more channels than the track: its decoder rendered more than the track's bed, as a
+     * phone's own Dolby decoder renders an Atmos track's objects to 7.1.4.
+     */
+    val widerThanTrack: Boolean = false,
     /** The track itself: its language, title, codec in words and place among the file's audio tracks. */
     val track: AudioTrackDetails? = null,
     val bitrate: TrackBitrate = TrackBitrate(),
@@ -115,4 +128,8 @@ public data class AudioDiagnostics(
     /** True when Velvet's FFmpeg decoder plays the stream: the device has no decoder for it and can't pass it on. */
     public val isFfmpeg: Boolean
         get() = decoderName?.startsWith(FFMPEG_DECODER_PREFIX) == true
+
+    /** True when the device's own Dolby decoder plays the stream (`c2.dolby.eac3.decoder`). */
+    public val isDolbyDecoder: Boolean
+        get() = isDolbyDecoder(decoderName)
 }

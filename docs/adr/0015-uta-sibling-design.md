@@ -258,7 +258,12 @@ for the phone's player, the sheet's place, the held frost and the sheet's tint a
   or the right in landscape), and its glass reaches under them. The film does not move: the panel stands over it. 360
   holds a track's long name on one line ("English · Dolby Digital Plus 5.1 · Atmos" needs 265 dp in the choice's type
   and has 286) and leaves the POCO 513 dp of film, its middle clear; 340 left one dp to spare, 380 takes 20 more of the
-  film for nothing a row needs. Upright the player keeps the sheet from the foot, full width.
+  film for nothing a row needs. Upright the player keeps the sheet from the foot, full width. The subtitles keep to the
+  film beside the panel (2026-11-29): centred in what it leaves and wrapped to it. They are wrapped only at the two
+  settled widths, the whole film and the film beside the panel at rest, never at a width between, so no word moves from
+  line to line: as the panel slides the one layout crossfades into the other, both centred in what shows beside it
+  (`PanelAtEnd` over `SheetState.endCoverPx`, read while placing and drawing). A file's own (ASS/SSA) lines keep the
+  place the file gives them, and upright the sheet leaves them where they were.
 - **One way back.** A panel opened from another (More's rows, the delays under the tracks) takes its place, never a
   second panel over it, and has the way back to it: an arrow in a 36 dp circle before its name (`SheetBack`, shown by
   `SheetTitle` in its head), which Back takes too; Back on a panel opened by itself puts it away, as a tap on the film

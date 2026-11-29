@@ -14,6 +14,9 @@ import androidx.media3.common.util.Util
 @OptIn(UnstableApi::class)
 internal fun passesThrough(outputEncoding: Int): Boolean = !Util.isEncodingLinearPcm(outputEncoding)
 
+/** Whether [decoderName] is the device's own Dolby decoder (`c2.dolby.eac3.decoder`, `OMX.dolby.ac3.decoder`). */
+internal fun isDolbyDecoder(decoderName: String?): Boolean = decoderName?.contains(".dolby.", ignoreCase = true) == true
+
 /** Reads what the stats overlay shows out of Media3's formats. Pure, so it is tested without a player. */
 @OptIn(UnstableApi::class)
 internal object DiagnosticsMapping {
@@ -114,8 +117,16 @@ internal object DiagnosticsMapping {
         mixedByVelvet: Boolean = false,
     ): AudioDiagnostics {
         val decoded = outputEncoding != null && !passesThrough(outputEncoding)
+        val mask = outputChannelMask?.takeIf { decoded }
+        val sent = mask?.let(Integer::bitCount)
+        val bed = format.channelCount.takeIf { it != Format.NO_VALUE }
         val (reaching, mixedDownBy) =
-            reachingDevice(outputChannelMask?.takeIf { decoded }?.let(Integer::bitCount), deviceChannels, mixedByVelvet)
+            reachingDevice(
+                sent,
+                deviceChannels,
+                mixedByVelvet,
+                systemProcesses = decoded && isDolbyDecoder(decoderName),
+            )
         return AudioDiagnostics(
             codec =
                 audioCodecNames[format.sampleMimeType]
@@ -128,24 +139,55 @@ internal object DiagnosticsMapping {
             decoderName = decoderName,
             outputChannels = reaching,
             mixedDownBy = mixedDownBy,
+            outputLayout = mask?.let(::speakerLayout),
+            widerThanTrack = sent != null && bed != null && sent > bed,
             bitrate = declaredBitrate(format),
         )
     }
 
     /**
      * How many channels of decoded sound the output was opened with ([sent], null for none) reach a device that takes
-     * [deviceChannels], and who mixed them down: Velvet before the output, or the system after it.
+     * [deviceChannels], and who mixed them down: Velvet before the output, the system after it, or the system's own
+     * processing when it plays what the device's own decoder gives it ([systemProcesses]), which takes every channel.
      */
-    private fun reachingDevice(sent: Int?, deviceChannels: Int?, mixedByVelvet: Boolean): Pair<Int?, Downmixer?> {
-        val systemMixes = sent != null && deviceChannels != null && deviceChannels in 1 until sent
+    private fun reachingDevice(
+        sent: Int?,
+        deviceChannels: Int?,
+        mixedByVelvet: Boolean,
+        systemProcesses: Boolean,
+    ): Pair<Int?, Downmixer?> {
+        val fewer = sent != null && deviceChannels != null && deviceChannels in 1 until sent
         val by =
             when {
                 sent != null && mixedByVelvet -> Downmixer.VELVET
-                systemMixes -> Downmixer.SYSTEM
+                fewer && systemProcesses -> Downmixer.SYSTEM_PROCESSING
+                fewer -> Downmixer.SYSTEM
                 else -> null
             }
-        return (if (systemMixes) deviceChannels else sent) to by
+        return (if (by == Downmixer.SYSTEM) deviceChannels else sent) to by
     }
+
+    /**
+     * The speakers an output's `AudioFormat.CHANNEL_OUT_*` [mask] names: "mono", "stereo", or the channels at the
+     * listener's height, the low-frequency ones and those above, "5.1", "7.1", "5.1.4", "7.1.2", "7.1.4". Pure.
+     */
+    internal fun speakerLayout(mask: Int): String {
+        val heights = Integer.bitCount(mask and HEIGHT_CHANNELS)
+        val lfe = Integer.bitCount(mask and LFE_CHANNELS)
+        val level = Integer.bitCount(mask) - heights - lfe
+        return when {
+            heights == 0 && lfe == 0 && level == 1 -> "mono"
+            heights == 0 && lfe == 0 && level == 2 -> "stereo"
+            heights == 0 -> "$level.$lfe"
+            else -> "$level.$lfe.$heights"
+        }
+    }
+
+    // `AudioFormat.CHANNEL_OUT_LOW_FREQUENCY` and `CHANNEL_OUT_LOW_FREQUENCY_2`, and the nine `CHANNEL_OUT_TOP_*`
+    // channels (top centre 0x2000 to top side right 0x200000), written out: the API 32 names would be inlined on older
+    // systems.
+    private const val LFE_CHANNELS = 0x20 or 0x2000000
+    private const val HEIGHT_CHANNELS = 0x3FE000
 
     private fun videoCodecName(format: Format, dolbyVision: DolbyVisionStream?): String =
         when {

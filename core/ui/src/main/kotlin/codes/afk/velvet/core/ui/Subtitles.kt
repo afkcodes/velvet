@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -54,6 +55,12 @@ private val NoClearance: () -> Dp = { 0.dp }
  *
  * [scale] draws the viewer's lines smaller or larger as a whole, letters, edge and room alike: the preview's small
  * frame, and the picture-in-picture window.
+ *
+ * With a [beside] panel over the end (the player's menus in landscape) the viewer's lines keep to the rest of the
+ * picture: they are laid out twice, as the whole picture holds them and as the picture beside the panel at rest does,
+ * never at a width between, so no word moves from line to line; as the panel slides the one crossfades into the other,
+ * both centred in what shows beside it (read while placing and drawing: nothing recomposes for the slide). A file's own
+ * lines keep the place the file gives them.
  */
 @Composable
 public fun Subtitles(
@@ -64,13 +71,14 @@ public fun Subtitles(
     scale: Float = 1f,
     clearance: () -> Dp = NoClearance,
     frameAspect: Float? = null,
+    beside: PanelAtEnd? = null,
 ) {
     if (lines.isEmpty()) return
     val viewer = remember(lines) { lines.filter { it.look == null }.toImmutableList() }
     val own = remember(lines) { lines.filter { it.look != null }.toImmutableList() }
     val type = subtitleType(style, formFactor, scale)
     Box(modifier.fillMaxSize().testTag("subtitles")) {
-        ViewerLines(viewer, style, type, scale, clearance)
+        ViewerLines(viewer, style, type, scale, clearance, beside)
         FileLines(own, style, type, frameAspect, clearance)
     }
 }
@@ -95,20 +103,36 @@ private fun BoxScope.ViewerLines(
     type: TextStyle,
     scale: Float,
     clearance: () -> Dp,
+    panel: PanelAtEnd?,
 ) {
     if (lines.isEmpty()) return
-    val resting = style.height.restingBottom * scale
-    Column(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = SideMargin * scale).offset {
-            IntOffset(0, -max(resting.roundToPx(), clearance().roundToPx()))
-        },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(LineGap * scale),
-    ) {
-        val edges = rememberEdges(type, scale)
-        lines.forEach { line -> EdgedText(line.text, type, style.edge, style.boxColor, edges) }
+    val edges = rememberEdges(type, scale)
+    val block: @Composable (Settled, Modifier) -> Unit = { settled, modifier ->
+        Column(
+            Modifier.align(Alignment.BottomCenter)
+                .settledBeside(panel, settled)
+                .fillMaxWidth()
+                .padding(horizontal = SideMargin * scale)
+                .offset {
+                    val resting = style.height.restingBottom * scale
+                    IntOffset(0, -max(resting.roundToPx(), clearance().roundToPx()))
+                }
+                .then(modifier),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(LineGap * scale),
+        ) {
+            lines.forEach { line -> EdgedText(line.text, type, style.edge, style.boxColor, edges) }
+        }
     }
+    // With a panel there, the layout beside it is the one read out; the whole one stays for the slide back.
+    val panelThere = panel != null && panel.restPx > 0f
+    block(Settled.Whole, if (panelThere) Modifier.clearAndSetSemantics {}.testTag(WHOLE) else Modifier.testTag(WHOLE))
+    if (panelThere) block(Settled.Beside, Modifier.testTag(BESIDE))
 }
+
+/** The two settled layouts' names, for a test to tell them apart. */
+private const val WHOLE = "subtitles:whole"
+private const val BESIDE = "subtitles:beside"
 
 /**
  * The lines a file styles itself, each where the file puts it in the video's frame: the frame's size decides how big

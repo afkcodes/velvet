@@ -140,7 +140,10 @@ away. The TV keeps its side panels.
   Outline (.12 em, round joins), Box (black at 40, 60 or 80 %, .4 em to each side, .12 above and below, radius .2 em),
   None. Copies drawn under the words are never read out.
 - They rest 12, 30 or 56 dp above the foot (Low, Standard, Raised) and, kept clear of the controls, never lower than
-  the screen's clearance while they show (read in layout, so a spring lifts them with no recomposition).
+  the screen's clearance while they show (read in layout, so a spring lifts them with no recomposition). Beside a
+  menu's panel in landscape they keep to the film it leaves (`Subtitles(beside = PanelAtEnd)`): laid out only as the
+  whole film and as the film beside the panel at rest hold them, never at a width between (no word jumps), the one
+  crossfading into the other as it slides, both centred in what shows; a file's own lines keep the file's place.
 - ASS/SSA lines (`SubtitleLine.look`, a `FileLook`) keep their colours, box and place in the video's frame
   (`videoFrame`); only the viewer's size scales them, Large keeping the file's own. Picture cues are the file's.
 - The preview (`.preview`): 16 in, 18 under the title, 196 tall, radius 16, a .5 dp white 12 % rim, the frame at

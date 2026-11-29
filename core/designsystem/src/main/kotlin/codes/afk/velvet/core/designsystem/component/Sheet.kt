@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -127,6 +128,23 @@ public class SheetState internal constructor(internal val glass: GlassStyle = Gl
 
     /** What [showOver] put [content] in place of: it comes back when [content] goes. */
     private var under: SheetContent? = null
+
+    /** The panel at the side's whole width and the part of it past the screen's edge, in pixels; 0 without one. */
+    internal var sideWidthPx: Float by mutableFloatStateOf(0f)
+    internal var sidePastEdgePx: Float by mutableFloatStateOf(0f)
+
+    /**
+     * How much of the window's end the panel at the side ([SheetPlacement.Side]) stands over now, in pixels: none while
+     * it is away or the sheet rises from the foot, its width on the screen at rest, and between as it slides. Read it
+     * while laying out or drawing (the player's subtitles keep to the film beside it): it changes every frame the panel
+     * moves, and follows its edge exactly.
+     */
+    public val endCoverPx: Float
+        get() = (progress.value.coerceIn(0f, 1f) * sideWidthPx - sidePastEdgePx).coerceAtLeast(0f)
+
+    /** How much of the window's end the panel at the side stands over at rest, in pixels: 0 while there is none. */
+    public val endCoverAtRestPx: Float
+        get() = (sideWidthPx - sidePastEdgePx).coerceAtLeast(0f)
 
     /** Raises the sheet with [content], over whatever sheet was up. */
     public fun show(content: SheetContent) {

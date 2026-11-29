@@ -104,6 +104,13 @@ public enum class Downmixer {
     VELVET,
     /** The system, after the output, because its device takes fewer channels than the output was opened with. */
     SYSTEM,
+
+    /**
+     * The system's own sound processing, which plays what the device's own Dolby decoder gives it (a phone's Dolby
+     * Atmos): it takes every channel the output was opened with, 7.1.4 from an Atmos track, and renders them for the
+     * device itself, which is not a mix down to stereo.
+     */
+    SYSTEM_PROCESSING,
 }
 
 /** The kind of device the sound plays on. */
