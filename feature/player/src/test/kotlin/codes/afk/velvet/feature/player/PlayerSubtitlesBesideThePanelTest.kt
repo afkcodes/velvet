@@ -3,10 +3,14 @@ package codes.afk.velvet.feature.player
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -21,8 +25,8 @@ import codes.afk.velvet.feature.player.preview.PhoneSamples
 import codes.afk.velvet.feature.player.preview.SampleLevels
 import codes.afk.velvet.feature.player.preview.phoneLive
 import codes.afk.velvet.feature.player.ui.phone.PlayerPhoneScreen
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,7 +34,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The subtitles in landscape while a menu's panel stands over the film's end: they keep to the film beside it, centred
- * there, following the panel's slide frame by frame and back when it goes, on the POCO turned on its side.
+ * there, and as the panel slides in or out their lines are only ever broken as they are with the panel away or at rest,
+ * the one layout crossfading into the other, so no word jumps from line to line. On the POCO turned on its side.
  */
 @Config(qualifiers = "w873dp-h393dp-land-440dpi")
 class PlayerSubtitlesBesideThePanelTest : ScreenshotTest() {
@@ -43,87 +48,82 @@ class PlayerSubtitlesBesideThePanelTest : ScreenshotTest() {
         allowWindowBlurs()
     }
 
-    private fun show(shown: PlayerUiState) {
+    private fun show(shown: PlayerUiState, cue: SubtitleCue.Text) {
         state = shown
         compose.setContent {
-            VelvetTheme(FormFactor.Phone) { PlayerPhoneScreen(state, phoneLive(LongCue), NoActions, SampleLevels) }
+            VelvetTheme(FormFactor.Phone) { PlayerPhoneScreen(state, phoneLive(cue), NoActions, SampleLevels) }
         }
         compose.waitForIdle()
     }
-
-    /** The subtitle's words, where they are drawn. */
-    private fun words(): DpRect =
-        compose.onNodeWithText(FIRST, substring = true, useUnmergedTree = true).getBoundsInRoot()
 
     private fun DpRect.centre(): Float = (left.value + right.value) / 2f
 
     @Test
     fun aLongTwoLineSubtitleStandsInTheFilmBesideThePanel() {
-        show(PhoneSamples.tracksPanel)
+        show(PhoneSamples.tracksPanel, TwoLines)
 
         val panel = compose.onNodeWithTag("sheet").getBoundsInRoot()
-        val words = words()
+        val words = compose.onNode(wordsBeside(TWO_LINES_FIRST), useUnmergedTree = true).getBoundsInRoot()
         assertTrue("${words.right} over the panel at ${panel.left}", words.right <= panel.left)
         assertEquals(panel.left.value / 2f, words.centre(), 1f)
         capture("phone-player-subtitles-panel")
     }
 
     @Test
-    fun theyFollowThePanelAsItSlidesInNeverJumpingAndGoBackAsItGoes() {
-        show(film)
-        val screen = compose.onRoot().getBoundsInRoot()
-        val alone = words().centre()
-        assertEquals(screen.centre(), alone, 1f)
-
-        compose.mainClock.autoAdvance = false
+    fun throughTheSlideEveryLayoutBreaksItsLinesAsOneOfTheTwoSettledLayoutsDoes() {
+        show(film, OneLongLine)
+        val whole = breaks().single()
         state = PhoneSamples.tracksPanel
-        val opening = centresOverFrames()
-        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        val beside = words().centre()
-        assertEquals(compose.onNodeWithTag("sheet").getBoundsInRoot().left.value / 2f, beside, 1f)
-        assertSlides(opening, from = alone, to = beside)
+        val settled = breaks().toSet()
+        assertEquals("the whole layout and the one beside the panel: $settled", 2, settled.size)
+        assertTrue(whole in settled)
+        assertNotEquals("the line breaks otherwise beside the panel", whole, (settled - setOf(whole)).single())
 
-        compose.mainClock.autoAdvance = false
         state = film
-        val closing = centresOverFrames()
+        compose.waitForIdle()
+        assertSlideKeeps(settled) { state = PhoneSamples.tracksPanel }
+        assertSlideKeeps(settled) { state = film }
+        assertEquals(listOf(whole), breaks())
+    }
+
+    /** Frame by frame through the slide [move] starts, every layout drawn breaks its lines as one of [settled] does. */
+    private fun assertSlideKeeps(settled: Set<List<Int>>, move: () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        move()
+        repeat(FRAMES) { frame ->
+            compose.mainClock.advanceTimeByFrame()
+            breaks().forEach { assertTrue("frame $frame broke its lines at $it, not as $settled", it in settled) }
+        }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        assertEquals(alone, words().centre(), 1f)
-        assertSlides(closing, from = beside, to = alone)
     }
 
-    /** Where the words' centre stands at each frame of the panel's slide. */
-    private fun centresOverFrames(): List<Float> =
-        List(FRAMES) {
-            compose.mainClock.advanceTimeByFrame()
-            words().centre()
+    /** Where each laid-out subtitle's lines end, one list for each layout of it there is. */
+    private fun breaks(): List<List<Int>> =
+        compose.onAllNodes(hasText(LONG_LINE), useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val layout = layouts.single()
+            List(layout.lineCount) { layout.getLineEnd(it) }
         }
 
-    /** The words went [from] one place [to] the other in one direction, a little each frame, never in one step. */
-    private fun assertSlides(centres: List<Float>, from: Float, to: Float) {
-        val way = to - from
-        val steps = (listOf(from) + centres).zipWithNext { a, b -> b - a }
-        assertTrue("they moved: $centres", steps.count { abs(it) > 1f } >= MOVING_FRAMES)
-        steps.forEach { step ->
-            assertTrue("a step back in $steps", step * way >= -1f)
-            assertTrue("a jump of $step of $way in $steps", abs(step) <= abs(way) * MOST_OF_THE_WAY_A_FRAME)
-        }
-    }
+    /** The subtitle's words in the layout beside the panel. */
+    private fun wordsBeside(first: String): SemanticsMatcher =
+        hasText(first, substring = true) and hasAnyAncestor(hasTestTag("subtitles:beside"))
 
     private companion object {
-        const val FIRST = "You were told to wait here, Lamb."
+        const val TWO_LINES_FIRST = "You were told to wait here, Lamb."
 
         /** Two long lines, each as much as the film beside the panel holds on one line. */
-        val LongCue = SubtitleCue.Text(listOf(StyledRun("$FIRST\nCoe is in the perpetuity wing.")))
+        val TwoLines = SubtitleCue.Text(listOf(StyledRun("$TWO_LINES_FIRST\nCoe is in the perpetuity wing.")))
+
+        /** One long line: two lines across the whole film, three beside the panel. */
+        const val LONG_LINE =
+            "You were told to wait here, Lamb, until Coe comes back from the far end of the perpetuity wing."
+        val OneLongLine = SubtitleCue.Text(listOf(StyledRun(LONG_LINE)))
 
         /** Longer than the panel's slide on the sheet's spring. */
         const val FRAMES = 60
-
-        /** A slide takes several frames... */
-        const val MOVING_FRAMES = 4
-
-        /** ...and none of them takes the words more than this share of the way. */
-        const val MOST_OF_THE_WAY_A_FRAME = .25f
     }
 }

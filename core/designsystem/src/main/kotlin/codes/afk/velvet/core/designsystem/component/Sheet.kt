@@ -142,6 +142,10 @@ public class SheetState internal constructor(internal val glass: GlassStyle = Gl
     public val endCoverPx: Float
         get() = (progress.value.coerceIn(0f, 1f) * sideWidthPx - sidePastEdgePx).coerceAtLeast(0f)
 
+    /** How much of the window's end the panel at the side stands over at rest, in pixels: 0 while there is none. */
+    public val endCoverAtRestPx: Float
+        get() = (sideWidthPx - sidePastEdgePx).coerceAtLeast(0f)
+
     /** Raises the sheet with [content], over whatever sheet was up. */
     public fun show(content: SheetContent) {
         if (open && this.content !== content) {

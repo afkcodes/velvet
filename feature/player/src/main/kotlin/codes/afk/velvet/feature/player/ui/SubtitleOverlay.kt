@@ -21,6 +21,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.SubtitleCue
 import codes.afk.velvet.core.playback.SubtitleCues
+import codes.afk.velvet.core.ui.PanelAtEnd
 import codes.afk.velvet.core.ui.Subtitles
 import codes.afk.velvet.core.ui.videoFrame
 import codes.afk.velvet.feature.player.PlayerLive
@@ -31,8 +32,8 @@ import kotlin.math.roundToInt
  * The subtitles of the video, drawn by Velvet instead of the player: text by the one subtitle renderer ([Subtitles],
  * the same that draws the style page's preview) in the viewer's [style], and pictures (PGS, VobSub) where their file
  * puts them. While the controls are up the text keeps [clearance] above the foot, if the viewer wants it kept clear of
- * them, easing up and back down. [scale] draws the text smaller as a whole: the picture-in-picture window. [endCover]
- * is how much of the screen's end a menu's panel covers (read while laying out): the text keeps to the film beside it.
+ * them, easing up and back down. [scale] draws the text smaller as a whole: the picture-in-picture window. Beside a
+ * menu's panel at the screen's end ([beside]) the text keeps to the film it leaves.
  */
 @Composable
 internal fun SubtitleOverlay(
@@ -42,7 +43,7 @@ internal fun SubtitleOverlay(
     clearance: Dp,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
-    endCover: () -> Dp = NoCover,
+    beside: PanelAtEnd? = null,
 ) {
     val cues by live.cues.collectAsStateWithLifecycle()
     val lifted =
@@ -61,12 +62,10 @@ internal fun SubtitleOverlay(
             scale = scale,
             clearance = { lifted.value },
             frameAspect = cues.videoAspectRatio,
-            endCover = endCover,
+            beside = beside,
         )
     }
 }
-
-private val NoCover: () -> Dp = { 0.dp }
 
 /** A subtitle picture and where it goes, as fractions of the video frame. */
 private class Placed(val image: ImageBitmap, val cue: SubtitleCue.Image)

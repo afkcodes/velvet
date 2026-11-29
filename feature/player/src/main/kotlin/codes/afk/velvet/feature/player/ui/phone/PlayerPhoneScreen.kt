@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,7 +18,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
 import codes.afk.velvet.core.designsystem.component.SheetPlacement
+import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.component.sheetDim
 import codes.afk.velvet.core.designsystem.frost.Backdrop
@@ -33,6 +34,7 @@ import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.ui.PanelAtEnd
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerUiState
@@ -76,8 +78,7 @@ internal fun PlayerPhoneScreen(
     FollowPanel(state, actions, sheet)
     val chrome = remember(glass) { PhoneChrome(glass) }
     // In landscape a menu's panel stands over the film's end: the subtitles keep to the film beside it.
-    val density = LocalDensity.current
-    val beside = remember(sheet, density) { { with(density) { sheet.endCoverPx.toDp() } } }
+    val beside = remember(sheet) { MenuBeside(sheet) }
     CompositionLocalProvider(LocalSheet provides sheet) {
         Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
             live.Video(state.tuning.fit, Modifier.fillMaxSize())
@@ -95,7 +96,7 @@ internal fun PlayerPhoneScreen(
             }
             Darkening(state, look, treatment)
             val clearance = if (look.controls) SubtitleClearance else 0.dp
-            SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance, endCover = beside)
+            SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance, beside = beside)
 
             // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
             TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
@@ -115,6 +116,22 @@ internal fun PlayerPhoneScreen(
             SheetHost(sheet, glass, placement = menuPlacement())
         }
     }
+}
+
+/**
+ * The menus' panel at the side, as the subtitles keep beside it: how much of the film's end it covers at rest, and how
+ * far in it stands now, from its edge as the sheet's state reads it (none upright: the sheet rises from the foot).
+ */
+@Stable
+private class MenuBeside(private val sheet: SheetState) : PanelAtEnd {
+    override val restPx: Float
+        get() = sheet.endCoverAtRestPx
+
+    override val shown: Float
+        get() {
+            val rest = sheet.endCoverAtRestPx
+            return if (rest > 0f) sheet.endCoverPx / rest else 0f
+        }
 }
 
 /** Where the menus stand: a panel at the side in landscape, the sheet from the foot upright. */
