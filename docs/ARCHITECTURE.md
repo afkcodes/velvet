@@ -293,6 +293,10 @@ no Media3 type is public.
   stream it decodes. While a multichannel film plays the sink reads the output again at most once a second, between
   buffers, and configures itself again with the same format when the decision changes (headphones in, a USB headset,
   the spatializer on), which Media3 doesn't do on a routing change; the old layout plays out to its last frame first.
+  The profile build alone offers a listening test (`SoundListeningTest`, bound in `app/src/profile`, a third switch in
+  the audio panel): decoded multichannel goes to the system as it is (`PlaybackAdjustments.handMultichannelToSystem`,
+  read by `OutputChooser` within a second), to hear whether a device's own downmix (a Dolby device's) does better than
+  Velvet's; the log then names the downmix effect the system's mixer takes (`SystemEffects`). A release binds none.
   Tunneling off, redirects followed, audio focus and becoming-noisy handled. `BufferPolicy` sizes the buffer from the
   app's heap; `RetryPolicy` retries a dropped connection in place for about half a minute, so the position survives,
   and gives up at once on a dead link.
