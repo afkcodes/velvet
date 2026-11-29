@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
@@ -39,9 +42,16 @@ internal fun SideSurface(
     // Towards the end: right, or left in a window laid out right to left (an offset follows the layout's direction, a
     // layer's translation does not).
     val outwards = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val pastEdge = with(LocalDensity.current) { SheetDims.Radius.toPx() }
+    // What the panel covers is the state's to tell (`endCoverPx`), and nothing once it is gone.
+    DisposableEffect(state) { onDispose { state.sideWidthPx = 0f } }
     Column(
         modifier
             .fillMaxHeight()
+            .onSizeChanged {
+                state.sideWidthPx = it.width.toFloat()
+                state.sidePastEdgePx = pastEdge
+            }
             .offset(x = SheetDims.Radius)
             .graphicsLayer { translationX = (1f - state.progress.value) * size.width * outwards }
             .frostGlass(backdrop, SheetDims.Radius, tracks = { state.progress.value }, style = state.glass)

@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -54,6 +55,10 @@ private val NoClearance: () -> Dp = { 0.dp }
  *
  * [scale] draws the viewer's lines smaller or larger as a whole, letters, edge and room alike: the preview's small
  * frame, and the picture-in-picture window.
+ *
+ * [endCover] is how much of the end a panel stands over (the player's menus in landscape): the viewer's lines keep to
+ * the rest, centred in it and wrapped to it, read while laying out so that they follow the panel as it slides. A file's
+ * own lines keep the place the file gives them.
  */
 @Composable
 public fun Subtitles(
@@ -64,13 +69,14 @@ public fun Subtitles(
     scale: Float = 1f,
     clearance: () -> Dp = NoClearance,
     frameAspect: Float? = null,
+    endCover: () -> Dp = NoClearance,
 ) {
     if (lines.isEmpty()) return
     val viewer = remember(lines) { lines.filter { it.look == null }.toImmutableList() }
     val own = remember(lines) { lines.filter { it.look != null }.toImmutableList() }
     val type = subtitleType(style, formFactor, scale)
     Box(modifier.fillMaxSize().testTag("subtitles")) {
-        ViewerLines(viewer, style, type, scale, clearance)
+        ViewerLines(viewer, style, type, scale, clearance, endCover)
         FileLines(own, style, type, frameAspect, clearance)
     }
 }
@@ -95,19 +101,33 @@ private fun BoxScope.ViewerLines(
     type: TextStyle,
     scale: Float,
     clearance: () -> Dp,
+    endCover: () -> Dp,
 ) {
     if (lines.isEmpty()) return
     val resting = style.height.restingBottom * scale
     Column(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = SideMargin * scale).offset {
-            IntOffset(0, -max(resting.roundToPx(), clearance().roundToPx()))
-        },
+        Modifier.align(Alignment.BottomCenter)
+            .clearOfEnd(endCover)
+            .fillMaxWidth()
+            .padding(horizontal = SideMargin * scale)
+            .offset { IntOffset(0, -max(resting.roundToPx(), clearance().roundToPx())) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(LineGap * scale),
     ) {
         val edges = rememberEdges(type, scale)
         lines.forEach { line -> EdgedText(line.text, type, style.edge, style.boxColor, edges) }
     }
+}
+
+/**
+ * Lays its content out in the width the [cover] at the end leaves, at the start: the lines centre in what of the film
+ * shows beside a panel, and move with it as it slides, measured again as its edge moves rather than jumping.
+ */
+private fun Modifier.clearOfEnd(cover: () -> Dp): Modifier = layout { measurable, constraints ->
+    val covered = cover().roundToPx().coerceIn(0, constraints.maxWidth)
+    val room = constraints.maxWidth - covered
+    val placeable = measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, room), maxWidth = room))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(0, 0) }
 }
 
 /**

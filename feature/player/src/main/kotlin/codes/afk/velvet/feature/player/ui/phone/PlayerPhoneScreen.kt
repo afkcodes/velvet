@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -74,6 +75,9 @@ internal fun PlayerPhoneScreen(
     val sheet = rememberSheetState(GlassStyle.SheetOverFilm)
     FollowPanel(state, actions, sheet)
     val chrome = remember(glass) { PhoneChrome(glass) }
+    // In landscape a menu's panel stands over the film's end: the subtitles keep to the film beside it.
+    val density = LocalDensity.current
+    val beside = remember(sheet, density) { { with(density) { sheet.endCoverPx.toDp() } } }
     CompositionLocalProvider(LocalSheet provides sheet) {
         Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
             live.Video(state.tuning.fit, Modifier.fillMaxSize())
@@ -91,7 +95,8 @@ internal fun PlayerPhoneScreen(
             }
             Darkening(state, look, treatment)
             val clearance = if (look.controls) SubtitleClearance else 0.dp
-            SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance)
+            SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance, endCover = beside)
+
             // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
             TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
             Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
