@@ -4,16 +4,10 @@ import java.io.File
 import java.net.HttpURLConnection.HTTP_NOT_MODIFIED
 import java.time.Duration
 import java.util.concurrent.TimeUnit
-import javax.inject.Qualifier
 import okhttp3.Cache
 import okhttp3.CacheControl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-
-/**
- * The folder TMDB's answers are kept in, which the application provides: the device may empty it when short of room.
- */
-@Qualifier @Retention(AnnotationRetention.RUNTIME) public annotation class TmdbCacheFolder
 
 /** The most the kept answers may take; the ones read longest ago go first. */
 internal const val TMDB_CACHE_BYTES = 10L * 1024 * 1024

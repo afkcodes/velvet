@@ -124,27 +124,29 @@ private fun CastKeyBody(token: TextFieldState, state: () -> CastKeyUi, actions: 
 private fun Entry(token: TextFieldState, state: CastKeyUi, actions: CastKeyActions) {
     var revealed by remember { mutableStateOf(false) }
     val save = { actions.onSaveCastKey(token.text.toString()) }
-    PassphraseField(
-        token,
-        stringResource(R.string.cast_key_placeholder),
-        Modifier.padding(start = Side, end = Side, top = FieldTop).testTag("cast-key:token"),
-        revealed = revealed,
-        imeAction = ImeAction.Done,
-        onImeAction = save,
-    ) {
-        PassphraseReveal(revealed, stringResource(R.string.cast_key_show), { revealed = !revealed })
-    }
-    Problem(state)
-    Column(Modifier.fillMaxWidth().padding(start = Side, end = Side, top = ActionTop)) {
-        PlayPill(
-            stringResource(R.string.cast_key_save),
-            save,
-            Modifier.fillMaxWidth().testTag("cast-key:save"),
-            busy = state.checking,
-            size = PlayPillSize.Wide,
-            icon = RemixIcon.Check,
-        )
-        Spacer(Modifier.height(ActionFoot + sheetFoot()))
+    Column(Modifier.fillMaxWidth()) {
+        PassphraseField(
+            token,
+            stringResource(R.string.cast_key_placeholder),
+            Modifier.padding(start = Side, end = Side, top = FieldTop).testTag("cast-key:token"),
+            revealed = revealed,
+            imeAction = ImeAction.Done,
+            onImeAction = save,
+        ) {
+            PassphraseReveal(revealed, stringResource(R.string.cast_key_show), { revealed = !revealed })
+        }
+        Problem(state)
+        Column(Modifier.fillMaxWidth().padding(start = Side, end = Side, top = ActionTop)) {
+            PlayPill(
+                stringResource(R.string.cast_key_save),
+                save,
+                Modifier.fillMaxWidth().testTag("cast-key:save"),
+                busy = state.checking,
+                size = PlayPillSize.Wide,
+                icon = RemixIcon.Check,
+            )
+            Spacer(Modifier.height(ActionFoot + sheetFoot()))
+        }
     }
 }
 

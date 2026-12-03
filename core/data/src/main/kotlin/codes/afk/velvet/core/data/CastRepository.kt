@@ -63,9 +63,13 @@ constructor(private val tmdb: TmdbSource, private val tokens: TmdbTokenStore) : 
     }
 
     override suspend fun titleId(title: PersonTitle): Outcome<String> {
-        val token = token() ?: return Outcome.Failure(DomainError.Unauthorized)
-        val kind = kindOf(title.type) ?: return Outcome.Failure(DomainError.NotFound)
-        return tmdb.imdbId(token, kind, title.tmdbId)
+        val token = token()
+        val kind = kindOf(title.type)
+        return when {
+            token == null -> Outcome.Failure(DomainError.Unauthorized)
+            kind == null -> Outcome.Failure(DomainError.NotFound)
+            else -> tmdb.imdbId(token, kind, title.tmdbId)
+        }
     }
 
     private suspend fun token(): String? = tokens.token.first()?.reveal()

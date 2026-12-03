@@ -11,6 +11,7 @@ import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.SeeAllTarget
 import codes.afk.velvet.feature.detail.SourceFilter
 import codes.afk.velvet.feature.detail.TitleAction
+import codes.afk.velvet.feature.detail.TitleLinks
 import codes.afk.velvet.feature.detail.ui.phone.DetailPhoneScreen
 import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 
@@ -29,8 +30,17 @@ private annotation class PreviewTv
 @Preview(name = "Phone", widthDp = 393, heightDp = 873, showBackground = true, backgroundColor = 0xFF0C0D0F)
 private annotation class PreviewPhone
 
+/** Leads nowhere, as a preview does. */
+private object NoTitleLinks : TitleLinks {
+    override fun onOpenTitle(title: MetaPreview) = Unit
+
+    override fun onOpenPerson(person: CastMember) = Unit
+
+    override fun onSeeAll(target: SeeAllTarget) = Unit
+}
+
 /** Does nothing: a preview shows a page, it does not use it. */
-internal object NoDetailActions : DetailActions {
+internal object NoDetailActions : DetailActions, TitleLinks by NoTitleLinks {
     override fun onPlay() = Unit
 
     override fun onPlayEpisode(videoId: String) = Unit
@@ -44,12 +54,6 @@ internal object NoDetailActions : DetailActions {
     override fun onSeason(number: Int) = Unit
 
     override fun onAction(action: TitleAction) = Unit
-
-    override fun onOpenTitle(title: MetaPreview) = Unit
-
-    override fun onOpenPerson(person: CastMember) = Unit
-
-    override fun onSeeAll(target: SeeAllTarget) = Unit
 
     override fun onRetry() = Unit
 

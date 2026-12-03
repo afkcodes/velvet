@@ -20,6 +20,11 @@ import okhttp3.OkHttpClient
 /** The app's version name, which the application provides; the HTTP client sends it as `Velvet/<version>`. */
 @Qualifier @Retention(AnnotationRetention.RUNTIME) public annotation class AppVersion
 
+/**
+ * The folder TMDB's answers are kept in, which the application provides: the device may empty it when short of room.
+ */
+@Qualifier @Retention(AnnotationRetention.RUNTIME) public annotation class TmdbCacheFolder
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {

@@ -128,6 +128,7 @@ Dolby decoder (both from 2026-12-04). Every feature, with how it is built and it
 | --- | --- |
 | Home (a hero, rows, Continue Watching), See all, Search and Library (Continue Watching, My List) | Checked |
 | Title page with seasons and episodes, and a release you can choose for any single episode | Checked |
+| Cast with photos on the title page, a page for each person with their films and shows, and the cast in the player's More; from TMDB, with your own free token | Done |
 | Sources: releases grouped by quality with badges (Dolby Vision, HDR, Atmos), size, file name and whether each is ready to play | Checked |
 | Settings, every choice on a sheet | Checked |
 | Setup on first run: paste an add-on link (masked, kept encrypted on the phone) or restore a backup | Checked |
