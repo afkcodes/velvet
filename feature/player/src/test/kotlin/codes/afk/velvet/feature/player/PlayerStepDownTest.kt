@@ -135,7 +135,7 @@ internal class PlayerStepDownTest : PlayerViewModelTestBase() {
         assertEquals("https://cdn.example.net/secret/web.mkv", controller.prepared.last().url)
         assertEquals(controller.positionMs, controller.prepared.last().startPositionMs)
         assertEquals(StepDownUi("4K", sameHeight = true, offered = false), model.state.value.stepDown)
-        assertEquals(web, holder.get("tt1")?.stream)
+        assertEquals(remux, holder.get("tt1")?.stream)
     }
 
     @Test
@@ -145,11 +145,32 @@ internal class PlayerStepDownTest : PlayerViewModelTestBase() {
             player()
             filmPlays()
             connectionFallsBehind(mbps = 25.0)
-            assertEquals(web, holder.get("tt1")?.stream)
+            assertEquals(remux, holder.get("tt1")?.stream)
 
             filmPlays()
             advanceTimeBy(SAVE_EVERY_MILLIS + 1)
 
+            assertEquals(
+                playedReleaseOf(releaseOf(torrentio, 0, remux, null, runtime)),
+                choices.choices.first().releases["tt1"],
+            )
+        }
+
+    @Test
+    fun `after a step down a Resume in the same session opens the release chosen, and it stays the one kept`() =
+        runPlayerTest {
+            playing(remux, web)
+            player()
+            filmPlays()
+            connectionFallsBehind(mbps = 25.0)
+            assertEquals("https://cdn.example.net/secret/web.mkv", controller.prepared.last().url)
+
+            // Home's Resume opens a new player on whatever the holder has for the film.
+            viewModel(request.copy(resume = true))
+            filmPlays()
+            advanceTimeBy(SAVE_EVERY_MILLIS + 1)
+
+            assertEquals("https://cdn.example.net/secret/remux.mkv", controller.prepared.last().url)
             assertEquals(
                 playedReleaseOf(releaseOf(torrentio, 0, remux, null, runtime)),
                 choices.choices.first().releases["tt1"],
