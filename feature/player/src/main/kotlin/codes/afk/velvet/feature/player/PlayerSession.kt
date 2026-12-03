@@ -224,7 +224,8 @@ internal class PlayerSession(
         val playing = current.value ?: return
         val playback = services.preferences.preferences.first().playback
         val choice = release.toChosen(playing.videoId, playing.choice.title, playback)
-        services.chosen.set(choice)
+        // The holder keeps what was chosen: a start later in this session plays that, not the lighter one.
+        if (!stepDown) services.chosen.set(choice)
         current.value = PlayingVideo(playing.videoId, choice, if (stepDown) playing.resumeOn else release)
         local.update { it.copy(about = aboutOf(release)) }
         prepareAgain(choice, positionMs)
