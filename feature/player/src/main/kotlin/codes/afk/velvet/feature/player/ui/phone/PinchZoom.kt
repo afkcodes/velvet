@@ -128,4 +128,5 @@ internal fun rememberPinchZoom(zoom: PictureZoom, fit: PictureFit, choose: (Pict
     return pinch
 }
 
-private fun HapticFeedback.snapTick() = performHapticFeedback(HapticFeedbackType.SegmentTick)
+/** The haptic Play carries: the platform's lighter `SegmentTick` was sent and played on the POCO, and not felt. */
+private fun HapticFeedback.snapTick() = performHapticFeedback(HapticFeedbackType.LongPress)

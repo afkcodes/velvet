@@ -110,7 +110,7 @@ class PlayerPinchTest : ScreenshotTest() {
         compose.waitForIdle()
 
         assertEquals(listOf("fit(Fill)"), recorder.calls)
-        assertEquals(listOf(HapticFeedbackType.SegmentTick), ticks)
+        assertEquals(listOf(HapticFeedbackType.LongPress), ticks)
     }
 
     @Test
