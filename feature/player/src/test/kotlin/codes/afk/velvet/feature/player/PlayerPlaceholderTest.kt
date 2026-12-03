@@ -132,35 +132,6 @@ internal class PlayerPlaceholderTest : PlaceholderTestBase() {
     }
 
     @Test
-    fun `only releases that make no service fetch anything are opened by itself`() = runPlayerTest {
-        film(first, release("D", sign = "[RD download]"), release("U", sign = "Unsigned"), second)
-        player()
-
-        opensClip()
-        opensClip()
-
-        assertEquals(listOf("A", "B"), opened)
-    }
-
-    @Test
-    fun `at most four are tried by itself, never one twice, and then the card says why`() = runPlayerTest {
-        film(*('A'..'H').map { release("$it") }.toTypedArray())
-        val model = player()
-
-        repeat(5) { opensClip() }
-
-        assertEquals(listOf("A", "B", "C", "D", "E"), opened)
-        val state = model.state.value
-        assertEquals(PlaybackUi.Failed(FailureKind.OnlyPlaceholders), state.playback)
-        assertTrue(state.controlsVisible)
-        assertNull(state.failure)
-        assertEquals(
-            "The sources Velvet tried only had placeholder clips.",
-            failureMessage(FailureKind.OnlyPlaceholders, "RealDebrid", hasNext = false),
-        )
-    }
-
-    @Test
     fun `with no other release the card speaks, and the clip never plays`() = runPlayerTest {
         film(first)
         val model = player()

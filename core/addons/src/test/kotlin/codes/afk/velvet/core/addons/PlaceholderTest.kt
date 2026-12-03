@@ -114,4 +114,46 @@ class PlaceholderTest {
         assertFalse(placeholder(1.hours, GB, null, film))
         assertFalse(placeholder(4.minutes, 20 * MB, 8 * GB, film))
     }
+
+    @Test
+    fun `a file of a few kilobytes is a clip whatever the video, as AIOStreams' own are two minutes long`() {
+        // AIOStreams, StremThru, MediaFusion, Comet and Torrentio, measured: 8 to 120 s, 12 to 434 KB.
+        listOf(120.seconds to 29_947L, 30.seconds to 18_847L, 30.seconds to 155_660L, 8.seconds to 433_923L).forEach {
+            (length, size) ->
+            listOf(film, unknownFilm, episode, SaidLength.Episode(11.minutes), SaidLength.Episode(null)).forEach { said
+                ->
+                assertTrue("$length $said", placeholder(length, size, 8 * GB, said))
+                assertTrue("$length $said", placeholder(length, size, null, said))
+            }
+            assertTrue(placeholder(length, size, null, SaidLength.Unsaid))
+        }
+    }
+
+    @Test
+    fun `a few megabytes are no film or episode of ten minutes or more, with or without a stated size`() {
+        // StreamFusion's clip, the largest measured.
+        assertTrue(placeholder(10.seconds, 2_242_327, null, episode))
+        assertTrue(placeholder(10.seconds, 2_242_327, null, SaidLength.Episode(11.minutes)))
+        assertTrue(placeholder(2.minutes, 3 * MB, null, SaidLength.Film(10.minutes)))
+        assertFalse(placeholder(2.minutes, 3 * MB, null, SaidLength.Episode(5.minutes)))
+        assertFalse(placeholder(2.minutes, 3 * MB, null, SaidLength.Unsaid))
+        assertFalse(placeholder(2.minutes, 5 * MB, null, episode))
+    }
+
+    @Test
+    fun `a small file whose size is the stated one is the release itself`() {
+        assertFalse(placeholder(30.seconds, 400_000, 400_000, episode))
+        assertFalse(placeholder(2.minutes, 3 * MB, 3 * MB, film))
+    }
+
+    @Test
+    fun `a file whose server says no size or an empty one is not told by it`() {
+        assertFalse(placeholder(30.seconds, null, null, SaidLength.Unsaid))
+        assertFalse(placeholder(30.seconds, 0, null, SaidLength.Unsaid))
+    }
+
+    @Test
+    fun `an hour of something tiny is not a clip`() {
+        assertFalse(placeholder(1.hours, 400_000, 8 * GB, film))
+    }
 }

@@ -13,7 +13,11 @@ import kotlin.time.Duration.Companion.minutes
  */
 private const val LEAST_VIDEO_BPS = 64_000L
 
-/** A file that plays longer than this is never a placeholder: the clips add-ons answer with are under two minutes. */
+// The clips 8 add-ons ship, measured 2026-12-03 (AIOStreams, StremThru, MediaFusion, Comet, Torrentio, Jackett,
+// Jackettio,
+// StreamFusion): 8 to 120 s, 12 KB to 2.3 MB, nearly all under 440 KB. AIOStreams' are 120 s of about 20 KB.
+
+/** A file that plays longer than this is never a placeholder: the clips add-ons answer with are two minutes at most. */
 private val LONGEST_CLIP = 3.minutes
 
 /** With no runtime to hold a film's file against, only its sizes tell, so the clip must be this short as well. */
@@ -21,6 +25,14 @@ private val LONGEST_CLIP_OF_UNKNOWN_FILM = 1.minutes
 
 /** A file this large is never a placeholder: 3 minutes at 13 Mb/s. Its length is misread, as of a broken TS file. */
 private const val LARGEST_CLIP_BYTES = 300_000_000L
+
+/** Less than this is no video at all: 30 s at 130 kb/s. */
+private const val LEAST_FILE_BYTES = 500_000L
+
+/** Less than this is no video of [SHORTEST_OF_SMALL] or more: 10 minutes at 53 kb/s. */
+private const val SMALL_FILE_BYTES = 4_000_000L
+
+private val SHORTEST_OF_SMALL = 10.minutes
 
 /** A clip plays at most a tenth of the runtime: cuts of a film, and films in two or three files, stay far above it. */
 private const val RUNTIME_PARTS = 10
@@ -62,16 +74,18 @@ internal fun isTooSmallFor(runtime: Duration?, sizeBytes: Long?): Boolean =
  * they are not enough, it is not a placeholder.
  * - Never when it plays longer than [LONGEST_CLIP], holds [LARGEST_CLIP_BYTES] or more, or its size is near the stated
  *   one ([SAME_SIZE_SHARE]): that is the real file, whatever its length.
+ * - Else a file under [LEAST_FILE_BYTES] always is, and one under [SMALL_FILE_BYTES] when the video is said to be
+ *   [SHORTEST_OF_SMALL] or longer, typically or itself: its own size is enough, whether or not one was stated.
  * - A film's runtime is its own, so a clip of at most a tenth of it is enough. With no runtime, a clip of a minute at
  *   most whose size is a tenth of the stated one at most.
  * - An episode's runtime is only typical, and its stated size may be the whole season's, so neither is enough alone: a
  *   tenth of the runtime at most and a tenth of the stated size at most.
- * - A special, or anything else whose length nobody says, is never judged.
+ * - A special, or anything else whose length nobody says, is judged by its own size alone.
  */
 public fun isPlaceholder(opened: OpenedFile, statedBytes: Long?, said: SaidLength): Boolean {
     val share = opened.shareOf(statedBytes)
     val isOtherFile = share != null && share <= OTHER_FILE_SHARE
-    return opened.couldBeClip(share) && opened.isTooShortFor(said, isOtherFile)
+    return opened.couldBeClip(share) && (opened.isTooSmallFor(said) || opened.isTooShortFor(said, isOtherFile))
 }
 
 /** The file's size as a share of the stated one; null when either is unknown. */
@@ -84,6 +98,17 @@ private fun OpenedFile.couldBeClip(share: Double?): Boolean =
     duration <= LONGEST_CLIP &&
         (sizeBytes == null || sizeBytes < LARGEST_CLIP_BYTES) &&
         (share == null || share < SAME_SIZE_SHARE)
+
+private fun OpenedFile.isTooSmallFor(said: SaidLength): Boolean {
+    val size = sizeBytes?.takeIf { it > 0 } ?: return false
+    val runtime =
+        when (said) {
+            is SaidLength.Film -> said.runtime
+            is SaidLength.Episode -> said.typical
+            SaidLength.Unsaid -> null
+        }
+    return size < LEAST_FILE_BYTES || (size < SMALL_FILE_BYTES && runtime != null && runtime >= SHORTEST_OF_SMALL)
+}
 
 private fun OpenedFile.isTooShortFor(said: SaidLength, isOtherFile: Boolean): Boolean =
     when (said) {

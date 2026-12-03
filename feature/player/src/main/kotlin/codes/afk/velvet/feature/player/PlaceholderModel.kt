@@ -86,7 +86,6 @@ internal class PlaceholderModel(
     }
 
     private fun isReal(choice: ChosenStream) {
-        tried.clear()
         services.placeholders.remove(choice)
         session.mark(placeholder = false)
     }
