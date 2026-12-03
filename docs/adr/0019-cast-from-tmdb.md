@@ -24,9 +24,24 @@ titles go by.
 Nothing else is asked, and nothing at all without a token. Pictures come from `image.tmdb.org` through Coil, at 185 px
 (cast), 632 px tall (a person's page) and 342 px (posters).
 
-**The host is `api.tmdb.org`.** The usual name, `api.themoviedb.org`, is blocked on the owner's network: on 2026-12-03
-it reset the connection from the Mac. `api.tmdb.org` answered there as TMDB does, and belongs to the same domain as
-TMDB's picture host. TMDB does not document it, so it may go away; it is one constant in `TmdbClient`.
+**Two hosts.** The documented one, `api.themoviedb.org`, is asked first. `api.tmdb.org` is asked only when the first
+can't be reached: refused, reset, timed out, or its name not found. Any HTTP answer is final. A bad certificate is
+final too, as something that isn't TMDB answered. The host that answered is asked first until the app closes, or until
+it can't be reached either (`TmdbHosts`).
+
+What was seen from the owner's Mac, asking each host for `/3/configuration` without a token (401 is the right answer):
+
+| When (2026-12-03) | `api.themoviedb.org` | `api.tmdb.org` |
+| --- | --- | --- |
+| 00:40 | reset, 1 of 1 | 401, 1 of 1 |
+| 07:47 | 401 once, reset twice, of 3 | 401, 3 of 3 |
+| 07:49, IPv4 | 401 on 7 of 15, no answer on 8 | 401, 15 of 15 |
+| 07:49, IPv6 | 401 on 11 of 15, no answer on 4 | 401, 15 of 15 |
+
+So the documented host is not blocked there, but it often fails. TMDB does not document the second host. Its
+certificate is `*.tmdb.org`, the domain TMDB serves its pictures from. It may go away; then only the first is left.
+
+Each host's answers are kept apart, so one answer may be asked for twice in the seven days.
 
 **The token**
 - It is TMDB's **API Read Access Token**, which TMDB takes in the `Authorization` header. TMDB takes its other, shorter
@@ -35,15 +50,17 @@ TMDB's picture host. TMDB does not document it, so it may go away; it is one con
   with Tink under the same Keystore key.
 - TMDB is asked whether it takes the token before it is stored.
 - It never reaches a screen's state, the saved state, a log line or the answers kept on the device.
-- It is in a backup as add-on links are: only inside the locked payload (the optional field `tmdbToken`, version 1). A
-  restore replaces it, so a backup made before this, or without a token, removes it.
+- It is in a backup as add-on links are: only inside the locked payload (the optional part `tmdb`, version 1). A backup
+  made before this says nothing about a token, and restoring it leaves the token alone. A later one always says: it
+  brings its token, or removes the one on the device when it was made without one.
 - Redirects are not followed, so it goes to TMDB alone.
 
 **Answers are kept seven days**, at most 10 MB, in the app's cache folder (OkHttp's own cache, on the TMDB client
 only). TMDB allows six months. No Room change. `Vary` is taken off every answer: OkHttp writes the request headers it
 names beside an answer, and TMDB could name `Authorization`. Removing the token empties the cache.
 
-**No token, no cast.** The title page shows the names the add-on gives, as before; the player's More has no Cast row;
+**No token, no cast.** The title page shows the names the add-on gives, as before (with the Cast row showing, its
+"Starring" line steps aside); the player's More has no Cast row;
 Settings' "Cast and crew" row says what the token is for.
 
 **A person's films and shows** are the ones they act in, most popular first. Talk shows, the news and appearing as
@@ -69,8 +86,12 @@ account is signed in to, and nothing is written to TMDB.
 - Personal, non-commercial use, with the owner's own account.
 - Settings › Open-source licences carries TMDB's sentence: "This product uses the TMDB API but is not endorsed or
   certified by TMDB."
-- **Open:** TMDB's terms also ask for its logo. The owner decides whether Velvet shows it; nothing does yet.
-- Kept answers are deleted when the token is removed, as the terms ask when use ends.
+- TMDB's logo stands under that sentence, 10 dp tall, smaller than Velvet's own mark (28 dp on Home). It is TMDB's
+  "short" logo from https://www.themoviedb.org/about/logos-attribution, fetched on 2026-12-03, unmodified: the file's
+  one path and its gradient (`TmdbLogo`; a test holds the path to the file's). TMDB's terms ask that the logo
+  identifies the use of its data and is less prominent than the app's own; its FAQ asks that it isn't recoloured,
+  stretched, flipped or rotated.
+- Kept answers are deleted when the token is removed in Settings, as the terms ask when use ends.
 
 ## Consequences
 - TMDB learns which titles' pages are opened, from which network address, and that it is the owner's account. Removing
