@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.settings.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.model.PreferredQuality
@@ -108,6 +109,8 @@ internal data class Option(
     val onPick: (() -> Unit)?,
     val tag: String? = null,
     val icon: RemixIcon? = null,
+    /** A service's own logo under its notice. */
+    val mark: (@Composable () -> Unit)? = null,
 )
 
 /**

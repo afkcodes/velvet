@@ -157,15 +157,17 @@ private fun OptionRow(option: Option, tv: Boolean, modifier: Modifier = Modifier
             Column(Modifier.weight(1f)) {
                 BasicText(option.label, style = VelvetTheme.typography.cardTitle.copy(fontSize = 15.sp))
                 option.detail?.let { BasicText(it, style = VelvetTheme.typography.meta) }
+                option.mark?.let { Box(Modifier.padding(top = 6.dp)) { it() } }
             }
             if (option.selected) VelvetIcon(RemixIcon.Check, null, Modifier.size(18.dp), active = true)
         }
     }
     val tag = Modifier.testTag("option:${option.label}")
-    if (option.onPick == null) {
+    if (tv) {
+        // A line only to be read (a licence) takes focus too: focus is what scrolls the list to it.
+        TvListRow(onClick = option.onPick ?: {}, modifier = modifier.fillMaxWidth().then(tag)) { line() }
+    } else if (option.onPick == null) {
         Box(modifier.then(tag)) { line() }
-    } else if (tv) {
-        TvListRow(onClick = option.onPick, modifier = modifier.fillMaxWidth().then(tag)) { line() }
     } else {
         Box(modifier.then(tag).rowPress(option.onPick, contentInset = 20.dp)) { line() }
     }

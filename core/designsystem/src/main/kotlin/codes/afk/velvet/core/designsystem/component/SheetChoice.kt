@@ -50,7 +50,7 @@ import kotlinx.collections.immutable.ImmutableList
  * ("Default"), what it means under it ([meaning]), how many it holds at the row's end ([value]: "8 episodes", "3"), and
  * the tick when it is the one [selected]. A null [onClick] is a line only to be read (a licence): it is not pressed,
  * has no radio role and lowers nothing. A choice of a colour shows it as a [swatch] before its label, as the row that
- * opened the sheet does.
+ * opened the sheet does. A service's own [mark] stands under its notice, where its terms ask for one.
  */
 @Immutable
 public class SheetChoice(
@@ -61,6 +61,7 @@ public class SheetChoice(
     public val selected: Boolean = false,
     public val value: String? = null,
     public val swatch: Color? = null,
+    public val mark: (@Composable () -> Unit)? = null,
 )
 
 /**
@@ -193,26 +194,7 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
         horizontalArrangement = Arrangement.spacedBy(SheetDims.PickGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(SheetDims.TagGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val label =
-                    if (choice.selected) type.sheetAction.copy(fontWeight = FontWeight.SemiBold) else type.sheetAction
-                choice.swatch?.let { Swatch(it) }
-                // A name is read whole: it wraps onto more lines, and leaves the tag its place beside it.
-                BasicText(choice.label, Modifier.weight(1f, fill = false), style = label)
-                choice.tag?.let { ChoiceTag(it) }
-            }
-            choice.meaning?.let {
-                BasicText(
-                    it,
-                    Modifier.padding(top = SheetDims.PickMeaningGap),
-                    style = type.rowDetail.copy(color = SheetInk.quiet),
-                )
-            }
-        }
+        ChoiceWords(choice, Modifier.weight(1f))
         choice.value?.let { BasicText(it, style = type.sheetValue.copy(color = SheetInk.quiet), maxLines = 1) }
         if (choice.selected) {
             VelvetIcon(RemixIcon.Check, null, Modifier.size(SheetDims.PickTick), active = true, tint = VelvetColors.fg)
@@ -220,6 +202,33 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
             // The tick's place, so the values stand in one column whichever row is chosen.
             Spacer(Modifier.size(SheetDims.PickTick))
         }
+    }
+}
+
+/** A choice's name with its tag, what it means, and a service's mark. */
+@Composable
+private fun ChoiceWords(choice: SheetChoice, modifier: Modifier = Modifier) {
+    val type = VelvetTheme.typography
+    Column(modifier) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(SheetDims.TagGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val label =
+                if (choice.selected) type.sheetAction.copy(fontWeight = FontWeight.SemiBold) else type.sheetAction
+            choice.swatch?.let { Swatch(it) }
+            // A name is read whole: it wraps onto more lines, and leaves the tag its place beside it.
+            BasicText(choice.label, Modifier.weight(1f, fill = false), style = label)
+            choice.tag?.let { ChoiceTag(it) }
+        }
+        choice.meaning?.let {
+            BasicText(
+                it,
+                Modifier.padding(top = SheetDims.PickMeaningGap),
+                style = type.rowDetail.copy(color = SheetInk.quiet),
+            )
+        }
+        choice.mark?.let { Box(Modifier.padding(top = SheetDims.PickMarkGap)) { it() } }
     }
 }
 

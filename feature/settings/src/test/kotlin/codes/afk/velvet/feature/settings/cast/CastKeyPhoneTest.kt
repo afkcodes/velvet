@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import codes.afk.velvet.core.data.TmdbKeyAnswer
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
@@ -24,6 +26,7 @@ import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
+import codes.afk.velvet.feature.settings.Licences
 import codes.afk.velvet.feature.settings.RecordingActions
 import codes.afk.velvet.feature.settings.SettingsSamples
 import codes.afk.velvet.feature.settings.SettingsUiState
@@ -132,9 +135,14 @@ class CastKeyPhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
         compose.waitForIdle()
 
+        // The whole row, with TMDB's logo under its sentence.
+        compose.onNodeWithTag("sheet:choice:${Licences.last().library}").performScrollTo().performTouchInput {
+            swipeUp()
+        }
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
+        compose.waitForIdle()
         compose
             .onNodeWithText("This product uses the TMDB API but is not endorsed or certified by TMDB.")
-            .performScrollTo()
             .assertIsDisplayed()
         captureWindow("phone-settings-licences-tmdb")
     }

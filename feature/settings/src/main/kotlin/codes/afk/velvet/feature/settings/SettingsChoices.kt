@@ -63,8 +63,11 @@ internal fun storageChoices(selected: StorageBufferSize): List<StorageChoice> =
             StorageChoice(size, meaning, isDefault = size == StorageBufferSize.Two, isSelected = size == selected)
         }
 
-/** A library the app ships with, or a service whose data it shows, for the licences page. */
-internal data class Licence(val library: String, val licence: String)
+/**
+ * A library the app ships with, or a service whose data it shows, for the licences page. [isTmdb]: TMDB's logo stands
+ * with its notice.
+ */
+internal data class Licence(val library: String, val licence: String, val isTmdb: Boolean = false)
 
 /**
  * The open-source libraries and fonts Velvet ships, by name and licence, one entry per family of the version catalog,
@@ -88,5 +91,6 @@ internal val Licences: List<Licence> =
         Licence(
             "TMDB (cast and person pages)",
             "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+            isTmdb = true,
         ),
     )

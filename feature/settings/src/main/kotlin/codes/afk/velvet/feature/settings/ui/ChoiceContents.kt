@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.settings.ui
 
+import androidx.compose.runtime.Composable
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.TmdbLogo
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
@@ -42,14 +44,20 @@ internal fun Choice.content(
         Choice.StorageBuffer -> storageContent(playback.storageBuffer, actions, texts, ::pick)
         Choice.ParallelDownloading -> parallelChoice(state, actions, texts, ::pick)
         Choice.CastKey -> ChoiceContent(texts.string(R.string.cast_key_title), emptyList())
-        Choice.Licences ->
-            ChoiceContent(
-                texts.string(R.string.settings_licences),
-                Licences.map { Option(it.library, it.licence, false, null) },
-            )
+        Choice.Licences -> licencesContent(texts)
         is Choice.Addon -> addonChoice(state, actions, texts, close)
     }
 }
+
+/** The licences and notices, to be read; TMDB's carries its logo, as its terms ask. */
+private fun licencesContent(texts: SettingsTexts) =
+    ChoiceContent(
+        texts.string(R.string.settings_licences),
+        Licences.map {
+            val mark: (@Composable () -> Unit)? = if (it.isTmdb) ({ TmdbLogo() }) else null
+            Option(it.library, it.licence, false, null, mark = mark)
+        },
+    )
 
 private fun qualityContent(
     selected: PreferredQuality,

@@ -7,6 +7,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.requestFocus
 import codes.afk.velvet.core.data.TmdbKeyAnswer
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.feature.settings.Licences
 import codes.afk.velvet.feature.settings.RecordingActions
 import codes.afk.velvet.feature.settings.SettingsSamples
 import codes.afk.velvet.feature.settings.SettingsUiState
@@ -81,6 +84,30 @@ class CastKeyTvTest : TvScreenshotTest() {
         compose.onNodeWithTag("cast-key:remove").performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals(listOf("forgetCastKey"), actions.calls)
+    }
+
+    /** The licences are only to be read, and reached by focus: the first has it, and so can the last, TMDB's. */
+    @Test
+    fun theLicencesCarryTmdbsNoticeAndFocusReachesIt() {
+        compose.setContent {
+            SettingsTvScreen(state, persistentListOf(TopDestination.Home, TopDestination.Settings), actions, {})
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings:category:About").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings:licences").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("option:${Licences.first().library}").assertIsFocused()
+
+        val tmdb = "option:${Licences.last().library}"
+        compose
+            .onNode(hasScrollToNodeAction() and hasAnyAncestor(hasTestTag("settings:dialog")))
+            .performScrollToNode(hasTestTag(tmdb))
+        compose.onNodeWithTag(tmdb).requestFocus()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(tmdb).assertIsFocused()
+        captureDialog("tv-settings-licences-tmdb")
     }
 
     @Test
