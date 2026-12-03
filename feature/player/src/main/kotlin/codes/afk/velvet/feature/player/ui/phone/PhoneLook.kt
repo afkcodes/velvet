@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.player.ui.phone
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
@@ -30,6 +31,8 @@ internal enum class Moment {
  *
  * @property buffering the buffer's fill while it shows in its own glass (the controls show it in play's place).
  * @property glass whether any glass is over the film, so a copy of its picture is wanted for it to blur.
+ * @property pinches whether a pinch takes the film between Fit and Fill: it stands as one of them, and nothing takes
+ *   the screen from it.
  */
 @Immutable
 internal data class PhoneLook(
@@ -39,6 +42,7 @@ internal data class PhoneLook(
     val buffering: Int?,
     val dim: Float,
     val glass: Boolean,
+    val pinches: Boolean = false,
 )
 
 /** The mock's `.pl.dim`: brightness .55 behind a moment's card. */
@@ -59,8 +63,12 @@ private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
     val upNext = state.upNext != null && !state.controlsVisible && free
     val buffering = (state.playback as? PlaybackUi.Buffering)?.percent?.takeIf { !controls && moment == null }
     val glass = controls || moment != null || upNext || buffering != null || state.hasGlassOfItsOwn
-    return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), glass)
+    return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), glass, free && state.isFitOrFill)
 }
+
+/** Whether the picture stands as one of the two a pinch goes between. */
+private val PlayerUiState.isFitOrFill: Boolean
+    get() = tuning.fit == PictureFit.Fit || tuning.fit == PictureFit.Fill
 
 /**
  * Whether nothing takes the screen from the controls: no [moment], no lock, and no menu up. While a menu's panel or

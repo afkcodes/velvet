@@ -13,10 +13,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.testTag
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.Chapter
 import codes.afk.velvet.core.playback.FittedFrame
 import codes.afk.velvet.core.playback.PictureArea
+import codes.afk.velvet.core.playback.PictureZoom
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.StyledRun
 import codes.afk.velvet.core.playback.SubtitleCue
@@ -105,14 +107,16 @@ internal class PreviewLive(
 
     override val cues: StateFlow<SubtitleCues> = MutableStateFlow(SubtitleCues(cues, videoAspectRatio = SAMPLE_ASPECT))
 
+    override val zoom = PictureZoom()
+
     @Composable
     override fun Video(fit: PictureFit, modifier: Modifier) {
         val picture = bars
         if (picture == null) {
             Box(modifier.background(Brush.linearGradient(frame)).drawBehind { if (lamps) drawLamps() })
         } else {
-            FittedFrame(SAMPLE_FRAME, picture, fit, modifier.background(Color.Black)) {
-                Spacer(Modifier.fillMaxSize().drawBehind { drawBarredFrame(picture, lamps) })
+            FittedFrame(SAMPLE_FRAME, picture, fit, modifier.background(Color.Black), zoom = zoom) {
+                Spacer(Modifier.fillMaxSize().testTag("preview:frame").drawBehind { drawBarredFrame(picture, lamps) })
             }
         }
     }

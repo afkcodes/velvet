@@ -132,6 +132,7 @@ class PlayerSeekSemanticsTest : ScreenshotTest() {
         override val progress: StateFlow<PlaybackProgress> = position
         override val cues: StateFlow<SubtitleCues> = film.cues
         override val stillReady: Boolean = film.stillReady
+        override val zoom = film.zoom
 
         fun advance(ms: Long) {
             position.value = position.value.copy(positionMs = position.value.positionMs + ms)

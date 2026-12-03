@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.PictureZoom
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
@@ -183,8 +184,11 @@ internal interface PlayerLive {
     /** The subtitles to draw now. */
     val cues: StateFlow<SubtitleCues>
 
-    /** The video itself, laid on the screen as [fit] says. */
+    /** The video itself, laid on the screen as [fit] says, or where [zoom] holds it. */
     @Composable fun Video(fit: PictureFit, modifier: Modifier)
+
+    /** Holds the video between Fit and Fill, for the phone's pinch; nothing holds it on TV. */
+    val zoom: PictureZoom
 
     /**
      * The video's picture as glass over it sees it: a small copy of the latest frame where the video stands, taken a
