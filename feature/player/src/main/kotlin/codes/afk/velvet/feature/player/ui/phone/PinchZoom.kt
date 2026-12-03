@@ -13,11 +13,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.motion.rememberReducedMotion
+import codes.afk.velvet.core.designsystem.phone.velvetTap
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.PictureZoom
 import codes.afk.velvet.feature.player.passesSnap
@@ -122,11 +121,8 @@ internal fun rememberPinchZoom(zoom: PictureZoom, fit: PictureFit, choose: (Pict
     val pinch =
         remember(zoom, scope, haptics, still) {
             val motion: AnimationSpec<Float> = if (still) snap() else Feels.Nav.progress()
-            PinchZoom(zoom, scope, { latest.value(it) }, motion, haptics::snapTick)
+            PinchZoom(zoom, scope, { latest.value(it) }, motion, haptics::velvetTap)
         }
     SideEffect { pinch.fit = fit }
     return pinch
 }
-
-/** The haptic Play carries: the platform's lighter `SegmentTick` was sent and played on the POCO, and not felt. */
-private fun HapticFeedback.snapTick() = performHapticFeedback(HapticFeedbackType.LongPress)

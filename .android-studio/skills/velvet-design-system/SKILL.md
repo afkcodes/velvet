@@ -164,9 +164,10 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   thumb). Touch targets are at least 48 dp even where the drawing is smaller.
 - Every tappable phone surface goes through `pressable` / `Pressable` (or `rowPress` for a row): scale only, never a
   ripple or `clickable`'s default indication. Depths are Uta's `PressScale`: controls, glass and pills .9, Play .91,
-  tabs .93, cards and posters .965; rows do not move, they wash (white .07, in 50 ms, out 320 ms). Play and My List
-  carry Uta's haptic, and a pinch on the player's film ticks with the same one (`LongPress`) as it passes half way
-  (the owner, 2026-12-03; the platform's lighter `SegmentTick` was not felt on the POCO); nothing else does.
+  tabs .93, cards and posters .965; rows do not move, they wash (white .07, in 50 ms, out 320 ms). One haptic,
+  `velvetTap` (the platform's `KeyboardTap`): Play, My List, and a pinch on the player's film as it passes half
+  way (the owner, 2026-12-03; `LongPress` and `SegmentTick` were played on the POCO and not felt). Nothing else
+  has one, and nothing calls the platform's haptics itself.
 - Art radius 8: stills 236 x 133 and tiles 128 x 192, the title and a "2023 · Drama" line under each (`CardCaption`).
   A card that opens a title is a tile cut from its backdrop as its hero cuts it (`HeroArtAlignment`), its logo centred at
   the foot over the tile shade (`PhoneArtTile`; `PhoneGridArtTile` three a line in grids; `PhoneTopArtTile` for Search's

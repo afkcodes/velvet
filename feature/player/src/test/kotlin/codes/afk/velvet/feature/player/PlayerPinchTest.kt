@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import codes.afk.velvet.core.designsystem.phone.velvetTap
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.PictureFit
@@ -47,12 +48,7 @@ class PlayerPinchTest : ScreenshotTest() {
     private fun show(shown: PlayerUiState = film, live: PreviewLive = this.live) {
         state = shown
         this.live = live
-        val haptics =
-            object : HapticFeedback {
-                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-                    ticks += hapticFeedbackType
-                }
-            }
+        val haptics = felt(ticks)
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 VelvetTheme(FormFactor.Phone) { PlayerPhoneScreen(state, live, recorder.actions, levels) }
@@ -60,6 +56,14 @@ class PlayerPinchTest : ScreenshotTest() {
         }
         compose.waitForIdle()
     }
+
+    /** The phone's haptics, kept in [taps]. */
+    private fun felt(taps: MutableList<HapticFeedbackType>) =
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                taps += hapticFeedbackType
+            }
+        }
 
     /** Touches the film. */
     private fun touch(block: TouchInjectionScope.() -> Unit) =
@@ -110,7 +114,9 @@ class PlayerPinchTest : ScreenshotTest() {
         compose.waitForIdle()
 
         assertEquals(listOf("fit(Fill)"), recorder.calls)
-        assertEquals(listOf(HapticFeedbackType.LongPress), ticks)
+        val velvets = mutableListOf<HapticFeedbackType>()
+        felt(velvets).velvetTap()
+        assertEquals("Velvet's one haptic, once", velvets, ticks)
     }
 
     @Test
