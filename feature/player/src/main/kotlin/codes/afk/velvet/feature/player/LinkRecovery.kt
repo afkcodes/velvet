@@ -77,7 +77,7 @@ internal class LinkRecoveryModel(
                     stage(LinkStage.GaveUp)
                 } else {
                     stage(LinkStage.Refetched)
-                    sameSecond.swap(again)
+                    sameSecond.swap(again, SwapReason.FreshLink)
                 }
             }
             LinkStage.Refetched,

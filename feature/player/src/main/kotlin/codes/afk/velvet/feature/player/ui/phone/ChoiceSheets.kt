@@ -47,6 +47,9 @@ private val FitChoices =
         FitChoice(PictureFit.Original, R.string.player_original, null),
     )
 
+/** What a picture fit is called: "Fit", "Fill", "Crop to 2.39:1". */
+@Composable internal fun fitName(fit: PictureFit): String = stringResource(FitChoices.first { it.fit == fit }.name)
+
 /** Picture: what the picture does with the screen, each with what it does under its name, the one set ticked. */
 @Composable
 internal fun FitChoices(fit: PictureFit, actions: PlayerActions) {

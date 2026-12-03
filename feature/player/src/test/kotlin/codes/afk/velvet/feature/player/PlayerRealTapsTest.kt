@@ -40,7 +40,7 @@ class PlayerRealTapsTest : PhonePlayerTouchTest() {
             "player:open-subtitles" to "open(Subtitles)",
             "player:open-audio" to "open(Audio)",
             "player:open-speed" to "open(Speed)",
-            "player:open-fit" to "open(Fit)",
+            "player:open-sources" to "open(Sources)",
             "player:next" to "playEpisode(tt11280740:2:4)",
             "player:open-menu" to "open(Menu)",
         )

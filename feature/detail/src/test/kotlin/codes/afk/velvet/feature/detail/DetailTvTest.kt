@@ -33,6 +33,7 @@ import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.core.ui.label
 import codes.afk.velvet.core.ui.sources.SourceFilter
 import codes.afk.velvet.core.ui.sources.SourceFilterUi
+import codes.afk.velvet.core.ui.sources.SourcesContent
 import codes.afk.velvet.feature.detail.preview.DetailSamples
 import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 import kotlinx.collections.immutable.toPersistentList
@@ -129,6 +130,23 @@ class DetailTvTest : TvScreenshotTest() {
     @Test
     fun choosingAnotherOpensTheSourcesWithFocusInThem() {
         show(openSources = true)
+        compose.onNodeWithTag("source:a/0").assertIsFocused()
+    }
+
+    @Test
+    fun openedBeforeAnAddOnAnsweredThePanelKeepsFocusAndItGoesToThePickAsTheyAnswer() {
+        val looking = DetailSamples.series.sources.copy(content = SourcesContent.Searching)
+        var state by mutableStateOf<DetailUiState>(DetailSamples.series.copy(sources = looking))
+        compose.setContent {
+            backOwner = LocalContext.current as OnBackPressedDispatcherOwner
+            VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions, openSources = true) }
+        }
+        settle()
+        compose.onNodeWithTag("sources:searching").assertIsFocused()
+
+        state = DetailSamples.series
+        settle()
+
         compose.onNodeWithTag("source:a/0").assertIsFocused()
     }
 

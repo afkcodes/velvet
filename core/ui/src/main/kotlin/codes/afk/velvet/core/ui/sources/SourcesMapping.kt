@@ -84,9 +84,9 @@ private fun found(
                     SourceFilterUi(only, it.label, byResolution.getValue(it), shown == only)
                 }
         }
-    // The sort is stable: the release playing first, the others in the order they came.
-    val rows =
-        releases.filter { shown.admits(it) }.sortedByDescending { it.key == marks.playing }.map { rowOf(it, marks) }
+    // The release playing first, the others in the order they came.
+    val (playing, others) = releases.filter { shown.admits(it) }.partition { it.key == marks.playing }
+    val rows = (playing + others).map { rowOf(it, marks) }
     return SourcesContent.Found(
         found = releases.size,
         filters = filters.toImmutableList(),

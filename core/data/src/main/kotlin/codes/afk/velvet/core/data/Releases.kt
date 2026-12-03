@@ -12,7 +12,12 @@ import codes.afk.velvet.core.model.StreamSource
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -23,11 +28,21 @@ private val RELEASE_WAIT = 15.seconds
 public data class EpisodeRelease(val release: Release, val sameRelease: Boolean)
 
 /**
+ * The releases of a video offered so far: what the add-ons answered ([results]), the playable ones best first
+ * ([ranked]), and the connection's usual speed they were ranked for ([speedBps], null while it is unknown).
+ */
+public class OfferedReleases(
+    public val results: StreamResults,
+    public val ranked: List<Release>,
+    public val speedBps: Long?,
+)
+
+/**
  * Finds the releases of a video again, mid-playback: another one when a release fails, the one an episode follows on
- * with, and a lighter one when the connection can't keep up. Asks every add-on (the same fan-out as the stream list)
- * and ranks what comes back with `rankReleases`, the order Play and the sources list use: the first is what Play
- * starts, the one after it is the next best. What it chooses by itself is never a placeholder seen ([Placeholders])
- * while there is another. Ranking and choosing run off the main thread.
+ * with, a lighter one when the connection can't keep up, and all of them for the player's own list. Asks every add-on
+ * (the same fan-out as the stream list) and ranks what comes back with `rankReleases`, the order Play and the sources
+ * list use: the first is what Play starts, the one after it is the next best. What it chooses by itself is never a
+ * placeholder seen ([Placeholders]) while there is another. Ranking and choosing run off the main thread.
  */
 public class ReleaseFinder
 @Inject
@@ -44,6 +59,20 @@ constructor(
         val viewing = viewings.viewing(type, videoId).first()
         return withContext(defaultDispatcher) { latest.ranked(viewing, device) }
     }
+
+    /**
+     * The playable releases of [videoId] as the add-ons answer, best first; completes when all have. They are ranked
+     * for the viewer's choices and the connection as they are when asked: a list the viewer reads keeps its order.
+     */
+    public fun offered(type: ContentType, videoId: String): Flow<OfferedReleases> = flow {
+        val viewing = viewings.viewing(type, videoId).first()
+        emitAll(
+            streams.streams(type, videoId).map {
+                OfferedReleases(it, it.ranked(viewing, device), viewing.speedBps)
+            }
+        )
+    }
+        .flowOn(defaultDispatcher)
 
     /**
      * The release to step down to from [playing] (see `lighterRelease`) when the connection, measured now at

@@ -16,7 +16,7 @@ class PlayerPhoneMomentsTest : PhonePlayerTouchTest() {
         tap("player:another")
         tap("player:back")
 
-        assertEquals(listOf("playAlternative", "another", "back"), recorder.calls)
+        assertEquals(listOf("playAlternative", "open(Sources)", "back"), recorder.calls)
     }
 
     @Test
@@ -26,7 +26,7 @@ class PlayerPhoneMomentsTest : PhonePlayerTouchTest() {
         tap("player:retry")
         tap("player:another")
 
-        assertEquals(listOf("retry", "another"), recorder.calls)
+        assertEquals(listOf("retry", "open(Sources)"), recorder.calls)
     }
 
     @Test
@@ -38,7 +38,7 @@ class PlayerPhoneMomentsTest : PhonePlayerTouchTest() {
         tap("player:another")
         tap("player:keep-silent")
 
-        assertEquals(listOf("another", "keepWatchingSilent"), recorder.calls)
+        assertEquals(listOf("open(Sources)", "keepWatchingSilent"), recorder.calls)
     }
 
     @Test
@@ -49,7 +49,7 @@ class PlayerPhoneMomentsTest : PhonePlayerTouchTest() {
         compose.onNodeWithTag("player:play-alternative").assertDoesNotExist()
         tap("player:another")
 
-        assertEquals(listOf("another"), recorder.calls)
+        assertEquals(listOf("open(Sources)"), recorder.calls)
     }
 
     @Test

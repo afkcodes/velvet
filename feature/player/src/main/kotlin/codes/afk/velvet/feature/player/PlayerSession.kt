@@ -97,6 +97,18 @@ internal sealed interface StartAt {
     data object Beginning : StartAt
 }
 
+/** Why another release (or the same one, from another link) takes the place of what plays, at the same second. */
+internal enum class SwapReason {
+    /** The release playing again, as its link was refused. */
+    FreshLink,
+
+    /** A lighter one: the connection can't keep up. */
+    StepDown,
+
+    /** The viewer chose it from the sources. */
+    ByHand,
+}
+
 /** Starts [choice] for [videoId] at [at], replacing whatever is playing or still being started. */
 internal fun PlayerSession.begin(choice: ChosenStream, videoId: String, at: StartAt) =
     beginFound(videoId, at) { choice }
@@ -243,18 +255,27 @@ internal class PlayerSession(
     }
 
     /**
-     * Plays [release] in place of what is playing, from [positionMs]: the failed one offered again with a fresh link,
-     * or, on a [stepDown], a lighter one when the connection can't keep up (see [SameSecond]). A step down leaves what
-     * a Resume plays again ([PlayingVideo.resumeOn]) as it was.
+     * Plays [release] in place of what is playing, from [positionMs], for [reason]: the failed one offered again with a
+     * fresh link, a lighter one when the connection can't keep up, or the one the viewer chose (see [SameSecond]). A
+     * step down leaves what a Resume plays again ([PlayingVideo.resumeOn]) as it was. Nothing is saved of one the
+     * viewer chose until it plays, as it may open a placeholder clip.
      */
-    suspend fun swap(release: Release, positionMs: Long, stepDown: Boolean = false) {
+    suspend fun swap(release: Release, positionMs: Long, reason: SwapReason) {
         val playing = current.value ?: return
         val playback = services.preferences.preferences.first().playback
-        val choice = release.toChosen(playing.videoId, playing.choice.title, playback)
+        val byHand = reason == SwapReason.ByHand || (reason == SwapReason.FreshLink && playing.choice.byHand)
+        val choice = release.toChosen(playing.videoId, playing.choice.title, playback, byHand = byHand)
+        if (reason == SwapReason.ByHand) {
+            saver.save()
+            saver.switchTo(playing.videoId)
+        }
+        val stepDown = reason == SwapReason.StepDown
         // The holder keeps what was chosen: a start later in this session plays that, not the lighter one.
         if (!stepDown) services.chosen.set(choice)
         current.value = PlayingVideo(playing.videoId, choice, if (stepDown) playing.resumeOn else release)
-        local.update { it.copy(about = aboutOf(release)) }
+        local.update {
+            it.copy(about = aboutOf(release), starting = it.starting?.copy(release = releaseUiOf(release)))
+        }
         prepareAgain(choice, positionMs)
     }
 

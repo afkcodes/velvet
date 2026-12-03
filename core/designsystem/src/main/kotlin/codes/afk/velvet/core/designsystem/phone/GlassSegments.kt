@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -90,10 +89,10 @@ public sealed interface SegmentsSurface {
  * **Segments**, for up to four short choices that fit on one line in the room it is given, at the current width and
  * font scale: a capsule on [surface], the [selected] one on a pill of the chrome (10 % on the page, 12 % on glass) in
  * semibold chrome, the others in the chrome at 52 %. A [Segment.count] follows its label, tertiary; on the chosen
- * segment it is secondary, which keeps it past 4.5:1 on glass's 12 % (tertiary there is 4.35:1). One highlight travels
- * to a new choice on `Feels.Snap`, x and width together, as the tab bar's does, drawn exactly where the chosen segment
- * is laid out, so at either end it is as far from the capsule's edge as from its top. A segment goes down as a tab does
- * when pressed; the capsule never moves.
+ * segment it is secondary, which keeps it past 4.5:1 on glass's 12 % (tertiary there is 4.35:1); over the player's film
+ * both are a step up ([SheetInk]). One highlight travels to a new choice on `Feels.Snap`, x and width together, as the
+ * tab bar's does, drawn exactly where the chosen segment is laid out, so at either end it is as far from the capsule's
+ * edge as from its top. A segment goes down as a tab does when pressed; the capsule never moves.
  *
  * **A picker pill** otherwise ([PickerPill]): the same capsule showing the choice and a down glyph, which raises the
  * sheet with every choice as a row under [title].
@@ -198,6 +197,8 @@ private fun SegmentWords(
     modifier: Modifier = Modifier,
     readOut: Boolean = true,
 ) {
+    val countRest = SheetInk.quiet
+    val countChosen = SheetInk.segmentCountChosen
     Row(
         modifier.padding(horizontal = SegmentSizes.Side),
         horizontalArrangement = Arrangement.spacedBy(SegmentSizes.CountGap),
@@ -209,7 +210,7 @@ private fun SegmentWords(
                 it.toString(),
                 if (readOut) Modifier else Modifier.clearAndSetSemantics {},
                 style = VelvetTheme.typography.segment,
-                color = { countInk(ink()) },
+                color = { lerp(countRest, countChosen, ink().coerceIn(0f, 1f)) },
                 maxLines = 1,
                 softWrap = false,
             )
@@ -248,6 +249,3 @@ private fun Label(label: String, chosen: Boolean, ink: () -> Float, readOut: Boo
         layout(width, height) { words.place((width - words.width) / 2, (height - words.height) / 2) }
     }
 }
-
-/** A count's colour as its segment is chosen: tertiary to secondary. */
-private fun countInk(chosen: Float): Color = lerp(VelvetColors.fg3, VelvetColors.fg2, chosen.coerceIn(0f, 1f))

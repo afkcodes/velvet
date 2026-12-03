@@ -8,6 +8,7 @@ import codes.afk.velvet.core.playback.PictureZoom
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
+import codes.afk.velvet.core.ui.sources.SourceFilter
 import kotlinx.coroutines.flow.StateFlow
 
 /** What the viewer can do with the controls themselves: show them, open panels, lock the screen. */
@@ -40,9 +41,25 @@ internal interface ControlsActions {
     fun onPictureInPicture(on: Boolean)
 }
 
-/** What the viewer can do with the playback: play, seek, choose tracks, try again. */
+/** What the viewer can do with the list of sources: choose another release of what plays. */
 @Stable
-internal interface TransportActions {
+internal interface SourcesActions {
+    /** Shows the releases of [filter]. */
+    fun onSourceFilter(filter: SourceFilter)
+
+    /** Plays the release of the row [key] at the same second; the one playing only closes the panel. */
+    fun onChooseSource(key: String)
+
+    /** A finger, or a key of the remote, is on the list: it stays as it is until the panel opens again. */
+    fun onSourcesTouched()
+
+    /** No add-on had it, or none answered: asks them again. */
+    fun onAskSourcesAgain()
+}
+
+/** What the viewer can do with the playback: play, seek, choose tracks, try again, choose another release. */
+@Stable
+internal interface TransportActions : SourcesActions {
     fun onTogglePlayPause()
 
     fun onSeekBy(deltaMs: Long)
@@ -143,7 +160,7 @@ internal interface GestureActions {
 /** What leaves the player. The position is saved first. */
 @Stable
 internal interface LeaveActions {
-    /** Show the stream list to pick another release. */
+    /** There is nothing to play here (the process was restarted): show the title's sources. */
     fun onChooseAnother()
 
     fun onBack()
@@ -170,7 +187,10 @@ internal class PlayerActions(
     val gestures: GestureActions,
     val leave: LeaveActions,
     val window: WindowActions? = null,
-)
+) {
+    /** "Choose another", wherever it stands: the sources, over the film. */
+    fun openSources() = controls.onOpenPanel(PlayerPanel.Sources)
+}
 
 /**
  * What changes many times a second, and the picture: kept out of the state so the screen does not recompose with it.

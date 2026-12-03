@@ -166,7 +166,7 @@ class PlayerPhoneMenusTest : PhonePlayerTouchTest() {
         compose.onNodeWithText("AIOStreams").assertExists()
         tap("sheet:action:Choose another release")
 
-        assertEquals(listOf("another"), recorder.calls)
+        assertEquals(listOf("open(Sources)"), recorder.calls)
     }
 
     @Test

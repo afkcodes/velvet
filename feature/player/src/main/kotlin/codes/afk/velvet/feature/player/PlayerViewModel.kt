@@ -90,9 +90,12 @@ constructor(
     private val skips =
         SkipModel(controller, local, session.playing.map { it?.videoId }, services.introTimings::timings)
     private val chapters = ChapterModel(controller, local)
+    private val sources = SourcesModel(request, services, session, sameSecond, local, viewModelScope)
     private val cast = CastModel(request.type, services.casts, session.playing.map { it?.videoId }, local)
 
-    /** Play, seek, tracks: what they do to the playback; a track picked by hand is remembered for the title. */
+    /**
+     * Play, seek, tracks, sources: what they do to the playback; a track picked by hand is remembered for the title.
+     */
     val transport: TransportActions =
         TransportModel(
             controller,
@@ -103,6 +106,7 @@ constructor(
                 { session.playing.value?.videoId?.let(::titleIdOf) },
                 viewModelScope,
             ),
+            sources,
         )
 
     /** The moments the player offers something: a failed release, the next episode, the episodes, a lighter release. */
@@ -173,6 +177,7 @@ constructor(
         viewModelScope.launch { skips.run() }
         viewModelScope.launch { chapters.run() }
         viewModelScope.launch { cast.run() }
+        viewModelScope.launch { sources.run() }
         viewModelScope.launch { learnConnectionSpeed() }
     }
 

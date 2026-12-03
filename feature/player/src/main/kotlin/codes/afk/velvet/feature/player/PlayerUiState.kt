@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.TrackId
+import codes.afk.velvet.core.ui.sources.SourcesUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -84,6 +85,9 @@ internal enum class PlayerPanel {
 
     /** Who is in the film or the episode: a sheet opened from More on the phone. */
     Cast,
+
+    /** The releases of what plays, to go on in another. */
+    Sources,
 }
 
 /**
@@ -196,6 +200,8 @@ internal data class PlayerUiState(
     val stillWatching: StillWatchingUi? = null,
     /** The season's episodes, while the episodes panel is open. */
     val episodes: EpisodesUi? = null,
+    /** The releases of what plays, while the Sources panel is open. */
+    val sources: SourcesUi? = null,
     val tuning: TuningUi = TuningUi(),
     /** Night mode and dialogue boost, for the Audio panel. */
     val sound: SoundUi = SoundUi(),

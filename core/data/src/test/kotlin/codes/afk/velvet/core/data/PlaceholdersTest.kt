@@ -21,7 +21,9 @@ import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.startLookups
 import codes.afk.velvet.core.testing.stream
 import codes.afk.velvet.core.testing.viewingLoader
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -78,8 +80,8 @@ class PlaceholdersTest {
 
     private fun Stream.from(addon: Addon): Release = releaseOf(addon, 0, this, null, 2.hours)
 
-    private fun saw(stream: Stream, addon: Addon = torrentio, videoId: String = "tt1") =
-        placeholders.add(stream.from(addon).toChosen(videoId, "Dune", PlaybackPreferences()))
+    private fun saw(stream: Stream, addon: Addon = torrentio, videoId: String = "tt1", clip: Duration = 30.seconds) =
+        placeholders.add(stream.from(addon).toChosen(videoId, "Dune", PlaybackPreferences()), clip)
 
     private fun offering(vararg answers: Pair<Addon, List<Stream>>, pending: List<Addon> = emptyList()) =
         StreamResults(
@@ -101,6 +103,15 @@ class PlaceholdersTest {
         assertTrue(named("A", link = "another-link") in placeholders.seen("tt1"))
         assertFalse(b in placeholders.seen("tt1"))
         assertFalse(a in placeholders.seen("tt2"))
+    }
+
+    @Test
+    fun `how long its clip plays is kept beside it, the latest one seen`() {
+        saw(a, clip = 30.seconds)
+        saw(a, clip = 45.seconds)
+
+        assertEquals(45.seconds, placeholders.seen("tt1").clipOf(a.from(torrentio)))
+        assertNull(placeholders.seen("tt1").clipOf(b.from(torrentio)))
     }
 
     @Test

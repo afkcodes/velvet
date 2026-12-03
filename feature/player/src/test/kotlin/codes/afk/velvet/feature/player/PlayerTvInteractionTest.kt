@@ -104,16 +104,16 @@ class PlayerTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theSubtitleAudioAndInfoButtonsDoTheirThing() {
+    fun theSubtitleAudioInfoAndSourcesButtonsDoTheirThing() {
         show(PlayerSamples.playing)
 
         choose("player:open-subtitles")
         choose("player:open-audio")
         choose("player:info")
-        choose("player:another")
+        choose("player:open-sources")
 
         assertEquals(
-            listOf("open(Subtitles)", "open(Audio)", "stats", "another"),
+            listOf("open(Subtitles)", "open(Audio)", "stats", "open(Sources)"),
             recorder.calls.filterNot { it == "interaction" },
         )
     }

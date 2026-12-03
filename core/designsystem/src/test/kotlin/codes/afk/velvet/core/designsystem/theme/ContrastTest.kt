@@ -198,6 +198,9 @@ class ContrastTest {
             val inlay = VelvetColors.chromeInlay.compositeOver(glass)
             assertContrast(BODY, quiet, inlay, "a season not chosen over $name")
             assertContrast(BODY, VelvetColors.chrome, VelvetColors.chromeOnGlass.compositeOver(inlay), "the chosen")
+            assertContrast(BODY, quiet, inlay, "a resolution's count over $name")
+            val lit = VelvetColors.chromeOnGlass.compositeOver(inlay)
+            assertContrast(BODY, VelvetColors.fg, lit, "the chosen one's count over $name")
             val playing = VelvetColors.chrome.copy(alpha = PLAYING_ROW).compositeOver(glass)
             assertContrast(BODY, player.episodeMetaOn.color, playing, "the episode playing's line over $name")
             assertContrast(BODY, VelvetColors.fg, playing, "its number and title over $name")
@@ -205,6 +208,27 @@ class ContrastTest {
             assertContrast(LARGE, VelvetColors.fg2, glass, "a row's glyph over $name")
             assertContrast(LARGE, VelvetColors.chrome2, inlay, "the picker's glyph over $name")
             assertContrast(LARGE, VelvetColors.chrome, VelvetColors.line.compositeOver(glass), "the way back")
+        }
+    }
+
+    @Test
+    fun everyWordOfThePlayersSourcesPassesOverAWhiteFrameAndATypicalOne() {
+        val type = VelvetTypography(FormFactor.Phone)
+        // Their quiet words (a file's name, a size's unit, what is after the status): `SheetInk.quiet`, secondary.
+        val quiet = VelvetColors.fg2
+        for ((name, frame) in mapOf("a white frame" to Color.White, "a typical frame" to TypicalFrame)) {
+            val glass = filmGlass(frame, TOP_SHEEN)
+            assertContrast(BODY, quiet, glass, "a release's quiet words over $name")
+            assertContrast(BODY, type.sourceStatus.color, glass, "what a release is said to be over $name")
+            assertContrast(BODY, type.sourceSize.color, glass, "its size over $name")
+            assertContrast(LARGE, VelvetColors.warn, glass, "the stall's glyph over $name")
+            assertContrast(LARGE, VelvetColors.fg2, glass, "a clip's glyph over $name")
+            // The card of the one playing is under the head and the filters, where the sheen has gone down.
+            val card = VelvetColors.lift.compositeOver(filmGlass(frame, CARD_SHEEN))
+            assertContrast(BODY, quiet, card, "the quiet words in the card over $name")
+            assertContrast(BODY, type.smallEyebrow.color, card, "'Playing now' over $name")
+            assertContrast(BODY, type.badge.color, card, "a badge in the card over $name")
+            assertContrast(LARGE, VelvetColors.chrome, card, "the tick over $name")
         }
     }
 
@@ -239,6 +263,12 @@ class ContrastTest {
 
         /** The sheen at the glass's top, its brightest (`Frost.SheetGlass`). */
         const val TOP_SHEEN = .06f
+
+        /**
+         * The sheen at the top of the sources' card, 120 dp down: a third of the way down the panel in landscape, where
+         * it is at its least, and a fifth of the sheet's 652 upright, the brighter of the two.
+         */
+        const val CARD_SHEEN = .033f
 
         /** The episode playing's row: the chrome at 8 %. */
         const val PLAYING_ROW = .08f

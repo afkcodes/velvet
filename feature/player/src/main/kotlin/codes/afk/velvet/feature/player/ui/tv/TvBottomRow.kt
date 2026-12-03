@@ -24,6 +24,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvCircleIconButton
+import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.feature.player.ChapterJump
 import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.PlayerActions
@@ -71,9 +72,9 @@ internal fun TvBottomRow(
             icon = RemixIcon.Info,
         )
         TvButton(
-            stringResource(R.string.player_streams),
-            actions.leave::onChooseAnother,
-            Modifier.testTag("player:another"),
+            stringResource(UiR.string.sources_title),
+            actions::openSources,
+            Modifier.focusRequester(targets.sources).testTag("player:open-sources"),
             icon = RemixIcon.Layers,
         )
     }

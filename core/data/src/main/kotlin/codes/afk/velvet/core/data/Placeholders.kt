@@ -6,6 +6,7 @@ import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.key
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -15,9 +16,9 @@ import kotlinx.coroutines.flow.update
 /**
  * The releases that turned out to be placeholder clips ("not available", "downloading") when the player opened them, by
  * video, so that nothing picks them again by itself: Play, Resume, the next episode, a step down, the failure card. A
- * list of sources marks them (`release in of(videoId)`), and the viewer may still choose one by hand. In memory, for
- * the process: a service that was downloading may have the file by the next start. Told by what they are
- * ([PlayedRelease]), never by link.
+ * list of sources marks them, with how long the clip was ([SeenPlaceholders.clipOf]), and the viewer may still choose
+ * one by hand. In memory, for the process: a service that was downloading may have the file by the next start. Told by
+ * what they are ([PlayedRelease]), never by link.
  */
 @Singleton
 public class Placeholders @Inject constructor() {
@@ -30,26 +31,31 @@ public class Placeholders @Inject constructor() {
     /** Those of [videoId] seen so far. */
     public fun seen(videoId: String): SeenPlaceholders = seen.value[videoId] ?: SeenPlaceholders.None
 
-    /** [choice] opened a placeholder. */
-    public fun add(choice: ChosenStream): Unit = change(choice) { it + playedReleaseOf(choice) }
+    /** [choice] opened a placeholder: a [clip] of that length. */
+    public fun add(choice: ChosenStream, clip: Duration): Unit =
+        change(choice) { it + (playedReleaseOf(choice) to clip) }
 
     /** [choice] opened the real video: its service has it now. */
     public fun remove(choice: ChosenStream) {
         val release = choice.release?.takeIf { it in seen(choice.videoId) } ?: return
-        change(choice) { played -> played.filterNot { it.names(release) }.toSet() }
+        change(choice) { seen -> seen.filterKeys { !it.names(release) } }
     }
 
-    private fun change(choice: ChosenStream, transform: (Set<PlayedRelease>) -> Set<PlayedRelease>) = seen.update {
-        it + (choice.videoId to SeenPlaceholders(transform(it[choice.videoId]?.releases.orEmpty())))
-    }
+    private fun change(
+        choice: ChosenStream,
+        transform: (Map<PlayedRelease, Duration>) -> Map<PlayedRelease, Duration>,
+    ) = seen.update { it + (choice.videoId to SeenPlaceholders(transform(it[choice.videoId]?.clips.orEmpty()))) }
 }
 
-/** The placeholders seen of one video ([releases]): whether a release is one of them. */
-public data class SeenPlaceholders(internal val releases: Set<PlayedRelease>) {
-    public operator fun contains(release: Release): Boolean = releases.any { it.names(release) }
+/** The placeholders seen of one video, each with how long its clip plays ([clips]). */
+public data class SeenPlaceholders(internal val clips: Map<PlayedRelease, Duration>) {
+    public operator fun contains(release: Release): Boolean = clipOf(release) != null
+
+    /** How long the clip plays that [release] opened in place of the video; null for one that isn't a placeholder. */
+    public fun clipOf(release: Release): Duration? = clips.entries.firstOrNull { it.key.names(release) }?.value
 
     public companion object {
-        public val None: SeenPlaceholders = SeenPlaceholders(emptySet())
+        public val None: SeenPlaceholders = SeenPlaceholders(emptyMap())
     }
 }
 

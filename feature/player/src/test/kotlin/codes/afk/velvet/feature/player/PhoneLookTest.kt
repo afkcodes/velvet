@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.feature.player.preview.PhoneSamples
+import codes.afk.velvet.feature.player.preview.SourcesSamples
 import codes.afk.velvet.feature.player.ui.phone.Moment
 import codes.afk.velvet.feature.player.ui.phone.OptionKey
 import codes.afk.velvet.feature.player.ui.phone.countWord
@@ -9,6 +10,7 @@ import codes.afk.velvet.feature.player.ui.phone.phoneLookOf
 import codes.afk.velvet.feature.player.ui.phone.sheetPanel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -103,6 +105,17 @@ class PhoneLookTest {
     }
 
     @Test
+    fun `the cards whose Choose another opens the sources step away while the panel is up`() {
+        listOf(SourcesSamples.phoneFailed, SourcesSamples.phoneNoSound).forEach { state ->
+            val look = phoneLookOf(state)
+            assertNull(look.moment)
+            assertEquals(0f, look.dim, 0f)
+            assertFalse(look.controls)
+            assertNotNull(phoneLookOf(state.copy(panel = PlayerPanel.None)).moment)
+        }
+    }
+
+    @Test
     fun `a menu with nothing to show yet keeps the controls until it has`() {
         assertTrue(phoneLookOf(PhoneSamples.playing.copy(panel = PlayerPanel.Episodes, episodes = null)).controls)
     }
@@ -112,6 +125,8 @@ class PhoneLookTest {
 
         assertEquals(OptionKey.Subtitles, PlayerPanel.SubtitleDelay.option)
         assertEquals(OptionKey.Audio, PlayerPanel.AudioDelay.option)
+        assertEquals(OptionKey.Sources, PlayerPanel.Sources.option)
+        assertEquals(OptionKey.More, PlayerPanel.Fit.option)
         assertEquals(OptionKey.More, PlayerPanel.About.option)
         assertEquals(OptionKey.More, PlayerPanel.Chapters.option)
         assertNull(PlayerPanel.None.option)
@@ -123,6 +138,7 @@ class PhoneLookTest {
             PhoneSamples.withChapters.copy(
                 episodes = PhoneSamples.episodesPanel.episodes,
                 cast = PlayerCastUi.Looking,
+                sources = SourcesSamples.phone.sources,
             )
 
         PlayerPanel.entries.forEach { panel ->
@@ -138,6 +154,7 @@ class PhoneLookTest {
         assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.About, about = null).sheetPanel)
         assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.Cast, cast = null).sheetPanel)
         assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.Episodes, episodes = null).sheetPanel)
+        assertNull(SourcesSamples.phone.copy(sources = null).sheetPanel)
         assertEquals(PlayerPanel.Episodes, PhoneSamples.episodesPanel.sheetPanel)
     }
 

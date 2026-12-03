@@ -78,12 +78,42 @@ public class TvSourcesActions(
  * arrive, or to Try again.
  */
 @Composable
-public fun ColumnScope.TvSourcesPanel(
+public fun TvSourcesPanel(
     sources: SourcesUi,
     open: Boolean,
     entry: FocusRequester,
     actions: TvSourcesActions,
+    modifier: Modifier = Modifier,
 ) {
+    FollowWhatArrives(sources.content, open, entry)
+    Column(modifier) {
+        Heading(sources)
+        when (val content = sources.content) {
+            SourcesContent.Searching ->
+                // The panel keeps focus while there is nothing to choose yet.
+                Box(Modifier.focusRequester(entry).focusable().padding(PanelSide).testTag("sources:searching")) {
+                    Spinner(size = WaitSize, color = VelvetColors.fg2)
+                }
+            is SourcesContent.Found -> {
+                if (content.filters.isNotEmpty()) TvFilters(content, actions.onFilter)
+                FoundList(content, entry, actions.onChoose)
+            }
+            else ->
+                TvListRow(actions.onRetry, Modifier.focusRequester(entry).padding(ListSide).testTag("btn:retry")) {
+                    BasicText(
+                        "${stringResource(R.string.sources_nobody_has_it)} · " +
+                            stringResource(R.string.sources_try_again),
+                        Modifier.padding(RowPadding),
+                        style = VelvetTheme.typography.resumeLine,
+                    )
+                }
+        }
+    }
+}
+
+/** "Sources", and what they are for and how many. */
+@Composable
+private fun ColumnScope.Heading(sources: SourcesUi) {
     val type = VelvetTheme.typography
     BasicText(
         stringResource(R.string.sources_title),
@@ -97,26 +127,6 @@ public fun ColumnScope.TvSourcesPanel(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-    FollowWhatArrives(sources.content, open, entry)
-    when (val content = sources.content) {
-        SourcesContent.Searching ->
-            // The panel keeps focus while there is nothing to choose yet.
-            Box(Modifier.focusRequester(entry).focusable().padding(PanelSide).testTag("sources:searching")) {
-                Spinner(size = WaitSize, color = VelvetColors.fg2)
-            }
-        is SourcesContent.Found -> {
-            if (content.filters.isNotEmpty()) TvFilters(content, actions.onFilter)
-            FoundList(content, entry, actions.onChoose)
-        }
-        else ->
-            TvListRow(actions.onRetry, Modifier.focusRequester(entry).padding(ListSide).testTag("btn:retry")) {
-                BasicText(
-                    "${stringResource(R.string.sources_nobody_has_it)} · ${stringResource(R.string.sources_try_again)}",
-                    Modifier.padding(RowPadding),
-                    style = type.resumeLine,
-                )
-            }
-    }
 }
 
 /** The kind of content focus was last in. Plain: an effect writes it. */
