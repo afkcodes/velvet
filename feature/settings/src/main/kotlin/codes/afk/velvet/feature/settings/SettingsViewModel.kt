@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.PreferencesRepository
+import codes.afk.velvet.core.data.TmdbKeyRepository
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.PlaybackPreferences
@@ -13,6 +14,8 @@ import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.model.offeredKinds
 import codes.afk.velvet.core.network.AppVersion
 import codes.afk.velvet.core.playback.StorageBuffer
+import codes.afk.velvet.feature.settings.cast.CastKeyActions
+import codes.afk.velvet.feature.settings.cast.CastKeyModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
@@ -47,9 +50,14 @@ constructor(
     private val addons: AddonRepository,
     private val preferences: PreferencesRepository,
     private val storage: StorageBuffer,
+    castKeys: TmdbKeyRepository,
     @AppVersion private val version: String,
 ) : ViewModel() {
     private val session = MutableStateFlow(Session())
+    private val castKeyModel = CastKeyModel(castKeys, viewModelScope)
+
+    /** What the viewer does with their TMDB token. */
+    val castKey: CastKeyActions = castKeyModel
 
     /** The links of the listed add-ons by key. They are secrets, so they stay here and never reach the state. */
     @Volatile private var urls: Map<String, AddonUrl> = emptyMap()
@@ -66,12 +74,13 @@ constructor(
         }
 
     val state: StateFlow<SettingsUiState> =
-        combine(addons.installed, preferences.preferences, session, answering, storage.state) {
-                installed,
-                chosen,
+        combine(
+                addons.installed,
+                preferences.preferences,
                 session,
-                answers,
-                stored ->
+                answering,
+                combine(storage.state, castKeyModel.state, ::Pair),
+            ) { installed, chosen, session, answers, (stored, castKey) ->
                 urls = installed.associate { it.key.value to it.url }
                 SettingsUiState(
                     addons =
@@ -85,6 +94,7 @@ constructor(
                     focusStyle = chosen.focusStyle,
                     subtitleStyle = chosen.subtitleStyle,
                     storage = stored,
+                    castKey = castKey,
                     version = version,
                     problem = session.problem,
                 )

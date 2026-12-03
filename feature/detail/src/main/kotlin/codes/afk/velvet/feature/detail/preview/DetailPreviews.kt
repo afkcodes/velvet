@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.SeeAllTarget
@@ -46,6 +47,8 @@ internal object NoDetailActions : DetailActions {
 
     override fun onOpenTitle(title: MetaPreview) = Unit
 
+    override fun onOpenPerson(person: CastMember) = Unit
+
     override fun onSeeAll(target: SeeAllTarget) = Unit
 
     override fun onRetry() = Unit
@@ -57,6 +60,12 @@ internal object NoDetailActions : DetailActions {
 @Composable
 private fun DetailPhoneMoviePreview() {
     VelvetTheme(FormFactor.Phone) { DetailPhoneScreen(DetailSamples.movie, NoDetailActions) }
+}
+
+@PreviewPhone
+@Composable
+private fun DetailPhoneCastPreview() {
+    VelvetTheme(FormFactor.Phone) { DetailPhoneScreen(CastSamples.series, NoDetailActions) }
 }
 
 @PreviewPhone

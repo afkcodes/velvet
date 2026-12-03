@@ -26,6 +26,7 @@ import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
+import codes.afk.velvet.core.navigation.PersonPage
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.SeeAll
@@ -41,6 +42,7 @@ import codes.afk.velvet.core.navigation.stage.stageChrome
 import codes.afk.velvet.core.navigation.stage.stageChromeTouch
 import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.feature.detail.DetailPhoneRoute
+import codes.afk.velvet.feature.detail.person.PersonPhoneRoute
 import codes.afk.velvet.feature.home.HomePhoneRoute
 import codes.afk.velvet.feature.home.seeall.SeeAllPhoneRoute
 import codes.afk.velvet.feature.library.LibraryPhoneRoute
@@ -141,6 +143,10 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
                 cover = key.cover,
                 sourcesFor = key.sources,
             )
+        }
+        // A person's page belongs to the tab it was opened on, as the title's page that led to it.
+        entry<PersonPage>(metadata = StageMetadata.keepsTabBar()) { key ->
+            PersonPhoneRoute(key.id, key.name, key.photo, rememberPersonNavigation(navigator))
         }
         // The player turns the screen as it opens: it cross-fades in and out rather than sliding (ADR 0016).
         entry<Player>(metadata = StageMetadata.crossFade()) { key ->

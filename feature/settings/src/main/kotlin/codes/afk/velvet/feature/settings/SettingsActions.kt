@@ -7,6 +7,7 @@ import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.feature.settings.cast.CastKeyActions
 
 /** The playback choices that are a switch. */
 internal enum class PlaybackSwitch {
@@ -33,7 +34,7 @@ internal interface StorageActions {
  * app's navigation; a test implements it by recording.
  */
 @Stable
-internal interface SettingsActions : StorageActions {
+internal interface SettingsActions : StorageActions, CastKeyActions {
     fun onAddAddon()
 
     fun onRemoveAddon(key: String)

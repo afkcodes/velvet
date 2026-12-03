@@ -1,0 +1,154 @@
+package codes.afk.velvet.core.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.phone.Placeholder
+import codes.afk.velvet.core.designsystem.phone.pressable
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
+import codes.afk.velvet.core.model.CastMember
+import kotlinx.coroutines.launch
+
+// No mock has a cast row: the picture is a circle, as an artist's is in Uta, and the words are the grid tiles' own.
+private val TileWidth = 92.dp
+private val TilePhoto = 76.dp
+private val TvTileWidth = 116.dp
+private val TvTilePhoto = 96.dp
+private val WordsTop = 8.dp
+private const val WORD_LINES = 3
+private const val GLYPH_SHARE = .42f
+
+/**
+ * A person's picture as a circle [size] across, or a quiet person's glyph where there is no picture or it did not load.
+ * [arrives]: it fades in when it comes from the disk or the network (the phone).
+ */
+@Composable
+public fun PersonPhoto(photo: String?, size: Dp, modifier: Modifier = Modifier, arrives: Boolean = false) {
+    val picture = rememberAsyncArtwork(photo, size, size, arrives = arrives)
+    Box(
+        modifier.size(size).clip(VelvetShapes.circle).background(VelvetColors.card),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (photo == null || picture.isMissing()) {
+            VelvetIcon(RemixIcon.Person, null, Modifier.size(size * GLYPH_SHARE), tint = VelvetColors.fg3)
+        }
+        Image(
+            picture,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            // A portrait's face is in its upper half.
+            alignment = Alignment.TopCenter,
+        )
+    }
+}
+
+/** Someone in the cast on the phone: their picture, their name and the character. Tap calls [onClick]. */
+@Composable
+public fun PhoneCastTile(member: CastMember, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .width(tileWidth())
+            .pressable(onClick, scale = PressScale.TILE, contentDescription = member.spoken)
+            .clearAndSetSemantics {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PersonPhoto(member.photo, TilePhoto, arrives = true)
+        CastWords(member)
+    }
+}
+
+/** A still block in the shape of a [PhoneCastTile], as tall as one, while the cast is looked up. */
+@Composable
+public fun PhoneCastPlaceholder(modifier: Modifier = Modifier) {
+    Column(modifier.width(tileWidth()), horizontalAlignment = Alignment.CenterHorizontally) {
+        Placeholder(Modifier.size(TilePhoto), VelvetShapes.circle)
+        BasicText("", Modifier.padding(top = WordsTop), style = VelvetTheme.typography.gridTitle, minLines = WORD_LINES)
+    }
+}
+
+/** Someone in the cast on TV: the circle takes focus, grows and casts its shadow. OK calls [onClick]. */
+@Composable
+public fun TvCastTile(member: CastMember, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // The circle alone takes focus, so the page is asked to show the words under it too.
+    val whole = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    Column(
+        modifier
+            .width(TvTileWidth)
+            .bringIntoViewRequester(whole)
+            .onFocusChanged { if (it.hasFocus) scope.launch { whole.bringIntoView() } }
+            .semantics { contentDescription = member.spoken },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        TvLiftSurface(onClick, VelvetShapes.circle) { PersonPhoto(member.photo, TvTilePhoto) }
+        CastWords(member, Modifier.clearAndSetSemantics {})
+    }
+}
+
+/** A tile grows with the font, so a larger one never breaks a name in the middle of a word. */
+@Composable private fun tileWidth(): Dp = TileWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+/** How a screen reader says who this is. */
+private val CastMember.spoken: String
+    get() = listOfNotNull(name, character).joinToString(", ")
+
+/**
+ * The name, then the character in the quiet ink, in [WORD_LINES] lines whatever they need: a long name leaves the
+ * character less, and every tile of a row is as tall as the next.
+ */
+@Composable
+private fun CastWords(member: CastMember, modifier: Modifier = Modifier) {
+    val typography = VelvetTheme.typography
+    val words =
+        remember(member, typography) {
+            buildAnnotatedString {
+                append(member.name)
+                member.character?.let { character ->
+                    append('\n')
+                    withStyle(typography.gridMeta.toSpanStyle()) { append(character) }
+                }
+            }
+        }
+    BasicText(
+        words,
+        modifier.padding(top = WordsTop).fillMaxWidth(),
+        style = typography.gridTitle.copy(textAlign = TextAlign.Center),
+        minLines = WORD_LINES,
+        maxLines = WORD_LINES,
+        overflow = TextOverflow.Ellipsis,
+    )
+}

@@ -17,6 +17,7 @@ import codes.afk.velvet.core.playback.StorageBufferState
 import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakePreferencesRepository
 import codes.afk.velvet.core.testing.FakeStorageBuffer
+import codes.afk.velvet.core.testing.FakeTmdbKeyRepository
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.manifest
@@ -42,7 +43,8 @@ class SettingsViewModelTest {
     private val addons = FakeAddonRepository(listOf(aio, cinemeta))
     private val preferences = FakePreferencesRepository()
     private val storage = FakeStorageBuffer(heldBytes = 1_200_000_000)
-    private val viewModel by lazy { SettingsViewModel(addons, preferences, storage, "0.1.0") }
+    private val castKeys = FakeTmdbKeyRepository()
+    private val viewModel by lazy { SettingsViewModel(addons, preferences, storage, castKeys, "0.1.0") }
 
     @Test
     fun `the add-ons are listed in the user's order with what each offers`() = runTest {
@@ -63,6 +65,19 @@ class SettingsViewModelTest {
 
             assertFalse(shown.contains("example.net"))
             assertFalse(shown.contains("manifest.json"))
+        }
+    }
+
+    @Test
+    fun `the state says whether there is a TMDB token, and never the token`() = runTest {
+        viewModel.state.test {
+            assertFalse(expectMostRecentItem().castKey.hasKey)
+
+            viewModel.castKey.onSaveCastKey("made.upTmdb.token")
+
+            val saved = expectMostRecentItem()
+            assertTrue(saved.castKey.hasKey)
+            assertFalse("upTmdb" in saved.toString())
         }
     }
 

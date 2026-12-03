@@ -22,6 +22,7 @@
     <string name="detail_resolution">Resolution</string>
     <!-- An episode's Sources button, for a screen reader: %d is the number on its row. -->
     <string name="detail_episode_sources">Sources for episode %d</string>
+    <string name="detail_cast">Cast</string>
     <string name="detail_see_all">See all</string>
     <plurals name="detail_found">
         <item quantity="one">%1$s · %2$d found</item>
@@ -42,6 +43,13 @@
     <string name="detail_mark_unwatched">Mark unwatched</string>
     <string name="detail_mark_season_watched">Mark this season watched</string>
     <string name="detail_remove_from_continue">Remove from Continue Watching</string>
+    <!-- A person's page. -->
+    <string name="person_titles">Films and shows</string>
+    <string name="person_no_titles">No films or shows are listed for them.</string>
+    <string name="person_failed_title">This page did not load</string>
+    <string name="person_failed_body">TMDB did not answer. Check your connection and try again.</string>
+    <string name="person_not_on_imdb">This one has no IMDb page, so your add-ons can\'t find it.</string>
+    <string name="person_could_not_open">TMDB did not answer, so it can\'t be opened now. Try again.</string>
     <string name="detail_failed_title">This title did not load</string>
     <string name="detail_failed_body">Check your connection and that your home server is online, then try again.</string>
 </resources>

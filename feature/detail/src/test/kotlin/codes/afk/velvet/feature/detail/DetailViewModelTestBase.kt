@@ -9,6 +9,7 @@ import codes.afk.velvet.core.data.ReleasePicker
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.testing.FakeCastRepository
 import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeLogger
@@ -52,6 +53,7 @@ abstract class DetailViewModelTestBase {
     internal val progress = FakeProgressRepository()
     internal val watchlist = FakeWatchlistRepository()
     internal val quality = FakeQualityRepository()
+    internal val casts = FakeCastRepository(hasKey = false)
     internal val speeds = FakeConnectionSpeedRepository()
     internal val warmer = FakeStartWarmer()
     internal val network = FakeNetworkMonitor()
@@ -87,7 +89,7 @@ abstract class DetailViewModelTestBase {
     internal fun viewModel(type: ContentType = ContentType.Movie, id: String = "tt1", opening: Opening = Opening()) =
         DetailViewModel(
             DetailRequest(type, id, opening),
-            TitleLoader(meta, analysis, catalogs, FakeTitleArtRepository()),
+            TitleLoader(meta, analysis, catalogs, FakeTitleArtRepository(), casts),
             TitleSources(
                 streams,
                 subtitles,

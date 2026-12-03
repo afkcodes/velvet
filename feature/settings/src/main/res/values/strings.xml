@@ -100,6 +100,22 @@
     <string name="addon_remove_detail">Velvet forgets the link. Your server keeps its settings.</string>
     <string name="settings_backup">Backup</string>
 
+    <string name="cast_key_title">Cast and crew</string>
+    <string name="cast_key_row_off">Photos and pages of the cast, with your TMDB token</string>
+    <string name="cast_key_row_on">Photos and pages of the cast, from TMDB</string>
+    <string name="cast_key_what_for">Shows photos of the cast, and a page for each person, from TMDB. You need your own free token: on themoviedb.org, open Settings, then API, and copy the API Read Access Token.</string>
+    <string name="cast_key_on">On. Your token is kept encrypted on this device.</string>
+    <string name="cast_key_placeholder">API Read Access Token</string>
+    <string name="cast_key_show">Show the token</string>
+    <string name="cast_key_save">Save</string>
+    <string name="cast_key_checking">Checking…</string>
+    <string name="cast_key_remove">Remove the token</string>
+    <string name="cast_key_not_a_token">That isn\'t a TMDB token. Copy the whole API Read Access Token.</string>
+    <string name="cast_key_short">That is the short API key. Copy the longer API Read Access Token under it.</string>
+    <string name="cast_key_refused">TMDB did not accept this token. Copy it again.</string>
+    <string name="cast_key_unreachable">TMDB did not answer. Check your connection and try again.</string>
+    <string name="cast_key_not_stored">This device could not save the change. Try again.</string>
+
     <string name="backup_title">Backup</string>
     <string name="backup_about">Your add-ons, their links, your settings, My List and where you stopped, in one encrypted file locked with a passphrase. Use it to move Velvet to a new phone or a new build.</string>
     <string name="backup_create">Create a backup</string>

@@ -1,14 +1,27 @@
 package codes.afk.velvet.feature.detail
 
 import androidx.compose.runtime.Stable
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.MetaPreview
+
+/** Where a title's page leads: other titles, their catalog, and the people in it. */
+internal interface TitleLinks {
+    /** Open the page of [title] ("More Drama"). */
+    fun onOpenTitle(title: MetaPreview)
+
+    /** Open all of [target]'s catalog, on its genre. */
+    fun onSeeAll(target: SeeAllTarget)
+
+    /** Open the page of [person], someone in the cast. */
+    fun onOpenPerson(person: CastMember)
+}
 
 /**
  * Everything the user can do on a title's page, as the screens call it. The route implements it by handing each call to
  * the ViewModel or to the app (navigation); a test implements it by recording.
  */
 @Stable
-internal interface DetailActions {
+internal interface DetailActions : TitleLinks {
     /** Play or Resume: start what [PlayUi] says, with its best release. */
     fun onPlay()
 
@@ -32,12 +45,6 @@ internal interface DetailActions {
 
     /** Do [action]: My List, or what "⋯" offers (the trailer leaves the app). */
     fun onAction(action: TitleAction)
-
-    /** Open the page of [title] ("More Drama"). */
-    fun onOpenTitle(title: MetaPreview)
-
-    /** Open all of [target]'s catalog, on its genre. */
-    fun onSeeAll(target: SeeAllTarget)
 
     /** Ask the add-ons again: for the title when it failed, else for the releases. */
     fun onRetry()

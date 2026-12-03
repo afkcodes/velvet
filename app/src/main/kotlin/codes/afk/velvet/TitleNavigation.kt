@@ -3,13 +3,16 @@ package codes.afk.velvet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.Detail
+import codes.afk.velvet.core.navigation.PersonPage
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.feature.detail.DetailNavigation
+import codes.afk.velvet.feature.detail.person.PersonNavigation
 
-// A title's page: how it is reached, and where it leads.
+// A title's page and a person's: how they are reached, and where they lead.
 
 /**
  * A title's page opens over whatever led to it; Back returns there. [cover] is the picture of the card tapped, which
@@ -29,8 +32,9 @@ internal fun AppNavigator.openPlayer(type: String, videoId: String, title: Strin
 
 /**
  * What a title's page does: Play, an episode or a source opens the player over it (the page has handed the release to
- * the holder), "More" opens another title's page, the trailer opens outside the app, and Back leaves. Where the app has
- * the See all page ([seeAll], the phone), "More Drama" opens the catalog on that genre.
+ * the holder), "More" opens another title's page, someone in the cast opens theirs, the trailer opens outside the app,
+ * and Back leaves. Where the app has the See all page ([seeAll], the phone), "More Drama" opens the catalog on that
+ * genre.
  */
 @Composable
 internal fun rememberDetailNavigation(navigator: AppNavigator, seeAll: Boolean = false): DetailNavigation {
@@ -41,6 +45,9 @@ internal fun rememberDetailNavigation(navigator: AppNavigator, seeAll: Boolean =
                 navigator.openPlayer(type, videoId, title, resume)
             },
             onOpenTitle = { type: ContentType, id: String, cover: String? -> navigator.openDetail(type, id, cover) },
+            onOpenPerson = { person: CastMember ->
+                navigator.push(PersonPage(person.personId, person.name, person.photo))
+            },
             onOpenTrailer = { youtubeId: String -> context.openTrailer(youtubeId) },
             onBack = { navigator.back() },
             onSeeAll =
@@ -48,3 +55,13 @@ internal fun rememberDetailNavigation(navigator: AppNavigator, seeAll: Boolean =
         )
     }
 }
+
+/** What a person's page does: a film or show they were in opens its title's page, and Back leaves. */
+@Composable
+internal fun rememberPersonNavigation(navigator: AppNavigator): PersonNavigation =
+    remember(navigator) {
+        PersonNavigation(
+            onOpenTitle = { type: ContentType, id: String, cover: String? -> navigator.openDetail(type, id, cover) },
+            onBack = { navigator.back() },
+        )
+    }

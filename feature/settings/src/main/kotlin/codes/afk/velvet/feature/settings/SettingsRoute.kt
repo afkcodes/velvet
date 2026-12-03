@@ -12,6 +12,7 @@ import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.feature.settings.cast.CastKeyActions
 import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
 import kotlinx.collections.immutable.ImmutableList
@@ -50,7 +51,7 @@ internal fun SettingsHost(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions =
         remember(viewModel, navigation) {
-            object : SettingsActions {
+            object : SettingsActions, CastKeyActions by viewModel.castKey {
                 override fun onAddAddon() = navigation.onAddAddon()
 
                 override fun onRemoveAddon(key: String) = viewModel.onRemoveAddon(key)

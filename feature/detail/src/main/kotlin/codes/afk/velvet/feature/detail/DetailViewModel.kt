@@ -160,12 +160,12 @@ constructor(
                 val pick = found?.let { warming.pick(it, gone, sources.resumeOf(it, played, memory)) }
                 SourcesPart(found?.videoId, sourcesContentOf(found, shown, pick?.key))
             },
-            combine(targetSources, more, ::Pair),
+            combine(targetSources, titles.cast(request.type, request.id), more, ::Triple),
             marks.onMyList(request.type, request.id),
             starts.state,
             warmingPlay,
-        ) { shown, (play, more), onMyList, starting, _ ->
-            LiveParts(play, shown, more, onMyList, starting)
+        ) { shown, (play, cast, more), onMyList, starting, _ ->
+            LiveParts(play, shown, cast, more, onMyList, starting)
         }
 
     val state: StateFlow<DetailUiState> =

@@ -41,6 +41,7 @@ internal fun Choice.content(
         Choice.Quality -> qualityContent(playback.quality, actions, texts, ::pick)
         Choice.StorageBuffer -> storageContent(playback.storageBuffer, actions, texts, ::pick)
         Choice.ParallelDownloading -> parallelChoice(state, actions, texts, ::pick)
+        Choice.CastKey -> ChoiceContent(texts.string(R.string.cast_key_title), emptyList())
         Choice.Licences ->
             ChoiceContent(
                 texts.string(R.string.settings_licences),

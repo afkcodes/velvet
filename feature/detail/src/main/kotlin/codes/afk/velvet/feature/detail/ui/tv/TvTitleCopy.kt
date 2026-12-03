@@ -63,6 +63,9 @@ internal class TvTitleFocus {
 
     /** The episodes' row, which remembers the episode that was focused: where a long press's panel hands focus back. */
     val episodes: FocusRequester = FocusRequester()
+
+    /** The person in the cast whose page was opened: where Back from it hands focus back. */
+    val cast: FocusRequester = FocusRequester()
 }
 
 /**

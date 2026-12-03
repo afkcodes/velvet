@@ -50,6 +50,7 @@ import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsProblem
 import codes.afk.velvet.feature.settings.SettingsUiState
+import codes.afk.velvet.feature.settings.cast.ui.tv.CastKeyTvDialog
 import codes.afk.velvet.feature.settings.ui.Choice
 import codes.afk.velvet.feature.settings.ui.ChoiceDialog
 import codes.afk.velvet.feature.settings.ui.RowContent
@@ -117,7 +118,9 @@ internal fun SettingsTvScreen(
                 modifier = Modifier.padding(top = NavTop),
             )
             choice?.let { open ->
-                ChoiceDialog(open.content(state, actions, texts) { choice = null }, tv = true) { choice = null }
+                val close = { choice = null }
+                if (open == Choice.CastKey) CastKeyTvDialog(state.castKey, actions, close)
+                else ChoiceDialog(open.content(state, actions, texts, close), tv = true, close)
             }
         }
     }

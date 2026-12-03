@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.detail
 
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 
@@ -13,6 +14,8 @@ public class DetailNavigation(
     public val onOpenPlayer: (type: String, videoId: String, title: String, resume: Boolean) -> Unit,
     /** Opens the page of another title ("More Drama"), whose card showed [cover]. */
     public val onOpenTitle: (type: ContentType, id: String, cover: String?) -> Unit,
+    /** Opens the page of someone in the title's cast, whose tile showed their name and picture. */
+    public val onOpenPerson: (person: CastMember) -> Unit,
     /** Opens the trailer, a YouTube id already checked to be one, outside the app. */
     public val onOpenTrailer: (youtubeId: String) -> Unit,
     /** Leaves the page. */

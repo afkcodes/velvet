@@ -41,8 +41,10 @@ import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvSidePanel
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.ui.ArtworkDecoding
 import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.feature.detail.CastUi
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.DetailUiState
 import codes.afk.velvet.feature.detail.R
@@ -104,6 +106,8 @@ private fun TvTitlePage(page: DetailUiState.Loaded, actions: DetailActions, open
         returnTo = null
     }
     val episode = rememberEpisodeAsk(page.sources.videoId) { panel = Panel.Sources }
+    val people = (page.cast as? CastUi.People)?.members
+    val cast = rememberCastReturn(people != null, focus.cast, actions)
     val close: (Panel) -> Unit = { closing ->
         panel = null
         if (closing == Panel.Sources) actions.onSourcesOf(null)
@@ -138,6 +142,7 @@ private fun TvTitlePage(page: DetailUiState.Loaded, actions: DetailActions, open
                     modifier = Modifier.padding(top = RowsTop),
                 )
             }
+            people?.let { TvCastRow(it, cast.open, cast.person, focus.cast, Modifier.padding(top = RowsTop)) }
             page.more?.let { TvMoreRow(it, actions, Modifier.padding(top = RowsTop)) }
         }
     }
@@ -185,6 +190,30 @@ private fun rememberEpisodeAsk(shown: String?, raise: () -> Unit): EpisodeAsk {
         }
     }
     return ask
+}
+
+/** The person whose page was opened from the cast's row, kept while the viewer is there, and how to open one. */
+private class CastReturn(val person: Int?, val open: (CastMember) -> Unit)
+
+/**
+ * Opens a person's page, and has focus back on them in the cast's row ([focus]) when the viewer returns from it, once
+ * the row is [there] again.
+ */
+@Composable
+private fun rememberCastReturn(there: Boolean, focus: FocusRequester, actions: DetailActions): CastReturn {
+    var opened by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(there) {
+        if (!there || opened == null) return@LaunchedEffect
+        // Play takes focus a frame after the page comes; the person has it a frame after that.
+        withFrameNanos {}
+        withFrameNanos {}
+        focus.requestFocus()
+        opened = null
+    }
+    return CastReturn(opened) { person ->
+        opened = person.personId
+        actions.onOpenPerson(person)
+    }
 }
 
 /** The art at the top right, fading into the page to its left and at its foot, behind the words. */

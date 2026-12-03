@@ -172,6 +172,18 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
         calls += "focus:$style"
     }
 
+    override fun onSaveCastKey(entered: String) {
+        calls += "castKey:$entered"
+    }
+
+    override fun onForgetCastKey() {
+        calls += "forgetCastKey"
+    }
+
+    override fun onCastKeyProblemShown() {
+        calls += "castKeyProblemShown"
+    }
+
     override fun onProblemShown() {
         calls += "problemShown"
     }
