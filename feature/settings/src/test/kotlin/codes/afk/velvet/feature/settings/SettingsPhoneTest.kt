@@ -68,6 +68,19 @@ class SettingsPhoneTest : PocoScreenshotTest() {
     @Test fun couldNotSave() = show(SettingsSamples.problem, "phone-settings-problem")
 
     @Test
+    fun rowsAreBuiltAFewAFrameAsThePageOpens() {
+        compose.mainClock.autoAdvance = false
+        show(SettingsSamples.default)
+
+        compose.onNodeWithTag("settings:list").assertExists()
+        compose.onNodeWithTag("settings:licences").assertDoesNotExist()
+
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings:licences").assertExists()
+    }
+
+    @Test
     fun scrolledToTheFoot() {
         show(SettingsSamples.default)
         compose.onNodeWithTag("settings:licences").performScrollTo()
