@@ -30,7 +30,10 @@ class TmdbHttpTest {
 
     private val server = MockWebServer()
     private val logger = RecordingLogger()
-    private val http: OkHttpClient by lazy { tmdbHttpClient(createHttpClient("9.9", logger), folder.root) }
+    private val http: OkHttpClient by lazy {
+        val hosts = TmdbHosts(server.url("/"), server.url("/"))
+        tmdbHttpClient(createHttpClient("9.9", logger), folder.root, hosts)
+    }
     private val client by lazy {
         TmdbClient(
             HttpFetcher(http, Dispatchers.IO),

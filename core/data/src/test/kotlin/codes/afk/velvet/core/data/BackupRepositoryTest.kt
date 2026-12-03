@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.common.BackupFault
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.backup.BackedUpTmdb
 import codes.afk.velvet.core.data.backup.BackupCipher
 import codes.afk.velvet.core.data.backup.BackupData
 import codes.afk.velvet.core.data.backup.BackupDocuments
@@ -110,7 +111,7 @@ class BackupRepositoryTest {
             watchlist = emptyList(),
             progress = listOf(watchProgress("tt5")),
             addonHealth = emptyMap(),
-            tmdbToken = TmdbToken.parse("already.madeUp.token"),
+            tmdb = BackedUpTmdb(TmdbToken.parse("already.madeUp.token")),
         )
 
     @After
@@ -152,6 +153,28 @@ class BackupRepositoryTest {
         newPhoneHolds(everyPart)
         // The restored add-ons are listed once their manifests are in: they are asked for at once.
         assertEquals(listOf(true), newPhone.addonRepository.refreshCalls)
+    }
+
+    /** Restores, on a phone that has a token, a backup whose TMDB part is [tmdb]; returns the token it has then. */
+    private fun tokenAfterRestoring(tmdb: BackedUpTmdb?): TmdbToken? = runBlocking {
+        newPhone.parts.write(already)
+        val file = BackupFile(phone.documents, BackupCipher(SecureRandom(), 1_000), Dispatchers.Default)
+        file.write(DOCUMENT, everyPart.copy(tmdb = tmdb), phone.clock.instant(), PASSPHRASE.toCharArray())
+        assertEquals(Outcome.Success(Unit), newPhone.repository.restore(DOCUMENT, PASSPHRASE.toCharArray()))
+        newPhone.tmdbToken.token.first()
+    }
+
+    @Test
+    fun `a backup made before there was a TMDB token leaves the one on the phone alone`() {
+        assertEquals(already.tmdb?.token, tokenAfterRestoring(tmdb = null))
+    }
+
+    @Test
+    fun `a backup with a TMDB token brings it, and one made without a token takes it away`() {
+        val brought = TmdbToken.parse("brought.madeUp.token")
+
+        assertEquals(brought, tokenAfterRestoring(BackedUpTmdb(brought)))
+        assertNull(tokenAfterRestoring(BackedUpTmdb(null)))
     }
 
     @Test

@@ -13,20 +13,28 @@ import okhttp3.OkHttpClient
 internal const val TMDB_CACHE_BYTES = 10L * 1024 * 1024
 
 private const val KEPT_DAYS = 7
-private val TMDB_TIMEOUT = Duration.ofSeconds(8)
+// Short enough that an address that does not answer leaves time for the other.
+private val TMDB_CONNECT_TIMEOUT = Duration.ofSeconds(3)
+private val TMDB_READ_TIMEOUT = Duration.ofSeconds(4)
+private val TMDB_CALL_TIMEOUT = Duration.ofSeconds(12)
 
 /**
- * The client for TMDB, over the app's own ([base]): its name and no version in the User-Agent, no cookies, no redirects
- * (the token goes to TMDB alone), and answers kept in [folder] for a week, at most [TMDB_CACHE_BYTES] of them.
+ * The client for TMDB, over the app's own ([base]): its two addresses ([hosts]), its name and no version in the
+ * User-Agent, no cookies, no redirects (the token goes to TMDB alone), and answers kept in [folder] for a week, at most
+ * [TMDB_CACHE_BYTES] of them. Each address's answers are kept apart, as a URL's are.
  */
-internal fun tmdbHttpClient(base: OkHttpClient, folder: File): OkHttpClient =
+internal fun tmdbHttpClient(base: OkHttpClient, folder: File, hosts: TmdbHosts = TmdbHosts()): OkHttpClient =
     base
         .newBuilder()
+        // Before the app's own interceptors, so the log has a line for each address asked.
+        .apply { interceptors().add(0, hosts) }
         .cache(Cache(folder, TMDB_CACHE_BYTES))
         .followRedirects(false)
         .addInterceptor(anonymous())
         .addNetworkInterceptor(keptForAWeek())
-        .callTimeout(TMDB_TIMEOUT)
+        .connectTimeout(TMDB_CONNECT_TIMEOUT)
+        .readTimeout(TMDB_READ_TIMEOUT)
+        .callTimeout(TMDB_CALL_TIMEOUT)
         .build()
 
 /**

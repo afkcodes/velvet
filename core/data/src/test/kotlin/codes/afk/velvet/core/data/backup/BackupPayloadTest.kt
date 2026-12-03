@@ -104,7 +104,7 @@ internal val everyPart: BackupData =
                 AddonKey.of(addonUrl("aio")) to
                     listOf(AddonCall(Instant.parse("2026-11-21T09:00:00Z"), answered = true, 420.milliseconds))
             ),
-        tmdbToken = TmdbToken.parse("made.upTmdb.token"),
+        tmdb = BackedUpTmdb(TmdbToken.parse("made.upTmdb.token")),
     )
 
 class BackupPayloadTest {
@@ -239,13 +239,30 @@ class BackupPayloadTest {
     }
 
     @Test
-    fun `the TMDB token is in the payload, prints nothing, and a backup made before it has none`() {
-        val before = """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z","data":{}}"""
-
-        assertTrue(encodePayload(everyPart, created).decodeToString().contains(""""tmdbToken":"made.upTmdb.token""""))
+    fun `the TMDB token is in the payload, and prints nothing`() {
+        assertTrue(
+            encodePayload(everyPart, created).decodeToString().contains(""""tmdb":{"token":"made.upTmdb.token"}""")
+        )
         assertFalse("upTmdb" in everyPart.toString())
         assertFalse("upTmdb" in everyPart.toJson().toString())
-        assertNull((decode(before) as Outcome.Success).value.tmdbToken)
+    }
+
+    @Test
+    fun `a backup made before the TMDB token says nothing of it, and one made without a token says so`() {
+        val before = """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z","data":{}}"""
+        val without = encodePayload(everyPart.copy(tmdb = BackedUpTmdb(null)), created)
+
+        assertNull((decode(before) as Outcome.Success).value.tmdb)
+        assertEquals(BackedUpTmdb(null), (decodePayload(without) as Outcome.Success).value.tmdb)
+    }
+
+    @Test
+    fun `a TMDB token that is not one is a damaged backup`() {
+        val damaged =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"tmdb":{"token":"half a tok"}}}"""
+
+        assertEquals(BackupFault.Damaged, decode(damaged).fault())
     }
 
     @Test

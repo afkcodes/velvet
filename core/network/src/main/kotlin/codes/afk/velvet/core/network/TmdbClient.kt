@@ -7,8 +7,8 @@ import codes.afk.velvet.core.common.map
 import kotlinx.serialization.DeserializationStrategy
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-/** TMDB's own second name for its API: `api.themoviedb.org` is blocked on the owner's network (ADR 0019). */
-private const val TMDB_URL = "https://api.tmdb.org/3"
+/** Where the API is, at the address TMDB documents; the HTTP client may go to its other one ([TmdbHosts]). */
+private const val TMDB_URL = "$TMDB_DOCUMENTED/3"
 private val ImdbTitleId = Regex("""tt\d{1,12}""")
 
 /** The two kinds of title TMDB numbers: a movie and a series may have the same number. */

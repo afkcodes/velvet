@@ -45,8 +45,14 @@ internal data class BackupData(
     val watchlist: List<WatchlistItem>,
     val progress: List<WatchProgress>,
     val addonHealth: Map<AddonKey, List<AddonCall>>,
-    val tmdbToken: TmdbToken? = null,
+    val tmdb: BackedUpTmdb? = null,
 )
+
+/**
+ * The TMDB token as a backup has it: a null [token] when the device it was made on had none. A backup made before there
+ * was one has no such part, and restoring it leaves the token on the device alone.
+ */
+internal data class BackedUpTmdb(val token: TmdbToken?)
 
 // The payload as JSON. Its names are the file format's, not the stores': they change only with a new version.
 
@@ -67,16 +73,20 @@ internal data class DataJson(
     val watchlist: List<WatchlistJson> = emptyList(),
     val progress: List<ProgressJson> = emptyList(),
     val addonHealth: Map<String, List<CallJson>> = emptyMap(),
-    /** Optional within version 1, and in the clear only inside the ciphertext, as the add-ons' links are. */
-    val tmdbToken: String? = null,
-) {
-    override fun toString(): String = "DataJson(redacted)"
-}
+    /** Optional within version 1: a backup made before it has none, which is not the same as having no token. */
+    val tmdb: TmdbJson? = null,
+)
 
 /** An add-on's manifest link in the clear: only ever inside the ciphertext. */
 @Serializable
 internal data class AddonJson(val url: String, val aiostreams: Boolean = false, val enabled: Boolean = true) {
     override fun toString(): String = "AddonJson(redacted)"
+}
+
+/** The TMDB token in the clear: only ever inside the ciphertext. */
+@Serializable
+internal data class TmdbJson(val token: String? = null) {
+    override fun toString(): String = "TmdbJson(redacted)"
 }
 
 @Serializable
@@ -146,15 +156,20 @@ internal fun BackupData.toJson(): DataJson =
             addonHealth.entries.associate { (key, calls) ->
                 key.value to calls.map { CallJson(it.at.toEpochMilli(), it.answered, it.elapsed.inWholeMilliseconds) }
             },
-        tmdbToken = tmdbToken?.reveal(),
+        tmdb = tmdb?.let { TmdbJson(it.token?.reveal()) },
     )
 
-/** The data, or null when an add-on's link is not one (a damaged file): a backup is restored whole or not at all. */
+/**
+ * The data, or null when an add-on's link or the TMDB token is not one (a damaged file): a backup is restored whole or
+ * not at all.
+ */
 internal fun DataJson.toModel(): BackupData? {
     val installed = addons.map { json ->
         AddonUrl.parse(json.url)?.let { InstalledAddon(it, json.aiostreams, json.enabled) }
     }
-    if (null in installed) return null
+    val token = tmdb?.let { BackedUpTmdb(it.token?.let(TmdbToken::parse)) }
+    val tokenIsDamaged = tmdb?.token != null && token?.token == null
+    if (null in installed || tokenIsDamaged) return null
     return BackupData(
         addons = installed.filterNotNull(),
         preferences = preferences.toModel(),
@@ -169,7 +184,7 @@ internal fun DataJson.toModel(): BackupData? {
             addonHealth.entries.associate { (key, calls) ->
                 AddonKey(key) to calls.map { AddonCall(Instant.ofEpochMilli(it.at), it.answered, it.ms.milliseconds) }
             },
-        tmdbToken = tmdbToken?.let(TmdbToken::parse),
+        tmdb = token,
     )
 }
 

@@ -46,14 +46,15 @@ constructor(
             watchlist = database.library.watchlist(),
             progress = database.library.progress(),
             addonHealth = health.calls.first(),
-            tmdbToken = secrets.tmdbToken.token.first(),
+            tmdb = BackedUpTmdb(secrets.tmdbToken.token.first()),
         )
 
     /** Puts [data] in place of what is on the device, part by part; the database first, as one transaction. */
     suspend fun write(data: BackupData) {
         database.library.replace(data.watchlist, data.progress)
         secrets.addons.update { data.addons }
-        secrets.tmdbToken.set(data.tmdbToken)
+        // A backup made before there was a token says nothing about it.
+        data.tmdb?.let { secrets.tmdbToken.set(it.token) }
         preferences.update { data.preferences }
         playerChoices.update { data.playerChoices }
         searches.update { data.recentSearches }
