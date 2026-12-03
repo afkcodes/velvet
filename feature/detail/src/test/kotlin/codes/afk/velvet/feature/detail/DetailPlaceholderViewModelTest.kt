@@ -8,6 +8,7 @@ import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.testing.watchedTitle
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -22,7 +23,10 @@ class DetailPlaceholderViewModelTest : DetailViewModelTestBase() {
     private val everything = results(answered(aio, webHd, remux), answered(torrentio, slow))
 
     private fun isPlaceholder(stream: Stream, position: Int) =
-        placeholders.add(releaseOf(aio, position, stream, null).toChosen("tt1", "Dune", PlaybackPreferences()))
+        placeholders.add(
+            releaseOf(aio, position, stream, null).toChosen("tt1", "Dune", PlaybackPreferences()),
+            30.seconds,
+        )
 
     @Test
     fun `Play passes over it for the next, which the sources mark, and they keep their order`() = runTest {

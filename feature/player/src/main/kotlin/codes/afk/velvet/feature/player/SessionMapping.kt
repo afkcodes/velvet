@@ -30,6 +30,19 @@ internal fun Local.answering(answer: StartAt?): Local =
     copy(resume = null, answered = answer, interactions = interactions + 1)
 
 /**
+ * The state for another release of what plays, chosen by the viewer: what was said of the one left goes with it, and
+ * its link has its own tries.
+ */
+internal fun Local.forAnotherRelease(): Local =
+    copy(
+        linkStage = LinkStage.Fresh,
+        silentAccepted = false,
+        placeholderNote = null,
+        stepDown = null,
+        steppedDown = null,
+    )
+
+/**
  * The state for a video that has just been started in a release that is [about]: nothing played yet, nothing offered,
  * nothing failed, no next episode known yet.
  */

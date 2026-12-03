@@ -11,6 +11,7 @@ import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.art
+import codes.afk.velvet.core.ui.sources.SourceFilter
 import codes.afk.velvet.feature.detail.ui.phone.DetailPhoneScreen
 import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 

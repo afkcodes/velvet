@@ -38,6 +38,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.model.PersonTitle
 import codes.afk.velvet.core.ui.PersonPhoto
+import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.core.ui.TvGridPoster
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.person.PersonActions
@@ -72,7 +73,7 @@ internal fun PersonTvScreen(state: PersonUiState, actions: PersonActions, modifi
                 Who(state, Modifier.padding(start = VelvetSpacing.tvEdge, end = VelvetSpacing.tvEdge, top = 24.dp))
                 when (val content = state.content) {
                     PersonContent.Loading -> Unit
-                    is PersonContent.Failed -> Message(content.words, R.string.detail_try_again, actions::onRetry)
+                    is PersonContent.Failed -> Message(content.words, UiR.string.sources_try_again, actions::onRetry)
                     is PersonContent.Loaded ->
                         if (content.titles.isEmpty()) {
                             Message(R.string.person_no_titles, R.string.detail_back, actions::onBack)

@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.TrackId
+import codes.afk.velvet.core.ui.sources.SourceFilter
 
 /**
  * Records what the viewer did on the player, in order. [pip]: the device has a picture-in-picture window, so the top
@@ -67,6 +68,14 @@ internal class RecordingActions(pip: Boolean = true) {
                                 ChapterJump.Previous -> "previousChapter"
                             }
                         )
+
+                    override fun onSourceFilter(filter: SourceFilter) = note("sourceFilter($filter)")
+
+                    override fun onChooseSource(key: String) = note("source($key)")
+
+                    override fun onSourcesTouched() = note("sourcesTouched")
+
+                    override fun onAskSourcesAgain() = note("sourcesAgain")
                 },
             moments =
                 object : MomentActions {

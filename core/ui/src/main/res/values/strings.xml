@@ -16,4 +16,28 @@
     <string name="card_menu_remove">Remove</string>
     <string name="card_menu_add_to_list">Add to My List</string>
     <string name="card_menu_remove_from_continue">Remove from Continue Watching</string>
+
+    <!-- A list of sources: a title page's sheet and the player's panel. -->
+    <string name="sources_title">Sources</string>
+    <!-- %1$s is what they are sources of ("Dune: Part Two"). -->
+    <string name="sources_searching">%1$s · Looking for sources</string>
+    <plurals name="sources_found">
+        <item quantity="one">%1$s · %2$d found</item>
+        <item quantity="other">%1$s · %2$d found</item>
+    </plurals>
+    <string name="sources_nobody_has_it">No add-on has this yet</string>
+    <string name="sources_try_again">Try again</string>
+    <!-- The heading of the resolutions where they are a picker. -->
+    <string name="sources_resolution">Resolution</string>
+    <string name="sources_play_picks">Play picks this</string>
+    <string name="sources_playing_now">Playing now</string>
+    <string name="sources_ready">Ready to play</string>
+    <string name="sources_not_cached">Not cached, starts slower</string>
+    <string name="sources_from">From %1$s</string>
+    <!-- A release the connection can't carry: %1$d is the megabits a second it needs, %2$d what the connection gives. -->
+    <string name="sources_may_stall">May stall: needs about %1$d Mb/s, this connection gives about %2$d</string>
+    <!-- A release that opened a clip in place of the video, and how long the clip plays (%1$s: "0:30"). -->
+    <string name="sources_not_the_episode">Not the real episode</string>
+    <string name="sources_not_the_film">Not the real film</string>
+    <string name="sources_clip">%1$s clip</string>
 </resources>

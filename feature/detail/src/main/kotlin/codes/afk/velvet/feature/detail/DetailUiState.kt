@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.MetaPreview
-import codes.afk.velvet.core.ui.FileSize
+import codes.afk.velvet.core.ui.sources.SourcesUi
 import kotlinx.collections.immutable.ImmutableList
 
 // What a title's page shows. Only what the add-ons gave is here: a field they left out is null or empty, never made
@@ -161,80 +161,6 @@ internal data class MoreUi(
 
 /** A catalog (by its add-on's key, never its address) and the genre to open it on. */
 @Immutable internal data class SeeAllTarget(val catalog: CatalogKey, val genre: String)
-
-/**
- * The releases of one video: what Play starts, or the episode whose sources the viewer asked for ([videoId], which is
- * the state's record of which episode the open sheet is for). [subject] names it: "Dune: Part Two", "S2 · E3 · Who Is
- * Alive?", "Special 1".
- */
-@Immutable internal data class SourcesUi(val subject: String, val content: SourcesContent, val videoId: String? = null)
-
-/** What the list of sources shows. */
-@Immutable
-internal sealed interface SourcesContent {
-    /** Nothing has arrived yet (or there is nothing to play to ask about). */
-    data object Searching : SourcesContent
-
-    /**
-     * Releases to choose from, [found] in all. [filters] are All and each resolution present, with their counts; [rows]
-     * are those of the chosen filter, best first. [notices] ("No answer from Torrentio") say which add-ons failed
-     * without hiding the others; [isSearching] is true while others are still being asked.
-     */
-    data class Found(
-        val found: Int,
-        val filters: ImmutableList<SourceFilterUi>,
-        val rows: ImmutableList<SourceRowUi>,
-        val notices: ImmutableList<String>,
-        val isSearching: Boolean,
-    ) : SourcesContent
-
-    /** Every add-on answered and none has a release the player can open; [notices] say who did not answer. */
-    data class NoneFound(val notices: ImmutableList<String>) : SourcesContent
-
-    /** Every add-on that was asked failed to answer. */
-    data class Failed(val notices: ImmutableList<String>) : SourcesContent
-}
-
-/** A filter of the sources: "4K" and how many there are. */
-@Immutable
-internal data class SourceFilterUi(val filter: SourceFilter, val label: String, val count: Int, val selected: Boolean)
-
-/**
- * One release. [isPick] marks the one Play starts by itself: the first of them all, or, for a Resume, the release the
- * video last played on when it still can.
- */
-@Immutable
-internal data class SourceRowUi(
-    val key: String,
-    /** What it offers: "4K", "Dolby Vision", "Atmos". */
-    val badges: ImmutableList<String>,
-    val size: FileSize?,
-    /** The release's file name, without its extension. */
-    val name: String?,
-    val status: SourceStatus,
-    /** The service a ready release plays through ("RealDebrid"), else the add-on that offered it ("Torrentio"). */
-    val via: String,
-    val isPick: Boolean,
-    /** Set when the connection can't carry it: what it needs and what the connection gives. */
-    val stall: SourceStall? = null,
-)
-
-/**
- * A release that may stall on this connection: it needs about [needsMbps] megabits a second, which gives [givesMbps].
- */
-@Immutable internal data class SourceStall(val needsMbps: Int, val givesMbps: Int)
-
-/** Whether a release can start at once. */
-internal enum class SourceStatus {
-    /** "Ready to play": a service already has the file. */
-    Ready,
-
-    /** "Not cached, starts slower": a service must fetch the file first. */
-    NotCached,
-
-    /** Nothing says. */
-    Unknown,
-}
 
 /**
  * Play (or an episode, or a source) was chosen. While [Finding], the best release of [videoId] is being looked for,

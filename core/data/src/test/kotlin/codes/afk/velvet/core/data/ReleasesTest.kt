@@ -20,6 +20,7 @@ import codes.afk.velvet.core.testing.viewingLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -100,6 +101,18 @@ class ReleasesTest {
         )
 
         assertEquals(1, finder.ranked(ContentType.Movie, "tt1").size)
+    }
+
+    @Test
+    fun `what is offered comes as the add-ons answer, in the one ranking, until all have`() = runTest {
+        preferences.update { it.copy(playback = it.playback.copy(quality = PreferredQuality.FullHd)) }
+        streams.respond("tt1", streamResults(aio, first), streamResults(aio, first, second))
+
+        val offered = finder.offered(ContentType.Movie, "tt1").toList()
+
+        assertEquals(listOf(1, 2), offered.map { it.ranked.size })
+        assertEquals(finder.ranked(ContentType.Movie, "tt1"), offered.last().ranked)
+        assertEquals(second.source, offered.last().ranked.first().stream.source)
     }
 
     @Test

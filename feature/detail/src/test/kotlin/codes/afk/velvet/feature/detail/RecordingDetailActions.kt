@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.sources.SourceFilter
 
 /** Records what a screen asked for, in order, as short words a test can compare. */
 internal class RecordingDetailActions : DetailActions {

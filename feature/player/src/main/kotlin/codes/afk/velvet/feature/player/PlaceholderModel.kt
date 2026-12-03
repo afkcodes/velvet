@@ -97,7 +97,7 @@ internal class PlaceholderModel(
         if (playing.choice !== movedTo) tried.clear()
         tried += playing.choice.stream.source
         services.logger.debug(TAG, "${wordsOf(opened, stated)} is a placeholder clip, not the video (${tried.size})")
-        services.placeholders.add(playing.choice)
+        services.placeholders.add(playing.choice, opened.duration)
         session.mark(placeholder = true)
         val at = session.wanted
         controller.discard()

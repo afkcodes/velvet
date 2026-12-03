@@ -8,9 +8,6 @@ private fun MutableStateFlow<Local>.showLockHint() {
     update { it.copy(lock = it.lock.copy(hintVisible = true), interactions = it.interactions + 1) }
 }
 
-/** No panel open, and none to go back to. */
-private fun Local.closed(): Local = copy(panel = PlayerPanel.None, panelFrom = PlayerPanel.None)
-
 /** Does [action] unless the screen is locked, which only shows the lock's hint. */
 private inline fun ControlsModel.unlessLocked(action: () -> Unit) {
     if (locked) local.showLockHint() else action()
@@ -50,9 +47,15 @@ internal class ControlsModel : ControlsActions {
         }
     }
 
-    /** Back from a panel to the one it was opened from, or closed when it was opened by itself. */
+    /**
+     * Back from a panel to the one it was opened from, or closed when it was opened by itself. About, which the sources
+     * go back to, is itself More's.
+     */
     override fun onPanelBack() {
-        local.update { it.copy(panel = it.panelFrom, panelFrom = PlayerPanel.None, interactions = it.interactions + 1) }
+        local.update {
+            val from = if (it.panelFrom == PlayerPanel.About) PlayerPanel.Menu else PlayerPanel.None
+            it.copy(panel = it.panelFrom, panelFrom = from, interactions = it.interactions + 1)
+        }
     }
 
     override fun onClosePanel() {

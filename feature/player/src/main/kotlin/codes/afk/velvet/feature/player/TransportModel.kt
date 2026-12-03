@@ -7,13 +7,14 @@ import kotlinx.coroutines.flow.update
 
 /**
  * The playback commands the viewer gives by touch or remote. A locked screen ignores them all. A track picked here is
- * the viewer's own pick, which [picks] remembers for the title.
+ * the viewer's own pick, which [picks] remembers for the title; another release is the sources' to play.
  */
 internal class TransportModel(
     private val controller: PlayerController,
     private val controls: ControlsModel,
     private val picks: PickMemory,
-) : TransportActions {
+    sources: SourcesActions,
+) : TransportActions, SourcesActions by sources {
     private inline fun unlessLocked(action: () -> Unit) {
         if (!controls.locked) action()
     }

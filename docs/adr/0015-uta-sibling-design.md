@@ -194,7 +194,8 @@ the architect, to whom they delegated the rest, decided:
 The owner liked the chapters' list on the app's sheet (`SheetTitle` and `SheetChoices`) but not its fog: that sheet
 frosts the pages, which hold no film, so the film showed through it sharp. #81 moved the chapters into More's popover;
 the owner then directed the opposite (2026-11-28):
-- **Every menu of the phone's player is the app's sheet**: Speed, Fit and More, each thing More opens (Chapters, Sleep
+- **Every menu of the phone's player is the app's sheet**: Speed, Fit (since 2026-12-03 in More, with Sources in its
+  place on the bar) and More, each thing More opens (Chapters, Sleep
   timer, Audio delay, Subtitle delay, About this release; Stats for nerds puts the sheet away and shows the stats), and
   the two side panels, Subtitles & Audio and Episodes. The phone's popovers (`.pop`) and side panels (`.ppanel`, with
   their lit edge, shadow and dim) are gone; the 2026-11-23 amendment's side panels and the 2026-11-24 amendment's "the
@@ -306,3 +307,21 @@ for the phone's player, the sheet's place, the held frost and the sheet's tint a
   8.3 ms of 120 Hz, against 10 at the median before; the window is still damaged whole (#87). The position's ticks
   draw nothing while a menu is up (the times are away), and nowhere change what a screen reader reads (#88): the times
   are drawn, and the scrub bar says the position, to the 10 seconds while the film plays.
+
+## Amendment: the player's Sources (2026-12-03)
+The owner approved a mock of switching sources while watching (`mock-sources`: the bar, the panel, the panel scrolled).
+- **The phone's options bar** is Episodes, Subtitles, Audio, Speed, Sources (`RemixIcon.Layers`), Next and More. Fit is
+  More's "Picture" row, saying the one set ("Fit"), and opens the panel it did. Where the buttons don't all fit (a font
+  scale of 1.3, where the bar with Fit already lost More), each stands without what it is set to ("English", "Atmos",
+  "1×"), so none is lost; at the mock's size nothing changes.
+- **The Sources panel** is the player's own (the side panel in landscape, the sheet upright), its name set as the other
+  panels' (22/26, where the mock drew 18/22) with "Who Is Alive? · 6 found" under it, and the rows exactly the title
+  page's (`SourcesBody`). The release playing is in the pick's raised card, "PLAYING NOW" and an 18 dp tick at the line's
+  end. A placeholder's badges and size are at 45 % and its name at 60 %, as the mock has them; what it is said to be is
+  never dimmed.
+- **Contrast.** On the film's lighter glass the mock's .55 words (a name, a unit, the service, a count) would be 3.7:1
+  over a white frame, so they are the sheet's quiet ink there, secondary, as every panel's are (`SheetInk`): 5.1:1 on the
+  glass, at least 4.6:1 in the card, where the sheen has gone down. The chosen resolution's count is primary on its lit
+  pill. `ContrastTest` pins them. On the pages' own sheets nothing changes.
+- **TV** has the title page's side panel and rows over the dimmed film, the one playing with the same eyebrow and tick;
+  its bottom row's "Choose another release" is now "Sources".

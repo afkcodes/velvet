@@ -125,14 +125,15 @@ private fun FailureKind.body(): Int =
     }
 
 /**
- * What went wrong and what to do: Try again where the same release may well work, and always Choose another release.
- * The first button takes focus.
+ * What went wrong and what to do: Try again where the same release may well work, and always Choose another release
+ * ([another], its requester). The first button takes focus.
  */
 @Composable
 internal fun ErrorPanel(
     kind: FailureKind,
     onRetry: () -> Unit,
     onChooseAnother: () -> Unit,
+    another: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -141,23 +142,33 @@ internal fun ErrorPanel(
     ) {
         BasicText(stringResource(kind.title()), style = VelvetTheme.typography.sectionTitle)
         BasicText(stringResource(kind.body()), style = VelvetTheme.typography.body.copy(color = VelvetColors.fg))
-        ErrorButtons(kind, onRetry, onChooseAnother)
+        ErrorButtons(kind, onRetry, onChooseAnother, another)
     }
 }
 
 @Composable
-private fun ErrorButtons(kind: FailureKind, onRetry: () -> Unit, onChooseAnother: () -> Unit) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestFocus() }
-    val retry = stringResource(R.string.player_retry)
-    val another = stringResource(R.string.player_streams)
+private fun ErrorButtons(
+    kind: FailureKind,
+    onRetry: () -> Unit,
+    onChooseAnother: () -> Unit,
+    another: FocusRequester,
+) {
+    val retry = remember { FocusRequester() }
+    LaunchedEffect(Unit) { (if (kind.canRetry) retry else another).requestFocus() }
+    val choose = stringResource(R.string.player_streams)
     Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
-        val firstModifier = Modifier.focusRequester(first)
+        val chooseModifier = Modifier.focusRequester(another).testTag("player:another")
         if (kind.canRetry) {
-            TvButton(retry, onRetry, firstModifier.testTag("player:retry"), ButtonStyle.Primary)
-            TvButton(another, onChooseAnother, Modifier.testTag("player:another"))
+            val tryAgain = stringResource(R.string.player_retry)
+            TvButton(
+                tryAgain,
+                onRetry,
+                Modifier.focusRequester(retry).testTag("player:retry"),
+                ButtonStyle.Primary,
+            )
+            TvButton(choose, onChooseAnother, chooseModifier)
         } else {
-            TvButton(another, onChooseAnother, firstModifier.testTag("player:another"), ButtonStyle.Primary)
+            TvButton(choose, onChooseAnother, chooseModifier, ButtonStyle.Primary)
         }
     }
 }

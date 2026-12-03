@@ -57,7 +57,7 @@ private val PictureInPicture = PhoneLook(false, null, upNext = false, buffering 
 internal fun phoneLookOf(state: PlayerUiState): PhoneLook = if (state.pip) PictureInPicture else fullScreenLookOf(state)
 
 private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
-    val moment = momentOf(state)
+    val moment = momentShown(state)
     val free = state.leavesTheControlsTheirPlace(moment)
     val controls = state.controlsVisible && free
     val upNext = state.upNext != null && !state.controlsVisible && free
@@ -65,6 +65,12 @@ private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
     val glass = controls || moment != null || upNext || buffering != null || state.hasGlassOfItsOwn
     return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), glass, free && state.isFitOrFill)
 }
+
+/** The moments whose "Choose another" opens the sources: they step away while the panel is up, as the controls do. */
+private val ChoosingAnother = setOf(Moment.Failed, Moment.NoSound)
+
+private fun momentShown(state: PlayerUiState): Moment? =
+    momentOf(state).takeUnless { it in ChoosingAnother && state.sheetPanel != null }
 
 /** Whether the picture stands as one of the two a pinch goes between. */
 private val PlayerUiState.isFitOrFill: Boolean
@@ -116,7 +122,7 @@ internal enum class OptionKey {
     Subtitles,
     Audio,
     Speed,
-    Fit,
+    Sources,
     More,
 }
 
@@ -130,8 +136,9 @@ internal val PlayerPanel.option: OptionKey?
             PlayerPanel.Audio,
             PlayerPanel.AudioDelay -> OptionKey.Audio
             PlayerPanel.Speed -> OptionKey.Speed
-            PlayerPanel.Fit -> OptionKey.Fit
+            PlayerPanel.Sources -> OptionKey.Sources
             PlayerPanel.Menu,
+            PlayerPanel.Fit,
             PlayerPanel.Sleep,
             PlayerPanel.Chapters,
             PlayerPanel.Cast,

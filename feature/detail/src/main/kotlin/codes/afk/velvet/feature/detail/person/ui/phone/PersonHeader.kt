@@ -34,6 +34,7 @@ import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.core.ui.PersonPhoto
+import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.person.PersonActions
 import codes.afk.velvet.feature.detail.person.PersonContent
@@ -144,7 +145,7 @@ internal fun PersonFailed(
         modifier.fillMaxSize().padding(top = PhotoTop + PhotoSize).testTag("person:failed"),
     ) {
         GlassPillButton(
-            stringResource(R.string.detail_try_again),
+            stringResource(UiR.string.sources_try_again),
             RemixIcon.Refresh,
             actions::onRetry,
             stage,

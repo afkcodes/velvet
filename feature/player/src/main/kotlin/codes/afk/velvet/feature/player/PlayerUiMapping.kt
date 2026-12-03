@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.playback.PlayerState
+import codes.afk.velvet.core.ui.sources.SourcesUi
 import kotlinx.collections.immutable.toImmutableList
 
 /** Nothing has played yet and nothing is wrong or waiting for an answer: what is starting is what to show. */
@@ -53,6 +54,7 @@ internal fun uiStateOf(
             upNext = local.upNext,
             stillWatching = local.stillWatching,
             episodes = local.episodes.takeIf { local.panel == PlayerPanel.Episodes },
+            sources = local.sources?.let { SourcesUi(local.headline?.title ?: title, it) },
             tuning = local.tuning,
             sound = SoundUi(local.tuning.nightMode, local.tuning.dialogueBoost, engine.audioPassthrough),
             lock = local.lock,

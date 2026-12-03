@@ -3,27 +3,11 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.ui.fileSizeOf
 import codes.afk.velvet.core.ui.releaseBadges
-import java.util.Locale
-
-/** Debrid and Usenet services as their own name spells them; the Search API names them in lower case. */
-private val ServiceNames =
-    mapOf(
-        "realdebrid" to "RealDebrid",
-        "alldebrid" to "AllDebrid",
-        "torbox" to "TorBox",
-        "premiumize" to "Premiumize",
-        "debridlink" to "Debrid-Link",
-        "easydebrid" to "EasyDebrid",
-        "offcloud" to "Offcloud",
-        "pikpak" to "PikPak",
-        "easynews" to "Easynews",
-    )
+import codes.afk.velvet.core.ui.sources.serviceName
 
 /** The service the release plays from ("RealDebrid"), as it spells itself; null when nothing says. */
-private fun serviceOf(release: Release): String? {
-    val service = release.availability.service?.trim()?.takeIf { it.isNotEmpty() }
-    return service?.let { ServiceNames[it.lowercase(Locale.ROOT)] ?: it.replaceFirstChar(Char::titlecase) }
-}
+private fun serviceOf(release: Release): String? =
+    release.availability.service?.trim()?.takeIf { it.isNotEmpty() }?.let(::serviceName)
 
 private fun addonOf(release: Release): String? = release.addon.manifest.name.takeIf { it.isNotBlank() }
 

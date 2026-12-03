@@ -24,6 +24,10 @@ public object SheetInk {
     internal val segmentRest: Color
         @Composable @ReadOnlyComposable get() = if (overFilm()) VelvetColors.fg2 else VelvetColors.chrome2
 
+    /** The count on the segment chosen: secondary, or primary over the film, where the lit pill is lighter. */
+    internal val segmentCountChosen: Color
+        @Composable @ReadOnlyComposable get() = if (overFilm()) VelvetColors.fg else VelvetColors.fg2
+
     /** Whether the sheet the words stand on is the player's over its film. */
     @Composable
     @ReadOnlyComposable

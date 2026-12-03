@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player
 
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerState
+import codes.afk.velvet.core.ui.sources.SourcesContent
 
 /**
  * The parts of the screen's state the ViewModel's models own, apart from what the engine reports. Every model changes
@@ -29,6 +30,8 @@ internal data class Local(
     val upNext: UpNextUi? = null,
     val stillWatching: StillWatchingUi? = null,
     val episodes: EpisodesUi? = null,
+    /** The releases of what plays, while the Sources panel is open (see [SourcesModel]). */
+    val sources: SourcesContent? = null,
     val tuning: TuningUi = TuningUi(),
     val gesture: GestureUi? = null,
     /** Skip intro or recap, while the playhead is inside such a chapter. */
@@ -60,6 +63,9 @@ internal data class Local(
     /** Counts touches, so each one starts the hide timer again and the "still watching?" count over. */
     val interactions: Int = 0,
 )
+
+/** No panel open, and none to go back to. */
+internal fun Local.closed(): Local = copy(panel = PlayerPanel.None, panelFrom = PlayerPanel.None)
 
 /** Whether the film plays with the controls away, as [engine] reports it: a note over the film is in view then. */
 internal fun Local.showsOnlyFilm(engine: PlayerState): Boolean =

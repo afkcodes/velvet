@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.stringResource
 import codes.afk.velvet.core.designsystem.component.SheetBack
@@ -15,6 +14,7 @@ import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
+import codes.afk.velvet.feature.player.ui.lastOf
 
 /** What the phone's sheet is about while [panel] is open, so a test can tell which sheet is up. */
 internal fun sheetTag(panel: PlayerPanel): String = "player:sheet:${panel.name}"
@@ -32,6 +32,7 @@ internal val PlayerUiState.sheetPanel: PlayerPanel?
             PlayerPanel.About -> panel.takeIf { about != null }
             PlayerPanel.Cast -> panel.takeIf { cast != null }
             PlayerPanel.Episodes -> panel.takeIf { episodes != null }
+            PlayerPanel.Sources -> panel.takeIf { sources != null }
             PlayerPanel.Audio,
             PlayerPanel.Subtitles,
             PlayerPanel.Menu,
@@ -92,7 +93,10 @@ private class Parts(val head: @Composable () -> Unit, val body: @Composable () -
 private fun titled(@StringRes title: Int, back: SheetBack?, body: @Composable () -> Unit) =
     Parts({ SheetTitle(stringResource(title), back = back) }, body)
 
-/** The sheet [panel] shows: More, Subtitles & Audio and the episodes here, a single setting in [settingSheet]. */
+/**
+ * The sheet [panel] shows: More, Subtitles & Audio, the episodes and the sources here, a single setting in
+ * [settingSheet].
+ */
 private fun sheetParts(panel: PlayerPanel, latest: State<PlayerUiState>, actions: PlayerActions, back: SheetBack?) =
     when (panel) {
         PlayerPanel.Episodes ->
@@ -100,6 +104,7 @@ private fun sheetParts(panel: PlayerPanel, latest: State<PlayerUiState>, actions
                 head = { lastOf(latest.value.episodes)?.let { EpisodesHead(it, actions) } },
                 body = { lastOf(latest.value.episodes)?.let { EpisodeList(it, actions) } },
             )
+        PlayerPanel.Sources -> sourcesParts(latest, actions, back)
         PlayerPanel.Menu -> titled(R.string.player_more, back) { MoreActions(latest.value, actions) }
         PlayerPanel.Audio,
         PlayerPanel.Subtitles ->
@@ -108,6 +113,12 @@ private fun sheetParts(panel: PlayerPanel, latest: State<PlayerUiState>, actions
             }
         else -> settingSheet(panel, latest, actions)?.let { titled(it.title, back, it.body) }
     }
+
+private fun sourcesParts(latest: State<PlayerUiState>, actions: PlayerActions, back: SheetBack?) =
+    Parts(
+        head = { lastOf(latest.value.sources)?.let { SourcesHead(it, back) } },
+        body = { lastOf(latest.value.sources)?.let { SourcesList(it, actions.transport) } },
+    )
 
 /** A sheet under its name ([title]): a setting's choices, a delay's stepper, what the release is. */
 private class Titled(@param:StringRes val title: Int, val body: @Composable () -> Unit)
@@ -132,17 +143,3 @@ private fun settingSheet(panel: PlayerPanel, latest: State<PlayerUiState>, actio
         PlayerPanel.Cast -> Titled(R.string.player_cast) { CastList(latest.value.cast) }
         else -> null
     }
-
-/** What was last given, kept so a sheet going down shows what it showed. Plain: composition writes it. */
-private class Kept<T : Any>(var value: T?)
-
-/**
- * [value], or what it last was while it is null: the episodes are cleared as their panel closes, and the sheet that
- * showed them goes down as it was.
- */
-@Composable
-private fun <T : Any> lastOf(value: T?): T? {
-    val kept = remember { Kept<T>(null) }
-    if (value != null) kept.value = value
-    return kept.value
-}

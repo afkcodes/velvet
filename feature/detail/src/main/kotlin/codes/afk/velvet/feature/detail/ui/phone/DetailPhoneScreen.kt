@@ -46,6 +46,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.HeroLookBaking
+import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.core.ui.tabBarClearance
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.DetailUiState
@@ -191,7 +192,7 @@ private fun LazyListScope.episodes(
         val nothing = (starting as? Starting.NothingToPlay)?.videoId == episode.videoId
         EpisodeRow(
             episode,
-            notice = if (nothing) stringResource(R.string.detail_nobody_has_it) else null,
+            notice = if (nothing) stringResource(UiR.string.sources_nobody_has_it) else null,
             stage = stage,
             onPlay = { actions.onPlayEpisode(episode.videoId) },
             onSources = { onSources(episode.videoId) },
@@ -212,7 +213,7 @@ private fun FailedMessage(actions: DetailActions) {
             BasicText(stringResource(R.string.detail_failed_title), style = type.pageTitle)
             BasicText(stringResource(R.string.detail_failed_body), style = type.body)
             PhoneButton(
-                stringResource(R.string.detail_try_again),
+                stringResource(UiR.string.sources_try_again),
                 actions::onRetry,
                 Modifier.fillMaxWidth().testTag("btn:retry"),
                 style = ButtonStyle.Primary,

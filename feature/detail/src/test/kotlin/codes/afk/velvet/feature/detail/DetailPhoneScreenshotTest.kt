@@ -13,6 +13,7 @@ import codes.afk.velvet.core.designsystem.frost.bakeRoomGrain
 import codes.afk.velvet.core.testing.ScreenshotTest
 import codes.afk.velvet.core.testing.allowWindowBlurs
 import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.ui.sources.SourcesContent
 import codes.afk.velvet.feature.detail.preview.DetailSamples
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

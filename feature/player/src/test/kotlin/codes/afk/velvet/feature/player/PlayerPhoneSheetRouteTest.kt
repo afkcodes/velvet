@@ -141,7 +141,7 @@ internal class PlayerPhoneSheetRouteTest : PlayerViewModelTestBase() {
     @Test
     fun aPullTowardsTheEdgePutsThePanelAway() {
         open()
-        tap("player:open-fit")
+        tap("player:open-speed")
         compose.mainClock.advanceTimeBy(SETTLE_MS)
 
         compose.onNodeWithTag("sheet").performTouchInput { swipeRight(startX = left + 10f, endX = right) }

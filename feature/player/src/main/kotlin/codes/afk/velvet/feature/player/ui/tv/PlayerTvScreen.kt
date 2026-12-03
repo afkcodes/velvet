@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -79,9 +80,9 @@ private val PanelEdge = VelvetSpacing.tvEdge
 /**
  * The player on TV, driven by the remote. With the controls hidden every key shows them, Left and Right seek and OK
  * plays and pauses ([tvKeyAction]); with them shown the arrows move between the buttons, and holding OK on a jump goes
- * to the previous or next chapter. Up goes to the buttons that open the subtitles, the audio, the chapters and the
- * playback info. Back closes the panel, then the controls, then leaves (the route handles it). Focus is explicit: on
- * Play when the controls appear, on the screen itself when they go.
+ * to the previous or next chapter. Up goes to the buttons that open the subtitles, the audio, the chapters, the
+ * playback info and the sources. Back closes the panel, then the controls, then leaves (the route handles it). Focus is
+ * explicit: on Play when the controls appear, on the screen itself when they go.
  */
 @Composable
 internal fun PlayerTvScreen(
@@ -95,7 +96,7 @@ internal fun PlayerTvScreen(
     val controlsShown = state.controlsVisible
     val targets = remember { FocusTargets() }
     val root = targets.root
-    ControlsFocus(controlsShown, panelOpen, wantTracks, targets)
+    ControlsFocus(state, wantTracks, targets)
     Box(
         modifier
             .fillMaxSize()
@@ -132,7 +133,8 @@ internal fun PlayerTvScreen(
         ) {
             TvControls(state, live, actions, targets)
         }
-        Overlays(state, actions, targets.stepDown)
+        Overlays(state, actions, targets)
+        TvSources(state, actions)
     }
 }
 
@@ -155,14 +157,16 @@ private class WantTracks {
 }
 
 /**
- * The places focus is sent to: the screen itself, Play and the first of the track buttons; and the step down's offer,
- * which Up from the buttons reaches.
+ * The places focus is sent to: the screen itself, Play and the first of the track buttons; the button that opens the
+ * sources (the bottom row's, or the failure's "Choose another release" while that stands in its place); and the step
+ * down's offer, which Up from the buttons reaches.
  */
 @Stable
 internal class FocusTargets {
     val root = FocusRequester()
     val play = FocusRequester()
     val tracks = FocusRequester()
+    val sources = FocusRequester()
     val stepDown = FocusRequester()
 }
 
@@ -175,14 +179,30 @@ internal class ChapterHint {
     @get:StringRes var text: Int? by mutableStateOf(null)
 }
 
+/** The panel that was open last, whose button focus goes back to. Plain: an effect writes it. */
+private class LastPanel(var panel: PlayerPanel = PlayerPanel.None)
+
 /**
- * Focus follows the controls: onto Play (or the track buttons after Up) when they appear, onto the screen when they go.
+ * Focus follows the controls: onto Play (or the track buttons after Up) when they appear or a failure is over, onto the
+ * screen when they go, and back onto the button that opened the sources when their panel closes. A failure takes focus
+ * itself, onto its first button.
  */
 @Composable
-private fun ControlsFocus(controlsShown: Boolean, panelOpen: Boolean, wantTracks: WantTracks, targets: FocusTargets) {
-    LaunchedEffect(controlsShown, panelOpen) {
+private fun ControlsFocus(state: PlayerUiState, wantTracks: WantTracks, targets: FocusTargets) {
+    val controlsShown = state.controlsVisible
+    val failed = state.playback is PlaybackUi.Failed
+    val last = remember { LastPanel() }
+    LaunchedEffect(controlsShown, state.panel, failed) {
+        val closed = last.panel
+        last.panel = state.panel
         when {
-            panelOpen -> Unit
+            state.panel != PlayerPanel.None -> Unit
+            closed == PlayerPanel.Sources -> {
+                // A frame later, when the panel has let focus go.
+                withFrameNanos {}
+                targets.sources.requestFocus()
+            }
+            failed -> Unit
             controlsShown -> {
                 (if (wantTracks.value) targets.tracks else targets.play).requestFocus()
                 wantTracks.value = false
@@ -193,7 +213,7 @@ private fun ControlsFocus(controlsShown: Boolean, panelOpen: Boolean, wantTracks
 }
 
 @Composable
-private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, stepDownFocus: FocusRequester) {
+private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, targets: FocusTargets) {
     val playback = state.playback
     if (!state.controlsVisible) {
         when (playback) {
@@ -221,14 +241,15 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, step
     Note(
         state,
         actions,
-        stepDownFocus,
+        targets.stepDown,
         Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
     )
     if (playback is PlaybackUi.Failed) {
         ErrorPanel(
             playback.kind,
             actions.transport::onRetry,
-            actions.leave::onChooseAnother,
+            actions::openSources,
+            targets.sources,
             Modifier.align(Alignment.Center),
         )
     }
@@ -285,6 +306,8 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
         PlayerPanel.SubtitleDelay,
         PlayerPanel.About,
         PlayerPanel.Cast,
+        // In the side panel of its own (`TvSources`).
+        PlayerPanel.Sources,
         PlayerPanel.None -> Unit
     }
 }

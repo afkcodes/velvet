@@ -30,6 +30,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvCircleIconButton
 import codes.afk.velvet.core.ui.LogoImage
+import codes.afk.velvet.core.ui.R as UiR
+import codes.afk.velvet.core.ui.sources.SourceBadges
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.DetailUiState
 import codes.afk.velvet.feature.detail.PlayStatus
@@ -37,7 +39,6 @@ import codes.afk.velvet.feature.detail.PlayUi
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.TitleAction
 import codes.afk.velvet.feature.detail.TitleUi
-import codes.afk.velvet.feature.detail.ui.SourceBadges
 
 // The TV Title mock's `.tcopy`: 48 in, 52 down, 400 wide; the logo at most 300 by 90, anchored at its bottom left.
 private val CopyTop = 52.dp
@@ -100,7 +101,7 @@ internal fun TvTitleCopy(
         ) {
             TvCircleIconButton(
                 RemixIcon.Layers,
-                stringResource(R.string.detail_sources),
+                stringResource(UiR.string.sources_title),
                 onSources,
                 Modifier.focusRequester(focus.sources).testTag("btn:sources"),
             )
@@ -180,7 +181,7 @@ private fun TvUnderPlay(play: PlayUi, modifier: Modifier = Modifier) {
     val type = VelvetTheme.typography.resumeLine
     if (play.status == PlayStatus.NothingToPlay) {
         BasicText(
-            "${stringResource(R.string.detail_nobody_has_it)} · ${stringResource(R.string.detail_try_again)}",
+            "${stringResource(UiR.string.sources_nobody_has_it)} · ${stringResource(UiR.string.sources_try_again)}",
             modifier,
             style = type,
         )

@@ -24,6 +24,7 @@ import codes.afk.velvet.core.playback.StyledRun
 import codes.afk.velvet.core.playback.SubtitleCue
 import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
+import codes.afk.velvet.core.ui.sources.SourceFilter
 import codes.afk.velvet.feature.player.ChapterJump
 import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.ControlsActions
@@ -42,6 +43,7 @@ import codes.afk.velvet.feature.player.ResumePrompt
 import codes.afk.velvet.feature.player.ScreenSide
 import codes.afk.velvet.feature.player.SleepChoice
 import codes.afk.velvet.feature.player.SoundUi
+import codes.afk.velvet.feature.player.SourcesActions
 import codes.afk.velvet.feature.player.StepDownUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TransportActions
@@ -176,7 +178,17 @@ private object NoControls : ControlsActions {
     override fun onPictureInPicture(on: Boolean) = Unit
 }
 
-private object NoTransport : TransportActions {
+private object NoSources : SourcesActions {
+    override fun onSourceFilter(filter: SourceFilter) = Unit
+
+    override fun onChooseSource(key: String) = Unit
+
+    override fun onSourcesTouched() = Unit
+
+    override fun onAskSourcesAgain() = Unit
+}
+
+private object NoTransport : TransportActions, SourcesActions by NoSources {
     override fun onTogglePlayPause() = Unit
 
     override fun onSeekBy(deltaMs: Long) = Unit

@@ -104,7 +104,7 @@ internal fun SoundNoticeCard(
         Pills {
             LightPill(
                 stringResource(R.string.player_choose_another),
-                actions.leave::onChooseAnother,
+                actions::openSources,
                 Modifier.testTag("player:another"),
                 RemixIcon.Layers,
             )
@@ -132,7 +132,7 @@ private fun FailurePills(kind: FailureKind, hasNext: Boolean, actions: PlayerAct
                 )
                 FrostPill(
                     another,
-                    actions.leave::onChooseAnother,
+                    actions::openSources,
                     picture,
                     Modifier.testTag("player:another"),
                     RemixIcon.Layers,
@@ -146,14 +146,13 @@ private fun FailurePills(kind: FailureKind, hasNext: Boolean, actions: PlayerAct
                 )
                 FrostPill(
                     another,
-                    actions.leave::onChooseAnother,
+                    actions::openSources,
                     picture,
                     Modifier.testTag("player:another"),
                     RemixIcon.Layers,
                 )
             }
-            else ->
-                LightPill(another, actions.leave::onChooseAnother, Modifier.testTag("player:another"), RemixIcon.Layers)
+            else -> LightPill(another, actions::openSources, Modifier.testTag("player:another"), RemixIcon.Layers)
         }
     }
 }

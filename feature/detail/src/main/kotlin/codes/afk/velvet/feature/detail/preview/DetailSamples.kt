@@ -6,6 +6,14 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.ui.FileSize
+import codes.afk.velvet.core.ui.sources.SourceCard
+import codes.afk.velvet.core.ui.sources.SourceFilter
+import codes.afk.velvet.core.ui.sources.SourceFilterUi
+import codes.afk.velvet.core.ui.sources.SourceRowUi
+import codes.afk.velvet.core.ui.sources.SourceStall
+import codes.afk.velvet.core.ui.sources.SourceStatus
+import codes.afk.velvet.core.ui.sources.SourcesContent
+import codes.afk.velvet.core.ui.sources.SourcesUi
 import codes.afk.velvet.feature.detail.AboutUi
 import codes.afk.velvet.feature.detail.DetailUiState
 import codes.afk.velvet.feature.detail.EpisodeProgress
@@ -17,13 +25,6 @@ import codes.afk.velvet.feature.detail.PlayStatus
 import codes.afk.velvet.feature.detail.PlayUi
 import codes.afk.velvet.feature.detail.SeasonUi
 import codes.afk.velvet.feature.detail.SeeAllTarget
-import codes.afk.velvet.feature.detail.SourceFilter
-import codes.afk.velvet.feature.detail.SourceFilterUi
-import codes.afk.velvet.feature.detail.SourceRowUi
-import codes.afk.velvet.feature.detail.SourceStall
-import codes.afk.velvet.feature.detail.SourceStatus
-import codes.afk.velvet.feature.detail.SourcesContent
-import codes.afk.velvet.feature.detail.SourcesUi
 import codes.afk.velvet.feature.detail.TitleAction
 import codes.afk.velvet.feature.detail.TitleUi
 import kotlinx.collections.immutable.persistentListOf
@@ -185,7 +186,17 @@ internal object DetailSamples {
         via: String = "RealDebrid",
         pick: Boolean = false,
         stall: SourceStall? = null,
-    ) = SourceRowUi(key, badges.toImmutableList(), FileSize(size, "GB"), name, status, via, pick, stall)
+    ) =
+        SourceRowUi(
+            key,
+            badges.toImmutableList(),
+            FileSize(size, "GB"),
+            name,
+            status,
+            via,
+            SourceCard.PlayPicks.takeIf { pick },
+            stall,
+        )
 
     val movie =
         DetailUiState.Loaded(

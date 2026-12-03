@@ -12,9 +12,10 @@ import kotlinx.coroutines.launch
 /**
  * Opens the video again at the second the viewer is at, with the audio and subtitles they chose: the one way the player
  * moves to other media mid-film. A refused link is opened again, or played from its fresh link ([LinkRecoveryModel]); a
- * release the connection can't keep up with gives way to a lighter one ([StepDownModel]). [mark] notes where the viewer
- * is and what they hear and read; [reopen] and [swap] go back there, and once the new media has its tracks the viewer's
- * choices are put back. One move at a time: a new one cancels the last one's putting back.
+ * release the connection can't keep up with gives way to a lighter one ([StepDownModel]), and any to the one the viewer
+ * chooses ([SourcesModel]). [mark] notes where the viewer is and what they hear and read; [reopen] and [swap] go back
+ * there, and once the new media has its tracks the viewer's choices are put back. One move at a time: a new one cancels
+ * the last one's putting back, and takes it over when that media never came to have its tracks.
  */
 internal class SameSecond(
     private val controller: PlayerController,
@@ -28,7 +29,7 @@ internal class SameSecond(
     /** Notes the second the viewer is at and the tracks playing, for the next [reopen] or [swap]. */
     fun mark() {
         atMs = controller.currentPositionMs()
-        picks = trackPickOf(controller.state.value)
+        picks = trackPickOf(controller.state.value) ?: picks.takeIf { restoring?.isActive == true }
     }
 
     /** Opens what is playing again at the marked second. */
@@ -37,9 +38,9 @@ internal class SameSecond(
         restoreTracks()
     }
 
-    /** Plays [release] in place of what is playing, from the marked second; [stepDown] as [PlayerSession.swap] says. */
-    suspend fun swap(release: Release, stepDown: Boolean = false) {
-        session.swap(release, atMs, stepDown)
+    /** Plays [release] in place of what is playing, from the marked second; [reason] as [PlayerSession.swap] says. */
+    suspend fun swap(release: Release, reason: SwapReason) {
+        session.swap(release, atMs, reason)
         restoreTracks()
     }
 

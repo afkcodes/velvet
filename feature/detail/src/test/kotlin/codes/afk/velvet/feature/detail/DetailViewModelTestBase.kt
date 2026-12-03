@@ -33,6 +33,7 @@ import codes.afk.velvet.core.testing.startLookups
 import codes.afk.velvet.core.testing.subtitle
 import codes.afk.velvet.core.testing.viewingLoader
 import codes.afk.velvet.core.ui.ArtworkAnalysis
+import codes.afk.velvet.core.ui.sources.SourcesContent
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
