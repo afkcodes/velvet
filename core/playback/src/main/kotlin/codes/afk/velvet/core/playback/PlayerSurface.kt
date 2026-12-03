@@ -37,7 +37,8 @@ import kotlinx.coroutines.flow.map
  * In Fit, a film encoded with bars in its frame is drawn so that its picture ([PlayerController.pictureArea]) is what
  * fits the screen whole: just large enough that the bars go past the screen's edges and the picture never does, easing
  * there on [pictureMotion] once the area is known. A frame with no bars, or whose picture is as wide as the screen
- * already, is drawn as it is. The other fits lay out the whole frame.
+ * already, is drawn as it is. The other fits lay out the whole frame. While [zoom] holds the picture between Fit and
+ * Fill (a pinch), it is laid out there, the surface itself at each size in between, as Fill lays it out.
  *
  * The surface is a `SurfaceView`, which is what HDR, Dolby Vision and frame-rate matching need, and Velvet's own, so
  * its picture can be sampled for its bars and, with [frames], copied for the glass over it (see [VideoFrames]). A
@@ -51,12 +52,13 @@ public fun PlayerSurface(
     fit: PictureFit = PictureFit.Fit,
     frames: VideoFrames? = null,
     pictureMotion: AnimationSpec<Float> = snap(),
+    zoom: PictureZoom? = null,
 ) {
     val engine = controller as? ExoPlayerController
     val window = LocalWindowInfo.current
     when (engine) {
         null -> Box(modifier.background(Color.Black))
-        else -> VideoSurface(engine, fit, frames, pictureMotion, modifier.laidOutFor(engine, window))
+        else -> VideoSurface(engine, fit, frames, pictureMotion, zoom, modifier.laidOutFor(engine, window))
     }
     if (engine != null) SideEffect { engine.pictureLayout.fit = fit }
 }
@@ -79,13 +81,15 @@ private fun VideoSurface(
     fit: PictureFit,
     frames: VideoFrames?,
     motion: AnimationSpec<Float>,
+    zoom: PictureZoom?,
     modifier: Modifier = Modifier,
 ) {
     val player = engine.mediaPlayer
     val presentation = rememberPresentationState(player)
     val area by engine.pictureArea.collectAsState()
     val frame = presentation.videoSizeDp?.toPixels(LocalDensity.current) ?: Size.Zero
-    val placement = rememberFramePlacement(frame, area, fit, motion)
+    val placement = rememberFramePlacement(frame, area, fit, motion, zoom)
+
     var view by remember { mutableStateOf<SurfaceView?>(null) }
     Box(modifier.background(Color.Black)) {
         AndroidView(

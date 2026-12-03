@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import codes.afk.velvet.core.designsystem.motion.PressScale
@@ -32,7 +31,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
  * coroutine or layer.
  *
  * @param scale how far it goes ([PressScale]): a card goes less than a button, a row not at all (see [rowPress]).
- * @param haptic only for the primary affirmative actions (Play, My List), never on navigation or a row.
+ * @param haptic [velvetTap], only for the primary affirmative actions (Play, My List), never on navigation or a row.
  * @param contentDescription what a screen reader calls it; it replaces the words inside when read out.
  */
 @Composable
@@ -87,7 +86,7 @@ public fun Modifier.pressable(
             val feedback = LocalHapticFeedback.current
             remember(feedback, onClick) {
                 {
-                    feedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    feedback.velvetTap()
                     onClick()
                 }
             }

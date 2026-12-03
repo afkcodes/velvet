@@ -15,6 +15,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PictureFit
+import codes.afk.velvet.core.playback.PictureZoom
 import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.PlayerSurface
@@ -47,9 +48,11 @@ private class ControllerLive(
     private val controller: PlayerController,
     private val frames: VideoFrames?,
 ) : PlayerLive {
+    override val zoom = PictureZoom()
+
     @Composable
     override fun Video(fit: PictureFit, modifier: Modifier) {
-        PlayerSurface(controller, modifier, fit, frames, PictureMotion)
+        PlayerSurface(controller, modifier, fit, frames, PictureMotion, zoom)
     }
 
     @Composable

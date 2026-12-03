@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -79,6 +80,9 @@ internal fun PlayerPhoneScreen(
     val chrome = remember(glass) { PhoneChrome(glass) }
     // In landscape a menu's panel stands over the film's end: the subtitles keep to the film beside it.
     val beside = remember(sheet) { MenuBeside(sheet) }
+    val pinch = rememberPinchZoom(live.zoom, state.tuning.fit, actions.tuning::onSetFit)
+    // The picture-in-picture window has the film as its fit says, whatever the fingers were doing.
+    LaunchedEffect(pinch, state.pip) { if (state.pip) pinch.drop() }
     CompositionLocalProvider(LocalSheet provides sheet) {
         Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
             live.Video(state.tuning.fit, Modifier.fillMaxSize())
@@ -99,7 +103,7 @@ internal fun PlayerPhoneScreen(
             SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance, beside = beside)
 
             // A touch on the film usually brings glass: its first copy of the film is taken as the finger comes down.
-            TouchLayer(state, levels, actions, glass, onFingerDown = live::prepareStill)
+            TouchLayer(state, levels, actions, glass, pinch.takeIf { look.pinches }, onFingerDown = live::prepareStill)
             Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
                 // Going, they are already gone for a screen reader: a menu over them is all there is to read.
                 val going = !look.controls
