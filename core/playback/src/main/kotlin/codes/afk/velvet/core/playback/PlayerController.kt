@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
  * the main looper. A controller plays one thing at a time; [prepare] replaces what was prepared. After [release] the
  * controller is dead, and its flows stop updating.
  */
-public interface PlayerController {
+public interface PlayerController : TrackChoices {
     /** Where playback is, and the tracks of the current media. Changes only when something a screen shows changes. */
     public val state: StateFlow<PlayerState>
 
@@ -65,20 +65,29 @@ public interface PlayerController {
     /** Seeks forward by [deltaMs], or back when it is negative, staying within the media. */
     public fun seekBy(deltaMs: Long)
 
-    /** Plays the audio track [id] from the current [PlayerState.audioTracks]. Overrides the preferred languages. */
-    public fun selectAudioTrack(id: TrackId)
-
-    /** Shows the subtitle track [id] from the current [PlayerState.subtitleTracks], or none when [id] is null. */
-    public fun selectSubtitleTrack(id: TrackId?)
-
     /** Applies [adjustments] now and to everything prepared after it. */
     public fun adjust(adjustments: PlaybackAdjustments)
 
     /** After a [PlaybackStatus.Error] that offers [Recovery.RETRY]: tries again from the position where it stopped. */
     public fun retry()
 
+    /**
+     * What was prepared isn't what it was said to be: stops it at once, so nothing more of it is seen or heard, and
+     * drops what the storage buffer keeps of it, so opening it again asks its link anew. Nothing is prepared after.
+     */
+    public fun discard()
+
     /** Releases the decoders, the media session and the connection. Call it when leaving the player. */
     public fun release()
+}
+
+/** The viewer's choices among the tracks of the current media. */
+public interface TrackChoices {
+    /** Plays the audio track [id] from the current [PlayerState.audioTracks]. Overrides the preferred languages. */
+    public fun selectAudioTrack(id: TrackId)
+
+    /** Shows the subtitle track [id] from the current [PlayerState.subtitleTracks], or none when [id] is null. */
+    public fun selectSubtitleTrack(id: TrackId?)
 }
 
 /**

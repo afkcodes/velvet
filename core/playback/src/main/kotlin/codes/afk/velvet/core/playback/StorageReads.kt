@@ -46,6 +46,9 @@ internal class ReadCursor {
         sized.value = key to pieceBytes
     }
 
+    /** How large the file stored under [key] is, as its server said; null while it isn't known. */
+    fun fileBytes(key: String?): Long? = claims.value?.takeIf { it.key == key && it.length != Claim.UNKNOWN }?.length
+
     private val handover = ReentrantLock()
     private val letGo = handover.newCondition()
     private val writing = mutableSetOf<Piece>()

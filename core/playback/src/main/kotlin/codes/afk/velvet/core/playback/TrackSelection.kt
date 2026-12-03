@@ -16,7 +16,8 @@ import java.util.Locale
  * apply to a kind of track the viewer hasn't touched.
  */
 @OptIn(UnstableApi::class)
-internal class TrackSelection(private val player: ExoPlayer, private val locale: Locale = Locale.getDefault()) {
+internal class TrackSelection(private val player: ExoPlayer, private val locale: Locale = Locale.getDefault()) :
+    TrackChoices {
     private var preferredAudioLanguages: List<String> = emptyList()
     private var preferredSubtitleLanguages: List<String> = emptyList()
     private var pickedSubtitles: PickedSubtitles? = null
@@ -58,12 +59,12 @@ internal class TrackSelection(private val player: ExoPlayer, private val locale:
         }
     }
 
-    fun selectAudio(id: TrackId) {
+    override fun selectAudioTrack(id: TrackId) {
         audioChosenByViewer = true
         applyAudio(id)
     }
 
-    fun selectSubtitle(id: TrackId?) {
+    override fun selectSubtitleTrack(id: TrackId?) {
         subtitleChosenByViewer = true
         applySubtitle(id?.let(SubtitleChoice::Track) ?: SubtitleChoice.Off)
     }

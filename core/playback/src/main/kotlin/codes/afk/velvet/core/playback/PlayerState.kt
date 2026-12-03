@@ -30,6 +30,12 @@ public sealed interface PlaybackStatus {
  */
 public data class Chapter(val startMs: Long, val title: String? = null)
 
+/**
+ * The media as one file: not a stream that adapts (HLS, DASH), and not a live one. [sizeBytes] is how large its server
+ * says it is; null while unknown, and for a file the storage buffer doesn't read.
+ */
+public data class MediaFile(val sizeBytes: Long?)
+
 /** Everything a screen needs to draw the player, as one immutable value. */
 public data class PlayerState(
     val status: PlaybackStatus = PlaybackStatus.Idle,
@@ -56,6 +62,8 @@ public data class PlayerState(
      * night mode and dialogue boost do nothing to it. False while it is decoded here, and until its output opens.
      */
     val audioPassthrough: Boolean = false,
+    /** The file prepared; null for a stream that adapts or is live. */
+    val file: MediaFile? = null,
 )
 
 /**
