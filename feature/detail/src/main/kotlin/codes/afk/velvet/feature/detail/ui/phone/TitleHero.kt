@@ -40,10 +40,13 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.HeroLogo
+import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.core.ui.TitleLogoHeight
 import codes.afk.velvet.core.ui.TitleLogoWidth
 import codes.afk.velvet.core.ui.hasSettled
 import codes.afk.velvet.core.ui.rememberHeroLogo
+import codes.afk.velvet.core.ui.sources.NothingLine
+import codes.afk.velvet.core.ui.sources.SourceBadges
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.DetailUiState
 import codes.afk.velvet.feature.detail.PlayStatus
@@ -51,7 +54,6 @@ import codes.afk.velvet.feature.detail.PlayUi
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.TitleAction
 import codes.afk.velvet.feature.detail.TitleUi
-import codes.afk.velvet.feature.detail.ui.SourceBadges
 import kotlinx.collections.immutable.ImmutableList
 
 // The mock's `.tcopy`: the words stand 66 dp above the hero's foot, 20 in from its sides, centred, where Home's do.
@@ -178,7 +180,7 @@ private fun HeroActions(
     ) {
         GlassCircleButton(
             RemixIcon.Layers,
-            stringResource(R.string.detail_sources),
+            stringResource(UiR.string.sources_title),
             onSources,
             stage,
             Modifier.testTag("btn:sources"),
@@ -217,7 +219,7 @@ private fun PlayButton(play: PlayUi?, actions: DetailActions, stage: Backdrop) {
 @Composable
 private fun UnderPlay(play: PlayUi, actions: DetailActions, modifier: Modifier = Modifier) {
     if (play.status == PlayStatus.NothingToPlay) {
-        NothingLine(actions, modifier)
+        NothingLine(actions::onRetry, modifier)
         return
     }
     val line = play.line ?: return

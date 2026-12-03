@@ -31,6 +31,8 @@ import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.core.ui.label
+import codes.afk.velvet.core.ui.sources.SourceFilter
+import codes.afk.velvet.core.ui.sources.SourceFilterUi
 import codes.afk.velvet.feature.detail.preview.DetailSamples
 import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 import kotlinx.collections.immutable.toPersistentList

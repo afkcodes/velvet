@@ -7,9 +7,9 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.sources.SourceFilter
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.SeeAllTarget
-import codes.afk.velvet.feature.detail.SourceFilter
 import codes.afk.velvet.feature.detail.TitleAction
 import codes.afk.velvet.feature.detail.TitleLinks
 import codes.afk.velvet.feature.detail.ui.phone.DetailPhoneScreen

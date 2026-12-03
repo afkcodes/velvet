@@ -6,6 +6,7 @@ import codes.afk.velvet.core.data.playedReleaseOf
 import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.StreamSource
 import codes.afk.velvet.core.testing.watchedTitle
+import codes.afk.velvet.core.ui.sources.key
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope

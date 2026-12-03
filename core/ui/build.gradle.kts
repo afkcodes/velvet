@@ -6,8 +6,10 @@ plugins {
 
 android { namespace = "codes.afk.velvet.core.ui" }
 
-// The components speak in design-system and model types, and in immutable lists, so consumers see all three.
+// The components speak in design-system and model types, in immutable lists and (a list of sources) in releases, so
+// consumers see all four.
 dependencies {
+    api(projects.core.addons)
     api(projects.core.designsystem)
     api(projects.core.model)
     api(libs.kotlinx.collections.immutable)

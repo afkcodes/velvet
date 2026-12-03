@@ -6,6 +6,8 @@ import codes.afk.velvet.core.data.ResumeMatch
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.WatchedTitle
+import codes.afk.velvet.core.ui.sources.SourceFilter
+import codes.afk.velvet.core.ui.sources.key
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

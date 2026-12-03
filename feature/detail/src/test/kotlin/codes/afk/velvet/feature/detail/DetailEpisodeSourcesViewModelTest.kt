@@ -5,6 +5,8 @@ import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.Video
+import codes.afk.velvet.core.ui.sources.SourceFilter
+import codes.afk.velvet.core.ui.sources.SourcesContent
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.awaitCancellation

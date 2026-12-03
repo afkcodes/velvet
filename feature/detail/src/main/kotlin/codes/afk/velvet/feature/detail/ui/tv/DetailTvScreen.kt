@@ -42,11 +42,14 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvSidePanel
 import codes.afk.velvet.core.ui.ArtworkDecoding
+import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.sources.SourcesContent
+import codes.afk.velvet.core.ui.sources.TvSourcesActions
+import codes.afk.velvet.core.ui.sources.TvSourcesPanel
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.DetailUiState
 import codes.afk.velvet.feature.detail.R
-import codes.afk.velvet.feature.detail.SourcesContent
 import codes.afk.velvet.feature.detail.ui.rememberMenuItems
 
 // The TV Title mock's `.art`: 760 by 470 at the top right, anchored 60 % 30 %.
@@ -149,11 +152,13 @@ private fun TvTitlePage(page: DetailUiState.Loaded, actions: DetailActions, open
         backdrop = backdrop,
         entry = pick.takeIf { found?.rows?.firstOrNull()?.isPick == true },
     ) {
-        TvSourcesPanel(page.sources, actions, pick) { key ->
-            // The release is taken before the panel goes: closing it hands the list back to Play.
-            actions.onChooseSource(key)
-            close(Panel.Sources)
-        }
+        // The release is taken before the panel goes: closing it hands the list back to Play.
+        val told =
+            TvSourcesActions(actions::onSourceFilter, actions::onRetry) { key ->
+                actions.onChooseSource(key)
+                close(Panel.Sources)
+            }
+        TvSourcesPanel(page.sources, open = panel == Panel.Sources, pick, told)
     }
     TvSidePanel(open = panel == Panel.Menu, onClose = { close(Panel.Menu) }, backdrop = backdrop) {
         TvMenuPanel(page.title.name, menu) { item ->
@@ -226,7 +231,7 @@ private fun TvFailed(actions: DetailActions) {
         BasicText(stringResource(R.string.detail_failed_title), style = type.pageTitle)
         BasicText(stringResource(R.string.detail_failed_body), style = type.body)
         TvButton(
-            stringResource(R.string.detail_try_again),
+            stringResource(UiR.string.sources_try_again),
             actions::onRetry,
             Modifier.focusRequester(retry).testTag("btn:retry"),
             style = ButtonStyle.Primary,

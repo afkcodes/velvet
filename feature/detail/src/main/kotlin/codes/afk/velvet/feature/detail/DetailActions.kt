@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.detail
 import androidx.compose.runtime.Stable
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.ui.sources.SourceFilter
 
 /** Where a title's page leads: other titles, their catalog, and the people in it. */
 internal interface TitleLinks {

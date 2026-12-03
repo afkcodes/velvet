@@ -2,6 +2,8 @@ package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.ui.sources.SourcesContent
+import codes.afk.velvet.core.ui.sources.SourcesUi
 import java.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 

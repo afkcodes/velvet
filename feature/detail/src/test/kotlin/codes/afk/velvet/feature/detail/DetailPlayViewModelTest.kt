@@ -10,6 +10,10 @@ import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.Transport
 import codes.afk.velvet.core.testing.subtitle
+import codes.afk.velvet.core.ui.sources.SourceFilter
+import codes.afk.velvet.core.ui.sources.SourceStall
+import codes.afk.velvet.core.ui.sources.SourceStatus
+import codes.afk.velvet.core.ui.sources.SourcesContent
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation

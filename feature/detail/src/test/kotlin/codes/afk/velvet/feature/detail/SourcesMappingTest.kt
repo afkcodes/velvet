@@ -11,6 +11,13 @@ import codes.afk.velvet.core.testing.FakePlaybackCapabilities
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.searchResult
 import codes.afk.velvet.core.ui.FileSize
+import codes.afk.velvet.core.ui.sources.SourceFilter
+import codes.afk.velvet.core.ui.sources.SourceFilterUi
+import codes.afk.velvet.core.ui.sources.SourceStall
+import codes.afk.velvet.core.ui.sources.SourceStatus
+import codes.afk.velvet.core.ui.sources.SourcesContent
+import codes.afk.velvet.core.ui.sources.key
+import codes.afk.velvet.core.ui.sources.serviceName
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
