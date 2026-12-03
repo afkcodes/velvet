@@ -6,8 +6,13 @@ import kotlin.math.floor
 import kotlin.math.min
 
 /**
- * This order (the usual one, see [rankReleases]) fitted to the connection, run by run of releases equal in whether they
- * can start at once and whether they play here (see [FitOrder]). Unchanged while the speed is unknown.
+ * This order (the usual one, see [rankReleases]) fitted to the connection, run by run of releases on one [Footing]:
+ * equal in whether their size can be the video's, whether they can start at once, whether they play here and whether
+ * they state a size (see [FitOrder]). Unchanged while the speed is unknown.
+ *
+ * The stated size is part of it because a release that states none has no known bitrate, and an unknown bitrate fits:
+ * in one run with the others, it would be put before every one that doesn't fit. So is a size too small: it fits any
+ * speed.
  *
  * A run of releases that [may need a download][Described.mayNeedDownload] (nothing says whether they are ready, and
  * their add-on plays through a debrid service) keeps its order whatever the speed: such add-ons list the ready releases
@@ -31,8 +36,8 @@ internal fun List<Ranked>.fittedTo(viewing: Viewing, device: PlaybackCapabilitie
     return result
 }
 
-private val Ranked.run: Triple<Int, Boolean, Boolean>
-    get() = Triple(described.availability.rank, described.fit.wontPlay, described.mayNeedDownload)
+private val Ranked.run: Pair<Footing, Boolean>
+    get() = described.footing to described.mayNeedDownload
 
 /** A release with what fitting it to the connection weighs: how this screen shows it, and which version it is. */
 private class Candidate(

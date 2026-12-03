@@ -50,9 +50,10 @@ internal fun resumedOf(resume: ResumeMatch, dead: Set<String>): Release? =
 
 /**
  * What Play starts for [target] once its [sources] are decided: for a Resume, the release its video last played on when
- * [resume] found it (see [resumedOf]); else Play's pick, passing over the releases found [dead] for the next that
- * [qualifies] (for that video) to be got ready. Null before that, while a Resume still waits for its release's add-on,
- * with nothing to start, or when what Play starts is already known dead (nothing left to get ready).
+ * [resume] found it (see [resumedOf]); else Play's pick of [VideoSources.forPlay], passing over the releases found
+ * [dead] for the next that [qualifies] (for that video) to be got ready. Null before that, while a Resume still waits
+ * for its release's add-on, with nothing to start, or when what Play starts is already known dead (nothing left to get
+ * ready).
  */
 internal fun playStartOf(
     target: PlayTarget?,
@@ -66,7 +67,7 @@ internal fun playStartOf(
     val gone = dead.of(target.videoId)
     val release =
         resumedOf(resume, gone)
-            ?: playPick(decided.releases, gone) { qualifies(it, target.videoId) }?.takeIf { it.key !in gone }
+            ?: playPick(decided.forPlay, gone) { qualifies(it, target.videoId) }?.takeIf { it.key !in gone }
     return release?.let { PlayStart(target.videoId, it, target.progress?.resumeAtMs ?: 0) }
 }
 
@@ -89,12 +90,12 @@ constructor(
             playbackRequestOf(choiceOf(release, videoId, ""), null, 0)?.let(warmer::keeps) == true
 
     /**
-     * What Play picks of [found] (see [playPick]), passing over the releases its warm-up found [dead]; for a Resume,
-     * the release its video last played on when [resume] found it (see [resumedOf]).
+     * What Play picks of [found] (see [playPick]), passing over its placeholders and the releases its warm-up found
+     * [dead]; for a Resume, the release its video last played on when [resume] found it (see [resumedOf]).
      */
     fun pick(found: VideoSources, dead: DeadReleases, resume: ResumeMatch = NoResume): Release? =
         resumedOf(resume, dead.of(found.videoId))
-            ?: playPick(found.releases, dead.of(found.videoId)) { qualifies(it, found.videoId) }
+            ?: playPick(found.forPlay, dead.of(found.videoId)) { qualifies(it, found.videoId) }
 
     /**
      * Gets [start] of the title called [title] ready, and returns once it is done or stopped: true when its release

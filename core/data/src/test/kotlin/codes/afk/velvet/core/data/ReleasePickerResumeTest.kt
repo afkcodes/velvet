@@ -42,6 +42,7 @@ class ReleasePickerResumeTest {
             TimeSource.Monotonic,
             choices,
             logger,
+            Placeholders(),
         )
     private val aio = addon("AIOStreams", isAiostreams = true)
     private val other = addon("Other")

@@ -34,6 +34,7 @@
     <string name="player_error_unsupported_body">Its format is not supported here. Choose another release.</string>
     <string name="player_error_decoder_title">Playback failed</string>
     <string name="player_error_decoder_body">The decoder or the sound output stopped. Trying again often helps.</string>
+    <string name="player_error_placeholders_body">The sources Velvet tried only had placeholder clips.</string>
     <string name="player_error_unknown_title">Something went wrong</string>
     <string name="player_error_unknown_body">Playback stopped. Try again, or choose another release.</string>
     <string name="player_key_ok">OK</string>
@@ -87,6 +88,8 @@
     <string name="player_switched_to_lighter">Switched to a lighter %1$s to keep playing</string>
     <string name="player_switch_to">Switch to %1$s to keep playing</string>
     <string name="player_switch_to_lighter">Switch to a lighter %1$s to keep playing</string>
+    <string name="player_not_the_film">That source wasn’t the real film. Playing the next one.</string>
+    <string name="player_not_the_episode">That source wasn’t the real episode. Playing the next one.</string>
     <string name="player_hold_to_unlock">Hold to unlock</string>
     <string name="player_keep_watching">Keep watching</string>
     <string name="player_done">I’m done</string>

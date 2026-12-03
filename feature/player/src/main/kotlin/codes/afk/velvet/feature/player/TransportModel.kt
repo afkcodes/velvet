@@ -27,7 +27,7 @@ internal class TransportModel(
             }
             else -> controller.play()
         }
-        controls.local.update { it.copy(interactions = it.interactions + 1, resume = null) }
+        controls.local.update { it.answering(if (it.resume != null) StartAt.Resume else it.answered) }
     }
 
     override fun onSeekBy(deltaMs: Long) = unlessLocked {
@@ -43,12 +43,12 @@ internal class TransportModel(
     }
 
     override fun onResume() = unlessLocked {
-        controls.local.update { it.copy(resume = null, interactions = it.interactions + 1) }
+        controls.local.update { it.answering(StartAt.Resume) }
         controller.play()
     }
 
     override fun onStartOver() = unlessLocked {
-        controls.local.update { it.copy(resume = null, interactions = it.interactions + 1) }
+        controls.local.update { it.answering(StartAt.Beginning) }
         controller.seekTo(0)
         controller.play()
     }

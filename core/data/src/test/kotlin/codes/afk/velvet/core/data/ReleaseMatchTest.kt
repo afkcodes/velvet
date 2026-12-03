@@ -110,7 +110,7 @@ class ReleaseMatchTest {
         streams.respond("tt1", streamResults(aio, stream("other", bingeGroup = "z"), fresh))
 
         val again =
-            ReleaseFinder(streams, viewingLoader(), FakePlaybackCapabilities(), Dispatchers.Unconfined)
+            ReleaseFinder(streams, viewingLoader(), FakePlaybackCapabilities(), Dispatchers.Unconfined, Placeholders())
                 .again(ContentType.Movie, "tt1", failed)
 
         assertEquals(fresh.source, again?.stream?.source)

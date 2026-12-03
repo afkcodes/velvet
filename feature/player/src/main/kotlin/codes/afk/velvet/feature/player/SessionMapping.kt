@@ -25,6 +25,10 @@ internal fun resumePromptOf(info: VideoInfo?, fallbackTitle: String, positionMs:
     )
 }
 
+/** The viewer touched the player, and answered the resume prompt when it was up: the film plays from [answer]. */
+internal fun Local.answering(answer: StartAt?): Local =
+    copy(resume = null, answered = answer, interactions = interactions + 1)
+
 /**
  * The state for a video that has just been started in a release that is [about]: nothing played yet, nothing offered,
  * nothing failed, no next episode known yet.
@@ -41,6 +45,9 @@ internal fun Local.freshFor(starting: StartingUi, about: ReleaseAboutUi?): Local
         failure = null,
         linkStage = LinkStage.Fresh,
         silentAccepted = false,
+        answered = null,
+        placeholder = PlaceholderStage.None,
+        placeholderNote = null,
         upNext = null,
         stillWatching = null,
         episodes = null,

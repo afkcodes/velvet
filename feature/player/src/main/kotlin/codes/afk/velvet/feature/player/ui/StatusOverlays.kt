@@ -102,7 +102,8 @@ private fun FailureKind.title(): Int =
         FailureKind.Network -> R.string.player_error_network_title
         FailureKind.LinkExpired,
         FailureKind.FileMissing,
-        FailureKind.SourceUnavailable -> R.string.player_error_source_title
+        FailureKind.SourceUnavailable,
+        FailureKind.OnlyPlaceholders -> R.string.player_error_source_title
         FailureKind.CorruptMedia -> R.string.player_error_corrupt_title
         FailureKind.UnsupportedFormat -> R.string.player_error_unsupported_title
         FailureKind.DecoderFailure -> R.string.player_error_decoder_title
@@ -119,6 +120,7 @@ private fun FailureKind.body(): Int =
         FailureKind.CorruptMedia -> R.string.player_error_corrupt_body
         FailureKind.UnsupportedFormat -> R.string.player_error_unsupported_body
         FailureKind.DecoderFailure -> R.string.player_error_decoder_body
+        FailureKind.OnlyPlaceholders -> R.string.player_error_placeholders_body
         FailureKind.Unknown -> R.string.player_error_unknown_body
     }
 

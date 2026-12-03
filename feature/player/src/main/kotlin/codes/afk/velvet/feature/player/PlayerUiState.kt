@@ -29,6 +29,9 @@ internal enum class FailureKind(val canRetry: Boolean) {
 
     /** A decoder or the audio output failed while running. */
     DecoderFailure(canRetry = true),
+
+    /** Every release the player opened was a placeholder clip ("not available"), and it has no other to open itself. */
+    OnlyPlaceholders(canRetry = false),
     Unknown(canRetry = true),
 }
 
@@ -206,6 +209,8 @@ internal data class PlayerUiState(
     val skip: SkipUi? = null,
     /** The notice that the player stepped down to keep playing, or the pill offering to; null otherwise. */
     val stepDown: StepDownUi? = null,
+    /** The note that the player went past a placeholder clip to the next release; null otherwise. */
+    val placeholderNote: PlaceholderNoteUi? = null,
     /** The video's chapters (marked on the seek bar, listed to jump to) and the one playing; none for most files. */
     val chapters: ChaptersUi = ChaptersUi(),
     /**

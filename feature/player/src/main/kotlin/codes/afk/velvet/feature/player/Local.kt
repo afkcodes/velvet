@@ -1,5 +1,8 @@
 package codes.afk.velvet.feature.player
 
+import codes.afk.velvet.core.playback.PlaybackStatus
+import codes.afk.velvet.core.playback.PlayerState
+
 /**
  * The parts of the screen's state the ViewModel's models own, apart from what the engine reports. Every model changes
  * its own fields through [kotlinx.coroutines.flow.MutableStateFlow.update]; the screen's state is built from this and
@@ -32,6 +35,12 @@ internal data class Local(
     val skip: SkipUi? = null,
     /** The video's chapters, and the one the playhead is in (see [ChapterModel]). */
     val chapters: ChaptersUi = ChaptersUi(),
+    /** What the viewer answered the resume prompt of the video started last: from where to play it; null before. */
+    val answered: StartAt? = null,
+    /** What becomes of a placeholder clip the player opened (see [PlaceholderModel]). */
+    val placeholder: PlaceholderStage = PlaceholderStage.None,
+    /** The note that the player went past one. */
+    val placeholderNote: PlaceholderNoteUi? = null,
     /** The step down's notice, or its offer (see [StepDownModel]). */
     val stepDown: StepDownUi? = null,
     /** The last step down made, for the stats. */
@@ -51,3 +60,7 @@ internal data class Local(
     /** Counts touches, so each one starts the hide timer again and the "still watching?" count over. */
     val interactions: Int = 0,
 )
+
+/** Whether the film plays with the controls away, as [engine] reports it: a note over the film is in view then. */
+internal fun Local.showsOnlyFilm(engine: PlayerState): Boolean =
+    !controlsVisible && engine.status == PlaybackStatus.Playing

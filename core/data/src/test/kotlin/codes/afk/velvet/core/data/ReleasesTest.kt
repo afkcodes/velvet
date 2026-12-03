@@ -40,6 +40,7 @@ class ReleasesTest {
             viewingLoader(preferences, meta = meta),
             FakePlaybackCapabilities(),
             Dispatchers.Unconfined,
+            Placeholders(),
         )
 
     @Test

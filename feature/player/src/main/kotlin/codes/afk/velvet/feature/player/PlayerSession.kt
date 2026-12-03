@@ -10,6 +10,7 @@ import codes.afk.velvet.core.data.ConnectionSpeedRepository
 import codes.afk.velvet.core.data.IntroTimingsRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.NetworkMonitor
+import codes.afk.velvet.core.data.Placeholders
 import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.ProgressRepository
@@ -71,6 +72,7 @@ constructor(
     val warmer: StartWarmer,
     val network: NetworkMonitor,
     val time: TimeSource.WithComparableMarks,
+    val placeholders: Placeholders,
 )
 
 /** Where a video starts. */
@@ -88,12 +90,16 @@ internal sealed interface StartAt {
      */
     data object Resume : StartAt
 
-    /** At [ms], playing at once: another release of the video that failed picks up where it stopped. */
+    /** At [ms], playing at once: another release of the video picks up where the last one stopped. */
     data class Position(val ms: Long) : StartAt
 
     /** At the beginning, playing at once: the next episode. */
     data object Beginning : StartAt
 }
+
+/** Starts [choice] for [videoId] at [at], replacing whatever is playing or still being started. */
+internal fun PlayerSession.begin(choice: ChosenStream, videoId: String, at: StartAt) =
+    beginFound(videoId, at) { choice }
 
 /** The video being played and the release it plays in. */
 internal data class PlayingVideo(
@@ -105,14 +111,16 @@ internal data class PlayingVideo(
      * rule 11); the next Resume plays the original, and steps down again if it must.
      */
     val resumeOn: Release? = choice.release,
+    /** The file opened is a placeholder clip, not the video (see [PlaceholderModel]): nothing of it is kept. */
+    val placeholder: Boolean = false,
 )
 
 /**
- * Starts videos on the controller, one after another: the one the viewer chose, another release of it when it failed,
- * the next episode, an episode picked from the list. Each start saves where the last one was, finds the saved place and
- * the add-ons' subtitles (from memory when they were asked for ahead), prepares at once, and plays, or (for a saved
- * place, when the viewer wants to be asked) waits for the viewer's answer. What the video is (its name, its episode) is
- * shown when it comes; the start never waits for it.
+ * Starts videos on the controller, one after another: the one the viewer chose, another release of it when it failed or
+ * was a placeholder, the next episode, an episode picked from the list. Each start saves where the last one was, finds
+ * the saved place and the add-ons' subtitles (from memory when they were asked for ahead), prepares at once, and plays,
+ * or (for a saved place, when the viewer wants to be asked) waits for the viewer's answer. What the video is (its name,
+ * its episode) is shown when it comes; the start never waits for it.
  *
  * Each start tells the engine what it took before prepare ([StartLead]), so the start's timeline runs from the viewer's
  * tap: the first from when its release was chosen and the player opened, the ones after from when they began.
@@ -131,6 +139,9 @@ internal class PlayerSession(
     /** What the viewer picked by hand in the title playing, as it was when its video started. */
     private var picked: TitleChoices? = null
     private var starting: Job? = null
+
+    /** Where what was prepared last was asked to start. */
+    private var asked: StartAt = StartAt.Beginning
     private val detail = scope.async(start = CoroutineStart.LAZY) { loadDetail() }
 
     /** When the player opened; the first start counts its opening until then, and later ones have none. */
@@ -156,13 +167,25 @@ internal class PlayerSession(
         else begin(choice, request.videoId, if (request.resume) StartAt.Resume else StartAt.Prompt)
     }
 
-    /** Starts [choice] for [videoId] at [at], replacing whatever is playing or still being started. */
-    fun begin(choice: ChosenStream, videoId: String, at: StartAt) {
+    /**
+     * Starts [videoId] at [at] in what [find] comes back with, replacing whatever is playing or still being started or
+     * found; nothing starts when it finds none.
+     */
+    fun beginFound(videoId: String, at: StartAt, find: suspend () -> ChosenStream?) {
         val begun = services.time.markNow()
         val openedAt = opened.also { opened = null }
         starting?.cancel()
-        starting = scope.launch { start(choice, videoId, at, Began(begun, openedAt)) }
+        starting = scope.launch { find()?.let { start(it, videoId, at, Began(begun, openedAt)) } }
     }
+
+    /**
+     * Where the viewer wants what plays to start, for another release to start there: their answer, once they gave it.
+     */
+    val wanted: StartAt
+        get() = if (asked == StartAt.Prompt) local.value.answered ?: asked else asked
+
+    /** What was opened is, or isn't, a [placeholder] clip. */
+    fun mark(placeholder: Boolean) = current.update { it?.copy(placeholder = placeholder) }
 
     /** When a start began, and when the player opened if it is the first. */
     private class Began(val at: ComparableTimeMark, val opened: ComparableTimeMark?)
@@ -176,7 +199,10 @@ internal class PlayerSession(
         saver.switchTo(videoId)
         services.chosen.set(choice)
         val release = choice.release
-        local.update { it.freshFor(StartingUi(null, null, null, release?.let(::releaseUiOf)), release?.let(::aboutOf)) }
+        // Another release of the same video: what the start screen says of the video stands.
+        val before = local.value.starting.takeIf { current.value?.videoId == videoId }
+        val about = StartingUi(before?.what, before?.logo, before?.backdrop, release?.let(::releaseUiOf))
+        local.update { it.freshFor(about, release?.let(::aboutOf)) }
         val info = async { withTimeoutOrNull(INFO_WAIT_MILLIS) { services.lookups.info(request.type, videoId) } }
         val saved = services.progress.progress(videoId).first()
         saved?.title?.let(saver::know)
@@ -189,6 +215,7 @@ internal class PlayerSession(
         addOnSubtitles = found
         picked = services.choices.choices.first().titles[titleIdOf(videoId)]
         val lead = leadOf(choice, began)
+        asked = at
         playbackRequestOf(choice, found, resumeAt ?: startOf(at), lead, picked)?.let(controller::prepare)
         current.value = PlayingVideo(videoId, choice)
         if (askAt != null) local.update { it.copy(resume = resumePromptOf(info.await(), request.title, askAt)) }
@@ -233,6 +260,7 @@ internal class PlayerSession(
 
     // The tracks heard and read are put back by SameSecond; the title's picks only start them as the first start did.
     private fun prepareAgain(choice: ChosenStream, positionMs: Long) {
+        asked = StartAt.Position(positionMs)
         playbackRequestOf(choice, addOnSubtitles, positionMs, picked = picked)?.let(controller::prepare)
     }
 

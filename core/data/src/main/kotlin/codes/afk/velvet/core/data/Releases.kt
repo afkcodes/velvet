@@ -3,6 +3,7 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.addons.PlayingRelease
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.lighterRelease
+import codes.afk.velvet.core.addons.opensWithoutFetching
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackCapabilities
@@ -25,7 +26,8 @@ public data class EpisodeRelease(val release: Release, val sameRelease: Boolean)
  * Finds the releases of a video again, mid-playback: another one when a release fails, the one an episode follows on
  * with, and a lighter one when the connection can't keep up. Asks every add-on (the same fan-out as the stream list)
  * and ranks what comes back with `rankReleases`, the order Play and the sources list use: the first is what Play
- * starts, the one after it is the next best. Ranking and choosing run off the main thread.
+ * starts, the one after it is the next best. What it chooses by itself is never a placeholder seen ([Placeholders])
+ * while there is another. Ranking and choosing run off the main thread.
  */
 public class ReleaseFinder
 @Inject
@@ -34,6 +36,7 @@ constructor(
     private val viewings: ViewingLoader,
     private val device: PlaybackCapabilities,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    private val placeholders: Placeholders,
 ) {
     /** The playable releases of [videoId], best first; empty when nobody answered in time. */
     public suspend fun ranked(type: ContentType, videoId: String): List<Release> {
@@ -59,8 +62,9 @@ constructor(
         val usual = viewings.viewing(type, videoId).first()
         val viewing =
             usual.copy(speedBps = speedBps, audioLanguages = heard?.let(::spellingsOf) ?: usual.audioLanguages)
+        val seen = placeholders.seen(videoId)
         return withContext(defaultDispatcher) {
-            lighterRelease(playing, latest.sources.answered, latest.details.described, viewing, device)
+            lighterRelease(playing, latest.sources.answered, latest.details.described, viewing, device) { it in seen }
         }
     }
 
@@ -71,9 +75,22 @@ constructor(
         return latest
     }
 
-    /** The best release of [videoId] other than the one at [failed]; null when there is none. */
-    public suspend fun alternativeTo(type: ContentType, videoId: String, failed: StreamSource): Release? =
-        ranked(type, videoId).firstOrNull { it.stream.source != failed }
+    /** The best release of [videoId] other than the one at [failed] and the placeholders seen; null when none is. */
+    public suspend fun alternativeTo(type: ContentType, videoId: String, failed: StreamSource): Release? {
+        val ranked = ranked(type, videoId)
+        val seen = placeholders.seen(videoId)
+        return ranked.firstOrNull { it.stream.source != failed && it !in seen }
+    }
+
+    /**
+     * The release to open by itself after those at [tried] turned out to be placeholders: the best other one of
+     * [videoId] that is not one seen and whose opening makes no service fetch anything. Null when there is none.
+     */
+    public suspend fun afterPlaceholders(type: ContentType, videoId: String, tried: List<StreamSource>): Release? {
+        val ranked = ranked(type, videoId)
+        val seen = placeholders.seen(videoId)
+        return ranked.firstOrNull { it.stream.source !in tried && it !in seen && it.opensWithoutFetching }
+    }
 
     /** The release [failed] again with a fresh link, when the add-ons still offer it (see [sameReleaseAs]). */
     public suspend fun again(type: ContentType, videoId: String, failed: ChosenStream): Release? =
@@ -81,10 +98,11 @@ constructor(
 
     /**
      * The release [videoId] follows on with: the first ranked one of the same [bingeGroup] when the add-ons offer it,
-     * else the first ranked. Null when no release can be played.
+     * else the first ranked, passing over the placeholders seen of it as Play does ([forPlay]). Null when no release
+     * can be played.
      */
     public suspend fun forEpisode(type: ContentType, videoId: String, bingeGroup: String?): EpisodeRelease? {
-        val releases = ranked(type, videoId)
+        val releases = ranked(type, videoId).forPlay(placeholders.seen(videoId))
         val same = bingeGroup?.let { group -> releases.firstOrNull { it.stream.hints.bingeGroup == group } }
         return (same ?: releases.firstOrNull())?.let { EpisodeRelease(it, sameRelease = same != null) }
     }
@@ -92,13 +110,14 @@ constructor(
 
 /**
  * This release as the player is handed it: with the viewer's language choices, ready for [ChosenStreamHolder]; [marks]
- * say when the start was asked for and the release chosen.
+ * say when the start was asked for and the release chosen, [byHand] that the viewer chose it from the sources.
  */
 public fun Release.toChosen(
     videoId: String,
     title: String,
     playback: PlaybackPreferences,
     marks: StartMarks? = null,
+    byHand: Boolean = false,
 ): ChosenStream =
     ChosenStream(
         videoId = videoId,
@@ -109,4 +128,5 @@ public fun Release.toChosen(
         preferredSubtitleLanguages = playback.subtitleLanguageCodes(),
         release = this,
         marks = marks,
+        byHand = byHand,
     )

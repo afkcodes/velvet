@@ -61,7 +61,15 @@ constructor(
 
     private val controller: PlayerController = controllerFactory.create(viewModelScope)
     private val saver =
-        ProgressSaver(controller, services.progress, request.videoId, request.type, request.title, ::rememberRelease)
+        ProgressSaver(
+            controller,
+            services.progress,
+            request.videoId,
+            request.type,
+            request.title,
+            ::rememberRelease,
+            ::playsVideo,
+        )
 
     /** The controls, panels and lock: what the touch and the remote do to the screen. */
     val controls = ControlsModel()
@@ -71,6 +79,7 @@ constructor(
     private val sameSecond = SameSecond(controller, session, viewModelScope)
     private val linkRecovery = LinkRecoveryModel(request, controller, services, session, sameSecond, local)
     private val stepDown = StepDownModel(request, controller, services, session, sameSecond, local)
+    private val placeholder = PlaceholderModel(request, controller, services, session, local)
     private val failure = FailureModel(request, controller, services, session, local, viewModelScope)
     private val upNext = UpNextModel(request, controller, services, session, local, viewModelScope)
     private val episodes =
@@ -145,6 +154,8 @@ constructor(
 
     init {
         session.startChosen()
+        // First of those that follow the engine, so nothing acts on a placeholder's length or end before it is known.
+        viewModelScope.launch { placeholder.run() }
         viewModelScope.launch { watchStatus() }
         viewModelScope.launch { controls.hideWhenIdle(controller.state.map { it.status == PlaybackStatus.Playing }) }
         viewModelScope.launch { controls.unlockWhenHeld() }
@@ -164,6 +175,9 @@ constructor(
         viewModelScope.launch { cast.run() }
         viewModelScope.launch { learnConnectionSpeed() }
     }
+
+    /** Whether what plays is the video, not a placeholder clip in its place. */
+    private fun playsVideo(): Boolean = session.playing.value?.placeholder != true
 
     /**
      * Keeps the release a Resume of [videoId] plays again, as its progress is saved: the one the viewer chose (or Play

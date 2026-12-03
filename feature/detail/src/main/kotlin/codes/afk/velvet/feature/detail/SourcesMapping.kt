@@ -2,7 +2,10 @@ package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.SeenPlaceholders
 import codes.afk.velvet.core.data.StreamResults
+import codes.afk.velvet.core.data.forPlay
+import codes.afk.velvet.core.data.without
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.key
@@ -31,8 +34,8 @@ private fun SourceFilter.admits(release: Release): Boolean =
 /**
  * What is known so far about the releases of [videoId]: the add-ons' [results] (null until the first answers), their
  * playable [releases] best first (see `rankReleases`), the best they offer ([summary], with captions once an add-on
- * offers subtitles), null while nothing playable has arrived, and the connection's usual speed they were ranked for
- * ([speedBps], null while it is unknown).
+ * offers subtitles), null while nothing playable has arrived, the connection's usual speed they were ranked for
+ * ([speedBps], null while it is unknown), and which of them opened only a placeholder clip ([placeholders]).
  */
 internal data class VideoSources(
     val videoId: String,
@@ -40,14 +43,19 @@ internal data class VideoSources(
     val releases: List<Release>,
     val summary: QualitySummary?,
     val speedBps: Long? = null,
+    val placeholders: SeenPlaceholders = SeenPlaceholders.None,
 ) {
     /** True once every add-on has answered or timed out. */
     val isComplete: Boolean
         get() = results?.sources?.isComplete == true
 
-    /** Whether Play can decide: it has a release, or it knows there is none. */
+    /** Whether Play can decide: it has a release that isn't a placeholder, or it knows no other comes. */
     val isDecided: Boolean
-        get() = releases.isNotEmpty() || isComplete
+        get() = releases.without(placeholders).isNotEmpty() || isComplete
+
+    /** What Play chooses among, best first: passing over the placeholders. */
+    val forPlay: List<Release>
+        get() = releases.forPlay(placeholders)
 
     /** The release of the row [key], if it is still in the list. */
     fun release(key: String): Release? = releases.firstOrNull { it.key == key }
@@ -67,7 +75,7 @@ internal fun badgesOf(sources: VideoSources?): ImmutableList<String> = qualityBa
 internal fun sourcesContentOf(
     sources: VideoSources?,
     filter: SourceFilter,
-    pick: String? = sources?.releases?.firstOrNull()?.key,
+    pick: String? = sources?.forPlay?.firstOrNull()?.key,
 ): SourcesContent {
     val answered = sources?.results?.sources?.answered ?: return SourcesContent.Searching
     val notices =

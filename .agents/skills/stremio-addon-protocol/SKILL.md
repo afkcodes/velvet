@@ -81,8 +81,10 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
 ## Ranking, tiers and device fit
 
 - One order of a video's releases: `rankReleases` in `:core:addons` (`StreamResults.ranked` in
-  `:core:data`). Ready to play first, then unknown, then not cached; then whether it plays here
-  (`fitOf`); then, for a title the viewer watches in a language they picked by hand that isn't
+  `:core:data`). A stated size too small to be a video of that runtime goes last of all
+  (`isTooSmallFor`). Then ready to play first, then unknown, then not cached; then whether it plays
+  here (`fitOf`); then those that state a size before those that state none; then, for a title the
+  viewer watches in a language they picked by hand that isn't
   Settings' (`Viewing.titleLanguage`), the releases that name it (`SpokenLanguage`; never one that
   may need a download); then the viewer's preferred quality (`distanceFrom`); then the add-ons' order
   and each add-on's own (AIOStreams' sort stands). Once the connection's usual speed is known
@@ -90,7 +92,8 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   order is fitted to it (`ConnectionOrder.kt`): a release fits when its bitrate (`bitrateOf`: the
   Search API's, else size over runtime) is at most 75 % of the speed, and speed never lowers quality
   beyond what the device can show and the connection forces. Speed never moves a release across
-  readiness, so a known uncached release is never picked over a ready one for being smaller. When
+  readiness, so a known uncached release is never picked over a ready one for being smaller, and
+  never puts one that states no size before one that does. When
   nothing says whether a release is ready but its add-on plays through a debrid service (another of
   its releases, or the Search API, names one; Easynews streams every file, so it doesn't count), speed
   never reorders those releases (`Described.mayNeedDownload`): such add-ons list the ready ones
@@ -101,6 +104,10 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   falls to the next. Never re-rank in a feature. There is no separate stream list. Stepping down mid-film
   (S4) chooses with `lighterRelease`, S1's `FitOrder` kept around the release playing; it never takes
   a release that isn't known ready from a debrid add-on.
+- Some links open a short placeholder clip ("not available", "downloading") instead of the video.
+  `isPlaceholder` (`:core:addons`) tells one once the file is open, only by strong signs, so that a
+  real video is never taken for one. The player leaves it for the next release, and `Placeholders`
+  (`:core:data`, in memory) keeps anything that picks by itself from picking it again.
 - A row that says nothing about its cache reads "From <add-on>", with no glyph.
 - Cached or not, the service, size and file name come from the Search API, else the add-ons'
   conventions: `availabilityOf`, `sizeOf` ("💾 24.6 GB"), `releaseNameOf`. Never from the link.

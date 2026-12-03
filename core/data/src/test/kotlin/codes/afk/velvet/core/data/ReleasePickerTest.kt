@@ -63,6 +63,7 @@ class ReleasePickerTest {
             TimeSource.Monotonic,
             choices,
             FakeLogger(),
+            Placeholders(),
         )
     private val aio = addon("AIOStreams", isAiostreams = true)
     private val torrentio = addon("Torrentio")
@@ -104,6 +105,7 @@ class ReleasePickerTest {
             TimeSource.Monotonic,
             choices,
             FakeLogger(),
+            Placeholders(),
         )
 
     private val phone =
@@ -157,6 +159,7 @@ class ReleasePickerTest {
                     TimeSource.Monotonic,
                     choices,
                     FakeLogger(),
+                    Placeholders(),
                 )
             // Over the title's 120 minutes: 60 GB is about 67 Mb/s, 12 GB about 13.
             val bigRemux = remux.copy(hints = remux.hints.copy(videoSize = 60_000_000_000))
@@ -186,6 +189,7 @@ class ReleasePickerTest {
                 TimeSource.Monotonic,
                 choices,
                 FakeLogger(),
+                Placeholders(),
             )
         preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
         val bigRemux = remux.copy(hints = remux.hints.copy(videoSize = 60_000_000_000))
@@ -219,6 +223,7 @@ class ReleasePickerTest {
                     TimeSource.Monotonic,
                     choices,
                     FakeLogger(),
+                    Placeholders(),
                 )
             preferences.update { it.copy(playback = PlaybackPreferences(audioLanguage = "en")) }
             val english = stream("[TB+] Show.S01E02.1080p.WEB-DL.English", url = "https://cdn.example.net/e.mkv")
@@ -295,6 +300,7 @@ class ReleasePickerTest {
             time,
             choices,
             FakeLogger(),
+            Placeholders(),
         )
 
     @Test

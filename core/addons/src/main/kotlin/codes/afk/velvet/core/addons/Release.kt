@@ -76,16 +76,19 @@ internal val ReleaseAvailability.rank: Int
  * only AIOStreams' own releases; [viewing] is what the viewer prefers and what the connection and the video allow.
  *
  * Only links the player can open count. They are ordered by, in turn:
- * 1. whether they can start at once: ready to play, then unknown, then not cached (it may take minutes, or never);
- * 2. whether they play here at all: those that can't ([PlaybackFit.WontPlay], see [fitOf]: no decoder for the codec or
+ * 1. whether the size they state can be a video of that runtime at all (see [isTooSmallFor]): those that can't go last
+ *    of all, whatever else they say;
+ * 2. whether they can start at once: ready to play, then unknown, then not cached (it may take minutes, or never);
+ * 3. whether they play here at all: those that can't ([PlaybackFit.WontPlay], see [fitOf]: no decoder for the codec or
  *    height, Dolby Vision 5 with no decoder) go behind those that can. This only orders: when nothing plays, the first
  *    still is picked;
- * 3. for a title the viewer watches in a language of their own picking ([Viewing.titleLanguage], a show watched in
+ * 4. whether they state a size: those that state none go behind those that do;
+ * 5. for a title the viewer watches in a language of their own picking ([Viewing.titleLanguage], a show watched in
  *    Hindi), whether the release names that language: those that do come first. A release that names none, and one that
  *    [may need a download][Described.mayNeedDownload] (only its add-on's order says whether it is ready), are never
  *    lifted;
- * 4. the viewer's preferred quality (see [distanceFrom]; with [PreferredQuality.Best] this changes nothing);
- * 5. the add-ons' order, and within an add-on its own order, which for AIOStreams is the owner's configured sort.
+ * 6. the viewer's preferred quality (see [distanceFrom]; with [PreferredQuality.Best] this changes nothing);
+ * 7. the add-ons' order, and within an add-on its own order, which for AIOStreams is the owner's configured sort.
  *
  * Then, among releases equal in all of the above and of the same height (an unsaid height is a height of its own),
  * those that play reduced ([PlaybackFit.Reduced]: Dolby Vision 7 as its HDR10 base layer, HDR on an SDR screen) move
@@ -93,13 +96,13 @@ internal val ReleaseAvailability.rank: Int
  * so a 4K release that loses its Dolby Vision still comes before a 1080p one the add-ons listed after it.
  *
  * Last, once the connection's sustained speed is known ([Viewing.speedBps]), the order is fitted to it within each run
- * of releases equal in 1 and 2 (see [fittedTo]): those whose bitrate the connection carries (see [fitsConnection]; an
+ * of releases equal in 1 to 4 (see [fittedTo]): those whose bitrate the connection carries (see [fitsConnection]; an
  * unknown bitrate fits) come first, and when the first release doesn't fit, the one that keeps most of what this screen
  * shows of it takes its place. Speed never lowers quality beyond what this device can show and the connection forces.
  * With the speed unknown, or every release fitting, the order is exactly as above. Speed never moves a release across
- * readiness, and never reorders releases whose readiness nothing says from an add-on that plays through a debrid
- * service ([Described.mayNeedDownload]): such an add-on lists the ready ones first, and a smaller one moved ahead could
- * be one the service must download first, which doesn't play.
+ * readiness or ahead of one that states a size it doesn't, and never reorders releases whose readiness nothing says
+ * from an add-on that plays through a debrid service ([Described.mayNeedDownload]): such an add-on lists the ready ones
+ * first, and a smaller one moved ahead could be one the service must download first, which doesn't play.
  */
 public fun rankReleases(
     answers: List<AddonResponse<List<Stream>>>,
@@ -113,8 +116,10 @@ public fun rankReleases(
         .map { Ranked(it, distanceFrom(viewing.quality, it.stream, it.detail), it.isIn(titleLanguage)) }
         .sortedWith(
             compareBy(
+                { it.described.tooSmall },
                 { it.described.availability.rank },
                 { it.described.fit.wontPlay },
+                { !it.described.statesSize },
                 { !it.inTitleLanguage },
                 { it.distance },
             )
@@ -137,11 +142,20 @@ private fun Described.isIn(language: SpokenLanguage?): Boolean =
  */
 internal class Ranked(val described: Described, val distance: Int, val inTitleLanguage: Boolean = false)
 
+/**
+ * What comes before everything the viewer prefers (steps 1 to 4 of [rankReleases]): releases that share it are a run,
+ * which the connection's speed may reorder (see [fittedTo]) and never leaves.
+ */
+internal data class Footing(val tooSmall: Boolean, val rank: Int, val wontPlay: Boolean, val statesSize: Boolean)
+
+internal val Described.footing: Footing
+    get() = Footing(tooSmall, availability.rank, fit.wontPlay, statesSize)
+
 /** What makes releases equally ranked before their height and fit: a run of them shares it. */
-private data class Group(val rank: Int, val wontPlay: Boolean, val inTitleLanguage: Boolean, val distance: Int)
+private data class Group(val footing: Footing, val inTitleLanguage: Boolean, val distance: Int)
 
 private val Ranked.group: Group
-    get() = Group(described.availability.rank, described.fit.wontPlay, inTitleLanguage, distance)
+    get() = Group(described.footing, inTitleLanguage, distance)
 
 /**
  * Within each run of equally ranked releases, those of one height are put as-made first, then reduced, each keeping its
@@ -179,9 +193,14 @@ internal class Described(
      * speed never reorders it (see [fittedTo]) and the player never steps down to it (see [lighterRelease]).
      */
     val mayNeedDownload: Boolean,
+    /** Its stated size is too small to be the video's (see [isTooSmallFor]): a sample, a fake, a placeholder. */
+    val tooSmall: Boolean = false,
 ) {
     val stream: Stream = release.stream
     val availability: ReleaseAvailability = release.availability
+
+    val statesSize: Boolean
+        get() = release.sizeBytes != null
 
     /** Everything that names it: the stream's own words and, from the Search API, its file's name. */
     val text: String
@@ -212,6 +231,7 @@ internal fun releasesOf(
             traits,
             fitOf(traits, device),
             mayNeedDownload,
+            tooSmall = isTooSmallFor(viewing.runtime, release.sizeBytes),
         )
     }
 }

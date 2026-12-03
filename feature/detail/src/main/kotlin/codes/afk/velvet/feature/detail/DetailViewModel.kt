@@ -47,7 +47,7 @@ internal data class DetailRequest(val type: ContentType, val id: String, val ope
  * target or release replaces it. A release the warm-up finds refused or silent is passed over by Play, which takes the
  * next that qualifies and gets that one ready; the sources list keeps its order, and marks what Play picks. When Play
  * says Resume, what it picks, gets ready and marks is the release the video last played on, when it still can
- * (`resumeMatchOf`), and Play's own pick otherwise.
+ * (`resumeMatchOf`), and Play's own pick otherwise. A release that opened only a placeholder clip is passed over too.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a new attempt, video or genre replaces the one in flight
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)

@@ -23,6 +23,7 @@ import codes.afk.velvet.core.designsystem.phone.rememberPressed
 import codes.afk.velvet.core.designsystem.phone.touchTarget
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.feature.player.PlaceholderNoteUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SkipKind
@@ -71,6 +72,12 @@ internal fun StepDownPill(
         if (stepDown.offered) "player:step-down" else "player:stepped-down",
         modifier,
     )
+}
+
+/** "That source wasn't the real film. Playing the next one.", in the step down's pill: it only says. */
+@Composable
+internal fun PlaceholderPill(note: PlaceholderNoteUi, picture: Backdrop?, modifier: Modifier = Modifier) {
+    FilmPill(RemixIcon.Layers, note.words(), null, picture, "player:placeholder-note", modifier)
 }
 
 /**
