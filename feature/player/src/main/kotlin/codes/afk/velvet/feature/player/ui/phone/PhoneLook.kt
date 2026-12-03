@@ -125,6 +125,7 @@ internal val PlayerPanel.option: OptionKey?
             PlayerPanel.Menu,
             PlayerPanel.Sleep,
             PlayerPanel.Chapters,
+            PlayerPanel.Cast,
             PlayerPanel.About -> OptionKey.More
             PlayerPanel.None -> null
         }

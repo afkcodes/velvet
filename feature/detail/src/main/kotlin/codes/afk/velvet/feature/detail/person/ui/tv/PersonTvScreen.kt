@@ -45,6 +45,7 @@ import codes.afk.velvet.feature.detail.person.PersonContent
 import codes.afk.velvet.feature.detail.person.PersonUiState
 import codes.afk.velvet.feature.detail.person.key
 import codes.afk.velvet.feature.detail.person.ui.PersonNotice
+import codes.afk.velvet.feature.detail.person.ui.words
 import kotlinx.collections.immutable.ImmutableList
 
 // The grid is the Library's; the person stands above it.
@@ -71,8 +72,7 @@ internal fun PersonTvScreen(state: PersonUiState, actions: PersonActions, modifi
                 Who(state, Modifier.padding(start = VelvetSpacing.tvEdge, end = VelvetSpacing.tvEdge, top = 24.dp))
                 when (val content = state.content) {
                     PersonContent.Loading -> Unit
-                    PersonContent.Failed ->
-                        Message(R.string.person_failed_body, R.string.detail_try_again, actions::onRetry)
+                    is PersonContent.Failed -> Message(content.words, R.string.detail_try_again, actions::onRetry)
                     is PersonContent.Loaded ->
                         if (content.titles.isEmpty()) {
                             Message(R.string.person_no_titles, R.string.detail_back, actions::onBack)

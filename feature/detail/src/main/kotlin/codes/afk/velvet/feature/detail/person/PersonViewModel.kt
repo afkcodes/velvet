@@ -61,7 +61,8 @@ constructor(@Assisted private val request: PersonRequest, private val casts: Cas
                                     person.value.titles.toImmutableList(),
                                 ),
                         )
-                    is Outcome.Failure -> it.copy(content = PersonContent.Failed)
+                    is Outcome.Failure ->
+                        it.copy(content = PersonContent.Failed(person.error == DomainError.Unauthorized))
                 }
             }
         }

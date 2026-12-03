@@ -48,7 +48,9 @@ internal object PersonSamples {
     /** A little-known person: no picture, no words, nothing listed. */
     val bare = PersonUiState("Tomas Reyne", null, PersonContent.Loaded(null, persistentListOf()))
 
-    val failed = loading.copy(content = PersonContent.Failed)
+    val failed = loading.copy(content = PersonContent.Failed())
+
+    val refused = loading.copy(content = PersonContent.Failed(refused = true))
 }
 
 private object NoPersonActions : PersonActions {

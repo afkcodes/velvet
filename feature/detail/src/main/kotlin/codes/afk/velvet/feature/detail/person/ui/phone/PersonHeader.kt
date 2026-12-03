@@ -38,6 +38,7 @@ import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.person.PersonActions
 import codes.afk.velvet.feature.detail.person.PersonContent
 import codes.afk.velvet.feature.detail.person.PersonUiState
+import codes.afk.velvet.feature.detail.person.ui.words
 
 // The picture stands under the top bar as a browsing page's title does; the words as the title page's story.
 private val PhotoTop = 58.dp
@@ -79,7 +80,7 @@ internal fun PersonHeader(state: PersonUiState, modifier: Modifier = Modifier) {
                 if (content.titles.isEmpty()) NoTitles()
                 else SectionHeader(stringResource(R.string.person_titles), Modifier.padding(top = SectionTop))
             }
-            PersonContent.Failed -> Unit
+            is PersonContent.Failed -> Unit
         }
         Box(Modifier.height(SectionFoot))
     }
@@ -129,11 +130,16 @@ private fun NoTitles() {
 
 /** The person could not be looked up: one calm sentence, and Try again. */
 @Composable
-internal fun PersonFailed(actions: PersonActions, stage: Backdrop?, modifier: Modifier = Modifier) {
+internal fun PersonFailed(
+    failed: PersonContent.Failed,
+    actions: PersonActions,
+    stage: Backdrop?,
+    modifier: Modifier = Modifier,
+) {
     EmptyState(
         RemixIcon.Offline,
         stringResource(R.string.person_failed_title),
-        stringResource(R.string.person_failed_body),
+        stringResource(failed.words),
         stage,
         modifier.fillMaxSize().padding(top = PhotoTop + PhotoSize).testTag("person:failed"),
     ) {

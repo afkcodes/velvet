@@ -73,6 +73,14 @@ class PersonPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
+    fun refused() {
+        show(PersonSamples.refused)
+        compose
+            .onNodeWithText("TMDB does not accept your token. Check it in Settings, under Cast and crew.")
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun nothingKnown() {
         show(PersonSamples.bare)
         captureWindow("phone-person-bare")

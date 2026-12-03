@@ -48,6 +48,7 @@
     <string name="person_no_titles">No films or shows are listed for them.</string>
     <string name="person_failed_title">This page did not load</string>
     <string name="person_failed_body">TMDB did not answer. Check your connection and try again.</string>
+    <string name="person_refused_body">TMDB does not accept your token. Check it in Settings, under Cast and crew.</string>
     <string name="person_not_on_imdb">This one has no IMDb page, so your add-ons can\'t find it.</string>
     <string name="person_could_not_open">TMDB did not answer, so it can\'t be opened now. Try again.</string>
     <string name="detail_failed_title">This title did not load</string>

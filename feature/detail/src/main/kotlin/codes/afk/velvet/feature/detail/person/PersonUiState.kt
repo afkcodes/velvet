@@ -24,8 +24,11 @@ internal data class PersonUiState(
 internal sealed interface PersonContent {
     data object Loading : PersonContent
 
-    /** They could not be looked up; the page offers to try again. */
-    data object Failed : PersonContent
+    /**
+     * They could not be looked up; the page offers to try again. [refused]: TMDB no longer takes the viewer's token (or
+     * it was removed), which trying again alone will not mend.
+     */
+    data class Failed(val refused: Boolean = false) : PersonContent
 
     /** A few words about them, and what they were in, most popular first. */
     data class Loaded(val biography: String?, val titles: ImmutableList<PersonTitle>) : PersonContent

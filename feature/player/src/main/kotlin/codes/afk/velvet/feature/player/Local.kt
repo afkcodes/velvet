@@ -40,6 +40,8 @@ internal data class Local(
     val next: String? = null,
     /** What the release playing is. */
     val about: ReleaseAboutUi? = null,
+    /** Who is in what plays (see [CastModel]). */
+    val cast: PlayerCastUi? = null,
     /** The top row's words, once the add-on has said what the video is. */
     val headline: Headline? = null,
     /** The phone's player is in its picture-in-picture window. */

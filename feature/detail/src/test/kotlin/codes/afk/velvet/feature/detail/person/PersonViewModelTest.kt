@@ -63,13 +63,20 @@ class PersonViewModelTest {
     fun `a person who cannot be looked up is asked for again`() {
         casts.people[7] = Outcome.Failure(DomainError.Network)
         val model = viewModel()
-        assertEquals(PersonContent.Failed, model.state.value.content)
+        assertEquals(PersonContent.Failed(), model.state.value.content)
 
         known()
         model.onRetry()
 
         assertEquals(2, (model.state.value.content as PersonContent.Loaded).titles.size)
         assertEquals(listOf("person 7", "person 7"), casts.asked)
+    }
+
+    @Test
+    fun `a token TMDB no longer takes is said`() {
+        casts.people[7] = Outcome.Failure(DomainError.Unauthorized)
+
+        assertEquals(PersonContent.Failed(refused = true), viewModel().state.value.content)
     }
 
     @Test

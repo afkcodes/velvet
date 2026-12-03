@@ -30,6 +30,7 @@ internal val PlayerUiState.sheetPanel: PlayerPanel?
             PlayerPanel.None -> null
             PlayerPanel.Chapters -> panel.takeIf { chapters.list.isNotEmpty() }
             PlayerPanel.About -> panel.takeIf { about != null }
+            PlayerPanel.Cast -> panel.takeIf { cast != null }
             PlayerPanel.Episodes -> panel.takeIf { episodes != null }
             PlayerPanel.Audio,
             PlayerPanel.Subtitles,
@@ -128,6 +129,7 @@ private fun settingSheet(panel: PlayerPanel, latest: State<PlayerUiState>, actio
                 DelayStepper(audio = false, latest.value.tuning.subtitleDelayMs, actions)
             }
         PlayerPanel.About -> Titled(R.string.player_about) { AboutRelease(latest.value.about, actions) }
+        PlayerPanel.Cast -> Titled(R.string.player_cast) { CastList(latest.value.cast) }
         else -> null
     }
 

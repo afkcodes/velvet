@@ -69,8 +69,9 @@ private const val BIG_STEP = 10
 
 /**
  * More (the mock's `pl-more`): the rest of the player one tap away, each with what it is set to: the chapters when the
- * file has them ("4 of 12"), the sleep timer, the two delays, the stats, and what the release playing is. A row opens
- * its sheet in this one's place; the stats put the sheet away. Taller than the room under its name, it scrolls.
+ * file has them ("4 of 12"), the cast when it can be asked for, the sleep timer, the two delays, the stats, and what
+ * the release playing is. A row opens its sheet in this one's place; the stats put the sheet away. Taller than the room
+ * under its name, it scrolls.
  */
 @Composable
 internal fun MoreActions(state: PlayerUiState, actions: PlayerActions) {
@@ -79,6 +80,7 @@ internal fun MoreActions(state: PlayerUiState, actions: PlayerActions) {
     val rows =
         listOfNotNull(
             chaptersAction(state.chapters, open),
+            castAction(state.cast, open),
             SheetAction(
                 RemixIcon.Timer,
                 stringResource(R.string.player_sleep),

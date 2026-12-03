@@ -15,6 +15,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.person.PersonActions
+import codes.afk.velvet.feature.detail.person.PersonContent
 import codes.afk.velvet.feature.detail.person.PersonProblem
 import kotlinx.coroutines.delay
 
@@ -38,6 +39,11 @@ internal fun PersonNotice(problem: PersonProblem?, actions: PersonActions, modif
         style = VelvetTheme.typography.body.copy(color = VelvetColors.fg),
     )
 }
+
+/** Why the page did not load. */
+@get:StringRes
+internal val PersonContent.Failed.words: Int
+    get() = if (refused) R.string.person_refused_body else R.string.person_failed_body
 
 @get:StringRes
 private val PersonProblem.words: Int

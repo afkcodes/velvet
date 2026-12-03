@@ -81,6 +81,7 @@ constructor(
     private val skips =
         SkipModel(controller, local, session.playing.map { it?.videoId }, services.introTimings::timings)
     private val chapters = ChapterModel(controller, local)
+    private val cast = CastModel(request.type, services.casts, session.playing.map { it?.videoId }, local)
 
     /** Play, seek, tracks: what they do to the playback; a track picked by hand is remembered for the title. */
     val transport: TransportActions =
@@ -160,6 +161,7 @@ constructor(
         viewModelScope.launch { tuningModel.clearSleepAtTheEnd() }
         viewModelScope.launch { skips.run() }
         viewModelScope.launch { chapters.run() }
+        viewModelScope.launch { cast.run() }
         viewModelScope.launch { learnConnectionSpeed() }
     }
 

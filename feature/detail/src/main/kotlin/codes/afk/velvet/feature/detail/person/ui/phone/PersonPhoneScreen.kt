@@ -70,7 +70,7 @@ internal fun PersonPhoneScreen(state: PersonUiState, actions: PersonActions, mod
             Box(Modifier.fillMaxSize().backdropSource(page)) {
                 PageGlow(Modifier.followPage { grid.headerScroll() }.backdropSource(stage))
                 PersonGrid(state, actions, grid)
-                if (state.content == PersonContent.Failed) PersonFailed(actions, stage)
+                (state.content as? PersonContent.Failed)?.let { PersonFailed(it, actions, stage) }
             }
             StatusBarStrip(
                 page,
@@ -110,7 +110,7 @@ private fun PersonGrid(state: PersonUiState, actions: PersonActions, grid: LazyG
 
 private fun LazyGridScope.titles(state: PersonUiState, actions: PersonActions, arrived: Boolean) {
     when (val content = state.content) {
-        PersonContent.Failed -> Unit
+        is PersonContent.Failed -> Unit
         PersonContent.Loading ->
             items(SKELETONS, key = { "skeleton$it" }, contentType = { "skeleton" }) {
                 Placeholder(Modifier.padding(bottom = RowGap).fillMaxWidth().aspectRatio(ART_ASPECT), VelvetShapes.art)

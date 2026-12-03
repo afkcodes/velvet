@@ -78,6 +78,9 @@ internal enum class PlayerPanel {
 
     /** The video's chapters, to jump to one: the TV's panel, and on the phone a sheet opened from More. */
     Chapters,
+
+    /** Who is in the film or the episode: a sheet opened from More on the phone. */
+    Cast,
 }
 
 /**
@@ -211,6 +214,8 @@ internal data class PlayerUiState(
     val nextEpisode: String? = null,
     /** What the release playing is; null when the stream list did not say (nothing to tell). */
     val about: ReleaseAboutUi? = null,
+    /** Who is in what plays; null without a TMDB token, and for a video TMDB cannot look up. */
+    val cast: PlayerCastUi? = null,
     /** The phone's top row: the episode's title over "Severance · S2, E3", or the film's name; null until known. */
     val headline: Headline? = null,
     /** How the viewer wants subtitles to look (Settings, Subtitle style). */

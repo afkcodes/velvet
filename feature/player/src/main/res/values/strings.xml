@@ -102,6 +102,9 @@
     <string name="player_jump_forward">+%1$d s</string>
     <string name="player_jump_back">−%1$d s</string>
     <string name="player_chapters">Chapters</string>
+    <string name="player_cast">Cast</string>
+    <string name="player_cast_nobody">Nobody is listed for this one.</string>
+    <string name="player_cast_failed">TMDB did not answer. Close this and try again.</string>
     <string name="player_chapter_number">Chapter %1$d</string>
     <string name="player_chapter_of">%1$d of %2$d</string>
     <string name="player_hold_next_chapter">Hold OK for the next chapter</string>
