@@ -8,6 +8,7 @@ import codes.afk.velvet.core.data.backup.BackupCipher
 import codes.afk.velvet.core.data.backup.BackupData
 import codes.afk.velvet.core.data.backup.BackupDocuments
 import codes.afk.velvet.core.data.backup.BackupFile
+import codes.afk.velvet.core.data.backup.BackupSecrets
 import codes.afk.velvet.core.data.backup.DeviceBackup
 import codes.afk.velvet.core.data.backup.everyPart
 import codes.afk.velvet.core.database.VelvetDatabase
@@ -17,6 +18,7 @@ import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.LastBackup
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.SubtitleStyle
+import codes.afk.velvet.core.model.TmdbToken
 import codes.afk.velvet.core.testing.FakeAddonHealthStore
 import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeInstalledAddonsStore
@@ -25,6 +27,7 @@ import codes.afk.velvet.core.testing.FakeLogger
 import codes.afk.velvet.core.testing.FakePlayerChoicesStore
 import codes.afk.velvet.core.testing.FakePreferencesStore
 import codes.afk.velvet.core.testing.FakeRecentSearchesStore
+import codes.afk.velvet.core.testing.FakeTmdbTokenStore
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.addonUrl
 import codes.afk.velvet.core.testing.manifest
@@ -75,7 +78,8 @@ private class Device(val documents: FakeDocuments = FakeDocuments()) {
     val addonRepository = FakeAddonRepository()
     val clock = FixedClock()
     val logger = FakeLogger()
-    val parts = DeviceBackup(addons, preferences, choices, searches, health, database)
+    val tmdbToken = FakeTmdbTokenStore()
+    val parts = DeviceBackup(BackupSecrets(addons, tmdbToken), preferences, choices, searches, health, database)
     val repository =
         DefaultBackupRepository(
             parts,
@@ -106,6 +110,7 @@ class BackupRepositoryTest {
             watchlist = emptyList(),
             progress = listOf(watchProgress("tt5")),
             addonHealth = emptyMap(),
+            tmdbToken = TmdbToken.parse("already.madeUp.token"),
         )
 
     @After

@@ -14,8 +14,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 
 /**
- * The one key both stores use. It is shared, and opened once: two threads creating the keyset at the same moment could
- * each generate a different one, and whatever was encrypted under the loser would be unreadable.
+ * The one key every encrypted store uses. It is shared, and opened once: two threads creating the keyset at the same
+ * moment could each generate a different one, and whatever was encrypted under the loser would be unreadable.
  */
 internal class SecretsKey(context: Context) {
     val aead: Lazy<Aead> = lazy { keystoreAead(context) }
@@ -45,6 +45,15 @@ internal object DatastoreModule {
         logger: Logger,
     ): AiostreamsAccountStore =
         aiostreamsAccountStore({ context.dataStoreFile(AIOSTREAMS_ACCOUNT_FILE) }, key.aead, ioDispatcher, logger)
+
+    @Provides
+    @Singleton
+    fun tmdbTokenStore(
+        @ApplicationContext context: Context,
+        key: SecretsKey,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        logger: Logger,
+    ): TmdbTokenStore = tmdbTokenStore({ context.dataStoreFile(TMDB_TOKEN_FILE) }, key.aead, ioDispatcher, logger)
 
     @Provides
     @Singleton

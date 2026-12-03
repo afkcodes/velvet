@@ -6,6 +6,7 @@ import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
 import codes.afk.velvet.core.datastore.InstalledAddonsStore
 import codes.afk.velvet.core.network.AppVersion
+import codes.afk.velvet.core.network.TmdbCacheFolder
 import codes.afk.velvet.core.testing.FakeLogger
 import dagger.Module
 import dagger.Provides
@@ -14,6 +15,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Inject
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
@@ -31,6 +33,8 @@ internal object ApplicationBindings {
     @Provides fun logger(): Logger = FakeLogger()
 
     @Provides @AppVersion fun appVersion(): String = TEST_VERSION
+
+    @Provides @TmdbCacheFolder fun tmdbCacheFolder(): File = File("unused")
 }
 
 /**
@@ -55,6 +59,8 @@ class DependencyGraphTest {
     @Inject lateinit var preferencesRepository: PreferencesRepository
     @Inject lateinit var backupRepository: BackupRepository
     @Inject lateinit var hostConnectionsRepository: HostConnectionsRepository
+    @Inject lateinit var castRepository: CastRepository
+    @Inject lateinit var tmdbKeyRepository: TmdbKeyRepository
     @Inject lateinit var addonClient: AddonClient
     @Inject lateinit var searchClient: AiostreamsSearchClient
     @Inject lateinit var installedAddons: InstalledAddonsStore
@@ -77,6 +83,8 @@ class DependencyGraphTest {
                 preferencesRepository,
                 backupRepository,
                 hostConnectionsRepository,
+                castRepository,
+                tmdbKeyRepository,
                 addonClient,
                 searchClient,
                 installedAddons,

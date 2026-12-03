@@ -12,6 +12,7 @@ private const val TAG = "Secrets"
 /** The names of the files; each is also bound into what is encrypted in it, so a file renamed is unreadable. */
 internal const val INSTALLED_ADDONS_FILE = "installed_addons.enc"
 internal const val AIOSTREAMS_ACCOUNT_FILE = "aiostreams_account.enc"
+internal const val TMDB_TOKEN_FILE = "tmdb_token.enc"
 
 /**
  * The plain (non-secret) files: the viewer's choices, their recent searches, how the add-ons answered, what they set in
@@ -67,5 +68,23 @@ internal fun aiostreamsAccountStore(
             aead = aead,
             scope = scopeOn(ioDispatcher),
             onReset = { logger.reset("AIOStreams account") },
+        )
+    )
+
+internal fun tmdbTokenStore(
+    produceFile: () -> File,
+    aead: Lazy<Aead>,
+    ioDispatcher: CoroutineDispatcher,
+    logger: Logger,
+): TmdbTokenStore =
+    DataStoreTmdbTokenStore(
+        encryptedDataStore(
+            fileName = TMDB_TOKEN_FILE,
+            produceFile = produceFile,
+            serializer = StoredTmdbToken.serializer(),
+            defaultValue = StoredTmdbToken(),
+            aead = aead,
+            scope = scopeOn(ioDispatcher),
+            onReset = { logger.reset("TMDB token") },
         )
     )

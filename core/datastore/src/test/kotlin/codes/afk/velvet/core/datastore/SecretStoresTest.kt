@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.AiostreamsAccount
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.TmdbToken
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.RegistryConfiguration
@@ -72,6 +73,15 @@ class SecretStoresTest {
         DataStoreAiostreamsAccountStore(
             encryptedDataStore(file.name, { file }, StoredAccountFile.serializer(), StoredAccountFile(), key, scope) {}
         )
+
+    private fun tokenFile() = File(folder.root, "tmdb_token.enc")
+
+    private fun tokenStore(file: File = tokenFile(), key: Lazy<Aead> = aead, scope: CoroutineScope = scope()) =
+        DataStoreTmdbTokenStore(
+            encryptedDataStore(file.name, { file }, StoredTmdbToken.serializer(), StoredTmdbToken(), key, scope) {}
+        )
+
+    private fun token() = checkNotNull(TmdbToken.parse("made.upTmdb.$secretToken"))
 
     private fun url(name: String) = checkNotNull(AddonUrl.parse("https://$secretHost/$name/$secretToken/manifest.json"))
 
@@ -174,6 +184,37 @@ class SecretStoresTest {
 
         listOf(secretHost, secretUuid, secretPassword, "password", "uuid").forEach {
             assertFalse("file contains $it", containsText(accountFile(), it))
+        }
+    }
+
+    @Test
+    fun `the TMDB token is empty at first, then stored, then forgotten`() = runTest {
+        val store = tokenStore()
+
+        store.token.test {
+            assertNull(awaitItem())
+            store.set(token())
+            assertEquals(token(), awaitItem())
+            store.set(null)
+            assertNull(awaitItem())
+        }
+    }
+
+    @Test
+    fun `the TMDB token survives reopening the store`() = runTest {
+        val first = scope()
+        tokenStore(scope = first).set(token())
+        first.cancel()
+
+        assertEquals(token(), tokenStore().token.first())
+    }
+
+    @Test
+    fun `the TMDB token's file never contains the token or any part of it`() = runTest {
+        tokenStore().set(token())
+
+        listOf(secretToken, "upTmdb", "token").forEach {
+            assertFalse("file contains $it", containsText(tokenFile(), it))
         }
     }
 

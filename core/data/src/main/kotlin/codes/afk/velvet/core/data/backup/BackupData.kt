@@ -19,6 +19,7 @@ import codes.afk.velvet.core.model.SubtitleHeight
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleSize
 import codes.afk.velvet.core.model.SubtitleStyle
+import codes.afk.velvet.core.model.TmdbToken
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
@@ -30,10 +31,11 @@ import kotlinx.serialization.Serializable
 private const val MANIFEST_SUFFIX = "/manifest.json"
 
 /**
- * Everything a backup holds (ADR 0017): the add-ons in the viewer's order with their links (secrets: they leave the
- * device only inside the ciphertext), the preferences, the player's choices, the recent searches, the watchlist, the
- * watch progress and how the add-ons have been answering. Not the caches (manifests, catalogs, titles, the quality
- * videos are offered in), which fill again, and not when the last backup was made, which is about this device.
+ * Everything a backup holds (ADR 0017): the add-ons in the viewer's order with their links and the TMDB token (secrets:
+ * they leave the device only inside the ciphertext), the preferences, the player's choices, the recent searches, the
+ * watchlist, the watch progress and how the add-ons have been answering. Not the caches (manifests, catalogs, titles,
+ * the quality videos are offered in), which fill again, and not when the last backup was made, which is about this
+ * device.
  */
 internal data class BackupData(
     val addons: List<InstalledAddon>,
@@ -43,6 +45,7 @@ internal data class BackupData(
     val watchlist: List<WatchlistItem>,
     val progress: List<WatchProgress>,
     val addonHealth: Map<AddonKey, List<AddonCall>>,
+    val tmdbToken: TmdbToken? = null,
 )
 
 // The payload as JSON. Its names are the file format's, not the stores': they change only with a new version.
@@ -64,7 +67,11 @@ internal data class DataJson(
     val watchlist: List<WatchlistJson> = emptyList(),
     val progress: List<ProgressJson> = emptyList(),
     val addonHealth: Map<String, List<CallJson>> = emptyMap(),
-)
+    /** Optional within version 1, and in the clear only inside the ciphertext, as the add-ons' links are. */
+    val tmdbToken: String? = null,
+) {
+    override fun toString(): String = "DataJson(redacted)"
+}
 
 /** An add-on's manifest link in the clear: only ever inside the ciphertext. */
 @Serializable
@@ -139,6 +146,7 @@ internal fun BackupData.toJson(): DataJson =
             addonHealth.entries.associate { (key, calls) ->
                 key.value to calls.map { CallJson(it.at.toEpochMilli(), it.answered, it.elapsed.inWholeMilliseconds) }
             },
+        tmdbToken = tmdbToken?.reveal(),
     )
 
 /** The data, or null when an add-on's link is not one (a damaged file): a backup is restored whole or not at all. */
@@ -161,6 +169,7 @@ internal fun DataJson.toModel(): BackupData? {
             addonHealth.entries.associate { (key, calls) ->
                 AddonKey(key) to calls.map { AddonCall(Instant.ofEpochMilli(it.at), it.answered, it.ms.milliseconds) }
             },
+        tmdbToken = tmdbToken?.let(TmdbToken::parse),
     )
 }
 
