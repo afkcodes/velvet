@@ -52,7 +52,7 @@ Velvet keeps the ecosystem and replaces everything you look at:
 ## Features
 
 Playback is Velvet's own engine on Google's Media3, with FFmpeg (sound) and libdovi (Dolby Vision 7)
-built from source where Media3 stops. "Checked" means seen or measured on the owner's POCO F4;
+built from source where Media3 stops. "Checked" means seen or measured on a real phone (the POCO F4 unless the row says the Moto);
 "Done" means built and covered by tests, in use but not measured on its own; "Needs the TV" or
 "Needs the Moto" means built and tested in code, waiting for the Fire TV or a phone with its own
 Dolby decoder (both from 2026-12-04). Every feature, with how it is built and its phase, is in
@@ -62,7 +62,7 @@ Dolby decoder (both from 2026-12-04). Every feature, with how it is built and it
 
 | Feature | State |
 | --- | --- |
-| Dolby Vision 5 and 8.1 in hardware; 8.1 falls back to HDR10 on screens without Dolby Vision | Checked |
+| Dolby Vision 5 and 8.1 in hardware; 8.1 falls back to HDR10 on screens without Dolby Vision | Checked on the Moto (8.1); Done (5, and the fallback) |
 | Dolby Vision 7 (UHD Blu-ray remux) converted to 8.1 while it plays (libdovi) where the decoder takes profile 8, as the POCO's does; elsewhere its HEVC base layer plays as HDR10. The stats say which | Checked on a UHD remux (0 frames failed) |
 | HDR10, HDR10+ and HLG passed to the display | Done |
 | Fit that fills without cropping: a film stored with black bars in its frame (2.39:1 at 16:9) is fitted by its picture, so the bars go past the screen's edge and the picture never does | Checked |
@@ -75,15 +75,15 @@ Dolby decoder (both from 2026-12-04). Every feature, with how it is built and it
 
 | Feature | State |
 | --- | --- |
-| Full precision from the decoder to the speaker: every decoder gives float, 24-bit sound keeps its 24 bits, and a lossy decoder's overshoot is limited to −1 dBFS instead of clipped. With nothing switched on, every sample arrives as the decoder made it | Checked (Dolby Digital overshoot: flat factor 22.4 → 0.02, same loudness) |
-| Dolby Digital, Dolby Digital Plus, TrueHD and DTS decoded by FFmpeg where the device can't (every phone without a Dolby decoder); Atmos and DTS:X play their bed | Checked |
+| Full precision from the decoder to the speaker: every decoder gives float, 24-bit sound keeps its 24 bits, and a lossy decoder's overshoot is limited to −1 dBFS instead of clipped. With nothing switched on, every sample arrives as the decoder made it | Checked (Dolby Digital overshoot: flat factor 22.4 → 0.02, same loudness); Done (24-bit, which a 16-bit recording can't show) |
+| Dolby Digital, Dolby Digital Plus, TrueHD and DTS decoded by FFmpeg where the device can't (every phone without a Dolby decoder); Atmos and DTS:X play their bed | Checked (Dolby Digital; TrueHD on the Moto); Done (DTS) |
 | Velvet's own mix to stereo for phone speakers and headphones (ITU Lo/Ro, no clipping, as loud as Android's own) | Checked (75 clipped samples in 90 s → 0) |
 | Steps aside for what can use more channels: Atmos on a phone's own Dolby decoder, the system's spatializer on headphones, a receiver or a multichannel headset | Needs the Moto (Atmos) and the TV (receiver) |
 | 7.1 folded into 5.1 by Velvet for a 5.1 receiver, through the same limiter | Needs the TV |
 | 5.1 and 7.1 keep their direct route to the receiver: the output opens in the most precise format the HDMI takes as it is, dithered when it must be shortened | Needs the TV |
 | Bitstream passthrough to a receiver: Dolby Digital (Plus, Atmos), TrueHD, DTS, DTS-HD, DTS:X | Needs the TV |
 | Night mode ("Evens out loud scenes") and dialogue boost ("Voices clearer over music and effects"), switched on and off mid-film without a click | Checked (loudness range halved; dialogue +3 dB) |
-| Speed from 0.5× to 2× with lip sync held | Checked (within 15 ms of normal speed) |
+| Speed from 0.5× to 2× with lip sync held | Checked at 0.5× and 1.25× (within 15 ms of normal speed); Done (the rest) |
 | Audio delay in 10 ms steps; the audio language you pick is remembered for the whole show | Done |
 | Never silent without saying so: a track that can't play here says "No sound" and offers another release | Done |
 
@@ -117,7 +117,7 @@ Dolby decoder (both from 2026-12-04). Every feature, with how it is built and it
 | Chapters on the seek bar, their names while you scrub, and a list to jump between them | Checked |
 | Skip intro and recap, from the file's chapters or from TheIntroDB for files without | Checked |
 | Up next with the same release, and "Still watching?" | Checked (up next); Done ("Still watching?") |
-| Picture-in-picture, double-tap seek, swipes for brightness and volume, lock, sleep timer | Checked (picture-in-picture, swipes); Done (the rest) |
+| Picture-in-picture, double-tap seek, swipes for brightness and volume, lock, sleep timer | Checked (picture-in-picture); Done (the rest) |
 | Stats for nerds: codec, HDR and Dolby Vision, the sound's way out, decoder, bitrates, network, buffer and the start's own timeline | Checked |
 | TalkBack: the seek bar says where you are ("18:10 of 49:16") without chattering every second | Done |
 | A libmpv fallback for files Media3 can't play, an external-player hand-off, seek thumbnails | Planned |
