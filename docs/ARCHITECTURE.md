@@ -296,7 +296,10 @@ no Media3 type is public.
   The profile build alone offers a listening test (`SoundListeningTest`, bound in `app/src/profile`, a third switch in
   the audio panel): decoded multichannel goes to the system as it is (`PlaybackAdjustments.handMultichannelToSystem`,
   read by `OutputChooser` within a second), to hear whether a device's own downmix (a Dolby device's) does better than
-  Velvet's; the log then names the downmix effect the system's mixer takes (`SystemEffects`). A release binds none.
+  Velvet's; the log then names the first downmix effect the device lists (`SystemEffects`), the one AOSP's mixer takes
+  if the track reaches that mixer and it mixes down. Read in AOSP: the mixer takes the first downmix effect in its
+  list. Inferred: that the list an app reads has the same order, and that a vendor's build keeps these rules. Nothing
+  in Velvet sees which output Android gave the track. A release binds none.
   Tunneling off, redirects followed, audio focus and becoming-noisy handled. `BufferPolicy` sizes the buffer from the
   app's heap; `RetryPolicy` retries a dropped connection in place for about half a minute, so the position survives,
   and gives up at once on a dead link.
