@@ -135,9 +135,19 @@ private fun SettingsPage(
                 .cssLineBox(VelvetTheme.typography.pageHeading),
             style = VelvetTheme.typography.pageHeading,
         )
+        val still = remember(state) { state.withoutAddons() }
+        val groups =
+            PhoneGroup.entries.map { group ->
+                val shown = if (group == PhoneGroup.Addons) state else still
+                remember(shown, actions, texts, open) { phoneRowsOf(group, shown, actions, texts, open) }
+            }
+        var left = rememberRowsBuilt(groups.sumOf { it.size }, atOnce = { scroll.value > 0 })
         PhoneGroup.entries.forEachIndexed { index, group ->
-            val rows = phoneRowsOf(group, state, actions, texts, open).toImmutableList()
-            SettingsGroup(stringResource(group.title).uppercase(), rows, onMenu, Modifier.pagePart(index + 1))
+            val rows = groups[index].take(left).toImmutableList()
+            left -= rows.size
+            if (rows.isNotEmpty()) {
+                SettingsGroup(stringResource(group.title).uppercase(), rows, onMenu, Modifier.pagePart(index + 1))
+            }
         }
         BasicText(
             stringResource(R.string.settings_foot),
