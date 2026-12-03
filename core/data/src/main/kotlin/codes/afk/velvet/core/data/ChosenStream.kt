@@ -18,6 +18,8 @@ import kotlin.time.ComparableTimeMark
  *   nothing sets it today); the player falls back to the container's chapters, then to the last 40 seconds.
  * @property marks when the viewer asked for this start and when its release was chosen, for the start's timeline; null
  *   when nobody measured it.
+ * @property byHand the viewer chose this release from the sources: it plays even when it is a placeholder they have
+ *   seen ([Placeholders]).
  */
 public class ChosenStream(
     public val videoId: String,
@@ -29,6 +31,7 @@ public class ChosenStream(
     public val release: Release? = null,
     public val creditsStartMs: Long? = null,
     public val marks: StartMarks? = null,
+    public val byHand: Boolean = false,
 ) {
     /** This choice, asked for again: [marks] say when. */
     public fun askedAgain(marks: StartMarks): ChosenStream =

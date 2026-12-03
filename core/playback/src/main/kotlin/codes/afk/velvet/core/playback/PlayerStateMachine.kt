@@ -22,7 +22,8 @@ private val Player.durationMs: Long?
 
 /**
  * Turns the player's events into [PlayerState]. One state is rebuilt from the player after every batch of events, so it
- * can't drift from what the player reports. Runs on the main thread, where the player's events arrive.
+ * can't drift from what the player reports. Runs on the main thread, where the player's events arrive. [file] reads the
+ * file prepared now.
  */
 @OptIn(UnstableApi::class)
 internal class PlayerStateMachine(
@@ -30,6 +31,7 @@ internal class PlayerStateMachine(
     private val tracks: TrackSelection,
     private val scope: CoroutineScope,
     private val logger: Logger,
+    private val file: () -> MediaFile? = { null },
 ) : Player.Listener {
     private val mutableState = MutableStateFlow(PlayerState())
     private var options = TrackOptions.Empty
@@ -138,6 +140,7 @@ internal class PlayerStateMachine(
                 unplayableAudio = unplayableAudio,
                 videoAspectRatio = player.videoSize.displayAspect(),
                 audioPassthrough = audioOutput.passthrough,
+                file = file(),
             )
         keepBufferingProgressMoving(status)
         noPicture.check(hasError = error != null)

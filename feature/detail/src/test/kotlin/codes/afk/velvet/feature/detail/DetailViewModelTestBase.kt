@@ -5,6 +5,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.Placeholders
 import codes.afk.velvet.core.data.ReleasePicker
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.model.ContentType
@@ -57,6 +58,7 @@ abstract class DetailViewModelTestBase {
     internal val speeds = FakeConnectionSpeedRepository()
     internal val warmer = FakeStartWarmer()
     internal val network = FakeNetworkMonitor()
+    internal val placeholders = Placeholders()
     internal var darkLogos = true
 
     /** When set, looking at a logo waits for this answer. */
@@ -70,7 +72,8 @@ abstract class DetailViewModelTestBase {
             "[RD+] AIOStreams 4K",
             "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.TrueHD.7.1.Atmos\n💾 78.9 GB",
         )
-    internal val webHd = release("[RD+] AIOStreams 1080p", "Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H.264")
+    internal val webHd =
+        release("[RD+] AIOStreams 1080p", "Dune.Part.Two.2024.1080p.WEB-DL.DDP5.1.Atmos.H.264\n💾 8.2 GB")
     internal val slow = release("[RD download] Torrentio\n4k", "Dune.Part.Two.2024.2160p.WEB-DL.DV.mkv")
 
     private val analysis =
@@ -105,11 +108,13 @@ abstract class DetailViewModelTestBase {
                     TimeSource.Monotonic,
                     choices,
                     FakeLogger(),
+                    placeholders,
                 ),
                 quality,
                 FakePlaybackCapabilities(),
                 main.dispatcher,
                 choices,
+                placeholders,
             ),
             TitleMarks(progress, watchlist, CardActions(progress, watchlist, meta, FixedClock())),
             FixedClock(),

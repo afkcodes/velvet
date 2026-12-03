@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.motion.Feels
+import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerUiState
@@ -71,11 +72,19 @@ internal fun BoxScope.Moments(
         )
     }
     // The step down's notice or offer, in Skip's pill on its foot line, in the middle: like Skip, only while the
-    // controls are away, and never over the up-next card.
-    Appearing(
-        state.stepDown.takeIf { look.moment == null && !look.controls && !look.upNext && !state.lock.locked },
-        Feels.Fade,
-    ) { stepDown, shown ->
+    // controls are away, and never over the up-next card. The note about a placeholder stands in its place.
+    val noteRoom = look.moment == null && !look.controls && !look.upNext && !state.lock.locked
+    Appearing(state.placeholderNote.takeIf { noteRoom && state.stepDown == null }, Feels.Fade) { note, shown ->
+        PlaceholderPill(
+            note,
+            picture,
+            // Its words are long: held upright they take two lines, clear of the screen's edges.
+            Modifier.align(Alignment.BottomCenter)
+                .padding(start = VelvetSpacing.lg, end = VelvetSpacing.lg, bottom = CreditsFoot)
+                .graphicsLayer { alpha = shown() },
+        )
+    }
+    Appearing(state.stepDown.takeIf { noteRoom }, Feels.Fade) { stepDown, shown ->
         StepDownPill(
             stepDown,
             actions,

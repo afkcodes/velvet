@@ -77,6 +77,8 @@ internal class UpNextModel(
             offered = null
             asking = null
             found = null
+            // A placeholder clip's end is not the episode's.
+            if (playing.placeholder) return@collectLatest render(null, COUNTDOWN_SECONDS)
             coroutineScope {
                 prepare(playing)?.let { prepared ->
                     val next = prepared.up

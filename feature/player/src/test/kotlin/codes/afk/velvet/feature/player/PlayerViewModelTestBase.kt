@@ -5,6 +5,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.Placeholders
 import codes.afk.velvet.core.data.ReleaseFinder
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.playback.AudioTrackOption
@@ -70,9 +71,16 @@ internal abstract class PlayerViewModelTestBase {
     val warmer = FakeStartWarmer()
     val network = FakeNetworkMonitor()
     val time = TestTimeSource()
+    val placeholders = Placeholders()
 
     val releases =
-        ReleaseFinder(streams, viewingLoader(preferences, speeds, meta), FakePlaybackCapabilities(), main.dispatcher)
+        ReleaseFinder(
+            streams,
+            viewingLoader(preferences, speeds, meta),
+            FakePlaybackCapabilities(),
+            main.dispatcher,
+            placeholders,
+        )
     val request = PlayerRequest(ContentType.Movie, "tt1", "Dune")
 
     fun choose(videoId: String = "tt1", subtitles: List<codes.afk.velvet.core.model.Subtitle> = emptyList()) {
@@ -117,6 +125,7 @@ internal abstract class PlayerViewModelTestBase {
                     warmer,
                     network,
                     time,
+                    placeholders,
                 ),
             )
             .also { store.put("player-${created++}", it) }

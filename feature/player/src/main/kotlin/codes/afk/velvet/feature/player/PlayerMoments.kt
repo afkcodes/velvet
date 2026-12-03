@@ -153,5 +153,11 @@ internal sealed interface GestureUi {
  */
 @Immutable internal data class StepDownUi(val quality: String, val sameHeight: Boolean, val offered: Boolean)
 
+/**
+ * A release opened a placeholder clip and the next one plays: "That source wasn't the real film. Playing the next one."
+ * ("episode" for an [episode]).
+ */
+@Immutable internal data class PlaceholderNoteUi(val episode: Boolean)
+
 /** "Skip intro" or "Skip recap", while the film is in that chapter: seeks to [targetMs], where it ends. */
 @Immutable internal data class SkipUi(val kind: SkipKind, val targetMs: Long)

@@ -80,7 +80,7 @@ private fun PlayerUiState.leavesTheControlsTheirPlace(moment: Moment?): Boolean 
 
 /**
  * Glass that shows whatever the controls do: a menu's sheet, the stats, a gesture, the lock's hint, a skip, the step
- * down's pill.
+ * down's pill, the note about a placeholder.
  */
 private val PlayerUiState.hasGlassOfItsOwn: Boolean
     get() =
@@ -89,7 +89,8 @@ private val PlayerUiState.hasGlassOfItsOwn: Boolean
             gesture != null ||
             lock.hintVisible ||
             skip != null ||
-            stepDown != null
+            stepDown != null ||
+            placeholderNote != null
 
 /** How far the picture is dimmed: behind a moment's card, and a little under the up-next card. */
 private fun dimOf(moment: Moment?, upNext: Boolean): Float =

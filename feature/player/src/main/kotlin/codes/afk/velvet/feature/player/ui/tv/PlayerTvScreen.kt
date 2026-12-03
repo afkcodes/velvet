@@ -63,6 +63,8 @@ import codes.afk.velvet.feature.player.ui.StatsOverlay
 import codes.afk.velvet.feature.player.ui.StepDownNote
 import codes.afk.velvet.feature.player.ui.SubtitleOverlay
 import codes.afk.velvet.feature.player.ui.TrackPanel
+import codes.afk.velvet.feature.player.ui.TvNote
+import codes.afk.velvet.feature.player.ui.words
 
 private val ScrimHeight = 150.dp
 private val BottomLift = 132.dp
@@ -216,15 +218,12 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, step
             Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
         )
     }
-    // Where Resume's pill stands, over the controls: the two never show at once (a step down needs the film playing).
-    state.stepDown?.let {
-        StepDownNote(
-            it,
-            actions.moments::onStepDown,
-            stepDownFocus,
-            Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
-        )
-    }
+    Note(
+        state,
+        actions,
+        stepDownFocus,
+        Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
+    )
     if (playback is PlaybackUi.Failed) {
         ErrorPanel(
             playback.kind,
@@ -234,6 +233,26 @@ private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, step
         )
     }
     Panel(state, actions)
+}
+
+/**
+ * The step down's notice or offer, else the note about a placeholder, where Resume's pill stands, over the controls:
+ * they never show at once with it, as both need the film playing.
+ */
+@Composable
+private fun Note(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    stepDownFocus: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val stepDown = state.stepDown
+    val placeholder = state.placeholderNote
+    if (stepDown != null) {
+        StepDownNote(stepDown, actions.moments::onStepDown, stepDownFocus, modifier)
+    } else if (placeholder != null) {
+        TvNote(placeholder.words(), modifier.testTag("player:placeholder-note"))
+    }
 }
 
 @Composable

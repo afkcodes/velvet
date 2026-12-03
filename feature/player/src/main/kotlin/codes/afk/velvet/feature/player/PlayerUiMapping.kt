@@ -8,6 +8,17 @@ import kotlinx.collections.immutable.toImmutableList
 private val PlaybackUi.isStarting: Boolean
     get() = this == PlaybackUi.Preparing || this is PlaybackUi.Starting
 
+/**
+ * Where playback is, as the screen shows it: the engine's own word, unless a placeholder clip was left for the next.
+ */
+private fun Local.playback(engine: PlayerState): PlaybackUi =
+    when {
+        noStream -> PlaybackUi.NoStream
+        placeholder == PlaceholderStage.MovingOn -> PlaybackUi.Starting(percent = 0)
+        placeholder == PlaceholderStage.NoneLeft -> PlaybackUi.Failed(FailureKind.OnlyPlaceholders)
+        else -> engine.status.shownAt(linkStage).toUi(hasPlayed)
+    }
+
 /** Sound that can't play here is always said, unless playback failed or the viewer chose to watch on without it. */
 private fun Local.soundNotice(engine: PlayerState, playback: PlaybackUi): SoundNoticeUi? =
     soundNoticeOf(engine.unplayableAudio).takeIf { playback !is PlaybackUi.Failed && !silentAccepted }
@@ -24,8 +35,7 @@ internal fun uiStateOf(
     stats: List<StatSection>?,
     subtitleStyle: SubtitleStyle = SubtitleStyle(),
 ): PlayerUiState {
-    val playback =
-        if (local.noStream) PlaybackUi.NoStream else engine.status.shownAt(local.linkStage).toUi(local.hasPlayed)
+    val playback = local.playback(engine)
     return PlayerUiState(
             title = title,
             episode = local.episode,
@@ -49,6 +59,7 @@ internal fun uiStateOf(
             gesture = local.gesture,
             skip = local.skip,
             stepDown = local.stepDown,
+            placeholderNote = local.placeholderNote,
             chapters = local.chapters,
             nextEpisode = local.next,
             about = local.about,

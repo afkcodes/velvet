@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,6 +47,19 @@ class StorageReadsTest {
         val pieces = (2L until 16L).map { it * TEST_PIECE to TEST_PIECE }
         assertEquals(listOf(0L to C.LENGTH_UNSET.toLong()) + pieces, network.requests())
         assertEquals(Claim(TEST_KEY, 15 * TEST_PIECE, 16 * TEST_PIECE, 16 * TEST_PIECE, TEST_PIECE), cursor.claim.value)
+    }
+
+    @Test
+    fun `the file's size is known once its link is open, for that file alone`() = runTest {
+        val source = reads().createDataSource()
+        assertNull(cursor.fileBytes(TEST_KEY))
+
+        source.open(fileSpec())
+
+        assertEquals(testFile.size.toLong(), cursor.fileBytes(TEST_KEY))
+        assertNull(cursor.fileBytes("velvet.another"))
+        assertNull(cursor.fileBytes(null))
+        source.close()
     }
 
     @Test

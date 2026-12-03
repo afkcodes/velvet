@@ -10,6 +10,7 @@ import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.PlayerControllerFactory
 import codes.afk.velvet.core.playback.PlayerState
 import codes.afk.velvet.core.playback.SubtitleCues
+import codes.afk.velvet.core.playback.TrackChoices
 import codes.afk.velvet.core.playback.TrackId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -22,14 +23,18 @@ import kotlinx.coroutines.flow.StateFlow
  * would report them, and reads what the screen asked for from [commands] and [prepared]. The transport commands do what
  * the real ones do to the state a screen sees: play and pause change the status, seeking moves the position.
  */
-public class FakePlayerController : PlayerController {
+public class FakePlayerController private constructor(private val tracks: RecordingTracks) :
+    PlayerController, TrackChoices by tracks {
+    public constructor() : this(RecordingTracks())
+
     private val stateFlow = MutableStateFlow(PlayerState())
     private val progressFlow = MutableStateFlow(PlaybackProgress(0, 0, null))
     private val diagnosticsFlow = MutableStateFlow(EMPTY_DIAGNOSTICS)
     private val cuesFlow = MutableStateFlow(SubtitleCues.None)
 
     /** What the screen asked for, in order: `play`, `pause`, `seekTo(1000)`, `seekBy(-10000)`, `retry`, ... */
-    public val commands: MutableList<String> = mutableListOf()
+    public val commands: MutableList<String>
+        get() = tracks.commands
 
     /** Every request the screen prepared. */
     public val prepared: MutableList<PlaybackRequest> = mutableListOf()
@@ -124,17 +129,15 @@ public class FakePlayerController : PlayerController {
         adjusted += adjustments
     }
 
-    override fun selectAudioTrack(id: TrackId) {
-        commands += "selectAudioTrack(${id.groupIndex}, ${id.trackIndex})"
-    }
-
-    override fun selectSubtitleTrack(id: TrackId?) {
-        commands += "selectSubtitleTrack(${id?.let { "${it.groupIndex}, ${it.trackIndex}" }})"
-    }
-
     override fun retry() {
         commands += "retry"
         report(PlaybackStatus.Buffering(0))
+    }
+
+    /** Like the engine: nothing is prepared after. */
+    override fun discard() {
+        commands += "discard"
+        playerState = PlayerState()
     }
 
     override fun release() {
@@ -144,6 +147,19 @@ public class FakePlayerController : PlayerController {
 
     private companion object {
         val EMPTY_DIAGNOSTICS = PlaybackDiagnostics()
+    }
+}
+
+/** The tracks a screen chose, recorded among its other [commands]. */
+private class RecordingTracks : TrackChoices {
+    val commands: MutableList<String> = mutableListOf()
+
+    override fun selectAudioTrack(id: TrackId) {
+        commands += "selectAudioTrack(${id.groupIndex}, ${id.trackIndex})"
+    }
+
+    override fun selectSubtitleTrack(id: TrackId?) {
+        commands += "selectSubtitleTrack(${id?.let { "${it.groupIndex}, ${it.trackIndex}" }})"
     }
 }
 

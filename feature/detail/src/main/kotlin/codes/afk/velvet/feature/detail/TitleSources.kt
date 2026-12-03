@@ -4,6 +4,7 @@ import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.summarizeQuality
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.Placeholders
 import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.QualityRepository
 import codes.afk.velvet.core.data.ReleasePicker
@@ -46,6 +47,7 @@ constructor(
     private val device: PlaybackCapabilities,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val choices: PlayerChoicesRepository,
+    private val placeholders: Placeholders,
 ) {
     /** What [knownToHaveNoBadges] first said for each video: the page's words are laid out once for it. */
     private val noBadges = HashMap<String, Boolean>()
@@ -71,7 +73,8 @@ constructor(
             emit(false)
             emit(hasCaptions(type, videoId))
         }
-        return combine(results, viewings.viewing(type, videoId), captions) { answered, viewing, subtitled ->
+        val viewing = viewings.viewing(type, videoId)
+        return combine(results, viewing, captions, placeholders.of(videoId)) { answered, viewing, subtitled, seen ->
                 VideoSources(
                     videoId = videoId,
                     results = answered,
@@ -81,6 +84,7 @@ constructor(
                             summarizeQuality(it.sources.answered, it.details.described, subtitled, device)
                         },
                     speedBps = viewing.speedBps,
+                    placeholders = seen,
                 )
             }
             .flowOn(defaultDispatcher)
@@ -88,7 +92,8 @@ constructor(
 
     /**
      * Hands [release] of [videoId] (of the title called [title]) to the player, with the subtitles the add-on offered
-     * with it and the viewer's languages; the viewer asked for it at [tapped]. Call it right before opening the player.
+     * with it and the viewer's languages; the viewer asked for it at [tapped], and chose it from the sources when
+     * [byHand]. Call it right before opening the player.
      */
     suspend fun choose(
         type: ContentType,
@@ -96,8 +101,9 @@ constructor(
         title: String,
         release: Release,
         tapped: ComparableTimeMark,
+        byHand: Boolean,
     ) {
-        picker.hand(type, videoId, title, release, tapped)
+        picker.hand(type, videoId, title, release, tapped, byHand)
     }
 
     /** Now, as when the viewer asked for a start: its timeline runs from here. */
@@ -114,7 +120,7 @@ constructor(
     fun resumeOf(found: VideoSources?, target: PlayTarget?, memory: Map<String, PlayedRelease>): ResumeMatch {
         val resumed = target?.takeIf { it.resumes && it.videoId == found?.videoId }
         return if (found == null || resumed == null) NoResume
-        else resumeMatchOf(memory[resumed.videoId], found.results, found.releases, device)
+        else resumeMatchOf(memory[resumed.videoId], found.results, found.releases, device, found.placeholders)
     }
 
     private suspend fun hasCaptions(type: ContentType, videoId: String): Boolean =

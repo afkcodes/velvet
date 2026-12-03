@@ -56,7 +56,8 @@ internal class ExoPlayerController(
     private val redirects: RedirectMemory? = null,
     private val warmer: StorageWarmer? = null,
     answerWithinMs: Long? = null,
-) : PlayerController {
+    private val tracks: TrackSelection = TrackSelection(player),
+) : PlayerController, TrackChoices by tracks {
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val ownScope = CoroutineScope(scope.coroutineContext + job)
     // Media3 refuses a second live session with the same id, so a controller that was never released can't take the
@@ -76,8 +77,13 @@ internal class ExoPlayerController(
 
     /** Where [PlayerSurface] lays the picture out; the stats say how large it is drawn. */
     internal val pictureLayout = PictureLayout()
-    private val tracks = TrackSelection(player)
-    private val machine = PlayerStateMachine(player, tracks, ownScope, logger).also { it.attach() }
+
+    /** What the storage buffer keeps the media prepared last under; null when it keeps nothing of it. */
+    private var storageKey: String? = null
+
+    /** Whether what was prepared last is a file (not an adaptive stream), whose downloads measure the connection. */
+    private var playsFile = true
+    private val machine = PlayerStateMachine(player, tracks, ownScope, logger, ::fileNow).also { it.attach() }
     private val cueTracker = CueTracker().also(player::addListener)
 
     /**
@@ -130,8 +136,6 @@ internal class ExoPlayerController(
 
     /** When the video now prepared was prepared, on the player's clock: speed is measured again from there. */
     private var preparedAtMs = 0L
-    /** Whether what was prepared last is a file (not an adaptive stream), whose downloads measure the connection. */
-    private var playsFile = true
 
     // Told at every change of loading, the player's or the read-ahead's, for the window's edges, and each second, for
     // a window that fills mid-load. Loading counts only while the network is busy for the title
@@ -164,6 +168,9 @@ internal class ExoPlayerController(
         awaitClose { player.removeListener(listener) }
     }
 
+    private fun fileNow(): MediaFile? =
+        if (playsFile && !player.isCurrentMediaItemLive) MediaFile(parts.cursor.fileBytes(storageKey)) else null
+
     /** The player a [PlayerSurface] draws; only this module sees it. */
     internal val mediaPlayer: ExoPlayer
         get() = player
@@ -186,6 +193,7 @@ internal class ExoPlayerController(
         link = request.url.toUri()
         val item = MediaItems.of(request)
         val key = item.localConfiguration?.customCacheKey
+        storageKey = key
         // A warm-up of this media stops now: the player reads what it stored, and fetches the rest itself.
         key?.let { warmer?.yieldTo(it) }
         if (ExoPlayers.canPlay(item)) {
@@ -225,14 +233,20 @@ internal class ExoPlayerController(
         tuning.dialogueBoost = adjustments.dialogueBoost
     }
 
-    override fun selectAudioTrack(id: TrackId) = tracks.selectAudio(id)
-
-    override fun selectSubtitleTrack(id: TrackId?) = tracks.selectSubtitle(id)
-
     override fun retry() {
         player.prepare()
         machine.onRetry()
         answers?.start()
+    }
+
+    override fun discard() {
+        answers?.cancel()
+        player.pause()
+        player.stop()
+        player.clearMediaItems()
+        readAhead?.discard(storageKey)
+        storageKey = null
+        machine.onNewMedia()
     }
 
     override fun release() {

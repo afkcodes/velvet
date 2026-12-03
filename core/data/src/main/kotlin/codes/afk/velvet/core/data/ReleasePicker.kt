@@ -24,7 +24,8 @@ import kotlinx.coroutines.flow.map
  * Handing a release over also marks when the start was asked for and its release chosen ([StartMarks]), and asks for
  * what the player looks up before it prepares ([StartLookups.warm]), so that is on its way while the player opens.
  *
- * A Resume ([resume]) plays the release the video last played on instead, when it still can ([resumeMatchOf]).
+ * A Resume ([resume]) plays the release the video last played on instead, when it still can ([resumeMatchOf]). Neither
+ * picks a placeholder seen of the video ([Placeholders]) while there is another that opens without a download.
  */
 public class ReleasePicker
 @Inject
@@ -39,27 +40,30 @@ constructor(
     private val time: TimeSource.WithComparableMarks,
     private val choices: PlayerChoicesRepository,
     private val logger: Logger,
+    private val placeholders: Placeholders,
 ) {
     /**
      * The release Play starts for [videoId] (a movie id, or an episode id such as `tt0903747:1:1`): the first ranked
-     * one as soon as any has arrived, not waiting for slower add-ons. Null once every add-on has answered without one
-     * the player can open. Reading and ranking the releases runs off the main thread.
+     * one ([forPlay]) as soon as any has arrived, not waiting for slower add-ons. Null once every add-on has answered
+     * without one the player can open. Reading and ranking the releases runs off the main thread.
      */
     public suspend fun best(type: ContentType, videoId: String): Release? {
         val viewing = viewings.viewing(type, videoId).first()
+        val seen = placeholders.seen(videoId)
         return streams
             .streams(type, videoId)
             .map { results -> results.ranked(viewing, device) to results.sources.isComplete }
             .flowOn(defaultDispatcher)
-            .firstOrNull { (ranked, complete) -> ranked.isNotEmpty() || complete }
+            .firstOrNull { (ranked, complete) -> ranked.without(seen).isNotEmpty() || complete }
             ?.first
+            ?.forPlay(seen)
             ?.firstOrNull()
     }
 
     /**
      * Hands [release] of [videoId] (of the title called [title]) to the player, with the subtitles the add-on offered
      * with it and the viewer's languages. Call it right before opening the player. [tapped] is when the viewer asked
-     * for the start (null: now).
+     * for the start (null: now); [byHand] says they chose this release from the sources.
      */
     public suspend fun hand(
         type: ContentType,
@@ -67,10 +71,11 @@ constructor(
         title: String,
         release: Release,
         tapped: ComparableTimeMark? = null,
+        byHand: Boolean = false,
     ) {
         val now = time.markNow()
-        val choice =
-            release.toChosen(videoId, title, preferences.preferences.first().playback, StartMarks(tapped ?: now, now))
+        val playback = preferences.preferences.first().playback
+        val choice = release.toChosen(videoId, title, playback, StartMarks(tapped ?: now, now), byHand)
         chosen.set(choice)
         lookups.warm(type, choice)
     }
@@ -107,12 +112,13 @@ constructor(
 
     private suspend fun resumedOn(type: ContentType, videoId: String, played: PlayedRelease): Release? {
         val viewing = viewings.viewing(type, videoId).first()
+        val seen = placeholders.seen(videoId)
         val (ranked, match) =
             streams
                 .streams(type, videoId)
                 .map { results ->
                     val ranked = results.ranked(viewing, device)
-                    ranked to resumeMatchOf(played, results, ranked, device)
+                    ranked to resumeMatchOf(played, results, ranked, device, seen)
                 }
                 .flowOn(defaultDispatcher)
                 .firstOrNull { (_, match) -> match != ResumeMatch.Waiting }
@@ -120,17 +126,21 @@ constructor(
         return when (match) {
             is ResumeMatch.Found -> match.release
             is ResumeMatch.Instead ->
-                ranked.firstOrNull().also { logger.debug(TAG, "resume: ${match.why.words}; Play's pick plays") }
-            ResumeMatch.Waiting -> ranked.firstOrNull()
+                ranked.forPlay(seen).firstOrNull().also {
+                    logger.debug(TAG, "resume: ${match.why.words}; Play's pick plays")
+                }
+            ResumeMatch.Waiting -> ranked.forPlay(seen).firstOrNull()
         }
     }
 
     /**
-     * Starts again the release the player last played of [videoId], while it is still in memory: true when it is, and
-     * the player can open with it.
+     * Starts again the release the player last played of [videoId], while it is still in memory and isn't a placeholder
+     * seen: true when it is, and the player can open with it.
      */
     public fun handAgain(videoId: String): Boolean {
-        val held = chosen.get(videoId) ?: return false
+        val seen = placeholders.seen(videoId)
+        val held = chosen.get(videoId)?.takeUnless { it.release?.let { release -> release in seen } == true }
+        if (held == null) return false
         chosen.set(held.askedAgain(StartMarks.at(time.markNow())))
         return true
     }

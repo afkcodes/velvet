@@ -35,6 +35,7 @@ private val Sayings =
         FailureKind.CorruptMedia to Saying("This file is damaged and can't be read."),
         FailureKind.UnsupportedFormat to Saying("This device can't play this format."),
         FailureKind.DecoderFailure to Saying("The decoder stopped. Trying again often helps."),
+        FailureKind.OnlyPlaceholders to Saying("The sources Velvet tried only had placeholder clips."),
         FailureKind.Unknown to Saying("Something went wrong with this release."),
     )
 

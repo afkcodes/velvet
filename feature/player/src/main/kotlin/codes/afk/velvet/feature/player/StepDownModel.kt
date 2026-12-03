@@ -196,9 +196,7 @@ internal class StepDownModel(
      * the film plays. The controls coming back starts the wait again.
      */
     private suspend fun putAwayOnceSeen() {
-        combine(local, controller.state) { local, engine ->
-                local.stepDown to (!local.controlsVisible && engine.status == PlaybackStatus.Playing)
-            }
+        combine(local, controller.state) { local, engine -> local.stepDown to local.showsOnlyFilm(engine) }
             .distinctUntilChanged()
             .collectLatest { (shown, inView) ->
                 if (shown != null && inView) {

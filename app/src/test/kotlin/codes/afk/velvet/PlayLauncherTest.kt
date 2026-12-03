@@ -6,6 +6,7 @@ import codes.afk.velvet.core.addons.releaseOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
+import codes.afk.velvet.core.data.Placeholders
 import codes.afk.velvet.core.data.ReleasePicker
 import codes.afk.velvet.core.data.SearchDetails
 import codes.afk.velvet.core.data.StreamResults
@@ -59,6 +60,7 @@ class PlayLauncherTest {
                 TimeSource.Monotonic,
                 choices,
                 FakeLogger(),
+                Placeholders(),
             ),
             watchlist,
         )

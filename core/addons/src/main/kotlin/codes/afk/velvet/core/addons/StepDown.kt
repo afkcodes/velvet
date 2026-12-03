@@ -27,11 +27,12 @@ public val Release.isBelowHd: Boolean
  * the playing one's), in the language heard (a release that names none counts as in it), ready or not known to need a
  * download (one a service must fetch first may take minutes, or never start; so neither is one whose readiness nothing
  * says from an add-on that plays through a debrid service: it may be such a one, and a stall beats a switch to a
- * release that doesn't start), and playable here. Among them S1's fit rules choose, kept around the release playing as
- * they are kept around a run's first ([FitOrder]): the fitting ones first, those that keep most of what this screen
- * shows of it before the rest, then, when none fits, the nearest by S1's nearness. So a 4K TV keeps 4K and Dolby Vision
- * when a lighter 4K fits, and a phone keeps what its screen shows. Whether to ask first is the caller's: below 720p it
- * always asks ([isBelowHd]).
+ * release that doesn't start), playable here, not stated too small to be the video ([isTooSmallFor]: it would be the
+ * lightest of all), and not one the caller [leaves out][without] (a placeholder seen). Among them S1's fit rules
+ * choose, kept around the release playing as they are kept around a run's first ([FitOrder]): the fitting ones first,
+ * those that keep most of what this screen shows of it before the rest, then, when none fits, the nearest by S1's
+ * nearness. So a 4K TV keeps 4K and Dolby Vision when a lighter 4K fits, and a phone keeps what its screen shows.
+ * Whether to ask first is the caller's: below 720p it always asks ([isBelowHd]).
  */
 public fun lighterRelease(
     playing: PlayingRelease,
@@ -39,13 +40,14 @@ public fun lighterRelease(
     details: List<SearchResult>,
     viewing: Viewing,
     device: PlaybackCapabilities,
+    without: (Release) -> Boolean = { false },
 ): Release? {
     val speed = viewing.speedBps ?: return null
     val height = playing.release.quality.resolution?.height
     val candidates =
         answers
             .flatMap { releasesOf(it, details, device, viewing) }
-            .filter { it.canReplace(playing.bitrateBps, height, viewing.audioLanguages) }
+            .filter { it.canReplace(playing.bitrateBps, height, viewing.audioLanguages) && !without(it.release) }
             .map { Ranked(it, distanceFrom(viewing.quality, it.stream, it.detail)) }
             .sortedWith(compareBy({ it.described.availability.rank }, { it.distance }))
     val kept = described(playing.release, details, device)
@@ -76,6 +78,7 @@ private fun Described.canReplace(needBps: Long, height: Int?, languages: List<St
         (height == null || own <= height) &&
         availability.cached != false &&
         !mayNeedDownload &&
+        !tooSmall &&
         fit != PlaybackFit.WontPlay &&
         !lacksLanguage(text, languages)
 }

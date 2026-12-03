@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -133,6 +134,18 @@ constructor(
         }
     }
 
+    /**
+     * Drops what is kept under [key] once [running] (its read-ahead) has stopped and the player's own load, which ends
+     * by itself as the player stops, has let go of it ([LET_GO_MS]).
+     */
+    fun drop(key: String, running: Job?) {
+        scope.launch {
+            running?.join()
+            delay(LET_GO_MS)
+            lock.withLock { cache?.removeResource(key) }
+        }
+    }
+
     override suspend fun refresh() {
         val open = cache()
         val used = withContext(io) { open?.cacheSpace }
@@ -177,5 +190,8 @@ constructor(
     private companion object {
         const val TAG = "StorageBuffer"
         const val FOLDER = "media"
+
+        /** How long a stopped player's last load may take to let go of the file it was writing. */
+        const val LET_GO_MS = 500L
     }
 }

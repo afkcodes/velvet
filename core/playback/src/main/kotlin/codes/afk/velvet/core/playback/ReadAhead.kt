@@ -75,6 +75,13 @@ internal class ReadAhead(
         job = null
     }
 
+    /** Stops following, and drops what the storage buffer keeps under [key] (null: it keeps nothing). */
+    fun discard(key: String?) {
+        val running = job
+        stop()
+        key?.let { storage.drop(it, running) }
+    }
+
     /** The player has closed: stops, and frees the storage buffer once stopped. */
     fun close() {
         val running = job

@@ -15,6 +15,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
+import codes.afk.velvet.feature.player.PlaceholderNoteUi
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.StepDownUi
 
@@ -50,13 +51,21 @@ internal fun StepDownNote(
             icon = RemixIcon.Layers,
         )
     } else {
-        Box(
-            modifier
-                .glassOverVideo(VelvetShapes.pill)
-                .padding(horizontal = VelvetSpacing.xl, vertical = VelvetSpacing.md)
-                .testTag("player:stepped-down")
-        ) {
-            BasicText(stepDown.words(), style = VelvetTheme.typography.cardTitle)
-        }
+        TvNote(stepDown.words(), modifier.testTag("player:stepped-down"))
+    }
+}
+
+/** "That source wasn't the real film. Playing the next one." */
+@Composable
+internal fun PlaceholderNoteUi.words(): String =
+    stringResource(if (episode) R.string.player_not_the_episode else R.string.player_not_the_film)
+
+/** Words over the film on TV that only say something, on the glass "Getting ready" stands on. */
+@Composable
+internal fun TvNote(words: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier.glassOverVideo(VelvetShapes.pill).padding(horizontal = VelvetSpacing.xl, vertical = VelvetSpacing.md)
+    ) {
+        BasicText(words, style = VelvetTheme.typography.cardTitle)
     }
 }

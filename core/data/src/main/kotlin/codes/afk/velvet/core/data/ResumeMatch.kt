@@ -27,24 +27,31 @@ public enum class NotResumed(public val words: String) {
     Gone("the add-ons no longer offer the release it played on"),
     WontPlay("the release it played on won't play on this device"),
     NeedsDownload("the release it played on would need a download"),
+    Placeholder("the release it played on is only a placeholder clip now"),
 }
 
 /**
  * What a Resume plays of [ranked], the releases ranked from [results] as Play ranks them, given [played], the release
  * the video last played on: that release when the add-ons still offer it (told as [sameReleaseAs] tells a release after
- * a failure: the same add-on first), it plays on [device] and it is not known to need a download (not cached on its
- * debrid service). While it isn't found and its add-on hasn't answered, [ResumeMatch.Waiting].
+ * a failure: the same add-on first), it plays on [device], it is not known to need a download (not cached on its debrid
+ * service) and it is not one of the placeholders [seen]. While it isn't found and its add-on hasn't answered,
+ * [ResumeMatch.Waiting].
  */
 public fun resumeMatchOf(
     played: PlayedRelease?,
     results: StreamResults?,
     ranked: List<Release>,
     device: PlaybackCapabilities,
+    seen: SeenPlaceholders = SeenPlaceholders.None,
 ): ResumeMatch =
     when {
         played == null -> ResumeMatch.Instead(NotResumed.NothingRemembered)
         results == null -> ResumeMatch.Waiting
-        else -> matchIn(played, results, ranked, device)
+        else -> {
+            val match = matchIn(played, results, ranked, device)
+            if (match is ResumeMatch.Found && match.release in seen) ResumeMatch.Instead(NotResumed.Placeholder)
+            else match
+        }
     }
 
 private fun matchIn(

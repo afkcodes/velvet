@@ -33,11 +33,11 @@ internal class Starts(
 
     /**
      * Starts [videoId] of the title called [title] with what [pick] chooses of [releases] as soon as they are decided:
-     * the first, the very first row of the sources list, unless Play's warm-up found it dead (see [playPick]). With
-     * none once every add-on has answered, an episode says [Starting.NothingToPlay]; Play says so itself
-     * ([PlayStatus.NothingToPlay]) when [playsSaySo]. The start's timeline runs from now, the tap. With [resume] (the
-     * viewer tapped Resume) the player plays from the saved place without asking. [pick] chooses once [decided] says
-     * the releases are far enough in (by default once one is there, or none can come).
+     * the first row of the sources list, unless it is a placeholder ([VideoSources.forPlay]) or Play's warm-up found it
+     * dead (see [playPick]). With none once every add-on has answered, an episode says [Starting.NothingToPlay]; Play
+     * says so itself ([PlayStatus.NothingToPlay]) when [playsSaySo]. The start's timeline runs from now, the tap. With
+     * [resume] (the viewer tapped Resume) the player plays from the saved place without asking. [pick] chooses once
+     * [decided] says the releases are far enough in (by default once one is there, or none can come).
      */
     fun best(
         videoId: String,
@@ -46,7 +46,7 @@ internal class Starts(
         playsSaySo: Boolean,
         resume: Boolean = false,
         decided: (VideoSources) -> Boolean = { it.isDecided },
-        pick: (VideoSources) -> Release? = { it.releases.firstOrNull() },
+        pick: (VideoSources) -> Release? = { it.forPlay.firstOrNull() },
     ) {
         val tapped = sources.tapped()
         replace {
@@ -68,7 +68,7 @@ internal class Starts(
     /** Starts [release] of [videoId], chosen from the sources. */
     fun chosen(videoId: String, title: String, release: Release) {
         val tapped = sources.tapped()
-        replace { open(videoId, title, release, tapped, resume = false) }
+        replace { open(videoId, title, release, tapped, resume = false, byHand = true) }
     }
 
     /** The screen opened the player for [Starting.Open], or the viewer dismissed [Starting.NothingToPlay]. */
@@ -82,8 +82,9 @@ internal class Starts(
         release: Release,
         tapped: ComparableTimeMark,
         resume: Boolean,
+        byHand: Boolean = false,
     ) {
-        sources.choose(type, videoId, title, release, tapped)
+        sources.choose(type, videoId, title, release, tapped, byHand)
         current.value = Starting.Open(videoId, resume)
     }
 

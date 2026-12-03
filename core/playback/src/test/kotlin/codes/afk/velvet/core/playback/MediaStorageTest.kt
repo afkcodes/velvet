@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.playback
 
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +61,24 @@ class MediaStorageTest {
 
         storage.clear()
         assertEquals(0L, storage.state.value.usedBytes)
+    }
+
+    @Test
+    fun `a file dropped is gone with its length, so opening it again asks its link anew`() = runTest {
+        val storage = storage()
+        val cache = checkNotNull(storage.cache())
+        store(storage)
+
+        storage.drop(TEST_KEY, running = null)
+        advanceUntilIdle()
+
+        assertEquals(0L, cache.held())
+        val network = FakeNetwork(FIRST_LINK)
+        StorageReads(network, storage, ReadCursor(), TEST_PLAN).createDataSource().apply {
+            open(fileSpec())
+            close()
+        }
+        assertEquals(listOf(0L to C.LENGTH_UNSET.toLong()), network.requests())
     }
 
     @Test

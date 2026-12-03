@@ -37,7 +37,7 @@ public fun playedReleaseOf(release: Release): PlayedRelease =
     )
 
 // A choice is told by the hints of the stream it plays; without its release, its add-on and name are unknown.
-private fun playedReleaseOf(choice: ChosenStream): PlayedRelease =
+internal fun playedReleaseOf(choice: ChosenStream): PlayedRelease =
     PlayedRelease(
         addon = choice.release?.addon?.key?.value.orEmpty(),
         bingeGroup = choice.stream.hints.bingeGroup,
@@ -46,7 +46,7 @@ private fun playedReleaseOf(choice: ChosenStream): PlayedRelease =
         sizeBytes = choice.release?.sizeBytes ?: choice.stream.hints.videoSize,
     )
 
-private fun Release.isSameFileAs(played: PlayedRelease): Boolean {
+internal fun Release.isSameFileAs(played: PlayedRelease): Boolean {
     val hints = stream.hints
     val group = played.bingeGroup
     val file = played.fileName
