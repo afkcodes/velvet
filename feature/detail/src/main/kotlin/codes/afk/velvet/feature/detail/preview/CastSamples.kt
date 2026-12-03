@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.detail.preview
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.feature.detail.CastUi
 import codes.afk.velvet.feature.detail.DetailUiState
+import codes.afk.velvet.feature.detail.beside
 import kotlinx.collections.immutable.persistentListOf
 
 /** The sample title pages with a cast, as they are with a TMDB token: invented people, one of them with no picture. */
@@ -22,9 +23,11 @@ internal object CastSamples {
             )
         )
 
-    val movie: DetailUiState.Loaded = DetailSamples.movie.copy(cast = people)
+    private fun DetailUiState.Loaded.with(cast: CastUi) = copy(about = about.beside(cast), cast = cast)
 
-    val series: DetailUiState.Loaded = DetailSamples.series.copy(cast = people)
+    val movie: DetailUiState.Loaded = DetailSamples.movie.with(people)
 
-    val loading: DetailUiState.Loaded = DetailSamples.series.copy(cast = CastUi.Loading)
+    val series: DetailUiState.Loaded = DetailSamples.series.with(people)
+
+    val loading: DetailUiState.Loaded = DetailSamples.series.with(CastUi.Loading)
 }

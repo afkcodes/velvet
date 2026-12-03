@@ -10,6 +10,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 private val Year = Regex("""\d{4}""")
 private const val STARRING_SHOWN = 3
+private const val STARRING = "Starring"
 private const val MORE_SHOWN = 20
 
 private fun Double.asRating(): String = String.format(Locale.US, "%.1f", this)
@@ -64,16 +65,20 @@ internal fun aboutOf(detail: MetaDetail): AboutUi {
     val stars = detail.cast.names().take(STARRING_SHOWN)
     val facts =
         if (detail.type == ContentType.Series) {
-            listOfNotNull(fact("Starring", "Starring", stars), fact("Genre", "Genres", detail.genres.names()))
+            listOfNotNull(fact(STARRING, STARRING, stars), fact("Genre", "Genres", detail.genres.names()))
         } else {
             listOfNotNull(
                 fact("Director", "Directors", detail.directors.names()),
-                fact("Starring", "Starring", stars),
+                fact(STARRING, STARRING, stars),
                 fact("Writer", "Writers", detail.writers.names()),
             )
         }
     return AboutUi(detail.description?.nonBlank(), facts.toImmutableList())
 }
+
+/** What the page says beside the [cast]'s row: without the line of who stars in it, which the row would repeat. */
+internal fun AboutUi.beside(cast: CastUi?): AboutUi =
+    if (cast == null) this else copy(facts = facts.filterNot { it.label == STARRING }.toImmutableList())
 
 private fun fact(one: String, many: String, names: List<String>): FactUi? =
     if (names.isEmpty()) null else FactUi(if (names.size == 1) one else many, names.joinToString(", "))

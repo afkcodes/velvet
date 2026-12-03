@@ -42,6 +42,33 @@ class DetailCastViewModelTest : DetailViewModelTestBase() {
     }
 
     @Test
+    fun `who stars in it steps aside for the cast's row, and only for it`() = runTest {
+        showing(metaDetail("tt1", "Dune").copy(cast = listOf("An Actor"), directors = listOf("A Director")))
+        casts.casts["tt1"] = Outcome.Success(people)
+        fun DetailUiState.Loaded.labels() = about.facts.map { it.label }
+
+        viewModel().state.test {
+            assertEquals(listOf("Director", "Starring"), page().labels())
+            casts.hold()
+            casts.setKey(true)
+            assertEquals(listOf("Director"), page().labels())
+            casts.release()
+            assertEquals(listOf("Director"), page().labels())
+            casts.setKey(false)
+            assertEquals(listOf("Director", "Starring"), page().labels())
+        }
+    }
+
+    @Test
+    fun `when the cast can't be had the page says who stars in it again`() = runTest {
+        showing(metaDetail("tt1", "Dune").copy(cast = listOf("An Actor")))
+        casts.setKey(true)
+        casts.casts["tt1"] = Outcome.Failure(DomainError.Network)
+
+        viewModel().state.test { assertEquals(listOf("Starring"), page().about.facts.map { it.label }) }
+    }
+
+    @Test
     fun `a series has its own cast`() = runTest {
         showing(metaDetail("tt5", "Severance", ContentType.Series))
         casts.setKey(true)

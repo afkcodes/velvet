@@ -83,6 +83,7 @@ internal fun withLive(page: DetailUiState, live: LiveParts): DetailUiState {
         badges = badgesOf(playReleases),
         play = play?.copy(status = statusOf(play.videoId, playReleases, live.starting)),
         onMyList = live.onMyList,
+        about = page.about.beside(live.cast),
         cast = live.cast,
         more = live.more,
         sources = page.sources.copy(content = shown?.content ?: SourcesContent.Searching),

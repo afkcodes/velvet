@@ -24,7 +24,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -87,7 +89,7 @@ public fun PhoneCastTile(member: CastMember, onClick: () -> Unit, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         PersonPhoto(member.photo, TilePhoto, arrives = true)
-        CastWords(member)
+        CastWords(member, tileWidth())
     }
 }
 
@@ -115,11 +117,11 @@ public fun TvCastTile(member: CastMember, onClick: () -> Unit, modifier: Modifie
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TvLiftSurface(onClick, VelvetShapes.circle) { PersonPhoto(member.photo, TvTilePhoto) }
-        CastWords(member, Modifier.clearAndSetSemantics {})
+        CastWords(member, TvTileWidth, Modifier.clearAndSetSemantics {})
     }
 }
 
-/** A tile grows with the font, so a larger one never breaks a name in the middle of a word. */
+/** A tile grows with the font, so a larger one keeps its words whole. */
 @Composable private fun tileWidth(): Dp = TileWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
 
 /** How a screen reader says who this is. */
@@ -128,18 +130,23 @@ private val CastMember.spoken: String
 
 /**
  * The name, then the character in the quiet ink, in [WORD_LINES] lines whatever they need: a long name leaves the
- * character less, and every tile of a row is as tall as the next.
+ * character less, and every tile of a row is as tall as the next. No line breaks inside a word: one too long for a line
+ * of [width] ends with an ellipsis ([wholeWords]).
  */
 @Composable
-private fun CastWords(member: CastMember, modifier: Modifier = Modifier) {
+private fun CastWords(member: CastMember, width: Dp, modifier: Modifier = Modifier) {
     val typography = VelvetTheme.typography
+    val measurer = rememberTextMeasurer()
+    val line = with(LocalDensity.current) { width.toPx() }
     val words =
-        remember(member, typography) {
+        remember(member, typography, measurer, line) {
+            fun fitted(text: String, style: TextStyle) =
+                text.wholeWords(line) { measurer.measure(it, style, softWrap = false).size.width.toFloat() }
             buildAnnotatedString {
-                append(member.name)
+                append(fitted(member.name, typography.gridTitle))
                 member.character?.let { character ->
                     append('\n')
-                    withStyle(typography.gridMeta.toSpanStyle()) { append(character) }
+                    withStyle(typography.gridMeta.toSpanStyle()) { append(fitted(character, typography.gridMeta)) }
                 }
             }
         }
