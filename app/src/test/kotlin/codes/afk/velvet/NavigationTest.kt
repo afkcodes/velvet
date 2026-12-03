@@ -6,6 +6,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
+import codes.afk.velvet.core.navigation.PersonPage
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
@@ -44,6 +45,25 @@ class NavigationTest {
         navigator.back()
         navigator.openDetail(ContentType.Movie, "tt9")
         assertEquals(listOf(Home, Detail("series", "tt5"), Detail("movie", "tt9")), stack.toList())
+    }
+
+    @Test
+    fun `a person's page opens over the title's, once, and a title of theirs over that`() {
+        val stack = stack(Home, Detail("movie", "tt1"))
+        val navigator = TvNavigator(stack)
+        val person = PersonPage(7, "An Actor", "https://img.example.net/seven.jpg")
+
+        navigator.push(person)
+        navigator.push(person)
+        navigator.openDetail(ContentType.Series, "tt9")
+
+        assertEquals(
+            listOf(Home, Detail("movie", "tt1"), person, Detail("series", "tt9")),
+            stack.toList(),
+        )
+        navigator.back()
+        navigator.back()
+        assertEquals(listOf(Home, Detail("movie", "tt1")), stack.toList())
     }
 
     @Test

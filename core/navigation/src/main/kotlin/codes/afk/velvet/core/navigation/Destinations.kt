@@ -29,6 +29,12 @@ public data class Detail(
     val sources: String? = null,
 ) : NavKey
 
+/**
+ * A person and what they were in (ADR 0019): [id] is TMDB's number for them. [name] and [photo], a public picture, are
+ * what the cast showed: the page shows them until its own arrive.
+ */
+@Serializable public data class PersonPage(val id: Int, val name: String, val photo: String? = null) : NavKey
+
 /** Search across the add-ons. */
 @Serializable public data object Search : NavKey
 

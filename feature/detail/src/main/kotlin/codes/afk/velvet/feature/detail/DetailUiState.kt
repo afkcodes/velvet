@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.detail
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.FileSize
@@ -30,6 +31,8 @@ internal sealed interface DetailUiState {
         val about: AboutUi,
         /** A series' seasons and the episodes of the one shown; null for a movie. */
         val episodes: EpisodesUi?,
+        /** Who is in it; null without a TMDB token, when nobody is listed, or when it could not be looked up. */
+        val cast: CastUi?,
         /** "More Drama" under a movie; null for a series, while it loads, or when there is nothing more. */
         val more: MoreUi?,
         /** The releases of what Play starts, best first. */
@@ -96,6 +99,15 @@ internal sealed interface PlayStatus {
 
 /** One line of the facts: "Director" and "Denis Villeneuve". */
 @Immutable internal data class FactUi(val label: String, val value: String)
+
+/** The row of who is in the title. */
+@Immutable
+internal sealed interface CastUi {
+    /** Being looked up: the row keeps its place. */
+    data object Loading : CastUi
+
+    data class People(val members: ImmutableList<CastMember>) : CastUi
+}
 
 /** A series' seasons, the one shown, and its episodes. */
 @Immutable

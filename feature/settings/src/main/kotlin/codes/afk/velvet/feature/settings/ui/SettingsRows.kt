@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.settings.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.model.PreferredQuality
@@ -87,6 +88,9 @@ internal sealed interface Choice {
 
     data object ParallelDownloading : Choice
 
+    /** "Cast and crew": the TMDB token, which has a sheet (the TV's dialog) of its own. */
+    data object CastKey : Choice
+
     data object Licences : Choice
 
     data class Addon(val key: String) : Choice
@@ -105,6 +109,8 @@ internal data class Option(
     val onPick: (() -> Unit)?,
     val tag: String? = null,
     val icon: RemixIcon? = null,
+    /** A service's own logo under its notice. */
+    val mark: (@Composable () -> Unit)? = null,
 )
 
 /**
@@ -192,7 +198,8 @@ internal fun rowsOf(
     when (group) {
         SettingsGroup.Addons ->
             state.addons.map { it.toRow(texts, open) } +
-                SettingsRow.Add("add", texts.string(R.string.settings_add_addon), actions::onAddAddon)
+                SettingsRow.Add("add", texts.string(R.string.settings_add_addon), actions::onAddAddon) +
+                castKeyRow(state, texts, open)
         SettingsGroup.Playback -> playbackRows(state, actions, texts, open)
         SettingsGroup.Subtitles -> subtitleRows(state, texts, open)
         SettingsGroup.Appearance -> appearanceRows(state, texts, open)

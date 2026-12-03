@@ -39,6 +39,7 @@ class DatastoreModuleTest {
         val key = DatastoreModule.secretsKey(context)
         DatastoreModule.installedAddonsStore(context, key, Dispatchers.IO, FakeLogger())
         DatastoreModule.aiostreamsAccountStore(context, key, Dispatchers.IO, FakeLogger())
+        DatastoreModule.tmdbTokenStore(context, key, Dispatchers.IO, FakeLogger())
 
         assertEquals("a file was located while injecting", 0, filesAsked.get())
     }

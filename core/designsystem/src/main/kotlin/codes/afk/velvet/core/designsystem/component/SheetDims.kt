@@ -105,6 +105,7 @@ internal object SheetDims {
     val PickPaddingVertical: Dp = 10.dp
     val PickGap: Dp = 12.dp
     val PickMeaningGap: Dp = 2.dp
+    val PickMarkGap = 8.dp
     val PickTick: Dp = 22.dp
 
     // `.pick b em`: the "Default" tag, 18 tall, 6 in, radius 9, 8 after the name, on the chrome at 12 %.

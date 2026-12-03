@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CastRepository
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.GenreTitles
 import codes.afk.velvet.core.data.MetaRepository
@@ -10,6 +11,7 @@ import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.ui.ArtworkAnalysis
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -29,8 +31,8 @@ internal sealed interface TitleLoad {
 }
 
 /**
- * What the add-ons say about the page's title: its meta (cached first, then refreshed), whether its logo needs a light
- * silhouette, and other titles of its genre.
+ * What is known about the page's title: what the add-ons say of it (cached first, then refreshed), whether its logo
+ * needs a light silhouette, who is in it, and other titles of its genre.
  */
 internal class TitleLoader
 @Inject
@@ -39,6 +41,7 @@ constructor(
     private val analysis: ArtworkAnalysis,
     private val catalogs: CatalogRepository,
     private val art: TitleArtRepository,
+    private val casts: CastRepository,
 ) {
     /** What each logo was found to be, so a refreshed meta never draws its logo as unknown again. */
     private val darkLogos = ConcurrentHashMap<String, Boolean>()
@@ -71,6 +74,24 @@ constructor(
             }
         }
     }
+
+    /**
+     * Who is in title [id]: loading until TMDB answers, then the people; null without a token, when TMDB lists nobody
+     * and when it cannot be asked (the page then says who stars in it as the add-on does).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a token given or taken away starts over
+    fun cast(type: ContentType, id: String): Flow<CastUi?> =
+        casts.available.flatMapLatest { available ->
+            if (!available) {
+                flowOf(null)
+            } else {
+                flow {
+                    emit(CastUi.Loading)
+                    val people = (casts.cast(type, id) as? Outcome.Success)?.value.orEmpty()
+                    emit(if (people.isEmpty()) null else CastUi.People(people.toImmutableList()))
+                }
+            }
+        }
 
     /** Titles of [genre] of [type] from the add-ons' catalogs; null when none offers it or the add-on failed. */
     suspend fun inGenre(type: ContentType, genre: String): GenreTitles? =

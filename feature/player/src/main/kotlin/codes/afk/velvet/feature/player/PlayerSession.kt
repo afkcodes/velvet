@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.player
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.CastRepository
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.ChosenStreamHolder
 import codes.afk.velvet.core.data.ConnectionSpeedRepository
@@ -63,6 +64,7 @@ constructor(
     val choices: PlayerChoicesRepository,
     val releases: ReleaseFinder,
     val introTimings: IntroTimingsRepository,
+    val casts: CastRepository,
     val speeds: ConnectionSpeedRepository,
     val clock: Clock,
     val logger: Logger,

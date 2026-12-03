@@ -4,10 +4,12 @@ import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.common.BackupFault
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.data.backup.BackedUpTmdb
 import codes.afk.velvet.core.data.backup.BackupCipher
 import codes.afk.velvet.core.data.backup.BackupData
 import codes.afk.velvet.core.data.backup.BackupDocuments
 import codes.afk.velvet.core.data.backup.BackupFile
+import codes.afk.velvet.core.data.backup.BackupSecrets
 import codes.afk.velvet.core.data.backup.DeviceBackup
 import codes.afk.velvet.core.data.backup.everyPart
 import codes.afk.velvet.core.database.VelvetDatabase
@@ -17,6 +19,7 @@ import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.LastBackup
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.SubtitleStyle
+import codes.afk.velvet.core.model.TmdbToken
 import codes.afk.velvet.core.testing.FakeAddonHealthStore
 import codes.afk.velvet.core.testing.FakeAddonRepository
 import codes.afk.velvet.core.testing.FakeInstalledAddonsStore
@@ -25,6 +28,7 @@ import codes.afk.velvet.core.testing.FakeLogger
 import codes.afk.velvet.core.testing.FakePlayerChoicesStore
 import codes.afk.velvet.core.testing.FakePreferencesStore
 import codes.afk.velvet.core.testing.FakeRecentSearchesStore
+import codes.afk.velvet.core.testing.FakeTmdbTokenStore
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.addonUrl
 import codes.afk.velvet.core.testing.manifest
@@ -75,7 +79,8 @@ private class Device(val documents: FakeDocuments = FakeDocuments()) {
     val addonRepository = FakeAddonRepository()
     val clock = FixedClock()
     val logger = FakeLogger()
-    val parts = DeviceBackup(addons, preferences, choices, searches, health, database)
+    val tmdbToken = FakeTmdbTokenStore()
+    val parts = DeviceBackup(BackupSecrets(addons, tmdbToken), preferences, choices, searches, health, database)
     val repository =
         DefaultBackupRepository(
             parts,
@@ -106,6 +111,7 @@ class BackupRepositoryTest {
             watchlist = emptyList(),
             progress = listOf(watchProgress("tt5")),
             addonHealth = emptyMap(),
+            tmdb = BackedUpTmdb(TmdbToken.parse("already.madeUp.token")),
         )
 
     @After
@@ -147,6 +153,28 @@ class BackupRepositoryTest {
         newPhoneHolds(everyPart)
         // The restored add-ons are listed once their manifests are in: they are asked for at once.
         assertEquals(listOf(true), newPhone.addonRepository.refreshCalls)
+    }
+
+    /** Restores, on a phone that has a token, a backup whose TMDB part is [tmdb]; returns the token it has then. */
+    private fun tokenAfterRestoring(tmdb: BackedUpTmdb?): TmdbToken? = runBlocking {
+        newPhone.parts.write(already)
+        val file = BackupFile(phone.documents, BackupCipher(SecureRandom(), 1_000), Dispatchers.Default)
+        file.write(DOCUMENT, everyPart.copy(tmdb = tmdb), phone.clock.instant(), PASSPHRASE.toCharArray())
+        assertEquals(Outcome.Success(Unit), newPhone.repository.restore(DOCUMENT, PASSPHRASE.toCharArray()))
+        newPhone.tmdbToken.token.first()
+    }
+
+    @Test
+    fun `a backup made before there was a TMDB token leaves the one on the phone alone`() {
+        assertEquals(already.tmdb?.token, tokenAfterRestoring(tmdb = null))
+    }
+
+    @Test
+    fun `a backup with a TMDB token brings it, and one made without a token takes it away`() {
+        val brought = TmdbToken.parse("brought.madeUp.token")
+
+        assertEquals(brought, tokenAfterRestoring(BackedUpTmdb(brought)))
+        assertNull(tokenAfterRestoring(BackedUpTmdb(null)))
     }
 
     @Test

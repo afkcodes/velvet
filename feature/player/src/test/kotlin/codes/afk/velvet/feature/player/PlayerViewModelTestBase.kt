@@ -18,6 +18,7 @@ import codes.afk.velvet.core.playback.PlayerState
 import codes.afk.velvet.core.playback.SubtitleTrackOption
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.playback.VideoDiagnostics
+import codes.afk.velvet.core.testing.FakeCastRepository
 import codes.afk.velvet.core.testing.FakeConnectionSpeedRepository
 import codes.afk.velvet.core.testing.FakeIntroTimingsRepository
 import codes.afk.velvet.core.testing.FakeLogger
@@ -56,6 +57,7 @@ internal abstract class PlayerViewModelTestBase {
     val holder = ChosenStreamHolder()
     val progress = FakeProgressRepository()
     val subtitles = FakeSubtitleRepository()
+    val casts = FakeCastRepository(hasKey = false)
     val meta = FakeMetaRepository()
     val preferences = FakePreferencesRepository()
     val streams = FakeStreamRepository()
@@ -108,6 +110,7 @@ internal abstract class PlayerViewModelTestBase {
                     choices,
                     releases,
                     introTimings,
+                    casts,
                     speeds,
                     clock,
                     logger,

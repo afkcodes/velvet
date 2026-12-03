@@ -7,15 +7,23 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import java.time.Duration
+import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 
 /** The app's version name, which the application provides; the HTTP client sends it as `Velvet/<version>`. */
 @Qualifier @Retention(AnnotationRetention.RUNTIME) public annotation class AppVersion
+
+/**
+ * The folder TMDB's answers are kept in, which the application provides: the device may empty it when short of room.
+ */
+@Qualifier @Retention(AnnotationRetention.RUNTIME) public annotation class TmdbCacheFolder
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -50,11 +58,26 @@ internal object NetworkModule {
         }
         return IntroTimingsClient(HttpFetcher({ quiet.value }, ioDispatcher))
     }
+
+    /** TMDB's client and its folder are made on the first call, off the main thread. */
+    @Provides
+    @Singleton
+    fun tmdbClient(
+        client: Lazy<OkHttpClient>,
+        @TmdbCacheFolder folder: Provider<File>,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): TmdbSource {
+        val tmdb = lazy { tmdbHttpClient(client.get(), folder.get()) }
+        return TmdbClient(
+            HttpFetcher({ tmdb.value }, ioDispatcher),
+            clear = { withContext(ioDispatcher) { tmdb.value.cache?.evictAll() } },
+        )
+    }
 }
 
 private val INTRO_TIMINGS_TIMEOUT = Duration.ofSeconds(3)
 
 /** Runs after the app's own interceptor, so it has the last word on the header. */
-private fun anonymous() = Interceptor { chain ->
+internal fun anonymous() = Interceptor { chain ->
     chain.proceed(chain.request().newBuilder().header("User-Agent", "Velvet").build())
 }

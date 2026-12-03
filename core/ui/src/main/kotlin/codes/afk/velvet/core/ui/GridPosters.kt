@@ -17,12 +17,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.Spinner
+import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -31,6 +35,9 @@ import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
 
 private const val POSTER_ASPECT = 2f / 3f
 private val DecodeHeight = 198.dp
+
+/** Three to a line on a phone 393 dp wide. */
+private val PhoneDecodeHeight = 168.dp
 
 /** `.grid3 .card .t`: the title 8 dp under the picture. */
 private val GridTitleTop = 8.dp
@@ -55,6 +62,48 @@ public fun TvGridPoster(
             PosterArt(poster, name, Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT), content = content)
         }
         if (caption != null) PosterCaption(caption)
+    }
+}
+
+/**
+ * A poster in a grid on the phone, for a title known only by its poster (a person's films): as wide as its cell, 2:3,
+ * and under it its name and an optional [caption]. Tap calls [onClick]; [busy] shows the spinner over it, while what
+ * the tap opens is looked up.
+ */
+@Composable
+public fun PhoneGridPoster(
+    poster: String?,
+    name: String,
+    caption: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false,
+) {
+    val typography = VelvetTheme.typography
+    Column(modifier.pressable(onClick, scale = PressScale.TILE, contentDescription = name)) {
+        PosterArt(
+            poster,
+            name,
+            Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT),
+            decodeHeight = PhoneDecodeHeight,
+            arrives = true,
+        ) {
+            if (busy) {
+                Box(Modifier.fillMaxSize().background(VelvetColors.overArt), contentAlignment = Alignment.Center) {
+                    Spinner(Modifier.testTag("poster:busy"))
+                }
+            }
+        }
+        BasicText(
+            name,
+            Modifier.padding(top = GridTitleTop),
+            style = typography.gridTitle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (caption != null) {
+            BasicText(caption, style = typography.gridMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

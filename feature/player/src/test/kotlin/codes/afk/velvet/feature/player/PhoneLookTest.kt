@@ -119,7 +119,11 @@ class PhoneLookTest {
 
     @Test
     fun `every panel opens on the sheet, and none is no sheet`() {
-        val rich = PhoneSamples.withChapters.copy(episodes = PhoneSamples.episodesPanel.episodes)
+        val rich =
+            PhoneSamples.withChapters.copy(
+                episodes = PhoneSamples.episodesPanel.episodes,
+                cast = PlayerCastUi.Looking,
+            )
 
         PlayerPanel.entries.forEach { panel ->
             val expected = panel.takeIf { it != PlayerPanel.None }
@@ -132,6 +136,7 @@ class PhoneLookTest {
         // A file without chapters, a release not yet known, the episodes still being looked up.
         assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.Chapters).sheetPanel)
         assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.About, about = null).sheetPanel)
+        assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.Cast, cast = null).sheetPanel)
         assertNull(PhoneSamples.playing.copy(panel = PlayerPanel.Episodes, episodes = null).sheetPanel)
         assertEquals(PlayerPanel.Episodes, PhoneSamples.episodesPanel.sheetPanel)
     }

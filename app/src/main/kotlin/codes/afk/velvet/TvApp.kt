@@ -18,11 +18,13 @@ import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
+import codes.afk.velvet.core.navigation.PersonPage
 import codes.afk.velvet.core.navigation.Player
 import codes.afk.velvet.core.navigation.Search
 import codes.afk.velvet.core.navigation.Settings
 import codes.afk.velvet.core.navigation.Setup
 import codes.afk.velvet.feature.detail.DetailTvRoute
+import codes.afk.velvet.feature.detail.person.PersonTvRoute
 import codes.afk.velvet.feature.home.HomeTvRoute
 import codes.afk.velvet.feature.library.LibraryTvRoute
 import codes.afk.velvet.feature.player.PlayerTvRoute
@@ -61,6 +63,9 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
                     entry<Settings> { SettingsTvRoute(TvDestinations, settingsNavigation) }
                     entry<Detail> { key ->
                         DetailTvRoute(key.type, key.id, rememberDetailNavigation(navigator), sourcesFor = key.sources)
+                    }
+                    entry<PersonPage> { key ->
+                        PersonTvRoute(key.id, key.name, key.photo, rememberPersonNavigation(navigator))
                     }
                     entry<Player> { key ->
                         PlayerTvRoute(

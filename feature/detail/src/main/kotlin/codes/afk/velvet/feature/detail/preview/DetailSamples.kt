@@ -218,6 +218,7 @@ internal object DetailSamples {
                         ),
                 ),
             episodes = null,
+            cast = null,
             more = more,
             sources = SourcesUi("The Long Shore", found),
             starting = null,
@@ -287,6 +288,7 @@ internal object DetailSamples {
                     season = 2,
                     episodes = episodes,
                 ),
+            cast = null,
             more = null,
             sources = SourcesUi("S2 · E3 · Who Is Calling?", found),
             menu =

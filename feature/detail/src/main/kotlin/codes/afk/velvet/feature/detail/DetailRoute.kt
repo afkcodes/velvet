@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.designsystem.flight.FlightKey
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.art
@@ -96,6 +97,8 @@ internal fun DetailHost(
 
                 override fun onOpenTitle(title: MetaPreview) =
                     navigation.onOpenTitle(title.type, title.id, title.art.cover)
+
+                override fun onOpenPerson(person: CastMember) = navigation.onOpenPerson(person)
 
                 override fun onSeeAll(target: SeeAllTarget) {
                     navigation.onSeeAll?.invoke(target.catalog, target.genre)

@@ -6,6 +6,7 @@ import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.playback.StorageBufferState
+import codes.afk.velvet.feature.settings.cast.CastKeyUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -60,6 +61,8 @@ internal data class SettingsUiState(
     val subtitleStyle: SubtitleStyle = SubtitleStyle(),
     /** What the storage buffer holds, and whether a film plays (Clear waits until it is closed). */
     val storage: StorageBufferState = StorageBufferState(),
+    /** Whether there is a TMDB token (Cast and crew), and what became of the last one entered. */
+    val castKey: CastKeyUi = CastKeyUi(),
     val version: String = "",
     val problem: SettingsProblem? = null,
 )

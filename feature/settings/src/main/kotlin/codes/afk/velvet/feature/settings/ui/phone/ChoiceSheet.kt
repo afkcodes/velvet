@@ -39,7 +39,16 @@ private fun ChoiceContent.onSheet(): SheetContent =
     } else {
         val choices =
             options
-                .map { SheetChoice(it.label, it.onPick, meaning = it.detail, tag = it.tag, selected = it.selected) }
+                .map {
+                    SheetChoice(
+                        it.label,
+                        it.onPick,
+                        meaning = it.detail,
+                        tag = it.tag,
+                        selected = it.selected,
+                        mark = it.mark,
+                    )
+                }
                 .toImmutableList()
         SheetContent(head = { SheetTitle(title, line = line) }, body = { SheetChoices(choices) }, tag = CHOICE_SHEET)
     }

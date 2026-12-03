@@ -15,6 +15,7 @@ import codes.afk.velvet.feature.settings.ui.Choice
 import codes.afk.velvet.feature.settings.ui.Dot
 import codes.afk.velvet.feature.settings.ui.SettingsRow
 import codes.afk.velvet.feature.settings.ui.SettingsTexts
+import codes.afk.velvet.feature.settings.ui.castKeyRow
 import codes.afk.velvet.feature.settings.ui.label
 import codes.afk.velvet.feature.settings.ui.languageLabel
 import codes.afk.velvet.feature.settings.ui.offerLine
@@ -51,7 +52,8 @@ internal fun phoneRowsOf(
                     "",
                     onClick = actions::onAddAddon,
                     icon = RemixIcon.Plus,
-                )
+                ) +
+                castKeyRow(state, texts, open, RemixIcon.Cast)
         PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
         PhoneGroup.Subtitles -> subtitleRows(state, actions, texts, open)
         PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))

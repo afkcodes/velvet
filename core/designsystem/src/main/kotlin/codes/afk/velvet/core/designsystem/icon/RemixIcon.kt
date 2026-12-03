@@ -93,7 +93,11 @@ public enum class RemixIcon(
     Palette("palette"),
 
     // The player's chapters: More's row on the phone, the list's button on TV.
-    Chapters("book-open");
+    Chapters("book-open"),
+
+    // The cast: More's row in the player and Settings' row, and someone with no picture.
+    Cast("group"),
+    Person("user-3");
 
     /** The Remix symbol drawn at rest: always the line style. */
     internal val restName: String = "$remixName-line"

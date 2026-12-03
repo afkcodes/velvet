@@ -23,3 +23,4 @@ Proposed. To change a decision, write a new ADR that supersedes the old one; nev
 | [0016](0016-motion-and-page-stage-from-uta.md) | Uta's motion on the phone: its springs and curves, one pressable, the tab bar, the page stage with a stack per tab and the back gesture, content arriving | Accepted |
 | [0017](0017-backup-and-release-signing.md) | An encrypted backup (PBKDF2 and AES-256-GCM, a versioned JSON payload, restored as one transaction) and release builds signed with the owner's own key from outside the repository | Accepted |
 | [0018](0018-intro-timings.md) | Intro and recap timings for files without chapters from TheIntroDB, by IMDb id: no key, cached on the device, never blocking, the file's chapters win, the viewer decides | Accepted |
+| [0019](0019-cast-from-tmdb.md) | Cast and person pages from TMDB with the owner's own token: kept as add-on links are, in a header and never a URL, answers kept seven days, no token no cast | Accepted |

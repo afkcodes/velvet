@@ -26,6 +26,8 @@ class NavKeysTest {
                 cover = "https://images.metahub.space/poster/small/tt0903747/img",
                 sources = "tt0903747:1:1",
             ),
+            PersonPage(id = 7, name = "An Actor", photo = "https://image.tmdb.org/t/p/w185/seven.jpg"),
+            PersonPage(id = 8, name = "Another Actor"),
             Search,
             Library,
             Settings,

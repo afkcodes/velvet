@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.detail
 
+import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.MetaPreview
 
 /** Records what a screen asked for, in order, as short words a test can compare. */
@@ -44,6 +45,10 @@ internal class RecordingDetailActions : DetailActions {
 
     override fun onSeeAll(target: SeeAllTarget) {
         calls += "see all ${target.genre}"
+    }
+
+    override fun onOpenPerson(person: CastMember) {
+        calls += "person ${person.personId}"
     }
 
     override fun onRetry() {

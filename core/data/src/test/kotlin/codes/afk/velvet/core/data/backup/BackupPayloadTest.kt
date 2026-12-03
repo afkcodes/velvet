@@ -25,6 +25,7 @@ import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleSize
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
+import codes.afk.velvet.core.model.TmdbToken
 import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchlistItem
 import codes.afk.velvet.core.testing.addonUrl
@@ -34,6 +35,7 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -102,6 +104,7 @@ internal val everyPart: BackupData =
                 AddonKey.of(addonUrl("aio")) to
                     listOf(AddonCall(Instant.parse("2026-11-21T09:00:00Z"), answered = true, 420.milliseconds))
             ),
+        tmdb = BackedUpTmdb(TmdbToken.parse("made.upTmdb.token")),
     )
 
 class BackupPayloadTest {
@@ -233,6 +236,33 @@ class BackupPayloadTest {
             PlayerChoices(audioDelayMs = 40, titles = mapOf("tt9" to TitleChoices(PictureFit.Fill, 120))),
             (decode(before) as Outcome.Success).value.playerChoices,
         )
+    }
+
+    @Test
+    fun `the TMDB token is in the payload, and prints nothing`() {
+        assertTrue(
+            encodePayload(everyPart, created).decodeToString().contains(""""tmdb":{"token":"made.upTmdb.token"}""")
+        )
+        assertFalse("upTmdb" in everyPart.toString())
+        assertFalse("upTmdb" in everyPart.toJson().toString())
+    }
+
+    @Test
+    fun `a backup made before the TMDB token says nothing of it, and one made without a token says so`() {
+        val before = """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z","data":{}}"""
+        val without = encodePayload(everyPart.copy(tmdb = BackedUpTmdb(null)), created)
+
+        assertNull((decode(before) as Outcome.Success).value.tmdb)
+        assertEquals(BackedUpTmdb(null), (decodePayload(without) as Outcome.Success).value.tmdb)
+    }
+
+    @Test
+    fun `a TMDB token that is not one is a damaged backup`() {
+        val damaged =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"tmdb":{"token":"half a tok"}}}"""
+
+        assertEquals(BackupFault.Damaged, decode(damaged).fault())
     }
 
     @Test

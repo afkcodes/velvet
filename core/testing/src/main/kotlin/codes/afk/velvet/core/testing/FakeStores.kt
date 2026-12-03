@@ -12,6 +12,7 @@ import codes.afk.velvet.core.datastore.PlayerChoicesStore
 import codes.afk.velvet.core.datastore.PreferencesStore
 import codes.afk.velvet.core.datastore.QualityStore
 import codes.afk.velvet.core.datastore.RecentSearchesStore
+import codes.afk.velvet.core.datastore.TmdbTokenStore
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AiostreamsAccount
@@ -20,6 +21,7 @@ import codes.afk.velvet.core.model.HostConnections
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.LastBackup
 import codes.afk.velvet.core.model.PlayerChoices
+import codes.afk.velvet.core.model.TmdbToken
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,6 +54,21 @@ public class FakeAiostreamsAccountStore(initial: AiostreamsAccount? = null) : Ai
     override suspend fun set(account: AiostreamsAccount?) {
         failWith?.let { throw it }
         state.value = account
+    }
+}
+
+/** An in-memory [TmdbTokenStore]. Set [failWith] to make writes fail. */
+public class FakeTmdbTokenStore(initial: TmdbToken? = null) : TmdbTokenStore {
+    private val state = MutableStateFlow(initial)
+
+    /** When set, every [set] throws it. */
+    public var failWith: IOException? = null
+
+    override val token: Flow<TmdbToken?> = state
+
+    override suspend fun set(token: TmdbToken?) {
+        failWith?.let { throw it }
+        state.value = token
     }
 }
 

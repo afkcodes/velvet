@@ -138,6 +138,7 @@ private fun TvTitlePage(page: DetailUiState.Loaded, actions: DetailActions, open
                     modifier = Modifier.padding(top = RowsTop),
                 )
             }
+            TvCastRow(page.cast, actions, Modifier.padding(top = RowsTop))
             page.more?.let { TvMoreRow(it, actions, Modifier.padding(top = RowsTop)) }
         }
     }

@@ -167,6 +167,7 @@ private fun LazyListScope.titleSections(
     onEpisodeSources: (String) -> Unit,
 ) {
     item(key = "about", contentType = "about") { About(page.about) }
+    page.cast?.let { cast -> item(key = "cast", contentType = "cast") { CastRail(cast, actions) } }
     page.episodes?.let { episodes(it, page.starting, actions, stage, onEpisodeSources) }
     page.more?.let { more ->
         item(key = "more", contentType = "more") { MoreRail(more, actions, seeAll) }

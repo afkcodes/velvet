@@ -9,6 +9,7 @@ import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.model.HostConnections
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.network.AppVersion
+import codes.afk.velvet.core.network.TmdbCacheFolder
 import codes.afk.velvet.core.playback.ParallelDownloadsMemory
 import codes.afk.velvet.core.playback.StorageBudget
 import codes.afk.velvet.core.ui.ArtworkAnalysis
@@ -23,6 +24,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import java.io.IOException
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,8 +48,9 @@ private object AndroidLogger : Logger {
 }
 
 /**
- * What the application provides to the graph: how to log, which version it is, and what the player's module reads from
- * the data layer without knowing it: the storage buffer's budget, and parallel downloading's choice and hosts.
+ * What the application provides to the graph: how to log, which version it is, where TMDB's answers are kept, and what
+ * the player's module reads from the data layer without knowing it: the storage buffer's budget, and parallel
+ * downloading's choice and hosts.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -55,6 +58,10 @@ internal object AppModule {
     @Provides fun logger(): Logger = AndroidLogger
 
     @Provides @AppVersion fun appVersion(): String = BuildConfig.VERSION_NAME
+
+    @Provides
+    @TmdbCacheFolder
+    fun tmdbCacheFolder(@ApplicationContext context: Context): File = context.cacheDir.resolve("tmdb")
 
     @Provides
     fun storageBudget(preferences: PreferencesRepository): StorageBudget = StorageBudget {

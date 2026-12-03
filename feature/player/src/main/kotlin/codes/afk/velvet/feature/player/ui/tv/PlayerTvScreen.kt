@@ -265,6 +265,7 @@ private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
         PlayerPanel.AudioDelay,
         PlayerPanel.SubtitleDelay,
         PlayerPanel.About,
+        PlayerPanel.Cast,
         PlayerPanel.None -> Unit
     }
 }

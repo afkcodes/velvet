@@ -47,6 +47,7 @@ import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsProblem
 import codes.afk.velvet.feature.settings.SettingsUiState
+import codes.afk.velvet.feature.settings.cast.ui.phone.rememberShowCastKey
 import codes.afk.velvet.feature.settings.ui.Choice
 import codes.afk.velvet.feature.settings.ui.ChoiceDialog
 import codes.afk.velvet.feature.settings.ui.content
@@ -83,8 +84,15 @@ internal fun SettingsPhoneScreen(
         val scroll = rememberScrollState()
         val page = rememberBackdrop()
         val showChoice = rememberShowChoice { it.content(state, actions, texts) {} }
-        // A choice raises the sheet, or its dialog where there is no sheet.
-        val raise = remember(showChoice) { { next: Choice -> showChoice?.invoke(next) ?: run { choice = next } } }
+        val showCastKey = rememberShowCastKey({ state.castKey }, actions)
+        // A choice raises the sheet, or its dialog where there is no sheet; the TMDB token has a sheet of its own.
+        val raise =
+            remember(showChoice, showCastKey) {
+                { next: Choice ->
+                    val show = if (next == Choice.CastKey) showCastKey else showChoice?.let { { it(next) } }
+                    show?.invoke() ?: run { choice = next }
+                }
+            }
         // An add-on's row opens its page where the app has one; anything else its choice.
         val open =
             remember(actions, raise) {

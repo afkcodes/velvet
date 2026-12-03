@@ -72,6 +72,15 @@ internal abstract class PlayerBindings {
     abstract fun hostConnectionsRepository(repository: DefaultHostConnectionsRepository): HostConnectionsRepository
 }
 
+/** The cast of titles and the people in them, from TMDB, and the viewer's token for it (ADR 0019). */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class CastBindings {
+    @Binds abstract fun castRepository(repository: DefaultCastRepository): CastRepository
+
+    @Binds abstract fun tmdbKeyRepository(repository: DefaultTmdbKeyRepository): TmdbKeyRepository
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DataProviders {

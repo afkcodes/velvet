@@ -35,4 +35,9 @@ class StoredTypesTest {
     fun `a stored account file prints no server, uuid or password`() {
         assertNothingSecretIn(StoredAccountFile(StoredAccount(server, uuid, password)).toString())
     }
+
+    @Test
+    fun `a stored TMDB token prints nothing of it`() {
+        assertNothingSecretIn(StoredTmdbToken("made.up.fake-config-token").toString())
+    }
 }

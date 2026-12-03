@@ -52,6 +52,7 @@ internal fun uiStateOf(
             chapters = local.chapters,
             nextEpisode = local.next,
             about = local.about,
+            cast = local.cast,
             headline = local.headline,
             subtitleStyle = subtitleStyle,
             videoAspect = engine.videoAspectRatio,
