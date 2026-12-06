@@ -1,0 +1,22 @@
+# Compiled ahead of time on install (ART speed-profile), so a TV or phone that has not yet learned the app does not
+# interpret and JIT-compile this code while the first screens draw. Libraries that ship their own profile (Compose,
+# lifecycle, …) bring it with them; the rules below cover Velvet's own code and the libraries the start uses that ship
+# none or too little. Measured on a Sony Android TV 9, start to a settled Home after the system's background compile:
+# 5.4 s with only the libraries' profiles (main thread 3.8 s, JIT 3.4 s), 2.0-2.3 s with these rules (main thread
+# 1.45 s, JIT 0.5 s), 1.9 s with everything compiled.
+
+# Velvet
+Lcodes/afk/velvet/**;
+HSPLcodes/afk/velvet/**;->**(**)**
+
+# Read or run while the first screens draw (the JIT's busiest packages in that trace)
+HSPLandroidx/emoji2/text/**;->**(**)**
+HSPLkotlinx/coroutines/**;->**(**)**
+HSPLkotlinx/serialization/json/**;->**(**)**
+HSPLkotlinx/serialization/internal/**;->**(**)**
+HSPLandroidx/media3/common/**;->**(**)**
+HSPLandroidx/navigation3/**;->**(**)**
+HSPLandroidx/tv/material3/**;->**(**)**
+HSPLcoil3/**;->**(**)**
+HSPLokio/**;->**(**)**
+HSPLokhttp3/**;->**(**)**
