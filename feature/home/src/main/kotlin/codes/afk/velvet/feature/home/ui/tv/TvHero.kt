@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.home.ui.tv
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -72,12 +72,7 @@ internal fun TvHero(
             label = "heroDetail",
         )
     Column(modifier.padding(start = VelvetSpacing.tvEdge, top = HeroTop).width(HeroWidth)) {
-        Crossfade(
-            hero,
-            modifier = Modifier.height(TextHeight),
-            animationSpec = tween(VelvetMotion.ArtMillis, easing = VelvetMotion.standardEasing),
-            label = "hero",
-        ) { title ->
+        WordsFade(hero, Modifier.height(TextHeight)) { title ->
             if (title != null) HeroText(title, plotAlpha = { shown.value })
         }
         if (hero != null) {
@@ -118,7 +113,11 @@ private fun HeroText(hero: HeroUi, plotAlpha: () -> Float) {
         hero.overview?.let {
             BasicText(
                 it,
-                Modifier.graphicsLayer { alpha = plotAlpha() },
+                Modifier.graphicsLayer {
+                    alpha = plotAlpha()
+                    // Lines of words do not overlap: each drawn at the alpha is the plot faded, with no buffer.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                },
                 style = typography.body,
                 maxLines = OVERVIEW_LINES,
                 overflow = TextOverflow.Ellipsis,

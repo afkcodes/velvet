@@ -267,6 +267,13 @@ Uta moment and say which.
 - Not animated, as in Uta: no shimmer, no idle loops, no parallax, no hover lift; skeletons stand still.
 - Read moving values in `graphicsLayer {}`, layout and draw lambdas so nothing recomposes per frame, and allocate
   nothing in them (see `jetpack-compose-performance`). TV keeps `VelvetMotion` (its focus spring and glides).
+- A television's GPU pays for every pixel painted, every frame. Over key art: several shades are one `artShades`
+  (one pass over what they darken), nothing is painted under an opaque picture, a picture fades by being painted at
+  an alpha (`HeroArt(alpha = …)`; TV Home's backdrop comes in over the shown one, at most two drawn), and words fade
+  with `CompositingStrategy.ModulateAlpha`. Nothing large that fades on every focus move does so under a plain
+  `graphicsLayer { alpha }` or `Crossfade`: the platform draws it through an offscreen buffer as large as it (only
+  content whose parts overlap, fading now and then, such as a row stepping aside, keeps one). `frameCost()` measures
+  a screen.
 
 ## Checking your work
 

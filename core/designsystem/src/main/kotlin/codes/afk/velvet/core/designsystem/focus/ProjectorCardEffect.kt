@@ -12,6 +12,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
@@ -92,7 +93,12 @@ internal class ProjectorCardEffect(
 
     override val logo: Modifier = Modifier
 
-    override val label: Modifier = Modifier.graphicsLayer { alpha = 1f - (1f - LABEL_DIMMED_ALPHA) * dimmer.level }
+    // A label is lines of words that do not overlap: each drawn at the alpha is the label dimmed, with no buffer (a
+    // buffer would be kept for every dimmed card's label while a card is lit).
+    override val label: Modifier = Modifier.graphicsLayer {
+        alpha = 1f - (1f - LABEL_DIMMED_ALPHA) * dimmer.level
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
 
     /**
      * Follows focus until cancelled: drives every animation, and has the light's picture loaded when it is first lit.
