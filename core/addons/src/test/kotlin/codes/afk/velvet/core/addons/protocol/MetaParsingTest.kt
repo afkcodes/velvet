@@ -1,6 +1,9 @@
 package codes.afk.velvet.core.addons.protocol
 
+import codes.afk.velvet.core.addons.MetaJson
 import codes.afk.velvet.core.addons.fixture
+import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.network.velvetJson
 import java.time.Instant
@@ -13,8 +16,10 @@ class MetaParsingTest {
     private fun catalog(name: String) =
         velvetJson.decodeFromString(CatalogResponseDto.serializer(), fixture(name)).toModel().value
 
-    private fun meta(name: String) =
-        checkNotNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), fixture(name)).toModel()).value
+    /** The title's [MetaJson] in the add-on's answer [body]. */
+    private fun answer(body: String): MetaJson = (metaAnswerOf(body) as Outcome.Success).value.value
+
+    private fun meta(name: String) = checkNotNull(answer(fixture(name)).detail())
 
     @Test
     fun `reads a recorded Cinemeta catalog page`() {
@@ -96,9 +101,9 @@ class MetaParsingTest {
     }
 
     @Test
-    fun `a response without a meta maps to nothing`() {
-        assertNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), """{"meta":null}""").toModel())
-        assertNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), "{}").toModel())
+    fun `a response without a meta is not found`() {
+        assertEquals(Outcome.Failure(DomainError.NotFound), metaAnswerOf("""{"meta":null}"""))
+        assertEquals(Outcome.Failure(DomainError.NotFound), metaAnswerOf("{}"))
     }
 
     @Test
@@ -107,7 +112,7 @@ class MetaParsingTest {
             """{"meta":{"id":"x:1","type":"anime","name":"N","imdbRating":7.5,"released":"soon",
               "videos":[{"id":"x:1:1","name":"E1","number":1,"season":1},{"id":"x:1:2","title":"E2","episode":2}]}}"""
 
-        val meta = checkNotNull(velvetJson.decodeFromString(MetaResponseDto.serializer(), text).toModel()).value
+        val meta = checkNotNull(answer(text).detail())
 
         assertEquals(ContentType("anime"), meta.type)
         assertEquals(7.5, meta.imdbRating!!, 0.0)
@@ -117,15 +122,7 @@ class MetaParsingTest {
     }
 
     private fun parsed(fields: String) =
-        checkNotNull(
-                velvetJson
-                    .decodeFromString(
-                        MetaResponseDto.serializer(),
-                        """{"meta":{"id":"x","type":"movie","name":"N",$fields}}""",
-                    )
-                    .toModel()
-            )
-            .value
+        checkNotNull(answer("""{"meta":{"id":"x","type":"movie","name":"N",$fields}}""").detail())
 
     @Test
     fun `reads the writers and the trailer of a recorded Cinemeta movie`() {

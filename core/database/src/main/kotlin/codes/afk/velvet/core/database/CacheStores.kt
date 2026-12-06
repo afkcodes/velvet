@@ -6,7 +6,6 @@ import codes.afk.velvet.core.model.CacheFreshness
 import codes.afk.velvet.core.model.Cached
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
 import java.time.Instant
 import kotlin.time.Duration
@@ -101,30 +100,35 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
     }
 }
 
-/** The detail of titles, so opening one again shows at once. */
+/**
+ * The detail of titles, so opening one again shows at once. Each is kept as its add-on wrote it (the JSON object
+ * `:core:addons` cuts from the answer, with only the members Velvet reads), so a card can read what it shows without
+ * the episodes and a title's page all of it; nothing here decodes it.
+ */
 public class MetaStore internal constructor(private val dao: MetaDao) {
-    /** The cached detail of title [id], or null when none is stored. */
-    public suspend fun get(type: ContentType, id: String): Cached<MetaDetail>? {
-        val row = dao.get(type.value, id) ?: return null
+    /**
+     * The cached detail of title [id] as its add-on wrote it, or null when none is stored. A row an older Velvet wrote
+     * in a form of its own is none: the title is fetched again.
+     */
+    public suspend fun get(type: ContentType, id: String): Cached<String>? {
+        val row = dao.get(type.value, id)?.takeIf { it.json.startsWith(META_FORMAT) } ?: return null
         val freshness =
             CacheFreshness(row.cacheMaxAge.toDuration(), row.staleRevalidate.toDuration(), row.staleError.toDuration())
-        return decodeOrNull(DetailPayload.serializer(), row.json)?.toModel()?.let {
-            Cached(it, Instant.ofEpochMilli(row.fetchedAt), freshness)
-        }
+        return Cached(row.json, Instant.ofEpochMilli(row.fetchedAt), freshness)
     }
 
     internal suspend fun removeAddon(addon: AddonKey) {
         dao.deleteAddon(addon.value)
     }
 
-    /** Stores [meta] as the detail of title [id], which [addon] answered. */
-    public suspend fun put(addon: AddonKey, type: ContentType, id: String, meta: Cached<MetaDetail>) {
+    /** Stores [meta], the JSON object of title [id]'s detail as [addon] wrote it. */
+    public suspend fun put(addon: AddonKey, type: ContentType, id: String, meta: Cached<String>) {
         dao.upsert(
             MetaRow(
                 type = type.value,
                 id = id,
                 addonKey = addon.value,
-                json = encode(DetailPayload.serializer(), meta.value.toPayload()),
+                json = tagged(meta.value),
                 fetchedAt = meta.fetchedAt.toEpochMilli(),
                 cacheMaxAge = meta.freshness.maxAge.toSeconds(),
                 staleRevalidate = meta.freshness.staleRevalidate.toSeconds(),
@@ -133,3 +137,13 @@ public class MetaStore internal constructor(private val dao: MetaDao) {
         )
     }
 }
+
+/**
+ * The first member of every meta row, saying which form it is in. Rows from before metas were kept as their add-on
+ * wrote them lack it, and read as missing. A reader of the detail skips a member it doesn't know.
+ */
+private const val META_FORMAT = "{\"velvetMeta\":2"
+
+/** The JSON object [meta] with [META_FORMAT] as its first member. */
+private fun tagged(meta: String): String =
+    if (meta == "{}") "$META_FORMAT}" else "$META_FORMAT," + meta.removePrefix("{")

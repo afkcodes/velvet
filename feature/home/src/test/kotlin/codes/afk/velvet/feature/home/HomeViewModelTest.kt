@@ -60,9 +60,16 @@ class HomeViewModelTest {
             override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
         }
 
-    private val viewModel by lazy {
+    /** The TV's Home, which most of these tests are about. */
+    private val viewModel by lazy { viewModelFor(HomeLayout.Tv) }
+
+    /** The phone's Home, for its pager of heroes. */
+    private val phone by lazy { viewModelFor(HomeLayout.Phone) }
+
+    private fun viewModelFor(layout: HomeLayout): HomeViewModel {
         val badges = HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta))
-        HomeViewModel(
+        return HomeViewModel(
+            layout,
             addons,
             catalogs,
             FakeTitleArtRepository(),
@@ -235,7 +242,7 @@ class HomeViewModelTest {
     @Test
     fun `the phone's pager ranks the first two rows in turn, five titles in all`() = runTest {
         catalogs.rows.value = home(movies("tt1", "tt2", "tt3", "tt4"), series("tt5", "tt6", "tt7"))
-        viewModel.state.test {
+        phone.state.test {
             val heroes = expectMostRecentItem().heroes
             assertEquals(listOf("tt1", "tt5", "tt2", "tt6", "tt3"), heroes.map { it.titleId })
             assertEquals(
@@ -254,7 +261,7 @@ class HomeViewModelTest {
     @Test
     fun `the pager has the first titles when nothing is being watched, and nothing while loading`() = runTest {
         catalogs.rows.value = home(refreshing = true)
-        viewModel.state.test {
+        phone.state.test {
             assertTrue(expectMostRecentItem().heroes.isEmpty())
 
             catalogs.rows.value = home(movies("tt1", "tt2"), refreshing = false)
@@ -362,7 +369,7 @@ class HomeViewModelTest {
     @Test
     fun `a hero knows whether its title is on the watchlist, and follows the list`() = runTest {
         catalogs.rows.value = home(movies("tt1", "tt2"))
-        viewModel.state.test {
+        phone.state.test {
             assertFalse(expectMostRecentItem().heroes.first().onWatchlist)
 
             watchlist.add(watchedTitle("tt1"))

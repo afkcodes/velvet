@@ -51,6 +51,7 @@ class HomeNoCatalogsTest {
 
     private val viewModel by lazy {
         HomeViewModel(
+            HomeLayout.Tv,
             addons,
             catalogs,
             FakeTitleArtRepository(),

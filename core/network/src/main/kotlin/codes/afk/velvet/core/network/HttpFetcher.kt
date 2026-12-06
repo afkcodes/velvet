@@ -30,18 +30,29 @@ public class HttpFetcher(
         url: String,
         serializer: DeserializationStrategy<T>,
         headers: Map<String, String> = emptyMap(),
+    ): Outcome<T> = getText(url, headers) { body -> decode(body, serializer) }
+
+    /**
+     * GETs [url] with [headers] and hands the body's text to [read], on the fetcher's thread, for a caller that reads
+     * only part of what comes (a title's detail without its episodes). [read] reports what it can't read as a failure;
+     * callers set their own timeout around it.
+     */
+    public suspend fun <T> getText(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        read: (String) -> Outcome<T>,
     ): Outcome<T> {
         val httpUrl = url.toHttpUrlOrNull() ?: return Outcome.Failure(DomainError.Parse("The request URL is invalid"))
         val request =
             Request.Builder().url(httpUrl).apply { headers.forEach { (name, value) -> header(name, value) } }.build()
-        return withContext(ioDispatcher) { execute(request, serializer) }
+        return withContext(ioDispatcher) { execute(request, read) }
     }
 
-    private suspend fun <T> execute(request: Request, serializer: DeserializationStrategy<T>): Outcome<T> =
+    private suspend fun <T> execute(request: Request, read: (String) -> Outcome<T>): Outcome<T> =
         try {
             client().newCall(request).executeAsync().use { response ->
                 val failure = httpFailure(response.code)
-                if (failure != null) Outcome.Failure(failure) else decode(response.body.string(), serializer)
+                if (failure != null) Outcome.Failure(failure) else read(response.body.string())
             }
         } catch (e: IOException) {
             Outcome.Failure(e.toDomainError())

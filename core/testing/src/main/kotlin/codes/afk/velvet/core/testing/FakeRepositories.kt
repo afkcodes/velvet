@@ -4,6 +4,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.data.AddonRepository
+import codes.afk.velvet.core.data.CardArt
 import codes.afk.velvet.core.data.IntroTimingsRepository
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.data.QualityRepository
@@ -11,6 +12,9 @@ import codes.afk.velvet.core.data.SearchRepository
 import codes.afk.velvet.core.data.SearchState
 import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.data.TitleArtRepository
+import codes.afk.velvet.core.data.artKey
+import codes.afk.velvet.core.data.filledWith
+import codes.afk.velvet.core.data.lacksArt
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonHealth
 import codes.afk.velvet.core.model.AddonKey
@@ -19,8 +23,10 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.IntroTimings
 import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.model.MetaSummary
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.Subtitle
+import codes.afk.velvet.core.model.toSummary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,9 +126,22 @@ public class FakeAddonRepository(initial: List<Addon> = emptyList()) : AddonRepo
     }
 }
 
-/** A [MetaRepository] answering from what the test registers with [respond]; anything else is not found. */
+/**
+ * A [MetaRepository] answering from what the test registers with [respond]; anything else is not found. A summary is
+ * the first detail [meta] would give, without its episodes; [known] titles also have it without asking. It records each
+ * call, as a request the real one would make when nothing is in its memory.
+ */
 public class FakeMetaRepository : MetaRepository {
     private val responses = mutableMapOf<Pair<ContentType, String>, Flow<Outcome<MetaDetail>>>()
+
+    /** The titles (`type:id`) whose summary is known without asking (as if cached); the others must be asked for. */
+    public val known: MutableSet<String> = mutableSetOf()
+
+    /** The titles (`type:id`) [meta] was asked for, in order: the whole detail, episodes and all. */
+    public val detailRequests: MutableList<String> = mutableListOf()
+
+    /** The titles (`type:id`) [summary] was asked about, in order. */
+    public val summaryRequests: MutableList<String> = mutableListOf()
 
     /** Makes [meta] emit [outcomes] for title [id]. */
     public fun respond(type: ContentType, id: String, vararg outcomes: Outcome<MetaDetail>) {
@@ -134,30 +153,58 @@ public class FakeMetaRepository : MetaRepository {
         responses[type to id] = answers
     }
 
-    override fun meta(type: ContentType, id: String): Flow<Outcome<MetaDetail>> =
+    override fun meta(type: ContentType, id: String): Flow<Outcome<MetaDetail>> {
+        detailRequests += "${type.value}:$id"
+        return answers(type, id)
+    }
+
+    override suspend fun summary(type: ContentType, id: String, videoId: String?): MetaSummary? {
+        summaryRequests += "${type.value}:$id"
+        return (answers(type, id).first() as? Outcome.Success)?.value?.toSummary(videoId)
+    }
+
+    override suspend fun knownSummary(type: ContentType, id: String, videoId: String?): MetaSummary? =
+        if ("${type.value}:$id" in known) (answers(type, id).first() as? Outcome.Success)?.value?.toSummary(videoId)
+        else null
+
+    private fun answers(type: ContentType, id: String): Flow<Outcome<MetaDetail>> =
         responses[type to id] ?: flowOf(Outcome.Failure(DomainError.NotFound))
 }
 
 /**
  * A [TitleArtRepository] that fills a title's art from [art] (a title's backdrop and logo by its id) where it lacks
- * them, in one answer, and records what it was asked.
+ * them, in one answer, and records what it was asked. Art in [cached] is known without asking.
  */
 public class FakeTitleArtRepository : TitleArtRepository {
     /** The backdrop and the logo of each title, by its id. */
     public val art: MutableMap<String, Pair<String?, String?>> = mutableMapOf()
 
+    /** The ids of the titles whose art is known without asking an add-on. */
+    public val cached: MutableSet<String> = mutableSetOf()
+
     /** Every list of titles asked about, in order. */
     public val asked: MutableList<List<MetaPreview>> = mutableListOf()
 
+    /** The ids of the titles whose art was looked up one at a time ([artOf]), in order. */
+    public val lookedUp: MutableList<String> = mutableListOf()
+
     override fun withArt(titles: List<MetaPreview>): Flow<List<MetaPreview>> {
         asked += titles
-        return flowOf(
-            titles.map { title ->
-                val (background, logo) = art[title.id] ?: (null to null)
-                title.copy(background = title.background ?: background, logo = title.logo ?: logo)
-            }
-        )
+        return flowOf(titles.map { it.filledWith(artFor(it.id)) })
     }
+
+    override suspend fun knownArt(titles: List<MetaPreview>): Map<String, CardArt> =
+        titles
+            .filter { it.lacksArt && it.id in cached }
+            .mapNotNull { title -> artFor(title.id)?.let { title.artKey to it } }
+            .toMap()
+
+    override suspend fun artOf(title: MetaPreview): CardArt? {
+        lookedUp += title.id
+        return artFor(title.id)
+    }
+
+    private fun artFor(id: String): CardArt? = art[id]?.let { (background, logo) -> CardArt(background, logo) }
 }
 
 /** A [SubtitleRepository] that answers [outcome] and records what it was asked. */

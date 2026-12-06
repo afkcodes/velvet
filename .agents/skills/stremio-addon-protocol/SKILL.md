@@ -49,6 +49,12 @@ Responses: `{ metas: [...] }`, `{ meta: {...} }`, `{ streams: [...] }`, `{ subti
 optionally with `cacheMaxAge`, `staleRevalidate`, `staleError` (seconds) which set Room cache
 freshness.
 
+A `meta` is kept as `MetaJson`: the add-on's object cut to the members `MetaDto` reads (nothing
+else, so no add-on link or stream is cached), stored as text. Read it in two depths: `summary()`
+for cards and heroes steps over `videos` with `JsonSpans` (a series' episodes are the bulk of its
+detail: never decode them for Home), `detail()` for the title page reads all of it. A member
+`MetaDto` starts reading must be added to the kept list in `MetaReading.kt`, or it is dropped.
+
 ## Stream objects
 
 Exactly one source field: `url` (HTTP, playable), `infoHash` (+ `fileIdx`, `sources`: raw

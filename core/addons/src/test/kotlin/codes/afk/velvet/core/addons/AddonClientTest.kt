@@ -172,10 +172,10 @@ class AddonClientTest {
     fun `fetches the meta of a series with its episodes`() = runBlocking {
         respond(fixture("cinemeta-meta-series-tt0903747.json"))
 
-        val meta = client.meta(addon(), ContentType.Series, "tt0903747").value()
+        val meta = checkNotNull(client.meta(addon(), ContentType.Series, "tt0903747").value().value.detail())
 
-        assertEquals("Breaking Bad", meta.value.name)
-        assertEquals(5, meta.value.videos.size)
+        assertEquals("Breaking Bad", meta.name)
+        assertEquals(5, meta.videos.size)
         assertEquals("$prefix/meta/series/tt0903747.json", server.takeRequest().url.encodedPath)
     }
 

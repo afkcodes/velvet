@@ -1,50 +1,68 @@
 package codes.afk.velvet.feature.home
 
-import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.MetaSummary
+import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ArtworkAnalysis
+import codes.afk.velvet.core.ui.episodeOf
 import javax.inject.Inject
-import kotlinx.coroutines.flow.first
 
-/** What Home needs to know about one title beyond its card: its detail, and whether its logo needs a silhouette. */
-internal data class TitleInfo(val detail: MetaDetail, val logoIsDark: Boolean)
+/** What Home needs to know about one title beyond its card: what its detail says, and whether its logo is dark. */
+internal data class TitleInfo(val summary: MetaSummary, val logoIsDark: Boolean)
 
 /**
- * Looks titles up for the hero and the continue-watching cards: the add-on's detail (backdrop, logo, plot, episodes),
- * and for a hero what its artwork says (a dark logo). A card shows no logo, so its title's logo is not read: reading
- * one decodes it, and Home has a card for everything being watched. Answers are kept for the life of the screen's
- * ViewModel, so moving focus back to a title never asks again; the repository's own cache keeps them across launches.
+ * Looks titles up for the heroes and the continue-watching cards, each read without its episodes
+ * ([MetaRepository.summary]: a series' episodes are the bulk of its detail, and only its page shows them), with the
+ * episode being watched where there is one. For a hero it also reads its logo (whether it is dark); a card shows no
+ * logo, so its title's logo is not read: reading one decodes it, and Home has a card for everything being watched. What
+ * has been looked up is kept for the life of the screen's ViewModel, so focus or a screen coming back shows it at once
+ * and asks nobody; the repository keeps the summaries for the whole app.
  */
 internal class TitleDetails
 @Inject
 constructor(private val meta: MetaRepository, private val analysis: ArtworkAnalysis) {
-    private val details = mutableMapOf<String, MetaDetail>()
-    private val known = mutableMapOf<String, TitleInfo>()
+    private val heroes = mutableMapOf<String, TitleInfo>()
+    private val cards = mutableMapOf<String, MetaSummary>()
 
-    /** What a hero needs of title [id] if it has been looked up already, without asking anyone. */
-    fun known(type: ContentType, id: String): TitleInfo? = known[key(type, id)]
+    /** What a hero about [target] needs if it has been looked up already, without asking anyone. */
+    fun known(target: HeroTarget): TitleInfo? = heroes[key(target.type, target.id, videoOf(target))]
 
-    /** The add-on's detail of title [id], for a card; null when no add-on can say (nothing cached, nobody answered). */
-    suspend fun detail(type: ContentType, id: String): MetaDetail? {
-        val key = key(type, id)
-        return details[key] ?: load(type, id)?.also { details[key] = it }
+    /** What the card of [progress] shows of its title if it has been looked up already, without asking anyone. */
+    fun knownCard(progress: WatchProgress): MetaSummary? = cards[cardKey(progress)]
+
+    /** What the card of [progress] shows of its title and its episode; null when no add-on can say. */
+    suspend fun card(progress: WatchProgress): MetaSummary? {
+        val key = cardKey(progress)
+        return cards[key]
+            ?: meta.summary(progress.title.type, progress.title.id, episodeId(progress.videoId))?.also {
+                cards[key] = it
+            }
     }
 
-    /** What a hero needs of title [id]: its detail and whether its logo is dark; null when no add-on can say. */
-    suspend fun info(type: ContentType, id: String): TitleInfo? {
-        val key = key(type, id)
-        return known[key]
-            ?: detail(type, id)
-                ?.let { detail ->
-                    TitleInfo(detail, logoIsDark = detail.logo?.let { analysis.isDarkLogo(it) } ?: false)
+    /**
+     * What a hero about [target] needs: its title's summary and whether its logo is dark; null when no add-on can say.
+     */
+    suspend fun info(target: HeroTarget): TitleInfo? {
+        val video = videoOf(target)
+        val key = key(target.type, target.id, video)
+        return heroes[key]
+            ?: meta
+                .summary(target.type, target.id, video)
+                ?.let { summary ->
+                    TitleInfo(summary, logoIsDark = summary.logo?.let { analysis.isDarkLogo(it) } ?: false)
                 }
-                ?.also { known[key] = it }
+                ?.also { heroes[key] = it }
     }
 
-    private suspend fun load(type: ContentType, id: String): MetaDetail? =
-        (meta.meta(type, id).first() as? Outcome.Success)?.value
+    /** The episode a resumed hero tells about (its plot is the hero's); none for a title from a catalog. */
+    private fun videoOf(target: HeroTarget): String? = (target as? HeroTarget.Resume)?.card?.videoId?.let(::episodeId)
 
-    private fun key(type: ContentType, id: String) = "${type.value}:$id"
+    private fun cardKey(progress: WatchProgress): String =
+        key(progress.title.type, progress.title.id, episodeId(progress.videoId))
+
+    private fun key(type: ContentType, id: String, videoId: String?) = "${type.value}:$id/${videoId.orEmpty()}"
 }
+
+/** [videoId] when it names an episode, which has a still and a plot of its own; null for a movie. */
+private fun episodeId(videoId: String): String? = videoId.takeIf { episodeOf(it) != null }

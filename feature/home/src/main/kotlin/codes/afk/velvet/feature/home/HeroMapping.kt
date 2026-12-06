@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.home
 
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.MetaDetail
+import codes.afk.velvet.core.model.MetaSummary
 import codes.afk.velvet.core.ui.ContinueCardModel
 import codes.afk.velvet.core.ui.episodeOf
 import codes.afk.velvet.core.ui.formatRuntime
@@ -14,7 +14,7 @@ private fun List<String>.genreLine(): String? = take(GENRES_SHOWN).joinToString(
 
 private fun Double.asRating(): String = String.format(Locale.US, "%.1f", this)
 
-/** The hero for [target]; [info] is null until the add-on's detail arrives. */
+/** The hero for [target]; [info] is null until what the add-on's detail says has come. */
 internal fun heroOf(target: HeroTarget, info: TitleInfo?): HeroUi =
     when (target) {
         is HeroTarget.Resume -> resumeHero(target.card, info)
@@ -22,9 +22,9 @@ internal fun heroOf(target: HeroTarget, info: TitleInfo?): HeroUi =
     }
 
 private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
-    val detail = info?.detail
+    val detail = info?.summary
     val episode = episodeOf(card.videoId)
-    val video = detail?.videos?.firstOrNull { it.id == card.videoId }
+    val video = detail?.video
     val code = episode?.let { (season, number) -> "S$season · E$number" }
     return HeroUi(
         key = "${card.type.value}:${card.titleId}",
@@ -51,7 +51,7 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
 
 private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
     val title = target.title
-    val detail = info?.detail
+    val detail = info?.summary
     return HeroUi(
         key = "${title.type.value}:${title.id}",
         type = title.type,
@@ -78,9 +78,9 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
  * The phone hero's meta line, as the Home mock writes it: up to two genres, the year, then a movie's runtime or a
  * series' number of seasons, joined by " · ". Null when none of them is known.
  */
-internal fun metaLine(type: ContentType, genres: List<String>, releaseInfo: String?, detail: MetaDetail?): String? {
+internal fun metaLine(type: ContentType, genres: List<String>, releaseInfo: String?, detail: MetaSummary?): String? {
     val length =
-        if (type == ContentType.Series) detail?.seasonCount()?.let { if (it == 1) "1 season" else "$it seasons" }
+        if (type == ContentType.Series) detail?.seasonCount?.let { if (it == 1) "1 season" else "$it seasons" }
         else detail?.runtime?.let(::formatRuntime)
     return listOfNotNull(
             genres.take(GENRES_SHOWN).joinToString(" · ").ifEmpty { null },
@@ -90,7 +90,3 @@ internal fun metaLine(type: ContentType, genres: List<String>, releaseInfo: Stri
         .joinToString(" · ")
         .ifEmpty { null }
 }
-
-/** How many seasons a series has: its numbered seasons (specials, season 0, are not one); null when none are listed. */
-private fun MetaDetail.seasonCount(): Int? =
-    videos.mapNotNull { it.season }.filter { it > 0 }.distinct().size.takeIf { it > 0 }

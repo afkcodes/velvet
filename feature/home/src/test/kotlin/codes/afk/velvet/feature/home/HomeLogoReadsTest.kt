@@ -59,6 +59,7 @@ class HomeLogoReadsTest {
     private val viewModel by lazy {
         val watchlist = FakeWatchlistRepository()
         HomeViewModel(
+            HomeLayout.Tv,
             FakeAddonRepository(listOf(cinemeta)),
             catalogs,
             FakeTitleArtRepository(),

@@ -26,6 +26,9 @@ internal class RecordingActions : HomeActions {
 
     val calls = mutableListOf<String>()
 
+    /** The ids of the titles whose tiles are on screen lacking their art (kept apart from [calls]). */
+    val artOnScreen = mutableSetOf<String>()
+
     override fun onContinueFocused(card: ContinueCardModel) {
         calls += "continueFocused:${card.videoId}"
     }
@@ -40,6 +43,14 @@ internal class RecordingActions : HomeActions {
 
     override fun onLoadMore(rowKey: String) {
         calls += "loadMore:$rowKey"
+    }
+
+    override fun onArtShown(title: MetaPreview) {
+        artOnScreen += title.id
+    }
+
+    override fun onArtHidden(title: MetaPreview) {
+        artOnScreen -= title.id
     }
 
     override fun onOpenTitle(type: ContentType, titleId: String, cover: String?) {

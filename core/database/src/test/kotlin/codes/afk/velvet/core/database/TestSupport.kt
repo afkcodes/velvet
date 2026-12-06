@@ -10,12 +10,9 @@ import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.CatalogExtra
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.ResourceSupport
-import codes.afk.velvet.core.model.Video
-import java.time.Instant
 
 fun context(): Context = ApplicationProvider.getApplicationContext()
 
@@ -54,24 +51,7 @@ fun manifest(name: String = "Cinemeta") =
         behaviorHints = AddonBehaviorHints(configurable = true, configurationRequired = false),
     )
 
-fun detail(id: String = "tt0903747") =
-    MetaDetail(
-        id = id,
-        type = ContentType.Series,
-        name = "Breaking Bad",
-        poster = "https://img.example.net/p.jpg",
-        background = "https://img.example.net/b.jpg",
-        logo = null,
-        description = "A chemistry teacher...",
-        releaseInfo = "2008-2013",
-        runtime = "49 min",
-        released = Instant.parse("2008-01-20T00:00:00Z"),
-        imdbRating = 9.5,
-        genres = listOf("Crime", "Drama"),
-        cast = listOf("Bryan Cranston"),
-        directors = listOf("Vince Gilligan"),
-        videos =
-            listOf(Video("$id:1:1", "Pilot", 1, 1, Instant.parse("2008-01-20T00:00:00Z"), null, "The first episode")),
-        writers = listOf("Vince Gilligan", "Peter Gould"),
-        trailerYoutubeId = "VFkjBy2b50Q",
-    )
+/** A title's detail as its add-on wrote it (cut to what Velvet reads): the text a meta row keeps. */
+fun metaText(id: String = "tt0903747") =
+    """{"id":"$id","type":"series","name":"Breaking Bad","logo":null,"genres":["Crime","Drama"],""" +
+        """"videos":[{"id":"$id:1:1","name":"Pilot","season":1,"episode":1,"overview":"The \"first\" one"}]}"""

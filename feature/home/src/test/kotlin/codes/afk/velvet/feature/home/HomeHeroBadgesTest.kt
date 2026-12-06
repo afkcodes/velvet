@@ -57,6 +57,7 @@ class HomeHeroBadgesTest {
 
     private val viewModel by lazy {
         HomeViewModel(
+            HomeLayout.Phone,
             FakeAddonRepository(listOf(cinemeta)),
             catalogs,
             FakeTitleArtRepository(),

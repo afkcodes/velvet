@@ -8,11 +8,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.data.artKey
+import codes.afk.velvet.core.data.lacksArt
 import codes.afk.velvet.core.data.toSubject
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
@@ -92,6 +95,13 @@ private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier 
                 // The last title coming into view is the signal to fetch the page after it.
                 if (index == row.titles.lastIndex && row.canLoadMore) {
                     LaunchedEffect(row.key, row.titles.size) { actions.onLoadMore(row.key) }
+                }
+                // A tile on screen without its own art asks for it while it is here.
+                if (title.lacksArt) {
+                    DisposableEffect(title.artKey) {
+                        actions.onArtShown(title)
+                        onDispose { actions.onArtHidden(title) }
+                    }
                 }
                 PhoneArtTile(
                     title,
