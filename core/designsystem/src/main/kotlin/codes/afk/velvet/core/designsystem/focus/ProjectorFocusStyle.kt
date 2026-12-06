@@ -20,11 +20,13 @@ public object ProjectorFocusStyle : FocusStyle {
     override val peakGrowth: Float = PROJECTOR_GROWTH
 
     @Composable
-    override fun rememberCardEffect(kind: CardKind, artwork: Painter, slot: CardSlot): CardFocusEffect {
+    override fun rememberCardEffect(kind: CardKind, artwork: Painter, halo: HaloArt?, slot: CardSlot): CardFocusEffect {
         val spotlight = LocalSpotlight.current
         // Read inside draw lambdas only: a new painter (the image finished loading) redraws, never recomposes.
         val currentArtwork = rememberUpdatedState(artwork)
-        val effect = remember(kind, slot, spotlight) { ProjectorCardEffect(kind, slot, spotlight, currentArtwork) }
+        val currentHalo = rememberUpdatedState(halo)
+        val effect =
+            remember(kind, slot, spotlight) { ProjectorCardEffect(kind, slot, spotlight, currentArtwork, currentHalo) }
         LaunchedEffect(effect) { effect.follow() }
         return effect
     }

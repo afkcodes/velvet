@@ -51,8 +51,13 @@ public interface FocusStyle {
      */
     public fun displacement(offset: Float): Dp = 0.dp
 
-    /** Creates, and remembers, the effect for one card, which follows [slot] (its place in a row, and its focus). */
-    @Composable public fun rememberCardEffect(kind: CardKind, artwork: Painter, slot: CardSlot): CardFocusEffect
+    /**
+     * Creates, and remembers, the effect for one card, which follows [slot] (its place in a row, and its focus). A
+     * style that lights the card with its own colours reads them from [halo] when there is one (the [artwork] is then
+     * in graphics memory and cannot be read), else from the [artwork].
+     */
+    @Composable
+    public fun rememberCardEffect(kind: CardKind, artwork: Painter, halo: HaloArt?, slot: CardSlot): CardFocusEffect
 }
 
 /**

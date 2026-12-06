@@ -22,7 +22,7 @@ public object LoupeFocusStyle : FocusStyle {
     override fun displacement(offset: Float): Dp = LoupeProfile.displacement(offset).dp
 
     @Composable
-    override fun rememberCardEffect(kind: CardKind, artwork: Painter, slot: CardSlot): CardFocusEffect {
+    override fun rememberCardEffect(kind: CardKind, artwork: Painter, halo: HaloArt?, slot: CardSlot): CardFocusEffect {
         val effect = remember(kind, slot) { LoupeCardEffect(kind, slot) }
         if (slot.place == null) LaunchedEffect(effect) { effect.followAlone() }
         return effect

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.focus.CardSlot
+import codes.afk.velvet.core.designsystem.focus.HaloArt
 import codes.afk.velvet.core.designsystem.focus.LocalCardPlace
 import codes.afk.velvet.core.designsystem.focus.ReportFocus
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -44,7 +45,8 @@ public val CardKind.tvWidth: Dp
  *
  * Inside a `TvCardRow` the card knows its place in the row and so how far it is from the focused card, and where it
  * grows from; the caller says nothing about it. Rows leave `FocusStyle.reach` of unclipped room around their cards.
- * [contentDescription] is what a screen reader says.
+ * [contentDescription] is what a screen reader says. [artwork] in graphics memory (a hardware bitmap, which software
+ * cannot read) comes with its [halo]: where a focus style that lights the card with its colours gets them.
  */
 @Composable
 public fun TvCard(
@@ -54,6 +56,7 @@ public fun TvCard(
     modifier: Modifier = Modifier,
     kind: CardKind = CardKind.Poster,
     onLongClick: (() -> Unit)? = null,
+    halo: HaloArt? = null,
     label: (@Composable () -> Unit)? = null,
     logo: (@Composable BoxScope.(floating: Modifier) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
@@ -63,7 +66,7 @@ public fun TvCard(
     val focused = interactions.collectIsFocusedAsState()
     val slot = remember(place, focused) { CardSlot(place, focused) }
     ReportFocus(slot)
-    val effect = VelvetTheme.focusStyle.rememberCardEffect(kind, artwork, slot)
+    val effect = VelvetTheme.focusStyle.rememberCardEffect(kind, artwork, halo, slot)
     Box(modifier.then(effect.lift).width(kind.tvWidth)) {
         Column {
             Box(

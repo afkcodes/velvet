@@ -19,7 +19,7 @@ public object DepthFocusStyle : FocusStyle {
     override val peakGrowth: Float = 0.115f
 
     @Composable
-    override fun rememberCardEffect(kind: CardKind, artwork: Painter, slot: CardSlot): CardFocusEffect {
+    override fun rememberCardEffect(kind: CardKind, artwork: Painter, halo: HaloArt?, slot: CardSlot): CardFocusEffect {
         val spotlight = LocalSpotlight.current
         val travel = LocalTravel.current
         val effect = remember(kind, slot, spotlight, travel) { DepthCardEffect(kind, slot, travel, spotlight) }
