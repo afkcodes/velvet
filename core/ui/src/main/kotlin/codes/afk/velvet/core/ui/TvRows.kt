@@ -29,6 +29,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.Dp
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
+import kotlinx.coroutines.flow.collectLatest
 
 /** The stack scrolls only to pin the focused row, never because a card asks to be brought into view. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -58,7 +59,9 @@ public fun TvRows(
     row: @Composable (index: Int) -> Unit,
 ) {
     LaunchedEffect(state) {
-        snapshotFlow { state.focusedRow }.collect { state.list.animateScrollToItem(it) }
+        // Latest: a new target replaces a glide still under way, and a glide cut short by an instant scroll (focus
+        // restored to a row) never stops the stack from following focus.
+        snapshotFlow { state.focusedRow }.collectLatest { state.list.animateScrollToItem(it) }
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides PinRowsOnly) {
         LazyColumn(
