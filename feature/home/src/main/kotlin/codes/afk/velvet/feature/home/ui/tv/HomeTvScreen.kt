@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,8 +39,6 @@ import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 import kotlinx.collections.immutable.ImmutableList
 
-/** Where the peeking row starts: its heading is 398 dp down a 540 dp screen, so the cards show about 100 dp of 124. */
-private val RowsTop = 398.dp
 private val NavTop = 19.dp
 private val NoticesTop = 72.dp
 
@@ -47,7 +46,9 @@ private val NoticesTop = 72.dp
  * Home on TV: the art of the title in focus fills the screen under a left and a bottom shade, its text and the white
  * Play button at the left, the top bar, and a row of 16:9 cards peeking at the bottom. Focus starts on Play (or where
  * it was when the user last left); Down goes to the row, Up from the row to Play, Up from Play to the top bar, and Down
- * from the top bar back to Play. Back first returns to the Home tab, then to the first row, and only then leaves.
+ * from the top bar back to Play. While focus is in the rows they stand higher, so the focused card shows whole, and the
+ * hero keeps the focused title's name and facts while its plot and buttons step aside. Back first returns to the Home
+ * tab, then to the first row, and only then leaves.
  */
 @Composable
 internal fun HomeTvScreen(
@@ -81,7 +82,16 @@ private fun HomeTvContent(
     }
     Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
         TvBackdrop(if (loaded != null) state.hero?.backdrop else null)
-        if (loaded != null) TvHero(state.hero, actions, targets.play, targets.content)
+        if (loaded != null) {
+            TvHero(
+                state.hero,
+                actions,
+                targets.play,
+                targets.content,
+                browsing = rows.isBrowsing,
+                modifier = Modifier.onFocusChanged { if (it.hasFocus) rows.rest() },
+            )
+        }
         TvStates(state.content, rows, actions, targets, restoreKey)
         TvTopBar(
             brand = stringResource(R.string.home_brand),
@@ -155,7 +165,7 @@ private fun BoxScope.TvStates(
 ) {
     when (content) {
         is HomeContent.Loaded -> {
-            TvHomeRows(content, rows, actions, targets, restoreKey, RowsTop)
+            TvHomeRows(content, rows, actions, targets, restoreKey)
             TvNotices(content.notices, Modifier.align(Alignment.TopEnd))
         }
         HomeContent.Loading -> LoadingRows()

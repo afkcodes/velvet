@@ -1,15 +1,20 @@
 package codes.afk.velvet.feature.setup
 
+import android.view.KeyEvent
+import android.view.View
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextRange
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.TvScreenshotTest
@@ -28,8 +33,11 @@ class SetupTvTest : TvScreenshotTest() {
     private var restores = 0
     private val link = "stremio://addons.example.net/fake-config/manifest.json"
 
+    private var view: View? = null
+
     private fun show(state: SetupUiState, firstRun: Boolean = false) {
         compose.setContent {
+            view = LocalView.current
             VelvetTheme(FormFactor.Tv) {
                 SetupTvScreen(
                     state,
@@ -50,10 +58,34 @@ class SetupTvTest : TvScreenshotTest() {
         compose.waitForIdle()
     }
 
+    /** The text field itself, inside the link box (the box's merged node would take focus away from it). */
+    private fun editor() = compose.onNode(hasSetTextAction(), useUnmergedTree = true)
+
+    /** OK on the link box starts editing; the keyboard then types into the field, which keeps focus. */
     private fun typeLink() {
-        compose.onNodeWithTag("setup:link").performClick()
+        compose.onNodeWithTag("setup:link").assertIsFocused()
+        press(Key.DirectionCenter)
+        editor().assertIsFocused().performTextInput(link)
         compose.waitForIdle()
-        compose.onNode(hasSetTextAction()).performTextInput(link)
+    }
+
+    /** The keyboard may leave the cursor anywhere in the link: here at its start, where Down could still move it. */
+    private fun cursorToStart() {
+        editor().performTextInputSelection(TextRange.Zero)
+        compose.waitForIdle()
+        editor().assertIsFocused()
+    }
+
+    /**
+     * Back as the system delivers it while the keyboard is up: to the window before the keyboard. Whatever the app
+     * leaves goes on to the keyboard, which closes, so the app never sees it again.
+     */
+    private fun backWithTheKeyboardUp() {
+        val window = checkNotNull(view)
+        compose.runOnUiThread {
+            window.dispatchKeyEventPreIme(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+            window.dispatchKeyEventPreIme(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+        }
         compose.waitForIdle()
     }
 
@@ -115,6 +147,36 @@ class SetupTvTest : TvScreenshotTest() {
         compose.onNode(hasSetTextAction()).performImeAction()
         assertEquals(listOf(link), added)
         compose.onNodeWithTag("setup:link").assertIsFocused()
+    }
+
+    @Test
+    fun backClosesTheKeyboardAndOneDownThenReachesTheButtonsAndUpReturns() {
+        show(SetupSamples.empty)
+        typeLink()
+        cursorToStart()
+        backWithTheKeyboardUp()
+        compose.onNodeWithTag("setup:link").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("setup:add").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("setup:link").assertIsFocused()
+        compose.onNode(hasSetTextAction()).assertTextContains(link)
+    }
+
+    @Test
+    fun theDpadLeavesTheFieldWhileTypingInOnePressAndNeverMovesTheCursor() {
+        show(SetupSamples.empty, firstRun = true)
+        typeLink()
+        cursorToStart()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("setup:add").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals("the link is kept as typed", listOf(link), added)
+        // Back on the field, OK edits again, and Up from inside it reaches Settings above.
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("setup:settings").assertIsFocused()
     }
 
     @Test

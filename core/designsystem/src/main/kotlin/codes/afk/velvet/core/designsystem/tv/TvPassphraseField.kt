@@ -14,11 +14,13 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /**
- * A passphrase's field on TV, held in [state]: a [TvLinkField]'s look and D-pad (focus shows no keyboard, OK starts
- * typing, the keyboard's action and Back end it and give focus back to the field), with the passphrase as dots, or as
- * words while [revealed]. The keyboard is a password keyboard with no suggestions; its Done key calls [onDone].
- * [placeholder] shows while it is empty. A passphrase is asked for on a dialog's card, so at rest the field is set into
- * it as the phone's passphrase field is into its sheet (the chrome at 6 %), not the card colour it would vanish in.
+ * A passphrase's field on TV, held in [state]: a [TvLinkField]'s look and D-pad (focus shows no keyboard and OK starts
+ * typing; the keyboard's Done key and Back end it before the keyboard takes Back, with the keyboard down and focus back
+ * on the field; an arrow while typing leaves the field the way it points in one press, so a dialog of fields never
+ * holds focus), with the passphrase as dots, or as words while [revealed]. The keyboard is a password keyboard with no
+ * suggestions; its Done key calls [onDone]. [placeholder] shows while it is empty. A passphrase is asked for on a
+ * dialog's card, so at rest the field is set into it as the phone's passphrase field is into its sheet
+ * ([VelvetColors.chromeInlay]), not the card colour it would vanish in.
  *
  * The passphrase lives in [state] only; nothing here keeps or logs it.
  */

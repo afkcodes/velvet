@@ -9,7 +9,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -24,6 +24,16 @@ import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.RowItem
 import codes.afk.velvet.feature.home.RowUi
 
+/** Where the peeking row starts: its heading is 398 dp down a 540 dp screen, so the cards show about 100 dp of 124. */
+internal val RowsTop = 398.dp
+
+/**
+ * Where the focused row stands while the viewer browses the rows: high enough that the tallest card shows whole in
+ * every focus style. Loupe reaches furthest: a poster's 19.5 dp heading, 20 + 12.7 dp down to it, 159 dp of poster and
+ * 56 dp of light end at 535 dp. The hero's words above end by 236 dp.
+ */
+private val BrowsingRowsTop = 268.dp
+
 /** The stack of rows under the hero: continue watching, then the catalogs. */
 @Composable
 internal fun TvHomeRows(
@@ -32,7 +42,6 @@ internal fun TvHomeRows(
     actions: HomeActions,
     targets: RowFocusTargets,
     restoreKey: String?,
-    topInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     val items = content.items
@@ -40,7 +49,8 @@ internal fun TvHomeRows(
         rowCount = items.size,
         rowKey = { items[it].key },
         state = state,
-        topInset = topInset,
+        restInset = RowsTop,
+        browsingInset = BrowsingRowsTop,
         navRequester = targets.play,
         contentRequester = targets.content,
         modifier = modifier.testTag("home:rows"),

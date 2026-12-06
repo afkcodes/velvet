@@ -1,5 +1,10 @@
 package codes.afk.velvet.feature.home
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -44,6 +49,20 @@ class HomeTvScreenshotTest : TvScreenshotTest() {
     fun fullWithSomethingToContinue() {
         show(HomeSamples.full)
         capture("tv-home-full")
+    }
+
+    /**
+     * Down into the posters: the rows stand higher so the focused card shows whole; the plot and buttons step aside.
+     */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun browsingTheRows() {
+        show(HomeSamples.full)
+        repeat(2) {
+            compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+            compose.waitForIdle()
+        }
+        capture("tv-home-browsing")
     }
 
     @Test
