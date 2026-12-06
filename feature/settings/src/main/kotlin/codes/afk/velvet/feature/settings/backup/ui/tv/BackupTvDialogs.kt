@@ -29,6 +29,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.testTag
@@ -132,18 +133,25 @@ private fun LockDialog(state: BackupUiState, actions: BackupActions, onDismiss: 
                 }
         }
     }
+    val action = remember { FocusRequester() }
     BackupDialog(R.string.backup_lock_title, R.string.backup_lock_line, "backup:lock-dialog", onDismiss) { start ->
         val passphrase = stringResource(R.string.backup_passphrase)
         TvPassphraseField(first, passphrase, {}, Modifier.focusRequester(start).testTag("backup:passphrase"), revealed)
         val again = stringResource(R.string.backup_passphrase_again)
-        TvPassphraseField(second, again, save, Modifier.testTag("backup:passphrase-again"), revealed)
+        TvPassphraseField(second, again, save, Modifier.downTo(action).testTag("backup:passphrase-again"), revealed)
         Hint(stringResource(check.hint), warns = insisted && check != PassphraseCheck.Ready)
         ButtonRow {
-            ActionButton(R.string.backup_save, RemixIcon.Download, busy = false, save, "backup:save")
+            ActionButton(R.string.backup_save, RemixIcon.Download, busy = false, save, "backup:save", action)
             RevealButton(revealed) { revealed = !revealed }
         }
     }
 }
+
+/**
+ * Down from the last field goes to the dialog's action: the eye beside it stands nearer the field's middle, and the
+ * search would pick it, so OK would show the passphrase instead of acting on it.
+ */
+private fun Modifier.downTo(action: FocusRequester): Modifier = focusProperties { down = action }
 
 /** The chosen backup's passphrase, once; why it did not open, when it did not; and Restore. */
 @Composable
@@ -152,17 +160,18 @@ private fun RestoreDialog(source: String, state: BackupUiState, actions: BackupA
     var revealed by remember { mutableStateOf(false) }
     val restoring = state.task == BackupTask.Restoring
     val restore = { if (!restoring) actions.onRestore(source, passphrase.text.toChars()) }
+    val action = remember { FocusRequester() }
     BackupDialog(R.string.backup_open_title, R.string.backup_open_line, "backup:restore-dialog", onDismiss) { start ->
         TvPassphraseField(
             passphrase,
             stringResource(R.string.backup_passphrase),
             restore,
-            Modifier.focusRequester(start).testTag("backup:open-passphrase"),
+            Modifier.focusRequester(start).downTo(action).testTag("backup:open-passphrase"),
             revealed,
         )
         state.problem?.takeIf { it.duringRestore }?.let { Hint(stringResource(it.sentence), warns = true) }
         ButtonRow {
-            ActionButton(R.string.backup_open_action, RemixIcon.LockOpen, restoring, restore, "backup:open")
+            ActionButton(R.string.backup_open_action, RemixIcon.LockOpen, restoring, restore, "backup:open", action)
             RevealButton(revealed) { revealed = !revealed }
         }
     }
@@ -292,13 +301,23 @@ private fun ButtonRow(content: @Composable RowScope.() -> Unit) {
     )
 }
 
-/** The dialog's action: the white button, its spinner in place of the glyph while [busy]. */
+/**
+ * The dialog's action: the white button, its spinner in place of the glyph while [busy]. [focus] is how Down from the
+ * last field reaches it.
+ */
 @Composable
-private fun ActionButton(@StringRes label: Int, icon: RemixIcon, busy: Boolean, onClick: () -> Unit, tag: String) {
+private fun ActionButton(
+    @StringRes label: Int,
+    icon: RemixIcon,
+    busy: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+    focus: FocusRequester,
+) {
     TvButton(
         stringResource(label),
         onClick,
-        Modifier.testTag(tag),
+        Modifier.focusRequester(focus).testTag(tag),
         style = ButtonStyle.Primary,
         icon = icon,
         busy = busy,

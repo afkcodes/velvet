@@ -31,8 +31,8 @@ import org.junit.Test
 
 /**
  * The Backup page on TV (960 x 540 dp) with the remote: on a TV with a document picker, and on one with none, where it
- * keeps backups in Velvet's folder. Moving inside a dialog's window is checked on the device: Robolectric gives that
- * window no keys, so a dialog's controls are pressed through their semantics.
+ * keeps backups in Velvet's folder. A dialog has a window of its own: its keys are sent to it ([pressInDialog]), and
+ * its controls are mostly pressed through their semantics.
  */
 @OptIn(ExperimentalTestApi::class)
 class BackupTvTest : TvScreenshotTest() {
@@ -47,6 +47,12 @@ class BackupTvTest : TvScreenshotTest() {
 
     private fun press(key: Key) {
         compose.onRoot().performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    /** A key to the dialog's own window, where its focus is. */
+    private fun pressInDialog(key: Key) {
+        compose.onNode(isDialog()).performKeyInput { pressKey(key) }
         compose.waitForIdle()
     }
 
@@ -214,6 +220,51 @@ class BackupTvTest : TvScreenshotTest() {
         type("backup:passphrase", PASSPHRASE)
         click("backup:reveal")
         captureDialog("tv-backup-lock-shown")
+    }
+
+    /** Down from the last passphrase is the dialog's action, not the eye beside it, which stands nearer its middle. */
+    @Test
+    fun downFromTheSecondPassphraseReachesSaveBackup() {
+        show(BackupSamples.inFolder)
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("backup:passphrase").assertIsFocused()
+
+        pressInDialog(Key.DirectionDown)
+        compose.onNodeWithTag("backup:passphrase-again").assertIsFocused()
+        pressInDialog(Key.DirectionDown)
+
+        compose.onNodeWithTag("backup:save").assertIsFocused()
+    }
+
+    @Test
+    fun downWhileTypingTheSecondPassphraseReachesSaveBackupInOnePress() {
+        show(BackupSamples.inFolder)
+        press(Key.DirectionCenter)
+        pressInDialog(Key.DirectionDown)
+        pressInDialog(Key.DirectionCenter)
+        compose
+            .onNode(
+                hasSetTextAction() and hasAnyAncestor(hasTestTag("backup:passphrase-again")),
+                useUnmergedTree = true,
+            )
+            .assertIsFocused()
+            .performTextInput(PASSPHRASE)
+
+        pressInDialog(Key.DirectionDown)
+
+        compose.onNodeWithTag("backup:save").assertIsFocused()
+    }
+
+    @Test
+    fun downFromThePassphraseReachesRestore() {
+        show(BackupSamples.made)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("backup:open-passphrase").assertIsFocused()
+
+        pressInDialog(Key.DirectionDown)
+
+        compose.onNodeWithTag("backup:open").assertIsFocused()
     }
 
     @Test
