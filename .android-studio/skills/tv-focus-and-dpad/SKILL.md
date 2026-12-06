@@ -27,7 +27,11 @@ Read Google's `leanback-to-compose-tv-migration` skill (sections "D-pad focus ha
 5. **Back is predictable.** Back closes the topmost layer: an open panel or sheet, then the
    player's controls, then the screen. On Home, Back from a row returns focus to the first row; Back
    again exits the app. Handle Back through NavigationEvent (`navigation-event` skill), never by
-   intercepting `KEYCODE_BACK` in a composable.
+   intercepting `KEYCODE_BACK` in a composable. Compose first takes Back as a focus move out of the
+   focused item's group (`FocusDirection.Exit`): if a parent can take focus (a screen that is
+   `focusable()` itself, as the player is), focus moves there, the key is eaten and the press does
+   nothing. Under such a parent, wrap the content in a group that cancels `Exit`
+   (`focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Exit) cancelFocusChange() } }`).
 6. **Long-press OK** is the secondary action and always has a visible hint in the focused state
    (for example "Hold OK for details"). Implement with tv-material's `onLongClick`.
 7. **Focus survives data changes.** Lists use stable `key`s so a refresh doesn't move or drop focus.
@@ -59,6 +63,10 @@ fun backFromDetailRestoresFocusedCard() = runComposeUiTest {
 - Every screen has tests for: initial focus, row restore, Up/Down to and from the nav, long-press,
   Back, and the focus target after data refresh.
 - Long press in tests: `performKeyInput { keyDown(Key.DirectionCenter); advanceEventTime(700); keyUp(Key.DirectionCenter) }`.
+- Back in tests goes through the activity as the system sends it,
+  `activity.dispatchKeyEvent(KeyEvent(ACTION_DOWN, KEYCODE_BACK))` then `ACTION_UP` (on `sdk = [28]` for
+  Fire OS and the Bravia), so a Back that focus eats fails the test; calling the dispatcher's
+  `onBackPressed()` directly skips the screen and cannot catch it (`PlayerTvBackTest`).
 
 On the Fire TV over `adb connect <ip>:5555` (real devices only, never an emulator):
 
