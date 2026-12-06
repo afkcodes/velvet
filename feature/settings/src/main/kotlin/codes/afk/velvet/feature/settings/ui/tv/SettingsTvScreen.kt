@@ -16,9 +16,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -71,8 +74,9 @@ private const val PROBLEM_MILLIS = 4_000L
 
 /**
  * Settings on TV: the categories at the left, the rows of the one in focus on a card at the right. Moving down the
- * categories shows each one's rows; Right enters them, OK changes a value (a choice opens a list) or flips a switch. Up
- * from the first category goes to the top bar and Down from the top bar returns here.
+ * categories shows each one's rows; Right enters them, OK changes a value (a choice opens a list), flips a switch or
+ * opens a page (Backup, adding an add-on), Back from which brings focus back to that row. Up from the first category
+ * goes to the top bar and Down from the top bar returns here.
  */
 @Composable
 internal fun SettingsTvScreen(
@@ -83,19 +87,29 @@ internal fun SettingsTvScreen(
     modifier: Modifier = Modifier,
 ) {
     VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
-        var group by remember { mutableStateOf(SettingsGroup.Addons) }
+        // Kept with the screen's saved state, so a page opened from a row comes back to the same pane and row.
+        var group by rememberSaveable { mutableStateOf(SettingsGroup.Addons) }
+        val paneFocus = rememberPaneFocus()
         var choice by remember { mutableStateOf<Choice?>(null) }
         val texts = rememberSettingsTexts()
         val nav = remember { FocusRequester() }
         val firstCategory = remember { FocusRequester() }
         LaunchedEffect(Unit) {
+            val returning = paneFocus.returnTo != null
             withFrameNanos {}
-            firstCategory.requestFocus()
+            // The row focus comes back to takes it as it is laid out; with no such row, the first category has it.
+            if (!returning || paneFocus.returnTo != null) {
+                paneFocus.returnTo = null
+                firstCategory.requestFocus()
+            }
         }
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:settings")) {
             Categories(
                 group,
-                { group = it },
+                {
+                    group = it
+                    paneFocus.focused = null
+                },
                 firstCategory,
                 nav,
                 Modifier.padding(start = VelvetSpacing.tvEdge, top = PanesTop),
@@ -105,6 +119,7 @@ internal fun SettingsTvScreen(
                 state,
                 actions,
                 { choice = it },
+                paneFocus,
                 Modifier.padding(start = PaneStart, top = PanesTop, end = VelvetSpacing.tvEdge),
             )
             Problem(state.problem, actions, Modifier.align(Alignment.BottomCenter))
@@ -197,6 +212,7 @@ private fun Pane(
     state: SettingsUiState,
     actions: SettingsActions,
     open: (Choice) -> Unit,
+    paneFocus: PaneFocus,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -210,13 +226,13 @@ private fun Pane(
             Modifier.fillMaxWidth().background(VelvetColors.card, VelvetShapes.group).testTag("settings:pane"),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
         ) {
-            items(rows, key = { it.key }) { row -> TvRow(row) }
+            items(rows, key = { it.key }) { row -> TvRow(row, paneFocus) }
         }
     }
 }
 
 @Composable
-private fun TvRow(row: SettingsRow) {
+private fun TvRow(row: SettingsRow, paneFocus: PaneFocus) {
     val click: () -> Unit =
         when (row) {
             is SettingsRow.Value -> row.onClick
@@ -224,9 +240,20 @@ private fun TvRow(row: SettingsRow) {
             is SettingsRow.Add -> row.onClick
         }
     val enabled = row !is SettingsRow.Value || row.chevron
+    val self = remember { FocusRequester() }
+    if (paneFocus.returnTo == row.key) {
+        LaunchedEffect(Unit) {
+            self.requestFocus()
+            paneFocus.returnTo = null
+        }
+    }
     TvListRow(
         onClick = if (enabled) click else ({}),
-        modifier = Modifier.fillMaxWidth().testTag("settings:${row.key}"),
+        modifier =
+            Modifier.fillMaxWidth()
+                .focusRequester(self)
+                .onFocusChanged { if (it.hasFocus) paneFocus.focused = row.key }
+                .testTag("settings:${row.key}"),
     ) {
         RowContent(row)
     }
@@ -254,3 +281,18 @@ private fun Problem(problem: SettingsProblem?, actions: SettingsActions, modifie
 }
 
 private fun KeyEvent.isUp(): Boolean = type == KeyEventType.KeyDown && key == Key.DirectionUp
+
+/**
+ * Which of the pane's rows has focus ([focused], by key; null while a category or the top bar has it), kept with the
+ * screen's saved state: a page opened from a row (Backup, adding an add-on) leaves Settings, and when Back shows it
+ * again, that row ([returnTo]) takes focus back as it is laid out, once.
+ */
+@Stable
+private class PaneFocus(focused: String?) {
+    var focused: String? by mutableStateOf(focused)
+    var returnTo: String? by mutableStateOf(focused)
+}
+
+@Composable
+private fun rememberPaneFocus(): PaneFocus =
+    rememberSaveable(saver = Saver(save = { it.focused }, restore = { PaneFocus(it) })) { PaneFocus(null) }

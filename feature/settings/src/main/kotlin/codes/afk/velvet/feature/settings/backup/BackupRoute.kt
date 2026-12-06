@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.feature.settings.backup.ui.phone.BackupPhoneScreen
+import codes.afk.velvet.feature.settings.backup.ui.tv.BackupTvScreen
 
 /**
  * The Backup page on the phone, opened from Settings. With [restoreAtOnce] (from Setup's "Restore from a backup") it
@@ -23,16 +24,32 @@ public fun BackupPhoneRoute(
     modifier: Modifier = Modifier,
     restoreAtOnce: Boolean = false,
 ) {
-    BackupPhone(navigation, restoreAtOnce, modifier)
+    BackupHost(navigation, modifier) { state, actions, screenModifier ->
+        BackupPhoneScreen(state, actions, screenModifier, restoreAtOnce)
+    }
 }
 
-// The ViewModel is internal, so the public route above hands it over as a default argument of this.
+/**
+ * The Backup page on TV, opened from Settings' About and from Setup's "Restore from a backup" ([restoreAtOnce], which
+ * goes straight to choosing the backup). Most TVs have no document picker: there it keeps backups in Velvet's folder.
+ */
 @Composable
-internal fun BackupPhone(
+public fun BackupTvRoute(navigation: BackupNavigation, modifier: Modifier = Modifier, restoreAtOnce: Boolean = false) {
+    BackupHost(navigation, modifier) { state, actions, screenModifier ->
+        BackupTvScreen(state, actions, screenModifier, restoreAtOnce)
+    }
+}
+
+/**
+ * Reads the ViewModel's state and gives [screen] the page's actions: the ViewModel's, the system's picker and the app's
+ * navigation. The ViewModel is internal, so the public routes above hand it over as a default argument of this.
+ */
+@Composable
+internal fun BackupHost(
     navigation: BackupNavigation,
-    restoreAtOnce: Boolean,
     modifier: Modifier = Modifier,
     viewModel: BackupViewModel = hiltViewModel(),
+    screen: @Composable (BackupUiState, BackupActions, Modifier) -> Unit,
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val pickers = rememberDocumentPickers(viewModel::onNoPicker)
@@ -46,6 +63,10 @@ internal fun BackupPhone(
 
                 override fun onSave(target: String, passphrase: CharArray) = viewModel.onSave(target, passphrase)
 
+                override fun onSaveInFolder(passphrase: CharArray) = viewModel.onSaveInFolder(passphrase)
+
+                override fun onListFolder() = viewModel.onListFolder()
+
                 override fun onRestore(source: String, passphrase: CharArray) = viewModel.onRestore(source, passphrase)
 
                 override fun onProblemShown() = viewModel.onProblemShown()
@@ -58,10 +79,13 @@ internal fun BackupPhone(
                 override fun onBack() = navigation.onBack()
             }
         }
-    BackupPhoneScreen(state, actions, modifier, restoreAtOnce)
+    screen(state, actions, modifier)
 }
 
-/** A backup is any file to the picker: `.velvet` is no type it knows, and Drive or USB may relabel it anyway. */
+/**
+ * A backup is any file to the picker: `.velvet` is no type it knows, and Drive or USB may relabel it anyway. The data
+ * layer asks whether the device has a picker for these same types (`DocumentPicker`).
+ */
 private val CreateBackup = ActivityResultContracts.CreateDocument("application/octet-stream")
 private val OpenBackup = ActivityResultContracts.OpenDocument()
 private val AnyType = arrayOf("*/*")

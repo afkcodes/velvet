@@ -20,7 +20,8 @@ is never backed up, so a restored copy would be unreadable), and nothing may lea
   (`ACTION_CREATE_DOCUMENT`); *Restore from a backup* asks the picker for the file (`ACTION_OPEN_DOCUMENT`), then the
   passphrase once, on a sheet that says it replaces what is on the device. The Storage Access Framework gives a grant
   for that one document: Velvet holds no storage permission. The page shows the last backup made here (when, the file's
-  name, how many add-ons), never a link. The TV has no page: Fire OS has no document picker.
+  name, how many add-ons), never a link. The TV has no page: Fire OS has no document picker. (Amended 2026-12-06: the
+  TV has the page, and a device with no picker keeps backups in Velvet's own folder; see below.)
 - **What it holds** (`BackupData`): every installed add-on in its order, with its manifest link, whether it is the
   AIOStreams add-on and whether it is on; the preferences; the player's choices; the recent searches; the watchlist and
   all the watch progress (Room); how the add-ons have been answering (trivially carried). Not the caches (manifests,
@@ -69,10 +70,36 @@ is never backed up, so a restored copy would be unreadable), and nothing may lea
 - A fresh install opens on Setup, which would otherwise lead nowhere: it now has Settings (top right, the same circle as
   Home's) and, on the phone, a frost pill, *Restore from a backup*, over Add. The pill opens the Backup page on its
   file picker (`Backup(restore = true)`), then the passphrase sheet; a restore ends on Home as from Settings. The TV
-  has Settings only (no Backup page). A Setup opened to add one more add-on has neither.
+  has Settings only (no Backup page; amended 2026-12-06, below: the TV has *Restore from a backup* too). A Setup
+  opened to add one more add-on has neither.
 - The app follows whether add-ons exist: the first add-on arriving (added or restored) while Settings or Backup is
   over the first Setup takes the app to Home. Removing every add-on does not move the viewer; the next start opens on
   Setup, which reaches Settings and a restore, so nobody is trapped.
+
+### A device with no document picker (2026-12-06)
+- **Why.** Moving the owner's setup from the phone to the TV needs a restore on the TV, and the TVs have no picker:
+  on the Sony Bravia (Android TV 9) nothing answers `ACTION_OPEN_DOCUMENT` or `ACTION_GET_CONTENT`, and
+  `ACTION_CREATE_DOCUMENT` reaches only `com.google.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub`, which does
+  nothing; Fire OS has none either.
+- **Telling.** A device has a picker when both `ACTION_OPEN_DOCUMENT` (any type) and `ACTION_CREATE_DOCUMENT`
+  (`application/octet-stream`), as the Backup page asks for them, resolve to an activity that is not a known stub
+  (`DocumentPicker`, the package manager asked off the main thread). The data module's manifest declares those two
+  intents in `<queries>`, so Android 11 and later let it see the picker: no permission. Where there is a picker (the
+  phones) nothing changes.
+- **Velvet's folder.** Where there is none, backups live in `Context.getExternalFilesDir("backups")`, on shared storage
+  at `Android/data/<package>/files/backups` (no permission from API 19; `adb push` and a file manager reach it). It goes
+  with the app on uninstall, so a backup made there for an uninstall (the switch to the release key) is copied off the
+  device first (`adb pull`). On Android 9 an app with storage access can read the folder, as it can Downloads: what is
+  there is only ever the ciphertext. *Create a backup* saves there under the offered name, numbered ("… (1).velvet") rather
+  than over a file of that name, and the page names the folder; *Restore from a backup* lists every file there, the one
+  written last first, with its name and when it was written, and asks for the chosen one's passphrase; an empty folder
+  says where to copy a `.velvet` file and offers Look again. A file there is a `file://` document, read and written by
+  the same calls as a content URI, so saving and restoring stay one path through `BackupRepository`. A device with no
+  picker and no shared storage keeps to the picker, whose absence the page says.
+- **The TV** has the Backup page (Settings' look: the words at the left, the two rows on a card, dialogs for the
+  passphrase and the folder), the last row of Settings' About, and Setup's *Restore from a backup* under Add on the
+  first run. The passphrase is typed in `TvPassphraseField` (dots, a password keyboard, *Show the passphrase* beside the
+  action) and lives only in its field and the `CharArray` handed down, as on the phone.
 
 ## Consequences
 - The switch to the release key is one uninstall, done by the owner with a backup in hand (`docs/release.md`). After

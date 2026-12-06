@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.data.backup
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -15,7 +16,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The files the viewer chose through the system's document picker (the Storage Access Framework): Velvet holds no
- * storage permission, only the grant the picker gives for the one document. A document is named by its content URI.
+ * storage permission, only the grant the picker gives for the one document. A document is named by its content URI, or,
+ * on a device with no picker, by the `file://` URI of a file in Velvet's own folder ([BackupFolder]), which the same
+ * calls read and write.
  */
 internal interface BackupDocuments {
     /**
@@ -49,6 +52,9 @@ constructor(@ApplicationContext private val context: Context, @IoDispatcher priv
 
     /** The name is only for the Backup page to say: a place that will not tell it costs the backup nothing. */
     private fun nameOf(document: Uri): String? =
+        if (document.scheme == ContentResolver.SCHEME_FILE) document.lastPathSegment else displayName(document)
+
+    private fun displayName(document: Uri): String? =
         try {
             context.contentResolver.query(document, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 cursor ->

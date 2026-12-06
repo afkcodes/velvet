@@ -129,9 +129,9 @@ internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLa
 }
 
 /**
- * What Settings does: adding an add-on goes through the same Setup screen as the first one. On the phone ([phone]) it
- * also has Back and opens an add-on's own page, the Backup page and the subtitle style; the TV keeps its choices and
- * has no Backup (no document picker on Fire OS).
+ * What Settings does: adding an add-on goes through the same Setup screen as the first one, and About opens the Backup
+ * page (on a TV with no document picker it keeps backups in Velvet's folder). On the phone ([phone]) it also has Back
+ * and opens an add-on's own page and the subtitle style; the TV keeps its choices for those.
  */
 @Composable
 internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean): SettingsNavigation =
@@ -141,7 +141,7 @@ internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean)
             onSelectDestination = navigator::select,
             onBack = { navigator.back() },
             onOpenAddon = if (phone) { key: String -> navigator.push(AddonPage(key)) } else null,
-            onOpenBackup = if (phone) ({ navigator.push(Backup()) }) else null,
+            onOpenBackup = { navigator.push(Backup()) },
             onOpenSubtitleStyle =
                 if (phone) {
                     { navigator.push(SubtitleStylePage) }
@@ -151,16 +151,16 @@ internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean)
 
 /**
  * What Setup does. On the first run ([Setup.another] false) it reaches Settings, so a new device can set things up
- * before it has an add-on, and, on the phone, goes straight to restoring a backup (the Backup page opens on its file
- * picker; the TV has no Backup page). Opened to add one more add-on it has neither: Back returns.
+ * before it has an add-on, and goes straight to restoring a backup (the Backup page opens on the file picker, or, on a
+ * TV with no picker, on the list of Velvet's folder). Opened to add one more add-on it has neither: Back returns.
  */
 @Composable
-internal fun rememberSetupNavigation(navigator: AppNavigator, key: Setup, phone: Boolean): SetupNavigation =
-    remember(navigator, key, phone) {
+internal fun rememberSetupNavigation(navigator: AppNavigator, key: Setup): SetupNavigation =
+    remember(navigator, key) {
         val first = !key.another
         SetupNavigation(
             onContinue = navigator::openHome,
             onOpenSettings = if (first) ({ navigator.push(Settings) }) else null,
-            onRestore = if (first && phone) ({ navigator.push(Backup(restore = true)) }) else null,
+            onRestore = if (first) ({ navigator.push(Backup(restore = true)) }) else null,
         )
     }

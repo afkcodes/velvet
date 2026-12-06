@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -50,24 +51,40 @@ internal fun SheetActionRows(
 @Composable
 private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
     val type = VelvetTheme.typography
+    val detail = action.detail
     Row(
         Modifier.fillMaxWidth()
-            .height(SheetDims.RowHeight)
+            // With a line under its verb the row is as tall as a choice with its meaning, and grows with its words.
+            .then(
+                if (detail == null) Modifier.height(SheetDims.RowHeight) else Modifier.heightIn(SheetDims.PickMinHeight)
+            )
             .then(if (ruled) Modifier.sheetRule(SheetDims.RowRuleStart) else Modifier)
             .rowPress(onClick, contentDescription = action.label, contentInset = SheetDims.RowSide)
             .padding(horizontal = SheetDims.RowSide)
+            .then(if (detail == null) Modifier else Modifier.padding(vertical = SheetDims.PickPaddingVertical))
             .testTag("sheet:action:${action.label}"),
         horizontalArrangement = Arrangement.spacedBy(SheetDims.RowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RowGlyph(action)
-        BasicText(
-            action.label,
-            Modifier.weight(1f),
-            style = type.sheetAction,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (detail == null) {
+            BasicText(
+                action.label,
+                Modifier.weight(1f),
+                style = type.sheetAction,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Column(Modifier.weight(1f)) {
+                BasicText(action.label, style = type.sheetAction)
+                BasicText(
+                    detail,
+                    Modifier.padding(top = SheetDims.PickMeaningGap),
+                    style = type.rowDetail.copy(color = SheetInk.quiet),
+                )
+            }
+        }
         action.value?.let { BasicText(it, style = type.sheetValue.copy(color = SheetInk.quiet), maxLines = 1) }
     }
 }

@@ -13,7 +13,7 @@ import codes.afk.velvet.feature.settings.subtitles.SubtitleStyleNavigation
 import kotlinx.coroutines.launch
 
 // The pages opened over a tab's root on the phone: a catalog in full (from Home), an add-on's own page, the Backup
-// page and the subtitle style (from Settings). The TV has none of them yet.
+// page and the subtitle style (from Settings). The TV has the Backup page only.
 
 /**
  * A catalog in full opens over the page that asked (Home's row, a title's "More Drama"), on [genre] if one is given.

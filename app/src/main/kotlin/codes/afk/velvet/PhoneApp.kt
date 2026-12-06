@@ -121,7 +121,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
     val backupNavigation = rememberBackupNavigation(navigator)
     val subtitleStyleNavigation = rememberSubtitleStyleNavigation(navigator)
     return entryProvider {
-        entry<Setup> { key -> SetupPhoneRoute(rememberSetupNavigation(navigator, key, phone = true)) }
+        entry<Setup> { key -> SetupPhoneRoute(rememberSetupNavigation(navigator, key)) }
         entry<Home> { HomePhoneRoute(navigation) }
         entry<Search> { SearchPhoneRoute(searchNavigation) }
         entry<Library> { LibraryPhoneRoute(libraryNavigation) }

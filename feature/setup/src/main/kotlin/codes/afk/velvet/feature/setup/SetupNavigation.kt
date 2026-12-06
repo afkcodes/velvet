@@ -10,8 +10,7 @@ public class SetupNavigation(
      */
     public val onOpenSettings: (() -> Unit)?,
     /**
-     * Goes straight to restoring a backup, or null where there is no way to (not the first screen, or the TV, with no
-     * document picker): no restore button is offered.
+     * Goes straight to restoring a backup, or null where Setup is not the first screen: no restore button is offered.
      */
     public val onRestore: (() -> Unit)?,
 )

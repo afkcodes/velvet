@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
@@ -55,6 +56,9 @@ private val FieldPadding = 18.dp
 /** A focused field is lighter, never outlined: the card colour with white at 10 % over it. */
 private val FocusedFill = Color.White.copy(alpha = 0.10f).compositeOver(VelvetColors.card)
 
+/** A TV field's cursor, in Bone. */
+internal val TvFieldCursor = SolidColor(VelvetColors.fg)
+
 /**
  * A one-line field for a link on TV, held in [state]. The D-pad moves through it like any control: focus alone shows no
  * keyboard, and OK starts editing (the system keyboard opens with the URL layout). The keyboard's Go key ends editing
@@ -65,26 +69,58 @@ private val FocusedFill = Color.White.copy(alpha = 0.10f).compositeOver(VelvetCo
  */
 @Composable
 public fun TvLinkField(state: TextFieldState, placeholder: String, onGo: () -> Unit, modifier: Modifier = Modifier) {
+    TvFieldFrame(modifier) { editor, stopEditing ->
+        val typography = VelvetTheme.typography
+        BasicTextField(
+            state = state,
+            modifier = editor,
+            textStyle = typography.input,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            cursorBrush = TvFieldCursor,
+            keyboardOptions = LinkKeyboard,
+            onKeyboardAction =
+                KeyboardActionHandler {
+                    stopEditing()
+                    onGo()
+                },
+            decorator = tvFieldDecorator(state, placeholder, typography.input),
+        )
+    }
+}
+
+/**
+ * What every TV field stands in: a surface the D-pad focuses like any control, which OK turns into editing. [field] is
+ * the text field, given the modifier its editor takes (focusable only while editing; Back and the arrows handled as
+ * [leavesOnBackOrArrow] says) and the way to stop editing (its keyboard's action), which closes the keyboard and puts
+ * focus back on the surface. Focus is shown by a lighter fill, never a border; at rest the field is [restFill], the
+ * card colour on a page.
+ */
+@Composable
+internal fun TvFieldFrame(
+    modifier: Modifier = Modifier,
+    restFill: Color = VelvetColors.card,
+    field: @Composable (editor: Modifier, stopEditing: () -> Unit) -> Unit,
+) {
     val interactions = remember { MutableInteractionSource() }
     val focused = interactions.collectIsFocusedAsState().value
     val editor = remember { FocusRequester() }
-    val field = remember { FocusRequester() }
+    val frame = remember { FocusRequester() }
     var editing by remember { mutableStateOf(false) }
     LaunchedEffect(editing) { if (editing) editor.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current
     // Editing ends when focus leaves the editor; this is how the field takes it back, with the keyboard down.
     val stopEditing: () -> Unit = {
         keyboard?.hide()
-        field.requestFocus()
+        frame.requestFocus()
     }
     val fill =
         animateColorAsState(
-            if (focused || editing) FocusedFill else VelvetColors.card,
+            if (focused || editing) FocusedFill else restFill,
             tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing),
         )
     Surface(
         onClick = { editing = true },
-        modifier = modifier.fillMaxWidth().focusRequester(field),
+        modifier = modifier.fillMaxWidth().focusRequester(frame),
         shape = ClickableSurfaceDefaults.shape(VelvetShapes.group),
         colors = fieldColors(fill.value),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
@@ -92,38 +128,27 @@ public fun TvLinkField(state: TextFieldState, placeholder: String, onGo: () -> U
         glow = noGlow(),
         interactionSource = interactions,
     ) {
-        val typography = VelvetTheme.typography
-        BasicTextField(
-            state = state,
-            modifier =
-                Modifier.focusRequester(editor)
-                    .focusProperties { canFocus = editing }
-                    .onFocusChanged { if (!it.isFocused && editing) editing = false }
-                    .leavesOnBackOrArrow(stopEditing, LocalFocusManager.current),
-            textStyle = typography.input,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            cursorBrush = SolidColor(VelvetColors.fg),
-            keyboardOptions = LinkKeyboard,
-            onKeyboardAction =
-                KeyboardActionHandler {
-                    stopEditing()
-                    onGo()
-                },
-            decorator =
-                TextFieldDecorator { text ->
-                    Box(
-                        Modifier.defaultMinSize(minHeight = FieldHeight).padding(horizontal = FieldPadding),
-                        Alignment.CenterStart,
-                    ) {
-                        if (state.text.isEmpty()) {
-                            BasicText(placeholder, style = typography.input.copy(color = VelvetColors.fg3))
-                        }
-                        text()
-                    }
-                },
+        field(
+            Modifier.focusRequester(editor)
+                .focusProperties { canFocus = editing }
+                .onFocusChanged { if (!it.isFocused && editing) editing = false }
+                .leavesOnBackOrArrow(stopEditing, LocalFocusManager.current),
+            stopEditing,
         )
     }
 }
+
+/** The field's words in the frame's padding, and [placeholder] in tertiary Bone while there are none. */
+internal fun tvFieldDecorator(state: TextFieldState, placeholder: String, style: TextStyle): TextFieldDecorator =
+    TextFieldDecorator { text ->
+        Box(
+            Modifier.defaultMinSize(minHeight = FieldHeight).padding(horizontal = FieldPadding),
+            Alignment.CenterStart,
+        ) {
+            if (state.text.isEmpty()) BasicText(placeholder, style = style.copy(color = VelvetColors.fg3))
+            text()
+        }
+    }
 
 /**
  * Back and the arrows while editing. Back is seen before the keyboard takes it (it would close and leave focus in the

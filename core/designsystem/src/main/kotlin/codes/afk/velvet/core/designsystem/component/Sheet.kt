@@ -48,7 +48,9 @@ import kotlinx.coroutines.delay
 
 /**
  * One thing a sheet offers: a glyph, a verb and, when it helps, what it is about at the row's end ([value]: "E4",
- * "Remove"). The [primary] action (the first, Resume or Play) has its glyph whole and bright.
+ * "Remove"). The [primary] action (the first, Resume or Play) has its glyph whole and bright. A [detail] is a quiet
+ * line under the verb, for a row whose words are too long to share it (a backup's file, and under it when it was
+ * written); the verb then shows whole.
  */
 @Immutable
 public class SheetAction(
@@ -57,6 +59,7 @@ public class SheetAction(
     public val onClick: () -> Unit,
     public val value: String? = null,
     public val primary: Boolean = false,
+    public val detail: String? = null,
 )
 
 /**

@@ -15,13 +15,15 @@ internal const val MOST_BACKUP_BYTES = 16 * 1024 * 1024
 
 /**
  * A backup as a file the viewer chose: the payload, locked ([BackupCipher]) on the default dispatcher (its key takes a
- * good part of a second to make), read and written through [BackupDocuments] on the IO one. Main-safe.
+ * good part of a second to make), read and written through [BackupDocuments] on the IO one; and where such files are on
+ * this device ([places]: the system's picker, or Velvet's folder). Main-safe.
  */
 internal class BackupFile
 @Inject
 constructor(
     private val documents: BackupDocuments,
     private val cipher: BackupCipher,
+    val places: BackupPlaces,
     @DefaultDispatcher private val cpu: CoroutineDispatcher,
 ) {
     /**

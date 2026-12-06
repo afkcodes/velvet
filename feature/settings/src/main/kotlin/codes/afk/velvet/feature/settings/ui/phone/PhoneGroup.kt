@@ -15,6 +15,7 @@ import codes.afk.velvet.feature.settings.ui.Choice
 import codes.afk.velvet.feature.settings.ui.Dot
 import codes.afk.velvet.feature.settings.ui.SettingsRow
 import codes.afk.velvet.feature.settings.ui.SettingsTexts
+import codes.afk.velvet.feature.settings.ui.backupRow
 import codes.afk.velvet.feature.settings.ui.castKeyRow
 import codes.afk.velvet.feature.settings.ui.label
 import codes.afk.velvet.feature.settings.ui.languageLabel
@@ -194,19 +195,6 @@ private fun styleSummary(state: SettingsUiState, texts: SettingsTexts): String =
         texts.string(state.subtitleStyle.size.label),
         texts.string(state.subtitleStyle.color.label),
     )
-
-/** Backup, where the app has its page: one locked file of the add-ons, the settings and what was watched. */
-private fun backupRow(actions: SettingsActions, texts: SettingsTexts): SettingsRow? =
-    actions.onOpenBackup?.let { openBackup ->
-        SettingsRow.Value(
-            "backup",
-            texts.string(R.string.settings_backup),
-            null,
-            "",
-            onClick = openBackup,
-            icon = RemixIcon.Archive,
-        )
-    }
 
 private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
     listOf(
