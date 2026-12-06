@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.home.ui.tv
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -50,7 +52,9 @@ private const val TITLE_LINES = 2
 /**
  * The hero of the TV's Home: the text of the title in focus at the left over the shade, and Play and Details under it.
  * The text cross-fades as focus moves; the buttons stay put (they take focus through [play]: it is where focus starts,
- * where Up from the first row goes, and where Down from the top bar goes). [hero] null leaves the space empty.
+ * where Up from the first row goes, and where Down from the top bar goes). While the viewer is [browsing] the rows,
+ * which then stand where the plot and the buttons are, those two fade out and nothing else moves. [hero] null leaves
+ * the space empty.
  */
 @Composable
 internal fun TvHero(
@@ -58,25 +62,39 @@ internal fun TvHero(
     actions: HomeActions,
     play: FocusRequester,
     rows: FocusRequester,
+    browsing: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val shown =
+        animateFloatAsState(
+            targetValue = if (browsing) 0f else 1f,
+            animationSpec = tween(VelvetMotion.DimMillis, easing = VelvetMotion.standardEasing),
+            label = "heroDetail",
+        )
     Column(modifier.padding(start = VelvetSpacing.tvEdge, top = HeroTop).width(HeroWidth)) {
         Crossfade(
             hero,
             modifier = Modifier.height(TextHeight),
             animationSpec = tween(VelvetMotion.ArtMillis, easing = VelvetMotion.standardEasing),
             label = "hero",
-        ) { shown ->
-            if (shown != null) HeroText(shown)
+        ) { title ->
+            if (title != null) HeroText(title, plotAlpha = { shown.value })
         }
         if (hero != null) {
-            Actions(hero, actions, play, rows, Modifier.padding(top = VelvetSpacing.lg))
+            Actions(
+                hero,
+                actions,
+                play,
+                rows,
+                Modifier.padding(top = VelvetSpacing.lg).graphicsLayer { alpha = shown.value },
+            )
         }
     }
 }
 
+/** The title's kicker, logo and facts, and its plot at [plotAlpha] (it fades while the rows are browsed). */
 @Composable
-private fun HeroText(hero: HeroUi) {
+private fun HeroText(hero: HeroUi, plotAlpha: () -> Float) {
     val typography = VelvetTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
         hero.eyebrowOrResume()?.let { BasicText(it.uppercase(), style = typography.eyebrow) }
@@ -98,7 +116,13 @@ private fun HeroText(hero: HeroUi) {
         )
         if (hero.facts.isNotEmpty()) FactsLine(hero.facts)
         hero.overview?.let {
-            BasicText(it, style = typography.body, maxLines = OVERVIEW_LINES, overflow = TextOverflow.Ellipsis)
+            BasicText(
+                it,
+                Modifier.graphicsLayer { alpha = plotAlpha() },
+                style = typography.body,
+                maxLines = OVERVIEW_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
