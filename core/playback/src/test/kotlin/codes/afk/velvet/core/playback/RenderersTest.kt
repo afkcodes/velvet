@@ -112,15 +112,16 @@ class RenderersTest {
     }
 
     @Test
-    fun `the decoders are asked for float, FFmpeg's for every codec, AC-3 included`() {
+    fun `the sinks let the decoders be asked for float, FFmpeg's for every codec, AC-3 included`() {
         val (device, ffmpeg) = audioRenderers()
         val deviceSink = checkNotNull(sinkOf(device))
         val ffmpegSink = checkNotNull(sinkOf(ffmpeg))
         val float51 = Util.getPcmFormat(C.ENCODING_PCM_FLOAT, 6, 48_000)
         val pcm51 = Util.getPcmFormat(C.ENCODING_PCM_16BIT, 6, 48_000)
 
-        // MediaCodecAudioRenderer asks MediaCodec for float when the sink takes float directly (Android 7 and later),
-        // and still needs the sink to take 16 bits, which a device decoder may give whatever it is asked.
+        // MediaCodecAudioRenderer asks MediaCodec for float when the sink takes float directly (DeviceAudioRenderer
+        // keeps the request for Codec2 decoders only, DecoderFloatTest), and needs the sink to take the 16 bits the
+        // others give.
         assertEquals(AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY, deviceSink.getFormatSupport(float51))
         assertTrue(deviceSink.supportsFormat(pcm51))
         // FfmpegAudioRenderer.shouldOutputFloat: float, for every codec, when the sink takes no 16 bits ("we have no
