@@ -2,7 +2,6 @@ package codes.afk.velvet
 
 import android.content.Context
 import android.util.Log
-import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.data.HostConnectionsRepository
 import codes.afk.velvet.core.data.PreferencesRepository
@@ -13,10 +12,11 @@ import codes.afk.velvet.core.network.TmdbCacheFolder
 import codes.afk.velvet.core.playback.ParallelDownloadsMemory
 import codes.afk.velvet.core.playback.StorageBudget
 import codes.afk.velvet.core.ui.ArtworkAnalysis
+import codes.afk.velvet.core.ui.ArtworkBudget
 import codes.afk.velvet.core.ui.CoilArtworkAnalysis
+import codes.afk.velvet.core.ui.artwork
 import coil3.ImageLoader
 import coil3.disk.DiskCache
-import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import dagger.Lazy
 import dagger.Module
@@ -27,7 +27,6 @@ import dagger.hilt.components.SingletonComponent
 import java.io.File
 import java.io.IOException
 import javax.inject.Singleton
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -88,16 +87,12 @@ internal object AppModule {
 
 /**
  * Artwork loading: one loader for the app, on the app's one HTTP client (taken lazily: Coil asks for it on its own IO
- * dispatcher, so building it never happens on the main thread), and what is learned from the pictures.
+ * dispatcher, so building it never happens on the main thread), fitted to the device ([ArtworkBudget]: its memory cache
+ * and how much it decodes at once), and what is learned from the pictures.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object ImageModule {
-    /**
-     * Artwork is decoded at its display size, so the cache holds a share of the app's memory budget, not of the heap.
-     */
-    private const val MEMORY_SHARE = 0.15
-
     private const val DISK_BYTES = 100L * 1024 * 1024
 
     @Provides
@@ -105,7 +100,7 @@ internal object ImageModule {
     fun imageLoader(@ApplicationContext context: Context, client: Lazy<OkHttpClient>): ImageLoader =
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { client.get() })) }
-            .memoryCache { MemoryCache.Builder().maxSizePercent(context, MEMORY_SHARE).build() }
+            .artwork(ArtworkBudget.of(context))
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("artwork").toOkioPath())
@@ -116,9 +111,6 @@ internal object ImageModule {
 
     @Provides
     @Singleton
-    fun artworkAnalysis(
-        @ApplicationContext context: Context,
-        imageLoader: ImageLoader,
-        @DefaultDispatcher dispatcher: CoroutineDispatcher,
-    ): ArtworkAnalysis = CoilArtworkAnalysis(context, imageLoader, dispatcher)
+    fun artworkAnalysis(@ApplicationContext context: Context, imageLoader: ImageLoader): ArtworkAnalysis =
+        CoilArtworkAnalysis(context, imageLoader)
 }
