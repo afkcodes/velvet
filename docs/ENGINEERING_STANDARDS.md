@@ -281,7 +281,8 @@ only, so the sample add-on (`tools/dev-addon`) is reachable over `adb reverse`.
   reports. The owner's `.env`, `proton.env`, keystores and `local.properties` are never read or
   committed by agents.
 - A secret leaves the device only inside a backup's ciphertext (ADR 0017: PBKDF2-HMAC-SHA256 and AES-256-GCM from
-  `javax.crypto`, through the system's document picker, no storage permission). A passphrase is a `CharArray` that the
+  `javax.crypto`, through the system's document picker, or Velvet's own folder on a device with none, no storage
+  permission). A passphrase is a `CharArray` that the
   repository wipes, never part of a screen's state.
 - Network security config: HTTPS only, except hosts the owner explicitly adds as local.
 - Minimal exported components; validate every incoming intent (`android-intent-security`,

@@ -4,4 +4,17 @@
     <!-- Whether the device has a connection: Home says so when it shows what it remembers. A normal permission. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Whether the device has a document picker for a backup (DocumentPicker): from Android 11 the package manager
+         answers only about the apps an app declares it looks for. No permission, and nothing is opened by it. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.CREATE_DOCUMENT" />
+            <data android:mimeType="application/octet-stream" />
+        </intent>
+    </queries>
+
 </manifest>

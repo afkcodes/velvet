@@ -34,6 +34,7 @@ internal fun SetupTv(
         onLinkChange = viewModel::onLinkChange,
         onContinue = navigation.onContinue,
         onOpenSettings = navigation.onOpenSettings,
+        onRestore = navigation.onRestore,
         modifier = modifier,
     )
 }

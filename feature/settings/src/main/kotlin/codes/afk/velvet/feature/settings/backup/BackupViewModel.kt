@@ -3,16 +3,19 @@ package codes.afk.velvet.feature.settings.backup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.flatMap
 import codes.afk.velvet.core.data.BackupRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,19 +26,22 @@ private data class Session(
     val task: BackupTask = BackupTask.Idle,
     val problem: BackupProblem? = null,
     val restored: Boolean = false,
+    val listing: FolderListing? = null,
 )
 
 /**
- * The Backup page: the last backup made here, and making or restoring one. The passphrase is handed straight to the
- * repository, which wipes it; it is never part of the state. Dates are said in the device's zone and language.
+ * The Backup page: the last backup made here, where this device keeps its backups, and making or restoring one. The
+ * passphrase is handed straight to the repository, which wipes it; it is never part of the state. Dates are said in the
+ * device's zone and language.
  */
 @HiltViewModel
 internal class BackupViewModel @Inject constructor(private val backups: BackupRepository, private val clock: Clock) :
     ViewModel() {
     private val session = MutableStateFlow(Session())
+    private var looking: Job? = null
 
     val state: StateFlow<BackupUiState> =
-        combine(backups.last, session) { last, session ->
+        combine(backups.last, flow { emit(backups.place()) }, session) { last, place, session ->
                 val zone = ZoneId.systemDefault()
                 BackupUiState(
                     last = last?.let { lastBackupLine(it, zone, Locale.getDefault()) },
@@ -43,6 +49,8 @@ internal class BackupViewModel @Inject constructor(private val backups: BackupRe
                     task = session.task,
                     problem = session.problem,
                     restored = session.restored,
+                    place = place,
+                    listing = session.listing,
                 )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), BackupUiState())
@@ -52,8 +60,35 @@ internal class BackupViewModel @Inject constructor(private val backups: BackupRe
         if (!start(BackupTask.Saving, passphrase)) return
         viewModelScope.launch {
             val outcome = backups.save(target, passphrase)
-            val problem = if (outcome is Outcome.Failure) BackupProblem.CouldNotSave else null
-            session.update { it.copy(task = BackupTask.Idle, problem = problem) }
+            finishSaving(if (outcome is Outcome.Failure) BackupProblem.CouldNotSave else null)
+        }
+    }
+
+    /**
+     * Locks a backup with [passphrase] and writes it into Velvet's folder, on a device with no picker, under the name a
+     * new backup is offered (numbered when one is already called that).
+     */
+    fun onSaveInFolder(passphrase: CharArray) {
+        if (!start(BackupTask.Saving, passphrase)) return
+        viewModelScope.launch {
+            val target = backups.newInFolder(backupFileName(clock.instant(), ZoneId.systemDefault()))
+            // Saving wipes the passphrase; with nowhere to save to, it is wiped here.
+            if (target is Outcome.Failure) passphrase.fill(Char.MIN_VALUE)
+            val outcome = target.flatMap { backups.save(it, passphrase) }
+            finishSaving(if (outcome is Outcome.Failure) BackupProblem.CouldNotSaveInFolder else null)
+        }
+    }
+
+    /**
+     * Looks for the backups in Velvet's folder, to restore one (a device with no picker); again each time it is asked.
+     */
+    fun onListFolder() {
+        looking?.cancel()
+        session.update { it.copy(listing = FolderListing.Looking) }
+        looking = viewModelScope.launch {
+            val found = backups.inFolder()
+            val listing = folderListing(found, ZoneId.systemDefault(), Locale.getDefault())
+            session.update { it.copy(listing = listing) }
         }
     }
 
@@ -93,5 +128,9 @@ internal class BackupViewModel @Inject constructor(private val backups: BackupRe
         }
         session.update { it.copy(task = task, problem = null) }
         return true
+    }
+
+    private fun finishSaving(problem: BackupProblem?) {
+        session.update { it.copy(task = BackupTask.Idle, problem = problem) }
     }
 }

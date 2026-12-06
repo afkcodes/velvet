@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.data
 
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.common.BackupFault
 import codes.afk.velvet.core.common.DomainError
@@ -9,12 +10,16 @@ import codes.afk.velvet.core.data.backup.BackupCipher
 import codes.afk.velvet.core.data.backup.BackupData
 import codes.afk.velvet.core.data.backup.BackupDocuments
 import codes.afk.velvet.core.data.backup.BackupFile
+import codes.afk.velvet.core.data.backup.BackupPlaces
 import codes.afk.velvet.core.data.backup.BackupSecrets
+import codes.afk.velvet.core.data.backup.ContentResolverDocuments
 import codes.afk.velvet.core.data.backup.DeviceBackup
+import codes.afk.velvet.core.data.backup.DocumentPicker
 import codes.afk.velvet.core.data.backup.everyPart
 import codes.afk.velvet.core.database.VelvetDatabase
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.BackupPlace
 import codes.afk.velvet.core.model.InstalledAddon
 import codes.afk.velvet.core.model.LastBackup
 import codes.afk.velvet.core.model.PlayerChoices
@@ -67,8 +72,18 @@ private class FakeDocuments : BackupDocuments {
     }
 }
 
-/** One device: its own stores, an in-memory database and the documents it can reach. */
-private class Device(val documents: FakeDocuments = FakeDocuments()) {
+/** A backup file reached through [documents], on a device with no document picker of its own (Robolectric's). */
+private fun backupFile(documents: BackupDocuments): BackupFile {
+    val context: Context = ApplicationProvider.getApplicationContext()
+    val places = BackupPlaces(context, DocumentPicker(context, Dispatchers.IO), Dispatchers.IO)
+    return BackupFile(documents, BackupCipher(SecureRandom(), 1_000), places, Dispatchers.Default)
+}
+
+/**
+ * One device: its own stores, an in-memory database and the documents it can reach: [documents] in memory, or the
+ * device's own [files].
+ */
+private class Device(val documents: FakeDocuments = FakeDocuments(), files: BackupDocuments = documents) {
     val addons = FakeInstalledAddonsStore()
     val preferences = FakePreferencesStore()
     val choices = FakePlayerChoicesStore()
@@ -81,15 +96,7 @@ private class Device(val documents: FakeDocuments = FakeDocuments()) {
     val logger = FakeLogger()
     val tmdbToken = FakeTmdbTokenStore()
     val parts = DeviceBackup(BackupSecrets(addons, tmdbToken), preferences, choices, searches, health, database)
-    val repository =
-        DefaultBackupRepository(
-            parts,
-            BackupFile(documents, BackupCipher(SecureRandom(), 1_000), Dispatchers.Default),
-            lastBackups,
-            addonRepository,
-            clock,
-            logger,
-        )
+    val repository = DefaultBackupRepository(parts, backupFile(files), lastBackups, addonRepository, clock, logger)
 }
 
 /**
@@ -158,7 +165,7 @@ class BackupRepositoryTest {
     /** Restores, on a phone that has a token, a backup whose TMDB part is [tmdb]; returns the token it has then. */
     private fun tokenAfterRestoring(tmdb: BackedUpTmdb?): TmdbToken? = runBlocking {
         newPhone.parts.write(already)
-        val file = BackupFile(phone.documents, BackupCipher(SecureRandom(), 1_000), Dispatchers.Default)
+        val file = backupFile(phone.documents)
         file.write(DOCUMENT, everyPart.copy(tmdb = tmdb), phone.clock.instant(), PASSPHRASE.toCharArray())
         assertEquals(Outcome.Success(Unit), newPhone.repository.restore(DOCUMENT, PASSPHRASE.toCharArray()))
         newPhone.tmdbToken.token.first()
@@ -292,5 +299,51 @@ class BackupRepositoryTest {
 
         assertTrue(phone.repository.save(DOCUMENT, PASSPHRASE.toCharArray()) is Outcome.Success)
         assertTrue(DOCUMENT in phone.documents.files)
+    }
+}
+
+/**
+ * A TV with no document picker: a backup saved into Velvet's folder, then found there and restored, through the same
+ * calls a picked document goes through (`file://` documents, the device's real files).
+ */
+@RunWith(RobolectricTestRunner::class)
+class FolderBackupTest {
+    private val files = ContentResolverDocuments(ApplicationProvider.getApplicationContext(), Dispatchers.IO)
+    private val tv = Device(files = files)
+    private val newTv = Device(files = files)
+
+    @After
+    fun tearDown() {
+        tv.database.close()
+        newTv.database.close()
+    }
+
+    @Test
+    fun `a backup saved in Velvet's folder is listed there and restores on another device`() = runBlocking {
+        tv.parts.write(everyPart)
+        val place = tv.repository.place()
+        assertTrue(place is BackupPlace.Folder)
+
+        val target = (tv.repository.newInFolder("velvet-backup-2026-12-06.velvet") as Outcome.Success).value
+        val saved = tv.repository.save(target, PASSPHRASE.toCharArray())
+
+        assertEquals("velvet-backup-2026-12-06.velvet", (saved as Outcome.Success).value.name)
+        val found = (newTv.repository.inFolder() as Outcome.Success).value
+        assertEquals(listOf("velvet-backup-2026-12-06.velvet"), found.map { it.name })
+        assertEquals(Outcome.Success(Unit), newTv.repository.restore(found.single().document, PASSPHRASE.toCharArray()))
+        assertEquals(everyPart.addons, newTv.parts.read().addons)
+    }
+
+    @Test
+    fun `a second backup the same day is saved beside the first, never over it`() = runBlocking {
+        val name = "velvet-backup-2026-12-06.velvet"
+        val first = (tv.repository.newInFolder(name) as Outcome.Success).value
+        tv.repository.save(first, PASSPHRASE.toCharArray())
+
+        val second = (tv.repository.newInFolder(name) as Outcome.Success).value
+        tv.repository.save(second, PASSPHRASE.toCharArray())
+
+        val names = (tv.repository.inFolder() as Outcome.Success).value.map { it.name }.toSet()
+        assertEquals(setOf(name, "velvet-backup-2026-12-06 (1).velvet"), names)
     }
 }

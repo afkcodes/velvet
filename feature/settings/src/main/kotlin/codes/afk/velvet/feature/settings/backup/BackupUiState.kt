@@ -3,11 +3,16 @@ package codes.afk.velvet.feature.settings.backup
 import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.common.BackupFault
 import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.BackupPlace
+import codes.afk.velvet.core.model.FolderBackup
 import codes.afk.velvet.core.model.LastBackup
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 /** What the page is doing. */
 internal enum class BackupTask {
@@ -23,6 +28,9 @@ internal enum class BackupTask {
 /** Something that did not work, in one sentence. A restore's problems are said on its sheet, the others on the page. */
 internal enum class BackupProblem(val duringRestore: Boolean) {
     CouldNotSave(duringRestore = false),
+
+    /** A device with no picker could not write the backup into Velvet's folder. */
+    CouldNotSaveInFolder(duringRestore = false),
 
     /** There is no app on this device to choose a document with. */
     NoPicker(duringRestore = false),
@@ -40,9 +48,26 @@ internal enum class BackupProblem(val duringRestore: Boolean) {
  */
 @Immutable internal data class LastBackupLine(val at: String, val name: String, val addons: Int)
 
+/** A backup in Velvet's folder as the list says it: its file's [name] and when it was written ([at]). */
+@Immutable internal data class FolderBackupLine(val document: String, val name: String, val at: String)
+
+/** What Velvet's folder holds, as the list of backups to restore shows it once the viewer asked to restore. */
+@Immutable
+internal sealed interface FolderListing {
+    data object Looking : FolderListing
+
+    /** The [backups] there, the one written last first; none, and the viewer is told how to put one there. */
+    data class Found(val backups: ImmutableList<FolderBackupLine>) : FolderListing
+
+    /** The folder could not be read. */
+    data object Unreadable : FolderListing
+}
+
 /**
- * The Backup page. [fileName] is what a new backup is offered to be called ("velvet-backup-2026-11-24.velvet").
- * [restored] is a one-off: a restore is done, and the app goes home with what it brought.
+ * The Backup page. [place] is where this device's backups are (the system's picker, or Velvet's folder where there is
+ * none), null until it is known: neither action is offered before. [fileName] is what a new backup is offered to be
+ * called ("velvet-backup-2026-11-24.velvet"). [listing] is what Velvet's folder holds, once the viewer asked to restore
+ * from it. [restored] is a one-off: a restore is done, and the app goes home with what it brought.
  */
 @Immutable
 internal data class BackupUiState(
@@ -51,7 +76,13 @@ internal data class BackupUiState(
     val task: BackupTask = BackupTask.Idle,
     val problem: BackupProblem? = null,
     val restored: Boolean = false,
-)
+    val place: BackupPlace? = null,
+    val listing: FolderListing? = null,
+) {
+    /** The folder's path where this device keeps its backups there, else null (the picker, or not known yet). */
+    val folder: String?
+        get() = (place as? BackupPlace.Folder)?.path
+}
 
 private const val PASSPHRASE_LEAST = 10
 
@@ -78,6 +109,18 @@ private val Day = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
 /** [last] as the page says it, in [zone] and [locale]'s month names. Pure. */
 internal fun lastBackupLine(last: LastBackup, zone: ZoneId, locale: Locale): LastBackupLine =
     LastBackupLine(At.withLocale(locale).withZone(zone).format(last.at), last.name, last.addons)
+
+/** What reading Velvet's folder found, as the list says it, in [zone] and [locale]'s month names. Pure. */
+internal fun folderListing(found: Outcome<List<FolderBackup>>, zone: ZoneId, locale: Locale): FolderListing =
+    when (found) {
+        is Outcome.Failure -> FolderListing.Unreadable
+        is Outcome.Success -> {
+            val at = At.withLocale(locale).withZone(zone)
+            FolderListing.Found(
+                found.value.map { FolderBackupLine(it.document, it.name, at.format(it.modified)) }.toImmutableList()
+            )
+        }
+    }
 
 /** What a backup made at [now] is offered to be called: `velvet-backup-2026-11-24.velvet`, the day in [zone]. Pure. */
 internal fun backupFileName(now: Instant, zone: ZoneId): String =

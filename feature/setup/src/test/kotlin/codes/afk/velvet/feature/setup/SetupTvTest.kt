@@ -30,6 +30,7 @@ class SetupTvTest : TvScreenshotTest() {
     private var toggles = 0
     private var continued = false
     private var settingsOpened = 0
+    private var restores = 0
     private val link = "stremio://addons.example.net/fake-config/manifest.json"
 
     private var view: View? = null
@@ -45,6 +46,7 @@ class SetupTvTest : TvScreenshotTest() {
                     {},
                     { continued = true },
                     onOpenSettings = if (firstRun) ({ settingsOpened++ }) else null,
+                    onRestore = if (firstRun) ({ restores++ }) else null,
                 )
             }
         }
@@ -212,6 +214,32 @@ class SetupTvTest : TvScreenshotTest() {
         press(Key.DirectionUp)
         press(Key.DirectionLeft)
         compose.onNodeWithTag("setup:link").assertIsFocused()
+    }
+
+    @Test
+    fun downFromAddReachesRestoreFromABackupAndOkOpensIt() {
+        show(SetupSamples.empty, firstRun = true)
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("setup:restore").assertIsFocused()
+
+        press(Key.DirectionCenter)
+        assertEquals(1, restores)
+
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("setup:aiostreams").assertIsFocused()
+    }
+
+    @Test
+    fun restoreIsOfferedOnlyWhileNothingIsAdded() {
+        show(SetupSamples.addedTwo, firstRun = true)
+        compose.onNodeWithTag("setup:restore").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutTheFirstRunThereIsNoRestore() {
+        show(SetupSamples.empty)
+        compose.onNodeWithTag("setup:restore").assertDoesNotExist()
     }
 
     @Test

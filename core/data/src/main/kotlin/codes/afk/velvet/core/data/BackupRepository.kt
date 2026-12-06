@@ -8,6 +8,8 @@ import codes.afk.velvet.core.data.backup.BackupData
 import codes.afk.velvet.core.data.backup.BackupFile
 import codes.afk.velvet.core.data.backup.DeviceBackup
 import codes.afk.velvet.core.datastore.LastBackupStore
+import codes.afk.velvet.core.model.BackupPlace
+import codes.afk.velvet.core.model.FolderBackup
 import codes.afk.velvet.core.model.LastBackup
 import java.time.Clock
 import javax.inject.Inject
@@ -18,11 +20,31 @@ private const val TAG = "Backup"
 /**
  * A backup of Velvet in one file, locked with a passphrase (ADR 0017): the add-ons with their links, the preferences,
  * the player's choices, the recent searches, the watchlist and the watch progress. It moves Velvet to another phone, or
- * across an install that had to start empty. Files are named by the content URI the system's document picker gave.
+ * across an install that had to start empty. Files are named by the content URI the system's document picker gave, or,
+ * on a device with no picker (a TV), by the `file://` URI of a file in Velvet's own folder ([place]); both are read and
+ * written the same way.
  */
 public interface BackupRepository {
     /** The last backup made on this device, or null when none was. Follows changes. */
     public val last: Flow<LastBackup?>
+
+    /**
+     * Where backups are on this device: chosen with the system's document picker, or, where there is none (a TV, or
+     * only a stub for one), kept in Velvet's own folder on shared storage. Asked of the system each time; main-safe.
+     */
+    public suspend fun place(): BackupPlace
+
+    /**
+     * The backups in Velvet's folder ([BackupPlace.Folder]), the one written last first, as documents [restore] opens.
+     * Fails with [DomainError.Storage] when the folder cannot be read.
+     */
+    public suspend fun inFolder(): Outcome<List<FolderBackup>>
+
+    /**
+     * A new document in Velvet's folder for a backup offered as [name], for [save] to write: that name, or a numbered
+     * one when a file is already called that. Fails with [DomainError.Storage] when there is no folder.
+     */
+    public suspend fun newInFolder(name: String): Outcome<String>
 
     /**
      * Writes a backup of what is on the device, locked with [passphrase], to the document [target], and remembers it as
@@ -53,6 +75,12 @@ constructor(
     private val logger: Logger,
 ) : BackupRepository {
     override val last: Flow<LastBackup?> = lastBackups.last
+
+    override suspend fun place(): BackupPlace = file.places.place()
+
+    override suspend fun inFolder(): Outcome<List<FolderBackup>> = storage { file.places.inFolder() }
+
+    override suspend fun newInFolder(name: String): Outcome<String> = storage { file.places.newInFolder(name) }
 
     override suspend fun save(target: String, passphrase: CharArray): Outcome<LastBackup> {
         val saved =

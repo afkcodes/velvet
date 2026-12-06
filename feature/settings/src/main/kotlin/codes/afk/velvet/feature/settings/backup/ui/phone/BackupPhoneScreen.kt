@@ -58,6 +58,8 @@ import codes.afk.velvet.feature.settings.backup.BackupActions
 import codes.afk.velvet.feature.settings.backup.BackupTask
 import codes.afk.velvet.feature.settings.backup.BackupUiState
 import codes.afk.velvet.feature.settings.backup.LastBackupLine
+import codes.afk.velvet.feature.settings.backup.createDetail
+import codes.afk.velvet.feature.settings.backup.sentence
 import kotlinx.coroutines.delay
 
 // `.ptl.below`: the title 58 dp under the status bar (the mock's 92 under its 34 dp bar), 16 dp in. `.about2` and
@@ -84,7 +86,7 @@ private const val PROBLEM_MILLIS = 4_000L
  * link); and that a lost passphrase is lost. Creating raises the "Lock your backup" sheet (`m-backupsheet.html`), then
  * the system's picker for where it goes; restoring asks the picker for the file, then the sheet for its passphrase.
  * Once restored, the app goes home. Opened from Setup to restore ([restoreAtOnce]), it asks the picker for the file as
- * it comes up.
+ * it comes up. On a device with no picker it says where Velvet's folder is, saves into it and lists it to restore.
  */
 @Composable
 internal fun BackupPhoneScreen(
@@ -100,7 +102,8 @@ internal fun BackupPhoneScreen(
         val current = rememberUpdatedState(state)
         val sheets = rememberBackupSheets({ current.value }, actions)
         RestoredGoesHome(state.restored, actions)
-        if (restoreAtOnce) ChooseBackupOnce(sheets)
+        // Once the page knows where backups are: the picker, or the list of Velvet's folder.
+        if (restoreAtOnce && state.place != null) ChooseBackupOnce(sheets)
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:backup")) {
             Box(Modifier.fillMaxSize().backdropSource(page)) {
                 PageGlow(Modifier.followPage { scroll.value })
@@ -130,9 +133,13 @@ private fun BackupPage(state: BackupUiState, sheets: BackupSheets, scroll: Scrol
             Modifier.padding(start = TextSide, end = TextSide, top = BlockTop).pagePart(1, wordsOnly = true),
             style = typography.paragraph,
         )
-        BackupActionsGroup(state.task, sheets, Modifier.pagePart(2))
+        BackupActionsGroup(state, sheets, Modifier.pagePart(2))
+        // With no picker, where the backups are (the folder on a line of its own), with the actions that use it.
+        state.folder?.let {
+            Note("${stringResource(R.string.backup_folder_note)}\n$it", RemixIcon.Archive, Modifier.pagePart(2))
+        }
         state.last?.let { LastBackupGroup(it, Modifier.pagePart(PART_LAST)) }
-        Note(Modifier.pagePart(PART_NOTE))
+        Note(stringResource(R.string.backup_note), RemixIcon.Info, Modifier.pagePart(PART_NOTE))
         Spacer(Modifier.navigationBarsPadding().height(EndSpace))
     }
 }
@@ -140,10 +147,14 @@ private fun BackupPage(state: BackupUiState, sheets: BackupSheets, scroll: Scrol
 private const val PART_LAST = 3
 private const val PART_NOTE = 4
 
-/** Create a backup and Restore from a backup; while one is under way, neither takes a press. */
+/**
+ * Create a backup and Restore from a backup; until the page knows where backups are, and while one is under way,
+ * neither takes a press.
+ */
 @Composable
-private fun BackupActionsGroup(task: BackupTask, sheets: BackupSheets, modifier: Modifier = Modifier) {
-    val idle = task == BackupTask.Idle
+private fun BackupActionsGroup(state: BackupUiState, sheets: BackupSheets, modifier: Modifier = Modifier) {
+    val task = state.task
+    val idle = task == BackupTask.Idle && state.place != null
     Column(modifier.padding(start = GroupSide, end = GroupSide)) {
         GroupHead(null, GroupTop)
         GroupCard {
@@ -151,7 +162,7 @@ private fun BackupActionsGroup(task: BackupTask, sheets: BackupSheets, modifier:
                 stringResource(if (task == BackupTask.Saving) R.string.backup_saving else R.string.backup_create),
                 Modifier.testTag("backup:create"),
                 icon = RemixIcon.Download,
-                detail = stringResource(R.string.backup_create_detail),
+                detail = stringResource(state.createDetail),
                 onClick = sheets.showLock.takeIf { idle },
             ) {
                 if (task == BackupTask.Saving) Spinner(size = SpinnerSize, color = VelvetColors.fg3)
@@ -189,19 +200,22 @@ private fun LastBackupGroup(last: LastBackupLine, modifier: Modifier = Modifier)
     }
 }
 
-/** `.note2`: what nobody can do for a lost passphrase. */
+/** `.note2`: a note beside its glyph; what nobody can do for a lost passphrase, or where the backups are kept. */
 @Composable
-private fun Note(modifier: Modifier = Modifier) {
+private fun Note(text: String, icon: RemixIcon, modifier: Modifier = Modifier) {
     Row(
         modifier.padding(start = TextSide, end = TextSide, top = BlockTop),
         horizontalArrangement = Arrangement.spacedBy(NoteGap),
     ) {
-        VelvetIcon(RemixIcon.Info, null, Modifier.padding(top = NoteGlyphDrop).size(NoteGlyph), tint = VelvetColors.fg3)
-        BasicText(stringResource(R.string.backup_note), style = VelvetTheme.typography.footnote)
+        VelvetIcon(icon, null, Modifier.padding(top = NoteGlyphDrop).size(NoteGlyph), tint = VelvetColors.fg3)
+        BasicText(text, style = VelvetTheme.typography.footnote)
     }
 }
 
-/** Opened to restore: the picker asks for the file as the page comes up, once (not again after a rotation). */
+/**
+ * Opened to restore: the picker (or, with none, Velvet's folder) asks for the file as the page comes up, once (not
+ * again after a rotation).
+ */
 @Composable
 private fun ChooseBackupOnce(sheets: BackupSheets) {
     var asked by rememberSaveable { mutableStateOf(false) }

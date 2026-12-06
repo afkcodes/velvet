@@ -4,13 +4,18 @@ import app.cash.turbine.test
 import codes.afk.velvet.core.common.BackupFault
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.BackupPlace
+import codes.afk.velvet.core.model.FolderBackup
 import codes.afk.velvet.core.model.LastBackup
+import codes.afk.velvet.core.testing.FAKE_BACKUP_FOLDER
 import codes.afk.velvet.core.testing.FakeBackupRepository
 import codes.afk.velvet.core.testing.FixedClock
 import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.feature.settings.backup.BackupProblem
 import codes.afk.velvet.feature.settings.backup.BackupTask
 import codes.afk.velvet.feature.settings.backup.BackupViewModel
+import codes.afk.velvet.feature.settings.backup.FolderBackupLine
+import codes.afk.velvet.feature.settings.backup.FolderListing
 import codes.afk.velvet.feature.settings.backup.LastBackupLine
 import codes.afk.velvet.feature.settings.backup.PassphraseCheck
 import codes.afk.velvet.feature.settings.backup.backupFileName
@@ -22,6 +27,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -36,7 +42,8 @@ import org.junit.Rule
 import org.junit.Test
 
 private const val DOCUMENT = "content://com.example.documents/document/velvet-backup.velvet"
-private const val PASSPHRASE = "correct horse battery staple"
+// The passphrase typed is BackupSamples' PASSPHRASE.
+private const val FOLDER_DOCUMENT = "file://$FAKE_BACKUP_FOLDER/velvet-backup-2026-12-06.velvet"
 
 @OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher: every emission is seen, none is conflated away
 class BackupViewModelTest {
@@ -147,6 +154,110 @@ class BackupViewModelTest {
         viewModel.state.test {
             viewModel.onNoPicker()
             assertEquals(BackupProblem.NoPicker, expectMostRecentItem().problem)
+        }
+    }
+
+    @Test
+    fun `a phone chooses its backups with the system's picker`() = runTest {
+        viewModel.state.test {
+            val state = expectMostRecentItem()
+            assertEquals(BackupPlace.Picker, state.place)
+            assertNull(state.folder)
+        }
+    }
+
+    @Test
+    fun `a device with no picker keeps its backups in Velvet's folder, and says where`() = runTest {
+        backups.placeAnswer = BackupPlace.Folder(FAKE_BACKUP_FOLDER)
+        viewModel.state.test { assertEquals(FAKE_BACKUP_FOLDER, expectMostRecentItem().folder) }
+    }
+
+    @Test
+    fun `restoring from the folder lists its backups by name and when each was written`() = runTest {
+        backups.placeAnswer = BackupPlace.Folder(FAKE_BACKUP_FOLDER)
+        backups.folderAnswer =
+            Outcome.Success(
+                listOf(
+                    FolderBackup(
+                        FOLDER_DOCUMENT,
+                        "velvet-backup-2026-12-06.velvet",
+                        Instant.parse("2026-12-06T14:10:00Z"),
+                    ),
+                    FolderBackup("$FOLDER_DOCUMENT.old", "phone.velvet", Instant.parse("2026-11-24T22:10:00Z")),
+                )
+            )
+        backups.folderPause = CompletableDeferred()
+        viewModel.state.test {
+            assertNull(expectMostRecentItem().listing)
+
+            viewModel.onListFolder()
+            assertEquals(FolderListing.Looking, expectMostRecentItem().listing)
+            backups.folderPause?.complete(Unit)
+
+            assertEquals(
+                FolderListing.Found(
+                    persistentListOf(
+                        FolderBackupLine(FOLDER_DOCUMENT, "velvet-backup-2026-12-06.velvet", "6 Dec 2026, 14:10"),
+                        FolderBackupLine("$FOLDER_DOCUMENT.old", "phone.velvet", "24 Nov 2026, 22:10"),
+                    )
+                ),
+                expectMostRecentItem().listing,
+            )
+        }
+    }
+
+    @Test
+    fun `an empty folder is found empty, and one that cannot be read says so`() = runTest {
+        viewModel.state.test {
+            viewModel.onListFolder()
+            assertEquals(FolderListing.Found(persistentListOf()), expectMostRecentItem().listing)
+
+            backups.folderAnswer = Outcome.Failure(DomainError.Storage)
+            viewModel.onListFolder()
+            assertEquals(FolderListing.Unreadable, expectMostRecentItem().listing)
+        }
+    }
+
+    @Test
+    fun `a backup chosen from the folder is restored as a picked one is`() = runTest {
+        viewModel.onRestore(FOLDER_DOCUMENT, PASSPHRASE.toCharArray())
+
+        assertEquals(listOf(FOLDER_DOCUMENT to PASSPHRASE), backups.restores)
+    }
+
+    @Test
+    fun `saving with no picker writes into the folder under the new backup's name`() = runTest {
+        backups.placeAnswer = BackupPlace.Folder(FAKE_BACKUP_FOLDER)
+        viewModel.state.test {
+            viewModel.onSaveInFolder(PASSPHRASE.toCharArray())
+
+            val saved = expectMostRecentItem()
+            assertEquals(BackupTask.Idle, saved.task)
+            assertNull(saved.problem)
+        }
+        assertEquals(listOf("velvet-backup-2026-11-22.velvet"), backups.newInFolderNames)
+        assertEquals(listOf("file://$FAKE_BACKUP_FOLDER/velvet-backup-2026-11-22.velvet" to PASSPHRASE), backups.saves)
+    }
+
+    @Test
+    fun `with no folder to save into nothing is saved, the passphrase is wiped and the page says so`() = runTest {
+        backups.newInFolderAnswer = { Outcome.Failure(DomainError.Storage) }
+        val passphrase = PASSPHRASE.toCharArray()
+        viewModel.state.test {
+            viewModel.onSaveInFolder(passphrase)
+
+            assertEquals(BackupProblem.CouldNotSaveInFolder, expectMostRecentItem().problem)
+        }
+        assertTrue(passphrase.all { it == Char.MIN_VALUE })
+        assertEquals(emptyList<Pair<String, String>>(), backups.saves)
+    }
+
+    @Test
+    fun `a backup the folder could not take says so`() = runTest {
+        backups.saveOutcome = Outcome.Failure(DomainError.Storage)
+        viewModel.state.test {
+            viewModel.onSaveInFolder(PASSPHRASE.toCharArray())
+            assertEquals(BackupProblem.CouldNotSaveInFolder, expectMostRecentItem().problem)
         }
     }
 }

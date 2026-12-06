@@ -27,11 +27,9 @@ import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
-import codes.afk.velvet.feature.settings.backup.BackupActions
 import codes.afk.velvet.feature.settings.backup.BackupProblem
 import codes.afk.velvet.feature.settings.backup.BackupTask
 import codes.afk.velvet.feature.settings.backup.BackupUiState
-import codes.afk.velvet.feature.settings.backup.LastBackupLine
 import codes.afk.velvet.feature.settings.backup.ui.phone.BackupPhoneScreen
 import codes.afk.velvet.feature.settings.backup.ui.phone.LOCK_SHEET
 import codes.afk.velvet.feature.settings.backup.ui.phone.RESTORE_SHEET
@@ -39,58 +37,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-private const val TARGET = "content://com.example.documents/document/new.velvet"
-private const val SOURCE = "content://com.example.documents/document/old.velvet"
-private const val PASSPHRASE = "correct horse battery"
-
-/** The Backup page in every state it draws: the mock's numbers, a made-up file. */
-internal object BackupSamples {
-    val made =
-        BackupUiState(
-            last = LastBackupLine("24 Nov 2026, 22:10", "velvet-backup-2026-11-24.velvet", addons = 2),
-            fileName = "velvet-backup-2026-11-24.velvet",
-        )
-    val none = made.copy(last = null)
-    val saving = made.copy(task = BackupTask.Saving)
-    val couldNotSave = made.copy(problem = BackupProblem.CouldNotSave)
-}
-
-/** Records what the page asked for; a picker answers at once with [TARGET] or [SOURCE], or not at all. */
-private class RecordingBackupActions : BackupActions {
-    val calls = mutableListOf<String>()
-    var pickerAnswers = true
-
-    override fun onChooseTarget(name: String, onChosen: (String) -> Unit) {
-        calls += "target:$name"
-        if (pickerAnswers) onChosen(TARGET)
-    }
-
-    override fun onChooseSource(onChosen: (String) -> Unit) {
-        calls += "source"
-        if (pickerAnswers) onChosen(SOURCE)
-    }
-
-    override fun onSave(target: String, passphrase: CharArray) {
-        calls += "save:$target:${passphrase.concatToString()}"
-    }
-
-    override fun onRestore(source: String, passphrase: CharArray) {
-        calls += "restore:$source:${passphrase.concatToString()}"
-    }
-
-    override fun onProblemShown() {
-        calls += "problemShown"
-    }
-
-    override fun onRestored() {
-        calls += "restored"
-    }
-
-    override fun onBack() {
-        calls += "back"
-    }
-}
 
 /** The Backup page at the POCO's size, under the app's one sheet: its states, its two sheets, and touch. */
 class BackupPhoneTest : PocoScreenshotTest() {
