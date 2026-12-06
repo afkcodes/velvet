@@ -19,6 +19,9 @@ public class Pixels(image: ImageBitmap) {
     /** Mean of the red, green and blue channels (0 to 1) at [x], [y]. */
     public fun brightness(x: Int, y: Int): Float = map[x, y].let { (it.red + it.green + it.blue) / CHANNELS }
 
+    /** The colour on screen at [x], [y]: what text or a control drawn there stands on. */
+    public fun color(x: Int, y: Int): Color = map[x, y]
+
     /**
      * How many pixels wide the run of [color] (within [tolerance] per channel) is along row [y], through [x]. This is
      * the on-screen width of a card of that colour, after any scaling.
