@@ -46,6 +46,9 @@ public class AddonUrl private constructor(private val base: String, public val h
     /** The base URL (no trailing slash, no query) that resource paths such as `/stream/movie/tt1.json` follow. */
     public fun reveal(): String = base
 
+    /** Its [AddonKey], worked out the first time it is asked for. */
+    internal val key: AddonKey by lazy { AddonKey.digestOf(base) }
+
     /**
      * The only form of the link a screen may show: the scheme, the host's first label, bullets and `/manifest.json`
      * (`https://aio.•••••••••/manifest.json`). The bullets are always the same number, so the length of the secret is
