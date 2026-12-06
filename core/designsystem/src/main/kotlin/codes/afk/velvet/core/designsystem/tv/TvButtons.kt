@@ -77,39 +77,10 @@ public fun TvButton(
 }
 
 /**
- * A square icon button for TV (46 dp, radius 12). [contentDescription] says what it does: there is no label. The icon
- * is the fill while the button is focused or [active] (a toggle that is on, such as a saved watchlist).
- */
-@Composable
-public fun TvIconButton(
-    icon: RemixIcon,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    style: ButtonStyle = ButtonStyle.Secondary,
-    active: Boolean = false,
-) {
-    TvButtonSurface(
-        onClick = onClick,
-        fill = style.container(),
-        shape = VelvetShapes.button,
-        modifier = modifier.size(ButtonHeight),
-    ) { focused ->
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            VelvetIcon(
-                icon,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(ButtonIconSize + 1.dp),
-                active = active || focused,
-                tint = style.content(),
-            )
-        }
-    }
-}
-
-/**
- * A 46 dp circle button for TV with only an [icon], for controls over video, in the fill of [style]. The icon is the
- * fill while the button is focused. [onLongClick], when given, is what holding OK does (the screen shows its hint).
+ * A 46 dp circle button for TV with only an [icon] (ADR 0008: icon-only buttons are circles), in the fill of [style];
+ * [contentDescription] says what it does. The icon is the fill while the button is focused or [active] (a toggle that
+ * is on, such as a title on the watchlist). [onLongClick], when given, is what holding OK does (the screen shows its
+ * hint).
  */
 @Composable
 public fun TvCircleIconButton(
@@ -118,6 +89,7 @@ public fun TvCircleIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Secondary,
+    active: Boolean = false,
     onLongClick: (() -> Unit)? = null,
 ) {
     TvButtonSurface(
@@ -132,7 +104,7 @@ public fun TvCircleIconButton(
                 icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(ButtonIconSize + 1.dp),
-                active = focused,
+                active = active || focused,
                 tint = style.content(),
             )
         }
