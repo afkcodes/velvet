@@ -23,7 +23,8 @@ private class RouteActions(private val viewModel: HomeViewModel, private val nav
         { type, titleId -> navigation.onOpenTitle(type, titleId, null) },
         navigation.onPlayTitle,
         navigation.onResume,
-    ) {
+    ),
+    TileArtControls by viewModel.tileArt {
     override fun onContinueFocused(card: ContinueCardModel) = viewModel.onContinueFocused(card)
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = viewModel.onTitleFocused(row, title)
@@ -78,7 +79,8 @@ internal fun HomeTv(
     destinations: ImmutableList<TopDestination>,
     navigation: HomeNavigation,
     modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = hiltViewModel(),
+    viewModel: HomeViewModel =
+        hiltViewModel<HomeViewModel, HomeViewModel.Factory>(creationCallback = { it.create(HomeLayout.Tv) }),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions = remember(viewModel, navigation) { viewModel.actions(navigation) }
@@ -99,7 +101,8 @@ internal fun HomeTv(
 internal fun HomePhone(
     navigation: HomeNavigation,
     modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = hiltViewModel(),
+    viewModel: HomeViewModel =
+        hiltViewModel<HomeViewModel, HomeViewModel.Factory>(creationCallback = { it.create(HomeLayout.Phone) }),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val actions = remember(viewModel, navigation) { viewModel.actions(navigation) }

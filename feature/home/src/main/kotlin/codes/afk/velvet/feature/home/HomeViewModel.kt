@@ -8,19 +8,23 @@ import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CardMenuHost
 import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
+import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.data.WatchlistRepository
-import codes.afk.velvet.core.data.withArt
-import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
+import codes.afk.velvet.core.model.MetaSummary
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
 import codes.afk.velvet.core.ui.continueCardOf
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -44,8 +49,14 @@ import kotlinx.coroutines.launch
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-/** Focus moves fast; the add-on is asked about a title only once focus has rested on it this long. */
-internal const val FOCUS_REST_MILLIS = 150L
+/**
+ * Focus moves fast; what a title's detail says is looked up only once focus has rested on it this long (a title already
+ * looked up shows at once).
+ */
+internal const val FOCUS_REST_MILLIS = 300L
+
+/** Once focus has rested this long, the titles beside the focused one are looked up too, so a step to one shows it. */
+internal const val NEIGHBOURS_REST_MILLIS = 400L
 
 /** How long a phone hero waits for its title's detail before it shows what the catalogs say. */
 internal const val HERO_DETAIL_WAIT_MILLIS = 1_500L
@@ -53,25 +64,38 @@ internal const val HERO_DETAIL_WAIT_MILLIS = 1_500L
 /** Cinemeta's manifest: the usual catalog add-on, and a public link (not a secret like the viewer's own add-ons). */
 internal const val CINEMETA_MANIFEST_URL = "https://v3-cinemeta.strem.io/manifest.json"
 
-private fun <T : Any> Flow<T>.startingWithNull(): Flow<T?> = flow {
-    emit(null)
-    emitAll(this@startingWithNull)
+/** Which Home the ViewModel serves: each asks only for what it shows. */
+internal enum class HomeLayout {
+    /** The TV's: one hero, about the card in focus; its cards show posters only. */
+    Tv,
+
+    /** The phone's: a pager of heroes, and tiles cut from each title's backdrop with its logo. */
+    Phone,
 }
 
+/** The card in focus on TV and the cards beside it in its row, which are looked up once focus has rested. */
+internal data class Focused(val target: HeroTarget, val neighbours: List<HeroTarget> = emptyList())
+
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest and transformLatest: a newer focus or list replaces the old
-@HiltViewModel
+@HiltViewModel(assistedFactory = HomeViewModel.Factory::class)
 internal class HomeViewModel
-@Inject
+@AssistedInject
 constructor(
+    @Assisted private val layout: HomeLayout,
     private val addons: AddonRepository,
     private val catalogs: CatalogRepository,
-    private val art: TitleArtRepository,
+    art: TitleArtRepository,
     progress: ProgressRepository,
     private val watchlist: WatchlistRepository,
     private val titles: TitleDetails,
     private val badges: HeroBadges,
     cardActions: CardActions,
 ) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(layout: HomeLayout): HomeViewModel
+    }
+
     private val tab = MutableStateFlow(HomeTab.All)
 
     /** Bumped by Retry: Home asks the catalogs again, as when it opens. */
@@ -82,10 +106,13 @@ constructor(
 
     /** The long-press menu of a card; the route hands it to the screen as its menu controls. */
     val menu = CardMenuHost(cardActions, viewModelScope)
-    private val focus = MutableStateFlow<HeroTarget?>(null)
+    private val focus = MutableStateFlow<Focused?>(null)
 
     /** The heroes (`type:id`) whose page the phone has shown, so their badges are asked for. */
     private val shown = MutableStateFlow<Set<String>>(emptySet())
+
+    /** What the phone's tiles on screen ask for the art they lack; the route hands it to the screen. */
+    val tileArt = PhoneTileArt(art)
 
     private var sources: Map<String, CatalogSource> = emptyMap()
     private val growing = mutableSetOf<String>()
@@ -97,41 +124,34 @@ constructor(
     var lastFocusedKey: String? = null
         private set
 
-    private val cards: Flow<List<ContinueCardModel>> = progress.continueWatching().flatMapLatest(::cardsOf)
+    // Each part keeps its last value while the screen is away (a title's page over it): coming back shows Home as it
+    // was at once, while each part starts again behind it (the catalogs refreshed when they are due) and changes only
+    // what changed. Null until a part's first answer.
+    private val addonSet: StateFlow<AddonSet?> = addons.addons.map { it.addonSet() }.keptIn(viewModelScope)
 
-    private val rows =
+    private val cards: StateFlow<List<ContinueCardModel>?> =
+        progress.continueWatching().flatMapLatest(::cardsOf).keptIn(viewModelScope)
+
+    private val rows: StateFlow<HomeRows?> =
         attempt
             .flatMapLatest { catalogs.homeRows() }
-            .flatMapLatest { home -> home.withArt(art) }
             .onEach { home -> sources = home.rows.associate { it.source.rowKey to it.source } }
-            .startingWithNull()
+            .let { if (layout == HomeLayout.Phone) tileArt.fill(it) else it }
+            .keptIn(viewModelScope)
 
     private val content: Flow<HomeContent> =
-        combine(
-                tab,
-                addons.addons.map { it.addonSet() }.startingWithNull(),
-                rows,
-                cards.startingWithNull(),
-                cinemeta,
-                ::contentOf,
-            )
-            .distinctUntilChanged()
+        combine(tab, addonSet, rows, cards, cinemeta, ::contentOf).distinctUntilChanged()
 
     private val hero: Flow<HeroUi?> =
-        combine(content, focus) { content, focused -> focused ?: restingTarget(content) }
-            .distinctUntilChanged()
-            .transformLatest { target ->
-                if (target == null) {
-                    emit(null)
-                    return@transformLatest
-                }
-                emit(heroOf(target, null))
-                delay(FOCUS_REST_MILLIS)
-                emit(heroOf(target, titles.info(target.type, target.id)))
-            }
+        if (layout != HomeLayout.Tv) flowOf(null)
+        else
+            combine(content, focus) { content, focused -> focused ?: restingTarget(content)?.let(::Focused) }
+                .distinctUntilChanged()
+                .transformLatest { focused -> if (focused == null) emit(null) else emitAll(titles.heroFor(focused)) }
 
     private val heroes: Flow<ImmutableList<HeroUi>> =
-        content.map(::pagerTargets).distinctUntilChanged().flatMapLatest(::heroesOf).let(::withBadges)
+        if (layout != HomeLayout.Phone) flowOf(persistentListOf())
+        else content.map(::pagerTargets).distinctUntilChanged().flatMapLatest(::heroesOf).let(::withBadges)
 
     /** The titles on the watchlist, as hero keys (`type:id`), so a hero can say whether it is on it. */
     private val listed: Flow<Set<String>> =
@@ -160,13 +180,14 @@ constructor(
     /** A continue-watching card has focus (TV): the hero is about it. */
     fun onContinueFocused(card: ContinueCardModel) {
         lastFocusedKey = "continue/${card.videoId}"
-        focus.value = HeroTarget.Resume(card)
+        val row = (state.value.content as? HomeContent.Loaded)?.continueWatching.orEmpty()
+        focus.value = Focused(HeroTarget.Resume(card), row.besides(card).map { HeroTarget.Resume(it) })
     }
 
     /** A poster of [row] has focus (TV): the hero is about it. */
     fun onTitleFocused(row: RowUi, title: MetaPreview) {
         lastFocusedKey = "${row.key}/${title.id}"
-        focus.value = HeroTarget.Title(title)
+        focus.value = Focused(HeroTarget.Title(title), row.titles.besides(title).map { HeroTarget.Title(it) })
     }
 
     /** Ask the catalogs again, as when Home opens. */
@@ -211,14 +232,14 @@ constructor(
         // A title nobody could say anything about is known too, as null: it is shown as the catalogs have it.
         val known =
             MutableStateFlow<Map<String, TitleInfo?>>(
-                targets.mapNotNull { t -> titles.known(t.type, t.id)?.let { t.id to it } }.toMap()
+                targets.mapNotNull { t -> titles.known(t)?.let { t.id to it } }.toMap()
             )
         val waited = MutableStateFlow(false)
         targets
             .filterNot { it.id in known.value }
             .forEach { target ->
                 launch {
-                    val info = titles.info(target.type, target.id)
+                    val info = titles.info(target)
                     known.update { it + (target.id to info) }
                 }
             }
@@ -258,15 +279,52 @@ constructor(
             }
     }
 
-    /** Cards at once from what was remembered, then again as each title's detail arrives. */
+    /**
+     * Cards at once from what is known (remembered, or what was looked up before), then again as each title's detail
+     * arrives, so a screen that comes back draws them as they were.
+     */
     private fun cardsOf(items: List<WatchProgress>): Flow<List<ContinueCardModel>> = channelFlow {
-        val known = MutableStateFlow<Map<String, MetaDetail>>(emptyMap())
+        val known =
+            MutableStateFlow<Map<String, MetaSummary>>(
+                items.mapNotNull { item -> titles.knownCard(item)?.let { item.videoId to it } }.toMap()
+            )
         items
-            .map { it.title }
-            .distinctBy { it.id }
-            .forEach { title ->
-                launch { titles.detail(title.type, title.id)?.let { got -> known.update { it + (title.id to got) } } }
+            .filterNot { it.videoId in known.value }
+            .forEach { item ->
+                launch { titles.card(item)?.let { got -> known.update { it + (item.videoId to got) } } }
             }
-        known.collect { details -> send(items.map { continueCardOf(it, details[it.title.id]) }) }
+        known.collect { summaries -> send(items.map { continueCardOf(it, summaries[it.videoId]) }) }
     }
+}
+
+/**
+ * Each part of Home's state is kept in [scope] while the screen is away (a title's page over it) and starts again
+ * behind its last value when the screen comes back; null until its first answer.
+ */
+private fun <T : Any> Flow<T>.keptIn(scope: CoroutineScope): StateFlow<T?> =
+    stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+/**
+ * The TV's hero for [focused]: at once with what is known of it; what its detail says once focus has rested
+ * ([FOCUS_REST_MILLIS]) if it was not known; then, once focus has rested longer ([NEIGHBOURS_REST_MILLIS]), the cards
+ * beside it are looked up, so a step to one shows it whole at once. A focus that moves on cancels all of it.
+ */
+private fun TitleDetails.heroFor(focused: Focused): Flow<HeroUi> = flow {
+    val target = focused.target
+    val known = known(target)
+    emit(heroOf(target, known))
+    if (known == null) {
+        delay(FOCUS_REST_MILLIS)
+        emit(heroOf(target, info(target)))
+        delay(NEIGHBOURS_REST_MILLIS - FOCUS_REST_MILLIS)
+    } else {
+        delay(NEIGHBOURS_REST_MILLIS)
+    }
+    focused.neighbours.forEach { info(it) }
+}
+
+/** The items just before and after [item] in this list, which focus reaches with one step. */
+private fun <T> List<T>.besides(item: T): List<T> {
+    val at = indexOf(item)
+    return if (at < 0) emptyList() else listOfNotNull(getOrNull(at - 1), getOrNull(at + 1))
 }

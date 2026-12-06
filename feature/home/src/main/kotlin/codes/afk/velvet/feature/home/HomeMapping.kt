@@ -1,8 +1,11 @@
 package codes.afk.velvet.feature.home
 
+import codes.afk.velvet.core.data.CardArt
 import codes.afk.velvet.core.data.CatalogRow
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
+import codes.afk.velvet.core.data.artKey
+import codes.afk.velvet.core.data.filledWith
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -39,6 +42,11 @@ private fun CatalogRow.toUi(): RowUi =
         canLoadMore = canLoadMore,
         catalog = source.catalog,
     )
+
+/** These rows with the art [found] for titles that lack it, by their art key. */
+internal fun HomeRows.filledWith(found: Map<String, CardArt>): HomeRows =
+    if (found.isEmpty()) this
+    else copy(rows = rows.map { row -> row.copy(items = row.items.map { it.filledWith(found[it.artKey]) }) })
 
 private fun HomeTab.admits(type: ContentType): Boolean = this.type == null || this.type == type
 

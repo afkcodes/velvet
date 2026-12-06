@@ -24,14 +24,6 @@ internal data class CatalogResponseDto(
     val staleError: Long? = null,
 )
 
-@Serializable
-internal data class MetaResponseDto(
-    val meta: MetaDto? = null,
-    val cacheMaxAge: Long? = null,
-    val staleRevalidate: Long? = null,
-    val staleError: Long? = null,
-)
-
 /** A title; catalogs list the preview fields and the meta call adds the rest. */
 @Serializable
 internal data class MetaDto(
@@ -89,12 +81,8 @@ internal data class VideoDto(
 internal fun CatalogResponseDto.toModel(): Cacheable<List<MetaPreview>> =
     Cacheable(metas.map { it.toPreview() }, freshness(cacheMaxAge, staleRevalidate, staleError))
 
-internal fun MetaResponseDto.toModel(): Cacheable<MetaDetail>? = meta?.let {
-    Cacheable(it.toDetail(), freshness(cacheMaxAge, staleRevalidate, staleError))
-}
-
 /** Negative seconds are nonsense from a misbehaving add-on; they count as zero (always stale). */
-private fun freshness(maxAge: Long?, staleRevalidate: Long?, staleError: Long?) =
+internal fun freshness(maxAge: Long?, staleRevalidate: Long?, staleError: Long?) =
     CacheFreshness(
         maxAge = seconds(maxAge),
         staleRevalidate = seconds(staleRevalidate),
@@ -116,7 +104,7 @@ private fun MetaDto.toPreview() =
         logo = logo,
     )
 
-private fun MetaDto.toDetail() =
+internal fun MetaDto.toDetail() =
     MetaDetail(
         id = id,
         type = ContentType(type),
@@ -159,7 +147,7 @@ private fun MetaDto.trailerYoutubeId(): String? {
 
 private val YoutubeId = Regex("[A-Za-z0-9_-]{11}")
 
-private fun VideoDto.toModel() =
+internal fun VideoDto.toModel() =
     Video(
         id = id,
         title = title ?: name ?: id,
@@ -170,7 +158,10 @@ private fun VideoDto.toModel() =
         overview = overview ?: description,
     )
 
-private fun MetaDto.rating(): Double? = (imdbRating as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+private fun MetaDto.rating(): Double? = ratingOf(imdbRating)
+
+/** A rating an add-on sent as a string ("8.4") or a number; null for anything else. */
+internal fun ratingOf(rating: JsonElement?): Double? = (rating as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
 
 /** Release dates come from many add-ons; one that isn't ISO-8601 is treated as unknown rather than failing the page. */
 private fun parseInstant(text: String?): Instant? =

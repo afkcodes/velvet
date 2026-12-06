@@ -2,13 +2,12 @@ package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.addons.protocol.CatalogResponseDto
 import codes.afk.velvet.core.addons.protocol.ManifestDto
-import codes.afk.velvet.core.addons.protocol.MetaResponseDto
 import codes.afk.velvet.core.addons.protocol.StreamsResponseDto
 import codes.afk.velvet.core.addons.protocol.SubtitlesResponseDto
+import codes.afk.velvet.core.addons.protocol.metaAnswerOf
 import codes.afk.velvet.core.addons.protocol.toModel
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
-import codes.afk.velvet.core.common.flatMap
 import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonKey
@@ -17,7 +16,6 @@ import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.Cacheable
 import codes.afk.velvet.core.model.CatalogDefinition
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.Stream
@@ -69,13 +67,12 @@ public class AddonClient(
             }
         }
 
-    /** The detail of a title with its freshness; [DomainError.NotFound] when the add-on answers without one. */
-    public suspend fun meta(addon: Addon, type: ContentType, id: String): Outcome<Cacheable<MetaDetail>> =
-        observed(addon.url, timeouts.meta) {
-            fetcher.getJson(metaUrl(addon.url, type, id), MetaResponseDto.serializer()).flatMap {
-                it.toModel()?.let { meta -> Outcome.Success(meta) } ?: Outcome.Failure(DomainError.NotFound)
-            }
-        }
+    /**
+     * The detail of a title as the add-on wrote it ([MetaJson]: read as far as the caller needs), with its freshness;
+     * [DomainError.NotFound] when the add-on answers without one.
+     */
+    public suspend fun meta(addon: Addon, type: ContentType, id: String): Outcome<Cacheable<MetaJson>> =
+        observed(addon.url, timeouts.meta) { fetcher.getText(metaUrl(addon.url, type, id), read = ::metaAnswerOf) }
 
     /**
      * The streams [addon] offers for [videoId] (a movie id or an episode id such as `tt0903747:1:1`), already filtered

@@ -7,7 +7,6 @@ import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.CacheFreshness
 import codes.afk.velvet.core.model.Cached
 import codes.afk.velvet.core.model.ContentType
-import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.testing.FakeAddonRepository
@@ -55,26 +54,9 @@ class MetaRepositoryTest {
     private fun answer(addon: String, name: String, freshness: String = "") =
         harness.route("/$addon/meta/movie/tt1.json", metaJson(name, freshness))
 
-    /** What [metaJson] parses to, so an unchanged answer is equal to the cached one. */
-    private fun parsedDetail(name: String) =
-        MetaDetail(
-            "tt1",
-            ContentType.Movie,
-            name,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            emptyList(),
-            emptyList(),
-            emptyList(),
-            emptyList(),
-        )
-
+    /**
+     * Caches the meta [metaJson] answers with, as its add-on wrote it, so an unchanged answer equals the cached one.
+     */
     private suspend fun cache(
         addon: Addon,
         name: String,
@@ -86,7 +68,7 @@ class MetaRepositoryTest {
             addon.key,
             ContentType.Movie,
             "tt1",
-            Cached(parsedDetail(name), fetchedAt, freshness),
+            Cached("""{"id":"tt1","type":"movie","name":"$name"}""", fetchedAt, freshness),
         )
     }
 

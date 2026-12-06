@@ -10,6 +10,11 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -122,27 +127,28 @@ class CacheStoresTest {
     }
 
     @Test
-    fun `a meta round-trips with its episodes`() = runTest {
+    fun `a meta round-trips as its add-on wrote it, with its episodes`() = runTest {
         assertNull(database.metas.get(ContentType.Series, "tt0903747"))
 
-        database.metas.put(keyOf("a"), ContentType.Series, "tt0903747", Cached(detail(), fetchedAt, freshness))
+        database.metas.put(keyOf("a"), ContentType.Series, "tt0903747", Cached(metaText(), fetchedAt, freshness))
 
         val cached = checkNotNull(database.metas.get(ContentType.Series, "tt0903747"))
-        assertEquals(detail(), cached.value)
+        // The row says which form it is in as its first member, which readers of the detail skip.
+        assertEquals(Json.parseToJsonElement(metaText()), JsonObject(members(cached.value) - "velvetMeta"))
         assertEquals(freshness, cached.freshness)
         assertEquals(fetchedAt, cached.fetchedAt)
     }
 
     @Test
     fun `a meta is found by the type and id it was asked for`() = runTest {
-        database.metas.put(keyOf("a"), ContentType.Series, "tt0903747", Cached(detail(), fetchedAt, freshness))
+        database.metas.put(keyOf("a"), ContentType.Series, "tt0903747", Cached(metaText(), fetchedAt, freshness))
 
         assertNull(database.metas.get(ContentType.Movie, "tt0903747"))
     }
 
     @Test
     fun `an unspecified freshness stays unspecified`() = runTest {
-        val cached = Cached(detail(), fetchedAt, CacheFreshness.Unspecified)
+        val cached = Cached(metaText(), fetchedAt, CacheFreshness.Unspecified)
         database.metas.put(keyOf("a"), ContentType.Series, "tt0903747", cached)
 
         assertEquals(CacheFreshness.Unspecified, database.metas.get(ContentType.Series, "tt0903747")?.freshness)
@@ -156,15 +162,16 @@ class CacheStoresTest {
         database.manifests.put(b, manifest("B"), fetchedAt)
         database.catalogs.replaceCatalog(catalog(a), page("tt1"))
         database.catalogs.replaceCatalog(catalog(b), page("tt2"))
-        database.metas.put(a, ContentType.Movie, "tt1", Cached(detail("tt1"), fetchedAt, freshness))
-        database.metas.put(b, ContentType.Movie, "tt2", Cached(detail("tt2"), fetchedAt, freshness))
+        database.metas.put(a, ContentType.Movie, "tt1", Cached(metaText("tt1"), fetchedAt, freshness))
+        database.metas.put(b, ContentType.Movie, "tt2", Cached(metaText("tt2"), fetchedAt, freshness))
 
         database.forgetAddon(a)
 
         assertEquals(setOf(b), database.manifests.observeAll().first().keys)
         assertEquals(listOf(catalog(b)), database.catalogs.observeAll().first().map { it.catalog })
         assertNull(database.metas.get(ContentType.Movie, "tt1"))
-        assertEquals("tt2", database.metas.get(ContentType.Movie, "tt2")?.value?.id)
+        val kept = checkNotNull(database.metas.get(ContentType.Movie, "tt2")).value
+        assertEquals(JsonPrimitive("tt2"), members(kept)["id"])
     }
 
     @Test
@@ -179,15 +186,21 @@ class CacheStoresTest {
     }
 
     @Test
-    fun `a meta cached by an older build, without writers or a trailer, still reads`() = runTest {
+    fun `a meta an older Velvet cached in a form of its own is a miss, fetched again`() = runTest {
         val room = inMemoryRoom()
         val older = """{"id":"tt1","type":"movie","name":"Dune","directors":["Denis Villeneuve"]}"""
         room.metas().upsert(MetaRow("movie", "tt1", "k", older, 0, null, null, null))
 
-        val meta = checkNotNull(MetaStore(room.metas()).get(ContentType.Movie, "tt1")).value
-        assertEquals(listOf("Denis Villeneuve"), meta.directors)
-        assertEquals(emptyList<String>(), meta.writers)
-        assertNull(meta.trailerYoutubeId)
+        assertNull(MetaStore(room.metas()).get(ContentType.Movie, "tt1"))
         room.close()
     }
+
+    @Test
+    fun `an empty meta still says its form`() = runTest {
+        database.metas.put(keyOf("a"), ContentType.Movie, "tt1", Cached("{}", fetchedAt, freshness))
+
+        assertEquals("""{"velvetMeta":2}""", database.metas.get(ContentType.Movie, "tt1")?.value)
+    }
+
+    private fun members(json: String): Map<String, JsonElement> = Json.parseToJsonElement(json).jsonObject
 }

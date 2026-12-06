@@ -52,6 +52,7 @@ class HomeHeroSettledTest {
         val progress = FakeProgressRepository()
         val watchlist = FakeWatchlistRepository()
         HomeViewModel(
+            HomeLayout.Phone,
             FakeAddonRepository(listOf(cinemeta)),
             catalogs,
             FakeTitleArtRepository(),

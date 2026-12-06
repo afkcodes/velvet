@@ -4,6 +4,7 @@ import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.Video
+import codes.afk.velvet.core.model.toSummary
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
@@ -98,11 +99,11 @@ class HeroTargetsTest {
         val detail = metaDetail("tt1").copy(runtime = "166 min")
         assertEquals(
             "Sci-Fi · Adventure · 2024 · 2 h 46 min",
-            metaLine(ContentType.Movie, listOf("Sci-Fi", "Adventure", "Drama"), "2024", detail),
+            metaLine(ContentType.Movie, listOf("Sci-Fi", "Adventure", "Drama"), "2024", detail.toSummary()),
         )
         assertEquals(
             "Drama · 2023 · 3 h",
-            metaLine(ContentType.Movie, listOf("Drama"), "2023", detail.copy(runtime = "180 min")),
+            metaLine(ContentType.Movie, listOf("Drama"), "2023", detail.copy(runtime = "180 min").toSummary()),
         )
     }
 
@@ -112,10 +113,10 @@ class HeroTargetsTest {
         val detail = metaDetail("tt5", type = ContentType.Series).copy(videos = listOf(0, 1, 1, 2).map(::episode))
         assertEquals(
             "Drama · History · 2024 · 2 seasons",
-            metaLine(ContentType.Series, listOf("Drama", "History"), "2024–", detail),
+            metaLine(ContentType.Series, listOf("Drama", "History"), "2024–", detail.toSummary()),
         )
         val one = detail.copy(videos = listOf(episode(1)))
-        assertEquals("Drama · 2024 · 1 season", metaLine(ContentType.Series, listOf("Drama"), "2024", one))
+        assertEquals("Drama · 2024 · 1 season", metaLine(ContentType.Series, listOf("Drama"), "2024", one.toSummary()))
     }
 
     @Test

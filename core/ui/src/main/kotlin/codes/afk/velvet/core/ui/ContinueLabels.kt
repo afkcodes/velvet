@@ -1,8 +1,9 @@
 package codes.afk.velvet.core.ui
 
 import codes.afk.velvet.core.model.MetaDetail
-import codes.afk.velvet.core.model.Video
+import codes.afk.velvet.core.model.MetaSummary
 import codes.afk.velvet.core.model.WatchProgress
+import codes.afk.velvet.core.model.toSummary
 import kotlin.math.ceil
 import kotlin.time.Duration
 
@@ -45,21 +46,21 @@ internal fun fractionOf(position: Duration, duration: Duration): Float {
     return if (total <= 0) 0f else (position.inWholeMilliseconds.toFloat() / total).coerceIn(0f, 1f)
 }
 
-/** The episode of [progress] in [detail], when the add-on lists it. */
-private fun episodeIn(progress: WatchProgress, detail: MetaDetail?): Video? {
-    val (season, episode) = episodeOf(progress.videoId) ?: return null
-    return detail?.videos?.let { videos ->
-        videos.firstOrNull { it.id == progress.videoId }
-            ?: videos.firstOrNull { it.season == season && it.episode == episode }
-    }
-}
-
 /**
  * The continue-watching card for something being watched, the same on Home and in the Library. Before the add-on's
  * [detail] arrives it shows the poster the progress remembers; with it, the episode's still (or the title's backdrop).
  */
-public fun continueCardOf(progress: WatchProgress, detail: MetaDetail?): ContinueCardModel {
+public fun continueCardOf(progress: WatchProgress, detail: MetaDetail?): ContinueCardModel =
+    continueCardOf(progress, detail?.toSummary(progress.videoId))
+
+/**
+ * [continueCardOf] from the title's [summary], asked with the video being watched ([MetaSummary.video]): what Home
+ * reads, without the title's other episodes.
+ */
+public fun continueCardOf(progress: WatchProgress, summary: MetaSummary?): ContinueCardModel {
     val title = progress.title
+    // Only an episode has a still of its own; a movie shows its backdrop.
+    val episode = summary?.video?.takeIf { episodeOf(progress.videoId) != null }
     return ContinueCardModel(
         videoId = progress.videoId,
         titleId = title.id,
@@ -68,6 +69,6 @@ public fun continueCardOf(progress: WatchProgress, detail: MetaDetail?): Continu
         label = continueLabel(progress),
         timeLeft = timeLeftLabel(progress.position, progress.duration),
         fraction = continueFraction(progress),
-        artwork = episodeIn(progress, detail)?.thumbnail ?: detail?.background ?: title.poster,
+        artwork = episode?.thumbnail ?: summary?.background ?: title.poster,
     )
 }

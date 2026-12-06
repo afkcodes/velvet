@@ -55,6 +55,7 @@ class HomeOfflineAndMenuTest {
 
     private val viewModel by lazy {
         HomeViewModel(
+            HomeLayout.Tv,
             FakeAddonRepository(listOf(cinemeta)),
             catalogs,
             FakeTitleArtRepository(),
