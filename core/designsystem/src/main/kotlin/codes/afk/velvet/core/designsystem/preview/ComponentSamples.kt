@@ -48,7 +48,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
-import codes.afk.velvet.core.designsystem.tv.TvIconButton
+import codes.afk.velvet.core.designsystem.tv.TvCircleIconButton
 import codes.afk.velvet.core.designsystem.tv.TvRoundButton
 
 /** The phone's buttons, pills, badges and chips on one screen. Tags are `button:<name>` and `pill:<name>`. */
@@ -201,7 +201,7 @@ internal fun TvControlsSample(modifier: Modifier = Modifier) {
                 icon = RemixIcon.Play,
                 detail = "31 min left",
             )
-            TvIconButton(RemixIcon.Info, "Details", {}, Modifier.testTag("button:icon"))
+            TvCircleIconButton(RemixIcon.Info, "Details", {}, Modifier.testTag("button:icon"))
             Box(
                 Modifier.size(80.dp).background(VelvetColors.card, VelvetShapes.art),
                 contentAlignment = Alignment.Center,

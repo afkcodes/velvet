@@ -3,8 +3,11 @@ package codes.afk.velvet.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import codes.afk.velvet.core.designsystem.component.ArtShades
+import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.component.ShadeStop
 import codes.afk.velvet.core.designsystem.component.SheetDims
+import codes.afk.velvet.core.designsystem.component.container
+import codes.afk.velvet.core.designsystem.component.content
 import codes.afk.velvet.core.designsystem.frost.Frost
 import kotlin.math.pow
 import org.junit.Assert.assertEquals
@@ -65,6 +68,16 @@ class ContrastTest {
     fun thePrimaryButtonIsPageColourOnWhiteWithItsSecondLine() {
         assertContrast(BODY, VelvetColors.onAction, VelvetColors.action, "label on the primary button")
         assertContrast(BODY, VelvetColors.onAction.copy(alpha = DETAIL_ALPHA), VelvetColors.action, "its second line")
+    }
+
+    @Test
+    fun aButtonOverVideoHoldsItsWordsAndItsEdgeOverAWhiteFrameOnItsFillAlone() {
+        val fill = ButtonStyle.OverVideo.container().compositeOver(Color.White)
+        assertContrast(BODY, ButtonStyle.OverVideo.content(), fill, "words on a button over a white frame")
+        assertContrast(LARGE, fill, Color.White, "a button's edge against a white frame")
+        // Over a dark frame it is the secondary button it stands for.
+        val overInk = ButtonStyle.OverVideo.container().compositeOver(VelvetColors.page)
+        assertContrast(BODY, VelvetColors.fg, overInk, "words on a button over a dark frame")
     }
 
     @Test

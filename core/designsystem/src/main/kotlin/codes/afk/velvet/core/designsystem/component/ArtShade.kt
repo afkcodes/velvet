@@ -49,7 +49,7 @@ public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier 
     }
 }
 
-/** The shades of the Home mockups. */
+/** The shades of the Home mockups, and the TV player's. */
 public object ArtShades {
     /** Under the status bar on a phone hero: 62 % fading to clear by 15 % of the height. */
     public val PhoneTop: List<ShadeStop> = listOf(ShadeStop(0f, 0.62f), ShadeStop(0.15f, 0f), ShadeStop(1f, 0f))
@@ -78,6 +78,36 @@ public object ArtShades {
         SoftFocus(
             ShadeEdge.Left,
             listOf(ShadeStop(0f, 1f), ShadeStop(0.3f, 0.9f), ShadeStop(0.55f, 0f), ShadeStop(1f, 0f)),
+        )
+
+    /**
+     * Under the TV player's controls, over a film that can be white: Ink at .84 at the foot and .78 through the
+     * transport, the seek bar's times and the chapter line (the lowest 150 dp of its 260, enough for secondary words at
+     * AA over white), then eased out (a smoothstep) to clear at its top.
+     */
+    public val TvPlayerBottom: List<ShadeStop> =
+        listOf(
+            ShadeStop(0f, 0.84f),
+            ShadeStop(0.577f, 0.78f),
+            ShadeStop(0.662f, 0.7f),
+            ShadeStop(0.746f, 0.51f),
+            ShadeStop(0.831f, 0.27f),
+            ShadeStop(0.915f, 0.08f),
+            ShadeStop(1f, 0f),
+        )
+
+    /**
+     * Under the TV player's title and episode, from the top: .74 through the words (100 dp of its 170), then eased out.
+     */
+    public val TvPlayerTop: List<ShadeStop> =
+        listOf(
+            ShadeStop(0f, 0.8f),
+            ShadeStop(0.588f, 0.74f),
+            ShadeStop(0.671f, 0.66f),
+            ShadeStop(0.753f, 0.48f),
+            ShadeStop(0.835f, 0.26f),
+            ShadeStop(0.918f, 0.08f),
+            ShadeStop(1f, 0f),
         )
 
     /** Under the TV's top bar. */

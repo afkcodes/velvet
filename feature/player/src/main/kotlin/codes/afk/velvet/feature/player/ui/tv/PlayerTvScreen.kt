@@ -31,7 +31,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -41,6 +40,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.ArtShades
+import codes.afk.velvet.core.designsystem.component.ShadeEdge
+import codes.afk.velvet.core.designsystem.component.artShade
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
@@ -70,7 +72,10 @@ import codes.afk.velvet.feature.player.ui.TrackPanel
 import codes.afk.velvet.feature.player.ui.TvNote
 import codes.afk.velvet.feature.player.ui.words
 
-private val ScrimHeight = 150.dp
+// The shades hold the words under them (the title's 100 dp, the transport's 150 up to the chapter line) and then ease
+// out, so the film between them stays as it is: their stops (`ArtShades.TvPlayerTop`, `TvPlayerBottom`) are for these.
+private val TopShadeHeight = 170.dp
+private val BottomShadeHeight = 260.dp
 private val BottomLift = 132.dp
 
 /** A panel's foot stands at least this far up from the screen's: over the seek bar, whose line is at 106. */
@@ -346,8 +351,8 @@ private fun TvControls(state: PlayerUiState, live: PlayerLive, actions: PlayerAc
     val failed = state.playback is PlaybackUi.Failed
     val hint = remember { ChapterHint() }
     Box(Modifier.fillMaxSize().testTag("player:controls")) {
-        Scrim(top = true)
-        if (!failed) Scrim(top = false)
+        Shade(top = true)
+        if (!failed) Shade(top = false)
         Title(state, Modifier.align(Alignment.TopStart).padding(start = PanelEdge, top = VelvetSpacing.xxl))
         if (!failed) {
             Column(
@@ -367,14 +372,20 @@ private fun TvControls(state: PlayerUiState, live: PlayerLive, actions: PlayerAc
     }
 }
 
+/**
+ * The shade under the title ([top]) or under the transport: dark enough under every word that it reads at AA over a
+ * frame of pure white, then eased out into the film.
+ */
 @Composable
-private fun BoxScope.Scrim(top: Boolean) {
-    val colors = listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent)
+private fun BoxScope.Shade(top: Boolean) {
     Box(
         Modifier.fillMaxWidth()
-            .height(ScrimHeight)
+            .height(if (top) TopShadeHeight else BottomShadeHeight)
             .align(if (top) Alignment.TopCenter else Alignment.BottomCenter)
-            .background(Brush.verticalGradient(if (top) colors else colors.reversed()))
+            .artShade(
+                if (top) ShadeEdge.Top else ShadeEdge.Bottom,
+                if (top) ArtShades.TvPlayerTop else ArtShades.TvPlayerBottom,
+            )
     )
 }
 

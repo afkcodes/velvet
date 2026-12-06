@@ -173,7 +173,7 @@ private fun QueryBar(query: String) {
     Row(
         Modifier.fillMaxWidth()
             .height(48.dp)
-            .background(VelvetColors.card, VelvetShapes.button)
+            .background(VelvetColors.card, VelvetShapes.pill)
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
