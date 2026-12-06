@@ -28,6 +28,9 @@ public const val FAKE_ARTWORK_HOST: String = "img.example.net"
 /** An address whose name holds this fails to load, as a logo metahub answers with a 404 does. */
 private const val MISSING = "missing"
 
+/** An address whose name holds this (and is not a logo) is a backdrop of pure white. */
+private const val WHITE = "white"
+
 private const val POSTER_WIDTH = 212
 private const val POSTER_HEIGHT = 318
 private const val WIDE_WIDTH = 480
@@ -66,7 +69,8 @@ private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
  * from the address, with a light source and a dark band so a halo has something to spill. Addresses ending in
  * `logo.png` are lettering on a clear background, white unless the name contains `dark`; 4:1 unless it contains `wide`
  * (5:1) or `tall` (1:2); the lettering fills the picture edge to edge, except in `margins`: 4:1 lettering with a clear
- * band of 45 px above and below it, as the real logos have. An address whose name contains `missing` fails to load, as
+ * band of 45 px above and below it, as the real logos have. Any other address whose name contains `white` is a backdrop
+ * of pure white, the worst picture for what stands over it. An address whose name contains `missing` fails to load, as
  * one metahub answers with a 404 does (`missing-logo.png`). Loading is immediate (no dispatcher hop) and answered as
  * from the memory cache, so a picture paints on its first frame with no arrival fade and a screenshot taken after the
  * first frame shows it whole.
@@ -100,6 +104,7 @@ private fun artwork(url: String): Bitmap {
     val name = url.substringAfterLast('/')
     return when {
         name.endsWith("logo.png") -> namedLogo(name)
+        WHITE in name -> white(BACKDROP_WIDTH, BACKDROP_HEIGHT)
         "still" in name || name.startsWith("hero") ->
             picture(
                 url,
@@ -146,6 +151,10 @@ private fun picture(seed: String, width: Int, height: Int): Bitmap {
     canvas.drawRect(0f, h * BAND_TOP, w, h * (BAND_TOP + BAND_HEIGHT), paint)
     return bitmap
 }
+
+/** The lightest picture there is: what a shade must hold text and controls readable over. */
+private fun white(width: Int, height: Int): Bitmap =
+    createBitmap(width, height).apply { eraseColor(AndroidColor.WHITE) }
 
 private fun logo(dark: Boolean, width: Int, height: Int, marginY: Int = 0): Bitmap {
     val w = width.toFloat()
