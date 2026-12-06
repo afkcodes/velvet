@@ -32,8 +32,9 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ArtShades
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.component.HeroArt
+import codes.afk.velvet.core.designsystem.component.Shade
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
-import codes.afk.velvet.core.designsystem.component.artShade
+import codes.afk.velvet.core.designsystem.component.artShades
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -201,8 +202,7 @@ private fun TvTitleArt(url: String?) {
         BoxWithConstraints(
             Modifier.align(Alignment.TopEnd)
                 .size(ArtWidth, ArtHeight)
-                .artShade(ShadeEdge.Left, ArtShades.TvLeft)
-                .artShade(ShadeEdge.Bottom, ArtShades.TvBottom)
+                .artShades(Shade(ShadeEdge.Left, ArtShades.TvLeft), Shade(ShadeEdge.Bottom, ArtShades.TvBottom))
         ) {
             HeroArt(
                 rememberArtwork(url, maxWidth, maxHeight, arrives = true),

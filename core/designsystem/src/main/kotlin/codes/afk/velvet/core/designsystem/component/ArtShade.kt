@@ -1,11 +1,26 @@
 package codes.afk.velvet.core.designsystem.component
 
+import android.graphics.ComposeShader
+import android.graphics.PorterDuff
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 
 /** The edge of a picture a shade grows from; stop positions count from that edge. */
 public enum class ShadeEdge {
@@ -19,34 +34,121 @@ public enum class ShadeEdge {
  */
 @Immutable public data class ShadeStop(val position: Float, val alpha: Float)
 
+/** One shade over key art: a gradient of the page colour from [edge] through [stops] (see [artShades]). */
+@Immutable public data class Shade(val edge: ShadeEdge, val stops: List<ShadeStop>)
+
+/** The one shade from [edge] through [stops]: [artShades] with a single [Shade]. */
+public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier = artShades(Shade(edge, stops))
+
 /**
- * The dark shade over key art (over a picture, a gradient of the page colour, never glass): a linear gradient in
- * [VelvetColors.page] from [edge], through [stops] in order of position, drawn over whatever this element holds, so it
- * goes on the art's own box or on an empty box laid over the art alike. Text sits only where the shade is darkest, and
- * is drawn after it. The gradient is built once per size; the soft focus under it is [HeroArt]'s.
+ * The dark shades over key art (over a picture, gradients of the page colour, never glass): each a linear gradient in
+ * [VelvetColors.page] from its edge through its stops in order of position, drawn over whatever this element holds, so
+ * they go on the art's own box or on an empty box laid over the art alike. Text sits only where the shades are darkest,
+ * and is drawn after them. The soft focus under them is [HeroArt]'s.
  *
- * It is all that blends the art into the page and keeps words over the art readable wherever there is no blur (below
- * Android 12): drawn under the picture, it would leave the picture's edge hard and the words on the bare art.
+ * However many there are, they are painted as one: one paint whose shader lays each gradient over the ones before it
+ * (what drawing them one over another gives), over only the part of the box that some shade darkens. A GPU that fills
+ * pixels slowly (a television's) pays for one pass over the shaded part of the screen, not one pass over all of it for
+ * each shade: Home's three on a TV are one pass over 87 % of the screen instead of three over the whole. The shader is
+ * built once per size.
+ *
+ * They are all that blends the art into the page and keeps words over the art readable wherever there is no blur (below
+ * Android 12): drawn under the picture, they would leave its edge hard and the words on the bare art.
  */
-public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier = drawWithCache {
-    val colors = stops.map { VelvetColors.page.copy(alpha = it.alpha) }
-    val positions = stops.map { it.position }
-    val (start, end) =
+public fun Modifier.artShades(vararg shades: Shade): Modifier = this then ArtShadesElement(shades.toList())
+
+private data class ArtShadesElement(val shades: List<Shade>) : ModifierNodeElement<ArtShadesNode>() {
+    override fun create() = ArtShadesNode(shades)
+
+    override fun update(node: ArtShadesNode) = node.update(shades)
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "artShades"
+    }
+}
+
+private class ArtShadesNode(private var shades: List<Shade>) : Modifier.Node(), DrawModifierNode {
+    private var builtFor = Size.Unspecified
+    private var brush: Brush? = null
+    private var areas: List<Rect> = emptyList()
+
+    fun update(shades: List<Shade>) {
+        if (shades == this.shades) return
+        this.shades = shades
+        builtFor = Size.Unspecified
+        invalidateDraw()
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        if (size.isEmpty() || shades.isEmpty()) return
+        if (size != builtFor) {
+            brush = ShaderBrush(shadeShader(shades, size))
+            areas = shadedAreas(shades, size)
+            builtFor = size
+        }
+        val shade = brush ?: return
+        areas.forEach { drawRect(shade, it.topLeft, it.size) }
+    }
+}
+
+/** [shades] as one shader for a box of [size]: each gradient laid over the ones before it, the first lowest. */
+private fun shadeShader(shades: List<Shade>, size: Size): Shader =
+    shades.map { it.gradient(size) }.reduce { under, over -> ComposeShader(under, over, PorterDuff.Mode.SRC_OVER) }
+
+private fun Shade.gradient(size: Size): Shader {
+    val (from, to) =
         when (edge) {
             ShadeEdge.Top -> Offset.Zero to Offset(0f, size.height)
             ShadeEdge.Bottom -> Offset(0f, size.height) to Offset.Zero
             ShadeEdge.Left -> Offset.Zero to Offset(size.width, 0f)
         }
-    val brush =
-        Brush.linearGradient(
-            colorStops = positions.zip(colors).toTypedArray(),
-            start = start,
-            end = end,
-        )
-    onDrawWithContent {
-        drawContent()
-        drawRect(brush)
+    return LinearGradientShader(
+        from = from,
+        to = to,
+        colors = stops.map { VelvetColors.page.copy(alpha = it.alpha) },
+        colorStops = stops.map { it.position },
+    )
+}
+
+/**
+ * How far from its edge, as a share of the box, this shade darkens anything: past the stop after its last dark one it
+ * is clear. 1 for a shade that is never clear. Pure.
+ */
+internal fun Shade.reach(): Float {
+    val lastDark = stops.indexOfLast { it.alpha > 0f }
+    if (lastDark < 0) return 0f
+    return stops.getOrNull(lastDark + 1)?.position ?: 1f
+}
+
+/**
+ * The parts of a box of [size] that [shades] darken: the box less the rectangle every one of them leaves clear, as at
+ * most three rectangles that do not overlap (along the top, along the bottom, and at the left between them). Their
+ * edges are on whole pixels, the clear part rounded inwards, so they meet with no seam and cover all that is darkened.
+ * Pure.
+ */
+internal fun shadedAreas(shades: List<Shade>, size: Size): List<Rect> {
+    var clearLeft = 0f
+    var clearTop = 0f
+    var clearBottom = size.height
+    shades.forEach { shade ->
+        val reach = shade.reach()
+        when (shade.edge) {
+            ShadeEdge.Left -> clearLeft = max(clearLeft, size.width * reach)
+            ShadeEdge.Top -> clearTop = max(clearTop, size.height * reach)
+            ShadeEdge.Bottom -> clearBottom = min(clearBottom, size.height * (1f - reach))
+        }
     }
+    val left = ceil(clearLeft)
+    val top = ceil(clearTop)
+    val bottom = floor(clearBottom)
+    if (left >= size.width || top >= bottom) return listOf(Rect(Offset.Zero, size))
+    return listOf(
+            Rect(0f, 0f, size.width, top),
+            Rect(0f, bottom, size.width, size.height),
+            Rect(0f, top, left, bottom),
+        )
+        .filter { it.width > 0f && it.height > 0f }
 }
 
 /** The shades of the Home mockups, and the TV player's. */
