@@ -85,9 +85,11 @@ these checks, in review and in its tests:
   burst after silence) and assert nothing comes out over the ceiling.
 - **Off is bit-exact.** With the viewer's processing off (night mode, dialogue boost), the samples come out as they went
   in, bit for bit, at most delayed; a test compares raw bits.
-- **Float from the decoder to the output.** Decoded sound reaches the output as float: the decoders are asked for
-  float, every PCM encoding is read into float exactly, and nothing rounds it to 16 bits on the way. A value over full
-  scale (a lossy decoder's overshoot) is never clamped before the limiter, which brings it to -1 dBFS.
+- **Float from the decoder to the output.** Decoded sound reaches the output as float: FFmpeg and the device's Codec2
+  decoders are asked for float (one that computes float gives its own), every PCM encoding is read into float exactly,
+  and nothing rounds it to 16 bits on the way. An OMX decoder isn't asked: it gives 16 bits, and the platform's float
+  from it is those bits widened, behind a converter Android 9 crashes in. A value over full scale (a lossy decoder's
+  overshoot) is never clamped before the limiter, which brings it to -1 dBFS.
 - **Multichannel keeps its route.** A format change must never cost multichannel its direct route to the device:
   for more than two channels the output opens in the first encoding a direct route takes (float, 32-, 24-, then
   16-bit), float only when none does. Quantizing to an integer encoding is the last step, with TPDF dither, and only

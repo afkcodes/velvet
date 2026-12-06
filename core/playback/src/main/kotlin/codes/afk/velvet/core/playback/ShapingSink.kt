@@ -42,8 +42,8 @@ internal class ShapingSink(
 ) : ForwardingAudioSink(inner) {
     private val stage = SoundStage(inner, tuning, mix, logger, routes)
 
-    // Decoded sound of any encoding is taken as the inner sink takes float, so the decoders are asked for float
-    // (MediaCodecAudioRenderer on Android 7 and later, FFmpeg's renderer).
+    // Decoded sound of any encoding is taken as the inner sink takes float, so the decoders are asked for float:
+    // FFmpeg's renderer, and of the device's those DeviceAudioRenderer asks (asksDecoderForFloat).
     override fun getFormatSupport(format: Format): Int = super.getFormatSupport(StagePlan.reaching(format))
 
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) = stage.configure(audioSinkConfig)

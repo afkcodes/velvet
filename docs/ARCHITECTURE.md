@@ -255,9 +255,14 @@ no Media3 type is public.
   with float output off it rounds everything to 16 bits before its processors (`ToInt16PcmAudioProcessor` truncates
   24- and 32-bit sound and clamps float's overshoot) and has decoders give 16 bits; with it on it skips its processors,
   speed included, for float and 24-bit sound. So decoded sound stays in float from the decoder to the AudioTrack: the
-  stage reports every linear PCM as the inner sink takes float, so `MediaCodecAudioRenderer` asks MediaCodec for float
-  (Android 7+), and FFmpeg's renderer sees the sink through `FloatDecodingSink`, which takes no 16 bits, so FFmpeg
-  decodes every codec to float (left alone it keeps AC-3 at 16 bits, and FFmpeg's AC-3 overshoots full scale). The
+  stage reports every linear PCM as the inner sink takes float, so `MediaCodecAudioRenderer` asks MediaCodec for float,
+  which `DeviceAudioRenderer` keeps for Codec2 decoders only (`asksDecoderForFloat`, Android 10+): an OMX decoder gives
+  16 bits, and asked for float it gets ACodec's converter, whose float is those 16 bits widened (the stage reads them as
+  exactly) and which Android 9 drops at the decoder's first change of format while its buffers need it, a native crash
+  (a Bravia's MediaTek Dolby decoders, which mix 5.1 to stereo as they start). FFmpeg's renderer sees the sink through
+  `FloatDecodingSink`, which takes no 16 bits, so FFmpeg decodes every codec to float (left alone it keeps AC-3 at 16
+  bits, and FFmpeg's AC-3 overshoots full scale). A decoder that changes its output mid-stream (channels, encoding)
+  configures the sink again, and the stage plays the old format out to its last frame before the new one. The
   stage (`ShapingSink`, the face; `SoundStage`, configurations; `DecodedStream` and `FilmClock`, the stream and its
   clock; `StageFlow`, the processors and the handing over) runs Media3's trimming and channel mapping, then
   `SoundShapingProcessor` (any linear PCM read exactly as float, `PcmReading`), then Media3's Sonic on float away from
