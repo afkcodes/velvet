@@ -185,8 +185,8 @@ private constructor(val decoded: Boolean, val inner: AudioSink.AudioSinkConfig, 
             val format = config.format
             val channels = flow.configure(config).channelCount
             val inputFrameBytes = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount)
-            // What the decoder gives and how it leaves, for the device's measurements: float in unless the decoder
-            // ignored being asked; out as the layout's route takes it.
+            // What the decoder gives and how it leaves, for the device's measurements: in as the decoder gives it
+            // (float from FFmpeg and a Codec2 decoder, 16 bits from an OMX one), out as the layout's route takes it.
             val route = routes.routeFor(stageChannelMask(format, channels), format.sampleRate)
             logger.debug(
                 TAG,

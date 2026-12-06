@@ -174,7 +174,7 @@ internal class TunedRenderersFactory(
     ) {
         val before = out.size
         // The extensions (FFmpeg) decode to float for the same sink; the device's renderer, replaced below, takes the
-        // sink itself, as a device decoder may give 16 bits whatever it is asked.
+        // sink itself, as a device decoder may give 16 bits (an OMX one is never asked for float, DeviceAudioRenderer).
         super.buildAudioRenderers(
             context,
             extensionRendererMode,
