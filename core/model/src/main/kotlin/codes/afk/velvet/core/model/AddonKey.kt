@@ -14,9 +14,15 @@ private const val NIBBLE_BITS = 4
 @JvmInline
 public value class AddonKey(public val value: String) {
     public companion object {
-        /** The key of [url]: the SHA-256 of the revealed URL, in lowercase hex. */
-        public fun of(url: AddonUrl): AddonKey {
-            val digest = MessageDigest.getInstance("SHA-256").digest(url.reveal().toByteArray(Charsets.UTF_8))
+        /**
+         * The key of [url]: the SHA-256 of the revealed URL, in lowercase hex. Worked out once for each [AddonUrl]:
+         * every release a list shows is named by its add-on's key.
+         */
+        public fun of(url: AddonUrl): AddonKey = url.key
+
+        /** The SHA-256 of a [revealed] URL, in lowercase hex. */
+        internal fun digestOf(revealed: String): AddonKey {
+            val digest = MessageDigest.getInstance("SHA-256").digest(revealed.toByteArray(Charsets.UTF_8))
             val hex = buildString {
                 for (byte in digest) {
                     val code = byte.toInt() and 0xFF

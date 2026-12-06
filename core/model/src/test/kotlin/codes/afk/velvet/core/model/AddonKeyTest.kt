@@ -3,6 +3,7 @@ package codes.afk.velvet.core.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class AddonKeyTest {
@@ -11,6 +12,13 @@ class AddonKeyTest {
     @Test
     fun `the same url always gives the same key`() {
         assertEquals(AddonKey.of(url("stremio/fake-uuid/ZmFrZQ")), AddonKey.of(url("stremio/fake-uuid/ZmFrZQ")))
+    }
+
+    @Test
+    fun `a url's key is worked out once, as every release a list shows asks for it`() {
+        val url = url("stremio/fake-uuid/ZmFrZQ")
+
+        assertSame(AddonKey.of(url).value, AddonKey.of(url).value)
     }
 
     @Test

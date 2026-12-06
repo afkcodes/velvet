@@ -1,0 +1,626 @@
+## nothing known, on an SDR television: the three add-ons
+torrentio/3 torrentio/33 torrentio/10 torrentio/4 torrentio/6 torrentio/38 torrentio/68 torrentio/11 torrentio/14 comet/20 torrentio/18 torrentio/25 torrentio/19 torrentio/20 torrentio/22 comet/27 torrentio/24 torrentio/27 torrentio/53 comet/50
+torrentio/40 comet/53 torrentio/48 comet/78 torrentio/56 comet/79 torrentio/57 comet/99 stremthru/2 torrentio/58 torrentio/61 torrentio/67 torrentio/50 torrentio/95 torrentio/72 torrentio/78 torrentio/79 stremthru/8 torrentio/87 torrentio/93
+stremthru/15 stremthru/32 torrentio/94 comet/17 torrentio/99 comet/3 torrentio/83 comet/5 comet/6 stremthru/52 torrentio/90 comet/7 comet/9 comet/31 comet/14 stremthru/86 comet/41 comet/23 comet/26 comet/35
+comet/36 stremthru/87 comet/38 comet/49 torrentio/2 comet/65 comet/85 torrentio/7 torrentio/9 comet/68 comet/73 torrentio/12 comet/88 comet/89 torrentio/21 comet/90 comet/98 comet/101 comet/105 comet/91
+comet/47 comet/95 torrentio/26 torrentio/29 torrentio/41 torrentio/43 comet/106 torrentio/59 comet/61 torrentio/71 torrentio/88 comet/108 comet/114 comet/117 stremthru/17 stremthru/38 comet/0 comet/8 comet/13 comet/81
+comet/22 comet/97 comet/33 stremthru/40 stremthru/19 stremthru/44 torrentio/16 torrentio/73 comet/1 comet/11 stremthru/47 comet/52 comet/56 stremthru/50 stremthru/51 stremthru/53 stremthru/64 comet/60 stremthru/70 comet/62
+stremthru/11 stremthru/84 stremthru/89 torrentio/1 comet/63 comet/77 comet/82 comet/86 stremthru/57 comet/100 torrentio/30 stremthru/18 comet/93 torrentio/35 comet/107 comet/109 stremthru/0 torrentio/44 torrentio/49 torrentio/86
+comet/29 stremthru/6 stremthru/26 comet/37 comet/57 stremthru/33 comet/64 comet/67 comet/113 comet/103 comet/116 stremthru/48 stremthru/25 stremthru/49 stremthru/56 stremthru/81 stremthru/83 stremthru/82 torrentio/28 torrentio/36
+torrentio/70 torrentio/76 torrentio/82 torrentio/96 comet/15 comet/32 comet/58 comet/66 comet/71 comet/75 comet/80 comet/87 comet/94 comet/111 comet/119 stremthru/10 stremthru/12 stremthru/13 stremthru/21 stremthru/24
+stremthru/36 stremthru/72 stremthru/74 stremthru/76 torrentio/5 torrentio/8 torrentio/32 torrentio/39 torrentio/42 torrentio/62 torrentio/63 torrentio/64 torrentio/45 torrentio/46 torrentio/65 comet/10 torrentio/89 torrentio/91 comet/21 comet/28
+comet/34 torrentio/98 comet/40 torrentio/74 comet/12 comet/59 torrentio/80 torrentio/81 comet/24 comet/70 comet/72 torrentio/92 torrentio/97 comet/30 comet/2 stremthru/67 comet/43 comet/44 comet/46 comet/74
+comet/112 comet/118 comet/83 stremthru/20 comet/92 comet/102 stremthru/4 stremthru/23 stremthru/60 comet/48 torrentio/47 comet/115 torrentio/52 stremthru/29 stremthru/27 stremthru/39 stremthru/46 stremthru/55 stremthru/58 stremthru/43
+stremthru/61 stremthru/62 stremthru/66 torrentio/75 stremthru/77 torrentio/84 comet/18 stremthru/59 comet/19 comet/51 comet/25 stremthru/78 stremthru/68 comet/96 comet/110 stremthru/3 stremthru/85 stremthru/79 stremthru/9 stremthru/35
+torrentio/0 torrentio/23 stremthru/88 torrentio/31 torrentio/54 stremthru/1 torrentio/60 torrentio/69 comet/45 stremthru/30 torrentio/77 comet/42 stremthru/63 comet/69 stremthru/54 comet/55 stremthru/69 stremthru/71 stremthru/73 comet/84
+stremthru/42 comet/76 stremthru/80 stremthru/45 stremthru/7 torrentio/13 torrentio/15 torrentio/17 torrentio/34 torrentio/37 torrentio/51 torrentio/55 torrentio/66 torrentio/85 comet/4 comet/16 comet/39 comet/54 comet/104 stremthru/16
+stremthru/22 stremthru/31 stremthru/34 stremthru/37 stremthru/75
+picks: torrentio/3 | FullHd null Atmos | true alldebrid | 13800000000 null | Dune.Part.Two.2024.1080p.HDTV.H.264.DDP5.1.Atmos.Hindi-SPHD
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+## nothing known, on an SDR television: AIOStreams with its details, then the three
+aiostreams/0 aiostreams/5 aiostreams/9 aiostreams/10 aiostreams/14 aiostreams/16 aiostreams/23 aiostreams/80 aiostreams/24 aiostreams/30 aiostreams/28 aiostreams/37 aiostreams/33 aiostreams/34 aiostreams/64 aiostreams/39 aiostreams/40 aiostreams/46 aiostreams/48 aiostreams/53
+aiostreams/54 aiostreams/57 comet/47 aiostreams/59 aiostreams/61 aiostreams/67 aiostreams/79 aiostreams/69 aiostreams/77 torrentio/33 aiostreams/84 torrentio/3 torrentio/25 torrentio/38 torrentio/68 torrentio/10 comet/20 torrentio/11 torrentio/14 comet/27
+torrentio/18 torrentio/4 torrentio/6 comet/50 comet/53 torrentio/19 torrentio/20 comet/78 torrentio/22 torrentio/53 torrentio/24 torrentio/27 torrentio/40 comet/79 torrentio/48 torrentio/56 torrentio/95 comet/99 torrentio/57 stremthru/2
+torrentio/58 stremthru/8 torrentio/61 stremthru/15 torrentio/67 stremthru/32 stremthru/52 torrentio/72 torrentio/78 torrentio/79 torrentio/50 comet/17 torrentio/87 torrentio/93 torrentio/94 stremthru/86 torrentio/99 comet/3 stremthru/87 aiostreams/21
+comet/5 comet/31 comet/6 comet/7 torrentio/83 comet/9 comet/14 aiostreams/75 torrentio/90 comet/23 comet/26 comet/41 comet/35 aiostreams/81 comet/49 comet/36 comet/38 comet/65 comet/68 aiostreams/83
+comet/73 comet/85 torrentio/2 comet/88 comet/89 torrentio/7 torrentio/9 comet/90 comet/98 torrentio/12 comet/101 comet/91 torrentio/21 comet/105 comet/106 comet/108 comet/114 comet/95 stremthru/18 comet/97
+torrentio/26 torrentio/29 torrentio/41 torrentio/43 comet/117 torrentio/59 comet/61 torrentio/71 torrentio/88 stremthru/17 stremthru/38 stremthru/40 stremthru/44 stremthru/47 comet/0 comet/8 comet/13 comet/81 comet/22 stremthru/19
+comet/33 stremthru/50 aiostreams/27 stremthru/51 torrentio/16 torrentio/73 comet/1 comet/11 stremthru/53 comet/52 comet/56 stremthru/64 stremthru/70 stremthru/84 stremthru/89 comet/60 aiostreams/73 comet/62 stremthru/11 aiostreams/76
+aiostreams/82 torrentio/1 comet/63 comet/77 comet/82 comet/86 stremthru/57 comet/100 torrentio/30 aiostreams/58 comet/93 torrentio/35 comet/107 comet/109 stremthru/0 torrentio/44 torrentio/49 torrentio/86 comet/29 stremthru/6
+stremthru/26 comet/37 comet/57 stremthru/33 comet/64 comet/67 comet/113 comet/103 comet/116 stremthru/48 stremthru/25 stremthru/49 stremthru/56 stremthru/81 stremthru/83 stremthru/82 aiostreams/3 aiostreams/6 aiostreams/8 aiostreams/11
+aiostreams/22 aiostreams/31 aiostreams/51 aiostreams/55 aiostreams/72 aiostreams/87 torrentio/28 torrentio/36 torrentio/70 torrentio/76 torrentio/82 torrentio/96 comet/15 comet/32 comet/58 comet/66 comet/71 comet/75 comet/80 comet/87
+comet/94 comet/111 comet/119 stremthru/10 stremthru/12 stremthru/13 stremthru/21 stremthru/24 stremthru/36 stremthru/72 stremthru/74 stremthru/76 aiostreams/1 aiostreams/2 aiostreams/15 aiostreams/17 aiostreams/20 aiostreams/32 aiostreams/29 torrentio/45
+aiostreams/41 aiostreams/49 torrentio/46 aiostreams/42 torrentio/65 aiostreams/52 aiostreams/62 aiostreams/65 aiostreams/68 stremthru/35 torrentio/5 aiostreams/56 torrentio/8 aiostreams/89 torrentio/98 torrentio/32 torrentio/39 torrentio/42 comet/12 torrentio/62
+comet/24 comet/30 torrentio/63 torrentio/74 torrentio/80 torrentio/81 torrentio/64 torrentio/89 torrentio/91 comet/21 comet/28 comet/34 comet/40 comet/59 comet/43 comet/44 comet/46 comet/10 comet/70 comet/72
+comet/74 comet/83 comet/92 comet/112 comet/102 torrentio/92 comet/118 stremthru/4 torrentio/97 comet/2 stremthru/20 stremthru/27 stremthru/39 comet/48 comet/115 stremthru/23 stremthru/29 stremthru/67 stremthru/60 aiostreams/18
+aiostreams/19 stremthru/46 aiostreams/35 aiostreams/60 stremthru/55 aiostreams/66 stremthru/58 stremthru/61 stremthru/62 aiostreams/70 aiostreams/78 stremthru/43 torrentio/47 stremthru/59 torrentio/52 stremthru/68 stremthru/66 stremthru/77 stremthru/78 stremthru/85
+aiostreams/7 stremthru/79 aiostreams/13 aiostreams/36 aiostreams/38 torrentio/75 aiostreams/47 torrentio/84 comet/18 stremthru/88 comet/19 comet/51 comet/25 aiostreams/63 aiostreams/25 comet/96 comet/110 stremthru/3 aiostreams/85 aiostreams/86
+stremthru/9 aiostreams/44 torrentio/0 torrentio/23 aiostreams/88 torrentio/31 torrentio/54 stremthru/1 torrentio/60 torrentio/69 comet/45 stremthru/30 torrentio/77 comet/42 stremthru/63 comet/69 stremthru/54 comet/55 stremthru/69 stremthru/71
+stremthru/73 comet/84 stremthru/42 comet/76 stremthru/80 stremthru/45 stremthru/7 aiostreams/4 aiostreams/12 aiostreams/26 aiostreams/43 aiostreams/45 aiostreams/50 aiostreams/71 aiostreams/74 torrentio/13 torrentio/15 torrentio/17 torrentio/34 torrentio/37
+torrentio/51 torrentio/55 torrentio/66 torrentio/85 comet/4 comet/16 comet/39 comet/54 comet/104 stremthru/16 stremthru/22 stremthru/31 stremthru/34 stremthru/37 stremthru/75
+picks: aiostreams/0 | Hd null Atmos | true premiumize | 1178703083 null | Dune.Part.Two.2024.Extended.720p.BluRay.REMUX.x264.AAC2.0-YIFY
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+steps down from aiostreams/16 to null
+## 1080p preferred at 25 Mb/s in English, on an SDR television: the three add-ons
+torrentio/3 torrentio/10 torrentio/11 torrentio/14 torrentio/18 torrentio/19 torrentio/20 torrentio/22 torrentio/24 torrentio/27 torrentio/40 torrentio/48 torrentio/56 torrentio/57 torrentio/58 torrentio/67 torrentio/72 torrentio/78 torrentio/79 torrentio/87
+torrentio/93 torrentio/94 comet/3 comet/5 comet/6 comet/7 comet/9 comet/14 comet/23 comet/26 comet/35 comet/36 comet/38 comet/68 comet/73 comet/88 comet/90 comet/98 comet/101 comet/105
+comet/106 comet/108 comet/117 stremthru/17 stremthru/38 stremthru/40 stremthru/44 stremthru/47 stremthru/50 stremthru/51 stremthru/53 stremthru/64 stremthru/70 stremthru/84 stremthru/89 torrentio/1 torrentio/30 torrentio/49 torrentio/86 comet/29
+comet/37 comet/57 comet/64 comet/67 comet/103 comet/116 stremthru/25 stremthru/56 stremthru/82 torrentio/25 torrentio/53 torrentio/95 comet/17 comet/31 comet/41 comet/49 comet/85 comet/89 comet/91 comet/95
+comet/97 stremthru/19 torrentio/73 comet/1 comet/93 torrentio/4 torrentio/6 torrentio/50 torrentio/83 torrentio/90 comet/61 comet/81 stremthru/11 stremthru/57 comet/113 torrentio/38 torrentio/68 comet/20 comet/27 comet/79
+stremthru/8 stremthru/15 stremthru/32 stremthru/52 stremthru/87 torrentio/9 torrentio/12 torrentio/21 torrentio/26 torrentio/29 torrentio/41 torrentio/43 torrentio/71 comet/8 comet/22 comet/52 comet/62 comet/82 comet/107 stremthru/26
+stremthru/33 stremthru/48 stremthru/81 comet/47 stremthru/18 comet/114 stremthru/0 comet/56 comet/0 comet/99 comet/13 torrentio/7 comet/100 comet/60 torrentio/33 comet/86 comet/63 comet/50 comet/53 torrentio/44
+torrentio/61 torrentio/59 torrentio/88 stremthru/6 stremthru/83 stremthru/2 torrentio/2 stremthru/86 comet/78 comet/33 stremthru/49 torrentio/70 torrentio/76 comet/71 comet/75 stremthru/10 stremthru/13 stremthru/24 stremthru/72 comet/32
+comet/66 comet/119 stremthru/74 stremthru/76 comet/87 torrentio/28 comet/15 comet/58 comet/80 comet/111 stremthru/21 torrentio/82 torrentio/36 comet/94 stremthru/12 stremthru/36 torrentio/96 torrentio/5 torrentio/8 torrentio/32
+torrentio/39 torrentio/62 torrentio/63 torrentio/64 torrentio/89 torrentio/91 comet/21 comet/40 comet/59 comet/70 comet/72 comet/74 comet/83 comet/92 comet/102 stremthru/4 stremthru/27 stremthru/39 stremthru/55 stremthru/58
+stremthru/62 stremthru/66 stremthru/77 stremthru/78 stremthru/85 torrentio/0 torrentio/23 torrentio/31 torrentio/54 torrentio/60 torrentio/69 torrentio/77 comet/42 comet/69 stremthru/42 stremthru/45 torrentio/74 torrentio/80 torrentio/81 torrentio/92
+torrentio/97 comet/2 stremthru/29 stremthru/43 stremthru/68 stremthru/79 stremthru/88 comet/45 comet/55 comet/76 stremthru/7 stremthru/35 torrentio/45 torrentio/98 comet/12 comet/24 comet/30 comet/44 comet/46 comet/118
+stremthru/20 torrentio/84 comet/19 comet/25 comet/96 stremthru/3 stremthru/30 stremthru/63 stremthru/71 stremthru/73 stremthru/80 comet/10 stremthru/67 torrentio/52 comet/51 stremthru/1 stremthru/54 torrentio/47 comet/34 comet/28
+stremthru/60 stremthru/69 stremthru/9 comet/110 stremthru/46 torrentio/42 comet/84 comet/43 comet/18 torrentio/46 comet/112 stremthru/23 torrentio/65 torrentio/75 torrentio/51 torrentio/55 stremthru/16 stremthru/37 torrentio/15 stremthru/34
+torrentio/17 torrentio/37 torrentio/85 comet/4 comet/39 comet/104 stremthru/22 torrentio/13 torrentio/34 comet/16 stremthru/31 torrentio/66 comet/54 stremthru/75 torrentio/99 comet/65 torrentio/35 torrentio/16 comet/11 comet/77
+comet/109 stremthru/61 comet/48 comet/115 stremthru/59
+picks: torrentio/3 | FullHd null Atmos | true alldebrid | 13800000000 11084337 | Dune.Part.Two.2024.1080p.HDTV.H.264.DDP5.1.Atmos.Hindi-SPHD
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+steps down from torrentio/3 to comet/6
+## 1080p preferred at 25 Mb/s in English, on an SDR television: AIOStreams with its details, then the three
+aiostreams/5 aiostreams/9 aiostreams/24 aiostreams/28 aiostreams/34 aiostreams/39 aiostreams/46 aiostreams/48 aiostreams/53 aiostreams/54 aiostreams/57 aiostreams/59 aiostreams/61 aiostreams/69 aiostreams/77 aiostreams/84 torrentio/3 torrentio/10 torrentio/11 torrentio/14
+torrentio/18 torrentio/19 torrentio/20 torrentio/22 torrentio/24 torrentio/27 torrentio/40 torrentio/48 torrentio/56 torrentio/57 torrentio/58 torrentio/67 torrentio/72 torrentio/78 torrentio/79 torrentio/87 torrentio/93 torrentio/94 comet/3 comet/5
+comet/6 comet/7 comet/9 comet/14 comet/23 comet/26 comet/35 comet/36 comet/38 comet/68 comet/73 comet/88 comet/90 comet/98 comet/101 comet/105 comet/106 comet/108 comet/117 stremthru/17
+stremthru/38 stremthru/40 stremthru/44 stremthru/47 stremthru/50 stremthru/51 stremthru/53 stremthru/64 stremthru/70 stremthru/84 stremthru/89 aiostreams/73 aiostreams/76 torrentio/1 torrentio/30 torrentio/49 torrentio/86 comet/29 comet/37 comet/57
+comet/64 comet/67 comet/103 comet/116 stremthru/25 stremthru/56 stremthru/82 aiostreams/0 aiostreams/10 aiostreams/30 aiostreams/37 aiostreams/64 aiostreams/67 aiostreams/79 torrentio/25 torrentio/53 torrentio/95 comet/17 comet/31 comet/41
+comet/49 comet/85 comet/89 comet/91 comet/95 comet/97 stremthru/19 aiostreams/27 torrentio/73 comet/1 comet/93 torrentio/4 torrentio/6 torrentio/50 torrentio/83 torrentio/90 comet/61 comet/81 stremthru/11 stremthru/57
+comet/113 torrentio/38 torrentio/68 comet/20 comet/27 comet/79 stremthru/8 stremthru/15 stremthru/32 stremthru/52 stremthru/87 aiostreams/21 aiostreams/81 aiostreams/83 torrentio/9 torrentio/12 torrentio/21 torrentio/26 torrentio/29 torrentio/41
+torrentio/43 torrentio/71 comet/8 comet/22 comet/52 comet/62 comet/82 comet/107 stremthru/26 stremthru/33 stremthru/48 stremthru/81 aiostreams/14 aiostreams/40 comet/47 stremthru/18 aiostreams/58 aiostreams/82 comet/114 stremthru/0
+comet/56 comet/0 aiostreams/23 aiostreams/16 comet/99 comet/13 torrentio/7 comet/100 comet/60 torrentio/33 comet/86 comet/63 comet/50 comet/53 aiostreams/75 torrentio/44 torrentio/61 torrentio/59 aiostreams/80 torrentio/88
+stremthru/6 stremthru/83 stremthru/2 torrentio/2 stremthru/86 comet/78 comet/33 stremthru/49 aiostreams/3 aiostreams/51 torrentio/70 torrentio/76 comet/71 comet/75 stremthru/10 stremthru/13 stremthru/24 stremthru/72 comet/32 comet/66
+comet/119 stremthru/74 stremthru/76 comet/87 aiostreams/6 aiostreams/22 torrentio/28 comet/15 comet/58 comet/80 comet/111 stremthru/21 aiostreams/31 aiostreams/72 comet/94 stremthru/12 torrentio/82 aiostreams/8 aiostreams/11 torrentio/36
+stremthru/36 aiostreams/87 aiostreams/55 torrentio/96 aiostreams/1 aiostreams/17 aiostreams/20 aiostreams/32 aiostreams/41 aiostreams/42 aiostreams/52 aiostreams/62 aiostreams/65 torrentio/5 torrentio/8 torrentio/32 torrentio/39 torrentio/62 torrentio/63 torrentio/64
+torrentio/89 torrentio/91 comet/21 comet/40 comet/59 comet/70 comet/72 comet/74 comet/83 comet/92 comet/102 stremthru/4 stremthru/27 stremthru/39 stremthru/55 stremthru/58 stremthru/62 stremthru/66 stremthru/77 stremthru/78
+stremthru/85 aiostreams/7 aiostreams/13 aiostreams/36 aiostreams/38 aiostreams/47 aiostreams/63 aiostreams/85 torrentio/0 torrentio/23 torrentio/31 torrentio/54 torrentio/60 torrentio/69 torrentio/77 comet/42 comet/69 stremthru/42 stremthru/45 aiostreams/2
+aiostreams/49 aiostreams/56 aiostreams/89 torrentio/74 torrentio/80 torrentio/81 torrentio/92 torrentio/97 comet/2 stremthru/29 stremthru/43 stremthru/68 stremthru/79 stremthru/88 aiostreams/25 aiostreams/86 aiostreams/88 comet/45 comet/55 comet/76
+stremthru/7 stremthru/35 aiostreams/44 torrentio/45 torrentio/98 comet/12 comet/24 comet/30 comet/44 comet/46 comet/118 stremthru/20 aiostreams/19 aiostreams/60 aiostreams/66 aiostreams/78 torrentio/84 comet/19 comet/25 comet/96
+stremthru/3 stremthru/30 stremthru/63 stremthru/71 stremthru/73 stremthru/80 comet/10 stremthru/67 torrentio/52 comet/51 stremthru/1 stremthru/54 torrentio/42 comet/28 aiostreams/18 torrentio/47 aiostreams/35 stremthru/60 stremthru/69 stremthru/9
+comet/110 stremthru/46 aiostreams/68 comet/34 comet/84 aiostreams/15 comet/43 comet/18 aiostreams/29 torrentio/46 comet/112 stremthru/23 torrentio/65 torrentio/75 aiostreams/70 aiostreams/12 aiostreams/71 torrentio/51 torrentio/55 stremthru/16
+stremthru/37 aiostreams/4 torrentio/15 stremthru/34 aiostreams/43 aiostreams/45 aiostreams/74 torrentio/17 torrentio/37 torrentio/85 comet/4 comet/39 comet/104 stremthru/22 aiostreams/50 torrentio/13 torrentio/34 comet/16 stremthru/31 torrentio/66
+aiostreams/26 comet/54 stremthru/75 aiostreams/33 torrentio/99 comet/65 torrentio/35 torrentio/16 comet/11 comet/77 comet/109 stremthru/61 comet/48 comet/115 stremthru/59
+picks: aiostreams/5 | FullHd null Surround51 | true alldebrid | 7797217085 6262825 | Dune.Part.Two.2024.1080p.UHD.BluRay.x265.DD+5.1.Hindi-FGT
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+steps down from aiostreams/5 to comet/103
+aiostreams/0 | Hd null Atmos | true premiumize | 1178703083 946749 | Dune.Part.Two.2024.Extended.720p.BluRay.REMUX.x264.AAC2.0-YIFY
+aiostreams/1 | FullHd null Surround51 | false torbox | 23323836487 18734005 | Dune.Part.Two.2024.Directors.Cut.1080p.UHD.BluRay.REMUX.x265.EAC3.5.1.Dual.Audio-TEPES
+aiostreams/10 | Hd null Surround71 | true realdebrid | 1306605281 1049482 | Dune.Part.Two.2024.Directors.Cut.720p.WEBRip.H.264.DTS-HD.MA.7.1.Dual.Audio-CMRG
+aiostreams/11 | FullHd null Surround51 | true premiumize | 23557425774 18921627 | Dune.Part.Two.2024.1080p.WEB-DL.AV1.DTS.5.1.GER-FGT
+aiostreams/12 | FullHd null Surround51 | false torbox | 14271037321 14271037 | Dune.Part.Two.2024.Unrated.1080p.HDTV.AV1.DTS.5.1.Dual.Audio-CMRG
+aiostreams/13 | FullHd Hdr10 null | false torbox | 10600570268 8514514 | Dune.Part.Two.2024.1080p.WEBRip.HDR.x265.FLAC.2.0-TEPES
+aiostreams/14 | null null Atmos | true alldebrid | 3065474482 2462228 | Dune.Part.Two.2024.Extended.WEB-DL.x264.DDP5.1.Atmos.MULTi-NTb
+aiostreams/15 | FullHd null Atmos | false premiumize | 23590811120 18948443 | Dune.Part.Two.2024.1080p.BluRay.x265.TrueHD.Atmos.7.1.Hindi-RARBG
+aiostreams/16 | FullHd null null | true alldebrid | 20369683482 20369683 | Dune.Part.Two.2024.1080p.BluRay.HEVC.AAC2.0.FRENCH-TEPES
+aiostreams/17 | FullHd null null | false premiumize | 16764557735 13465508 | Dune.Part.Two.2024.IMAX.1080p.UHD.BluRay.x265.AAC2.0-FGT
+aiostreams/18 | Uhd DolbyVision null | false alldebrid | 24354419250 24354419 | Dune.Part.Two.2024.2160p.WEBRip.DV.HDR10.H.264.AAC2.0-CMRG
+aiostreams/19 | Uhd DolbyVision null | false premiumize | 20607807663 16552456 | Dune.Part.Two.2024.2160p.HDTV.DoVi.P7.AVC.FLAC.2.0.MULTi-FLUX
+aiostreams/2 | Hd null Atmos | false torbox | 3026301469 2430764 | Dune.Part.Two.2024.Extended.720p.UHD.BluRay.REMUX.H.264.AAC2.0.Dual.Audio-playWEB
+aiostreams/20 | FullHd null Atmos | false premiumize | 19425055352 15602454 | Dune.Part.Two.2024.1080p.UHD.BluRay.x264.DTS-HD.MA.7.1.Hindi-playWEB
+aiostreams/21 | Uhd DolbyVision Surround51 | true premiumize | 19264915878 15473828 | Dune.Part.Two.2024.IMAX.2160p.BDRip.DV.HDR10.HEVC.DD+5.1.ITA.ENG-SPHD
+aiostreams/22 | Uhd Hdr10 Atmos | true premiumize | 22166104207 17804100 | Dune.Part.Two.2024.Unrated.2160p.WEBRip.HDR.AV1.DTS-HD.MA.7.1-YIFY
+aiostreams/23 | Uhd null null | true realdebrid | 23643063895 18990413 | Dune.Part.Two.2024.2160p.WEB-DL.HEVC.AAC2.0-YIFY
+aiostreams/24 | FullHd null Atmos | true realdebrid | 13346551941 10720122 | Dune.Part.Two.2024.Directors.Cut.1080p.WEBRip.x264.DTS-HD.MA.7.1-RARBG
+aiostreams/25 | Hd Hdr10 Surround71 | false alldebrid | 1691985411 1359024 | Dune.Part.Two.2024.720p.BluRay.HDR.H265.DTS-HD.MA.7.1.FRENCH-CMRG
+aiostreams/26 | Uhd Hdr10Plus Atmos | false premiumize | 64572181230 51865206 | Dune.Part.Two.2024.Extended.2160p.BluRay.REMUX.HDR10+.AV1.DDP5.1.Atmos.MULTi-SPHD
+aiostreams/27 | Hd Hdr10 Surround51 | true alldebrid | 1819499544 1461445 | Dune.Part.Two.2024.IMAX.720p.BluRay.HDR.H.264.EAC3.5.1.MULTi-YIFY
+aiostreams/28 | FullHd null Atmos | true premiumize | 18149659815 18149659 | Dune.Part.Two.2024.1080p.WEBRip.HEVC.AAC2.0.Hindi-RARBG
+aiostreams/29 | Uhd null Atmos | false premiumize | 66961642849 53784452 | Dune.Part.Two.2024.Directors.Cut.2160p.BluRay.REMUX.H.264.DDP5.1.Atmos.GER-FGT
+aiostreams/3 | FullHd null Surround51 | true torbox | 21506552210 17274339 | Dune.Part.Two.2024.Directors.Cut.1080p.WEB-DL.AV1.DTS.5.1.MULTi-RARBG
+aiostreams/30 | Hd null Surround51 | true premiumize | 716144164 716144 | Dune.Part.Two.2024.IMAX.720p.BluRay.H.264.EAC3.5.1.GER-SPHD
+aiostreams/31 | null Hdr10 Surround51 | true premiumize | 957812098 769327 | Dune.Part.Two.2024.BluRay.HDR.AV1.DD+5.1.Hindi-SPHD
+aiostreams/32 | FullHd null Surround51 | false alldebrid | 7766631726 6238258 | Dune.Part.Two.2024.IMAX.1080p.BluRay.x264.DTS.5.1.Hindi-BHDStudio
+aiostreams/33 | FullHd null null | true premiumize | 43645763 35057 | Dune.Part.Two.2024.1080p.UHD.BluRay.H265.FLAC.2.0-NTb
+aiostreams/34 | FullHd null Surround51 | true premiumize | 12770967480 12770967 | Dune.Part.Two.2024.1080p.UHD.BluRay.HEVC.DTS.5.1.ENG-TEPES
+aiostreams/35 | Uhd DolbyVision Surround51 | false torbox | 24779121891 19902909 | Dune.Part.Two.2024.Extended.2160p.UHD.BluRay.DV.HDR10.x264.DD+5.1.Dual.Audio-RARBG
+aiostreams/36 | FullHd Hdr10 Surround51 | false torbox | 10622702039 8532291 | Dune.Part.Two.2024.IMAX.1080p.WEB-DL.HDR.H.264.DD+5.1.ENG-TEPES
+aiostreams/37 | Hd null null | true torbox | 3368670986 2705760 | Dune.Part.Two.2024.Directors.Cut.720p.WEBRip.HEVC.AAC2.0.Dual.Audio-TEPES
+aiostreams/38 | FullHd Hdr10 Atmos | false alldebrid | 10452761310 8395792 | Dune.Part.Two.2024.1080p.WEBRip.HDR.HEVC.DD+5.1.ENG-YIFY
+aiostreams/39 | FullHd null null | true torbox | 12637037440 10150231 | Dune.Part.Two.2024.Unrated.1080p.WEB-DL.x264.FLAC.2.0.MULTi-SPHD
+aiostreams/4 | Hd null Atmos | false premiumize | 3522011552 2828925 | Dune.Part.Two.2024.Directors.Cut.720p.UHD.BluRay.REMUX.AV1.DTS-HD.MA.7.1.MULTi-playWEB
+aiostreams/40 | null null Surround51 | true alldebrid | 915819762 735598 | Dune.Part.Two.2024.Unrated.BluRay.REMUX.HEVC.DTS.5.1-NTb
+aiostreams/41 | FullHd null null | false alldebrid | 7622746991 6122688 | Dune.Part.Two.2024.1080p.WEBRip.x264.FLAC.2.0.MULTi-BHDStudio
+aiostreams/42 | FullHd null null | false torbox | 7889807157 6337195 | Dune.Part.Two.2024.1080p.HDTV.H.264.AAC2.0.GER-FGT
+aiostreams/43 | Uhd DolbyVision Atmos | false premiumize | 11158728427 8962834 | Dune.Part.Two.2024.2160p.WEBRip.DV.HDR10.AV1.DDP5.1.Atmos.GER-RARBG
+aiostreams/44 | Sd Hdr10 Atmos | false premiumize | 740831068 595045 | Dune.Part.Two.2024.IMAX.480p.BDRip.HDR.HEVC.DTS-HD.MA.7.1.Dual.Audio-CMRG
+aiostreams/45 | Uhd DolbyVision Atmos | false premiumize | 23072123886 18531826 | Dune.Part.Two.2024.2160p.WEB-DL.DV.AVC.DDP5.1.Atmos.Hindi-SPHD
+aiostreams/46 | FullHd null null | true alldebrid | 10011596312 8041443 | Dune.Part.Two.2024.1080p.UHD.BluRay.x264.AAC2.0-CMRG
+aiostreams/47 | FullHd Hdr10 Atmos | false premiumize | 3875938625 3113204 | Dune.Part.Two.2024.1080p.BluRay.HDR.AVC.TrueHD.Atmos.7.1-CMRG
+aiostreams/48 | FullHd null null | true alldebrid | 3161241101 2539149 | Dune.Part.Two.2024.1080p.BluRay.REMUX.H.264.FLAC.2.0.ITA.ENG-FGT
+aiostreams/49 | Hd null null | false torbox | 1722206575 1383298 | Dune.Part.Two.2024.720p.BluRay.REMUX.H.264.FLAC.2.0.Hindi-RARBG
+aiostreams/5 | FullHd null Surround51 | true alldebrid | 7797217085 6262825 | Dune.Part.Two.2024.1080p.UHD.BluRay.x265.DD+5.1.Hindi-FGT
+aiostreams/50 | null Hdr10 Atmos | false realdebrid | 1461268959 1173710 | Dune.Part.Two.2024.IMAX.WEB-DL.HDR.AV1.TrueHD.Atmos.7.1.GER-RARBG
+aiostreams/51 | FullHd null null | true torbox | 9507110062 7636233 | Dune.Part.Two.2024.1080p.HDTV.AV1.FLAC.2.0.Dual.Audio-BHDStudio
+aiostreams/52 | FullHd null Atmos | false alldebrid | 2228781255 1790186 | Dune.Part.Two.2024.IMAX.1080p.UHD.BluRay.x265.DDP5.1.Atmos.Hindi-SPHD
+aiostreams/53 | FullHd null null | true realdebrid | 20602277445 16548014 | Dune.Part.Two.2024.IMAX.1080p.WEB-DL.HEVC.AAC2.0.GER-TEPES
+aiostreams/54 | FullHd null Surround51 | true premiumize | 8325032179 8325032 | Dune.Part.Two.2024.1080p.HDTV.HEVC.DTS.5.1.FRENCH-FGT
+aiostreams/55 | Uhd null Surround51 | true premiumize | 73744224121 59232309 | Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.AV1.DD+5.1.FRENCH-NTb
+aiostreams/56 | Hd null null | false realdebrid | 1784326279 1784326 | Dune.Part.Two.2024.Extended.720p.WEB-DL.x264.AAC2.0-playWEB
+aiostreams/57 | FullHd null Surround51 | true realdebrid | 9145518973 7345798 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.H265.EAC3.5.1-YIFY
+aiostreams/58 | null Hdr10 Surround51 | true torbox | 1424520035 1144193 | Dune.Part.Two.2024.IMAX.WEBRip.HDR.H265.DD+5.1.Dual.Audio-RARBG
+aiostreams/59 | FullHd null Surround51 | true realdebrid | 9556443312 7675858 | Dune.Part.Two.2024.IMAX.1080p.BDRip.x264.DD+5.1.GER-YIFY
+aiostreams/6 | Uhd DolbyVision Atmos | true realdebrid | 11054024940 8878735 | Dune.Part.Two.2024.Unrated.2160p.UHD.BluRay.DoVi.P7.AV1.DDP5.1.Atmos-FGT
+aiostreams/60 | Uhd DolbyVision null | false realdebrid | 14859446041 11935298 | Dune.Part.Two.2024.2160p.WEBRip.DoVi.P7.H265.FLAC.2.0-playWEB
+aiostreams/61 | FullHd null Atmos | true alldebrid | 10464070288 8404876 | Dune.Part.Two.2024.Unrated.1080p.WEB-DL.x265.DDP5.1.Atmos.MULTi-CMRG
+aiostreams/62 | FullHd null Atmos | false realdebrid | 14199785706 11405450 | Dune.Part.Two.2024.Extended.1080p.HDTV.H.264.DDP5.1.Atmos.MULTi-SPHD
+aiostreams/63 | FullHd Hdr10 null | false premiumize | 15452864987 12411940 | Dune.Part.Two.2024.IMAX.1080p.WEBRip.HDR.x264.AAC2.0-SPHD
+aiostreams/64 | Hd null Atmos | true premiumize | 1191269738 956843 | Dune.Part.Two.2024.Unrated.720p.WEBRip.H.264.TrueHD.Atmos.7.1.Hindi-FLUX
+aiostreams/65 | FullHd null Surround51 | false premiumize | 9714290575 7802643 | Dune.Part.Two.2024.1080p.BluRay.REMUX.H265.DTS.5.1.ENG-NTb
+aiostreams/66 | Uhd Hdr10 Atmos | false premiumize | 13230263712 10626718 | Dune.Part.Two.2024.2160p.WEBRip.HDR.H265.EAC3.5.1.FRENCH-NTb
+aiostreams/67 | Hd null null | true realdebrid | 1593788322 1280151 | Dune.Part.Two.2024.720p.BluRay.AVC.AAC2.0-TEPES
+aiostreams/68 | FullHd null Atmos | false premiumize | 19512219220 19512219 | Dune.Part.Two.2024.1080p.WEBRip.AVC.DTS-HD.MA.7.1.FRENCH-SPHD
+aiostreams/69 | FullHd null Atmos | true realdebrid | 15170735646 12185330 | Dune.Part.Two.2024.1080p.BluRay.x265.DDP5.1.Atmos.Dual.Audio-RARBG
+aiostreams/7 | FullHd Hdr10 Surround51 | false alldebrid | 8254811439 6630371 | Dune.Part.Two.2024.Unrated.1080p.WEB-DL.HDR.x264.DTS.5.1-CMRG
+aiostreams/70 | Uhd DolbyVision Atmos | false alldebrid | 92595096420 74373571 | Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DoVi.P7.x264.FLAC.2.0-BHDStudio
+aiostreams/71 | FullHd null Surround51 | false premiumize | 5523982798 4436934 | Dune.Part.Two.2024.1080p.BluRay.REMUX.AV1.DD+5.1.GER-CMRG
+aiostreams/72 | null Hdr10 Atmos | true premiumize | 642964535 516437 | Dune.Part.Two.2024.BluRay.HDR.AV1.AAC2.0.FRENCH-YIFY
+aiostreams/73 | FullHd Hdr10 Surround71 | true alldebrid | 4805244723 3859634 | Dune.Part.Two.2024.Directors.Cut.1080p.BluRay.REMUX.HDR.x264.DTS-HD.MA.7.1.MULTi-FGT
+aiostreams/74 | Uhd DolbyVision Atmos | false realdebrid | 18175524715 14598815 | Dune.Part.Two.2024.2160p.WEB-DL.DV.H.264.EAC3.5.1-RARBG
+aiostreams/75 | Uhd Hdr10Plus null | true torbox | 24668037345 19813685 | Dune.Part.Two.2024.IMAX.2160p.WEB-DL.HDR10+.HEVC.AAC2.0.Dual.Audio-RARBG
+aiostreams/76 | FullHd Hdr10 Atmos | true torbox | 7138269149 5733550 | Dune.Part.Two.2024.IMAX.1080p.UHD.BluRay.REMUX.HDR.H.264.TrueHD.Atmos.7.1.Hindi-RARBG
+aiostreams/77 | FullHd null Surround71 | true realdebrid | 5636208213 4527075 | Dune.Part.Two.2024.1080p.UHD.BluRay.x265.DTS-HD.MA.7.1-YIFY
+aiostreams/78 | Uhd DolbyVision null | false alldebrid | 15974652586 12831046 | Dune.Part.Two.2024.2160p.UHD.BluRay.DoVi.P7.x264.AAC2.0-CMRG
+aiostreams/79 | Hd null Surround51 | true premiumize | 1916481630 1539343 | Dune.Part.Two.2024.Directors.Cut.720p.WEB-DL.HEVC.DD+5.1.MULTi-TEPES
+aiostreams/8 | FullHd null Surround51 | true realdebrid | 20516100726 20516100 | Dune.Part.Two.2024.1080p.WEB-DL.AV1.DTS.5.1.FRENCH-YIFY
+aiostreams/80 | Uhd null Surround71 | true premiumize | 25146707221 25146707 | Dune.Part.Two.2024.Extended.2160p.HDTV.x264.DTS-HD.MA.7.1.Hindi-BHDStudio
+aiostreams/81 | Uhd DolbyVision Surround71 | true alldebrid | 16307083022 13098059 | Dune.Part.Two.2024.2160p.BDRip.DV.AVC.DTS-HD.MA.7.1-NTb
+aiostreams/82 | FullHd Hdr10 Surround51 | true premiumize | 20325291374 20325291 | Dune.Part.Two.2024.1080p.UHD.BluRay.HDR.x265.EAC3.5.1.ENG-FLUX
+aiostreams/83 | Uhd DolbyVision null | true premiumize | 11592868120 9311541 | Dune.Part.Two.2024.2160p.WEBRip.DV.HDR10.AVC.FLAC.2.0.FRENCH-SPHD
+aiostreams/84 | FullHd null Atmos | true realdebrid | 13975374807 11225201 | Dune.Part.Two.2024.Extended.1080p.BluRay.REMUX.H265.DDP5.1.Atmos.FRENCH-SPHD
+aiostreams/85 | FullHd Hdr10 Atmos | false premiumize | 10006882996 8037657 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.HDR.H.264.TrueHD.Atmos.7.1-RARBG
+aiostreams/86 | Hd Hdr10 Surround51 | false premiumize | 1410351960 1410351 | Dune.Part.Two.2024.Directors.Cut.720p.BluRay.REMUX.HDR.x265.DD+5.1-FLUX
+aiostreams/87 | Uhd DolbyVision Atmos | true premiumize | 52994626920 42565965 | Dune.Part.Two.2024.Directors.Cut.2160p.UHD.BluRay.REMUX.DV.HDR10.AV1.DDP5.1.Atmos.ENG-NTb
+aiostreams/88 | Hd Hdr10 Surround51 | false torbox | 3840815199 3840815 | Dune.Part.Two.2024.Extended.720p.BluRay.REMUX.HDR.HEVC.DD+5.1.Hindi-FLUX
+aiostreams/89 | Hd null Surround51 | false premiumize | 3295231510 2646772 | Dune.Part.Two.2024.Unrated.720p.WEB-DL.H.264.DTS.5.1.ENG-NTb
+aiostreams/9 | FullHd null Surround51 | true realdebrid | 22080406987 17735267 | Dune.Part.Two.2024.1080p.BluRay.H.264.DD+5.1-RARBG
+comet/0 | Uhd Hdr10Plus null | true premiumize | 24239916828 19469813 | Dune.Part.Two.2024.2160p.WEB-DL.HDR10+.x264.AAC2.0.Dual.Audio-TEPES
+comet/1 | Hd Hdr10 Atmos | true premiumize | 2021184939 1623442 | Dune.Part.Two.2024.720p.BluRay.HDR.HEVC.DDP5.1.Atmos.GER-FGT
+comet/10 | null null null | false alldebrid | 3314649643 2662369 | Dune.Part.Two.2024.HDTV.H.264.FLAC.2.0-FGT
+comet/100 | Uhd DolbyVision Surround51 | true premiumize | 25194081806 20236210 | Dune.Part.Two.2024.2160p.HDTV.DoVi.P7.H.264.DD+5.1.Hindi-CMRG
+comet/101 | FullHd null null | true premiumize | 19839101023 15935021 | Dune.Part.Two.2024.Directors.Cut.1080p.WEBRip.x264.FLAC.2.0.ENG-YIFY
+comet/102 | FullHd null Surround71 | false alldebrid | 5398747699 4336344 | Dune.Part.Two.2024.Extended.1080p.BDRip.H.264.DTS-HD.MA.7.1.GER-FGT
+comet/103 | FullHd Hdr10 Atmos | true premiumize | 5975191792 4799351 | Dune.Part.Two.2024.1080p.BluRay.REMUX.HDR.HEVC.TrueHD.Atmos.7.1.ENG-SPHD
+comet/104 | Uhd DolbyVision Surround51 | false premiumize | 19436259553 15611453 | Dune.Part.Two.2024.2160p.WEB-DL.DV.AV1.DTS.5.1.Dual.Audio-CMRG
+comet/105 | FullHd null Surround51 | true alldebrid | 6266740232 5033526 | Dune.Part.Two.2024.1080p.BDRip.H265.EAC3.5.1-TEPES
+comet/106 | FullHd null Surround71 | true premiumize | 8165342641 6558508 | Dune.Part.Two.2024.Directors.Cut.1080p.UHD.BluRay.REMUX.x264.DTS-HD.MA.7.1-RARBG
+comet/107 | Uhd DolbyVision Surround51 | true premiumize | 22037727900 17700986 | Dune.Part.Two.2024.Directors.Cut.2160p.HDTV.DV.x265.EAC3.5.1.MULTi-SPHD
+comet/108 | FullHd null null | true premiumize | 6783702552 5448757 | Dune.Part.Two.2024.IMAX.1080p.BluRay.REMUX.HEVC.AAC2.0-SPHD
+comet/109 | Uhd Hdr10 Surround51 | true premiumize | 37015938 29732 | Dune.Part.Two.2024.IMAX.2160p.WEBRip.HDR.AVC.DTS.5.1.ITA.ENG-TEPES
+comet/11 | Hd Hdr10 Surround51 | true torbox | 46266905 37162 | Dune.Part.Two.2024.720p.WEB-DL.HDR.x264.DTS.5.1.MULTi-CMRG
+comet/110 | Uhd DolbyVision Surround71 | false torbox | 23364560976 18766716 | Dune.Part.Two.2024.2160p.WEB-DL.DoVi.P7.H265.DTS-HD.MA.7.1.ITA.ENG-CMRG
+comet/111 | Uhd DolbyVision Surround51 | true premiumize | 13103105744 10524583 | Dune.Part.Two.2024.Unrated.2160p.BluRay.DV.AV1.DD+5.1-FGT
+comet/112 | Uhd null Surround51 | false premiumize | 68793283400 55255649 | Dune.Part.Two.2024.IMAX.2160p.BluRay.REMUX.H265.EAC3.5.1.ITA.ENG-YIFY
+comet/113 | Sd Hdr10 null | true realdebrid | 1617065103 1298847 | Dune.Part.Two.2024.480p.BluRay.HDR.H265.AAC2.0.MULTi-CMRG
+comet/114 | FullHd null Atmos | true torbox | 24473128664 19657131 | Dune.Part.Two.2024.1080p.UHD.BluRay.x264.TrueHD.Atmos.7.1.ITA.ENG-TEPES
+comet/115 | Hd null Surround71 | false realdebrid | 47379558 38056 | Dune.Part.Two.2024.720p.BluRay.REMUX.x264.DTS-HD.MA.7.1.ITA.ENG-CMRG
+comet/116 | FullHd Hdr10 Atmos | true torbox | 6791345275 5454896 | Dune.Part.Two.2024.Extended.1080p.BluRay.REMUX.HDR.HEVC.DDP5.1.Atmos-RARBG
+comet/117 | FullHd null Atmos | true realdebrid | 17770974068 14273875 | Dune.Part.Two.2024.Extended.1080p.HDTV.HEVC.DDP5.1.Atmos.Dual.Audio-CMRG
+comet/118 | Uhd null Surround51 | false alldebrid | 13249561102 10642218 | Dune.Part.Two.2024.2160p.WEB-DL.x265.DD+5.1.Dual.Audio-FLUX
+comet/119 | Hd null Surround51 | true alldebrid | 3777440397 3034089 | Dune.Part.Two.2024.720p.UHD.BluRay.AV1.DTS.5.1.ITA.ENG-playWEB
+comet/12 | Uhd null Atmos | false alldebrid | 13218668200 10617404 | Dune.Part.Two.2024.Extended.2160p.WEBRip.x264.DDP5.1.Atmos-RARBG
+comet/13 | Uhd Hdr10Plus null | true alldebrid | 27982885118 22476213 | Dune.Part.Two.2024.2160p.UHD.BluRay.HDR10+.AVC.AAC2.0-TEPES
+comet/14 | FullHd null Surround51 | true torbox | 8377719768 6729092 | Dune.Part.Two.2024.1080p.BDRip.HEVC.DD+5.1.GER-FGT
+comet/15 | Uhd DolbyVision Atmos | true realdebrid | 18370147830 14755139 | Dune.Part.Two.2024.2160p.WEBRip.DV.HEVC.TrueHD.Atmos.7.1.MULTi-playWEB
+comet/16 | FullHd null null | false realdebrid | 23680466945 19020455 | Dune.Part.Two.2024.Directors.Cut.1080p.BluRay.REMUX.AV1.FLAC.2.0.ITA.ENG-TEPES
+comet/17 | Hd null Surround71 | true torbox | 818120915 657125 | Dune.Part.Two.2024.720p.BDRip.H265.DTS-HD.MA.7.1.FRENCH-YIFY
+comet/18 | Uhd DolbyVision Surround71 | false premiumize | 64512195635 51817025 | Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.H265.DTS-HD.MA.7.1.MULTi-BHDStudio
+comet/19 | Uhd DolbyVision Atmos | false alldebrid | 13596331697 10920748 | Dune.Part.Two.2024.Directors.Cut.2160p.UHD.BluRay.DV.x265.TrueHD.Atmos.7.1.MULTi-CMRG
+comet/2 | Hd null Surround51 | false realdebrid | 957213007 768846 | Dune.Part.Two.2024.720p.UHD.BluRay.REMUX.HEVC.DTS.5.1.Hindi-BHDStudio
+comet/20 | Uhd null Surround71 | true alldebrid | 8915924687 7161385 | Dune.Part.Two.2024.2160p.BDRip.HEVC.DTS-HD.MA.7.1.ENG-SPHD
+comet/21 | FullHd null null | false torbox | 16449973590 13212830 | Dune.Part.Two.2024.Extended.1080p.WEBRip.x264.FLAC.2.0-TEPES
+comet/22 | Uhd DolbyVision null | true realdebrid | 14582672823 11712990 | Dune.Part.Two.2024.2160p.BluRay.DoVi.P7.x265.FLAC.2.0.GER-RARBG
+comet/23 | FullHd null Atmos | true torbox | 4507631056 3620587 | Dune.Part.Two.2024.Directors.Cut.1080p.BDRip.x264.DDP5.1.Atmos.MULTi-CMRG
+comet/24 | Uhd null Atmos | false premiumize | 12676645673 10182045 | Dune.Part.Two.2024.Directors.Cut.2160p.UHD.BluRay.x264.DDP5.1.Atmos.MULTi-YIFY
+comet/25 | Uhd DolbyVision Surround51 | false torbox | 19927776964 16006247 | Dune.Part.Two.2024.2160p.HDTV.DV.HDR10.x264.DTS.5.1.Hindi-playWEB
+comet/26 | FullHd null Atmos | true premiumize | 13056953139 10487513 | Dune.Part.Two.2024.Extended.1080p.BluRay.REMUX.AVC.TrueHD.Atmos.7.1.Dual.Audio-YIFY
+comet/27 | Uhd null Surround51 | true premiumize | 11386963841 9146156 | Dune.Part.Two.2024.Extended.2160p.WEBRip.H.264.EAC3.5.1.ITA.ENG-CMRG
+comet/28 | FullHd null null | false alldebrid | 24080875500 19342069 | Dune.Part.Two.2024.1080p.BDRip.H265.AAC2.0.GER-FLUX
+comet/29 | FullHd Hdr10 Surround71 | true torbox | 19023210323 15279687 | Dune.Part.Two.2024.Unrated.1080p.BluRay.REMUX.HDR.H265.DTS-HD.MA.7.1-TEPES
+comet/3 | FullHd null Surround51 | true torbox | 15107585665 12134607 | Dune.Part.Two.2024.1080p.WEBRip.H265.DD+5.1.FRENCH-CMRG
+comet/30 | Uhd null Surround71 | false realdebrid | 15034699742 12076064 | Dune.Part.Two.2024.2160p.HDTV.H265.DTS-HD.MA.7.1.Dual.Audio-YIFY
+comet/31 | Hd null null | true realdebrid | 2358507366 1894383 | Dune.Part.Two.2024.IMAX.720p.WEBRip.H.264.FLAC.2.0.ENG-FGT
+comet/32 | Hd null Surround71 | true realdebrid | 1533024354 1231345 | Dune.Part.Two.2024.720p.BDRip.AV1.DTS-HD.MA.7.1.ENG-YIFY
+comet/33 | Uhd Hdr10Plus Surround51 | true torbox | 92797797562 74536384 | Dune.Part.Two.2024.IMAX.2160p.UHD.BluRay.REMUX.HDR10+.HEVC.DD+5.1.GER-FGT
+comet/34 | FullHd null null | false torbox | 23987138335 19266778 | Dune.Part.Two.2024.Extended.1080p.WEBRip.HEVC.FLAC.2.0.GER-RARBG
+comet/35 | FullHd null Surround51 | true premiumize | 7667001593 6158234 | Dune.Part.Two.2024.1080p.UHD.BluRay.HEVC.DD+5.1-FGT
+comet/36 | FullHd null Surround51 | true premiumize | 12506716908 10045556 | Dune.Part.Two.2024.Extended.1080p.WEB-DL.x265.EAC3.5.1.Dual.Audio-FGT
+comet/37 | FullHd Hdr10 Atmos | true alldebrid | 19480435732 15646936 | Dune.Part.Two.2024.Unrated.1080p.HDTV.HDR.H265.TrueHD.Atmos.7.1.Hindi-CMRG
+comet/38 | FullHd null Atmos | true realdebrid | 6680297062 5365700 | Dune.Part.Two.2024.Unrated.1080p.BluRay.x265.TrueHD.Atmos.7.1.Hindi-SPHD
+comet/39 | Uhd null Surround51 | false realdebrid | 22734340639 18260515 | Dune.Part.Two.2024.2160p.WEBRip.AV1.DD+5.1.GER-RARBG
+comet/4 | Uhd Hdr10 Surround51 | false alldebrid | 19583122575 15729416 | Dune.Part.Two.2024.2160p.HDTV.HDR.AV1.DTS.5.1.MULTi-FLUX
+comet/40 | FullHd null Surround51 | false alldebrid | 18972520511 15238972 | Dune.Part.Two.2024.IMAX.1080p.BluRay.AVC.DTS.5.1.MULTi-playWEB
+comet/41 | Hd null Atmos | true premiumize | 1914840393 1538024 | Dune.Part.Two.2024.Unrated.720p.BluRay.REMUX.AVC.TrueHD.Atmos.7.1.ITA.ENG-YIFY
+comet/42 | FullHd Hdr10 Surround51 | false alldebrid | 19921506682 16001210 | Dune.Part.Two.2024.Directors.Cut.1080p.HDTV.HDR.H.264.EAC3.5.1-BHDStudio
+comet/43 | Uhd null Surround51 | false torbox | 52506521444 42173913 | Dune.Part.Two.2024.Extended.2160p.UHD.BluRay.REMUX.H265.DTS.5.1-BHDStudio
+comet/44 | Uhd null Surround51 | false alldebrid | 18161372294 14587448 | Dune.Part.Two.2024.Unrated.2160p.WEBRip.x264.EAC3.5.1.ITA.ENG-CMRG
+comet/45 | Hd Hdr10 Surround71 | false realdebrid | 1668583617 1340228 | Dune.Part.Two.2024.720p.WEB-DL.HDR.x264.DTS-HD.MA.7.1-TEPES
+comet/46 | Uhd null Surround51 | false torbox | 16251733288 13053601 | Dune.Part.Two.2024.2160p.BDRip.AVC.EAC3.5.1.ENG-FLUX
+comet/47 | null null Surround51 | true premiumize | 2882684235 2315409 | Dune.Part.Two.2024.WEBRip.HEVC.DTS.5.1-TEPES
+comet/48 | Hd null null | false alldebrid | 42881841 34443 | Dune.Part.Two.2024.720p.UHD.BluRay.HEVC.FLAC.2.0-CMRG
+comet/49 | Hd null Atmos | true torbox | 3163835700 2541233 | Dune.Part.Two.2024.IMAX.720p.BluRay.HEVC.TrueHD.Atmos.7.1.Dual.Audio-FGT
+comet/5 | FullHd null Surround71 | true alldebrid | 9479310461 7613904 | Dune.Part.Two.2024.1080p.BluRay.AVC.DTS-HD.MA.7.1.Dual.Audio-SPHD
+comet/50 | Uhd null Atmos | true realdebrid | 26209926734 21052150 | Dune.Part.Two.2024.Unrated.2160p.BDRip.H.264.TrueHD.Atmos.7.1-RARBG
+comet/51 | null Hdr10 Atmos | false torbox | 1309060270 1051454 | Dune.Part.Two.2024.IMAX.WEB-DL.HDR.AVC.TrueHD.Atmos.7.1.MULTi-RARBG
+comet/52 | Uhd Hdr10 Atmos | true realdebrid | 589118469 473188 | Dune.Part.Two.2024.IMAX.UHD.BluRay.REMUX.HDR.AVC.DDP5.1.Atmos.MULTi-BHDStudio
+comet/53 | Uhd null Surround71 | true realdebrid | 24907047622 20005661 | Dune.Part.Two.2024.IMAX.2160p.HDTV.H.264.DTS-HD.MA.7.1.ENG-RARBG
+comet/54 | Uhd DolbyVision null | false realdebrid | 78587268655 63122304 | Dune.Part.Two.2024.IMAX.2160p.UHD.BluRay.REMUX.DV.HDR10.AV1.FLAC.2.0.GER-BHDStudio
+comet/55 | Hd Hdr10 Surround51 | false alldebrid | 2633485949 2115250 | Dune.Part.Two.2024.IMAX.720p.BluRay.HDR.H265.DTS.5.1.Hindi-SPHD
+comet/56 | Uhd Hdr10Plus Surround71 | true realdebrid | 25648182352 20600950 | Dune.Part.Two.2024.2160p.UHD.BluRay.HDR10+.H265.DTS-HD.MA.7.1.ITA.ENG-RARBG
+comet/57 | FullHd Hdr10 Surround51 | true torbox | 10509316296 8441218 | Dune.Part.Two.2024.1080p.WEBRip.HDR.x264.DTS.5.1.FRENCH-RARBG
+comet/58 | Uhd null Surround71 | true premiumize | 9888121895 7942267 | Dune.Part.Two.2024.IMAX.2160p.HDTV.AV1.DTS-HD.MA.7.1.Hindi-FLUX
+comet/59 | FullHd null Surround71 | false torbox | 11667043307 9371119 | Dune.Part.Two.2024.1080p.WEB-DL.AVC.DTS-HD.MA.7.1-playWEB
+comet/6 | FullHd null Surround51 | true premiumize | 11241959411 9029686 | Dune.Part.Two.2024.1080p.UHD.BluRay.AVC.EAC3.5.1.Dual.Audio-CMRG
+comet/60 | Uhd DolbyVision Surround71 | true premiumize | 24716855967 19852896 | Dune.Part.Two.2024.2160p.BluRay.DV.HDR10.AVC.DTS-HD.MA.7.1-playWEB
+comet/61 | Sd null Surround71 | true alldebrid | 3215455971 2582696 | Dune.Part.Two.2024.480p.WEBRip.HEVC.DTS-HD.MA.7.1-YIFY
+comet/62 | Uhd DolbyVision Surround51 | true alldebrid | 11487212094 9226676 | Dune.Part.Two.2024.IMAX.2160p.BluRay.DoVi.P7.x264.DD+5.1.GER-playWEB
+comet/63 | Uhd DolbyVision null | true torbox | 23480078732 18859501 | Dune.Part.Two.2024.2160p.HDTV.DV.x264.FLAC.2.0-SPHD
+comet/64 | FullHd Hdr10 Atmos | true alldebrid | 8829830679 7092233 | Dune.Part.Two.2024.Unrated.1080p.BluRay.REMUX.HDR.x264.DDP5.1.Atmos.GER-SPHD
+comet/65 | FullHd null Surround51 | true alldebrid | 49119419 39453 | Dune.Part.Two.2024.Directors.Cut.1080p.BDRip.H265.DD+5.1.ITA.ENG-FGT
+comet/66 | Hd Hdr10 null | true premiumize | 1550462748 1245352 | Dune.Part.Two.2024.720p.BDRip.HDR.AV1.AAC2.0.Hindi-YIFY
+comet/67 | FullHd Hdr10 Surround51 | true realdebrid | 16410405138 13181048 | Dune.Part.Two.2024.1080p.WEBRip.HDR.H.264.DD+5.1.GER-NTb
+comet/68 | FullHd null Surround71 | true realdebrid | 5293982746 4252195 | Dune.Part.Two.2024.Unrated.1080p.UHD.BluRay.REMUX.AVC.DTS-HD.MA.7.1-RARBG
+comet/69 | FullHd Hdr10 Surround51 | false premiumize | 15216585094 12222157 | Dune.Part.Two.2024.1080p.WEBRip.HDR.H.264.DTS.5.1-SPHD
+comet/7 | FullHd null Surround71 | true torbox | 12150133999 9759144 | Dune.Part.Two.2024.1080p.UHD.BluRay.x265.DTS-HD.MA.7.1-FLUX
+comet/70 | FullHd null Atmos | false realdebrid | 9794274457 7866887 | Dune.Part.Two.2024.Unrated.1080p.BluRay.AVC.DDP5.1.Atmos.Dual.Audio-FGT
+comet/71 | FullHd null Surround51 | true realdebrid | 16070024697 12907650 | Dune.Part.Two.2024.Extended.1080p.BluRay.AV1.DD+5.1-TEPES
+comet/72 | FullHd null Surround51 | false alldebrid | 8720217825 7004191 | Dune.Part.Two.2024.1080p.WEBRip.AVC.EAC3.5.1-TEPES
+comet/73 | FullHd null Surround51 | true torbox | 4653203204 3737513 | Dune.Part.Two.2024.Directors.Cut.1080p.BluRay.REMUX.H265.DD+5.1.Hindi-playWEB
+comet/74 | FullHd null Atmos | false alldebrid | 3876933930 3114003 | Dune.Part.Two.2024.IMAX.1080p.UHD.BluRay.AVC.TrueHD.Atmos.7.1.FRENCH-YIFY
+comet/75 | FullHd null null | true realdebrid | 1520098714 1220963 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.AV1.FLAC.2.0-CMRG
+comet/76 | Hd Hdr10 Atmos | false realdebrid | 3610642808 2900115 | Dune.Part.Two.2024.720p.BDRip.HDR.x264.TrueHD.Atmos.7.1.ITA.ENG-YIFY
+comet/77 | Uhd DolbyVision Surround51 | true premiumize | 27860246 22378 | Dune.Part.Two.2024.Unrated.2160p.BDRip.DV.HDR10.x264.DD+5.1.Hindi-YIFY
+comet/78 | Uhd null null | true torbox | 82423078378 66203276 | Dune.Part.Two.2024.IMAX.2160p.UHD.BluRay.REMUX.AVC.AAC2.0.GER-TEPES
+comet/79 | Uhd null Atmos | true alldebrid | 9116331382 7322355 | Dune.Part.Two.2024.IMAX.2160p.HDTV.H.264.DDP5.1.Atmos-TEPES
+comet/8 | Uhd Hdr10 Surround71 | true alldebrid | 17579237680 14119870 | Dune.Part.Two.2024.IMAX.2160p.BluRay.HDR.x264.DTS-HD.MA.7.1-YIFY
+comet/80 | Uhd Hdr10 null | true alldebrid | 18033115500 14484430 | Dune.Part.Two.2024.Extended.2160p.UHD.BluRay.HDR.AV1.AAC2.0.Hindi-CMRG
+comet/81 | Sd null Atmos | true alldebrid | 3810845012 3060920 | Dune.Part.Two.2024.Directors.Cut.480p.UHD.BluRay.x264.DDP5.1.Atmos.ENG-NTb
+comet/82 | Uhd DolbyVision Atmos | true premiumize | 10617915241 8528446 | Dune.Part.Two.2024.2160p.BluRay.DoVi.P7.x264.DDP5.1.Atmos-playWEB
+comet/83 | FullHd null Surround51 | false realdebrid | 8352191791 6708588 | Dune.Part.Two.2024.Directors.Cut.1080p.WEB-DL.x264.DTS.5.1.ITA.ENG-SPHD
+comet/84 | FullHd Hdr10 Surround51 | false premiumize | 23753553892 19079160 | Dune.Part.Two.2024.1080p.WEBRip.HDR.H.264.DD+5.1-FLUX
+comet/85 | Hd null Atmos | true premiumize | 1076729469 864843 | Dune.Part.Two.2024.Directors.Cut.720p.WEB-DL.H265.TrueHD.Atmos.7.1.GER-YIFY
+comet/86 | Uhd Hdr10Plus null | true realdebrid | 23624800075 18975743 | Dune.Part.Two.2024.2160p.BluRay.HDR10+.H.264.AAC2.0-TEPES
+comet/87 | Sd Hdr10 Surround51 | true alldebrid | 3365636566 2703323 | Dune.Part.Two.2024.Unrated.480p.WEBRip.HDR.AV1.DD+5.1.ENG-FLUX
+comet/88 | FullHd null Surround51 | true realdebrid | 17205187547 13819428 | Dune.Part.Two.2024.Directors.Cut.1080p.BluRay.AVC.DD+5.1.ITA.ENG-RARBG
+comet/89 | Hd null null | true torbox | 1808477815 1452593 | Dune.Part.Two.2024.Unrated.720p.UHD.BluRay.REMUX.HEVC.FLAC.2.0.Hindi-RARBG
+comet/9 | FullHd null Surround51 | true torbox | 19226425014 15442912 | Dune.Part.Two.2024.Extended.1080p.BDRip.x265.DTS.5.1.FRENCH-SPHD
+comet/90 | FullHd null null | true premiumize | 3013997103 2420881 | Dune.Part.Two.2024.IMAX.1080p.UHD.BluRay.AVC.FLAC.2.0-RARBG
+comet/91 | Hd null Atmos | true premiumize | 2481880004 1993478 | Dune.Part.Two.2024.Extended.720p.UHD.BluRay.REMUX.x264.DDP5.1.Atmos.Hindi-RARBG
+comet/92 | FullHd null Surround51 | false premiumize | 10348433928 8311995 | Dune.Part.Two.2024.Unrated.1080p.UHD.BluRay.REMUX.HEVC.EAC3.5.1.MULTi-TEPES
+comet/93 | Hd Hdr10 null | true alldebrid | 1561797416 1254456 | Dune.Part.Two.2024.720p.HDTV.HDR.H265.AAC2.0.Dual.Audio-BHDStudio
+comet/94 | FullHd Hdr10 Surround51 | true premiumize | 24314938400 19530071 | Dune.Part.Two.2024.IMAX.1080p.BDRip.HDR.AV1.DTS.5.1-FLUX
+comet/95 | Hd null Surround51 | true alldebrid | 3656168546 2936682 | Dune.Part.Two.2024.Directors.Cut.720p.BluRay.x264.DTS.5.1.GER-CMRG
+comet/96 | Uhd DolbyVision Atmos | false alldebrid | 14782728148 11873677 | Dune.Part.Two.2024.2160p.BDRip.DV.x265.DDP5.1.Atmos.Hindi-playWEB
+comet/97 | Hd null Surround51 | true premiumize | 2285715062 1835916 | Dune.Part.Two.2024.720p.BluRay.REMUX.x265.EAC3.5.1.GER-BHDStudio
+comet/98 | FullHd null Atmos | true torbox | 8439360897 6778603 | Dune.Part.Two.2024.Directors.Cut.1080p.UHD.BluRay.x265.TrueHD.Atmos.7.1-FLUX
+comet/99 | Uhd null Surround71 | true alldebrid | 28907085513 23218543 | Dune.Part.Two.2024.2160p.WEBRip.AVC.DTS-HD.MA.7.1-TEPES
+stremthru/0 | Uhd DolbyVision Surround51 | true realdebrid | 27662537890 22218906 | Dune.Part.Two.2024.2160p.HDTV.DV.x265.EAC3.5.1.MULTi-NTb
+stremthru/1 | null Hdr10 Surround51 | false realdebrid | 3348295591 2689394 | Dune.Part.Two.2024.Directors.Cut.HDTV.HDR.x264.DD+5.1.Hindi-RARBG
+stremthru/10 | FullHd null Atmos | true torbox | 22309555237 17919321 | Dune.Part.Two.2024.1080p.BDRip.AV1.DDP5.1.Atmos.GER-NTb
+stremthru/11 | Sd null Surround71 | true premiumize | 787030053 632153 | Dune.Part.Two.2024.Extended.480p.WEB-DL.x264.DTS-HD.MA.7.1-BHDStudio
+stremthru/12 | Uhd null Atmos | true alldebrid | 27293598823 21922569 | Dune.Part.Two.2024.Extended.2160p.WEB-DL.AV1.TrueHD.Atmos.7.1.Dual.Audio-CMRG
+stremthru/13 | FullHd null Surround51 | true torbox | 11895043127 9554252 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.AV1.EAC3.5.1-FLUX
+stremthru/15 | Uhd null Atmos | true alldebrid | 21808220744 17516643 | Dune.Part.Two.2024.Unrated.2160p.WEB-DL.HEVC.TrueHD.Atmos.7.1-NTb
+stremthru/16 | FullHd null Atmos | false realdebrid | 13288848753 10673774 | Dune.Part.Two.2024.1080p.HDTV.AV1.TrueHD.Atmos.7.1-CMRG
+stremthru/17 | FullHd null null | true torbox | 15503042379 12452243 | Dune.Part.Two.2024.Directors.Cut.1080p.WEBRip.H.264.AAC2.0.ENG-TEPES
+stremthru/18 | null null Surround51 | true torbox | 3701724400 2973273 | Dune.Part.Two.2024.Directors.Cut.HDTV.H265.DTS.5.1.ENG-BHDStudio
+stremthru/19 | Hd null null | true realdebrid | 3816316868 3065315 | Dune.Part.Two.2024.720p.WEBRip.H.264.FLAC.2.0.ITA.ENG-CMRG
+stremthru/2 | Uhd null Surround51 | true torbox | 64229551219 51590001 | Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.H265.DTS.5.1.FRENCH-CMRG
+stremthru/20 | Uhd null Atmos | false premiumize | 13983488838 11231718 | Dune.Part.Two.2024.2160p.WEBRip.AVC.DDP5.1.Atmos-FLUX
+stremthru/21 | Uhd DolbyVision Surround71 | true alldebrid | 12817918511 10295517 | Dune.Part.Two.2024.2160p.WEB-DL.DV.AV1.DTS-HD.MA.7.1-NTb
+stremthru/22 | Uhd Hdr10 Surround71 | false realdebrid | 14932438733 11993927 | Dune.Part.Two.2024.Extended.2160p.UHD.BluRay.HDR.AV1.DTS-HD.MA.7.1.ENG-FGT
+stremthru/23 | Uhd null Surround71 | false premiumize | 76262631442 61255126 | Dune.Part.Two.2024.IMAX.2160p.BluRay.REMUX.H.264.DTS-HD.MA.7.1.GER-CMRG
+stremthru/24 | FullHd null Atmos | true premiumize | 16797180409 13491711 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.AV1.DDP5.1.Atmos.Dual.Audio-playWEB
+stremthru/25 | FullHd Hdr10 Surround71 | true alldebrid | 10552506039 8475908 | Dune.Part.Two.2024.IMAX.1080p.BluRay.REMUX.HDR.H265.DTS-HD.MA.7.1.GER-NTb
+stremthru/26 | Uhd DolbyVision null | true torbox | 19784385479 15891073 | Dune.Part.Two.2024.2160p.BDRip.DV.x264.FLAC.2.0.GER-playWEB
+stremthru/27 | FullHd null Surround51 | false premiumize | 3458142851 2777625 | Dune.Part.Two.2024.1080p.BluRay.REMUX.H.264.DD+5.1.FRENCH-YIFY
+stremthru/29 | Hd null Atmos | false premiumize | 660021778 530138 | Dune.Part.Two.2024.IMAX.720p.WEBRip.AVC.DDP5.1.Atmos-NTb
+stremthru/3 | Uhd Hdr10Plus null | false realdebrid | 17245067187 13851460 | Dune.Part.Two.2024.2160p.WEBRip.HDR10+.H265.AAC2.0.FRENCH-CMRG
+stremthru/30 | Uhd DolbyVision Atmos | false alldebrid | 10062850904 8082611 | Dune.Part.Two.2024.Extended.2160p.BDRip.DV.H.264.DDP5.1.Atmos-RARBG
+stremthru/31 | Uhd Hdr10Plus null | false alldebrid | 29449164596 23653947 | Dune.Part.Two.2024.Directors.Cut.2160p.UHD.BluRay.HDR10+.AV1.FLAC.2.0.Dual.Audio-YIFY
+stremthru/32 | Uhd null Atmos | true realdebrid | 17866464861 14350574 | Dune.Part.Two.2024.2160p.WEBRip.AVC.TrueHD.Atmos.7.1.Dual.Audio-TEPES
+stremthru/33 | Uhd DolbyVision null | true torbox | 15446361369 12406716 | Dune.Part.Two.2024.2160p.UHD.BluRay.DoVi.P7.x264.FLAC.2.0.Hindi-TEPES
+stremthru/34 | Hd null Surround71 | false realdebrid | 558192867 448348 | Dune.Part.Two.2024.Extended.720p.WEB-DL.AV1.DTS-HD.MA.7.1.Dual.Audio-CMRG
+stremthru/35 | Sd null Surround51 | false torbox | 2126980619 1708418 | Dune.Part.Two.2024.480p.BluRay.x264.DD+5.1.Dual.Audio-FLUX
+stremthru/36 | Uhd null Atmos | true realdebrid | 45109156303 36232254 | Dune.Part.Two.2024.2160p.BluRay.REMUX.AV1.DDP5.1.Atmos.ENG-FLUX
+stremthru/37 | FullHd null null | false premiumize | 6730369574 5405919 | Dune.Part.Two.2024.Unrated.1080p.BluRay.AV1.FLAC.2.0.Dual.Audio-playWEB
+stremthru/38 | FullHd null Surround51 | true premiumize | 21610320825 17357687 | Dune.Part.Two.2024.1080p.BDRip.x264.EAC3.5.1.GER-playWEB
+stremthru/39 | FullHd null Atmos | false alldebrid | 14400405797 11566591 | Dune.Part.Two.2024.IMAX.1080p.BDRip.AVC.TrueHD.Atmos.7.1.Hindi-TEPES
+stremthru/4 | FullHd null Atmos | false alldebrid | 10764897102 8646504 | Dune.Part.Two.2024.Unrated.1080p.UHD.BluRay.REMUX.H265.DDP5.1.Atmos.ENG-NTb
+stremthru/40 | FullHd null Surround51 | true realdebrid | 4625140987 3714973 | Dune.Part.Two.2024.IMAX.1080p.HDTV.x265.DD+5.1.GER-BHDStudio
+stremthru/42 | FullHd Hdr10 Atmos | false alldebrid | 10968496480 8810037 | Dune.Part.Two.2024.Unrated.1080p.WEB-DL.HDR.x264.DDP5.1.Atmos.ITA.ENG-CMRG
+stremthru/43 | Hd null Surround51 | false realdebrid | 3237124188 2600100 | Dune.Part.Two.2024.Unrated.720p.BluRay.REMUX.x265.DTS.5.1-RARBG
+stremthru/44 | FullHd null Surround71 | true torbox | 6273200785 5038715 | Dune.Part.Two.2024.1080p.WEB-DL.HEVC.DTS-HD.MA.7.1.Hindi-FGT
+stremthru/45 | FullHd Hdr10 Surround51 | false torbox | 19540184514 15694927 | Dune.Part.Two.2024.IMAX.1080p.WEB-DL.HDR.x264.DTS.5.1.Hindi-YIFY
+stremthru/46 | FullHd null null | false torbox | 24724352652 19858918 | Dune.Part.Two.2024.1080p.WEBRip.H.264.AAC2.0.FRENCH-TEPES
+stremthru/47 | FullHd null Surround51 | true alldebrid | 12918641890 10376419 | Dune.Part.Two.2024.1080p.BluRay.REMUX.H265.DD+5.1.ITA.ENG-TEPES
+stremthru/48 | Uhd Hdr10Plus Surround51 | true premiumize | 15736781196 12639985 | Dune.Part.Two.2024.2160p.UHD.BluRay.HDR10+.HEVC.EAC3.5.1-NTb
+stremthru/49 | Uhd DolbyVision Atmos | true premiumize | 92868136524 74592881 | Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DoVi.P7.AVC.TrueHD.Atmos.7.1.MULTi-FLUX
+stremthru/50 | FullHd null null | true alldebrid | 14161975145 11375080 | Dune.Part.Two.2024.IMAX.1080p.BluRay.REMUX.x264.FLAC.2.0.Dual.Audio-FLUX
+stremthru/51 | FullHd null Atmos | true realdebrid | 1654560566 1328964 | Dune.Part.Two.2024.1080p.WEB-DL.H.264.TrueHD.Atmos.7.1.Dual.Audio-NTb
+stremthru/52 | Uhd null Atmos | true alldebrid | 2996916094 2407162 | Dune.Part.Two.2024.UHD.BluRay.REMUX.AVC.DDP5.1.Atmos-NTb
+stremthru/53 | FullHd null Atmos | true torbox | 14492194148 11640317 | Dune.Part.Two.2024.Unrated.1080p.WEBRip.AVC.TrueHD.Atmos.7.1-RARBG
+stremthru/54 | null Hdr10 null | false premiumize | 3924389279 3152120 | Dune.Part.Two.2024.HDTV.HDR.AVC.AAC2.0.MULTi-NTb
+stremthru/55 | FullHd null Surround51 | false alldebrid | 22779151829 18296507 | Dune.Part.Two.2024.Extended.1080p.HDTV.x264.DD+5.1.ITA.ENG-playWEB
+stremthru/56 | FullHd Hdr10 null | true torbox | 19410783266 15590991 | Dune.Part.Two.2024.1080p.BluRay.HDR.x265.AAC2.0.MULTi-YIFY
+stremthru/57 | Sd null Surround51 | true premiumize | 3210948831 2579075 | Dune.Part.Two.2024.Extended.480p.WEBRip.H.264.DD+5.1.ITA.ENG-playWEB
+stremthru/58 | FullHd null Atmos | false premiumize | 20448336971 16424367 | Dune.Part.Two.2024.Extended.1080p.UHD.BluRay.REMUX.H.264.DDP5.1.Atmos.GER-RARBG
+stremthru/59 | Hd null Surround51 | false alldebrid | 7866304 6318 | Dune.Part.Two.2024.Extended.720p.UHD.BluRay.H265.DD+5.1.MULTi-playWEB
+stremthru/6 | Uhd Hdr10Plus null | true premiumize | 62952173861 50563995 | Dune.Part.Two.2024.2160p.BluRay.REMUX.HDR10+.H.264.FLAC.2.0.MULTi-CMRG
+stremthru/60 | Uhd null Atmos | false premiumize | 24511516528 19687965 | Dune.Part.Two.2024.Unrated.2160p.HDTV.AVC.TrueHD.Atmos.7.1.MULTi-BHDStudio
+stremthru/61 | FullHd null Atmos | false torbox | 12893422 10356 | Dune.Part.Two.2024.1080p.WEB-DL.AVC.DDP5.1.Atmos.FRENCH-FLUX
+stremthru/62 | FullHd null Atmos | false realdebrid | 6071793525 4876943 | Dune.Part.Two.2024.Directors.Cut.1080p.UHD.BluRay.REMUX.HEVC.DDP5.1.Atmos-CMRG
+stremthru/63 | Uhd Hdr10 Surround51 | false premiumize | 12454800870 10003856 | Dune.Part.Two.2024.2160p.WEB-DL.HDR.H265.DD+5.1.ITA.ENG-SPHD
+stremthru/64 | FullHd null null | true alldebrid | 21428970203 17212024 | Dune.Part.Two.2024.1080p.BDRip.AVC.AAC2.0.GER-CMRG
+stremthru/66 | FullHd null Surround71 | false realdebrid | 5458208265 4384103 | Dune.Part.Two.2024.Unrated.1080p.WEBRip.x265.DTS-HD.MA.7.1.ITA.ENG-SPHD
+stremthru/67 | null null null | false realdebrid | 3894526924 3128134 | Dune.Part.Two.2024.IMAX.BluRay.AVC.FLAC.2.0-TEPES
+stremthru/68 | Hd null Atmos | false premiumize | 1889123624 1517368 | Dune.Part.Two.2024.Extended.720p.UHD.BluRay.REMUX.AVC.TrueHD.Atmos.7.1.GER-TEPES
+stremthru/69 | Uhd DolbyVision Surround51 | false premiumize | 23925539292 19217301 | Dune.Part.Two.2024.2160p.HDTV.DV.HDR10.AVC.DD+5.1-YIFY
+stremthru/7 | Hd Hdr10 Atmos | false torbox | 1918452580 1540926 | Dune.Part.Two.2024.720p.BluRay.REMUX.HDR.x265.DDP5.1.Atmos.ENG-playWEB
+stremthru/70 | FullHd null Surround51 | true alldebrid | 17276540096 13876739 | Dune.Part.Two.2024.1080p.WEB-DL.HEVC.DTS.5.1.MULTi-NTb
+stremthru/71 | Uhd Hdr10 Atmos | false alldebrid | 8781456007 7053378 | Dune.Part.Two.2024.Extended.2160p.BDRip.HDR.x264.DDP5.1.Atmos.ENG-YIFY
+stremthru/72 | FullHd Hdr10 Surround51 | true realdebrid | 1893424466 1520823 | Dune.Part.Two.2024.1080p.WEB-DL.HDR.AV1.DTS.5.1.ENG-NTb
+stremthru/73 | Uhd DolbyVision null | false alldebrid | 11920268227 9574513 | Dune.Part.Two.2024.2160p.BDRip.DoVi.P7.x264.AAC2.0.GER-CMRG
+stremthru/74 | Hd null Surround51 | true torbox | 2758802028 2215905 | Dune.Part.Two.2024.720p.WEB-DL.AV1.DTS.5.1.ENG-SPHD
+stremthru/75 | Uhd Hdr10Plus null | false realdebrid | 88357295204 70969715 | Dune.Part.Two.2024.2160p.BluRay.REMUX.HDR10+.AV1.FLAC.2.0.ITA.ENG-TEPES
+stremthru/76 | Hd Hdr10 null | true alldebrid | 1240076250 996045 | Dune.Part.Two.2024.720p.UHD.BluRay.HDR.AV1.FLAC.2.0.FRENCH-TEPES
+stremthru/77 | FullHd null Surround51 | false torbox | 16226839951 13033606 | Dune.Part.Two.2024.1080p.UHD.BluRay.AVC.EAC3.5.1.ITA.ENG-BHDStudio
+stremthru/78 | FullHd null Surround51 | false premiumize | 3896165793 3129450 | Dune.Part.Two.2024.1080p.UHD.BluRay.x265.DD+5.1.ENG-TEPES
+stremthru/79 | Hd null Surround51 | false torbox | 3858700471 3099358 | Dune.Part.Two.2024.720p.WEBRip.HEVC.DTS.5.1.ENG-CMRG
+stremthru/8 | Uhd null null | true premiumize | 23086542136 18543407 | Dune.Part.Two.2024.2160p.WEB-DL.H.264.AAC2.0-FLUX
+stremthru/80 | Uhd Hdr10Plus Atmos | false alldebrid | 18857311794 15146435 | Dune.Part.Two.2024.2160p.BDRip.HDR10+.H.264.TrueHD.Atmos.7.1.FRENCH-FGT
+stremthru/81 | Uhd DolbyVision Atmos | true premiumize | 11740666244 9430254 | Dune.Part.Two.2024.2160p.BDRip.DoVi.P7.x265.TrueHD.Atmos.7.1.FRENCH-NTb
+stremthru/82 | FullHd Hdr10 Atmos | true premiumize | 7833900584 6292290 | Dune.Part.Two.2024.Unrated.1080p.HDTV.HDR.HEVC.DDP5.1.Atmos.FRENCH-YIFY
+stremthru/83 | Uhd DolbyVision Surround51 | true premiumize | 63195065493 50759089 | Dune.Part.Two.2024.Extended.2160p.UHD.BluRay.REMUX.DoVi.P7.AVC.DD+5.1-CMRG
+stremthru/84 | FullHd null Atmos | true alldebrid | 19240263139 15454027 | Dune.Part.Two.2024.Directors.Cut.1080p.WEB-DL.H265.DDP5.1.Atmos.Dual.Audio-BHDStudio
+stremthru/85 | FullHd null null | false torbox | 12385053167 9947834 | Dune.Part.Two.2024.Unrated.1080p.WEBRip.HEVC.AAC2.0.GER-playWEB
+stremthru/86 | Uhd null Surround71 | true realdebrid | 80026645243 64278430 | Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.AVC.DTS-HD.MA.7.1.Dual.Audio-BHDStudio
+stremthru/87 | Uhd null null | true alldebrid | 11167628782 8969983 | Dune.Part.Two.2024.Directors.Cut.2160p.UHD.BluRay.HEVC.AAC2.0.Hindi-BHDStudio
+stremthru/88 | Hd null Surround51 | false torbox | 2580377923 2072593 | Dune.Part.Two.2024.Directors.Cut.720p.WEBRip.H.264.DTS.5.1.FRENCH-NTb
+stremthru/89 | FullHd null Surround51 | true realdebrid | 14440144250 11598509 | Dune.Part.Two.2024.1080p.HDTV.AVC.DD+5.1.FRENCH-BHDStudio
+stremthru/9 | Uhd DolbyVision Surround51 | false alldebrid | 23917660550 19210972 | Dune.Part.Two.2024.2160p.BluRay.DV.HDR10.H265.EAC3.5.1.MULTi-TEPES
+torrentio/0 | FullHd Hdr10 Atmos | false torbox | 12900000000 10361446 | Dune.Part.Two.2024.1080p.WEBRip.HDR.x265.TrueHD.Atmos.7.1-FLUX
+torrentio/1 | FullHd Hdr10 Atmos | true realdebrid | 4900000000 3935743 | Dune.Part.Two.2024.Extended.1080p.HDTV.HDR.x264.TrueHD.Atmos.7.1.GER-playWEB
+torrentio/10 | FullHd null null | true realdebrid | 22900000000 18393574 | Dune.Part.Two.2024.IMAX.1080p.UHD.BluRay.x264.FLAC.2.0.Hindi-CMRG
+torrentio/11 | FullHd null Atmos | true premiumize | 11800000000 9477912 | Dune.Part.Two.2024.1080p.HDTV.AVC.DDP5.1.Atmos-NTb
+torrentio/12 | Uhd Hdr10 Surround71 | true premiumize | 17200000000 13815261 | Dune.Part.Two.2024.2160p.BDRip.HDR.AVC.DTS-HD.MA.7.1-YIFY
+torrentio/13 | null null Surround51 | false alldebrid | 1200000000 963855 | Dune.Part.Two.2024.WEBRip.AV1.DD+5.1.ENG-playWEB
+torrentio/14 | FullHd null null | true alldebrid | 20800000000 16706827 | Dune.Part.Two.2024.Unrated.1080p.WEBRip.HEVC.FLAC.2.0.MULTi-FLUX
+torrentio/15 | Hd null null | false realdebrid | 2500000000 2008032 | Dune.Part.Two.2024.IMAX.720p.BDRip.AV1.FLAC.2.0.Dual.Audio-FLUX
+torrentio/16 | Hd Hdr10 Surround51 | true torbox | 43000000 34538 | Dune.Part.Two.2024.720p.BluRay.REMUX.HDR.H.264.DTS.5.1.FRENCH-playWEB
+torrentio/17 | Uhd DolbyVision Surround51 | false torbox | 15600000000 12530120 | Dune.Part.Two.2024.Unrated.2160p.WEBRip.DV.HEVC.DD+5.1.MULTi-playWEB
+torrentio/18 | FullHd null Surround71 | true torbox | 21800000000 17510040 | Dune.Part.Two.2024.1080p.HDTV.H.264.DTS-HD.MA.7.1-FGT
+torrentio/19 | FullHd null Atmos | true alldebrid | 17700000000 14216867 | Dune.Part.Two.2024.Extended.1080p.BDRip.x264.TrueHD.Atmos.7.1.ENG-playWEB
+torrentio/2 | Uhd Hdr10 Atmos | true alldebrid | 74400000000 59759036 | Dune.Part.Two.2024.Directors.Cut.2160p.BluRay.REMUX.HDR.H.264.DDP5.1.Atmos-YIFY
+torrentio/20 | FullHd null Surround51 | true premiumize | 1900000000 1526104 | Dune.Part.Two.2024.Extended.1080p.WEB-DL.HEVC.EAC3.5.1.GER-NTb
+torrentio/21 | Uhd DolbyVision null | true premiumize | 14100000000 11325301 | Dune.Part.Two.2024.2160p.BDRip.DV.HEVC.AAC2.0.GER-FLUX
+torrentio/22 | FullHd null null | true torbox | 7700000000 6184739 | Dune.Part.Two.2024.IMAX.1080p.HDTV.H.264.FLAC.2.0.FRENCH-CMRG
+torrentio/23 | FullHd Hdr10 null | false torbox | 14700000000 11807229 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.HDR.H.264.FLAC.2.0-YIFY
+torrentio/24 | FullHd null Atmos | true torbox | 16800000000 13493976 | Dune.Part.Two.2024.IMAX.1080p.WEB-DL.HEVC.DDP5.1.Atmos.Dual.Audio-NTb
+torrentio/25 | Hd null Atmos | true torbox | 2500000000 2008032 | Dune.Part.Two.2024.IMAX.720p.WEBRip.H.264.DDP5.1.Atmos.Hindi-FLUX
+torrentio/26 | Uhd Hdr10Plus Surround71 | true torbox | 10100000000 8112450 | Dune.Part.Two.2024.2160p.HDTV.HDR10+.x264.DTS-HD.MA.7.1-TEPES
+torrentio/27 | FullHd null Surround51 | true premiumize | 11300000000 9076305 | Dune.Part.Two.2024.1080p.BDRip.x265.DTS.5.1.FRENCH-FLUX
+torrentio/28 | Uhd null null | true premiumize | 19500000000 15662651 | Dune.Part.Two.2024.Extended.2160p.HDTV.AV1.FLAC.2.0.Hindi-FLUX
+torrentio/29 | Uhd DolbyVision null | true realdebrid | 19000000000 15261044 | Dune.Part.Two.2024.Extended.2160p.BDRip.DV.H265.AAC2.0.ENG-RARBG
+torrentio/3 | FullHd null Atmos | true alldebrid | 13800000000 11084337 | Dune.Part.Two.2024.1080p.HDTV.H.264.DDP5.1.Atmos.Hindi-SPHD
+torrentio/30 | FullHd Hdr10 Surround51 | true premiumize | 5300000000 4257028 | Dune.Part.Two.2024.1080p.UHD.BluRay.HDR.x265.DTS.5.1.GER-TEPES
+torrentio/31 | FullHd Hdr10 Atmos | false realdebrid | 17000000000 13654618 | Dune.Part.Two.2024.1080p.WEB-DL.HDR.x264.TrueHD.Atmos.7.1.ITA.ENG-SPHD
+torrentio/32 | FullHd null Surround51 | false realdebrid | 10200000000 8192771 | Dune.Part.Two.2024.Directors.Cut.1080p.WEB-DL.H265.DD+5.1.MULTi-playWEB
+torrentio/33 | Uhd null Surround51 | true premiumize | 23800000000 19116466 | Dune.Part.Two.2024.2160p.HDTV.HEVC.EAC3.5.1-BHDStudio
+torrentio/34 | null Hdr10 null | false torbox | 2600000000 2088353 | Dune.Part.Two.2024.IMAX.WEBRip.HDR.AV1.AAC2.0.GER-CMRG
+torrentio/35 | FullHd Hdr10 Atmos | true realdebrid | 20000000 16064 | Dune.Part.Two.2024.IMAX.1080p.UHD.BluRay.REMUX.HDR.H265.TrueHD.Atmos.7.1.Dual.Audio-FLUX
+torrentio/36 | Uhd Hdr10Plus null | true premiumize | 26400000000 21204819 | Dune.Part.Two.2024.2160p.UHD.BluRay.HDR10+.AV1.FLAC.2.0.GER-FGT
+torrentio/37 | Uhd Hdr10Plus null | false realdebrid | 9500000000 7630522 | Dune.Part.Two.2024.2160p.BDRip.HDR10+.AV1.FLAC.2.0.ITA.ENG-TEPES
+torrentio/38 | Uhd null Atmos | true premiumize | 22500000000 18072289 | Dune.Part.Two.2024.2160p.BDRip.x264.TrueHD.Atmos.7.1.Hindi-TEPES
+torrentio/39 | FullHd null Atmos | false premiumize | 19700000000 15823293 | Dune.Part.Two.2024.Directors.Cut.1080p.HDTV.H265.TrueHD.Atmos.7.1.GER-playWEB
+torrentio/4 | Sd null Surround51 | true realdebrid | 2800000000 2248996 | Dune.Part.Two.2024.480p.BluRay.REMUX.x264.DD+5.1.FRENCH-SPHD
+torrentio/40 | FullHd null null | true premiumize | 8900000000 7148594 | Dune.Part.Two.2024.1080p.WEBRip.H.264.AAC2.0.FRENCH-CMRG
+torrentio/41 | Uhd Hdr10Plus null | true realdebrid | 9100000000 7309237 | Dune.Part.Two.2024.2160p.WEBRip.HDR10+.x265.AAC2.0-NTb
+torrentio/42 | FullHd null null | false alldebrid | 24100000000 19357430 | Dune.Part.Two.2024.Directors.Cut.1080p.UHD.BluRay.H265.AAC2.0.Hindi-CMRG
+torrentio/43 | Uhd Hdr10 Surround51 | true realdebrid | 18300000000 14698795 | Dune.Part.Two.2024.2160p.BluRay.HDR.H.264.DD+5.1-RARBG
+torrentio/44 | FullHd Hdr10 Surround51 | true torbox | 24700000000 19839357 | Dune.Part.Two.2024.Directors.Cut.1080p.HDTV.HDR.HEVC.DD+5.1-SPHD
+torrentio/45 | Uhd null Surround51 | false realdebrid | 21500000000 17269076 | Dune.Part.Two.2024.Directors.Cut.2160p.WEB-DL.x265.DTS.5.1-FLUX
+torrentio/46 | Uhd null Atmos | false torbox | 67100000000 53895582 | Dune.Part.Two.2024.2160p.BluRay.REMUX.H265.DDP5.1.Atmos-TEPES
+torrentio/47 | Uhd Hdr10Plus Surround51 | false torbox | 25600000000 20562249 | Dune.Part.Two.2024.Extended.2160p.BDRip.HDR10+.x265.EAC3.5.1.MULTi-FLUX
+torrentio/48 | FullHd null Surround51 | true premiumize | 17300000000 13895582 | Dune.Part.Two.2024.1080p.BDRip.AVC.EAC3.5.1-NTb
+torrentio/49 | FullHd Hdr10 Surround71 | true alldebrid | 22000000000 17670683 | Dune.Part.Two.2024.Extended.1080p.WEB-DL.HDR.H265.DTS-HD.MA.7.1.ITA.ENG-FLUX
+torrentio/5 | FullHd null Atmos | false torbox | 8500000000 6827309 | Dune.Part.Two.2024.Extended.1080p.UHD.BluRay.H.264.TrueHD.Atmos.7.1-RARBG
+torrentio/50 | Sd null null | true premiumize | 1800000000 1445783 | Dune.Part.Two.2024.IMAX.480p.UHD.BluRay.REMUX.x265.AAC2.0.GER-FLUX
+torrentio/51 | FullHd null Surround51 | false alldebrid | 7700000000 6184739 | Dune.Part.Two.2024.Directors.Cut.1080p.BluRay.AV1.EAC3.5.1.ENG-YIFY
+torrentio/52 | null Hdr10 null | false premiumize | 1100000000 883534 | Dune.Part.Two.2024.HDTV.HDR.HEVC.AAC2.0.MULTi-SPHD
+torrentio/53 | Hd null null | true realdebrid | 1700000000 1365462 | Dune.Part.Two.2024.IMAX.720p.WEBRip.x265.FLAC.2.0.FRENCH-NTb
+torrentio/54 | FullHd Hdr10 null | false alldebrid | 4900000000 3935743 | Dune.Part.Two.2024.1080p.BluRay.REMUX.HDR.x264.AAC2.0-TEPES
+torrentio/55 | FullHd null null | false premiumize | 14100000000 11325301 | Dune.Part.Two.2024.1080p.BDRip.AV1.FLAC.2.0-SPHD
+torrentio/56 | FullHd null Surround51 | true realdebrid | 16600000000 13333333 | Dune.Part.Two.2024.Extended.1080p.WEBRip.H265.DD+5.1.GER-SPHD
+torrentio/57 | FullHd null Atmos | true premiumize | 11300000000 9076305 | Dune.Part.Two.2024.IMAX.1080p.WEB-DL.H265.TrueHD.Atmos.7.1.MULTi-SPHD
+torrentio/58 | FullHd null Surround51 | true premiumize | 10000000000 8032129 | Dune.Part.Two.2024.1080p.BluRay.REMUX.HEVC.DD+5.1.GER-TEPES
+torrentio/59 | Uhd Hdr10Plus Surround71 | true torbox | 23900000000 19196787 | Dune.Part.Two.2024.Extended.2160p.WEBRip.HDR10+.x265.DTS-HD.MA.7.1.FRENCH-NTb
+torrentio/6 | Sd null Atmos | true premiumize | 793000000 636948 | Dune.Part.Two.2024.Extended.480p.UHD.BluRay.H265.DDP5.1.Atmos.FRENCH-YIFY
+torrentio/60 | FullHd Hdr10 Surround71 | false torbox | 15100000000 12128514 | Dune.Part.Two.2024.1080p.HDTV.HDR.AVC.DTS-HD.MA.7.1.ENG-NTb
+torrentio/61 | FullHd null Surround71 | true realdebrid | 24500000000 19678715 | Dune.Part.Two.2024.Directors.Cut.1080p.BluRay.x264.DTS-HD.MA.7.1.GER-FGT
+torrentio/62 | FullHd null Surround51 | false premiumize | 8200000000 6586345 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.H.264.EAC3.5.1.Hindi-BHDStudio
+torrentio/63 | FullHd null Surround71 | false torbox | 21100000000 16947791 | Dune.Part.Two.2024.Unrated.1080p.WEBRip.AVC.DTS-HD.MA.7.1-NTb
+torrentio/64 | FullHd null null | false premiumize | 20700000000 16626506 | Dune.Part.Two.2024.1080p.WEB-DL.x264.FLAC.2.0.ITA.ENG-NTb
+torrentio/65 | Uhd null Surround51 | false torbox | 76500000000 61445783 | Dune.Part.Two.2024.2160p.BluRay.REMUX.x264.DTS.5.1-SPHD
+torrentio/66 | Uhd DolbyVision null | false premiumize | 60300000000 48433735 | Dune.Part.Two.2024.2160p.BluRay.REMUX.DV.AV1.AAC2.0.ENG-YIFY
+torrentio/67 | FullHd null Surround51 | true realdebrid | 6900000000 5542169 | Dune.Part.Two.2024.Extended.1080p.UHD.BluRay.REMUX.H265.EAC3.5.1.MULTi-YIFY
+torrentio/68 | Uhd null Atmos | true torbox | 590000000 473896 | Dune.Part.Two.2024.UHD.BluRay.x264.DDP5.1.Atmos.FRENCH-CMRG
+torrentio/69 | FullHd Hdr10 null | false torbox | 21100000000 16947791 | Dune.Part.Two.2024.Directors.Cut.1080p.BluRay.HDR.H265.AAC2.0-FLUX
+torrentio/7 | Uhd DolbyVision Surround51 | true realdebrid | 25700000000 20642570 | Dune.Part.Two.2024.2160p.WEB-DL.DV.HDR10.x265.EAC3.5.1.GER-YIFY
+torrentio/70 | FullHd null Surround51 | true premiumize | 22200000000 17831325 | Dune.Part.Two.2024.1080p.UHD.BluRay.REMUX.AV1.EAC3.5.1.FRENCH-FGT
+torrentio/71 | Uhd DolbyVision Atmos | true premiumize | 10800000000 8674699 | Dune.Part.Two.2024.Directors.Cut.2160p.BDRip.DV.x265.TrueHD.Atmos.7.1.ENG-RARBG
+torrentio/72 | FullHd null Atmos | true premiumize | 17200000000 13815261 | Dune.Part.Two.2024.Extended.1080p.BluRay.AVC.TrueHD.Atmos.7.1.MULTi-YIFY
+torrentio/73 | Hd Hdr10 Surround51 | true alldebrid | 3500000000 2811245 | Dune.Part.Two.2024.720p.BDRip.HDR.H.264.DD+5.1.GER-FGT
+torrentio/74 | Hd null Atmos | false torbox | 2100000000 1686747 | Dune.Part.Two.2024.720p.UHD.BluRay.x265.DDP5.1.Atmos.FRENCH-FLUX
+torrentio/75 | Uhd DolbyVision Surround51 | false premiumize | 90700000000 72851406 | Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.H265.DD+5.1-FGT
+torrentio/76 | FullHd null null | true realdebrid | 17500000000 14056225 | Dune.Part.Two.2024.1080p.UHD.BluRay.AV1.FLAC.2.0.Hindi-FGT
+torrentio/77 | FullHd Hdr10 Atmos | false torbox | 19300000000 15502008 | Dune.Part.Two.2024.1080p.WEB-DL.HDR.H.264.DDP5.1.Atmos.Dual.Audio-YIFY
+torrentio/78 | FullHd null null | true alldebrid | 11600000000 9317269 | Dune.Part.Two.2024.Unrated.1080p.UHD.BluRay.REMUX.H265.FLAC.2.0-SPHD
+torrentio/79 | FullHd null Surround51 | true torbox | 17500000000 14056225 | Dune.Part.Two.2024.1080p.WEBRip.HEVC.DTS.5.1.MULTi-TEPES
+torrentio/8 | FullHd null Atmos | false alldebrid | 20300000000 16305221 | Dune.Part.Two.2024.IMAX.1080p.BDRip.HEVC.TrueHD.Atmos.7.1.FRENCH-playWEB
+torrentio/80 | Hd null Atmos | false torbox | 715000000 574297 | Dune.Part.Two.2024.720p.WEB-DL.HEVC.DDP5.1.Atmos-playWEB
+torrentio/81 | Hd null Surround51 | false alldebrid | 2900000000 2329317 | Dune.Part.Two.2024.720p.BluRay.H.264.EAC3.5.1.Hindi-CMRG
+torrentio/82 | Uhd DolbyVision Surround51 | true torbox | 25200000000 20240964 | Dune.Part.Two.2024.2160p.WEBRip.DoVi.P7.AV1.EAC3.5.1-SPHD
+torrentio/83 | Sd null Surround51 | true premiumize | 848000000 681124 | Dune.Part.Two.2024.Extended.480p.UHD.BluRay.REMUX.x264.EAC3.5.1.Hindi-FLUX
+torrentio/84 | Uhd DolbyVision Atmos | false realdebrid | 15200000000 12208835 | Dune.Part.Two.2024.2160p.WEBRip.DV.HDR10.x264.TrueHD.Atmos.7.1-YIFY
+torrentio/85 | Uhd DolbyVision null | false torbox | 22800000000 18313253 | Dune.Part.Two.2024.2160p.WEBRip.DV.HDR10.AV1.FLAC.2.0-NTb
+torrentio/86 | FullHd Hdr10 null | true torbox | 22400000000 17991968 | Dune.Part.Two.2024.IMAX.1080p.BluRay.HDR.H.264.FLAC.2.0-FGT
+torrentio/87 | FullHd null null | true alldebrid | 23100000000 18554217 | Dune.Part.Two.2024.1080p.BDRip.H265.AAC2.0.GER-NTb
+torrentio/88 | Uhd DolbyVision null | true premiumize | 61200000000 49156627 | Dune.Part.Two.2024.2160p.BluRay.REMUX.DV.AVC.FLAC.2.0.MULTi-CMRG
+torrentio/89 | FullHd null Atmos | false torbox | 16900000000 13574297 | Dune.Part.Two.2024.IMAX.1080p.HDTV.HEVC.TrueHD.Atmos.7.1.FRENCH-CMRG
+torrentio/9 | Uhd DolbyVision Atmos | true realdebrid | 18400000000 14779116 | Dune.Part.Two.2024.Unrated.2160p.HDTV.DoVi.P7.AVC.TrueHD.Atmos.7.1.FRENCH-playWEB
+torrentio/90 | Sd null Surround51 | true realdebrid | 1600000000 1285141 | Dune.Part.Two.2024.Extended.480p.BluRay.REMUX.x265.DD+5.1.MULTi-NTb
+torrentio/91 | FullHd null Surround71 | false alldebrid | 11100000000 8915663 | Dune.Part.Two.2024.Unrated.1080p.HDTV.H.264.DTS-HD.MA.7.1.Dual.Audio-CMRG
+torrentio/92 | Hd null Atmos | false premiumize | 2700000000 2168675 | Dune.Part.Two.2024.720p.BluRay.REMUX.H.264.TrueHD.Atmos.7.1.ENG-SPHD
+torrentio/93 | FullHd null Surround71 | true realdebrid | 2300000000 1847390 | Dune.Part.Two.2024.1080p.WEBRip.x264.DTS-HD.MA.7.1.ITA.ENG-TEPES
+torrentio/94 | FullHd null Surround51 | true premiumize | 9400000000 7550201 | Dune.Part.Two.2024.Extended.1080p.WEBRip.x264.DD+5.1-FGT
+torrentio/95 | Hd null null | true realdebrid | 3900000000 3132530 | Dune.Part.Two.2024.720p.BluRay.REMUX.H265.FLAC.2.0-FGT
+torrentio/96 | Uhd Hdr10Plus null | true realdebrid | 77900000000 62570281 | Dune.Part.Two.2024.Unrated.2160p.BluRay.REMUX.HDR10+.AV1.FLAC.2.0.ENG-RARBG
+torrentio/97 | Hd null Atmos | false realdebrid | 3600000000 2891566 | Dune.Part.Two.2024.Unrated.720p.BDRip.H265.TrueHD.Atmos.7.1.ITA.ENG-CMRG
+torrentio/98 | Uhd null Surround51 | false torbox | 15800000000 12690763 | Dune.Part.Two.2024.2160p.BDRip.H.264.DD+5.1-FGT
+torrentio/99 | FullHd null Surround51 | true torbox | 29000000 23293 | Dune.Part.Two.2024.Unrated.1080p.WEB-DL.x265.DTS.5.1.Hindi-TEPES
+## 4K preferred at 60 Mb/s, the title watched in Hindi, on a phone: the three add-ons
+torrentio/28 torrentio/33 torrentio/38 comet/58 comet/80 stremthru/87 comet/100 stremthru/33 torrentio/3 torrentio/10 torrentio/22 torrentio/76 comet/3 comet/7 comet/35 comet/37 comet/38 comet/73 stremthru/44 torrentio/25
+comet/1 comet/66 comet/89 comet/91 torrentio/83 comet/113 torrentio/7 torrentio/12 torrentio/21 torrentio/26 torrentio/29 torrentio/36 torrentio/41 torrentio/43 torrentio/59 torrentio/68 torrentio/71 comet/0 comet/8 comet/13
+comet/15 comet/20 comet/27 comet/50 comet/52 comet/53 comet/56 comet/63 comet/79 comet/86 comet/99 comet/107 stremthru/0 stremthru/8 stremthru/12 stremthru/15 stremthru/21 stremthru/26 stremthru/32 stremthru/36
+stremthru/48 stremthru/52 torrentio/9 torrentio/82 comet/22 comet/60 comet/62 comet/82 comet/111 stremthru/81 torrentio/1 torrentio/11 torrentio/14 torrentio/18 torrentio/19 torrentio/20 torrentio/24 torrentio/27 torrentio/30 torrentio/40
+torrentio/44 torrentio/48 torrentio/49 torrentio/56 torrentio/57 torrentio/58 torrentio/61 torrentio/67 torrentio/70 torrentio/72 torrentio/78 torrentio/79 torrentio/86 torrentio/87 torrentio/93 torrentio/94 comet/5 comet/6 comet/9 comet/14
+comet/23 comet/26 comet/29 comet/36 comet/57 comet/64 comet/67 comet/68 comet/71 comet/75 comet/88 comet/90 comet/94 comet/98 comet/101 comet/103 comet/105 comet/106 comet/108 comet/114
+comet/116 comet/117 stremthru/10 stremthru/13 stremthru/17 stremthru/24 stremthru/25 stremthru/38 stremthru/40 stremthru/47 stremthru/50 stremthru/51 stremthru/53 stremthru/56 stremthru/64 stremthru/70 stremthru/72 stremthru/82 stremthru/84 stremthru/89
+torrentio/53 torrentio/73 torrentio/95 comet/17 comet/31 comet/32 comet/41 comet/49 comet/85 comet/93 comet/95 comet/97 comet/119 stremthru/19 stremthru/74 stremthru/76 torrentio/4 torrentio/6 torrentio/50 torrentio/90
+comet/61 comet/81 comet/87 stremthru/11 stremthru/57 comet/47 stremthru/18 stremthru/83 stremthru/6 torrentio/88 torrentio/2 stremthru/2 torrentio/96 stremthru/86 comet/78 comet/33 stremthru/49 comet/4 comet/25 comet/39
+comet/46 comet/96 torrentio/42 torrentio/51 torrentio/55 torrentio/60 torrentio/62 comet/21 comet/59 stremthru/39 stremthru/45 torrentio/81 comet/2 comet/55 torrentio/52 stremthru/1 torrentio/17 torrentio/37 torrentio/45 torrentio/47
+torrentio/84 torrentio/85 torrentio/98 comet/12 comet/19 comet/24 comet/30 comet/43 comet/44 comet/104 comet/118 stremthru/3 stremthru/20 stremthru/22 stremthru/30 stremthru/31 stremthru/60 stremthru/63 stremthru/69 stremthru/71
+stremthru/80 comet/110 stremthru/9 stremthru/73 torrentio/0 torrentio/5 torrentio/8 torrentio/23 torrentio/31 torrentio/32 torrentio/39 torrentio/54 torrentio/63 torrentio/64 torrentio/69 torrentio/77 torrentio/89 torrentio/91 comet/16 comet/28
+comet/34 comet/40 comet/42 comet/69 comet/70 comet/72 comet/74 comet/83 comet/84 comet/92 comet/102 stremthru/4 stremthru/16 stremthru/27 stremthru/37 stremthru/42 stremthru/46 stremthru/55 stremthru/58 stremthru/62
+stremthru/66 stremthru/77 stremthru/78 stremthru/85 torrentio/15 torrentio/74 torrentio/80 torrentio/92 torrentio/97 comet/45 comet/76 stremthru/7 stremthru/29 stremthru/34 stremthru/43 stremthru/68 stremthru/79 stremthru/88 stremthru/35 torrentio/13
+torrentio/34 comet/10 comet/51 stremthru/54 stremthru/67 comet/18 torrentio/66 torrentio/46 comet/112 comet/54 stremthru/23 torrentio/65 stremthru/75 torrentio/75 comet/77 torrentio/99 comet/109 torrentio/35 comet/65 torrentio/16
+comet/11 stremthru/61 comet/48 comet/115 stremthru/59
+picks: torrentio/28 | Uhd null null | true premiumize | 19500000000 15662651 | Dune.Part.Two.2024.Extended.2160p.HDTV.AV1.FLAC.2.0.Hindi-FLUX
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+steps down from torrentio/28 to stremthru/48
+## 4K preferred at 60 Mb/s, the title watched in Hindi, on a phone: AIOStreams with its details, then the three
+aiostreams/80 torrentio/28 torrentio/33 torrentio/38 comet/58 comet/80 stremthru/87 comet/100 stremthru/33 aiostreams/5 aiostreams/28 aiostreams/76 torrentio/3 torrentio/10 torrentio/22 torrentio/76 comet/3 comet/7 comet/35 comet/37
+comet/38 comet/73 stremthru/44 aiostreams/64 torrentio/25 comet/1 comet/66 comet/89 comet/91 torrentio/83 comet/113 aiostreams/31 aiostreams/21 aiostreams/22 aiostreams/23 aiostreams/75 aiostreams/81 aiostreams/83 torrentio/7 torrentio/12
+torrentio/21 torrentio/26 torrentio/29 torrentio/36 torrentio/41 torrentio/43 torrentio/59 torrentio/68 torrentio/71 comet/0 comet/8 comet/13 comet/15 comet/20 comet/27 comet/50 comet/52 comet/53 comet/56 comet/63
+comet/79 comet/86 comet/99 comet/107 stremthru/0 stremthru/8 stremthru/12 stremthru/15 stremthru/21 stremthru/26 stremthru/32 stremthru/36 stremthru/48 stremthru/52 aiostreams/6 aiostreams/87 torrentio/9 torrentio/82 comet/22 comet/60
+comet/62 comet/82 comet/111 stremthru/81 aiostreams/3 aiostreams/8 aiostreams/9 aiostreams/11 aiostreams/16 aiostreams/24 aiostreams/34 aiostreams/39 aiostreams/46 aiostreams/48 aiostreams/51 aiostreams/53 aiostreams/54 aiostreams/57 aiostreams/59 aiostreams/61
+aiostreams/69 aiostreams/73 aiostreams/77 aiostreams/82 aiostreams/84 torrentio/1 torrentio/11 torrentio/14 torrentio/18 torrentio/19 torrentio/20 torrentio/24 torrentio/27 torrentio/30 torrentio/40 torrentio/44 torrentio/48 torrentio/49 torrentio/56 torrentio/57
+torrentio/58 torrentio/61 torrentio/67 torrentio/70 torrentio/72 torrentio/78 torrentio/79 torrentio/86 torrentio/87 torrentio/93 torrentio/94 comet/5 comet/6 comet/9 comet/14 comet/23 comet/26 comet/29 comet/36 comet/57
+comet/64 comet/67 comet/68 comet/71 comet/75 comet/88 comet/90 comet/94 comet/98 comet/101 comet/103 comet/105 comet/106 comet/108 comet/114 comet/116 comet/117 stremthru/10 stremthru/13 stremthru/17
+stremthru/24 stremthru/25 stremthru/38 stremthru/40 stremthru/47 stremthru/50 stremthru/51 stremthru/53 stremthru/56 stremthru/64 stremthru/70 stremthru/72 stremthru/82 stremthru/84 stremthru/89 aiostreams/0 aiostreams/10 aiostreams/27 aiostreams/30 aiostreams/37
+aiostreams/67 aiostreams/79 torrentio/53 torrentio/73 torrentio/95 comet/17 comet/31 comet/32 comet/41 comet/49 comet/85 comet/93 comet/95 comet/97 comet/119 stremthru/19 stremthru/74 stremthru/76 torrentio/4 torrentio/6
+torrentio/50 torrentio/90 comet/61 comet/81 comet/87 stremthru/11 stremthru/57 aiostreams/14 aiostreams/40 aiostreams/58 aiostreams/72 comet/47 stremthru/18 stremthru/83 stremthru/6 torrentio/88 torrentio/2 aiostreams/55 stremthru/2 torrentio/96
+stremthru/86 comet/78 comet/33 stremthru/49 aiostreams/45 comet/4 comet/25 comet/39 comet/46 comet/96 aiostreams/15 aiostreams/20 aiostreams/32 aiostreams/52 torrentio/42 torrentio/51 torrentio/55 torrentio/60 torrentio/62 comet/21
+comet/59 stremthru/39 stremthru/45 aiostreams/49 aiostreams/88 torrentio/81 comet/2 comet/55 torrentio/52 stremthru/1 aiostreams/18 aiostreams/35 aiostreams/43 aiostreams/66 aiostreams/74 torrentio/17 torrentio/37 torrentio/45 torrentio/47 torrentio/84
+torrentio/85 torrentio/98 comet/12 comet/19 comet/24 comet/30 comet/43 comet/44 comet/104 comet/118 stremthru/3 stremthru/20 stremthru/22 stremthru/30 stremthru/31 stremthru/60 stremthru/63 stremthru/69 stremthru/71 stremthru/80
+aiostreams/19 aiostreams/60 aiostreams/78 comet/110 stremthru/9 stremthru/73 aiostreams/1 aiostreams/7 aiostreams/12 aiostreams/13 aiostreams/17 aiostreams/36 aiostreams/38 aiostreams/41 aiostreams/42 aiostreams/47 aiostreams/62 aiostreams/63 aiostreams/65 aiostreams/68
+aiostreams/71 aiostreams/85 torrentio/0 torrentio/5 torrentio/8 torrentio/23 torrentio/31 torrentio/32 torrentio/39 torrentio/54 torrentio/63 torrentio/64 torrentio/69 torrentio/77 torrentio/89 torrentio/91 comet/16 comet/28 comet/34 comet/40
+comet/42 comet/69 comet/70 comet/72 comet/74 comet/83 comet/84 comet/92 comet/102 stremthru/4 stremthru/16 stremthru/27 stremthru/37 stremthru/42 stremthru/46 stremthru/55 stremthru/58 stremthru/62 stremthru/66 stremthru/77
+stremthru/78 stremthru/85 aiostreams/2 aiostreams/4 aiostreams/25 aiostreams/56 aiostreams/86 aiostreams/89 torrentio/15 torrentio/74 torrentio/80 torrentio/92 torrentio/97 comet/45 comet/76 stremthru/7 stremthru/29 stremthru/34 stremthru/43 stremthru/68
+stremthru/79 stremthru/88 aiostreams/44 stremthru/35 aiostreams/50 torrentio/13 torrentio/34 comet/10 comet/51 stremthru/54 stremthru/67 aiostreams/26 comet/18 torrentio/66 torrentio/46 comet/112 aiostreams/29 comet/54 stremthru/23 torrentio/65
+stremthru/75 torrentio/75 aiostreams/70 comet/77 torrentio/99 comet/109 aiostreams/33 torrentio/35 comet/65 torrentio/16 comet/11 stremthru/61 comet/48 comet/115 stremthru/59
+picks: aiostreams/80 | Uhd null Surround71 | true premiumize | 25146707221 25146707 | Dune.Part.Two.2024.Extended.2160p.HDTV.x264.DTS-HD.MA.7.1.Hindi-BHDStudio
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+steps down from aiostreams/80 to torrentio/28
+## best at 12 Mb/s in Italian, on a device that plays everything: the three add-ons
+torrentio/1 torrentio/4 torrentio/6 torrentio/20 torrentio/22 torrentio/25 torrentio/26 torrentio/30 torrentio/40 torrentio/41 torrentio/50 torrentio/53 torrentio/58 torrentio/67 torrentio/68 torrentio/71 torrentio/73 torrentio/83 torrentio/90 torrentio/93
+torrentio/94 torrentio/95 comet/1 comet/5 comet/14 comet/17 comet/20 comet/23 comet/31 comet/32 comet/35 comet/38 comet/41 comet/47 comet/49 comet/52 comet/57 comet/58 comet/61 comet/64
+comet/66 comet/68 comet/73 comet/75 comet/79 comet/81 comet/82 comet/85 comet/87 comet/89 comet/90 comet/91 comet/93 comet/95 comet/97 comet/98 comet/103 comet/105 comet/106 comet/108
+comet/113 comet/116 comet/119 stremthru/11 stremthru/18 stremthru/19 stremthru/25 stremthru/40 stremthru/44 stremthru/51 stremthru/52 stremthru/57 stremthru/72 stremthru/74 stremthru/76 stremthru/82 stremthru/87 comet/22 stremthru/21 torrentio/21
+comet/111 stremthru/81 comet/62 comet/26 comet/36 comet/27 stremthru/53 stremthru/50 stremthru/47 stremthru/13 torrentio/57 comet/6 stremthru/89 torrentio/3 comet/7 torrentio/11 torrentio/78 torrentio/27 stremthru/33 stremthru/48
+comet/67 comet/3 stremthru/17 comet/71 torrentio/56 stremthru/24 torrentio/24 torrentio/12 comet/8 comet/80 torrentio/43 comet/15 torrentio/9 torrentio/29 comet/29 stremthru/56 torrentio/72 comet/88 stremthru/70 torrentio/48
+torrentio/76 torrentio/79 torrentio/19 comet/117 stremthru/32 comet/9 stremthru/84 comet/37 stremthru/26 torrentio/28 comet/101 torrentio/14 stremthru/64 stremthru/38 torrentio/49 comet/107 torrentio/86 comet/63 comet/86 torrentio/59
+torrentio/18 stremthru/15 torrentio/70 stremthru/10 torrentio/38 torrentio/10 stremthru/8 torrentio/87 torrentio/33 comet/0 comet/94 torrentio/44 comet/60 comet/100 torrentio/82 comet/56 torrentio/7 comet/114 torrentio/61 comet/53
+torrentio/36 stremthru/0 comet/13 comet/50 stremthru/12 comet/99 stremthru/36 torrentio/88 stremthru/6 stremthru/83 stremthru/2 torrentio/2 torrentio/96 stremthru/86 comet/78 comet/33 stremthru/49 torrentio/37 torrentio/54 stremthru/42
+stremthru/30 stremthru/71 comet/76 stremthru/7 comet/45 comet/55 stremthru/54 torrentio/52 comet/51 stremthru/1 torrentio/34 comet/72 torrentio/62 stremthru/78 stremthru/27 torrentio/91 comet/92 torrentio/32 comet/70 torrentio/5
+comet/83 stremthru/37 stremthru/62 stremthru/66 stremthru/4 torrentio/51 comet/102 comet/74 comet/2 torrentio/80 stremthru/79 torrentio/81 torrentio/92 torrentio/74 torrentio/97 stremthru/43 torrentio/15 stremthru/29 stremthru/34 stremthru/88
+stremthru/68 stremthru/35 comet/10 torrentio/13 stremthru/67 comet/96 torrentio/23 torrentio/0 stremthru/63 stremthru/73 comet/19 stremthru/22 stremthru/20 stremthru/16 comet/118 torrentio/55 comet/59 comet/24 stremthru/39 comet/12
+stremthru/85 torrentio/60 torrentio/84 comet/69 torrentio/17 torrentio/31 comet/30 torrentio/98 stremthru/77 comet/46 comet/21 torrentio/89 stremthru/3 stremthru/80 torrentio/77 comet/44 comet/40 comet/104 stremthru/45 comet/4
+comet/42 comet/25 torrentio/69 torrentio/39 torrentio/8 stremthru/58 torrentio/64 torrentio/63 torrentio/45 torrentio/85 comet/110 comet/84 comet/39 stremthru/55 comet/16 stremthru/9 stremthru/69 torrentio/47 comet/34 comet/28
+torrentio/42 stremthru/60 stremthru/46 stremthru/31 comet/43 torrentio/66 comet/18 torrentio/46 comet/112 stremthru/23 torrentio/65 comet/54 stremthru/75 torrentio/75 torrentio/16 torrentio/35 torrentio/99 comet/11 comet/65 comet/77
+comet/109 comet/48 comet/115 stremthru/59 stremthru/61
+picks: torrentio/1 | FullHd Hdr10 Atmos | true realdebrid | 4900000000 3935743 | Dune.Part.Two.2024.Extended.1080p.HDTV.HDR.x264.TrueHD.Atmos.7.1.GER-playWEB
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+steps down from torrentio/1 to comet/93
+## best at 12 Mb/s in Italian, on a device that plays everything: AIOStreams with its details, then the three
+aiostreams/0 aiostreams/5 aiostreams/6 aiostreams/10 aiostreams/14 aiostreams/27 aiostreams/30 aiostreams/31 aiostreams/37 aiostreams/40 aiostreams/46 aiostreams/48 aiostreams/51 aiostreams/54 aiostreams/57 aiostreams/58 aiostreams/59 aiostreams/61 aiostreams/64 aiostreams/67
+aiostreams/72 aiostreams/73 aiostreams/76 aiostreams/77 aiostreams/79 torrentio/1 torrentio/4 torrentio/6 torrentio/20 torrentio/22 torrentio/25 torrentio/26 torrentio/30 torrentio/40 torrentio/41 torrentio/50 torrentio/53 torrentio/58 torrentio/67 torrentio/68
+torrentio/71 torrentio/73 torrentio/83 torrentio/90 torrentio/93 torrentio/94 torrentio/95 comet/1 comet/5 comet/14 comet/17 comet/20 comet/23 comet/31 comet/32 comet/35 comet/38 comet/41 comet/47 comet/49
+comet/52 comet/57 comet/58 comet/61 comet/64 comet/66 comet/68 comet/73 comet/75 comet/79 comet/81 comet/82 comet/85 comet/87 comet/89 comet/90 comet/91 comet/93 comet/95 comet/97
+comet/98 comet/103 comet/105 comet/106 comet/108 comet/113 comet/116 comet/119 stremthru/11 stremthru/18 stremthru/19 stremthru/25 stremthru/40 stremthru/44 stremthru/51 stremthru/52 stremthru/57 stremthru/72 stremthru/74 stremthru/76
+stremthru/82 stremthru/87 comet/26 comet/36 comet/27 aiostreams/84 comet/22 stremthru/53 stremthru/50 aiostreams/24 stremthru/47 stremthru/21 aiostreams/39 stremthru/13 torrentio/57 comet/6 stremthru/89 torrentio/21 torrentio/3 comet/111
+comet/7 torrentio/11 stremthru/81 torrentio/78 aiostreams/83 comet/62 torrentio/27 comet/3 aiostreams/69 stremthru/33 stremthru/17 stremthru/48 aiostreams/34 comet/71 aiostreams/81 comet/67 torrentio/56 stremthru/24 torrentio/24 torrentio/12
+torrentio/72 comet/88 stremthru/70 torrentio/48 torrentio/76 torrentio/79 comet/8 torrentio/19 comet/117 stremthru/32 comet/80 torrentio/43 comet/15 torrentio/9 torrentio/29 comet/29 comet/9 stremthru/84 aiostreams/21 stremthru/56
+comet/37 torrentio/28 stremthru/26 comet/101 aiostreams/53 torrentio/14 stremthru/64 aiostreams/3 stremthru/38 torrentio/18 stremthru/15 torrentio/49 comet/107 aiostreams/9 aiostreams/22 torrentio/70 stremthru/10 torrentio/86 torrentio/38 aiostreams/28
+torrentio/10 stremthru/8 torrentio/87 comet/63 aiostreams/11 comet/86 aiostreams/23 torrentio/33 torrentio/59 comet/0 comet/94 comet/114 torrentio/61 aiostreams/75 torrentio/44 comet/60 comet/53 comet/100 torrentio/82 aiostreams/82
+aiostreams/16 aiostreams/8 comet/56 torrentio/7 comet/50 torrentio/36 stremthru/12 stremthru/0 comet/13 comet/99 aiostreams/80 stremthru/36 aiostreams/87 torrentio/88 stremthru/6 stremthru/83 stremthru/2 aiostreams/55 torrentio/2 torrentio/96
+stremthru/86 comet/78 comet/33 stremthru/49 torrentio/32 comet/83 stremthru/62 torrentio/51 torrentio/91 stremthru/42 aiostreams/13 comet/92 stremthru/30 aiostreams/85 comet/70 torrentio/37 torrentio/5 aiostreams/7 aiostreams/41 stremthru/37
+stremthru/66 torrentio/54 aiostreams/47 aiostreams/43 stremthru/4 aiostreams/36 aiostreams/38 aiostreams/65 stremthru/71 comet/72 torrentio/62 aiostreams/42 aiostreams/32 aiostreams/71 comet/102 stremthru/78 comet/74 stremthru/27 aiostreams/52 aiostreams/4
+aiostreams/86 stremthru/88 comet/76 torrentio/97 stremthru/43 aiostreams/2 torrentio/15 aiostreams/56 comet/2 torrentio/80 stremthru/29 stremthru/34 aiostreams/88 stremthru/79 aiostreams/89 torrentio/81 torrentio/92 comet/55 torrentio/74 stremthru/7
+stremthru/68 aiostreams/49 aiostreams/25 comet/45 stremthru/35 aiostreams/44 stremthru/1 stremthru/54 stremthru/67 comet/10 comet/51 torrentio/52 torrentio/34 aiostreams/50 torrentio/13 comet/19 comet/24 aiostreams/60 comet/96 torrentio/23
+aiostreams/62 stremthru/20 stremthru/16 comet/118 torrentio/0 stremthru/63 stremthru/22 stremthru/39 torrentio/55 aiostreams/66 comet/12 stremthru/85 stremthru/73 comet/59 comet/30 torrentio/60 torrentio/84 comet/69 aiostreams/63 torrentio/17
+torrentio/98 aiostreams/78 stremthru/77 comet/46 comet/21 aiostreams/17 torrentio/89 torrentio/31 stremthru/3 aiostreams/12 comet/44 aiostreams/74 stremthru/80 comet/40 torrentio/77 aiostreams/20 comet/104 stremthru/45 comet/4 torrentio/39
+comet/42 comet/25 torrentio/8 stremthru/58 aiostreams/19 torrentio/64 torrentio/63 torrentio/69 torrentio/45 comet/39 stremthru/55 torrentio/85 aiostreams/45 aiostreams/1 comet/110 aiostreams/15 comet/16 comet/84 stremthru/9 stremthru/69
+comet/34 comet/28 torrentio/42 aiostreams/68 stremthru/60 stremthru/46 aiostreams/35 torrentio/47 stremthru/31 aiostreams/18 comet/43 torrentio/66 comet/18 aiostreams/26 aiostreams/29 torrentio/46 comet/112 stremthru/23 torrentio/65 comet/54
+stremthru/75 torrentio/75 aiostreams/70 aiostreams/33 torrentio/16 torrentio/35 torrentio/99 comet/11 comet/65 comet/77 comet/109 comet/48 comet/115 stremthru/59 stremthru/61
+picks: aiostreams/0 | Hd null Atmos | true premiumize | 1178703083 946749 | Dune.Part.Two.2024.Extended.720p.BluRay.REMUX.x264.AAC2.0-YIFY
+summary: QualitySummary(resolution=Uhd, dynamicRange=DolbyVision, audio=Atmos, captions=false)
+steps down from aiostreams/0 to stremthru/11
+## arriving one by one, 1080p preferred at 25 Mb/s on an SDR television
+1 answers:
+aiostreams/5 aiostreams/9 aiostreams/24 aiostreams/28 aiostreams/34 aiostreams/39 aiostreams/46 aiostreams/48 aiostreams/53 aiostreams/54 aiostreams/57 aiostreams/59 aiostreams/61 aiostreams/69 aiostreams/77 aiostreams/84 aiostreams/73 aiostreams/76 aiostreams/0 aiostreams/10
+aiostreams/30 aiostreams/37 aiostreams/64 aiostreams/67 aiostreams/79 aiostreams/27 aiostreams/21 aiostreams/81 aiostreams/83 aiostreams/14 aiostreams/40 aiostreams/58 aiostreams/82 aiostreams/23 aiostreams/16 aiostreams/75 aiostreams/80 aiostreams/3 aiostreams/51 aiostreams/6
+aiostreams/22 aiostreams/31 aiostreams/72 aiostreams/8 aiostreams/11 aiostreams/87 aiostreams/55 aiostreams/1 aiostreams/17 aiostreams/20 aiostreams/32 aiostreams/41 aiostreams/42 aiostreams/52 aiostreams/62 aiostreams/65 aiostreams/7 aiostreams/13 aiostreams/36 aiostreams/38
+aiostreams/47 aiostreams/63 aiostreams/85 aiostreams/2 aiostreams/49 aiostreams/56 aiostreams/89 aiostreams/25 aiostreams/86 aiostreams/88 aiostreams/44 aiostreams/19 aiostreams/60 aiostreams/66 aiostreams/78 aiostreams/18 aiostreams/35 aiostreams/68 aiostreams/15 aiostreams/29
+aiostreams/70 aiostreams/12 aiostreams/71 aiostreams/4 aiostreams/43 aiostreams/45 aiostreams/74 aiostreams/50 aiostreams/26 aiostreams/33
+2 answers:
+aiostreams/5 aiostreams/9 aiostreams/24 aiostreams/28 aiostreams/34 aiostreams/39 aiostreams/46 aiostreams/48 aiostreams/53 aiostreams/54 aiostreams/57 aiostreams/59 aiostreams/61 aiostreams/69 aiostreams/77 aiostreams/84 torrentio/3 torrentio/10 torrentio/11 torrentio/14
+torrentio/18 torrentio/19 torrentio/20 torrentio/22 torrentio/24 torrentio/27 torrentio/40 torrentio/48 torrentio/56 torrentio/57 torrentio/58 torrentio/67 torrentio/72 torrentio/78 torrentio/79 torrentio/87 torrentio/93 torrentio/94 aiostreams/73 aiostreams/76
+torrentio/1 torrentio/30 torrentio/49 torrentio/86 aiostreams/0 aiostreams/10 aiostreams/30 aiostreams/37 aiostreams/64 aiostreams/67 aiostreams/79 torrentio/25 torrentio/53 torrentio/95 aiostreams/27 torrentio/73 torrentio/4 torrentio/6 torrentio/50 torrentio/83
+torrentio/90 torrentio/38 torrentio/68 aiostreams/21 aiostreams/81 aiostreams/83 torrentio/9 torrentio/12 torrentio/21 torrentio/26 torrentio/29 torrentio/41 torrentio/43 torrentio/71 aiostreams/14 aiostreams/40 aiostreams/58 aiostreams/82 aiostreams/23 aiostreams/16
+torrentio/7 torrentio/33 aiostreams/75 torrentio/44 torrentio/61 torrentio/59 aiostreams/80 torrentio/88 torrentio/2 aiostreams/3 aiostreams/51 torrentio/70 torrentio/76 aiostreams/6 aiostreams/22 torrentio/28 aiostreams/31 aiostreams/72 torrentio/82 aiostreams/8
+aiostreams/11 torrentio/36 aiostreams/87 aiostreams/55 torrentio/96 aiostreams/1 aiostreams/17 aiostreams/20 aiostreams/32 aiostreams/41 aiostreams/42 aiostreams/52 aiostreams/62 aiostreams/65 torrentio/5 torrentio/8 torrentio/32 torrentio/39 torrentio/62 torrentio/63
+torrentio/64 torrentio/89 torrentio/91 aiostreams/7 aiostreams/13 aiostreams/36 aiostreams/38 aiostreams/47 aiostreams/63 aiostreams/85 torrentio/0 torrentio/23 torrentio/31 torrentio/54 torrentio/60 torrentio/69 torrentio/77 aiostreams/2 aiostreams/49 aiostreams/56
+aiostreams/89 torrentio/74 torrentio/80 torrentio/81 torrentio/92 torrentio/97 aiostreams/25 aiostreams/86 aiostreams/88 aiostreams/44 torrentio/45 torrentio/98 aiostreams/19 aiostreams/60 aiostreams/66 aiostreams/78 torrentio/84 torrentio/52 torrentio/42 aiostreams/18
+torrentio/47 aiostreams/35 aiostreams/68 aiostreams/15 aiostreams/29 torrentio/46 torrentio/65 torrentio/75 aiostreams/70 aiostreams/12 aiostreams/71 torrentio/51 torrentio/55 aiostreams/4 torrentio/15 aiostreams/43 aiostreams/45 aiostreams/74 torrentio/17 torrentio/37
+torrentio/85 aiostreams/50 torrentio/13 torrentio/34 torrentio/66 aiostreams/26 aiostreams/33 torrentio/99 torrentio/35 torrentio/16
+3 answers:
+aiostreams/5 aiostreams/9 aiostreams/24 aiostreams/28 aiostreams/34 aiostreams/39 aiostreams/46 aiostreams/48 aiostreams/53 aiostreams/54 aiostreams/57 aiostreams/59 aiostreams/61 aiostreams/69 aiostreams/77 aiostreams/84 torrentio/3 torrentio/10 torrentio/11 torrentio/14
+torrentio/18 torrentio/19 torrentio/20 torrentio/22 torrentio/24 torrentio/27 torrentio/40 torrentio/48 torrentio/56 torrentio/57 torrentio/58 torrentio/67 torrentio/72 torrentio/78 torrentio/79 torrentio/87 torrentio/93 torrentio/94 comet/3 comet/5
+comet/6 comet/7 comet/9 comet/14 comet/23 comet/26 comet/35 comet/36 comet/38 comet/68 comet/73 comet/88 comet/90 comet/98 comet/101 comet/105 comet/106 comet/108 comet/117 aiostreams/73
+aiostreams/76 torrentio/1 torrentio/30 torrentio/49 torrentio/86 comet/29 comet/37 comet/57 comet/64 comet/67 comet/103 comet/116 aiostreams/0 aiostreams/10 aiostreams/30 aiostreams/37 aiostreams/64 aiostreams/67 aiostreams/79 torrentio/25
+torrentio/53 torrentio/95 comet/17 comet/31 comet/41 comet/49 comet/85 comet/89 comet/91 comet/95 comet/97 aiostreams/27 torrentio/73 comet/1 comet/93 torrentio/4 torrentio/6 torrentio/50 torrentio/83 torrentio/90
+comet/61 comet/81 comet/113 torrentio/38 torrentio/68 comet/20 comet/27 comet/79 aiostreams/21 aiostreams/81 aiostreams/83 torrentio/9 torrentio/12 torrentio/21 torrentio/26 torrentio/29 torrentio/41 torrentio/43 torrentio/71 comet/8
+comet/22 comet/52 comet/62 comet/82 comet/107 aiostreams/14 aiostreams/40 comet/47 aiostreams/58 aiostreams/82 comet/114 comet/56 comet/0 aiostreams/23 aiostreams/16 comet/99 comet/13 torrentio/7 comet/100 comet/60
+torrentio/33 comet/86 comet/63 comet/50 comet/53 aiostreams/75 torrentio/44 torrentio/61 torrentio/59 aiostreams/80 torrentio/88 torrentio/2 comet/78 comet/33 aiostreams/3 aiostreams/51 torrentio/70 torrentio/76 comet/71 comet/75
+comet/32 comet/66 comet/119 comet/87 aiostreams/6 aiostreams/22 torrentio/28 comet/15 comet/58 comet/80 comet/111 aiostreams/31 aiostreams/72 comet/94 torrentio/82 aiostreams/8 aiostreams/11 torrentio/36 aiostreams/87 aiostreams/55
+torrentio/96 aiostreams/1 aiostreams/17 aiostreams/20 aiostreams/32 aiostreams/41 aiostreams/42 aiostreams/52 aiostreams/62 aiostreams/65 torrentio/5 torrentio/8 torrentio/32 torrentio/39 torrentio/62 torrentio/63 torrentio/64 torrentio/89 torrentio/91 comet/21
+comet/40 comet/59 comet/70 comet/72 comet/74 comet/83 comet/92 comet/102 aiostreams/7 aiostreams/13 aiostreams/36 aiostreams/38 aiostreams/47 aiostreams/63 aiostreams/85 torrentio/0 torrentio/23 torrentio/31 torrentio/54 torrentio/60
+torrentio/69 torrentio/77 comet/42 comet/69 aiostreams/2 aiostreams/49 aiostreams/56 aiostreams/89 torrentio/74 torrentio/80 torrentio/81 torrentio/92 torrentio/97 comet/2 aiostreams/25 aiostreams/86 aiostreams/88 comet/45 comet/55 comet/76
+aiostreams/44 torrentio/45 torrentio/98 comet/12 comet/24 comet/30 comet/44 comet/46 comet/118 aiostreams/19 aiostreams/60 aiostreams/66 aiostreams/78 torrentio/84 comet/19 comet/25 comet/96 comet/10 torrentio/52 comet/51
+torrentio/42 comet/28 aiostreams/18 torrentio/47 aiostreams/35 comet/110 aiostreams/68 comet/34 comet/84 aiostreams/15 comet/43 comet/18 aiostreams/29 torrentio/46 comet/112 torrentio/65 torrentio/75 aiostreams/70 aiostreams/12 aiostreams/71
+torrentio/51 torrentio/55 aiostreams/4 torrentio/15 aiostreams/43 aiostreams/45 aiostreams/74 torrentio/17 torrentio/37 torrentio/85 comet/4 comet/39 comet/104 aiostreams/50 torrentio/13 torrentio/34 comet/16 torrentio/66 aiostreams/26 comet/54
+aiostreams/33 torrentio/99 comet/65 torrentio/35 torrentio/16 comet/11 comet/77 comet/109 comet/48 comet/115
+4 answers:
+aiostreams/5 aiostreams/9 aiostreams/24 aiostreams/28 aiostreams/34 aiostreams/39 aiostreams/46 aiostreams/48 aiostreams/53 aiostreams/54 aiostreams/57 aiostreams/59 aiostreams/61 aiostreams/69 aiostreams/77 aiostreams/84 torrentio/3 torrentio/10 torrentio/11 torrentio/14
+torrentio/18 torrentio/19 torrentio/20 torrentio/22 torrentio/24 torrentio/27 torrentio/40 torrentio/48 torrentio/56 torrentio/57 torrentio/58 torrentio/67 torrentio/72 torrentio/78 torrentio/79 torrentio/87 torrentio/93 torrentio/94 comet/3 comet/5
+comet/6 comet/7 comet/9 comet/14 comet/23 comet/26 comet/35 comet/36 comet/38 comet/68 comet/73 comet/88 comet/90 comet/98 comet/101 comet/105 comet/106 comet/108 comet/117 stremthru/17
+stremthru/38 stremthru/40 stremthru/44 stremthru/47 stremthru/50 stremthru/51 stremthru/53 stremthru/64 stremthru/70 stremthru/84 stremthru/89 aiostreams/73 aiostreams/76 torrentio/1 torrentio/30 torrentio/49 torrentio/86 comet/29 comet/37 comet/57
+comet/64 comet/67 comet/103 comet/116 stremthru/25 stremthru/56 stremthru/82 aiostreams/0 aiostreams/10 aiostreams/30 aiostreams/37 aiostreams/64 aiostreams/67 aiostreams/79 torrentio/25 torrentio/53 torrentio/95 comet/17 comet/31 comet/41
+comet/49 comet/85 comet/89 comet/91 comet/95 comet/97 stremthru/19 aiostreams/27 torrentio/73 comet/1 comet/93 torrentio/4 torrentio/6 torrentio/50 torrentio/83 torrentio/90 comet/61 comet/81 stremthru/11 stremthru/57
+comet/113 torrentio/38 torrentio/68 comet/20 comet/27 comet/79 stremthru/8 stremthru/15 stremthru/32 stremthru/52 stremthru/87 aiostreams/21 aiostreams/81 aiostreams/83 torrentio/9 torrentio/12 torrentio/21 torrentio/26 torrentio/29 torrentio/41
+torrentio/43 torrentio/71 comet/8 comet/22 comet/52 comet/62 comet/82 comet/107 stremthru/26 stremthru/33 stremthru/48 stremthru/81 aiostreams/14 aiostreams/40 comet/47 stremthru/18 aiostreams/58 aiostreams/82 comet/114 stremthru/0
+comet/56 comet/0 aiostreams/23 aiostreams/16 comet/99 comet/13 torrentio/7 comet/100 comet/60 torrentio/33 comet/86 comet/63 comet/50 comet/53 aiostreams/75 torrentio/44 torrentio/61 torrentio/59 aiostreams/80 torrentio/88
+stremthru/6 stremthru/83 stremthru/2 torrentio/2 stremthru/86 comet/78 comet/33 stremthru/49 aiostreams/3 aiostreams/51 torrentio/70 torrentio/76 comet/71 comet/75 stremthru/10 stremthru/13 stremthru/24 stremthru/72 comet/32 comet/66
+comet/119 stremthru/74 stremthru/76 comet/87 aiostreams/6 aiostreams/22 torrentio/28 comet/15 comet/58 comet/80 comet/111 stremthru/21 aiostreams/31 aiostreams/72 comet/94 stremthru/12 torrentio/82 aiostreams/8 aiostreams/11 torrentio/36
+stremthru/36 aiostreams/87 aiostreams/55 torrentio/96 aiostreams/1 aiostreams/17 aiostreams/20 aiostreams/32 aiostreams/41 aiostreams/42 aiostreams/52 aiostreams/62 aiostreams/65 torrentio/5 torrentio/8 torrentio/32 torrentio/39 torrentio/62 torrentio/63 torrentio/64
+torrentio/89 torrentio/91 comet/21 comet/40 comet/59 comet/70 comet/72 comet/74 comet/83 comet/92 comet/102 stremthru/4 stremthru/27 stremthru/39 stremthru/55 stremthru/58 stremthru/62 stremthru/66 stremthru/77 stremthru/78
+stremthru/85 aiostreams/7 aiostreams/13 aiostreams/36 aiostreams/38 aiostreams/47 aiostreams/63 aiostreams/85 torrentio/0 torrentio/23 torrentio/31 torrentio/54 torrentio/60 torrentio/69 torrentio/77 comet/42 comet/69 stremthru/42 stremthru/45 aiostreams/2
+aiostreams/49 aiostreams/56 aiostreams/89 torrentio/74 torrentio/80 torrentio/81 torrentio/92 torrentio/97 comet/2 stremthru/29 stremthru/43 stremthru/68 stremthru/79 stremthru/88 aiostreams/25 aiostreams/86 aiostreams/88 comet/45 comet/55 comet/76
+stremthru/7 stremthru/35 aiostreams/44 torrentio/45 torrentio/98 comet/12 comet/24 comet/30 comet/44 comet/46 comet/118 stremthru/20 aiostreams/19 aiostreams/60 aiostreams/66 aiostreams/78 torrentio/84 comet/19 comet/25 comet/96
+stremthru/3 stremthru/30 stremthru/63 stremthru/71 stremthru/73 stremthru/80 comet/10 stremthru/67 torrentio/52 comet/51 stremthru/1 stremthru/54 torrentio/42 comet/28 aiostreams/18 torrentio/47 aiostreams/35 stremthru/60 stremthru/69 stremthru/9
+comet/110 stremthru/46 aiostreams/68 comet/34 comet/84 aiostreams/15 comet/43 comet/18 aiostreams/29 torrentio/46 comet/112 stremthru/23 torrentio/65 torrentio/75 aiostreams/70 aiostreams/12 aiostreams/71 torrentio/51 torrentio/55 stremthru/16
+stremthru/37 aiostreams/4 torrentio/15 stremthru/34 aiostreams/43 aiostreams/45 aiostreams/74 torrentio/17 torrentio/37 torrentio/85 comet/4 comet/39 comet/104 stremthru/22 aiostreams/50 torrentio/13 torrentio/34 comet/16 stremthru/31 torrentio/66
+aiostreams/26 comet/54 stremthru/75 aiostreams/33 torrentio/99 comet/65 torrentio/35 torrentio/16 comet/11 comet/77 comet/109 stremthru/61 comet/48 comet/115 stremthru/59
