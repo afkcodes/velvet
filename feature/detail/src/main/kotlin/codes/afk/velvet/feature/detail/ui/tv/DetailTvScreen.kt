@@ -41,7 +41,6 @@ import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvSidePanel
-import codes.afk.velvet.core.ui.ArtworkDecoding
 import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.core.ui.sources.SourcesContent
@@ -206,7 +205,7 @@ private fun TvTitleArt(url: String?) {
                 .artShade(ShadeEdge.Bottom, ArtShades.TvBottom)
         ) {
             HeroArt(
-                rememberArtwork(url, maxWidth, maxHeight, ArtworkDecoding.Backdrop, arrives = true),
+                rememberArtwork(url, maxWidth, maxHeight, arrives = true),
                 soft = ArtShades.TvSoft,
                 modifier = Modifier.fillMaxSize(),
                 alignment = ArtAlignment,

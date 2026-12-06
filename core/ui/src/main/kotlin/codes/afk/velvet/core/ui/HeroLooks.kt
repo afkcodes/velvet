@@ -119,7 +119,7 @@ public fun rememberHeroLookPrewarm(cover: String?, logo: String?): () -> Unit {
                 HeroLooks.prepare(scope, context, key, HeroLookBaking)
             }
             if (onStage && logo != null)
-                prefetchArtwork(context, density, logo, TitleLogoWidth, TitleLogoHeight, trimmed = true)
+                prefetchArtwork(context, density, logo, TitleLogoWidth, TitleLogoHeight, ArtworkKind.Logo)
         }
     }
 }

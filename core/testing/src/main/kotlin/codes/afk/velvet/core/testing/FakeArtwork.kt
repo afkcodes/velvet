@@ -18,6 +18,7 @@ import coil3.decode.DataSource
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
+import coil3.intercept.Interceptor
 import coil3.request.Options
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -73,13 +74,17 @@ private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
  * of pure white, the worst picture for what stands over it. An address whose name contains `missing` fails to load, as
  * one metahub answers with a 404 does (`missing-logo.png`). Loading is immediate (no dispatcher hop) and answered as
  * from the memory cache, so a picture paints on its first frame with no arrival fade and a screenshot taken after the
- * first frame shows it whole.
+ * first frame shows it whole. An [interceptor] sees every request on its way in, before the memory cache: what a test
+ * that records what is asked for needs.
  */
 @OptIn(DelicateCoilApi::class) // setUnsafe: a test swaps the singleton loader on purpose
-public fun installFakeArtwork(context: Context) {
+public fun installFakeArtwork(context: Context, interceptor: Interceptor? = null) {
     val loader =
         ImageLoader.Builder(context)
-            .components { add(FakeArtworkFetcher.Factory) }
+            .components {
+                interceptor?.let(::add)
+                add(FakeArtworkFetcher.Factory)
+            }
             .coroutineContext(Dispatchers.Unconfined)
             .fetcherCoroutineContext(Dispatchers.Unconfined)
             .decoderCoroutineContext(Dispatchers.Unconfined)

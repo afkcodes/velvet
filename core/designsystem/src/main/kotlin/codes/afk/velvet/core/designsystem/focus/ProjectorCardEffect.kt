@@ -48,13 +48,14 @@ internal class ProjectorCardEffect(
     private val slot: CardSlot,
     spotlight: Spotlight,
     artwork: State<Painter>,
+    haloArt: State<HaloArt?>,
 ) : CardFocusEffect {
     /** 0 at rest, 1 focused; the spring overshoots a little past 1. */
     private val scale = Animatable(0f)
     private val dimmer = Dimmer(spotlight, slot.focused)
     private val halo = Animatable(0f)
     private val glint = Animatable(0f)
-    private val light = ProjectorHalo(artwork, kind)
+    private val light = ProjectorHalo(artwork, haloArt, kind)
     private var wasFocused = false
 
     /** Where the card grows from: chosen when it gains focus, and kept while it shrinks back. */
@@ -93,10 +94,13 @@ internal class ProjectorCardEffect(
 
     override val label: Modifier = Modifier.graphicsLayer { alpha = 1f - (1f - LABEL_DIMMED_ALPHA) * dimmer.level }
 
-    /** Follows focus until cancelled: drives every animation. */
+    /**
+     * Follows focus until cancelled: drives every animation, and has the light's picture loaded when it is first lit.
+     */
     suspend fun follow() = coroutineScope {
         launch { snapshotFlow { slot.focused.value }.collect { onFocusChanged(it) } }
         launch { dimmer.follow() }
+        launch { light.follow { slot.focused.value } }
     }
 
     private suspend fun onFocusChanged(isFocused: Boolean) {

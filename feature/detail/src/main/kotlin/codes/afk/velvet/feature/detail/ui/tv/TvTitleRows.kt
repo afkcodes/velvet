@@ -34,9 +34,9 @@ import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
 import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
 import codes.afk.velvet.core.designsystem.tv.tvWidth
-import codes.afk.velvet.core.ui.ArtworkDecoding
 import codes.afk.velvet.core.ui.TvPosterCard
 import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.rememberHaloArt
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.EpisodeProgress
 import codes.afk.velvet.feature.detail.EpisodeUi
@@ -134,12 +134,13 @@ private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit, onLongClick: 
     val width = CardKind.Wide.tvWidth
     val watched = episode.progress == EpisodeProgress.Watched
     TvCard(
-        artwork = rememberArtwork(episode.still, width, width / CardKind.Wide.aspectRatio, ArtworkDecoding.Backdrop),
+        artwork = rememberArtwork(episode.still, width, width / CardKind.Wide.aspectRatio),
         contentDescription = episode.title,
         onClick = onClick,
         modifier = Modifier.testTag("episode:${episode.videoId}"),
         onLongClick = onLongClick,
         kind = CardKind.Wide,
+        halo = rememberHaloArt(episode.still),
         label = {
             Row(Modifier.padding(top = CaptionTop)) {
                 val type = VelvetTheme.typography.episodeTitle

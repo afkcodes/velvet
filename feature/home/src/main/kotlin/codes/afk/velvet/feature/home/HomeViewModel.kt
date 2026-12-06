@@ -12,9 +12,11 @@ import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.data.withArt
+import codes.afk.velvet.core.model.MetaDetail
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
+import codes.afk.velvet.core.ui.continueCardOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
@@ -258,13 +260,13 @@ constructor(
 
     /** Cards at once from what was remembered, then again as each title's detail arrives. */
     private fun cardsOf(items: List<WatchProgress>): Flow<List<ContinueCardModel>> = channelFlow {
-        val known = MutableStateFlow<Map<String, TitleInfo>>(emptyMap())
+        val known = MutableStateFlow<Map<String, MetaDetail>>(emptyMap())
         items
             .map { it.title }
             .distinctBy { it.id }
             .forEach { title ->
-                launch { titles.info(title.type, title.id)?.let { info -> known.update { it + (title.id to info) } } }
+                launch { titles.detail(title.type, title.id)?.let { got -> known.update { it + (title.id to got) } } }
             }
-        known.collect { infos -> send(items.map { cardOf(it, infos[it.title.id]) }) }
+        known.collect { details -> send(items.map { continueCardOf(it, details[it.title.id]) }) }
     }
 }

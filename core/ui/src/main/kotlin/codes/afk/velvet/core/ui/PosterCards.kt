@@ -23,8 +23,8 @@ private const val FALLBACK_LINES = 4
 /**
  * A poster in a catalog row on TV: the title's picture in a `TvCard` with the Projector, Loupe or Depth focus the theme
  * says. OK calls [onClick], hold OK [onLongClick]. A title without a picture, or whose picture fails, shows its name on
- * the card instead of an empty rectangle. The picture is decoded in software at the card's size, because the focus halo
- * draws it into a bitmap.
+ * the card instead of an empty rectangle. The picture is decoded at the card's size into graphics memory; the focus
+ * halo reads a small copy of it ([rememberHaloArt]).
  */
 @Composable
 public fun TvPosterCard(
@@ -42,6 +42,7 @@ public fun TvPosterCard(
         modifier = modifier,
         kind = CardKind.Poster,
         onLongClick = onLongClick,
+        halo = rememberHaloArt(title.poster),
     ) {
         if (artwork.isMissing()) NameInPlaceOfPicture(title.name)
     }
