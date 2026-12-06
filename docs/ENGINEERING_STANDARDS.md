@@ -20,6 +20,13 @@ each other, choose the simpler design that keeps the module seams intact.
   and content types, fast-changing values are read in layout or draw lambdas, and nothing allocates
   inside animation or draw code.
 - Images are decoded at display size; one OkHttp client with caching and connection reuse.
+- A television's GPU fills pixels slowly (a 1080p Android 9 TV spent 19 ms a frame on Home when it painted the
+  screen five times over), and every frame repaints the whole window. So on a full-screen surface: nothing is
+  painted under an opaque picture; shades over art are one `artShades` pass over only what they darken; a picture
+  fades by being painted at an alpha (`HeroArt`'s `alpha`), never under `graphicsLayer { alpha }` with the default
+  compositing, which the platform draws through an offscreen buffer as large as the content; words and other parts
+  that do not overlap fade with `CompositingStrategy.ModulateAlpha`. A screen that changes this keeps a
+  `frameCost()` test (`HomeTvFrameCostTest`): screens of pixels painted per frame, full-screen draws and buffers.
 - *Gates:* Compose compiler stability reports in `check`; the budgets below, measured with
   macrobenchmarks on the Fire TV Stick for every performance-sensitive change; a regression of
   more than 10% against the last recorded run needs a fix or the owner's sign-off.
@@ -261,6 +268,10 @@ only, so the sample add-on (`tools/dev-addon`) is reachable over `adb reverse`.
   flings, hero swipes, tab switches, Settings push and back swipe, the title page, and the player in three parts: its
   start (the screen turns), its controls shown and hidden over the playing film, and leaving it. Serve the sample
   add-on first (`tools/dev-addon/serve.sh`); the phone is a real one (1080x2400 coordinates), never an emulator.
+- `tools/tv-home-measure.sh [--no-build] <adb-serial>` does the same on a television with the remote's keys, keeping
+  the profile package's data (set it up once on the TV by restoring a backup): Home browsed along a row (15 presses,
+  each settled), down three rows and back, and twelve presses each way as fast as the remote sends them, each held to
+  the focus-move budget (p90 at most 16 ms, no frame over 33 ms).
 - Report profile numbers, not debug ones, in PRs that claim a frame cost. Debug runs about 2x slower.
 - Before measuring a new screen, add its journey to the script and walk it once by hand.
 

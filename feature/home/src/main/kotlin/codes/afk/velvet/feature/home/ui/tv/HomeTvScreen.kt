@@ -80,7 +80,8 @@ private fun HomeTvContent(
     BackToTop(state.tab != HomeTab.All || rows.isBelowFirstRow) {
         if (state.tab != HomeTab.All) onSelect(TopDestination.Home) else targets.firstRow.requestFocus()
     }
-    Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
+    // No page colour under the backdrop: it is opaque and fills the screen, the page colour itself when it has no art.
+    Box(modifier.fillMaxSize().testTag("screen:home")) {
         TvBackdrop(if (loaded != null) state.hero?.backdrop else null)
         if (loaded != null) {
             TvHero(
