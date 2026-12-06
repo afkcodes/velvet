@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
@@ -124,24 +127,38 @@ internal fun PlayerTvScreen(
             }
             .focusable()
     ) {
-        live.Video(state.tuning.fit, Modifier.fillMaxSize())
-        SubtitleOverlay(
-            live,
-            state.subtitleStyle,
-            FormFactor.Tv,
-            clearance = if (controlsShown) SubtitleClearance else 0.dp,
-        )
-        AnimatedVisibility(
-            visible = controlsShown,
-            enter = fadeIn(tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing)),
-            exit = fadeOut(tween(VelvetMotion.FastMillis)),
-        ) {
-            TvControls(state, live, actions, targets)
+        Box(Modifier.fillMaxSize().backLeavesFocusWhereItIs()) {
+            live.Video(state.tuning.fit, Modifier.fillMaxSize())
+            SubtitleOverlay(
+                live,
+                state.subtitleStyle,
+                FormFactor.Tv,
+                clearance = if (controlsShown) SubtitleClearance else 0.dp,
+            )
+            AnimatedVisibility(
+                visible = controlsShown,
+                enter = fadeIn(tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing)),
+                exit = fadeOut(tween(VelvetMotion.FastMillis)),
+            ) {
+                TvControls(state, live, actions, targets)
+            }
+            Overlays(state, actions, targets)
+            TvSources(state, actions)
         }
-        Overlays(state, actions, targets)
-        TvSources(state, actions)
     }
 }
+
+/**
+ * Compose takes the remote's Back as a move of focus out of the focused control's group ([FocusDirection.Exit]), and
+ * the screen itself, which holds focus while the controls are hidden, is a parent that can take it: Back would only
+ * move focus onto the screen, eaten there, and the system would never see the press. Focus never leaves what is on the
+ * screen that way, so every Back goes on to the route's handler (or an open panel's); focus sent to the screen when the
+ * controls go is not a Back and still moves.
+ */
+private fun Modifier.backLeavesFocusWhereItIs(): Modifier = focusProperties {
+    onExit = { if (requestedFocusDirection == FocusDirection.Exit) cancelFocusChange() }
+}
+    .focusGroup()
 
 private fun handle(action: TvKeyAction, actions: PlayerActions) {
     when (action) {
