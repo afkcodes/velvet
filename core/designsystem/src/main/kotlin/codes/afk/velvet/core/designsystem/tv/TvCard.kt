@@ -25,6 +25,8 @@ import codes.afk.velvet.core.designsystem.focus.CardSlot
 import codes.afk.velvet.core.designsystem.focus.HaloArt
 import codes.afk.velvet.core.designsystem.focus.LocalCardPlace
 import codes.afk.velvet.core.designsystem.focus.ReportFocus
+import codes.afk.velvet.core.designsystem.perf.PerfSwitch
+import codes.afk.velvet.core.designsystem.perf.PerfSwitches
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
@@ -76,12 +78,15 @@ public fun TvCard(
                     .then(effect.surface)
                     .background(VelvetColors.card)
             ) {
-                Image(
-                    artwork,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
+                // Off only in the profile build's TV Home bisect (tools/tv-home-bisect.md).
+                if (PerfSwitches.isOn(PerfSwitch.CardArt)) {
+                    Image(
+                        artwork,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
                 content()
                 if (logo != null) logo(effect.logo)
             }

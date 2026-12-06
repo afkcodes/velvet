@@ -30,6 +30,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.Dp
+import codes.afk.velvet.core.designsystem.perf.PerfSwitch
+import codes.afk.velvet.core.designsystem.perf.PerfSwitches
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import kotlinx.coroutines.flow.collectLatest
 
@@ -108,7 +110,13 @@ private fun FocusTracked(index: Int, state: TvRowsState, content: @Composable ()
             label = "pastRow",
         )
     Box(
-        Modifier.onFocusChanged { if (it.hasFocus) state.focusedRow = index }.graphicsLayer { this.alpha = alpha.value }
+        Modifier.onFocusChanged { if (it.hasFocus) state.focusedRow = index }
+            .graphicsLayer {
+                // Without the fade (only in the profile build's TV Home bisect, tools/tv-home-bisect.md) a row goes and
+                // comes back at once.
+                this.alpha =
+                    if (PerfSwitches.isOn(PerfSwitch.RowsFade)) alpha.value else if (past) PAST_ROW_ALPHA else 1f
+            }
     ) {
         content()
     }

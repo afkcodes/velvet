@@ -13,9 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
+import codes.afk.velvet.core.designsystem.perf.PerfSwitch
+import codes.afk.velvet.core.designsystem.perf.PerfSwitches
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import kotlinx.coroutines.coroutineScope
@@ -67,27 +70,31 @@ internal class ProjectorCardEffect(
         layout(placeable.width, placeable.height) { placeable.place(0, 0, zIndex = if (slot.focused.value) 1f else 0f) }
     }
 
+    // PerfSwitches: the profile build's TV Home bisect (tools/tv-home-bisect.md); all on in other builds.
     override val frame: Modifier =
         Modifier.graphicsLayer {
-                val grown = 1f + PROJECTOR_GROWTH * kind.focusGain * scale.value
+                val growth = if (PerfSwitches.isOn(PerfSwitch.FocusScale)) scale.value else 0f
+                val grown = 1f + PROJECTOR_GROWTH * kind.focusGain * growth
                 scaleX = grown
                 scaleY = grown
                 transformOrigin = pivot
                 clip = false
             }
-            .drawBehind { if (halo.value > 0f) with(light) { drawHalo(halo.value) } }
+            .drawBehind {
+                if (halo.value > 0f && PerfSwitches.isOn(PerfSwitch.Halo)) with(light) { drawHalo(halo.value) }
+            }
 
     override val surface: Modifier =
         Modifier.graphicsLayer {
-                shape = VelvetShapes.art
+                shape = if (PerfSwitches.isOn(PerfSwitch.CardClip)) VelvetShapes.art else RectangleShape
                 clip = true
-                colorFilter = ProjectorDim.filter(dimmer.level)
+                colorFilter = if (PerfSwitches.isOn(PerfSwitch.CardDim)) ProjectorDim.filter(dimmer.level) else null
             }
             .drawWithCache {
                 val brush = glintBrush(size.width)
                 onDrawWithContent {
                     drawContent()
-                    drawGlint(brush, glint.value)
+                    if (PerfSwitches.isOn(PerfSwitch.Glint)) drawGlint(brush, glint.value)
                 }
             }
 

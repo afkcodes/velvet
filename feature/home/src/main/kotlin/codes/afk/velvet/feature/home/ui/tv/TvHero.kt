@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.perf.PerfSwitch
+import codes.afk.velvet.core.designsystem.perf.PerfSwitches
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -73,7 +75,8 @@ internal fun TvHero(
         )
     Column(modifier.padding(start = VelvetSpacing.tvEdge, top = HeroTop).width(HeroWidth)) {
         WordsFade(hero, Modifier.height(TextHeight)) { title ->
-            if (title != null) HeroText(title, plotAlpha = { shown.value })
+            // Off only in the profile build's TV Home bisect (tools/tv-home-bisect.md).
+            if (title != null && PerfSwitches.isOn(PerfSwitch.HeroText)) HeroText(title, plotAlpha = { shown.value })
         }
         if (hero != null) {
             Actions(

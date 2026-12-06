@@ -29,6 +29,8 @@ import codes.afk.velvet.core.designsystem.component.HeroArt
 import codes.afk.velvet.core.designsystem.component.Shade
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
 import codes.afk.velvet.core.designsystem.component.artShades
+import codes.afk.velvet.core.designsystem.perf.PerfSwitch
+import codes.afk.velvet.core.designsystem.perf.PerfSwitches
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.ui.hasSettled
@@ -60,10 +62,15 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier) {
     val wanted = rememberUpdatedState(url)
     LaunchedEffect(fade) { fade.follow { wanted.value } }
     BoxWithConstraints(modifier.fillMaxSize().graphicsLayer()) {
-        for (art in listOfNotNull(fade.shown, fade.coming, BackdropArt(url)).distinct()) {
-            key(art) { BackdropPicture(art, fade, maxWidth, maxHeight) }
+        // Either goes only in the profile build's TV Home bisect (tools/tv-home-bisect.md).
+        if (PerfSwitches.isOn(PerfSwitch.Backdrop)) {
+            for (art in listOfNotNull(fade.shown, fade.coming, BackdropArt(url)).distinct()) {
+                key(art) { BackdropPicture(art, fade, maxWidth, maxHeight) }
+            }
         }
-        Spacer(Modifier.fillMaxSize().artShades(TvHomeShades.Left, TvHomeShades.Bottom, TvHomeShades.Top))
+        if (PerfSwitches.isOn(PerfSwitch.Shades)) {
+            Spacer(Modifier.fillMaxSize().artShades(TvHomeShades.Left, TvHomeShades.Bottom, TvHomeShades.Top))
+        }
     }
 }
 
