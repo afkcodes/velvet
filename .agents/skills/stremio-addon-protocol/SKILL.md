@@ -104,6 +104,13 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   falls to the next. Never re-rank in a feature. There is no separate stream list. Stepping down mid-film
   (S4) chooses with `lighterRelease`, S1's `FitOrder` kept around the release playing; it never takes
   a release that isn't known ready from a debrid add-on.
+- Each stream's words are read once (`StreamReader`): every snapshot of one `StreamRepository.streams`
+  request carries the same reader, and `StreamResults.ranked`, `.summary` and `lighterRelease` use it, so
+  a new answer costs only its own streams. Rank and sum up through `StreamResults`, never with a fresh
+  reader per snapshot; a new regex goes into the one reading (`readingOf`), not into a ranking step.
+  Large answers (3 add-ons x 400 streams) cost about 50 ms per 1,000 streams on the JVM for the title
+  page's rankings (`RankingCostTest`, report in `core/addons/build/reports/ranking-cost.txt`); the
+  golden file `fixtures/golden-ranking.txt` pins the order, Play's pick, the summary and the step down.
 - Some links open a short placeholder clip ("not available", "downloading") instead of the video.
   `isPlaceholder` (`:core:addons`) tells one once the file is open, only by strong signs, so that a
   real video is never taken for one. The player leaves it for the next release, and `Placeholders`

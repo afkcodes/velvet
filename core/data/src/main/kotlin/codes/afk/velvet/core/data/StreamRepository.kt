@@ -2,11 +2,14 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.addons.StreamReader
 import codes.afk.velvet.core.addons.Viewing
 import codes.afk.velvet.core.addons.rankReleases
+import codes.afk.velvet.core.addons.summarizeQuality
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackCapabilities
+import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
 import kotlinx.coroutines.flow.Flow
@@ -31,7 +34,24 @@ public val SearchDetails.described: List<SearchResult>
     get() = (this as? SearchDetails.Loaded)?.results.orEmpty()
 
 /** Everything known so far about where to watch a video: the add-ons' streams and the Search API's details. */
-public data class StreamResults(val sources: AddonResponses<List<Stream>>, val details: SearchDetails)
+public data class StreamResults(val sources: AddonResponses<List<Stream>>, val details: SearchDetails) {
+    /**
+     * What has been read of the streams' words, shared by every snapshot of one request, so ranking them again as more
+     * arrive reads each stream once (see [StreamReader]). It says nothing of what the results are, so it is no part of
+     * comparing or copying them.
+     */
+    internal var reader: StreamReader = StreamReader()
+        private set
+
+    /** Results whose streams are read by [reader], the one of the request they are a snapshot of. */
+    internal constructor(
+        sources: AddonResponses<List<Stream>>,
+        details: SearchDetails,
+        reader: StreamReader,
+    ) : this(sources, details) {
+        this.reader = reader
+    }
+}
 
 /**
  * The playable releases that have arrived, best first for the [viewing] (the viewer's preferred quality, the
@@ -39,7 +59,14 @@ public data class StreamResults(val sources: AddonResponses<List<Stream>>, val d
  * by itself, and the one after it is the next best.
  */
 public fun StreamResults.ranked(viewing: Viewing, device: PlaybackCapabilities): List<Release> =
-    rankReleases(sources.answered, details.described, viewing, device)
+    rankReleases(sources.answered, details.described, viewing, device, reader)
+
+/**
+ * The best quality the releases that have arrived offer on [device], with [captions] when subtitles exist (see
+ * `summarizeQuality`); null while no release the player can open has arrived.
+ */
+public fun StreamResults.summary(captions: Boolean, device: PlaybackCapabilities): QualitySummary? =
+    summarizeQuality(sources.answered, details.described, captions, device, reader)
 
 /** Streams for a movie or an episode. Ranking and grouping are the stream picker's job (phase 3). */
 public interface StreamRepository {

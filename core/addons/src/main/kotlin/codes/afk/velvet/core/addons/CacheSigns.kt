@@ -119,15 +119,26 @@ private val NameWord =
  *    "(Instant TB)" and "(TB)"). In the description, where a release's name may carry "[EN]", a bare tag says nothing.
  *
  * The service is the one written with the signs, else the first written in the name, then in the description.
+ *
+ * A sign in the name settles it, so the description, the longer text, is read only when the name has none.
  */
 internal fun cacheSaidBy(stream: Stream): ReleaseAvailability {
     val name = stream.name.orEmpty().replace(Shaping, "")
-    val mentions = mentionsIn(name, bareTags = true) + mentionsIn(stream.description.orEmpty().replace(Shaping, ""))
-    val signed = mentions.firstOrNull { it.availability.cached != null }
-    if (signed != null) return signed.availability
-    val cached = signsSay(name, LoneSigns) ?: false.takeIf { mentions.any { it.bareTag } }
-    return ReleaseAvailability(cached, mentions.firstOrNull()?.availability?.service)
+    val inName = mentionsIn(name, bareTags = true)
+    return signedIn(inName)
+        ?: run {
+            val mentions = inName + mentionsIn(stream.description.orEmpty().replace(Shaping, ""))
+            signedIn(mentions)
+                ?: ReleaseAvailability(
+                    cached = signsSay(name, LoneSigns) ?: false.takeIf { mentions.any { it.bareTag } },
+                    service = mentions.firstOrNull()?.availability?.service,
+                )
+        }
 }
+
+/** What the first of [mentions] written with signs says; null when none is. */
+private fun signedIn(mentions: List<Mention>): ReleaseAvailability? =
+    mentions.firstOrNull { it.availability.cached != null }?.availability
 
 /** A service written in a stream's text [at] an index, what the signs beside it say, and whether it was a bare tag. */
 private class Mention(val at: Int, val availability: ReleaseAvailability, val bareTag: Boolean = false)

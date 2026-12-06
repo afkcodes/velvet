@@ -3,6 +3,7 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.addons.AddonClient
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.addons.AiostreamsSearchClient
+import codes.afk.velvet.core.addons.StreamReader
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
@@ -33,10 +34,12 @@ constructor(
         var sources: AddonResponses<List<Stream>>? = null
         var details: SearchDetails = if (account == null) SearchDetails.NotConfigured else SearchDetails.Loading
         val lock = Mutex()
+        // One for every snapshot of this request: each stream is read once however often the snapshots are ranked.
+        val reader = StreamReader()
 
         suspend fun publish(update: () -> Unit) = lock.withLock {
             update()
-            sources?.let { send(StreamResults(it, details)) }
+            sources?.let { send(StreamResults(it, details, reader)) }
         }
 
         launch {

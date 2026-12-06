@@ -85,8 +85,9 @@ private fun found(
                 }
         }
     // The release playing first, the others in the order they came.
-    val (playing, others) = releases.filter { shown.admits(it) }.partition { it.key == marks.playing }
-    val rows = (playing + others).map { rowOf(it, marks) }
+    val (playing, others) =
+        releases.filter { shown.admits(it) }.map { it to it.key }.partition { it.second == marks.playing }
+    val rows = (playing + others).map { (release, key) -> rowOf(release, key, marks) }
     return SourcesContent.Found(
         found = releases.size,
         filters = filters.toImmutableList(),
@@ -104,7 +105,8 @@ private fun SourceFilter.admits(release: Release): Boolean =
         is SourceFilter.Only -> release.quality.resolution == resolution
     }
 
-private fun rowOf(release: Release, marks: SourceMarks): SourceRowUi {
+/** The row of [release], whose row [key] is worked out already. */
+private fun rowOf(release: Release, key: String, marks: SourceMarks): SourceRowUi {
     val status =
         when (release.availability.cached) {
             true -> SourceStatus.Ready
@@ -112,14 +114,14 @@ private fun rowOf(release: Release, marks: SourceMarks): SourceRowUi {
             null -> SourceStatus.Unknown
         }
     val card =
-        when (release.key) {
+        when (key) {
             marks.playing -> SourceCard.PlayingNow
             marks.pick -> SourceCard.PlayPicks
             else -> null
         }
     val service = release.availability.service?.takeIf { status == SourceStatus.Ready }?.let(::serviceName)
     return SourceRowUi(
-        key = if (card == SourceCard.PlayingNow) PLAYING_KEY else release.key,
+        key = if (card == SourceCard.PlayingNow) PLAYING_KEY else key,
         badges = releaseBadges(release.quality),
         size = fileSizeOf(release.sizeBytes),
         name = release.name,

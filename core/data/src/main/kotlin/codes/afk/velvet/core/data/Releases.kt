@@ -93,7 +93,15 @@ constructor(
             usual.copy(speedBps = speedBps, audioLanguages = heard?.let(::spellingsOf) ?: usual.audioLanguages)
         val seen = placeholders.seen(videoId)
         return withContext(defaultDispatcher) {
-            lighterRelease(playing, latest.sources.answered, latest.details.described, viewing, device) { it in seen }
+            lighterRelease(
+                playing,
+                latest.sources.answered,
+                latest.details.described,
+                viewing,
+                device,
+                without = { it in seen },
+                reader = latest.reader,
+            )
         }
     }
 
