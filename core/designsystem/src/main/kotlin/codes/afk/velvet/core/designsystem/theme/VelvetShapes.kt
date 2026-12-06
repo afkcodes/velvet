@@ -8,10 +8,13 @@ import androidx.compose.ui.unit.dp
 
 /** Velvet's shapes (Marquee): rounded-rectangle buttons, fully rounded pills, circular icon buttons, radius-8 art. */
 public object VelvetShapes {
-    /** Primary and secondary buttons, square icon buttons: continuous corners (a squircle), never an abrupt arc. */
+    /**
+     * The phone's primary and secondary buttons and the TV's square icon button: continuous corners (a squircle), never
+     * an abrupt arc.
+     */
     public val button: Shape = SquircleShape(16.dp)
 
-    /** Filter pills. */
+    /** Filter pills, the TV's buttons (one line or two) and its search field. */
     public val pill: Shape = RoundedCornerShape(percent = 50)
 
     /** Round icon buttons, dots and the watched tick. */

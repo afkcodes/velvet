@@ -38,10 +38,11 @@ private val RoundGlyph = 20.dp
 
 /**
  * A button for TV: [text] with an optional [icon] before it and an optional [detail] line under it ("31 min left").
- * [ButtonStyle.Primary] is the one white button; [ButtonStyle.Secondary] is white at 14 %. Radius 12, 46 dp tall (52
- * with a detail). Focus grows it to 1.07 with a soft shadow, never a border; click and long-press come from
- * tv-material's `Surface`. The icon is the fill while the button is focused or [active] (a toggle that is on). While
- * [busy] (Play looking for a release) Uta's spinner takes the icon's place and the button keeps its size.
+ * [ButtonStyle.Primary] is the one white button; [ButtonStyle.Secondary] is white at 14 %. A pill (ADR 0008: buttons
+ * are pills), 46 dp tall, 52 with a detail and still a pill. Focus grows it to 1.07 with a soft shadow of the same
+ * shape, never a border; click and long-press come from tv-material's `Surface`. The icon is the fill while the button
+ * is focused or [active] (a toggle that is on). While [busy] (Play looking for a release) Uta's spinner takes the
+ * icon's place and the button keeps its size.
  */
 @Composable
 public fun TvButton(
@@ -57,7 +58,7 @@ public fun TvButton(
     TvButtonSurface(
         onClick = onClick,
         fill = style.container(),
-        shape = VelvetShapes.button,
+        shape = VelvetShapes.pill,
         modifier = modifier.height(if (detail != null) TwoLineHeight else ButtonHeight),
     ) { focused ->
         Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
