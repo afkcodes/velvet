@@ -2,19 +2,13 @@ package codes.afk.velvet.feature.home
 
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaDetail
-import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.ui.ContinueCardModel
-import codes.afk.velvet.core.ui.continueCardOf
 import codes.afk.velvet.core.ui.episodeOf
 import codes.afk.velvet.core.ui.formatRuntime
 import java.util.Locale
 
 private const val GENRES_SHOWN = 2
 private val Year = Regex("""\d{4}""")
-
-/** The card for something being watched (see [continueCardOf]); [info] is null until the add-on's detail arrives. */
-internal fun cardOf(progress: WatchProgress, info: TitleInfo?): ContinueCardModel =
-    continueCardOf(progress, info?.detail)
 
 private fun List<String>.genreLine(): String? = take(GENRES_SHOWN).joinToString(", ").ifEmpty { null }
 
