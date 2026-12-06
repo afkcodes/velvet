@@ -152,6 +152,15 @@
     <string name="backup_problem_wrong_passphrase">That passphrase doesn\'t open this backup.</string>
     <string name="backup_problem_newer">A newer Velvet made this backup; update Velvet to restore it.</string>
     <string name="backup_problem_restore">Velvet couldn\'t restore this backup; nothing on this device changed.</string>
+    <string name="backup_problem_save_folder">Velvet couldn\'t save the backup in its folder.</string>
+    <string name="backup_create_detail_folder">Saved in Velvet\'s folder on this device</string>
+    <string name="backup_folder_note">This device has no file picker, so Velvet keeps its backups in its own folder:</string>
+    <string name="backup_folder_title">Choose a backup</string>
+    <string name="backup_folder_line">The backups in Velvet\'s folder, the newest first.</string>
+    <string name="backup_folder_looking">Looking in Velvet\'s folder…</string>
+    <string name="backup_folder_empty">No backups found in Velvet\'s folder. Copy a .velvet backup into it, then look again.</string>
+    <string name="backup_folder_unreadable">Velvet couldn\'t look in its folder. Try again.</string>
+    <string name="backup_folder_again">Look again</string>
     <string name="subtitle_style_title">Subtitle style</string>
     <string name="subtitle_style_sample">We were never supposed\nto find this place.</string>
     <string name="subtitle_style_group_text">Text</string>

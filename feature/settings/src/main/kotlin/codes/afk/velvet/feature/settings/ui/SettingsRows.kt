@@ -203,7 +203,7 @@ internal fun rowsOf(
         SettingsGroup.Playback -> playbackRows(state, actions, texts, open)
         SettingsGroup.Subtitles -> subtitleRows(state, texts, open)
         SettingsGroup.Appearance -> appearanceRows(state, texts, open)
-        SettingsGroup.About -> aboutRows(state, texts, open)
+        SettingsGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
 
 private fun subtitleRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =

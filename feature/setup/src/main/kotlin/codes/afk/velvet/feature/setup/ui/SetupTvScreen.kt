@@ -44,7 +44,8 @@ private val ListWidth = VelvetSpacing.tvReadableWidth / 2
  * First run on TV, D-pad first: the link field has focus when the screen opens (OK starts typing with the system
  * keyboard), Down reaches the AIOStreams switch and Add, and Right from there reaches Continue once an add-on is
  * installed. Add-ons are listed at the right as they are installed. Up from the field reaches Settings (a round button
- * at the top right, on the first screen only); Back leaves, as it does from any first screen.
+ * at the top right, on the first screen only); Down from Add reaches "Restore from a backup" (the first screen, while
+ * nothing is added); Back leaves, as it does from any first screen.
  */
 @Composable
 internal fun SetupTvScreen(
@@ -55,6 +56,7 @@ internal fun SetupTvScreen(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenSettings: (() -> Unit)? = null,
+    onRestore: (() -> Unit)? = null,
 ) {
     val link = rememberLinkField(state.added.size, onLinkChange)
     val fieldFocus = remember { FocusRequester() }
@@ -69,6 +71,7 @@ internal fun SetupTvScreen(
             onAdd,
             onToggleAiostreams,
             onContinue,
+            onRestore.takeIf { state.added.isEmpty() },
         )
         if (onOpenSettings != null) {
             // Up from the link field reaches it, and Down or Left comes back to the field.
@@ -97,6 +100,7 @@ private fun SetupTvContent(
     onAdd: (String) -> Unit,
     onToggleAiostreams: () -> Unit,
     onContinue: () -> Unit,
+    onRestore: (() -> Unit)?,
 ) {
     Row(
         Modifier.fillMaxSize(),
@@ -124,6 +128,14 @@ private fun SetupTvContent(
                     onClick = { if (!state.isAdding) onAdd(link.text.toString()) },
                     modifier = Modifier.testTag("setup:add"),
                     style = ButtonStyle.Primary,
+                )
+            }
+            if (onRestore != null) {
+                TvButton(
+                    text = stringResource(R.string.setup_restore),
+                    onClick = onRestore,
+                    modifier = Modifier.padding(top = VelvetSpacing.lg).testTag("setup:restore"),
+                    icon = RemixIcon.Refresh,
                 )
             }
         }

@@ -44,15 +44,18 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.backup.BackupActions
-import codes.afk.velvet.feature.settings.backup.BackupProblem
 import codes.afk.velvet.feature.settings.backup.BackupTask
 import codes.afk.velvet.feature.settings.backup.BackupUiState
 import codes.afk.velvet.feature.settings.backup.PassphraseCheck
 import codes.afk.velvet.feature.settings.backup.checkPassphrase
+import codes.afk.velvet.feature.settings.backup.hint
+import codes.afk.velvet.feature.settings.backup.sentence
+import codes.afk.velvet.feature.settings.backup.toChars
 
 /** What each sheet is about, so the page and its tests can tell whether it is up. */
 internal const val LOCK_SHEET = "backup:lock"
 internal const val RESTORE_SHEET = "backup:restore"
+internal const val FOLDER_SHEET = "backup:folder"
 
 // `.pfield`: 12 dp under what is above, 20 dp in. `.hint2`: 10 dp under, 24 dp in, its warning glyph 14 dp and 6 dp
 // from its words. `.cta2`: 22 dp under, 20 dp in, 6 dp above the sheet's foot.
@@ -69,9 +72,11 @@ private val ActionFoot = 6.dp
 @Immutable internal class BackupSheets(val showLock: () -> Unit, val chooseBackup: () -> Unit)
 
 /**
- * The page's two sheets, the app's one sheet ([LocalSheet]): "Lock your backup" asks for a passphrase twice before the
+ * The page's sheets, the app's one sheet ([LocalSheet]): "Lock your backup" asks for a passphrase twice before the
  * picker asks where the backup goes; restoring asks the picker for the file, then this sheet for its passphrase, once.
- * The fields live here, never in the state; they are emptied each time a sheet comes up and once a backup is saved.
+ * On a device with no picker ([BackupUiState.folder]) the backup goes straight into Velvet's folder, and restoring
+ * lists that folder on a sheet first. The fields live here, never in the state; they are emptied each time a sheet
+ * comes up and once a backup is saved.
  */
 @Composable
 internal fun rememberBackupSheets(state: () -> BackupUiState, actions: BackupActions): BackupSheets {
@@ -81,6 +86,11 @@ internal fun rememberBackupSheets(state: () -> BackupUiState, actions: BackupAct
     val second = rememberTextFieldState()
     val passphrase = rememberTextFieldState()
     return remember(sheet, actions) {
+        val now = { current.value() }
+        val askPassphrase: (String) -> Unit = { source ->
+            passphrase.clearText()
+            sheet?.show(restoreSheet(source, passphrase, now, actions))
+        }
         BackupSheets(
             showLock = {
                 first.clearText()
@@ -88,25 +98,21 @@ internal fun rememberBackupSheets(state: () -> BackupUiState, actions: BackupAct
                 sheet?.show(
                     SheetContent(
                         head = { Title(R.string.backup_lock_title, R.string.backup_lock_line) },
-                        body = { LockBody(first, second, { current.value().fileName }, actions, sheet) },
+                        body = { LockBody(first, second, now, actions, sheet) },
                         tag = LOCK_SHEET,
                     )
                 )
             },
             chooseBackup = {
-                actions.onChooseSource { source ->
-                    passphrase.clearText()
+                if (now().folder == null) {
+                    actions.onChooseSource(askPassphrase)
+                } else {
+                    actions.onListFolder()
                     sheet?.show(
                         SheetContent(
-                            head = { Title(R.string.backup_open_title, R.string.backup_open_line) },
-                            body = {
-                                RestoreBody(passphrase, { current.value() }) {
-                                    actions.onRestore(source, passphrase.text.toChars())
-                                }
-                            },
-                            tag = RESTORE_SHEET,
-                            // A restore's problem belongs to its sheet: it goes with it.
-                            onDismissed = actions::onProblemShown,
+                            head = { Title(R.string.backup_folder_title, R.string.backup_folder_line) },
+                            body = { FolderBody(now, actions::onListFolder, askPassphrase) },
+                            tag = FOLDER_SHEET,
                         )
                     )
                 }
@@ -115,6 +121,21 @@ internal fun rememberBackupSheets(state: () -> BackupUiState, actions: BackupAct
     }
 }
 
+/** The chosen backup's passphrase, on a sheet whose problem goes with it. */
+private fun restoreSheet(
+    source: String,
+    passphrase: TextFieldState,
+    state: () -> BackupUiState,
+    actions: BackupActions,
+): SheetContent =
+    SheetContent(
+        head = { Title(R.string.backup_open_title, R.string.backup_open_line) },
+        body = { RestoreBody(passphrase, state) { actions.onRestore(source, passphrase.text.toChars()) } },
+        tag = RESTORE_SHEET,
+        // A restore's problem belongs to its sheet: it goes with it.
+        onDismissed = actions::onProblemShown,
+    )
+
 @Composable
 private fun Title(@StringRes title: Int, @StringRes line: Int) {
     SheetTitle(stringResource(title), line = stringResource(line))
@@ -122,29 +143,39 @@ private fun Title(@StringRes title: Int, @StringRes line: Int) {
 
 /**
  * `m-backupsheet.html`: the passphrase and the same again, shown or hidden together, the tick once they match, what is
- * still needed, and Save backup, which asks where the file goes and then saves it there.
+ * still needed, and Save backup, which asks where the file goes and then saves it there (or, with no picker, saves it
+ * into Velvet's folder).
  */
 @Composable
 private fun LockBody(
     first: TextFieldState,
     second: TextFieldState,
-    fileName: () -> String,
+    state: () -> BackupUiState,
     actions: BackupActions,
     sheet: SheetState,
 ) {
     var revealed by rememberSaveable { mutableStateOf(false) }
     var insisted by remember { mutableStateOf(false) }
     val check by remember { derivedStateOf { checkPassphrase(first.text, second.text) } }
-    val save = {
-        if (check == PassphraseCheck.Ready) {
-            actions.onChooseTarget(fileName()) { target ->
-                actions.onSave(target, first.text.toChars())
-                first.clearText()
-                second.clearText()
-                sheet.dismiss()
+    val saved = {
+        first.clearText()
+        second.clearText()
+        sheet.dismiss()
+    }
+    val save: () -> Unit = {
+        when {
+            check != PassphraseCheck.Ready -> {
+                insisted = true
             }
-        } else {
-            insisted = true
+            state().folder != null -> {
+                actions.onSaveInFolder(first.text.toChars())
+                saved()
+            }
+            else ->
+                actions.onChooseTarget(state().fileName) { target ->
+                    actions.onSave(target, first.text.toChars())
+                    saved()
+                }
         }
     }
     Column(Modifier.fillMaxWidth()) {
@@ -215,7 +246,7 @@ private fun Hint(text: String, warns: Boolean) {
 
 /** `.cta2`: the sheet's one action, the white pill across it, and the sheet's foot under it. */
 @Composable
-private fun Action(@StringRes label: Int, icon: RemixIcon, busy: Boolean, onClick: () -> Unit, tag: String) {
+internal fun Action(@StringRes label: Int, icon: RemixIcon, busy: Boolean, onClick: () -> Unit, tag: String) {
     Column(Modifier.fillMaxWidth().padding(start = Side, end = Side, top = ActionTop)) {
         PlayPill(
             stringResource(label),
@@ -228,31 +259,3 @@ private fun Action(@StringRes label: Int, icon: RemixIcon, busy: Boolean, onClic
         Spacer(Modifier.height(ActionFoot + sheetFoot()))
     }
 }
-
-/** The words of [PassphraseCheck] under the fields. */
-@get:StringRes
-private val PassphraseCheck.hint: Int
-    get() =
-        when (this) {
-            PassphraseCheck.TooShort -> R.string.backup_hint_short
-            PassphraseCheck.TypeAgain -> R.string.backup_hint_again
-            PassphraseCheck.Mismatch -> R.string.backup_hint_mismatch
-            PassphraseCheck.Ready -> R.string.backup_hint_ready
-        }
-
-/** The one sentence that says [BackupProblem]. */
-@get:StringRes
-internal val BackupProblem.sentence: Int
-    get() =
-        when (this) {
-            BackupProblem.CouldNotSave -> R.string.backup_problem_save
-            BackupProblem.NoPicker -> R.string.backup_problem_no_picker
-            BackupProblem.NotABackup -> R.string.backup_problem_not_a_backup
-            BackupProblem.Damaged -> R.string.backup_problem_damaged
-            BackupProblem.WrongPassphrase -> R.string.backup_problem_wrong_passphrase
-            BackupProblem.Newer -> R.string.backup_problem_newer
-            BackupProblem.CouldNotRestore -> R.string.backup_problem_restore
-        }
-
-/** The characters typed, as a fresh array the repository wipes once used. */
-private fun CharSequence.toChars(): CharArray = CharArray(length) { this[it] }

@@ -15,6 +15,7 @@ import codes.afk.velvet.core.designsystem.focus.ProjectorFocusStyle
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
@@ -30,6 +31,7 @@ import codes.afk.velvet.feature.library.LibraryTvRoute
 import codes.afk.velvet.feature.player.PlayerTvRoute
 import codes.afk.velvet.feature.search.SearchTvRoute
 import codes.afk.velvet.feature.settings.SettingsTvRoute
+import codes.afk.velvet.feature.settings.backup.BackupTvRoute
 import codes.afk.velvet.feature.setup.SetupTvRoute
 
 /**
@@ -48,6 +50,7 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
     val searchNavigation = rememberSearchNavigation(navigator, launcher)
     val libraryNavigation = rememberLibraryNavigation(navigator, launcher)
     val settingsNavigation = rememberSettingsNavigation(navigator, phone = false)
+    val backupNavigation = rememberBackupNavigation(navigator)
     VelvetTheme(FormFactor.Tv, focusStyle = focusStyle.toStyle()) {
         NavDisplay(
             backStack = backStack,
@@ -56,11 +59,12 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
                 listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
             entryProvider =
                 entryProvider {
-                    entry<Setup> { key -> SetupTvRoute(rememberSetupNavigation(navigator, key, phone = false)) }
+                    entry<Setup> { key -> SetupTvRoute(rememberSetupNavigation(navigator, key)) }
                     entry<Home> { HomeTvRoute(TvDestinations, navigation) }
                     entry<Search> { SearchTvRoute(TvDestinations, searchNavigation) }
                     entry<Library> { LibraryTvRoute(TvDestinations, libraryNavigation) }
                     entry<Settings> { SettingsTvRoute(TvDestinations, settingsNavigation) }
+                    entry<Backup> { key -> BackupTvRoute(backupNavigation, restoreAtOnce = key.restore) }
                     entry<Detail> { key ->
                         DetailTvRoute(key.type, key.id, rememberDetailNavigation(navigator), sourcesFor = key.sources)
                     }

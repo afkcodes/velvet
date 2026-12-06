@@ -3,6 +3,7 @@ package codes.afk.velvet
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
@@ -191,6 +192,30 @@ class NavigationTest {
         navigator.followAddons(hasAddons = true)
         assertEquals(listOf(Home), stack.toList())
         assertFalse(navigator.isFirstRun)
+    }
+
+    @Test
+    fun `on TV restoring from Setup opens the Backup page over it, and a restore ends at Home`() {
+        val stack = stack(Setup())
+        val navigator = TvNavigator(stack)
+
+        navigator.push(Backup(restore = true))
+        assertEquals(listOf(Setup(), Backup(restore = true)), stack.toList())
+
+        navigator.followAddons(hasAddons = true)
+        navigator.openHome()
+        assertEquals(listOf(Home), stack.toList())
+    }
+
+    @Test
+    fun `on TV the Backup page opens over Settings and Back returns to it`() {
+        val stack = stack(Home, Settings)
+        val navigator = TvNavigator(stack)
+
+        navigator.push(Backup())
+        assertEquals(listOf(Home, Settings, Backup()), stack.toList())
+        navigator.back()
+        assertEquals(listOf(Home, Settings), stack.toList())
     }
 
     @Test

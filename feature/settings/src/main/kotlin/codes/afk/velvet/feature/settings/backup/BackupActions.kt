@@ -4,7 +4,8 @@ import androidx.compose.runtime.Stable
 
 /**
  * Everything the user can do on the Backup page, as the screen calls it. The route implements it with the ViewModel,
- * the system's document picker and the app's navigation; a test implements it by recording.
+ * the system's document picker and the app's navigation; a test implements it by recording. Where the device has no
+ * picker ([BackupUiState.folder]) the screen saves into Velvet's folder and lists it to restore instead of choosing.
  */
 @Stable
 internal interface BackupActions {
@@ -19,6 +20,12 @@ internal interface BackupActions {
 
     /** Locks a backup with [passphrase] and saves it to [target]. The passphrase is wiped once used. */
     fun onSave(target: String, passphrase: CharArray)
+
+    /** Locks a backup with [passphrase] and saves it into Velvet's folder. The passphrase is wiped once used. */
+    fun onSaveInFolder(passphrase: CharArray)
+
+    /** Looks in Velvet's folder for the backups to restore ([BackupUiState.listing]). */
+    fun onListFolder()
 
     /** Restores the backup [source] with [passphrase]. The passphrase is wiped once used. */
     fun onRestore(source: String, passphrase: CharArray)
