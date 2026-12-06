@@ -21,8 +21,12 @@ public enum class ShadeEdge {
 
 /**
  * The dark shade over key art (over a picture, a gradient of the page colour, never glass): a linear gradient in
- * [VelvetColors.page] from [edge], through [stops] in order of position. Text sits only where the shade is darkest. The
- * gradient is built once per size; the soft focus under it is [HeroArt]'s.
+ * [VelvetColors.page] from [edge], through [stops] in order of position, drawn over whatever this element holds, so it
+ * goes on the art's own box or on an empty box laid over the art alike. Text sits only where the shade is darkest, and
+ * is drawn after it. The gradient is built once per size; the soft focus under it is [HeroArt]'s.
+ *
+ * It is all that blends the art into the page and keeps words over the art readable wherever there is no blur (below
+ * Android 12): drawn under the picture, it would leave the picture's edge hard and the words on the bare art.
  */
 public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier = drawWithCache {
     val colors = stops.map { VelvetColors.page.copy(alpha = it.alpha) }
@@ -39,7 +43,10 @@ public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier 
             start = start,
             end = end,
         )
-    onDrawBehind { drawRect(brush) }
+    onDrawWithContent {
+        drawContent()
+        drawRect(brush)
+    }
 }
 
 /** The shades of the Home mockups, and the TV player's. */
