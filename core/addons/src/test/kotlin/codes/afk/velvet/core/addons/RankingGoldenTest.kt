@@ -38,7 +38,19 @@ internal val FilmRuntime = 166.minutes
 class RankingGoldenTest {
     @Test
     fun `ranking, the quality summed up and the step down are what they were`() {
-        val actual = goldenRendering()
+        assertGolden(goldenRendering { StreamReader() })
+    }
+
+    @Test
+    fun `with one reader for all of it, as the snapshots of a request share one, they are the same`() {
+        val shared = StreamReader()
+        // AIOStreams' releases are read first without the Search API's details, as they are before the details come.
+        rankReleases(WithAio, emptyList(), Viewing(), SdrTelevision, shared)
+
+        assertGolden(goldenRendering { shared })
+    }
+
+    private fun assertGolden(actual: String) {
         val expected = object {}.javaClass.getResource("/fixtures/$GOLDEN")?.readText()
         // On a difference, the new rendering is kept beside the build to compare.
         if (actual != expected) File("build/golden").apply { mkdirs() }.resolve(GOLDEN).writeText(actual)
@@ -71,41 +83,46 @@ private val Scenarios =
         ),
     )
 
-/** Everything the golden file holds, rendered from the made-up answers. */
-internal fun goldenRendering(): String = buildString {
-    val three = threeAddons(seed = 11, torrentio = 100, comet = 120, stremThru = 90)
-    val (aio, details) = aiostreamsAnswer(seed = 12, count = 90)
-    val withAio = listOf(aio) + three
+private val Three = threeAddons(seed = 11, torrentio = 100, comet = 120, stremThru = 90)
+private val AioAnswer = aiostreamsAnswer(seed = 12, count = 90)
+private val WithAio = listOf(AioAnswer.first) + Three
+
+/** Everything the golden file holds, rendered from the made-up answers, their words read by the [reader] given. */
+private fun goldenRendering(reader: () -> StreamReader): String = buildString {
+    val details = AioAnswer.second
     for (scenario in Scenarios) {
-        for ((label, answers, known) in
-            listOf(
-                Triple("the three add-ons", three, emptyList()),
-                Triple("AIOStreams with its details, then the three", withAio, details),
-            )) {
-            appendLine("## ${scenario.name}: $label")
-            renderScenario(answers, known, scenario, withFacts = scenario === Scenarios[1] && known.isNotEmpty())
-        }
+        appendLine("## ${scenario.name}: the three add-ons")
+        renderScenario(Golden(Three, emptyList(), scenario, reader), withFacts = false)
+        appendLine("## ${scenario.name}: AIOStreams with its details, then the three")
+        renderScenario(Golden(WithAio, details, scenario, reader), withFacts = scenario === Scenarios[1])
     }
     appendLine("## arriving one by one, 1080p preferred at 25 Mb/s on an SDR television")
-    for (count in 1..withAio.size) {
+    for (count in 1..WithAio.size) {
         appendLine("$count answers:")
-        rankReleases(withAio.take(count), details, Scenarios[1].viewing, SdrTelevision).let { renderOrder(it) }
+        renderOrder(rankReleases(WithAio.take(count), details, Scenarios[1].viewing, SdrTelevision, reader()))
     }
 }
 
-private fun StringBuilder.renderScenario(
-    answers: List<AddonResponse<List<Stream>>>,
-    details: List<SearchResult>,
-    scenario: Scenario,
-    withFacts: Boolean,
-) {
-    val ranked = rankReleases(answers, details, scenario.viewing, scenario.device)
+/** Answers with the Search API's [details], ranked for a [scenario], their words read by [reader]. */
+private class Golden(
+    val answers: List<AddonResponse<List<Stream>>>,
+    val details: List<SearchResult>,
+    val scenario: Scenario,
+    val reader: () -> StreamReader,
+)
+
+private fun StringBuilder.renderScenario(golden: Golden, withFacts: Boolean) {
+    val answers = golden.answers
+    val details = golden.details
+    val viewing = golden.scenario.viewing
+    val device = golden.scenario.device
+    val ranked = rankReleases(answers, details, viewing, device, golden.reader())
     renderOrder(ranked)
     appendLine("picks: ${ranked.firstOrNull()?.let(::facts)}")
-    appendLine("summary: ${summarizeQuality(answers, details, captions = false, scenario.device)}")
+    appendLine("summary: ${summarizeQuality(answers, details, captions = false, device, golden.reader())}")
     val playing = ranked.firstNotNullOfOrNull { release -> release.bitrateBps?.let { PlayingRelease(release, it) } }
     if (playing != null) {
-        val lighter = lighterRelease(playing, answers, details, scenario.viewing, scenario.device)
+        val lighter = lighterRelease(playing, answers, details, viewing, device, reader = golden.reader())
         appendLine("steps down from ${playing.release.key} to ${lighter?.key}")
     }
     if (withFacts) ranked.sortedBy { it.key }.forEach { appendLine(facts(it)) }

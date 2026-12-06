@@ -118,10 +118,19 @@ internal fun audioLanguagesOf(text: String): Set<String> =
  * Whether [text] says a release's sound is in languages none of which is one of [preferred] (codes as `eng` and `en`).
  * A release that names no language, or says it has more than it lists, lacks nothing.
  */
-internal fun lacksLanguage(text: String, preferred: List<String>): Boolean {
-    if (preferred.isEmpty() || ManyLanguages.containsMatchIn(text)) return false
-    val named = audioLanguagesOf(text)
-    return named.isNotEmpty() && named.none { it in preferred }
+internal fun lacksLanguage(text: String, preferred: List<String>): Boolean = SpokenIn(text).lacks(preferred)
+
+/** The languages a release's [text] says its sound is in, each read the first time it is asked for. */
+internal class SpokenIn(val text: String) {
+    /** The languages it names, by flag and by name (see [audioLanguagesOf]). */
+    val named: Set<String> by lazy { audioLanguagesOf(text) }
+
+    /** It says it has more languages than it lists ("MULTi", "Dual Audio"). */
+    private val many: Boolean by lazy { ManyLanguages.containsMatchIn(text) }
+
+    /** Whether its sound is in languages none of which is one of [preferred] (see [lacksLanguage]). */
+    fun lacks(preferred: List<String>): Boolean =
+        preferred.isNotEmpty() && !many && named.isNotEmpty() && named.none { it in preferred }
 }
 
 /** Every language the device knows, by its three-letter codes (`hin`, and `fre` beside `fra`), as two letters. */
@@ -144,7 +153,10 @@ private fun threeLetterOf(two: String): String? =
  */
 internal class SpokenLanguage private constructor(private val code: String, private val words: Regex?) {
     /** Whether [text] says a release's sound is in this language. */
-    fun isNamedIn(text: String): Boolean = code in audioLanguagesOf(text) || words?.containsMatchIn(text) == true
+    fun isNamedIn(text: String): Boolean = isNamedIn(SpokenIn(text))
+
+    /** Whether a release's [spoken] languages say its sound is in this language. */
+    fun isNamedIn(spoken: SpokenIn): Boolean = code in spoken.named || words?.containsMatchIn(spoken.text) == true
 
     companion object {
         /** [language] as a two- or three-letter code (`hi`, `hin`, `fre`); null for one the device doesn't know. */

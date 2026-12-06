@@ -117,15 +117,16 @@ public fun List<SearchResult>.detailsOf(stream: Stream): SearchResult? =
  * else from the stream's own text (see [resolutionOf]); null where neither says. Subtitles belong to the video, not to
  * one release, so `captions` is always false here.
  */
-public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary {
-    val text = stream.text
-    return QualitySummary(
+public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary = qualityOf(stream, detail, stream.text)
+
+/** [qualityOf] for a [stream] whose own words ([Stream.text]) are [text]. */
+internal fun qualityOf(stream: Stream, detail: SearchResult?, text: String): QualitySummary =
+    QualitySummary(
         resolution = resolutionOf(stream, detail),
         dynamicRange = detail?.visualTags?.let { dynamicRangeIn(it.joinToString(" ")) } ?: dynamicRangeIn(text),
         audio = detail?.audioTags?.let { audioIn(it.joinToString(" ")) } ?: audioIn(text),
         captions = false,
     )
-}
 
 /**
  * The best quality one video is offered in on [device], from what the add-ons answered for it ([answers]): for each of
@@ -135,13 +136,15 @@ public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary {
  * (Dolby Vision 7 shown as HDR10 is still Dolby Vision). AIOStreams' releases are described by its Search API [details]
  * where they name a part, every release otherwise by its own text (see [resolutionOf]; a bare "HDR" counts as HDR10).
  * Nothing is guessed: a part no release names is null. Whether subtitles exist is not in the streams, so the caller
- * passes [captions]. Null when no add-on offered a link; when none of them plays here, every part is null.
+ * passes [captions]. Null when no add-on offered a link; when none of them plays here, every part is null. The streams'
+ * words are read by [reader] (see [StreamReader]).
  */
 public fun summarizeQuality(
     answers: List<AddonResponse<List<Stream>>>,
     details: List<SearchResult>,
     captions: Boolean,
     device: PlaybackCapabilities,
+    reader: StreamReader = StreamReader(),
 ): QualitySummary? {
     val links = answers.flatMap { response ->
         val known = if (response.addon.isAiostreams) details else emptyList()
@@ -149,13 +152,10 @@ public fun summarizeQuality(
             ?.value
             .orEmpty()
             .filter { it.source is StreamSource.Url }
-            .map { it to known.detailsOf(it) }
+            .map { reader.readingOf(it, known) }
     }
     if (links.isEmpty()) return null
-    val releases =
-        links
-            .filter { (stream, detail) -> fitOf(traitsOf(stream, detail), device) != PlaybackFit.WontPlay }
-            .map { (stream, detail) -> qualityOf(stream, detail) }
+    val releases = links.filter { fitOf(it.traits, device) != PlaybackFit.WontPlay }.map { it.quality }
     return QualitySummary(
         resolution = releases.mapNotNull { it.resolution }.minOrNull(),
         dynamicRange = releases.mapNotNull { it.dynamicRange }.minOrNull(),

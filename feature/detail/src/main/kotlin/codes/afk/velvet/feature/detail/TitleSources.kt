@@ -1,7 +1,6 @@
 package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.addons.Release
-import codes.afk.velvet.core.addons.summarizeQuality
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.Placeholders
@@ -13,9 +12,9 @@ import codes.afk.velvet.core.data.StreamRepository
 import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.SubtitleRepository
 import codes.afk.velvet.core.data.ViewingLoader
-import codes.afk.velvet.core.data.described
 import codes.afk.velvet.core.data.ranked
 import codes.afk.velvet.core.data.resumeMatchOf
+import codes.afk.velvet.core.data.summary
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PlayedRelease
@@ -79,10 +78,7 @@ constructor(
                     videoId = videoId,
                     results = answered,
                     releases = answered?.ranked(viewing, device).orEmpty(),
-                    summary =
-                        answered?.let {
-                            summarizeQuality(it.sources.answered, it.details.described, subtitled, device)
-                        },
+                    summary = answered?.summary(subtitled, device),
                     speedBps = viewing.speedBps,
                     placeholders = seen,
                 )

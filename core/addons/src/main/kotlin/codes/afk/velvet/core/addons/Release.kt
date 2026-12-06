@@ -103,17 +103,21 @@ internal val ReleaseAvailability.rank: Int
  * readiness or ahead of one that states a size it doesn't, and never reorders releases whose readiness nothing says
  * from an add-on that plays through a debrid service ([Described.mayNeedDownload]): such an add-on lists the ready ones
  * first, and a smaller one moved ahead could be one the service must download first, which doesn't play.
+ *
+ * Each stream's words are read once by [reader] (see [StreamReader]): ranking the same streams again with the same
+ * reader, as each snapshot of a request is, reads only those it hasn't read.
  */
 public fun rankReleases(
     answers: List<AddonResponse<List<Stream>>>,
     details: List<SearchResult>,
     viewing: Viewing,
     device: PlaybackCapabilities,
+    reader: StreamReader = StreamReader(),
 ): List<Release> {
     val titleLanguage = viewing.titleLanguage?.let(SpokenLanguage::of)
     return answers
-        .flatMap { response -> releasesOf(response, details, device, viewing) }
-        .map { Ranked(it, distanceFrom(viewing.quality, it.stream, it.detail), it.isIn(titleLanguage)) }
+        .flatMap { response -> releasesOf(response, details, device, viewing, reader) }
+        .map { Ranked(it, distanceFrom(viewing.quality, it.height), it.isIn(titleLanguage)) }
         .sortedWith(
             compareBy(
                 { it.described.tooSmall },
@@ -134,7 +138,7 @@ internal val PlaybackFit.wontPlay: Boolean
 
 /** Whether this release says it is in [language] and may be lifted for it (see [rankReleases], step 3). */
 private fun Described.isIn(language: SpokenLanguage?): Boolean =
-    language != null && !mayNeedDownload && language.isNamedIn(text)
+    language != null && !mayNeedDownload && language.isNamedIn(reading.spoken)
 
 /**
  * A release with how far it is from the preferred quality, and whether it is in the language its title is watched in
@@ -178,13 +182,12 @@ private fun List<Ranked>.reducedBehindMadeOfTheirHeight(): List<Ranked> {
 }
 
 /**
- * A release with what ranking reads of it more than once: the Search API's details, its traits, how it plays, and
- * whether it [mayNeedDownload].
+ * A release with what ranking reads of it more than once: what its words say ([reading]: its traits, the Search API's
+ * details), how it plays, and whether it [mayNeedDownload].
  */
 internal class Described(
     val release: Release,
-    val detail: SearchResult?,
-    val traits: ReleaseTraits,
+    val reading: Reading,
     val fit: PlaybackFit,
     /**
      * Nothing says whether it is ready, but its add-on plays through a debrid service (one of its releases, or the
@@ -198,40 +201,41 @@ internal class Described(
 ) {
     val stream: Stream = release.stream
     val availability: ReleaseAvailability = release.availability
+    val traits: ReleaseTraits = reading.traits
+
+    /** Its height in lines as its words say it; null when they don't. */
+    val height: Int?
+        get() = reading.quality.resolution?.height
 
     val statesSize: Boolean
         get() = release.sizeBytes != null
-
-    /** Everything that names it: the stream's own words and, from the Search API, its file's name. */
-    val text: String
-        get() = listOfNotNull(stream.text, detail?.filename).joinToString("\n")
 }
 
-/** The playable releases in one add-on's [response], each described for ranking on [device]. */
+/**
+ * The playable releases in one add-on's [response], each described for ranking on [device], their words read by
+ * [reader].
+ */
 internal fun releasesOf(
     response: AddonResponse<List<Stream>>,
     details: List<SearchResult>,
     device: PlaybackCapabilities,
     viewing: Viewing,
+    reader: StreamReader,
 ): List<Described> {
     val known = if (response.addon.isAiostreams) details else emptyList()
     val streams = (response.outcome as? Outcome.Success)?.value.orEmpty()
-    val releases = streams.mapIndexedNotNull { position, stream ->
-        if (stream.source !is StreamSource.Url) return@mapIndexedNotNull null
-        val detail = known.detailsOf(stream)
-        releaseOf(response.addon, position, stream, detail, viewing.runtime) to detail
+    val readings = streams.mapIndexedNotNull { position, stream ->
+        if (stream.source !is StreamSource.Url) null else IndexedValue(position, reader.readingOf(stream, known))
     }
-    val throughService = releases.any { (release, _) -> release.availability.service?.let(::mayFetchFirst) == true }
-    return releases.map { (release, detail) ->
-        val traits = traitsOf(release.stream, detail)
-        val mayNeedDownload = throughService && release.availability.cached == null
+    val throughService = readings.any { (_, read) -> read.availability.service?.let(::mayFetchFirst) == true }
+    return readings.map { (position, read) ->
+        val mayNeedDownload = throughService && read.availability.cached == null
         Described(
-            release.copy(mayNeedDownload = mayNeedDownload),
-            detail,
-            traits,
-            fitOf(traits, device),
+            read.releaseOf(response.addon, position, streams[position], viewing.runtime, mayNeedDownload),
+            read,
+            fitOf(read.traits, device),
             mayNeedDownload,
-            tooSmall = isTooSmallFor(viewing.runtime, release.sizeBytes),
+            tooSmall = isTooSmallFor(viewing.runtime, read.sizeBytes),
         )
     }
 }
@@ -256,6 +260,12 @@ public fun releaseOf(
         availability = availabilityOf(stream, detail),
         sizeBytes = size,
         name = releaseNameOf(stream, detail),
-        bitrateBps = detail?.bitrate?.takeIf { it > 0 } ?: bitrateOf(size, runtime),
+        bitrateBps = bitrateOf(detail, size, runtime),
     )
 }
+
+/**
+ * A release's bitrate: the Search API's [detail] of it, else its [size] over the video's [runtime]; null when neither.
+ */
+internal fun bitrateOf(detail: SearchResult?, size: Long?, runtime: Duration?): Long? =
+    detail?.bitrate?.takeIf { it > 0 } ?: bitrateOf(size, runtime)

@@ -39,7 +39,10 @@ internal fun List<Ranked>.fittedTo(viewing: Viewing, device: PlaybackCapabilitie
 private val Ranked.run: Pair<Footing, Boolean>
     get() = described.footing to described.mayNeedDownload
 
-/** A release with what fitting it to the connection weighs: how this screen shows it, and which version it is. */
+/**
+ * A release with what fitting it to the connection weighs: how this screen shows it, and which version it is. Its cut
+ * and languages are read from its words only when an ordering comes to them, which only a tie before them makes it do.
+ */
 private class Candidate(
     val ranked: Ranked,
     /** Its height as the screen shows it: never taller than the screen; null when it doesn't say. */
@@ -48,11 +51,17 @@ private class Candidate(
     val tallerThanScreen: Boolean,
     /** Its dynamic range as the device shows it, best first: Dolby Vision, HDR10+, HDR10, then standard. */
     val range: Int,
-    val edition: Edition?,
-    val lacksLanguage: Boolean,
+    /** The viewer's audio languages, which it may lack. */
+    private val languages: List<String>,
 ) {
     val bitrate: Long?
         get() = ranked.described.release.bitrateBps
+
+    val edition: Edition?
+        get() = ranked.described.reading.edition
+
+    val lacksLanguage: Boolean
+        get() = ranked.described.reading.spoken.lacks(languages)
 }
 
 /**
@@ -115,14 +124,12 @@ internal class FitOrder(
     private fun candidateOf(ranked: Ranked): Candidate {
         val described = ranked.described
         val height = described.traits.resolution?.height
-        val text = described.text
         return Candidate(
             ranked = ranked,
             shownHeight = height?.let { screen?.let { lines -> min(it, lines) } ?: it },
             tallerThanScreen = height != null && screen != null && height > screen,
             range = shownRangeOf(described.traits, device)?.ordinal ?: DynamicRange.entries.size,
-            edition = editionOf(text),
-            lacksLanguage = lacksLanguage(text, viewing.audioLanguages),
+            languages = viewing.audioLanguages,
         )
     }
 

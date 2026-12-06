@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -104,6 +105,26 @@ class StreamRepositoryTest {
             awaitComplete()
         }
     }
+
+    @Test
+    fun `the snapshots of one request share their streams and their reader, so each stream is read once`() =
+        runBlocking {
+            addon("a")
+            addon("b")
+            serve("a", "A1" to emptyList(), "A2" to listOf("us"))
+            harness.stall("/b/stream/movie/tt1.json")
+
+            repository().streams(ContentType.Movie, "tt1").test {
+                val first = awaitItem()
+                val done = awaitItem()
+                awaitComplete()
+
+                assertSame(first.reader, done.reader)
+                val arrived = (first.sources.answered.single().outcome as Outcome.Success).value
+                val kept = (done.sources.answered.first().outcome as Outcome.Success).value
+                arrived.zip(kept).forEach { (stream, again) -> assertSame(stream, again) }
+            }
+        }
 
     @Test
     fun `streams restricted to other countries are left out`() = runBlocking {

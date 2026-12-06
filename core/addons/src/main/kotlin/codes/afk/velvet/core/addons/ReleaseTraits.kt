@@ -3,6 +3,7 @@ package codes.afk.velvet.core.addons
 import codes.afk.velvet.core.model.DolbyVisionProfile
 import codes.afk.velvet.core.model.DolbyVisionTrait
 import codes.afk.velvet.core.model.DynamicRange
+import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.ReleaseTraits
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
@@ -35,10 +36,10 @@ private val EncoderWords = word("""x26[45]""")
 private val WebWords = word("""WEB[ ._-]?DL|WEB[ ._-]?Rip|WEB""")
 private val HdrWords = Regex("${Hdr10Words.pattern}|${Hdr10PlusWords.pattern}", RegexOption.IGNORE_CASE)
 
-/** Everything a release says about itself in words, for the traits to be read from. */
-private fun descriptionOf(stream: Stream, detail: SearchResult?): String =
+/** Everything a release says about itself in words, for the traits to be read from: its own [text], and [detail]'s. */
+private fun descriptionOf(text: String, detail: SearchResult?): String =
     listOfNotNull(
-            stream.text,
+            text,
             detail?.filename,
             detail?.quality,
             detail?.encode,
@@ -82,8 +83,13 @@ private fun dolbyVisionIn(text: String): DolbyVisionTrait {
  * profile, which is a guess unless the name states it (see [DolbyVisionTrait.stated]).
  */
 public fun traitsOf(stream: Stream, detail: SearchResult?): ReleaseTraits {
-    val quality = qualityOf(stream, detail)
-    val text = descriptionOf(stream, detail)
+    val text = stream.text
+    return traitsOf(detail, qualityOf(stream, detail, text), text)
+}
+
+/** [traitsOf] a stream whose own words ([Stream.text]) are [own] and whose [quality] is read already. */
+internal fun traitsOf(detail: SearchResult?, quality: QualitySummary, own: String): ReleaseTraits {
+    val text = descriptionOf(own, detail)
     return ReleaseTraits(
         videoCodec = codecIn(text),
         resolution = quality.resolution,

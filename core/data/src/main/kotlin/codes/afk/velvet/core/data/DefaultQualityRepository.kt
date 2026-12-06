@@ -1,6 +1,5 @@
 package codes.afk.velvet.core.data
 
-import codes.afk.velvet.core.addons.summarizeQuality
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.common.Outcome
@@ -174,7 +173,7 @@ constructor(
             }
             val subtitled = captions.isCompleted && captions.await()
             captions.cancel()
-            latest?.let { summarizeQuality(it.sources.answered, it.details.described, subtitled, device) }
+            latest?.summary(subtitled, device)
         }
 
     private suspend fun hasCaptions(type: ContentType, videoId: String): Boolean =
