@@ -57,24 +57,28 @@ internal fun TvBottomRow(
             state.subtitleLabel,
             { actions.controls.onOpenPanel(PlayerPanel.Subtitles) },
             Modifier.focusRequester(targets.tracks).testTag("player:open-subtitles"),
+            style = ButtonStyle.OverVideo,
             icon = RemixIcon.Captions,
         )
         TvButton(
             state.audioLabel?.substringBefore(" · ") ?: stringResource(R.string.player_audio),
             { actions.controls.onOpenPanel(PlayerPanel.Audio) },
             Modifier.testTag("player:open-audio"),
+            style = ButtonStyle.OverVideo,
             icon = RemixIcon.Audio,
         )
         TvButton(
             stringResource(R.string.player_info),
             actions.controls::onToggleStats,
             Modifier.testTag("player:info"),
+            style = ButtonStyle.OverVideo,
             icon = RemixIcon.Info,
         )
         TvButton(
             stringResource(UiR.string.sources_title),
             actions::openSources,
             Modifier.focusRequester(targets.sources).testTag("player:open-sources"),
+            style = ButtonStyle.OverVideo,
             icon = RemixIcon.Layers,
         )
     }
@@ -98,6 +102,7 @@ private fun RowScope.Transport(
         stringResource(R.string.player_seek_back),
         { actions.transport.onSeekBy(-SEEK_STEP_MS) },
         Modifier.hint(R.string.player_hold_previous_chapter, hint).testTag("player:seek-back"),
+        ButtonStyle.OverVideo,
         onLongClick = if (chapters) ({ actions.transport.onChapter(ChapterJump.Previous) }) else null,
     )
     val label = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play)
@@ -113,6 +118,7 @@ private fun RowScope.Transport(
         stringResource(R.string.player_seek_forward),
         { actions.transport.onSeekBy(SEEK_STEP_MS) },
         Modifier.hint(R.string.player_hold_next_chapter, hint).testTag("player:seek-forward"),
+        ButtonStyle.OverVideo,
         onLongClick = if (chapters) ({ actions.transport.onChapter(ChapterJump.Next) }) else null,
     )
     if (chapters) {
@@ -121,6 +127,7 @@ private fun RowScope.Transport(
             stringResource(R.string.player_chapters),
             { actions.controls.onOpenPanel(PlayerPanel.Chapters) },
             Modifier.hint(R.string.player_chapters, hint).testTag("player:open-chapters"),
+            ButtonStyle.OverVideo,
         )
     }
 }

@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 
 /** Dark enough that white text passes WCAG AA over any frame, white included. */
-private val GlassFill = Color(0xFF0C0C0E).copy(alpha = 0.74f)
+internal val VideoGlassFill: Color = Color(0xFF0C0C0E).copy(alpha = 0.74f)
 
 private val Highlight = Color.White.copy(alpha = 0.18f)
 
@@ -25,7 +25,7 @@ private val FocusLight = Color.White.copy(alpha = 0.08f)
  * [FogGlass] instead. A panel that takes D-pad focus is [lit] while it has it.
  */
 public fun Modifier.glassOverVideo(shape: Shape = VelvetShapes.overlay, lit: Boolean = false): Modifier =
-    clip(shape).background(GlassFill).drawWithContent {
+    clip(shape).background(VideoGlassFill).drawWithContent {
         if (lit) drawRect(FocusLight)
         drawContent()
         drawLine(Highlight, start = Offset.Zero, end = Offset(size.width, 0f), strokeWidth = 1.dp.toPx())

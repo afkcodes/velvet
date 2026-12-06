@@ -161,7 +161,10 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
 
 - Buttons are pills, icon-only buttons circles. `PlayPill` (48 tall, min 156, Bone, play fill 22 + label, soft shadow);
   `GlassCircleButton` (48, icon 22 in chrome); `GlassCapsuleButton` (a 44 capsule, 40 circle, laid out 48 for the
-  thumb). Touch targets are at least 48 dp even where the drawing is smaller.
+  thumb). Touch targets are at least 48 dp even where the drawing is smaller. On TV every `TvButton` is a full pill
+  (`VelvetShapes.pill`, a two-line one too); over the TV player's film its buttons are `ButtonStyle.OverVideo` (the
+  secondary's 14 % over the fog glass's ink at 74 %, AA over a white frame on the fill alone) under
+  `ArtShades.TvPlayerTop` and `TvPlayerBottom`, which hold the title, the times and the chapter line at AA over white.
 - Every tappable phone surface goes through `pressable` / `Pressable` (or `rowPress` for a row): scale only, never a
   ripple or `clickable`'s default indication. Depths are Uta's `PressScale`: controls, glass and pills .9, Play .91,
   tabs .93, cards and posters .965; rows do not move, they wash (white .07, in 50 ms, out 320 ms). One haptic,
