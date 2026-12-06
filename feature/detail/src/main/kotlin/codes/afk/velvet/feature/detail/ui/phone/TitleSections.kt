@@ -52,7 +52,6 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.mockHeight
-import codes.afk.velvet.core.ui.ArtworkDecoding
 import codes.afk.velvet.core.ui.PhoneArtTile
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.detail.AboutUi
@@ -201,7 +200,7 @@ private fun EpisodeStill(episode: EpisodeUi) {
         val watched = episode.progress == EpisodeProgress.Watched
         episode.still?.let { still ->
             Image(
-                rememberArtwork(still, StillWidth, StillHeight, ArtworkDecoding.Backdrop, arrives = true),
+                rememberArtwork(still, StillWidth, StillHeight, arrives = true),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize().alpha(if (watched) WATCHED_STILL else 1f),
                 contentScale = ContentScale.Crop,

@@ -13,7 +13,6 @@ import codes.afk.velvet.core.designsystem.component.HeroArt
 import codes.afk.velvet.core.designsystem.component.ShadeEdge
 import codes.afk.velvet.core.designsystem.component.artShade
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
-import codes.afk.velvet.core.ui.ArtworkDecoding
 import codes.afk.velvet.core.ui.rememberArtwork
 
 // Where the picture is anchored: object-position 70% 25% of the mockup, as an alignment bias (-1 to 1).
@@ -34,7 +33,7 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier) {
         ) { current ->
             if (current != null) {
                 HeroArt(
-                    rememberArtwork(current, maxWidth, maxHeight, ArtworkDecoding.Backdrop),
+                    rememberArtwork(current, maxWidth, maxHeight),
                     soft = ArtShades.TvSoft,
                     modifier = Modifier.fillMaxSize(),
                     alignment = ArtAlignment,

@@ -33,7 +33,6 @@ import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.frost.Room
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.ui.ArtworkDecoding
 import codes.afk.velvet.core.ui.hasArrived
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.core.ui.rememberRoomPictures
@@ -192,7 +191,7 @@ private fun HeroArt(url: String?, width: Dp, blurTop: () -> Dp?, modifier: Modif
         } else {
             null
         }
-    val art = rememberArtwork(url, width, HeroHeight, ArtworkDecoding.Backdrop, arrives = true)
+    val art = rememberArtwork(url, width, HeroHeight, arrives = true)
     FlowingBlurArt(
         art = art,
         blurTop = blurTop,
