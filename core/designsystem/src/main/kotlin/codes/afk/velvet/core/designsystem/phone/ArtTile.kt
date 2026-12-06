@@ -50,7 +50,7 @@ public fun ArtTile(art: Painter?, label: String, onClick: () -> Unit, modifier: 
         if (art != null) {
             Image(art, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
-        Box(Modifier.fillMaxSize().artShade(ShadeEdge.Bottom, ArtShades.Tile).border(.5.dp, TileRim, TileShape))
+        Box(Modifier.fillMaxSize().border(.5.dp, TileRim, TileShape).artShade(ShadeEdge.Bottom, ArtShades.Tile))
         BasicText(
             label,
             Modifier.align(Alignment.BottomStart).padding(start = NameStart, end = NameStart, bottom = NameBottom),
