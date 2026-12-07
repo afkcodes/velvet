@@ -19,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -60,6 +62,9 @@ private val HeroAlignment = BiasAlignment(horizontalBias = -.32f, verticalBias =
 private val PaperFoot = 14.dp
 private val DotsHeight = 6.dp
 internal val DotsGap = 18.dp
+
+/** The pages composed either side of those in view, so a swipe brings in a page already drawn. */
+private const val PAGES_READY_BESIDE = 1
 
 // `.top`: 132 dp of black at 55 % fading out; `.foot`: the lower 68 %, black at .8, .78 at 36 %, .6 at 62 %, then
 // clear;
@@ -132,10 +137,13 @@ internal fun PhoneHero(
         snapshotFlow { shown.value.getOrNull(pager.settledPage)?.key }.filterNotNull().collect(actions::onHeroShown)
     }
     Box(modifier.fillMaxWidth().height(frame.height).testTag("home:hero")) {
-        // The pager can be a frame behind a list that just got shorter: a page past its end draws nothing.
+        // The pager can be a frame behind a list that just got shorter: a page past its end draws nothing. The pages
+        // either side are composed before they come into view, so a swipe's first frame has their picture, logo and
+        // words, decoded at the size they are drawn, and composes nothing.
         HorizontalPager(
             pager,
             Modifier.fillMaxSize(),
+            beyondViewportPageCount = PAGES_READY_BESIDE,
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Feels.Nav.spec()),
             key = { heroes.getOrNull(it)?.key ?: it },
         ) { page ->
@@ -207,13 +215,18 @@ private fun rememberHeroOrigin(hero: HeroUi, origins: HeroOrigins): CoverOrigin 
  * The title's picture, decoded at the screen's width and the hero's height, under the hero's shades: the top one under
  * the status bar and the top row, the foot one under the words, and on a dark paper the fade into the ground. The
  * shades are one draw over only what they darken, and fly with nothing: the picture flies alone ([origin]).
+ *
+ * A backdrop is wider than the page and cut to it, so it is drawn inside the page's bounds ([insidePage]): a pager cuts
+ * only at its own edges, and uncut, a page's picture spilled across its neighbours as they were swiped in, the next
+ * title's picture over the page going and the page going's under the one coming (the owner: "glitches images when
+ * swiped").
  */
 @Composable
 private fun HeroArt(url: String?, origin: CoverOrigin, frame: HeroFrame) {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val picture = rememberArtwork(url, width, frame.height, arrives = true)
     val ground = VelvetTheme.colors.bg
-    Box(Modifier.fillMaxSize().heroShades(ground, frame.fadesIntoGround)) {
+    Box(Modifier.fillMaxSize().insidePage().heroShades(ground, frame.fadesIntoGround)) {
         Box(
             Modifier.fillMaxSize()
                 .then(origin.modifier)
@@ -221,6 +234,9 @@ private fun HeroArt(url: String?, origin: CoverOrigin, frame: HeroFrame) {
         )
     }
 }
+
+/** What the box holds, drawn inside its bounds: a clip in the draw, with no layer of its own. */
+private fun Modifier.insidePage(): Modifier = drawWithContent { clipRect { this@drawWithContent.drawContent() } }
 
 /**
  * The hero's shades over its art (what the box holds), each a gradient over only the part it darkens, built once per

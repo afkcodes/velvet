@@ -52,15 +52,20 @@ private const val HEADER = "header"
 
 /**
  * A person's page on the phone, with the title page's parts: Back over the page; their picture, name and a few words
- * about them; then the films and shows they were in, three a line. It belongs to the tab it was opened on, whose tab
- * bar stays over it.
+ * about them; then the films and shows they were in, three a line, each in [posters] while it is composed, so the
+ * poster tapped flies into the page it opens. It belongs to the tab it was opened on, whose tab bar stays over it.
  */
 @Composable
-internal fun PersonPhoneScreen(state: PersonUiState, actions: PersonActions, modifier: Modifier = Modifier) {
+internal fun PersonPhoneScreen(
+    state: PersonUiState,
+    actions: PersonActions,
+    posters: PosterOrigins,
+    modifier: Modifier = Modifier,
+) {
     VelvetTheme(FormFactor.Phone) {
         val grid = rememberLazyGridState()
         Box(modifier.fillMaxSize().background(VelvetTheme.colors.bg).testTag("screen:person")) {
-            PersonGrid(state, actions, grid)
+            PersonGrid(state, actions, posters, grid)
             (state.content as? PersonContent.Failed)?.let { PersonFailed(it, actions) }
             StatusBarGround(grid)
             TitleTopBar(actions::onBack, onMore = null, Modifier.testTag("person:top"), kind = ButtonKind.Secondary)
@@ -85,7 +90,7 @@ private fun StatusBarGround(grid: LazyGridState) {
 }
 
 @Composable
-private fun PersonGrid(state: PersonUiState, actions: PersonActions, grid: LazyGridState) {
+private fun PersonGrid(state: PersonUiState, actions: PersonActions, posters: PosterOrigins, grid: LazyGridState) {
     val arrived = rememberArrivedAfter(state.content == PersonContent.Loading)
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
@@ -95,14 +100,19 @@ private fun PersonGrid(state: PersonUiState, actions: PersonActions, grid: LazyG
         horizontalArrangement = Arrangement.spacedBy(ColumnGap),
     ) {
         item(key = HEADER, span = { GridItemSpan(COLUMNS) }, contentType = HEADER) { PersonHeader(state) }
-        titles(state, actions, arrived)
+        titles(state, actions, posters, arrived)
         item(key = "end", span = { GridItemSpan(COLUMNS) }, contentType = "end") {
             Spacer(Modifier.height(tabBarClearance()))
         }
     }
 }
 
-private fun LazyGridScope.titles(state: PersonUiState, actions: PersonActions, arrived: Boolean) {
+private fun LazyGridScope.titles(
+    state: PersonUiState,
+    actions: PersonActions,
+    posters: PosterOrigins,
+    arrived: Boolean,
+) {
     when (val content = state.content) {
         is PersonContent.Failed -> Unit
         PersonContent.Loading ->
@@ -126,6 +136,7 @@ private fun LazyGridScope.titles(state: PersonUiState, actions: PersonActions, a
                         .padding(bottom = RowGap)
                         .testTag("person:title:${title.key}"),
                     busy = title == state.opening,
+                    origin = rememberPosterOrigin(title, posters),
                 )
             }
         }

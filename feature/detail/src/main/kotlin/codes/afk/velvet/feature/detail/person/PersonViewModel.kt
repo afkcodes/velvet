@@ -77,7 +77,7 @@ constructor(@Assisted private val request: PersonRequest, private val casts: Cas
             page.update {
                 when (found) {
                     is Outcome.Success ->
-                        it.copy(opening = null, open = OpenTitle(title.type, found.value, title.poster))
+                        it.copy(opening = null, open = OpenTitle(title.type, found.value, title.poster, title.key))
                     is Outcome.Failure -> it.copy(opening = null, problem = problemOf(found.error))
                 }
             }

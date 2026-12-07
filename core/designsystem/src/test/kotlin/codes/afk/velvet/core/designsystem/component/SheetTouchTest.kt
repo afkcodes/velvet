@@ -19,9 +19,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.phone.GlassSegments
-import codes.afk.velvet.core.designsystem.phone.Segment
-import codes.afk.velvet.core.designsystem.phone.SegmentsSurface
+import codes.afk.velvet.core.designsystem.hanji.PICKER_SHEET
+import codes.afk.velvet.core.designsystem.hanji.PickerSheet
+import codes.afk.velvet.core.designsystem.hanji.SegmentedChoice
+import codes.afk.velvet.core.designsystem.hanji.SegmentsSize
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -40,33 +41,26 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w393dp-h873dp-440dpi")
 class SheetTouchTest : PhoneScreenshotTest() {
     private val sheet = SheetState()
-    private var resolution by mutableStateOf("all")
+    private var resolution by mutableStateOf("All")
     private val picked = mutableListOf<String>()
     private var releaseTaps = 0
 
-    private val resolutions =
-        persistentListOf(
-            Segment("all", "All", 6),
-            Segment("4k", "4K", 3),
-            Segment("1080p", "1080p", 2),
-            Segment("720p", "720p", 1),
-            Segment("480p", "480p", 1),
-        )
+    private val resolutions = persistentListOf("All", "4K", "1080p", "720p", "480p")
 
     /** The sources: the resolution control (a picker, five of them) over releases. */
     private val sources =
         SheetContent(
             body = {
                 Column(Modifier.fillMaxWidth()) {
-                    GlassSegments(
+                    SegmentedChoice(
                         resolutions,
-                        resolution,
+                        resolutions.indexOf(resolution),
                         {
-                            picked += it
-                            resolution = it
+                            picked += resolutions[it]
+                            resolution = resolutions[it]
                         },
-                        SegmentsSurface.OnGlass,
-                        "Resolution",
+                        size = SegmentsSize.Small,
+                        orPicker = PickerSheet("Resolution", persistentListOf("6", "3", "2", "1", "1")),
                     )
                     repeat(ROWS) { index ->
                         Box(
@@ -134,7 +128,7 @@ class SheetTouchTest : PhoneScreenshotTest() {
         // Open the picker, which takes the place of the sources on the same sheet.
         compose.onNodeWithTag("segments:picker").performClick()
         compose.waitForIdle()
-        assertTrue(sheet.isShowing(PICKER))
+        assertTrue(sheet.isShowing(PICKER_SHEET))
 
         compose.mainClock.autoAdvance = false
         val row = centre("sheet:choice:720p")
@@ -188,6 +182,5 @@ class SheetTouchTest : PhoneScreenshotTest() {
         const val ROWS = 4
         const val RISING_MILLIS = 250L
         const val WENT_MILLIS = 60L
-        const val PICKER = "segments:picker"
     }
 }

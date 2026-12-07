@@ -145,3 +145,25 @@ and the tile's shade and logo appeared in one frame as it landed.
   of the way into the flight and grew in from there, and a title opened again had it at take-off. Every landing was the
   one-frame swap. Filmed at 30 ms steps: no blur comes in after the landing, and the tile's logo is on every frame of
   its landing home.
+
+## Amendment: the bed stands behind the list (2026-12-07)
+The owner, on the phone, after the Hanji rebuild (ADR 0020): "the shared animations the poster fly and back does not
+work". Filmed on the Motorola: tapped, the tile went blank and the picture showed only inside the title page as it slid
+in; on Back the tile stayed a hole while nothing was seen flying, and came back in one frame.
+- **Why.** The Hanji title page (#135) moved the hero's picture and its bed into its lazy list, the list's first item.
+  A lazy list clips what it holds to its bounds (Compose's scroll clip: at its top and foot, and sideways only 30 dp past
+  its sides), so the flyer, drawn in the bed but flying over the page under, was cut at the title page's edge. The
+  engine's tests flew into heroes of their own making, which stood behind their list as the title page's had
+  (`TitleStage`), so none of them met the page that changed.
+- **The bed stands on the page behind its list, never inside anything that scrolls**; the hero, the flight's end, stays
+  in the list, and its words stand over the bed as before. `TitleFlightTest` flies a real tile into the real title
+  page, moved half way as a push has it, and home again; it failed before this and passes now.
+- **The tile's hairline flies with what stands on its picture** (`.vv-art::after`, over the foot shade as the mock draws
+  it): on the picture it opened with the flyer, a frame of the tile's edge riding inside it both ways.
+- **The flight's corner is Hanji's art's** (12 dp) unless a card says otherwise; it was Uta's 8 dp.
+- **A person's films fly too.** Their poster learns its page only once Velvet's id for it is found, after the tap: the
+  page takes it with that key just before it opens (`rememberLateCoverOrigin`, `CoverOrigin.take(key)`).
+- **Measured** on the Motorola (profile build, adaptive 60 to 120 Hz): ten trips from a Home tile to its page and back,
+  1,037 frames, 0.39 % janky, p50 5 ms, p90 8 ms, p95 9 ms, p99 13 ms, GPU p95 6 ms. The flyer flies over Home both
+  ways from Home's rows and hero, Search's results and top result, the Library and a title page's More; each lands as
+  the hero and comes home as the tile, logo and corners whole, in one frame.

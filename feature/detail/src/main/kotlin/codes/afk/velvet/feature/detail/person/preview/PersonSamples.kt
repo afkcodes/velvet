@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.detail.person.preview
 
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -11,6 +12,7 @@ import codes.afk.velvet.feature.detail.person.PersonActions
 import codes.afk.velvet.feature.detail.person.PersonContent
 import codes.afk.velvet.feature.detail.person.PersonUiState
 import codes.afk.velvet.feature.detail.person.ui.phone.PersonPhoneScreen
+import codes.afk.velvet.feature.detail.person.ui.phone.PosterOrigins
 import codes.afk.velvet.feature.detail.person.ui.tv.PersonTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -66,7 +68,9 @@ private object NoPersonActions : PersonActions {
 @Preview(name = "Phone", widthDp = 393, heightDp = 873, showBackground = true, backgroundColor = 0xFF0C0D0F)
 @Composable
 private fun PersonPhonePreview() {
-    VelvetTheme(FormFactor.Phone) { PersonPhoneScreen(PersonSamples.loaded, NoPersonActions) }
+    VelvetTheme(FormFactor.Phone) {
+        PersonPhoneScreen(PersonSamples.loaded, NoPersonActions, remember { PosterOrigins() })
+    }
 }
 
 @Preview(

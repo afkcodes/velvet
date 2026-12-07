@@ -3,7 +3,6 @@ package codes.afk.velvet.core.designsystem.component
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /**
@@ -17,16 +16,4 @@ public object SheetInk {
      */
     public val quiet: Color
         @Composable @ReadOnlyComposable get() = VelvetTheme.colors.fgDim
-
-    /** Uta's frost segments' counts at rest (`GlassSegments`, which goes once no screen uses it). */
-    internal val segmentCountRest: Color
-        @Composable @ReadOnlyComposable get() = VelvetColors.fg3
-
-    /** Uta's frost segments' words at rest (`GlassSegments`, which goes once no screen uses it). */
-    internal val segmentRest: Color
-        @Composable @ReadOnlyComposable get() = VelvetColors.chrome2
-
-    /** Uta's frost segments' count on the one chosen (`GlassSegments`, which goes once no screen uses it). */
-    internal val segmentCountChosen: Color
-        @Composable @ReadOnlyComposable get() = VelvetColors.fg2
 }

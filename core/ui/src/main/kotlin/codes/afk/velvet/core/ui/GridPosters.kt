@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,9 +24,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.Spinner
+import codes.afk.velvet.core.designsystem.flight.CoverOrigin
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.hanji.CardLines
-import codes.afk.velvet.core.designsystem.hanji.art
+import codes.afk.velvet.core.designsystem.hanji.artFrame
+import codes.afk.velvet.core.designsystem.hanji.artGround
+import codes.afk.velvet.core.designsystem.hanji.artRim
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetRadius
@@ -89,7 +93,9 @@ public fun TvGridPoster(
 /**
  * A poster in a grid on the phone, for a title known only by its poster (a person's films): as wide as its cell, 2:3,
  * in Hanji's art, and under it its name and an optional [caption]. Tap calls [onClick]; [busy] shows the spinner over
- * it, while what the tap opens is looked up.
+ * it, while what the tap opens is looked up. The page it opens is learnt only then, so [origin]
+ * (`rememberLateCoverOrigin`) is taken with it, and the poster flies into that page's hero; the hairline flies with
+ * what stands on the picture, so no ghost of the poster's edge rides on it. As a finger lands, the hero is made ready.
  */
 @Composable
 public fun PhoneGridPoster(
@@ -99,23 +105,28 @@ public fun PhoneGridPoster(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
+    origin: CoverOrigin? = null,
 ) {
     val artwork = rememberAsyncArtwork(poster, PhoneDecodeHeight * POSTER_ASPECT, PhoneDecodeHeight, arrives = true)
     val missing = poster == null || artwork.isMissing()
-    val scrim = VelvetTheme.colors.over
-    Column(modifier.pressable(onClick, scale = PressScale.TILE, contentDescription = name)) {
-        Box(
-            Modifier.fillMaxWidth()
-                .aspectRatio(POSTER_ASPECT)
-                .art(VelvetTheme.colors)
-                .paint(artwork, sizeToIntrinsics = false, contentScale = ContentScale.Crop)
-        ) {
-            if (missing) NameInPlaceOfPicture(name)
+    val colors = VelvetTheme.colors
+    val press = rememberPrewarmingPress(poster, logo = null)
+    Column(modifier.pressable(onClick, scale = PressScale.TILE, contentDescription = name, source = press)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT).artFrame(colors)) {
+            Box(
+                Modifier.fillMaxSize()
+                    .then(origin?.modifier ?: Modifier)
+                    .artGround(colors)
+                    .paint(artwork, sizeToIntrinsics = false, contentScale = ContentScale.Crop)
+            ) {
+                if (missing) NameInPlaceOfPicture(name)
+            }
             if (busy) {
-                Box(Modifier.fillMaxSize().drawBehind { drawRect(scrim) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().drawBehind { drawRect(colors.over) }, contentAlignment = Alignment.Center) {
                     Spinner(Modifier.testTag("poster:busy"))
                 }
             }
+            Spacer(Modifier.fillMaxSize().then(origin?.overlayModifier ?: Modifier).artRim(colors))
         }
         CardLines(name, caption)
     }

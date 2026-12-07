@@ -17,12 +17,16 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import codes.afk.velvet.core.designsystem.focus.ProvideTitleTint
 import codes.afk.velvet.core.designsystem.focus.TitleTint
 import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
@@ -243,6 +247,34 @@ class TvControlsFocusTest : TvScreenshotTest() {
         assertEquals(listOf<Any>(Accent.Azure), chosen)
     }
 
+    /**
+     * The phone's segments grew for the thumb; the TV, where nothing is touched, keeps the TV mocks' (`tv-series`,
+     * `tv-sources`): the small ones 32 dp tall with their segments 3 dp in, the page's 40 with theirs 4 in.
+     */
+    @Test
+    fun theTvsSegmentsKeepTheMocksMeasures() {
+        show {
+            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                TvSegmentedChoice(
+                    persistentListOf("All 6", "4K 3"),
+                    0,
+                    {},
+                    Modifier.testTag("small"),
+                    SegmentsSize.Small,
+                )
+                TvSegmentedChoice(persistentListOf("All", "Movies"), 0, {}, Modifier.testTag("regular"))
+            }
+        }
+        for ((tag, height, inset) in listOf(Triple("small", 32f, 3f), Triple("regular", 40f, 4f))) {
+            val choice = compose.onNodeWithTag(tag).getBoundsInRoot()
+            val first = compose.onNode(hasTestTag("segment:0") and hasAnyAncestor(hasTestTag(tag))).getBoundsInRoot()
+            assertEquals("$tag is as tall as the mock's", height, choice.height.value, DP)
+            assertEquals(height - 2 * inset, first.height.value, DP)
+            assertEquals(inset, (first.top - choice.top).value, DP)
+            assertEquals(inset, (first.left - choice.left).value, DP)
+        }
+    }
+
     @Test
     fun theSegmentsAreARowOnTheDpadAndOkChooses() {
         show { TvSegmentedChoice(persistentListOf("All", "4K", "1080p"), 0, { chosen += it }) }
@@ -282,6 +314,7 @@ class TvControlsFocusTest : TvScreenshotTest() {
     private companion object {
         val RUST = Color(0xFF9E482E)
         const val COLOR_SLACK = 0.05f
+        const val DP = .5f
 
         /** A word's pixels are its ink to within this, past its anti-aliased edges. */
         const val INK_SLACK = 0.08f
