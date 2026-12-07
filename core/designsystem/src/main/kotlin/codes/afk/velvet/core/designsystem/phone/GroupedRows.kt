@@ -191,30 +191,30 @@ private class RowParts(private val glyph: Boolean, private val atTop: Boolean) :
 
     /** The parts in a line, each centred on the row's height (at its top with a control under the label). */
     private fun MeasureScope.inLine(parts: Parts, width: Int, minHeight: Int): MeasureResult {
-        val (icon, words, end, start) = parts
-        val height = maxOf(minHeight, icon?.height ?: 0, words.height, end.height)
+        val icon = parts.icon
+        val height = maxOf(minHeight, icon?.height ?: 0, parts.words.height, parts.end.height)
         val vertical = if (atTop) Alignment.Top else Alignment.CenterVertically
         return layout(width, height) {
             icon?.place(0, vertical.align(icon.height, height))
-            words.place(start, vertical.align(words.height, height))
-            end.place(width - end.width, vertical.align(end.height, height))
+            parts.words.place(parts.start, vertical.align(parts.words.height, height))
+            parts.end.place(width - parts.end.width, vertical.align(parts.end.height, height))
         }
     }
 
     /** The end under the words, where they start; the glyph beside the words. */
     private fun MeasureScope.stacked(parts: Parts, width: Int, minHeight: Int): MeasureResult {
-        val (icon, words, end, start) = parts
-        val under = words.height + UnderWords.roundToPx()
-        val height = maxOf(minHeight, icon?.height ?: 0, under + end.height)
+        val icon = parts.icon
+        val under = parts.words.height + UnderWords.roundToPx()
+        val height = maxOf(minHeight, icon?.height ?: 0, under + parts.end.height)
         return layout(width, height) {
-            icon?.place(0, Alignment.CenterVertically.align(icon.height, words.height))
-            words.place(start, 0)
-            end.place(start, under)
+            icon?.place(0, Alignment.CenterVertically.align(icon.height, parts.words.height))
+            parts.words.place(parts.start, 0)
+            parts.end.place(parts.start, under)
         }
     }
 
     /** A row's measured parts; the words (and, stacked, the end) stand at [start]. */
-    private data class Parts(val icon: Placeable?, val words: Placeable, val end: Placeable, val start: Int)
+    private class Parts(val icon: Placeable?, val words: Placeable, val end: Placeable, val start: Int)
 }
 
 /**
