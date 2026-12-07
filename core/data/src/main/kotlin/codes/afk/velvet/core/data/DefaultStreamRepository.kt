@@ -4,6 +4,7 @@ import codes.afk.velvet.core.addons.AddonClient
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.addons.AiostreamsSearchClient
 import codes.afk.velvet.core.addons.StreamReader
+import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.map
 import codes.afk.velvet.core.datastore.AiostreamsAccountStore
@@ -11,6 +12,7 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
@@ -26,6 +28,7 @@ constructor(
     private val client: AddonClient,
     private val search: AiostreamsSearchClient,
     private val countryFilter: CountryFilter,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : StreamRepository {
     override fun streams(type: ContentType, videoId: String): Flow<StreamResults> = channelFlow {
         val installed = addons.addons.first()
@@ -42,14 +45,19 @@ constructor(
             sources?.let { send(StreamResults(it, details, reader)) }
         }
 
+        // Each answer is read on every core before its snapshot goes out (see StreamReader.readAhead), so ranking a
+        // snapshot reads nothing; the Search API's details have AIOStreams' streams read again the same way.
         launch {
             client.streamsFromAddons(installed, type, videoId).collect { snapshot ->
-                publish { sources = snapshot.availableHere() }
+                val here = snapshot.availableHere()
+                reader.readAhead(here.answered, lock.withLock { details }.described, defaultDispatcher)
+                publish { sources = here }
             }
         }
         if (account != null) {
             launch {
                 val answer = search.search(account, type, videoId).toDetails()
+                lock.withLock { sources }?.let { reader.readAhead(it.answered, answer.described, defaultDispatcher) }
                 publish { details = answer }
             }
         }

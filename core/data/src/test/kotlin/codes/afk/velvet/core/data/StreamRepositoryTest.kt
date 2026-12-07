@@ -48,6 +48,7 @@ class StreamRepositoryTest {
             search =
                 AiostreamsSearchClient(HttpFetcher(createHttpClient("test", harness.logger), Dispatchers.IO), timeouts),
             countryFilter = CountryFilter(country),
+            defaultDispatcher = Dispatchers.Default,
         )
 
     private fun addon(name: String, isAiostreams: Boolean = false): Addon =

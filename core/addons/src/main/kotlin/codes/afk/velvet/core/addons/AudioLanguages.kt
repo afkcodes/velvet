@@ -86,8 +86,12 @@ private val AmbiguousCodes = setOf("dan", "fin", "nor")
 private val BibliographicCodes =
     mapOf("fre" to "fr", "ger" to "de", "cze" to "cs", "dut" to "nl", "gre" to "el", "rum" to "ro", "chi" to "zh")
 
-/** Each language's English name ("Italian") and three-letter code ("ita"), with the language each stands for. */
-private val LanguageWords: Map<String, String> =
+/**
+ * Each language's English name ("italian") and three-letter code ("ita"), in lowercase, with the language each stands
+ * for. Each is one word, so a release's text names a language where one of its whole words is one of these, in any case
+ * (see [languagesNamedIn]).
+ */
+internal val LanguageWords: Map<String, String> =
     KnownLanguages.flatMap { code ->
             val locale = Locale.forLanguageTag(code)
             listOf(
@@ -98,21 +102,79 @@ private val LanguageWords: Map<String, String> =
         .filter { (word, _) -> word !in AmbiguousCodes }
         .toMap() + BibliographicCodes
 
-private val LanguageWordPattern = word(LanguageWords.keys.joinToString("|"))
+/** The longest word of [LanguageWords]. */
+private val LongestLanguageWord = LanguageWords.keys.maxOf { it.length }
+
+/**
+ * Each word of [LanguageWords] by its first letter and its length, as a table: a word whose first letter, in lowercase,
+ * and length are not among them is none of them, and is not looked up (see [mayBeLanguageWord]).
+ */
+private val LanguageWordShapes: Array<BooleanArray> =
+    Array('z' - 'a' + 1) { BooleanArray(LongestLanguageWord + 1) }
+        .also { shapes ->
+            LanguageWords.keys.filter { it.first() in 'a'..'z' }.forEach { shapes[it.first() - 'a'][it.length] = true }
+        }
+
+/** The first letters of [LanguageWords] outside a to z, should a language's English name begin with one. */
+private val OtherFirstLetters = LanguageWords.keys.map { it.first() }.filter { it !in 'a'..'z' }.toSet()
+
+/** Whether a word beginning with [first] and [length] long may be one of [LanguageWords]. */
+private fun mayBeLanguageWord(first: Char, length: Int): Boolean {
+    val letter = first.lowercaseChar()
+    return length <= LongestLanguageWord &&
+        if (letter in 'a'..'z') LanguageWordShapes[letter - 'a'][length] else letter in OtherFirstLetters
+}
 
 private const val REGIONAL_A = 0x1F1E6
-private val Flag = Regex("""[\x{1F1E6}-\x{1F1FF}]{2}""")
+
+/** Two regional indicators, a flag; every one of them begins with the same high surrogate. */
+private val Flag = Regex("""[\x{1F1E6}-\x{1F1FF}]{2}""").screenedBy { '\uD83C' in it }
 
 /** "MULTi", "DUAL", "Multi Audio": more languages than the text lists, usually the film's own among them. */
-private val ManyLanguages = word("""Multi(?:[ ._-]?Audio)?|Dual(?:[ ._-]?Audio)?""")
+private val ManyLanguages =
+    word("""Multi(?:[ ._-]?Audio)?|Dual(?:[ ._-]?Audio)?""", anyOf("multi", "dual", ignoringCase = true))
 
 private fun countryOf(flag: String): String =
     flag.codePoints().toArray().joinToString("") { (it - REGIONAL_A + 'A'.code).toChar().toString() }
 
 /** The languages [text] says a release's sound is in, by flag and by name, as two-letter codes. */
 internal fun audioLanguagesOf(text: String): Set<String> =
-    Flag.findAll(text).mapNotNull { FlagLanguages[countryOf(it.value)] }.toSet() +
-        LanguageWordPattern.findAll(text).mapNotNull { LanguageWords[it.value.lowercase(Locale.ROOT)] }
+    Flag.findAll(text).mapNotNull { FlagLanguages[countryOf(it.value)] }.toSet() + languagesNamedIn(text)
+
+/**
+ * The languages [text] names by a whole word of [LanguageWords], in the order written. A whole word is bounded as
+ * [word] bounds one (a run of letters and digits), and only a word of the shape of one of them ([mayBeLanguageWord]) is
+ * looked up. Reading the words once finds what one pattern of every language's words found, for a fraction of its cost:
+ * such a pattern tried each of them, ignoring case, at the start of every word.
+ */
+internal fun languagesNamedIn(text: String): List<String> {
+    val named = ArrayList<String>(2)
+    var start = -1
+    var at = 0
+    while (at <= text.length) {
+        val point = if (at < text.length) text.codePointAt(at) else -1
+        val inWord = point >= 0 && isLetterOrNumber(point)
+        if (inWord && start < 0) start = at
+        if (!inWord && start >= 0) {
+            if (mayBeLanguageWord(text[start], at - start)) {
+                LanguageWords[text.substring(start, at).lowercase(Locale.ROOT)]?.let(named::add)
+            }
+            start = -1
+        }
+        at += if (point >= 0) Character.charCount(point) else 1
+    }
+    return named
+}
+
+/** A letter or a number, as `\p{L}` and `\p{N}` take them. */
+private fun isLetterOrNumber(point: Int): Boolean =
+    Character.isLetter(point) ||
+        when (Character.getType(point).toByte()) {
+            Character.DECIMAL_DIGIT_NUMBER,
+            Character.LETTER_NUMBER,
+            Character.OTHER_NUMBER -> true
+            else -> false
+        }
 
 /**
  * Whether [text] says a release's sound is in languages none of which is one of [preferred] (codes as `eng` and `en`).

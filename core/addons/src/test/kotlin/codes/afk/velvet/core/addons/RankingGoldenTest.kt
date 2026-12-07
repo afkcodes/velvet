@@ -10,6 +10,7 @@ import codes.afk.velvet.core.model.Stream
 import codes.afk.velvet.core.model.VideoCodec
 import java.io.File
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -46,6 +47,25 @@ class RankingGoldenTest {
         val shared = StreamReader()
         // AIOStreams' releases are read first without the Search API's details, as they are before the details come.
         rankReleases(WithAio, emptyList(), Viewing(), SdrTelevision, shared)
+
+        assertGolden(goldenRendering { shared })
+    }
+
+    @Test
+    fun `with every answer read ahead on four threads, as the repository reads them, they are the same`() {
+        val shared = StreamReader()
+        threadsOf(threads = 4).use { cores ->
+            runBlocking {
+                // As they arrive: AIOStreams' releases before the Search API's details, then again with them.
+                for (count in 1..WithAio.size) shared.readAhead(
+                    WithAio.take(count),
+                    emptyList(),
+                    cores,
+                    parallelism = 4,
+                )
+                shared.readAhead(WithAio, AioAnswer.second, cores, parallelism = 4)
+            }
+        }
 
         assertGolden(goldenRendering { shared })
     }

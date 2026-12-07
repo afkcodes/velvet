@@ -14,38 +14,39 @@ import codes.afk.velvet.core.model.VideoCodec
 
 private val Codecs =
     listOf(
-        VideoCodec.Av1 to word("AV1"),
-        VideoCodec.Hevc to word("""x265|H[ .]?265|HEVC"""),
-        VideoCodec.Avc to word("""x264|H[ .]?264|AVC"""),
+        VideoCodec.Av1 to word("AV1", anyOf("av1", ignoringCase = true)),
+        VideoCodec.Hevc to word("""x265|H[ .]?265|HEVC""", anyOf("265", "hevc", ignoringCase = true)),
+        VideoCodec.Avc to word("""x264|H[ .]?264|AVC""", anyOf("264", "avc", ignoringCase = true)),
     )
 
 // A profile the name states: "P7", "Profile.8", "P8.1", "DV7", "dvhe.07", and the two layers only a profile 7 disc
 // has, "FEL" and "MEL". A word on its own ("P5"), so "DDP5.1" is not one.
 private val StatedProfiles =
     listOf(
-        DolbyVisionProfile.Profile7 to word("""P(?:rofile)?[ ._-]?7|(?:DV|DoVi)7|dvhe\.0?7|FEL|MEL"""),
-        DolbyVisionProfile.Profile8 to word("""P(?:rofile)?[ ._-]?8(?:\.[14])?|(?:DV|DoVi)8|dvh[e1]\.0?8"""),
-        DolbyVisionProfile.Profile5 to word("""P(?:rofile)?[ ._-]?5|(?:DV|DoVi)5|dvhe\.0?5"""),
+        DolbyVisionProfile.Profile7 to
+            word(
+                """P(?:rofile)?[ ._-]?7|(?:DV|DoVi)7|dvhe\.0?7|FEL|MEL""",
+                anyOf("7", "fel", "mel", ignoringCase = true),
+            ),
+        DolbyVisionProfile.Profile8 to
+            word("""P(?:rofile)?[ ._-]?8(?:\.[14])?|(?:DV|DoVi)8|dvh[e1]\.0?8""", anyOf("8")),
+        DolbyVisionProfile.Profile5 to word("""P(?:rofile)?[ ._-]?5|(?:DV|DoVi)5|dvhe\.0?5""", anyOf("5")),
     )
 
 // A disc as it was pressed. A BluRay with an encoder named (x264, x265) is a re-encode, which keeps no enhancement
 // layer, so it is not one.
-private val DiscWords = word("""REMUX|BD[ ._-]?Remux|UHD[ ._-]?BD|BDMV|BD""")
-private val BluRayWords = word("""Blu[ ._-]?Ray""")
-private val EncoderWords = word("""x26[45]""")
-private val WebWords = word("""WEB[ ._-]?DL|WEB[ ._-]?Rip|WEB""")
-private val HdrWords = Regex("${Hdr10Words.pattern}|${Hdr10PlusWords.pattern}", RegexOption.IGNORE_CASE)
+private val DiscWords = word("""REMUX|BD[ ._-]?Remux|UHD[ ._-]?BD|BDMV|BD""", anyOf("remux", "bd", ignoringCase = true))
+private val BluRayWords = word("""Blu[ ._-]?Ray""", anyOf("blu", ignoringCase = true))
+private val EncoderWords = word("""x26[45]""", anyOf("x26", ignoringCase = true))
+private val WebWords = word("""WEB[ ._-]?DL|WEB[ ._-]?Rip|WEB""", anyOf("web", ignoringCase = true))
+private val HdrWords =
+    Regex("${Hdr10Words.regex.pattern}|${Hdr10PlusWords.regex.pattern}", RegexOption.IGNORE_CASE)
+        .screenedBy(anyOf("hdr", ignoringCase = true))
 
 /** Everything a release says about itself in words, for the traits to be read from: its own [text], and [detail]'s. */
 private fun descriptionOf(text: String, detail: SearchResult?): String =
-    listOfNotNull(
-            text,
-            detail?.filename,
-            detail?.quality,
-            detail?.encode,
-            detail?.visualTags?.joinToString(" "),
-        )
-        .joinToString("\n")
+    if (detail == null) text
+    else lines(text, detail.filename, detail.quality, detail.encode, detail.visualTags.joinToString(" "))
 
 private fun codecIn(text: String): VideoCodec? =
     Codecs.mapNotNull { (codec, pattern) -> pattern.find(text)?.let { codec to it.range.first } }

@@ -68,7 +68,7 @@ private const val PLUS = "+"
 private val Signs = EmojiSigns + WordSigns + (PLUS to true)
 
 /** Characters that only shape how a sign looks (emoji or text style, joiners, zero-width spaces), dropped first. */
-private val Shaping = Regex("""[\uFE0E\uFE0F\u200B\u200D]""")
+private val Shaping = Regex("""[\uFE0E\uFE0F\u200B\u200D]""").screenedBy(anyOf("\uFE0E", "\uFE0F", "\u200B", "\u200D"))
 
 private const val NOT_IN_WORD_BEFORE = """(?<![\p{L}\p{N}])"""
 private const val NOT_IN_WORD_AFTER = """(?![\p{L}\p{N}])"""
@@ -96,17 +96,34 @@ private val Names = Services.flatMap { it.names }.joinToString("|") { Regex.esca
  * A service's code in a tag, with the signs written in it or just before it: `[TB+]`, `[TB download]`, `[TB⚡]`, `[ED
  * ⚡]`, `[TB☁⚡]` (☁ marks the viewer's library), `(Instant TB)`, `⚡Ready (TB)`, `⚡ [TB]`; or none: `[TB]`, `(TB)`.
  */
-private val CodeTag = Regex("""${run(AnySign)}[\[(]${run(AnySign)}($Codes) ?☁? ?${run(AnySign)}[\])]""")
+private val CodeTag =
+    Regex("""${run(AnySign)}[\[(]${run(AnySign)}($Codes) ?☁? ?${run(AnySign)}[\])]""").screenedBy(anyOf("[", "("))
 
 /** A service's code outside a tag, right before an emoji sign and after no number (1.2 TB is a size): "TRB ⚡". */
-private val SignedCode = Regex("""(?<!\p{N} ?)$NOT_IN_WORD_BEFORE($Codes) ?(?:${alternatives(EmojiSigns.keys)})""")
+private val SignedCode =
+    Regex("""(?<!\p{N} ?)$NOT_IN_WORD_BEFORE($Codes) ?(?:${alternatives(EmojiSigns.keys)})""")
+        .screenedBy(anyOf(*EmojiSigns.keys.toTypedArray()))
 
 /** A service's name, with the signs written just before or after it: "TorBox ⚡", "⚡ Real-Debrid", "TorBox". */
 private val NameWord =
     Regex(
-        """${run(SignBesideName)}$NOT_IN_WORD_BEFORE($Names)$NOT_IN_WORD_AFTER(?: ?(?:$SignBesideName))*""",
-        RegexOption.IGNORE_CASE,
-    )
+            """${run(SignBesideName)}$NOT_IN_WORD_BEFORE($Names)$NOT_IN_WORD_AFTER(?: ?(?:$SignBesideName))*""",
+            RegexOption.IGNORE_CASE,
+        )
+        // Every name holds one of these (Offcloud's "cloud", as "ff" may be written as one ligature).
+        .screenedBy(
+            anyOf(
+                "debrid",
+                "premiumize",
+                "torbox",
+                "cloud",
+                "pikpak",
+                "easynews",
+                "put.io",
+                "seedr",
+                ignoringCase = true,
+            )
+        )
 
 /**
  * What [stream]'s text says of whether a service holds its file, and which service; unknown parts are null. In turn:
@@ -123,11 +140,11 @@ private val NameWord =
  * A sign in the name settles it, so the description, the longer text, is read only when the name has none.
  */
 internal fun cacheSaidBy(stream: Stream): ReleaseAvailability {
-    val name = stream.name.orEmpty().replace(Shaping, "")
+    val name = Shaping.replace(stream.name.orEmpty(), "")
     val inName = mentionsIn(name, bareTags = true)
     return signedIn(inName)
         ?: run {
-            val mentions = inName + mentionsIn(stream.description.orEmpty().replace(Shaping, ""))
+            val mentions = inName + mentionsIn(Shaping.replace(stream.description.orEmpty(), ""))
             signedIn(mentions)
                 ?: ReleaseAvailability(
                     cached = signsSay(name, LoneSigns) ?: false.takeIf { mentions.any { it.bareTag } },
@@ -148,21 +165,23 @@ private class Mention(val at: Int, val availability: ReleaseAvailability, val ba
  * all of it: a service's code or name is never a sign.
  */
 private fun mentionsIn(text: String, bareTags: Boolean = false): List<Mention> {
-    val tags =
-        CodeTag.findAll(text).mapNotNull { match ->
-            val cached = signsSay(match.value)
-            val availability = ReleaseAvailability(cached, serviceCoded(match.groupValues[1]))
-            Mention(match.range.first, availability, bareTag = cached == null).takeIf { cached != null || bareTags }
-        }
-    val signedCodes =
-        SignedCode.findAll(text).map { match ->
-            Mention(match.range.first, ReleaseAvailability(signsSay(match.value), serviceCoded(match.groupValues[1])))
-        }
-    val names =
-        NameWord.findAll(text).map { match ->
-            Mention(match.range.first, ReleaseAvailability(signsSay(match.value), serviceNamed(match.groupValues[1])))
-        }
-    return (tags + signedCodes + names).sortedBy { it.at }.toList()
+    val mentions = ArrayList<Mention>()
+    for (match in CodeTag.findAll(text)) {
+        val cached = signsSay(match.value)
+        val availability = ReleaseAvailability(cached, serviceCoded(match.groupValues[1]))
+        if (cached != null || bareTags) mentions += Mention(match.range.first, availability, bareTag = cached == null)
+    }
+    for (match in SignedCode.findAll(text)) {
+        val availability = ReleaseAvailability(signsSay(match.value), serviceCoded(match.groupValues[1]))
+        mentions += Mention(match.range.first, availability)
+    }
+    for (match in NameWord.findAll(text)) {
+        val availability = ReleaseAvailability(signsSay(match.value), serviceNamed(match.groupValues[1]))
+        mentions += Mention(match.range.first, availability)
+    }
+    // A stable sort: of mentions at one place, a tag stays before a signed code, and that before a name.
+    mentions.sortBy { it.at }
+    return mentions
 }
 
 private fun serviceCoded(code: String): String = Services.first { code in it.codes }.id
@@ -171,5 +190,12 @@ private fun serviceNamed(name: String): String =
     Services.first { service -> service.names.any { it.equals(name, ignoreCase = true) } }.id
 
 /** What the signs in [text] say together (any of [signs]); null when none is there or they disagree. */
-private fun signsSay(text: String, signs: Map<String, Boolean> = Signs): Boolean? =
-    SignPattern.findAll(text).mapNotNull { signs[it.value.lowercase()] }.distinct().singleOrNull()
+private fun signsSay(text: String, signs: Map<String, Boolean> = Signs): Boolean? {
+    var said: Boolean? = null
+    for (match in SignPattern.findAll(text)) {
+        val sign = signs[match.value.lowercase()] ?: continue
+        if (said != null && said != sign) return null
+        said = sign
+    }
+    return said
+}
