@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,12 +65,33 @@ public enum class ButtonSize(
 }
 
 /**
- * Hanji's two segmented controls (`.hj-seg`): [height] tall, [inset] around the segments, [padding] beside each word.
+ * Hanji's two segmented controls (`.hj-seg`), each measured for the [phone] and for the [tv]. The phone's are taller
+ * than the mocks' at the owner's word (2026-12-07, ADR 0020: "segmentcontrol height is also too less in sheets and
+ * other places"), for the thumb; the TV keeps the TV mocks' (`tv-series`, `tv-sources`), where nothing is touched.
  */
-public enum class SegmentsSize(internal val height: Dp, internal val inset: Dp, internal val padding: Dp) {
-    Regular(height = 40.dp, inset = 4.dp, padding = 14.dp),
-    Small(height = 32.dp, inset = 3.dp, padding = 11.dp),
+public enum class SegmentsSize(internal val phone: SegmentsMeasure, internal val tv: SegmentsMeasure) {
+    /** The page's choice (All / Movies / Series): phone 46 tall, 4 in, 16 beside each word; TV Hanji's 40, 4, 14. */
+    Regular(phone = SegmentsMeasure(46.dp, inset = 4.dp, padding = 16.dp), tv = SegmentsMeasure(40.dp, 4.dp, 14.dp)),
+
+    /**
+     * In a sheet or beside a heading (the resolutions, the seasons): phone 40 tall, 4 in, 14 beside each word; TV
+     * Hanji's `.sm`, 32, 3, 11.
+     */
+    Small(phone = SegmentsMeasure(40.dp, inset = 4.dp, padding = 14.dp), tv = SegmentsMeasure(32.dp, 3.dp, 11.dp)),
 }
+
+/**
+ * A segmented control's measures: the capsule [height] tall, the chosen one's fill [inset] in from it on every side (so
+ * its radius is half its own height and its curve follows the capsule's), [padding] beside each word.
+ */
+@Immutable internal class SegmentsMeasure(val height: Dp, val inset: Dp, val padding: Dp)
+
+/** A segmented control's words at [size]. */
+internal fun SegmentsSize.label(type: VelvetType): TextStyle =
+    when (this) {
+        SegmentsSize.Regular -> type.segment
+        SegmentsSize.Small -> type.segmentSmall
+    }
 
 /** A button's fill at rest. */
 internal fun ButtonKind.fill(colors: VelvetColorScheme): Color =

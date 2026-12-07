@@ -38,10 +38,10 @@ import codes.afk.velvet.core.ui.R
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-// The sources sheet (`phone-upright`'s sheet frame): its words 20 in; the filters 2 over the first row; each release
-// 14 over and 15 under its words, a hairline at its foot (`.src`).
+// The sources sheet (`phone-upright`'s sheet frame): its words 20 in; the filters right over the first row (the mock's
+// 2 dp, and 2 more: they are laid out 48 dp tall for a finger, 4 dp past their drawing at each edge); each release 14
+// over and 15 under its words, a hairline at its foot (`.src`).
 private val Side = 20.dp
-private val FiltersFoot = 2.dp
 private val RowTop = 14.dp
 private val RowFoot = 15.dp
 private val NameGap = 7.dp
@@ -110,7 +110,7 @@ private fun FoundList(
             SourceFilters(
                 found.filters,
                 onFilter,
-                Modifier.padding(top = place.top, bottom = FiltersFoot).testTag("sources:filters"),
+                Modifier.padding(top = place.top).testTag("sources:filters"),
             )
         }
         // As tall as its rows, up to what the sheet leaves it; then it scrolls.

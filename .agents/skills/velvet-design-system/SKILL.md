@@ -46,11 +46,30 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   accents): `PillButton` / `TvPillButton` (`ButtonKind.Primary` Hanji's ink button, `Secondary`, `Over` with the scrim
   at 60 % and a hairline; `ButtonSize` 34, 44, 52; an icon and a `value` after the label), `CircleButton` /
   `TvCircleButton` (laid out 48 dp for a finger), `QualityTag` (DM Mono, outlined in its ink at 38 %), `StatusPill`
-  (`Status.Ready` green with a bolt, `Waiting` blue, `Warning` amber), `SegmentedChoice` / `TvSegmentedChoice` (one
-  accent-soft fill travelling in draw), `ProgressBar` (4 dp, read in draw), `PageDots`, `SectionHeader` (title, a mono
+  (`Status.Ready` green with a bolt, `Waiting` blue, `Warning` amber), `SegmentedChoice` / `TvSegmentedChoice` (the
+  one choice of a few everywhere: a capsule of the surface with a hairline, one accent-soft fill travelling in draw,
+  the chosen word in `accentText`, the rest `fgDim`; see **Segmented choice** below), `ProgressBar` (4 dp, read in
+  draw), `PageDots`, `SectionHeader` (title, a mono
   count, the accent's "See all" on the phone), `PaperChoiceCard` / `TvPaperChoiceCard` (a live preview of the paper
   drawn in one pass), `AccentPicker` / `TvAccentPicker` (two rows of six, a D-pad grid on TV), `SeekBar` (chapters as
   gaps, buffer, the accent's thumb, no keyline: a grey track and soft shadows under it; draw it in a `StageTheme`).
+- **Segmented choice, the one choice of a few** (the seasons on the title page and in the player, the sources'
+  resolutions, Library's and Search's All / Movies / Series, the subtitle style's choices, See all's genres; ADR 0020,
+  amended 2026-12-07 for the phone's heights). `SegmentsSize` measures each form factor apart. **Phone** (taller than
+  the mocks at the owner's word, "segmentcontrol height is also too less in sheets and other places"): `Regular` 46 dp
+  (the page's), `Small` 40 (in a sheet or beside a heading), the fill 4 dp in on every side (so its radius is half its
+  height, concentric with the capsule), 16 or 14 dp beside each word, the words `type.segment` (13) and
+  `type.segmentSmall` (12) centred in their segments. It is laid out at least 48 dp tall with the capsule in its
+  middle, and every segment spans those 48 and is at least 48 across, so nothing next to it (a list's rows under the
+  resolutions) can take a touch meant for it; its parent gives that room out of its own gaps. **TV** keeps the TV mocks'
+  (`tv-series`, `tv-sources`): `Small` 32 (3 in, 11 beside), `Regular` 40 (4, 14); D-pad focus as below. Given
+  `orPicker = PickerSheet(title, details)` it **never scrolls**: up to four options whose segments fit their room at the
+  current width and font scale (measured with a `TextMeasurer` as it is laid out) are segments; more, or a room too
+  small, and it is `PickerPill`: the same capsule as tall as the segments it stands for (and laid out 48), the chosen
+  word in `fg` and a 16 dp down glyph in `fgDim` 4 after it, which raises the sheet under `title` with every option as a
+  `SheetChoice` (its detail at the end, the tick on the chosen one, `PICKER_SHEET`), through `showOver` so a sheet that
+  is up comes back. Without `orPicker` it is always segments (a choice known to fit, or the sources' resolutions,
+  which scroll with their row). See all's genres are many: always the `PickerPill`.
 - **TV focus, one treatment** (ADR 0020, amended 2026-12-07; the owner: "this focus ring does not look good on tv",
   "the focus or highlight should use accent exactly and not the some shade", "we need solid accent"). **No ring
   anywhere.** A control (`TvPillButton`, `TvCircleButton`, the top bar's `TvNavLabel` and `TvNavIcon`,
@@ -165,7 +184,8 @@ its page is on screen, and a page known to have none is laid out without it when
   star and the rating, then the facts), badges, then Sources (48 glass), Play (`PlayPill`) and My List 14 apart, and the
   resume line (a 64 x 3 bar). Back and "⋯" are 44 dp glass circles 4 dp under the status bar, over a tall status strip
   (`StatusBarStrip(below = 70.dp)`). Then the story, pulled 42 dp up into the hero's fade (15/22, three lines, "More"), the facts (72 dp labels, 12 apart),
-  the episodes (a 140 x 79 still, the words 12 to its right, 16 apart; seasons in `GlassSegments`) and "More <genre>"
+  the episodes (a 140 x 79 still, the words 12 to its right, 16 apart; seasons in Hanji's `SegmentedChoice`, the
+  picker where they do not fit) and "More <genre>"
   (posters). The words never move part by part: the page fades in once, as Home's hero. The badges' row keeps its
   place while their answer is unknown (they fade in when it comes) and is left out when the video is already known to
   carry none; the blur is anchored to the words once their logo's shape is known, and never moved after.
@@ -260,21 +280,9 @@ grain and a veil of ink (.30 at the top, .62 at 52 %, .90 at 80 %, ink at the fo
   top result), never a poster on the phone; its art comes through `TitleArtRepository.withArt` (ADR 0015, tiles). The TV
   keeps its posters.
 - `QualityBadge`: 19 tall, padding 6, radius 4, 1 dp Bone .36 line, the release's own words ("Dolby Vision").
-- `GlassSegments`, the one choice of a few (seasons, the sources' resolutions with their counts, Library's and
-  Search's All / Movies / Series, the player's seasons, See all's genres). **It never scrolls**: up to four short
-  choices that fit their room at the current width and font scale are segments; more, or a room too small, and it is
-  the picker pill, measured as it is laid out. Segments: a capsule 36 dp tall (radius 18), 3 dp in on all four sides,
-  segments 30 tall (radius 15, concentric) and 13 dp to each side of their words (as wide as the label in semibold, so a
-  choice moves nothing), a count 5 dp after its label. One highlight travels on `Snap`, x and width together, drawn
-  where the chosen segment is laid out; a segment goes down as a tab (`PressScale.TAB`), the capsule never. The picker
-  pill: the same capsule with the chosen label (semibold chrome) and a 16 dp down line glyph at 52 %, 14 dp in, 4 dp
-  apart, 11 dp after; a tap raises the sheet under the caller's `title` with every choice as a `SheetChoice` row (its
-  count or `Segment.detail` at the end, the tick on the chosen one); from a sheet that is up it uses `showOver`, so the
-  sheet comes back. Its `SegmentsSurface`: `OnPage(backdrop)` is frost, its highlight the chrome's 10 %; `OnGlass` (in a
-  sheet or a panel) is a quiet fill, the chrome at 6 % under the frost's rim and never a blur or the solid stand-in, its
-  highlight 12 %. Words: chosen semibold chrome, the rest chrome at 52 % (secondary on the player's frost over the film,
-  `SheetInk`); a count tertiary, secondary on the chosen one
-  (4.5:1 on 12 %). Where it shares a row (Library's order, Search's count), the other side shortens first.
+- The one choice of a few is Hanji's `SegmentedChoice` (above, **Segmented choice**): Uta's `GlassSegments`, its
+  picker pill and `SegmentsSurface` are gone. Where it shares a row (Library's order, Search's count), the other side
+  shortens first.
   `Spinner`: Uta's, one turn in 850 ms, three quarters of a ring.
 - `SectionHeader`: title and "See all ›" on one baseline.
 - Logos: `HeroLogo` fits 240 x 84 at the logo's own shape with a soft shadow; a dark logo is a white silhouette. A
@@ -291,12 +299,12 @@ From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) do
 - A title whose line height is less than Figtree's own (30/34, 23/25, 26/30) takes `cssLineBox(style)`: Compose would
   keep its line as tall as the font and move everything under it.
 - The page's title is 18 dp under the status bar (the mock's 52 under its 34 dp bar), 58 under it below a top bar.
-- Frost on the page: `GlassChip` (36, a line glyph at 52 %), `GlassTag` (30, says only), `GlassSegments` (`OnPage`,
-  above: segments or the picker pill, never a row of chips that scrolls), `GlassPillButton` (46, laid out 48),
-  `GlassBadge` (64).
+- Frost on the page: `GlassChip` (36, a line glyph at 52 %), `GlassTag` (30, says only), `GlassPillButton` (46, laid
+  out 48), `GlassBadge` (64). A choice of a few is Hanji's `SegmentedChoice`: segments or the picker pill, never a row
+  of chips that scrolls.
 - Grouped rows (`.cardset`, `.srow`): `GroupLabel`, `GroupCard`, `GroupRow` (56, a 21 dp glyph, a rule from 52 dp; with
   `below`, a control under its label, `.srow.col`: the row stands at its top, 13 dp in, the control 10 under the label,
-  as the subtitle style page's segments `OnGlass`), `GroupValue` (a status dot or a colour's `Swatch`, 14 dp with a ring
+  as the subtitle style page's segments), `GroupValue` (a status dot or a colour's `Swatch`, 14 dp with a ring
   of black at 30 %), `GroupSwitch` (the 50 x 30 switch, `SwitchSize.Large`). Chevrons and the foot are tertiary, not the
   mock's 25 %: icons need 3:1 and words 4.5:1.
 - One page, one message: `EmptyState` (badge, title, one sentence, one way on), a little above the middle.

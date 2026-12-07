@@ -96,7 +96,8 @@ class PlayerPhoneMenusTest : PhonePlayerTouchTest() {
         show(PhoneSamples.episodesPanel)
 
         tap("player:episode-tt11280740:2:4")
-        tap("segment:1")
+        // Season 1, the first of the two: segments are tagged by their place.
+        tap("segment:0")
 
         assertEquals(listOf("playEpisode(tt11280740:2:4)", "season(1)"), recorder.calls)
     }

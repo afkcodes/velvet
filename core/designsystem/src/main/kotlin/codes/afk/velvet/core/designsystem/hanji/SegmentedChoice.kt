@@ -13,7 +13,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -22,21 +22,31 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.util.lerp
 import codes.afk.velvet.core.designsystem.focus.FocusLook
 import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
 import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -45,10 +55,22 @@ import kotlinx.collections.immutable.ImmutableList
 private const val TRAVEL_DAMPING = 1f
 private const val TRAVEL_STIFFNESS = 380f
 
+/** More options than this are never segments: a segmented choice is for a few short ones. */
+private const val MOST_SEGMENTS = 4
+
 /**
  * Hanji's segmented choice on the phone (`.hj-seg`): a few [options] in a capsule of the surface with a hairline, the
  * [chosen] one on the accent's soft tint with its word in the accent's `-text` ink, the others dim. One fill travels
  * between choices while drawing. A tap chooses ([onChoose]) and presses the segment as a tab does.
+ *
+ * It is drawn at the phone's height for [size] (46 dp, or 40 for [SegmentsSize.Small]) and laid out at least
+ * [MinimumTouchTarget] tall with the capsule in its middle: every segment takes a finger across that whole height and
+ * at least as wide, however it is drawn, and nothing beside it can take a touch meant for it.
+ *
+ * Given [orPicker] it never scrolls: up to four options whose segments fit the room it is given, at the current width
+ * and font scale, are segments; more, or a room too small, and it is the [PickerPill] that raises them on the sheet
+ * [orPicker] describes. The switch is measured as it is laid out. Without it, it is always segments, for a choice its
+ * caller knows will fit (All / Movies / Series) or that scrolls with its row (the sources' resolutions).
  */
 @Composable
 public fun SegmentedChoice(
@@ -57,27 +79,17 @@ public fun SegmentedChoice(
     onChoose: (Int) -> Unit,
     modifier: Modifier = Modifier,
     size: SegmentsSize = SegmentsSize.Regular,
+    orPicker: PickerSheet? = null,
 ) {
-    Segments(options.size, chosen, size, modifier) { index ->
-        Box(
-            Modifier.fillMaxHeight()
-                .pressable(onClick = { onChoose(index) }, scale = PressScale.TAB, role = Role.Tab)
-                .semantics { selected = index == chosen }
-                .testTag("segment:$index"),
-            contentAlignment = Alignment.Center,
-        ) {
-            val colors = VelvetTheme.colors
-            val ink = colors.segmentInk(index == chosen)
-            SegmentLabel(options[index], remember(ink) { ColorProducer { ink } }, size)
-        }
-    }
+    if (orPicker == null) PhoneSegments(options, chosen, onChoose, size, modifier)
+    else SegmentsOrPicker(options, chosen, onChoose, size, orPicker, modifier)
 }
 
 /**
- * The same on TV: each segment takes D-pad focus (Left and Right move along, OK chooses with [onChoose]). Focus is the
- * one TV treatment for a control (ADR 0020, amended 2026-12-07): the segment grows a little and fills with the exact
- * accent, its word in the scheme's `onAccentFocus`; the chosen one keeps its tint while focus is elsewhere. Focus
- * coming into it lands on the chosen segment.
+ * The same on TV, at the TV mocks' measures: each segment takes D-pad focus (Left and Right move along, OK chooses with
+ * [onChoose]). Focus is the one TV treatment for a control (ADR 0020, amended 2026-12-07): the segment grows a little
+ * and fills with the exact accent, its word in the scheme's `onAccentFocus`; the chosen one keeps its tint while focus
+ * is elsewhere. Focus coming into it lands on the chosen segment.
  */
 @Composable
 public fun TvSegmentedChoice(
@@ -92,7 +104,7 @@ public fun TvSegmentedChoice(
     // Asking for the chosen segment from `onEnter` redirects the move there; cancelling it as well would cancel the
     // move outright, and the D-pad would pass the segments by.
     val entersChosen = Modifier.focusProperties { onEnter = { chosenSegment.requestFocus() } }.focusGroup()
-    Segments(options.size, chosen, size, modifier.then(entersChosen)) { index ->
+    Segments(options.size, chosen, size.tv, touch = false, modifier.then(entersChosen)) { index ->
         val isChosen = index == chosen
         val progress = remember { TvFocusProgress() }
         TvFocusSurface(
@@ -116,22 +128,92 @@ public fun TvSegmentedChoice(
                     remember(colors, isChosen, progress) {
                         progress.ink(colors.segmentInk(isChosen), colors.onAccentFocus)
                     }
-                SegmentLabel(options[index], ink, size)
+                SegmentLabel(options[index], ink, size, size.tv)
             }
         }
     }
+}
+
+/** The phone's segments: each one a tab that chooses itself, its word centred in it. */
+@Composable
+private fun PhoneSegments(
+    options: ImmutableList<String>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+    size: SegmentsSize,
+    modifier: Modifier = Modifier,
+) {
+    Segments(options.size, chosen, size.phone, touch = true, modifier) { index ->
+        Box(
+            Modifier.pressable(onClick = { onChoose(index) }, scale = PressScale.TAB, role = Role.Tab)
+                .semantics { selected = index == chosen }
+                .testTag("segment:$index"),
+            contentAlignment = Alignment.Center,
+        ) {
+            val colors = VelvetTheme.colors
+            val ink = colors.segmentInk(index == chosen)
+            SegmentLabel(options[index], remember(ink) { ColorProducer { ink } }, size, size.phone)
+        }
+    }
+}
+
+/**
+ * Segments where they fit, else the picker: which is decided as it is laid out, from the room it is given and the width
+ * its words need at the current font scale, measured without composing them.
+ */
+@Composable
+private fun SegmentsOrPicker(
+    options: ImmutableList<String>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+    size: SegmentsSize,
+    picker: PickerSheet,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer(cacheSize = MOST_SEGMENTS)
+    val style = size.label(VelvetTheme.type)
+    SubcomposeLayout(modifier) { constraints ->
+        val fits =
+            options.size <= MOST_SEGMENTS && segmentsWidth(options, style, size.phone, measurer) <= constraints.maxWidth
+        val shown =
+            subcompose(fits) {
+                    if (fits) PhoneSegments(options, chosen, onChoose, size)
+                    else PickerPill(options, chosen, onChoose, picker, size = size)
+                }
+                .map { it.measure(constraints.copy(minWidth = 0)) }
+        val width = shown.maxOfOrNull { it.width } ?: 0
+        val height = shown.maxOfOrNull { it.height } ?: 0
+        layout(constraints.constrainWidth(width), constraints.constrainHeight(height)) {
+            shown.forEach { it.place(0, 0) }
+        }
+    }
+}
+
+/** How wide the phone's segments of [options] are laid out: as [Segments] lays them, each word's own width padded. */
+private fun Density.segmentsWidth(
+    options: List<String>,
+    style: TextStyle,
+    measure: SegmentsMeasure,
+    measurer: TextMeasurer,
+): Int {
+    val padding = measure.padding.roundToPx() * 2
+    val least = MinimumTouchTarget.roundToPx()
+    val words = options.sumOf { option ->
+        val word = measurer.measure(option, style, maxLines = 1, softWrap = false, density = this).size.width
+        max(word + padding, least)
+    }
+    return words + measure.inset.roundToPx() * 2
 }
 
 /** A segment's word: the chosen one in the accent's `-text` ink, the others dim. */
 private fun VelvetColorScheme.segmentInk(chosen: Boolean): Color = if (chosen) accentText else fgDim
 
 @Composable
-private fun SegmentLabel(text: String, ink: ColorProducer, size: SegmentsSize) {
-    val type = VelvetTheme.type
+private fun SegmentLabel(text: String, ink: ColorProducer, size: SegmentsSize, measure: SegmentsMeasure) {
     BasicText(
         text,
-        Modifier.padding(horizontal = size.padding),
-        style = if (size == SegmentsSize.Small) type.segmentSmall else type.segment,
+        Modifier.padding(horizontal = measure.padding),
+        style = size.label(VelvetTheme.type),
         color = ink,
         maxLines = 1,
     )
@@ -139,13 +221,17 @@ private fun SegmentLabel(text: String, ink: ColorProducer, size: SegmentsSize) {
 
 /**
  * The capsule and the travelling fill under [count] segments laid side by side, each as wide as its word: where each
- * stands is noted as they are laid out, and the fill is drawn between the two nearest the animated choice.
+ * stands is noted as they are laid out, and the fill is drawn between the two nearest the animated choice. The capsule
+ * is drawn [measure]'s height in the middle of what is laid out. Where it is [touch]ed (the phone) it is laid out at
+ * least [MinimumTouchTarget] tall and each segment spans that whole height and at least as much across, so a finger has
+ * that much on every one; on TV the segments stand inside the capsule's inset.
  */
 @Composable
 private fun Segments(
     count: Int,
     chosen: Int,
-    size: SegmentsSize,
+    measure: SegmentsMeasure,
+    touch: Boolean,
     modifier: Modifier = Modifier,
     segment: @Composable (Int) -> Unit,
 ) {
@@ -154,32 +240,53 @@ private fun Segments(
     LaunchedEffect(track, chosen) { track.at.animateTo(chosen.toFloat(), spring(TRAVEL_DAMPING, TRAVEL_STIFFNESS)) }
     Layout(
         content = { repeat(count) { segment(it) } },
+        // The capsule's shapes are made once; as the fill travels, only drawing happens.
         modifier =
-            // The capsule's shapes are made once; as the fill travels, only drawing happens.
-            modifier.pillFill(colors.surface, colors.line).drawBehind {
-                val inset = size.inset.toPx()
-                val left = track.left()
-                val width = track.width()
-                if (width > 0f) {
-                    val height = this.size.height - 2 * inset
+            modifier.drawWithCache {
+                val drawn = measure.height.roundToPx().toFloat()
+                val top = (size.height - drawn) / 2f
+                val inset = measure.inset.roundToPx().toFloat()
+                val half = HAIRLINE.toPx() / 2f
+                val stroke = Stroke(HAIRLINE.toPx())
+                val capsule = CornerRadius(drawn / 2f)
+                val fillHeight = drawn - 2 * inset
+                val fillCorner = CornerRadius(fillHeight / 2f)
+                onDrawBehind {
+                    drawRoundRect(colors.surface, Offset(0f, top), Size(size.width, drawn), capsule)
                     drawRoundRect(
-                        colors.accentSoft,
-                        Offset(left, inset),
-                        Size(width, height),
-                        CornerRadius(height / 2f),
+                        colors.line,
+                        Offset(half, top + half),
+                        Size(size.width - 2 * half, drawn - 2 * half),
+                        CornerRadius(capsule.x - half),
+                        style = stroke,
                     )
+                    val width = track.width()
+                    if (width > 0f) {
+                        drawRoundRect(
+                            colors.accentSoft,
+                            Offset(track.left(), top + inset),
+                            Size(width, fillHeight),
+                            fillCorner,
+                        )
+                    }
                 }
             },
     ) { measurables, constraints ->
-        val inset = size.inset.roundToPx()
-        val inner = size.height.roundToPx() - 2 * inset
-        val placeables = measurables.map { it.measure(Constraints.fixedHeight(inner)) }
+        val drawn = measure.height.roundToPx()
+        val inset = measure.inset.roundToPx()
+        val height = if (touch) max(drawn, MinimumTouchTarget.roundToPx()) else drawn
+        val segmentHeight = if (touch) height else drawn - 2 * inset
+        val least = if (touch) MinimumTouchTarget.roundToPx() else 0
+        val placeables = measurables.map {
+            it.measure(Constraints(minWidth = least, minHeight = segmentHeight, maxHeight = segmentHeight))
+        }
         val width = placeables.sumOf { it.width } + 2 * inset
-        layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), size.height.roundToPx()) {
+        layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), height) {
+            val y = (height - segmentHeight) / 2
             var x = inset
             placeables.forEachIndexed { index, placeable ->
                 track.note(index, x.toFloat(), placeable.width.toFloat())
-                placeable.place(x, inset)
+                placeable.place(x, y)
                 x += placeable.width
             }
         }
