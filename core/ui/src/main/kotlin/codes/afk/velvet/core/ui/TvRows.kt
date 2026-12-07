@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -29,6 +30,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
@@ -48,7 +50,9 @@ private val PinRowsOnly =
  * [navRequester] to reach the hero; [contentRequester] puts focus back on the card the viewer left. The stack is as
  * tall as the screen so that the light of a focused card is never clipped, and it lays out rows a little past the
  * screen's foot ([BelowTheFoot]): the row under the focused one is off the screen, but there, so Down goes into it onto
- * the card it remembers, as into any row (a row only composed as focus searches for it comes up empty).
+ * the card it remembers, as into any row (a row only composed as focus searches for it comes up empty). A row wholly
+ * past the screen's foot is laid out but not drawn: nothing of it would show, and a television's frame has no time for
+ * a row of cards it never shows.
  *
  * [row] draws row `index`; it is a `TvCardRow` (so it keeps its own place) or any other focusable content.
  */
@@ -68,6 +72,7 @@ public fun TvRows(
         // restored to a row) never stops the stack from following focus.
         snapshotFlow { state.pinnedRow }.collectLatest { state.list.animateScrollToItem(it) }
     }
+    val belowPx = with(LocalDensity.current) { BelowTheFoot.roundToPx() }
     CompositionLocalProvider(LocalBringIntoViewSpec provides PinRowsOnly) {
         LazyColumn(
             modifier =
@@ -84,7 +89,7 @@ public fun TvRows(
             contentPadding = PaddingValues(top = top),
         ) {
             items(rowCount, key = rowKey, contentType = { ROW_CONTENT_TYPE }) { index ->
-                FocusTracked(index, state) { row(index) }
+                FocusTracked(index, state, belowPx) { row(index) }
             }
             // Room after the last row, so that it too can be pinned at the top.
             item(key = END_KEY, contentType = END_KEY) { Spacer(Modifier.fillParentMaxHeight()) }
@@ -109,10 +114,14 @@ private const val PAST_ROW_ALPHA = 0f
 /** A row's words and cards do not overlap one another: it fades drawn straight onto the screen, with no buffer. */
 private val NoBuffer = CompositingStrategy.ModulateAlpha
 
-/** Tells [state] when focus enters row [index], and fades the row out while focus is on a later one. */
+/**
+ * Tells [state] when focus enters row [index], fades the row out while focus is on a later one, and draws nothing of it
+ * while it stands wholly past the screen's foot (the stack lays out [belowPx] beyond it).
+ */
 @Composable
-private fun FocusTracked(index: Int, state: TvRowsState, content: @Composable () -> Unit) {
+private fun FocusTracked(index: Int, state: TvRowsState, belowPx: Int, content: @Composable () -> Unit) {
     val past by remember(index, state) { derivedStateOf { index < state.focusedRow } }
+    val unseen by remember(index, state, belowPx) { derivedStateOf { state.isPastTheFoot(index, belowPx) } }
     val alpha =
         animateFloatAsState(
             targetValue = if (past) PAST_ROW_ALPHA else 1f,
@@ -125,7 +134,15 @@ private fun FocusTracked(index: Int, state: TvRowsState, content: @Composable ()
                 this.alpha = alpha.value
                 compositingStrategy = NoBuffer
             }
+            .drawWithContent { if (!unseen) drawContent() }
     ) {
         content()
     }
+}
+
+/** Whether row [index] starts at or past the screen's foot, [belowPx] above the foot of the stack's layout. */
+private fun TvRowsState.isPastTheFoot(index: Int, belowPx: Int): Boolean {
+    val layout = list.layoutInfo
+    val row = layout.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+    return row.offset >= layout.viewportSize.height - belowPx
 }
