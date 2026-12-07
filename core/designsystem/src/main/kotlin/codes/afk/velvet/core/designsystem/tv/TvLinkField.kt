@@ -59,8 +59,8 @@ private const val FIELD_SCALE = 1f
  * and calls [onGo]; Back ends it too, before the keyboard can take it, so focus is back on the field with the keyboard
  * down and the next arrow moves on from there. An arrow that reaches the field while editing (the keyboard is down)
  * leaves it the way it points in one press, never moving the cursor. [placeholder] shows while the field is empty. It
- * looks like Hanji's field (the first surface under a hairline); focus, and editing, is the one TV focus with no
- * picture: the accent's ring on the lighter surface.
+ * looks like Hanji's field (the first surface under a hairline); focus, and editing, lifts it onto the lighter surface
+ * with no ring (ADR 0020, amended 2026-12-07: what holds content does not fill with the accent).
  */
 @Composable
 public fun TvLinkField(state: TextFieldState, placeholder: String, onGo: () -> Unit, modifier: Modifier = Modifier) {
@@ -137,13 +137,12 @@ internal fun TvFieldFrame(
     }
 }
 
-/** A field at rest is the first surface under a hairline; focused, the lighter surface under the accent's ring. */
+/** A field at rest is the first surface under a hairline; focused, the lighter surface. */
 private fun fieldLook(colors: VelvetColorScheme): FocusLook =
     FocusLook(
         rest = colors.surface,
         restLine = colors.line,
-        plain = colors.focusSurface,
-        ring = colors.accent,
+        focused = colors.focusSurface,
         tint = null,
         corner = VelvetRadius.sm,
         scale = FIELD_SCALE,

@@ -96,8 +96,8 @@ private fun TvRow(row: SettingsRow, paneFocus: PaneFocus) {
                 .focusRequester(self)
                 .onFocusChanged { if (it.hasFocus) paneFocus.focused = row.key }
                 .testTag("settings:${row.key}"),
-    ) {
-        RowContent(row)
+    ) { inks ->
+        RowContent(row, inks)
     }
 }
 

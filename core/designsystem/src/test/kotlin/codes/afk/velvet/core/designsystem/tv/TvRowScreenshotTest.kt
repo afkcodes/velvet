@@ -14,8 +14,8 @@ import codes.afk.velvet.core.testing.TvScreenshotTest
 import org.junit.Test
 
 /**
- * The two sample rows in the one card focus (ADR 0020: 1.08, the accent's ring, the card's own light behind it), at
- * rest, focused mid-row, after a press to the right, and on a wide card.
+ * The two sample rows in the one card focus (ADR 0020, amended 2026-12-07: 1.08, no ring, the card's own light behind
+ * it), at rest, focused mid-row, after a press to the right, and on a wide card.
  */
 @OptIn(ExperimentalTestApi::class)
 class TvRowScreenshotTest : TvScreenshotTest() {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -28,6 +30,7 @@ import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.testing.Pixels
@@ -39,28 +42,37 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The one card focus (ADR 0020), measured on what the screen shows: the focused card grows to 1.08, its art takes a 3
- * dp ring in the viewer's accent, and nothing else dims. Focus moves with D-pad key events. The cards are flat grey, so
- * a card's edges and brightness are easy to find.
+ * The one card focus (ADR 0020, amended 2026-12-07), measured on what the screen shows: the focused card grows to 1.08
+ * with no ring, its own light behind it, its name turns the viewer's exact accent, and nothing else dims. Focus moves
+ * with D-pad key events. The cards are flat grey (the middle one red where its light is looked for), so a card's edges
+ * and brightness are easy to find.
  */
 @OptIn(ExperimentalTestApi::class)
 class CardFocusTest : TvScreenshotTest() {
     private var compositionsOfCard = 0
     private var showSecondCard by mutableStateOf(true)
+    private val names = mutableMapOf<Int, ColorProducer>()
 
     @Composable
-    private fun Cards(kind: CardKind = CardKind.Poster) {
+    private fun Cards(kind: CardKind = CardKind.Poster, middle: Color = CARD_GREY) {
         val artwork = remember { ColorPainter(CARD_GREY) }
+        val middleArtwork = remember { ColorPainter(middle) }
         Column(Modifier.padding(HEADROOM), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 repeat(3) { index ->
                     if (index != 1 || showSecondCard) {
                         TvCard(
-                            artwork = artwork,
+                            artwork = if (index == 1) middleArtwork else artwork,
                             contentDescription = "Card $index",
                             onClick = {},
                             modifier = Modifier.testTag("card:$index"),
                             kind = kind,
+                            label = {
+                                val fg = VelvetTheme.colors.fg
+                                val name = remember(fg) { nameInk(fg) }
+                                SideEffect { names[index] = name }
+                                BasicText("Card $index", color = name)
+                            },
                         ) {
                             if (index == 1) SideEffect { compositionsOfCard++ }
                         }
@@ -71,8 +83,8 @@ class CardFocusTest : TvScreenshotTest() {
         }
     }
 
-    private fun show(kind: CardKind = CardKind.Poster, accent: Accent = Accent.Scarlet) {
-        compose.setContent { PaperSurface(FormFactor.Tv, Paper.Ink, accent) { Cards(kind) } }
+    private fun show(kind: CardKind = CardKind.Poster, accent: Accent = Accent.Scarlet, middle: Color = CARD_GREY) {
+        compose.setContent { PaperSurface(FormFactor.Tv, Paper.Ink, accent) { Cards(kind, middle) } }
         compose.waitForIdle()
     }
 
@@ -87,11 +99,9 @@ class CardFocusTest : TvScreenshotTest() {
     private fun Pixels.brightnessOf(tag: String): Float =
         compose.onNodeWithTag(tag).centerPx().let { (x, y) -> brightness(x, y) }
 
-    /** The colour just outside the left edge of card [tag]'s grown art, in the middle of its ring. */
-    private fun Pixels.ringOf(tag: String): Color =
-        compose.onNodeWithTag(tag).centerPx().let { (x, y) ->
-            color(x - widthOf(tag).toInt() / 2 - RING_PX / 2 - 1, y)
-        }
+    /** The colour just outside the left edge of card [tag]'s grown art, where a ring would be. */
+    private fun Pixels.besideArtOf(tag: String): Color =
+        compose.onNodeWithTag(tag).centerPx().let { (x, y) -> color(x - widthOf(tag).toInt() / 2 - BESIDE_PX, y) }
 
     @Test
     fun withNothingFocusedEveryCardIsAtItsOwnSizeWithNoRing() {
@@ -122,17 +132,25 @@ class CardFocusTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theFocusedArtTakesARingInTheAccent() {
+    fun theFocusedArtTakesNoRing() {
         show(accent = Accent.Scarlet)
         focus("Card 1")
-        assertClose("the ring", VelvetColorScheme.of(Paper.Ink, Accent.Scarlet).accent, pixels().ringOf("card:1"))
+        val accent = VelvetColorScheme.of(Paper.Ink, Accent.Scarlet).accent
+        val beside = pixels().besideArtOf("card:1")
+        assertTrue("no accent beside the art: $beside", distance(accent, beside) > COLOR_SLACK)
     }
 
     @Test
-    fun theRingFollowsTheViewersAccent() {
+    fun theFocusedCardsNameTurnsTheViewersExactAccentAndTheOthersKeepTheInk() {
         show(accent = Accent.Azure)
         focus("Card 1")
-        assertClose("the ring", VelvetColorScheme.of(Paper.Ink, Accent.Azure).accent, pixels().ringOf("card:1"))
+        val scheme = VelvetColorScheme.of(Paper.Ink, Accent.Azure)
+        assertEquals("the focused card's name", scheme.accent, names.getValue(1)())
+        assertEquals("a card at rest", scheme.fg, names.getValue(0)())
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        assertEquals("left behind", scheme.fg, names.getValue(1)())
+        assertEquals("arrived", scheme.accent, names.getValue(2)())
     }
 
     @Test
@@ -188,27 +206,27 @@ class CardFocusTest : TvScreenshotTest() {
 
     @Test
     fun theFocusedCardIsDrawnAboveItsNeighbours() {
-        show()
+        show(CardKind.Wide, middle = CARD_RED)
+        val (x, y) = compose.onNodeWithTag("card:2").centerPx()
+        val nearEdge = x - WIDE_WIDTH_PX.toInt() / 2 + INSIDE_PX
+        val atRest = pixels().color(nearEdge, y)
         focus("Card 1")
-        // The ring stands over the gap; the neighbour's own pixels must not cover the grown card or its ring.
-        val (x, y) = compose.onNodeWithTag("card:1").centerPx()
-        val rightOfRing = x + (POSTER_WIDTH_PX * 1.08f).toInt() / 2 + RING_PX / 2
-        assertClose("the ring, over the gap", VelvetColorScheme.Default.accent, pixels().color(rightOfRing, y))
+        // A wide card's light reaches past the gap onto its neighbour: drawn above it, it reddens the neighbour's edge.
+        val lit = pixels().color(nearEdge, y)
+        assertTrue("the light, over the neighbour: $atRest, then $lit", lit.red - lit.blue > atRest.red - atRest.blue)
     }
 
     private fun assertNear(message: String, expected: Float, actual: Float, tolerance: Float) =
         assertEquals(message, expected, actual, tolerance)
 
-    private fun assertClose(message: String, expected: Color, actual: Color) {
-        val distance =
-            maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
-        assertTrue("$message: expected $expected, was $actual", distance < COLOR_SLACK)
-    }
+    private fun distance(expected: Color, actual: Color): Float =
+        maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
 
     private fun abs(value: Float) = kotlin.math.abs(value)
 
     private companion object {
         val CARD_GREY = Color(0xFFC0C0C0)
+        val CARD_RED = Color(0xFFE02020)
 
         /** 106 dp and 220 dp cards at 2x. */
         const val POSTER_WIDTH_PX = 212f
@@ -217,8 +235,11 @@ class CardFocusTest : TvScreenshotTest() {
         const val BRIGHTNESS_SLACK = 0.03f
         const val COLOR_SLACK = 0.06f
 
-        /** The ring is 3 dp, at 2x. */
-        const val RING_PX = 6
+        /** Where a 3 dp ring would stand, at 2x: 3 px outside the art. */
+        const val BESIDE_PX = 3
+
+        /** 3 dp inside a neighbour's near edge, at 2x. */
+        const val INSIDE_PX = 6
         val HEADROOM = 48.dp
     }
 }

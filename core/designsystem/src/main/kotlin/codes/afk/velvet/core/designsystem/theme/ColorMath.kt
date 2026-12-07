@@ -20,6 +20,9 @@ internal object ColorMath {
     /** WCAG's floor for body text. */
     const val AA = 4.5
 
+    /** WCAG's floor for large text and glyphs. */
+    const val AA_LARGE = 3.0
+
     /** How much of a colour its soft tint takes (`--accent-soft`): 14 %. */
     const val ACCENT_SOFT = 0.14
 
@@ -90,6 +93,12 @@ internal object ColorMath {
 
     /** The label ink for a fill of [color]: near-black or white, whichever has the higher contrast (hanji-web #1). */
     fun bestInkOn(color: Int): Int = if (contrast(color, NEAR_BLACK) >= contrast(color, WHITE)) NEAR_BLACK else WHITE
+
+    /**
+     * The label ink on the TV focus's solid fill of [color] (ADR 0020, amended 2026-12-07): white wherever white on it
+     * reaches [AA_LARGE] (a focused control's words are large and bold), otherwise the near-black ink.
+     */
+    fun focusInkOn(color: Int): Int = if (contrast(color, WHITE) >= AA_LARGE) WHITE else NEAR_BLACK
 
     /** JavaScript's `Math.round` (halves go up), then into a channel's range. */
     private fun channel(value: Double): Int = floor(value + HALF).toInt().coerceIn(0, Rgb.MAX.toInt())

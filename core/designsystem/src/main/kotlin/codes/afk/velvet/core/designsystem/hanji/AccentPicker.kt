@@ -16,16 +16,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.focus.FocusLook
 import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.Accent
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
@@ -60,14 +63,17 @@ public fun AccentPicker(
                 .testTag("accent:${accent.name}"),
             contentAlignment = Alignment.Center,
         ) {
-            AccentOption(accent, label(accent), accent == chosen, PhonePadding)
+            val colors = VelvetTheme.colors
+            val ink = colors.nameInk(accent == chosen)
+            AccentOption(accent, label(accent), accent == chosen, PhonePadding, remember(ink) { ColorProducer { ink } })
         }
     }
 }
 
 /**
- * The same on TV: a D-pad grid (the arrows move between the swatches, OK chooses). Settings has no picture to take a
- * colour from, so focus is the ring on a lighter surface: the option grows a little and takes the accent's ring.
+ * The same on TV: a D-pad grid (the arrows move between the swatches, OK chooses). A swatch keeps its own colour in
+ * focus (ADR 0020, amended 2026-12-07): the option grows a little, with no fill, ring or shadow, and its name turns the
+ * exact accent.
  */
 @Composable
 public fun TvAccentPicker(
@@ -79,16 +85,32 @@ public fun TvAccentPicker(
     val colors = VelvetTheme.colors
     AccentGrid(modifier) { accent ->
         val progress = remember { TvFocusProgress() }
+        val isChosen = accent == chosen
+        val name = remember(colors, isChosen, progress) { progress.ink(colors.nameInk(isChosen), colors.accent) }
         TvFocusSurface(
             onClick = { onChoose(accent) },
-            look = plainLook(colors, Color.Transparent, VelvetRadius.sm),
+            look = SwatchLook,
             progress = progress,
-            modifier = Modifier.semantics { selected = accent == chosen }.testTag("accent:${accent.name}"),
+            modifier = Modifier.semantics { selected = isChosen }.testTag("accent:${accent.name}"),
         ) {
-            AccentOption(accent, label(accent), accent == chosen, TvPadding)
+            AccentOption(accent, label(accent), isChosen, TvPadding, name)
         }
     }
 }
+
+/** A swatch in focus: grown, and nothing drawn behind it. */
+private val SwatchLook =
+    FocusLook(
+        rest = Color.Transparent,
+        restLine = Color.Transparent,
+        focused = Color.Transparent,
+        tint = null,
+        corner = VelvetRadius.sm,
+        glow = 0f,
+    )
+
+/** An accent's name: the chosen one in the ink, the others dim. */
+private fun VelvetColorScheme.nameInk(chosen: Boolean): Color = if (chosen) fg else fgDim
 
 @Composable
 private fun AccentGrid(modifier: Modifier = Modifier, option: @Composable (Accent) -> Unit) {
@@ -104,7 +126,7 @@ private fun AccentGrid(modifier: Modifier = Modifier, option: @Composable (Accen
 }
 
 @Composable
-private fun AccentOption(accent: Accent, label: String, chosen: Boolean, padding: PaddingValues) {
+private fun AccentOption(accent: Accent, label: String, chosen: Boolean, padding: PaddingValues, name: ColorProducer) {
     val colors = VelvetTheme.colors
     val swatch = remember(accent, colors) { accent.swatch(colors.isDark) }
     Column(
@@ -128,7 +150,7 @@ private fun AccentOption(accent: Accent, label: String, chosen: Boolean, padding
         BasicText(
             label,
             style = VelvetTheme.type.label,
-            color = { if (chosen) colors.fg else colors.fgDim },
+            color = name,
             maxLines = 1,
         )
     }

@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.focus.TvCardScope
 import codes.afk.velvet.core.designsystem.hanji.ProgressBar
 import codes.afk.velvet.core.designsystem.hanji.SectionHeader
 import codes.afk.velvet.core.designsystem.hanji.SegmentsSize
@@ -130,7 +131,7 @@ private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit, onLongClick: 
         onLongClick = onLongClick,
         kind = CardKind.Wide,
         halo = rememberHaloArt(episode.still),
-        label = { EpisodeCaption(episode) },
+        label = { EpisodeCaption(episode, this) },
     ) {
         when (val progress = episode.progress) {
             EpisodeProgress.Watched -> WatchedTick(Modifier.align(Alignment.TopEnd))
@@ -171,13 +172,17 @@ private fun Modifier.footShade(): Modifier = drawWithCache {
     onDrawBehind { drawRect(brush, topLeft = Offset(0f, top), size = Size(size.width, size.height - top)) }
 }
 
-/** "4 Twice Born" and "38 min left · 9 Dec 2024" (`.name`, `.sub`): the one under way in the ink, the others dim. */
+/**
+ * "4 Twice Born" and "38 min left · 9 Dec 2024" (`.name`, `.sub`): the one under way in the ink, the others dim; the
+ * title turns the exact accent while its [card] has focus.
+ */
 @Composable
-private fun EpisodeCaption(episode: EpisodeUi) {
+private fun EpisodeCaption(episode: EpisodeUi, card: TvCardScope) {
     val colors = VelvetTheme.colors
     val type = VelvetTheme.type
     val going = episode.progress as? EpisodeProgress.InProgress
     val ink = if (going != null) colors.fg else colors.fgDim
+    val name = remember(card, ink) { card.nameInk(ink) }
     Column(Modifier.padding(top = CaptionTop)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(episode.number.toString(), style = type.number, color = { colors.fgDim })
@@ -185,7 +190,7 @@ private fun EpisodeCaption(episode: EpisodeUi) {
             BasicText(
                 episode.title,
                 style = type.cardTitle,
-                color = { ink },
+                color = name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

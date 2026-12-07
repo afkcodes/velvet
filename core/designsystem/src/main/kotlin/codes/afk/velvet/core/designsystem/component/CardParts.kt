@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.focus.TvCardScope
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -68,12 +70,23 @@ public fun BoxScope.WatchedTick(modifier: Modifier = Modifier) {
     }
 }
 
-/** What goes under a still: the [title] and a [meta] line ("S3, E4 · 18 min left"), 10 dp under it. */
+/**
+ * What goes under a still: the [title] and a [meta] line ("S3, E4 · 18 min left"), 10 dp under it. Under a TV [card]
+ * (its `label`'s `this`), the title turns the exact accent while the card has focus.
+ */
 @Composable
-public fun CardCaption(title: String, meta: String?, modifier: Modifier = Modifier) {
+public fun CardCaption(title: String, meta: String?, modifier: Modifier = Modifier, card: TvCardScope? = null) {
     val typography = VelvetTheme.typography
+    val rest = typography.cardTitle.color
+    val titleInk = remember(card, rest) { card?.nameInk(rest) }
     Column(modifier.padding(top = 10.dp)) {
-        BasicText(title, style = typography.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(
+            title,
+            style = typography.cardTitle,
+            color = titleInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (!meta.isNullOrEmpty()) {
             BasicText(
                 meta,

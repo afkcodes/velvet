@@ -1,6 +1,6 @@
 ---
 name: velvet-design-system
-description: Velvet's visual system for Jetpack Compose on TV and phone, moving from Uta's look (ADR 0015) to Hanji's (ADR 0020) - Hanji's papers and accents (VelvetColorScheme, StageTheme), Hanji's type (VelvetType: Figtree and DM Mono, laid out as CSS lays lines), radii and spacing, its components (pill and circle buttons, quality tag, status pill, segmented choice, progress bar, page dots, section header, paper choice card, accent picker, seek bar), the one TV focus (grow, the accent's ring, the title's own colour from TitleTint), Hanji's icons (outline at rest, solid when active), and Uta's tokens, frost, Home room and glass components that the screens still use until they move. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. Build to the approved mocks in docs/design/hanji; measure against them, never eyeball.
+description: Velvet's visual system for Jetpack Compose on TV and phone, moving from Uta's look (ADR 0015) to Hanji's (ADR 0020) - Hanji's papers and accents (VelvetColorScheme, StageTheme), Hanji's type (VelvetType: Figtree and DM Mono, laid out as CSS lays lines), radii and spacing, its components (pill and circle buttons, quality tag, status pill, segmented choice, progress bar, page dots, section header, paper choice card, accent picker, seek bar), the one TV focus (grow; controls fill with the exact accent, labels in onAccentFocus; cards and rich rows turn their words the accent; no ring; the title's own colour from TitleTint as a glow), Hanji's icons (outline at rest, solid when active), and Uta's tokens, frost, Home room and glass components that the screens still use until they move. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. Build to the approved mocks in docs/design/hanji; measure against them, never eyeball.
 ---
 
 # Velvet design system: Hanji, and Uta until the screens move
@@ -22,12 +22,14 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   wrap them in `StageTheme { }` (Ink with the same accent on Paper; nothing changes on Ink and Charcoal).
 - **Colours** (`VelvetColorScheme`, Hanji's `packages/tokens` maths in `ColorMath`, pinned to `hanji_tokens.py` by
   `ColorSchemeTest`): `bg`, `bgSoft`, `surface`, `surface2`, `line`; words `fg`, `fgDim` (4.5:1 on every surface),
-  `fgMute` (3:1, never body text); the accent `accent` (fill: progress, the TV ring, a chosen radio), `onAccent`,
-  `accentSoft` (what is chosen) and `accentText` (words in the accent, 4.5:1 on the ground and on `accentSoft`);
+  `fgMute` (3:1, never body text); the accent `accent` (fill: progress, a focused TV control, a chosen radio),
+  `onAccent`, `onAccentFocus` (a focused TV control's words and glyphs on the accent: white where white reaches 3:1,
+  else the near-black ink; on Ink and Charcoal only Scarlet and Iris are white, on Paper all twelve), `accentSoft`
+  (what is chosen) and `accentText` (words in the accent, 4.5:1 on the ground and on `accentSoft`);
   status `success*` (Ready), `info*` (Downloads first), `warning*`, `danger*`, each with `Text` and `Soft`, the same with
   every accent; `scrim` and `onScrim`; Velvet's `over` (a control over a picture, the scrim at 60 %) and `overLine`,
-  `secondary` (the ink at 8 %), `track` and `trackOnPicture`, `dot`, `focusSurface` (TV focus with no picture). **The
-  accent marks only the TV focus ring, what is chosen and progress.**
+  `secondary` (the ink at 8 %), `track` and `trackOnPicture`, `dot`, `focusSurface` (what TV focus lifts rich content
+  onto). **The accent marks only TV focus, what is chosen and progress.**
 - **Type** (`VelvetTheme.type`, `VelvetType`): the mocks' roles, TV at 960 x 540, phone at 412 wide, chosen once per
   form factor: `brand`, `display`, `title`, `heading`, `playerTitle`, `body`, `rowTitle`, `story`, `meta`,
   `cardTitle`, `sub`, `caption`, `eyebrow` and `smallEyebrow` (uppercased by the caller), `button`, `buttonLarge`,
@@ -47,19 +49,32 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   count, the accent's "See all" on the phone), `PaperChoiceCard` / `TvPaperChoiceCard` (a live preview of the paper
   drawn in one pass), `AccentPicker` / `TvAccentPicker` (two rows of six, a D-pad grid on TV), `SeekBar` (chapters as
   gaps, buffer, the accent's thumb, no keyline: a grey track and soft shadows under it; draw it in a `StageTheme`).
-- **TV focus, one treatment** (the owner: "the highlight should be same as the accent color selected only the tint
-  comes from poster colors"). A control grows to `TV_FOCUS_SCALE` (1.06) and takes a 2 dp ring in the accent; its fill
-  becomes the colour of the title whose page it is on, its words white under a glow of that colour. The screen gives
-  that colour once: `val tint = rememberTitleTint(backdropUrl, rememberHaloArt(backdropUrl))` and
-  `ProvideTitleTint(tint) { … }` around the title's buttons. The colour is Velvet's own picker (`VividColor`: the main
-  vivid hue of a 32 x 18 copy, made readable under white), taken off the main thread and kept by link. With no picture
-  (Settings, menus) or before the colour is known, the ring sits on the lighter `focusSurface` (the ink button keeps its
-  own fill). A card (`TvCard`) grows to 1.08 about 50 %, 40 % of its height, takes a 3 dp ring around its art and keeps
-  the Projector light (its own picture, blurred and saturated, behind it); nothing else dims. Rows and screens leave
-  `CardLightReach` (48 dp) of unclipped room around cards. The glyph stays the outline on focus, as the mocks draw it.
-- **Cost.** Focus is a `Modifier.Node` (`tvFocus`) that animates growth, fill, ring and glow in layout and draw: moving
-  focus recomposes nothing and allocates nothing per frame (`TvControlsFocusTest`, `CardFocusTest`); words turn white
-  through a `ColorProducer` and glyphs cross-fade with `CompositingStrategy.ModulateAlpha`. No `RenderEffect`, no
+- **TV focus, one treatment** (ADR 0020, amended 2026-12-07; the owner: "this focus ring does not look good on tv",
+  "the focus or highlight should use accent exactly and not the some shade", "we need solid accent"). **No ring
+  anywhere.** A control (`TvPillButton`, `TvCircleButton`, the top bar's `TvNavLabel` and `TvNavIcon`,
+  `TvSegmentedChoice`'s segments, `TvSideTab`, `TvChoicePill`, `TvKey`) grows to `TV_FOCUS_SCALE` (1.06) and fills
+  with the exact `accent` (no mix, no alpha); every word and glyph on it turns to the full `onAccentFocus` (a value on
+  a pill, "S1 · E4", is set apart only by its weight, a row's second line by size and weight; never dimmed). A row of words (`TvListRow`, `TvFocusRow` with `TvRowFocus.Fill`:
+  Settings, menus, the player's panels) fills the same way and does not grow; its content draws in the `TvRowInks` it
+  is given (`fg`, `dim`, `turn(rest)`, `RowGlyph` for glyphs, and `VelvetSwitch(inks = …)`, which turns inside out on
+  the fill); a row only to be read takes `rememberStillRowInks()`. Behind a focused control or row glows the colour of the title whose page it is on: `val
+  tint = rememberTitleTint(backdropUrl, rememberHaloArt(backdropUrl))` and `ProvideTitleTint(tint) { … }` (`VividColor`:
+  the main vivid hue of a 32 x 18 copy, taken off the main thread and kept by link); with none, nothing on Ink and
+  Charcoal and Hanji's paper shadow on Paper. What is chosen and not focused keeps its accent-soft fill and `-text`
+  label. **What has a picture or rich content does not fill:** a card (`TvCard`) grows to 1.08 about 50 %, 40 % of its
+  height under the Projector light (its own picture, blurred and saturated) and its name turns the exact accent: the
+  `label` slot is a `TvCardScope`, pass `remember(ink) { nameInk(ink) }` to the name's `BasicText(color = …)`, or
+  `CardCaption(…, card = this)`. A
+  release in the sources (`TvFocusRow` with `TvRowFocus.Raise`) grows 1.02 onto `focusSurface`, its tags and size
+  (`TvRowInks.fg`) in the exact accent; `TvPaperChoiceCard` grows 1.06 onto `focusSurface`, its name in the accent;
+  the accent picker's swatch keeps its colour and grows, its name in the accent; `TvFocusCircle` (a cast photo) grows,
+  and its words take `progress.ink(colors.fg, colors.accent)`; a field and the player's stats panel lift onto
+  `focusSurface`. Rows and screens leave `CardLightReach` (48 dp) of unclipped room around cards. The glyph stays the
+  outline on focus, as the mocks draw it.
+- **Cost.** Focus is a `Modifier.Node` (`tvFocus`) that animates growth, fill and glow in layout and draw: moving
+  focus recomposes nothing and allocates nothing per frame (`TvControlsFocusTest`, `TvRowsFocusTest`,
+  `CardFocusTest`); words turn through a `ColorProducer` (`TvFocusProgress.ink`, exact at each end) and glyphs
+  cross-fade as their cached picture drawn twice at an alpha (`Glyph`, `RowGlyph`): no graphics layer. No `RenderEffect`, no
   `Modifier.blur`, no `graphicsLayer` alpha over large content, no offscreen layers for shades.
 - **Goes once no screen uses it:** `VelvetColors`, `VelvetTypography` (`VelvetTheme.typography`), Uta's `VelvetShapes`
   (`button`, `art`, `group`, `overlay`, `chip`, `badge`) and `VelvetSpacing.xs`-`xxl`, `frost/`, `fog/`, the glass and
@@ -297,8 +312,8 @@ From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) do
   never a `NavDisplay` on the phone. The tab bar is the tab roots' chrome (`stageChrome`): it goes under with its root
   when a page is pushed over it. A title's page keeps it (`StageMetadata.keepsTabBar()`): the bar holds still as the
   page comes in, and then goes under with it.
-- TV: a top bar over the art (`TvTopBar`); Uta's controls (`tvFocusLift`) still grow to 1.07 with a soft shadow until
-  their screens move; cards take the one Hanji focus above (the focus-style choice of Projector, Loupe and Depth is
+- TV: a top bar over the art (`TvTopBar`, its tabs and circles in the one Hanji focus above); Uta's controls
+  (`tvFocusLift`) still grow to 1.07 with a soft shadow until their screens move; cards take the one Hanji focus above (the focus-style choice of Projector, Loupe and Depth is
   retired). Overscan-safe padding 48 dp.
 
 ## Motion (ADR 0016: Uta's, number for number)

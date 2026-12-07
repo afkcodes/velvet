@@ -33,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import codes.afk.velvet.core.designsystem.component.SwitchSize
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
+import codes.afk.velvet.core.designsystem.hanji.RowGlyph
 import codes.afk.velvet.core.designsystem.hanji.StatusPill
+import codes.afk.velvet.core.designsystem.hanji.TvRowInks
+import codes.afk.velvet.core.designsystem.hanji.rememberStillRowInks
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GroupValue
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
@@ -70,11 +72,12 @@ private val MarkTop = 6.dp
 
 /**
  * What is inside a TV settings row (the mock's `.ta-row`): the title and the line under it, then the value (as a status
- * pill where it says one) and the chevron, or the switch, or the plus of "Add an add-on". It stands 14 dp inside the
- * row's focus fill, so the words line up with the pane's eyebrow when the row is 14 dp wider than the pane.
+ * pill where it says one) and the chevron, or the switch, or the plus of "Add an add-on", in the row's [inks] (which
+ * turn to the label's ink on the focus's accent). It stands 14 dp inside the row's focus fill, so the words line up
+ * with the pane's eyebrow when the row is 14 dp wider than the pane.
  */
 @Composable
-internal fun RowContent(row: SettingsRow, modifier: Modifier = Modifier) {
+internal fun RowContent(row: SettingsRow, inks: TvRowInks, modifier: Modifier = Modifier) {
     val colors = VelvetTheme.colors
     Row(
         modifier.fillMaxWidth().padding(horizontal = TvRowInset, vertical = RowVertical),
@@ -83,30 +86,29 @@ internal fun RowContent(row: SettingsRow, modifier: Modifier = Modifier) {
     ) {
         when (row) {
             is SettingsRow.Value -> {
-                RowWords(row.title, row.detail, Modifier.weight(1f))
+                RowWords(row.title, row.detail, inks, Modifier.weight(1f))
                 if (row.status != null) StatusPill(row.value, row.status, icon = row.status.glyph)
-                else GroupValue(row.value, swatch = row.swatch, chevron = row.chevron)
+                else GroupValue(row.value, swatch = row.swatch, chevron = row.chevron, inks = inks)
             }
             is SettingsRow.Toggle -> {
-                RowWords(row.title, row.detail, Modifier.weight(1f))
-                VelvetSwitch(row.on, size = SwitchSize.Large)
+                RowWords(row.title, row.detail, inks, Modifier.weight(1f))
+                VelvetSwitch(row.on, size = SwitchSize.Large, inks = inks)
             }
             is SettingsRow.Add -> {
-                VelvetIcon(VelvetGlyph.Plus, null, Modifier.size(Glyph), tint = colors.fg)
-                RowWords(row.title, null, Modifier.weight(1f))
+                RowGlyph(VelvetGlyph.Plus, colors.fg, inks, Modifier.size(Glyph))
+                RowWords(row.title, null, inks, Modifier.weight(1f))
             }
         }
     }
 }
 
-/** A row's title in the ink and the line under it in the dim ink. */
+/** A row's title in the ink and the line under it in the dim ink, each as the row's [inks] turn them. */
 @Composable
-private fun RowWords(title: String, detail: String?, modifier: Modifier = Modifier) {
-    val colors = VelvetTheme.colors
+private fun RowWords(title: String, detail: String?, inks: TvRowInks, modifier: Modifier = Modifier) {
     val type = VelvetTheme.type
     Column(modifier) {
-        BasicText(title, style = type.rowTitle, color = { colors.fg })
-        if (detail != null) BasicText(detail, style = type.sub, color = { colors.fgDim })
+        BasicText(title, style = type.rowTitle, color = inks.fg)
+        if (detail != null) BasicText(detail, style = type.sub, color = inks.dim)
     }
 }
 
@@ -179,7 +181,7 @@ internal fun ChoiceDialog(content: ChoiceContent, tv: Boolean, onDismiss: () -> 
 
 @Composable
 private fun OptionRow(option: Option, tv: Boolean, side: Dp, modifier: Modifier = Modifier) {
-    val line: @Composable () -> Unit = {
+    val line: @Composable (TvRowInks) -> Unit = { inks ->
         val colors = VelvetTheme.colors
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = side, vertical = OptionVertical),
@@ -187,22 +189,20 @@ private fun OptionRow(option: Option, tv: Boolean, side: Dp, modifier: Modifier 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                RowWords(option.label, option.detail)
+                RowWords(option.label, option.detail, inks)
                 option.mark?.let { Box(Modifier.padding(top = MarkTop)) { it() } }
             }
-            if (option.selected) {
-                VelvetIcon(VelvetGlyph.Check, null, Modifier.size(Tick), active = true, tint = colors.accent)
-            }
+            if (option.selected) RowGlyph(VelvetGlyph.Check, colors.accent, inks, Modifier.size(Tick), active = true)
         }
     }
     val tag = Modifier.testTag("option:${option.label}")
     if (tv) {
         // A line only to be read (a licence) takes focus too: focus is what scrolls the list to it.
-        TvListRow(onClick = option.onPick ?: {}, modifier = modifier.fillMaxWidth().then(tag)) { line() }
+        TvListRow(onClick = option.onPick ?: {}, modifier = modifier.fillMaxWidth().then(tag)) { inks -> line(inks) }
     } else if (option.onPick == null) {
-        Box(modifier.then(tag)) { line() }
+        Box(modifier.then(tag)) { line(rememberStillRowInks()) }
     } else {
-        Box(modifier.then(tag).rowPress(option.onPick, contentInset = DialogSide)) { line() }
+        Box(modifier.then(tag).rowPress(option.onPick, contentInset = DialogSide)) { line(rememberStillRowInks()) }
     }
 }
 

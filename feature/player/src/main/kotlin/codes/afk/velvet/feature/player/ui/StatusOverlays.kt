@@ -68,7 +68,6 @@ private val StatsWidth = 404.dp
 
 /** The failure's panel: room for Try again and "Choose another release" side by side, at Hanji's button size. */
 private val ErrorWidth = 420.dp
-private val Ring = 2.dp
 private val Hairline = 1.dp
 
 /** How far one press of Up or Down moves the stats: about four of their lines. */
@@ -233,8 +232,8 @@ internal fun ResumePill(
 /**
  * The stats on TV: their sections under their names, each line a label and its value in DM Mono, on a panel of Hanji's
  * surface as tall as the caller's room that scrolls inside itself. It takes focus from the buttons under it (Up): then
- * Up and Down scroll it, and it takes TV focus where there is no picture (the lighter surface in the accent's ring);
- * Down past its end, Left and Right go on to the buttons, so focus is never trapped.
+ * Up and Down scroll it, and it takes TV focus as rich content does (the lighter surface, no ring: ADR 0020, amended
+ * 2026-12-07); Down past its end, Left and Right go on to the buttons, so focus is never trapped.
  */
 @Composable
 internal fun StatsOverlay(sections: ImmutableList<StatSection>, modifier: Modifier = Modifier) {
@@ -248,7 +247,7 @@ internal fun StatsOverlay(sections: ImmutableList<StatSection>, modifier: Modifi
         modifier
             .width(StatsWidth)
             .background(if (focused) colors.focusSurface else colors.surface2, VelvetShapes.lg)
-            .border(if (focused) Ring else Hairline, if (focused) colors.accent else colors.line, VelvetShapes.lg)
+            .border(Hairline, colors.line, VelvetShapes.lg)
             .onFocusChanged { focused = it.isFocused }
             .onKeyEvent { event ->
                 event.scrolls(scroll) { direction -> scope.launch { scroll.animateScrollBy(direction * step, Glide) } }

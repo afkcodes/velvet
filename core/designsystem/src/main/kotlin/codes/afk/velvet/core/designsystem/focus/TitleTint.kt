@@ -15,9 +15,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The colour a title lends what has focus on its page (ADR 0020): a focused TV button fills with it. The ring stays the
- * viewer's accent; only the tint is the title's. [color] is [Color.Unspecified] while it is unknown (or the picture has
- * nothing vivid), and focus then falls back to the ring on a lighter surface, with no accent in the fill.
+ * The colour a title lends what has focus on its page (ADR 0020, amended 2026-12-07): a focused TV button or row glows
+ * with it behind its fill, which is always the viewer's exact accent; only the glow is the title's. [color] is
+ * [Color.Unspecified] while it is unknown (or the picture has nothing vivid), and focus then has no glow (Hanji's paper
+ * shadow on the light paper).
  *
  * Read [color] while drawing: a screen keeps one tint and its colour changes as its title does, which redraws the
  * buttons that use it and recomposes nothing.
@@ -50,7 +51,7 @@ public fun rememberTitleTint(key: String?, art: HaloArt?): TitleTint {
     return tint
 }
 
-/** Gives the buttons in [content] the colour of [tint]'s title to fill with when they have focus. */
+/** Gives the buttons and rows in [content] the colour of [tint]'s title to glow with when they have focus. */
 @Composable
 public fun ProvideTitleTint(tint: TitleTint?, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalTitleTint provides tint, content = content)
