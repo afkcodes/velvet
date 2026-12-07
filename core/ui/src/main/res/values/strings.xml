@@ -25,6 +25,13 @@
         <item quantity="one">%1$s · %2$d found</item>
         <item quantity="other">%1$s · %2$d found</item>
     </plurals>
+    <!-- The phone's resolution filters: what their picker chooses, and how many sources each holds (said, and listed
+         on the picker's sheet, not shown on the segment). -->
+    <string name="sources_quality">Quality</string>
+    <plurals name="sources_count">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
     <string name="sources_nobody_has_it">No add-on has this yet</string>
     <string name="sources_try_again">Try again</string>
     <string name="sources_play_picks">Play picks this</string>

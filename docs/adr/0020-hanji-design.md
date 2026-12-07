@@ -149,3 +149,8 @@ segments, and the title page and See all each drew a picker pill of their own.
 - One control everywhere: where up to four options do not fit their room (or there are more), the choice is Hanji's
   `PickerPill`, as tall as the segments it stands for, raising the options on the sheet. The player's and the title
   page's seasons and See all's genres use it; Uta's `GlassSegments`, its picker pill and `SegmentsSurface` are removed.
+- The phone's sources filter never scrolls (the owner: "the sources quality segment control is not contained and it
+  scrolls"). It shows the resolutions alone ("All", "4K", "1080p": the owner's word), across the sheet's words with
+  `SegmentedChoice(fillWidth = true)`: each segment its word's width and an equal share of what the words leave, so it
+  is segments whenever its words fit and otherwise the picker, titled "Quality". How many each holds is said ("4K, 4
+  sources") and listed on the picker's sheet. The TV panel keeps its mock's counts.
