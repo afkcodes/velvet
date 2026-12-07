@@ -226,7 +226,7 @@
     <string name="appearance_ink_note">Black, for films and OLED screens. Art and the player stay dark on every paper.</string>
     <string name="appearance_charcoal_note">Soft black, for a lit room. Art and the player stay dark on every paper.</string>
     <string name="appearance_paper_note">Warm white, for the day. Art and the player stay dark on every paper.</string>
-    <string name="appearance_accent_note">Colours progress, what is chosen and, on TV, the ring of what has focus, which each title\'s own colour fills. Status keeps its own colours: Ready is green with every accent.</string>
+    <string name="appearance_accent_note">Colours progress, what is chosen and, on TV, what has focus. Status keeps its own colours: Ready is green with every accent.</string>
     <string name="appearance_scarlet">Scarlet</string>
     <string name="appearance_rose">Rose</string>
     <string name="appearance_ember">Ember</string>
