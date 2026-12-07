@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.home.ui.tv
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,6 +34,7 @@ import codes.afk.velvet.core.designsystem.component.artShades
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.ui.BackdropBaking
+import codes.afk.velvet.core.ui.BackdropIsBaked
 import codes.afk.velvet.core.ui.BackdropLook
 import codes.afk.velvet.core.ui.hasSettled
 import codes.afk.velvet.core.ui.rememberBackdropArt
@@ -70,7 +70,7 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, baking: Cor
     val fade = remember { BackdropFade(url) }
     val wanted = rememberUpdatedState(url)
     LaunchedEffect(fade) { fade.follow { wanted.value } }
-    val baked = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+    val baked = BackdropIsBaked
     BoxWithConstraints(modifier.fillMaxSize().graphicsLayer()) {
         val pixels = rememberBackdropPixels(maxWidth, maxHeight)
         for (art in listOfNotNull(fade.shown, fade.coming, BackdropArt(url)).distinct()) {

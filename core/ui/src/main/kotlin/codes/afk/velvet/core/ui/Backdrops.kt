@@ -54,11 +54,30 @@ private const val LEAN_SHORT_EDGE = 720f
 private const val BACKDROPS_KEPT = 3
 
 /**
- * Whether this device is lean for pictures that fill a screen: below Android 12 (no `RenderEffect`, the GPUs of the
- * televisions Velvet runs on, the Fire TV Sticks and the Sony among them), 32-bit only, or low on memory.
+ * A device with less memory than this is lean. A television sold with 2 GB tells apps of 1.8 to 1.9 GB (the Sony: about
+ * 1.9), one with 3 GB of 2.7 to 2.9: two and a half lies between the two.
  */
-internal fun isLean(sdk: Int, has64BitAbi: Boolean, lowRam: Boolean): Boolean =
-    sdk < Build.VERSION_CODES.S || !has64BitAbi || lowRam
+private const val LEAN_MEMORY_BYTES = 5L * 1024 * 1024 * 1024 / 2
+
+/**
+ * Whether this device is lean for pictures that fill a screen, by what it can do rather than its Android version: it
+ * runs 32-bit code only ([has64BitAbi] false: the Sony, the Fire TV Sticks), says it is low on memory ([lowRam]), or
+ * has less than 2.5 GB ([memoryBytes]). A 64-bit television with 3 GB is not, on Android 9 or 14. Pure.
+ */
+internal fun isLean(has64BitAbi: Boolean, lowRam: Boolean, memoryBytes: Long): Boolean =
+    !has64BitAbi || lowRam || memoryBytes in 1 until LEAN_MEMORY_BYTES
+
+/**
+ * Whether a TV's backdrop is baked with its shades into one picture ([bakeShadedArt]) on Android [sdk]: below Android
+ * 12, where its art has no soft focus; from 12 the soft focus is a GPU blur a bake would not match, and the art is
+ * drawn live. A matter of looking the same, not of what the device can do: how large it is made is [backdropPixels]'s.
+ * Pure.
+ */
+internal fun bakesBackdrop(sdk: Int): Boolean = sdk < Build.VERSION_CODES.S
+
+/** Whether this device bakes a TV's backdrop with its shades ([bakesBackdrop]). */
+public val BackdropIsBaked: Boolean
+    get() = bakesBackdrop(Build.VERSION.SDK_INT)
 
 /**
  * The one decision of how large a TV's backdrop is decoded (and, on Home, baked): [box] pixels, the size it is drawn
@@ -74,12 +93,15 @@ internal fun backdropPixels(box: IntSize, screen: IntSize, lean: Boolean): IntSi
     return IntSize((box.width * scale).roundToInt(), (box.height * scale).roundToInt())
 }
 
-private fun Context.isLean(): Boolean =
-    isLean(
-        sdk = Build.VERSION.SDK_INT,
+private fun Context.isLean(): Boolean {
+    val activities = getSystemService<ActivityManager>()
+    val memory = ActivityManager.MemoryInfo().also { activities?.getMemoryInfo(it) }
+    return isLean(
         has64BitAbi = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty(),
-        lowRam = getSystemService<ActivityManager>()?.isLowRamDevice == true,
+        lowRam = activities?.isLowRamDevice == true,
+        memoryBytes = memory.totalMem,
     )
+}
 
 /** The pixels a TV backdrop drawn [width] by [height] is made at on this device ([backdropPixels]). */
 @Composable
