@@ -3,10 +3,7 @@ package codes.afk.velvet.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import codes.afk.velvet.core.designsystem.component.ArtShades
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.component.ShadeStop
-import codes.afk.velvet.core.designsystem.component.container
-import codes.afk.velvet.core.designsystem.component.content
 import kotlin.math.pow
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,13 +65,12 @@ class ContrastTest {
     }
 
     @Test
-    fun aButtonOverVideoHoldsItsWordsAndItsEdgeOverAWhiteFrameOnItsFillAlone() {
-        val fill = ButtonStyle.OverVideo.container().compositeOver(Color.White)
-        assertContrast(BODY, ButtonStyle.OverVideo.content(), fill, "words on a button over a white frame")
-        assertContrast(LARGE, fill, Color.White, "a button's edge against a white frame")
-        // Over a dark frame it is the secondary button it stands for.
-        val overInk = ButtonStyle.OverVideo.container().compositeOver(VelvetColors.page)
-        assertContrast(BODY, VelvetColors.fg, overInk, "words on a button over a dark frame")
+    fun aControlOverThePictureHoldsItsWordsAndItsEdgeOverAWhiteFrameOnItsFillAlone() {
+        val scheme = VelvetColorScheme.Default
+        val fill = scheme.over.compositeOver(Color.White)
+        assertContrast(BODY, scheme.onScrim, fill, "words on a control over a white frame")
+        assertContrast(LARGE, fill, Color.White, "a control's edge against a white frame")
+        assertContrast(BODY, scheme.onScrim, scheme.over.compositeOver(Color.Black), "over a dark frame")
     }
 
     @Test

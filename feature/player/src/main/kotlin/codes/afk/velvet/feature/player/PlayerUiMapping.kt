@@ -67,6 +67,7 @@ internal fun uiStateOf(
             about = local.about,
             cast = local.cast,
             headline = local.headline,
+            art = local.art,
             subtitleStyle = subtitleStyle,
             videoAspect = engine.videoAspectRatio,
             pip = local.pip,

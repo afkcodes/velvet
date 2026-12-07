@@ -109,12 +109,13 @@ class PictureInPictureTest {
     }
 
     @Test
-    fun `in the window nothing is over the film and no copy of it is wanted for glass`() {
+    fun `in the window nothing is over the film`() {
         val look = phoneLookOf(PhoneSamples.pictureInPicture.copy(controlsVisible = true))
 
         assertFalse(look.controls)
         assertNull(look.moment)
-        assertFalse(look.glass)
+        assertFalse(look.upNext)
+        assertNull(look.buffering)
     }
 
     private fun sent(pending: android.app.PendingIntent): String? =

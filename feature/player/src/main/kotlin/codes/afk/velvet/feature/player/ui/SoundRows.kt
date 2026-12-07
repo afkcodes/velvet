@@ -20,7 +20,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvListRow
@@ -29,7 +28,7 @@ import codes.afk.velvet.feature.player.SoundUi
 import codes.afk.velvet.feature.player.TuningActions
 import kotlinx.coroutines.launch
 
-/** A switch that can't act is drawn faint; its words stay readable in tertiary. */
+/** A switch that can't act is drawn faint; its words stay readable in the quieter ink. */
 private const val INACTIVE_SWITCH = .4f
 
 /**
@@ -75,19 +74,21 @@ private fun SwitchRow(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val typography = VelvetTheme.typography
+    val type = VelvetTheme.type
+    val colors = VelvetTheme.colors
     TvListRow({ if (active) onToggle() }, modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+            Modifier.fillMaxWidth().padding(horizontal = VelvetSpacing.s3, vertical = VelvetSpacing.s3),
+            horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.s3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 BasicText(
                     stringResource(name),
-                    style = typography.cardTitle.copy(color = if (active) VelvetColors.fg2 else VelvetColors.fg3),
+                    style = type.rowTitle,
+                    color = { if (active) colors.fg else colors.fgDim },
                 )
-                BasicText(stringResource(line), style = typography.meta)
+                BasicText(stringResource(line), style = type.sub, color = { colors.fgDim })
             }
             VelvetSwitch(on, Modifier.alpha(if (active) 1f else INACTIVE_SWITCH))
         }
@@ -97,11 +98,13 @@ private fun SwitchRow(
 /** Why neither switch acts: the sound is played by the sound system, as it is. */
 @Composable
 private fun PassedThrough(modifier: Modifier = Modifier) {
+    val ink = VelvetTheme.colors.fgDim
     BasicText(
         stringResource(R.string.player_sound_passed_through),
         modifier
-            .padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.sm)
+            .padding(horizontal = VelvetSpacing.s3, vertical = VelvetSpacing.s2)
             .testTag("panel:sound-passed-through"),
-        style = VelvetTheme.typography.meta.copy(color = VelvetColors.fg2),
+        style = VelvetTheme.type.sub,
+        color = { ink },
     )
 }

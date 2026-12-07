@@ -209,16 +209,4 @@ internal interface PlayerLive {
 
     /** Holds the video between Fit and Fill, for the phone's pinch; nothing holds it on TV. */
     val zoom: PictureZoom
-
-    /**
-     * The video's picture as glass over it sees it: a small copy of the latest frame where the video stands, taken a
-     * few times a second only while [wanted] (glass is shown). For a backdrop to record; on screen the video is there.
-     */
-    @Composable fun Still(wanted: Boolean, modifier: Modifier)
-
-    /** Whether [Still] has a picture; until it has, or where the video cannot be copied, glass over it is solid. */
-    val stillReady: Boolean
-
-    /** Glass may be about to come (a finger is down on the film): have [Still] copy the picture now, ahead of it. */
-    fun prepareStill()
 }

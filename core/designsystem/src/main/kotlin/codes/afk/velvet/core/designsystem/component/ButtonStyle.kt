@@ -9,11 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.fog.VideoGlassFill
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -26,31 +24,20 @@ public enum class ButtonStyle {
 
     /** Everything else: white at 14 %. */
     Secondary,
-
-    /**
-     * A secondary button over a film, which can be any colour, pure white included: the secondary's white at 14 % over
-     * the fog glass's ink at 74 % (`glassOverVideo`), so it looks as [Secondary] does over a dark frame and its words
-     * keep AA over a white one on the fill alone.
-     */
-    OverVideo,
 }
-
-private val OverVideoFill = VelvetColors.secondary.compositeOver(VideoGlassFill)
 
 /** The fill of a button of [style]. */
 internal fun ButtonStyle.container(): Color =
     when (this) {
         ButtonStyle.Primary -> VelvetColors.action
         ButtonStyle.Secondary -> VelvetColors.secondary
-        ButtonStyle.OverVideo -> OverVideoFill
     }
 
 /** The text and icon colour of a button of [style]. */
 internal fun ButtonStyle.content(): Color =
     when (this) {
         ButtonStyle.Primary -> VelvetColors.onAction
-        ButtonStyle.Secondary,
-        ButtonStyle.OverVideo -> VelvetColors.fg
+        ButtonStyle.Secondary -> VelvetColors.fg
     }
 
 /** The label style of a button of [style]: 600 on the primary, 500 on secondaries. */
@@ -58,8 +45,7 @@ internal fun ButtonStyle.content(): Color =
 internal fun ButtonStyle.labelStyle(): TextStyle =
     when (this) {
         ButtonStyle.Primary -> VelvetTheme.typography.button
-        ButtonStyle.Secondary,
-        ButtonStyle.OverVideo -> VelvetTheme.typography.buttonSecondary
+        ButtonStyle.Secondary -> VelvetTheme.typography.buttonSecondary
     }
 
 /**

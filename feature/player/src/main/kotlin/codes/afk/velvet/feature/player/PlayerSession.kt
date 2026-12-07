@@ -292,6 +292,7 @@ internal class PlayerSession(
             it.copy(
                 episode = info.episode?.label,
                 headline = headlineOf(info),
+                art = info.backdrop ?: it.art,
                 starting =
                     it.starting?.copy(
                         what = info.episode?.let(::episodeWhat),

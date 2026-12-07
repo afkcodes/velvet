@@ -36,13 +36,14 @@ class PlayerStatsPhoneTest : PhonePlayerTouchTest() {
         get() = compose.onNodeWithTag("player:stats")
 
     @Test
-    fun theCardIs400WideFrom44AndReachesDownTo24AboveTheFootAndHoldsMoreThanItShows() {
+    fun theCardIs400WideFrom40AndReachesDownTo24AboveTheFootAndHoldsMoreThanItShows() {
         show(PhoneSamples.stats)
 
         val bounds = card.getBoundsInRoot()
         assertEquals(70f, bounds.top.value, 0.5f)
         assertEquals(393f - 24f, bounds.bottom.value, 0.5f)
-        assertEquals(44f, bounds.left.value, 0.5f)
+        // As far in as the controls (`.pp`: 40).
+        assertEquals(40f, bounds.left.value, 0.5f)
         assertEquals(400f, (bounds.right - bounds.left).value, 0.5f)
         assertTrue(card.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0f)
     }
@@ -53,8 +54,8 @@ class PlayerStatsPhoneTest : PhonePlayerTouchTest() {
         show(PhoneSamples.stats)
 
         val bounds = card.getBoundsInRoot()
-        assertEquals(44f, bounds.left.value, 0.5f)
-        assertEquals((700f - 44f) / 2f, (bounds.right - bounds.left).value, 0.5f)
+        assertEquals(40f, bounds.left.value, 0.5f)
+        assertEquals((700f - 40f) / 2f, (bounds.right - bounds.left).value, 0.5f)
     }
 
     @Test

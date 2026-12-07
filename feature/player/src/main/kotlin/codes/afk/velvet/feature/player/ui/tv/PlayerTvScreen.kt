@@ -1,25 +1,23 @@
 package codes.afk.velvet.feature.player.ui.tv
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,54 +34,40 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.ArtShades
-import codes.afk.velvet.core.designsystem.component.ShadeEdge
-import codes.afk.velvet.core.designsystem.component.artShade
+import codes.afk.velvet.core.designsystem.focus.ProvideTitleTint
+import codes.afk.velvet.core.designsystem.focus.rememberTitleTint
+import codes.afk.velvet.core.designsystem.hanji.PictureText
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.feature.player.ChapterJump
+import codes.afk.velvet.core.ui.rememberHaloArt
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
-import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SEEK_STEP_MS
 import codes.afk.velvet.feature.player.TvKeyAction
 import codes.afk.velvet.feature.player.tvKeyAction
-import codes.afk.velvet.feature.player.ui.AudioPanel
-import codes.afk.velvet.feature.player.ui.BufferingIndicator
-import codes.afk.velvet.feature.player.ui.ChapterPanel
-import codes.afk.velvet.feature.player.ui.ErrorPanel
-import codes.afk.velvet.feature.player.ui.PreparingNote
-import codes.afk.velvet.feature.player.ui.ResumePill
-import codes.afk.velvet.feature.player.ui.Scrubber
-import codes.afk.velvet.feature.player.ui.StatsOverlay
-import codes.afk.velvet.feature.player.ui.StepDownNote
+import codes.afk.velvet.feature.player.ui.PlayerScrims
 import codes.afk.velvet.feature.player.ui.SubtitleOverlay
-import codes.afk.velvet.feature.player.ui.TrackPanel
-import codes.afk.velvet.feature.player.ui.TvNote
-import codes.afk.velvet.feature.player.ui.words
+import codes.afk.velvet.feature.player.ui.fading
 
-// The shades hold the words under them (the title's 100 dp, the transport's 150 up to the chapter line) and then ease
-// out, so the film between them stays as it is: their stops (`ArtShades.TvPlayerTop`, `TvPlayerBottom`) are for these.
-private val TopShadeHeight = 170.dp
-private val BottomShadeHeight = 260.dp
-private val BottomLift = 132.dp
+// The TV mock (`tv-player`, 960 x 540): the title 36 from the top and 48 in; the deck 48 in from each side and 36 up,
+// its chapter's chip 12 over the seek row and the buttons 20 under it.
+private val TitleTop = 36.dp
+private val TitleGap = 4.dp
+private val DeckFoot = 36.dp
+private val ChipBelow = 12.dp
+private val RowAbove = 20.dp
 
-/** A panel's foot stands at least this far up from the screen's: over the seek bar, whose line is at 106. */
-private val PanelFoot = 112.dp
-
-/** While the controls are up, subtitles that keep clear of them stand at least this far up, over the scrub bar. */
-private val SubtitleClearance = 160.dp
-private val PanelEdge = VelvetSpacing.tvEdge
+/** While the controls are up, subtitles that keep clear of them stand at least this far up, over the deck. */
+private val SubtitleClearance = DeckTop + VelvetSpacing.s2
 
 /**
  * The player on TV, driven by the remote. With the controls hidden every key shows them, Left and Right seek and OK
@@ -105,47 +89,64 @@ internal fun PlayerTvScreen(
     val targets = remember { FocusTargets() }
     val root = targets.root
     ControlsFocus(state, wantTracks, targets)
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .testTag("screen:player")
-            .focusRequester(root)
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (val action = tvKeyAction(event.key, controlsShown, panelOpen)) {
-                    null -> {
-                        if (controlsShown && !panelOpen) actions.controls.onInteraction()
-                        false
+    // The player is a stage: dark on every paper. Focus takes the title's colour from its picture.
+    StageTheme {
+        ProvideTitleTint(rememberTitleTint(state.art, rememberHaloArt(state.art))) {
+            Box(
+                modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .testTag("screen:player")
+                    .focusRequester(root)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (val action = tvKeyAction(event.key, controlsShown, panelOpen)) {
+                            null -> {
+                                if (controlsShown && !panelOpen) actions.controls.onInteraction()
+                                false
+                            }
+                            else -> {
+                                wantTracks.value = action == TvKeyAction.ShowControlsOnTracks
+                                handle(action, actions)
+                                true
+                            }
+                        }
                     }
-                    else -> {
-                        wantTracks.value = action == TvKeyAction.ShowControlsOnTracks
-                        handle(action, actions)
-                        true
-                    }
+                    .focusable()
+            ) {
+                Box(Modifier.fillMaxSize().backLeavesFocusWhereItIs()) {
+                    live.Video(state.tuning.fit, Modifier.fillMaxSize())
+                    SubtitleOverlay(
+                        live,
+                        state.subtitleStyle,
+                        FormFactor.Tv,
+                        clearance = if (controlsShown) SubtitleClearance else 0.dp,
+                    )
+                    FadingControls(controlsShown) { fade -> TvControls(state, live, actions, targets, fade) }
+                    Overlays(state, actions, targets)
+                    TvSources(state, actions)
                 }
             }
-            .focusable()
-    ) {
-        Box(Modifier.fillMaxSize().backLeavesFocusWhereItIs()) {
-            live.Video(state.tuning.fit, Modifier.fillMaxSize())
-            SubtitleOverlay(
-                live,
-                state.subtitleStyle,
-                FormFactor.Tv,
-                clearance = if (controlsShown) SubtitleClearance else 0.dp,
-            )
-            AnimatedVisibility(
-                visible = controlsShown,
-                enter = fadeIn(tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing)),
-                exit = fadeOut(tween(VelvetMotion.FastMillis)),
-            ) {
-                TvControls(state, live, actions, targets)
-            }
-            Overlays(state, actions, targets)
-            TvSources(state, actions)
         }
     }
+}
+
+/**
+ * The controls while [shown], fading in and out over `VelvetMotion`'s quick glide. Their fade is drawn at an alpha with
+ * no offscreen buffer (each part takes it), so showing or hiding them costs the film nothing; at rest they are drawn as
+ * they are. Gone, they leave the screen.
+ */
+@Composable
+private fun FadingControls(shown: Boolean, content: @Composable (Modifier) -> Unit) {
+    val fade = remember { Animatable(if (shown) 1f else 0f) }
+    LaunchedEffect(shown) {
+        fade.animateTo(
+            if (shown) 1f else 0f,
+            tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing),
+        )
+    }
+    val there by remember { derivedStateOf { fade.value > 0f } }
+    if (there) content(Modifier.fading { fade.value })
 }
 
 /**
@@ -235,165 +236,42 @@ private fun ControlsFocus(state: PlayerUiState, wantTracks: WantTracks, targets:
 }
 
 @Composable
-private fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, targets: FocusTargets) {
-    val playback = state.playback
-    if (!state.controlsVisible) {
-        when (playback) {
-            is PlaybackUi.Starting -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
-            is PlaybackUi.Buffering -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
-            PlaybackUi.Preparing -> PreparingNote(Modifier.align(Alignment.Center))
-            else -> Unit
-        }
-    }
-    // The stats reach down to the transport's top and no further, and scroll inside that.
-    state.stats?.let {
-        StatsOverlay(
-            it,
-            Modifier.align(Alignment.TopEnd).padding(end = PanelEdge, top = VelvetSpacing.xxl * 2, bottom = BottomLift),
-        )
-    }
-    state.resume?.let {
-        ResumePill(
-            it.position,
-            actions.transport::onResume,
-            actions.transport::onStartOver,
-            Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
-        )
-    }
-    Note(
-        state,
-        actions,
-        targets.stepDown,
-        Modifier.align(Alignment.BottomStart).padding(start = PanelEdge, bottom = BottomLift + VelvetSpacing.sm),
-    )
-    if (playback is PlaybackUi.Failed) {
-        ErrorPanel(
-            playback.kind,
-            actions.transport::onRetry,
-            actions::openSources,
-            targets.sources,
-            Modifier.align(Alignment.Center),
-        )
-    }
-    Panel(state, actions)
-}
-
-/**
- * The step down's notice or offer, else the note about a placeholder, where Resume's pill stands, over the controls:
- * they never show at once with it, as both need the film playing.
- */
-@Composable
-private fun Note(
+private fun TvControls(
     state: PlayerUiState,
+    live: PlayerLive,
     actions: PlayerActions,
-    stepDownFocus: FocusRequester,
+    targets: FocusTargets,
     modifier: Modifier = Modifier,
 ) {
-    val stepDown = state.stepDown
-    val placeholder = state.placeholderNote
-    if (stepDown != null) {
-        StepDownNote(stepDown, actions.moments::onStepDown, stepDownFocus, modifier)
-    } else if (placeholder != null) {
-        TvNote(placeholder.words(), modifier.testTag("player:placeholder-note"))
-    }
-}
-
-@Composable
-private fun BoxScope.Panel(state: PlayerUiState, actions: PlayerActions) {
-    val modifier = Modifier.align(Alignment.CenterEnd).padding(end = PanelEdge).overTheSeekBar()
-    when (state.panel) {
-        PlayerPanel.Audio ->
-            AudioPanel(
-                state.audioTracks,
-                state.sound,
-                { it.id?.let(actions.transport::onSelectAudio) },
-                actions.tuning,
-                modifier,
-            )
-        PlayerPanel.Subtitles ->
-            TrackPanel(
-                R.string.player_subtitles,
-                state.subtitleTracks,
-                { actions.transport.onSelectSubtitle(it.id) },
-                modifier,
-            )
-        PlayerPanel.Chapters ->
-            ChapterPanel(state.chapters, { actions.transport.onChapter(ChapterJump.To(it)) }, modifier)
-        PlayerPanel.Menu,
-        PlayerPanel.Episodes,
-        PlayerPanel.Speed,
-        PlayerPanel.Fit,
-        PlayerPanel.Sleep,
-        PlayerPanel.AudioDelay,
-        PlayerPanel.SubtitleDelay,
-        PlayerPanel.About,
-        PlayerPanel.Cast,
-        // In the side panel of its own (`TvSources`).
-        PlayerPanel.Sources,
-        PlayerPanel.None -> Unit
-    }
-}
-
-/**
- * A panel stands centred on the right of the screen ([Alignment.CenterEnd] puts it there); a tall one (the audio
- * panel's tracks with night mode and dialogue boost under them) rises just enough for its foot to stay over the seek
- * bar ([PanelFoot]), and is never taller than the room above it.
- */
-private fun Modifier.overTheSeekBar(): Modifier = layout { measurable, constraints ->
-    val room = constraints.maxHeight - PanelFoot.roundToPx()
-    val placeable = measurable.measure(constraints.copy(maxHeight = room.coerceAtLeast(constraints.minHeight)))
-    val foot = (constraints.maxHeight + placeable.height) / 2
-    layout(placeable.width, placeable.height) { placeable.place(0, -(foot - room).coerceAtLeast(0)) }
-}
-
-@Composable
-private fun TvControls(state: PlayerUiState, live: PlayerLive, actions: PlayerActions, targets: FocusTargets) {
     val failed = state.playback is PlaybackUi.Failed
     val hint = remember { ChapterHint() }
-    Box(Modifier.fillMaxSize().testTag("player:controls")) {
-        Shade(top = true)
-        if (!failed) Shade(top = false)
-        Title(state, Modifier.align(Alignment.TopStart).padding(start = PanelEdge, top = VelvetSpacing.xxl))
+    Box(modifier.fillMaxSize().testTag("player:controls")) {
+        PlayerScrims(FormFactor.Tv, foot = !failed)
+        Title(state, Modifier.align(Alignment.TopStart).padding(start = PanelEdge, top = TitleTop))
         if (!failed) {
             Column(
                 Modifier.align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = PanelEdge, vertical = VelvetSpacing.xl),
-                verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+                    .padding(start = PanelEdge, end = PanelEdge, bottom = DeckFoot)
             ) {
-                // The chapter line stands over the seek bar, as close to its times as the bar's own height allows.
-                Column {
-                    if (state.chapters.list.isNotEmpty()) TvChapterLine(state.chapters, hint)
-                    Scrubber(live, state.chapters.list)
+                if (state.chapters.list.isNotEmpty()) {
+                    TvChapterChip(state.chapters, hint)
+                    Spacer(Modifier.height(ChipBelow))
                 }
+                TvSeekRow(live, state.chapters.list)
+                Spacer(Modifier.height(RowAbove))
                 TvBottomRow(state, actions, targets, hint)
             }
         }
     }
 }
 
-/**
- * The shade under the title ([top]) or under the transport: dark enough under every word that it reads at AA over a
- * frame of pure white, then eased out into the film.
- */
-@Composable
-private fun BoxScope.Shade(top: Boolean) {
-    Box(
-        Modifier.fillMaxWidth()
-            .height(if (top) TopShadeHeight else BottomShadeHeight)
-            .align(if (top) Alignment.TopCenter else Alignment.BottomCenter)
-            .artShade(
-                if (top) ShadeEdge.Top else ShadeEdge.Bottom,
-                if (top) ArtShades.TvPlayerTop else ArtShades.TvPlayerBottom,
-            )
-    )
-}
-
+/** The title and, for an episode, its line ("S1 · E4 · Twice Born"): free words on the film, with their soft shadow. */
 @Composable
 private fun Title(state: PlayerUiState, modifier: Modifier = Modifier) {
-    val typography = VelvetTheme.typography
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs)) {
-        BasicText(state.title, style = typography.pageTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        state.episode?.let { BasicText(it, style = typography.cardTitle.copy(color = VelvetColors.fg2)) }
+    val type = VelvetTheme.type
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(TitleGap)) {
+        PictureText(state.title, type.playerTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        state.episode?.let { PictureText(it, type.meta, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }

@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -30,6 +29,9 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 private const val LANDSCAPE = "w873dp-h393dp-land-440dpi"
+
+/** A thumb's 48 dp, less what laying out in whole pixels at 2.75x can take off it. */
+private const val MIN_TARGET_DP = 47.9f
 private const val UPRIGHT = "w393dp-h873dp-port-440dpi"
 
 /** The player's Sources on the phone, as the approved mock has them, and the options bar that opens them. */
@@ -112,7 +114,7 @@ class PlayerSourcesScreenshotTest : ScreenshotTest() {
         val inside = listOf("open-episodes", "open-subtitles", "open-audio", "open-speed", "open-sources", "next")
         inside.forEach {
             val button = compose.onNodeWithTag("player:$it").getBoundsInRoot()
-            assertTrue("$it is ${button.right - button.left} wide", button.right - button.left >= 48.dp)
+            assertTrue("$it is ${button.right - button.left} wide", (button.right - button.left).value >= MIN_TARGET_DP)
         }
         val more = compose.onNodeWithTag("player:open-menu").getBoundsInRoot()
         assertEquals(48f, (more.right - more.left).value, 0.5f)

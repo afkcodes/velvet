@@ -27,7 +27,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberPresentationState
 import codes.afk.velvet.core.model.PictureFit
-import kotlinx.coroutines.flow.map
 
 /**
  * Draws the video of [controller] as [fit] lays it on the screen (by default whole, keeping its shape), over black
@@ -41,16 +40,15 @@ import kotlinx.coroutines.flow.map
  * Fill (a pinch), it is laid out there, the surface itself at each size in between, as Fill lays it out.
  *
  * The surface is a `SurfaceView`, which is what HDR, Dolby Vision and frame-rate matching need, and Velvet's own, so
- * its picture can be sampled for its bars and, with [frames], copied for the glass over it (see [VideoFrames]). A
- * controller that is not Velvet's engine (a test fake) has nothing to show, so this draws black. The engine is told its
- * frame's size and the fit, so its stats can say how large the picture is drawn.
+ * its picture can be sampled for its bars. A controller that is not Velvet's engine (a test fake) has nothing to show,
+ * so this draws black. The engine is told its frame's size and the fit, so its stats can say how large the picture is
+ * drawn.
  */
 @Composable
 public fun PlayerSurface(
     controller: PlayerController,
     modifier: Modifier = Modifier,
     fit: PictureFit = PictureFit.Fit,
-    frames: VideoFrames? = null,
     pictureMotion: AnimationSpec<Float> = snap(),
     zoom: PictureZoom? = null,
 ) {
@@ -58,7 +56,7 @@ public fun PlayerSurface(
     val window = LocalWindowInfo.current
     when (engine) {
         null -> Box(modifier.background(Color.Black))
-        else -> VideoSurface(engine, fit, frames, pictureMotion, zoom, modifier.laidOutFor(engine, window))
+        else -> VideoSurface(engine, fit, pictureMotion, zoom, modifier.laidOutFor(engine, window))
     }
     if (engine != null) SideEffect { engine.pictureLayout.fit = fit }
 }
@@ -71,15 +69,13 @@ private fun Modifier.laidOutFor(engine: ExoPlayerController, window: WindowInfo)
 
 /**
  * The video on a `SurfaceView` this module holds, laid out by [fit] and its picture's part of the frame, black until
- * the first frame. While it shows, the engine samples its frames for bars; with [frames], they are copied for the glass
- * too, while wanted.
+ * the first frame. While it shows, the engine samples its frames for bars.
  */
 @OptIn(UnstableApi::class)
 @Composable
 private fun VideoSurface(
     engine: ExoPlayerController,
     fit: PictureFit,
-    frames: VideoFrames?,
     motion: AnimationSpec<Float>,
     zoom: PictureZoom?,
     modifier: Modifier = Modifier,
@@ -107,10 +103,6 @@ private fun VideoSurface(
             player.clearVideoSurfaceView(surface)
         }
     }
-    if (frames == null) return
-    SideEffect { frames.placement = placement }
-    val playing = remember(engine) { engine.state.map { it.status == PlaybackStatus.Playing } }
-    FrameSampling(surface, frames, playing)
 }
 
 /** A size in dp (the presentation state's) in this screen's pixels. */
