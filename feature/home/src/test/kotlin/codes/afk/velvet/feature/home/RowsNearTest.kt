@@ -23,7 +23,6 @@ import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.catalogDefinition
 import codes.afk.velvet.core.testing.manifest
 import codes.afk.velvet.core.testing.metaPreview
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -58,10 +57,6 @@ class RowsNearTest {
         val progress = FakeProgressRepository()
         val watchlist = FakeWatchlistRepository()
         val meta = FakeMetaRepository()
-        val analysis =
-            object : ArtworkAnalysis {
-                override suspend fun isDarkLogo(url: String): Boolean = false
-            }
         return HomeViewModel(
             layout,
             FakeAddonRepository(listOf(live)),
@@ -69,7 +64,7 @@ class RowsNearTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),

@@ -16,6 +16,9 @@ private fun List<String>.genreLine(): String? = take(GENRES_SHOWN).joinToString(
 
 private fun Double.asRating(): String = String.format(Locale.US, "%.1f", this)
 
+/** The year a title came out ("2024"), from what its add-on says of its release ("2024–"). */
+private fun String.yearOf(): String? = Year.find(this)?.value
+
 /** The hero for [target]; [info] is null until what the add-on's detail says has come. */
 internal fun heroOf(target: HeroTarget, info: TitleInfo?): HeroUi =
     when (target) {
@@ -36,23 +39,21 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
         name = card.name,
         backdrop = detail?.background ?: card.artwork,
         logo = detail?.logo,
-        logoIsDark = info?.logoIsDark ?: false,
         eyebrow = null,
         resumeLabel = RESUME,
         rating = detail?.imdbRating?.asRating(),
-        year = detail?.releaseInfo,
+        year = detail?.releaseInfo?.yearOf(),
         // An episode's runtime is the episode's, which the time left already says.
         runtime = if (code == null) detail?.runtime?.let(::formatRuntime) else null,
         genres = genres,
         overview = video?.overview ?: detail?.description,
         timeLeft = card.timeLeft,
         poster = detail?.poster,
-        meta = metaLine(card.type, detail?.genres.orEmpty(), detail?.releaseInfo, detail),
         resumeCode = code,
         // An episode says which, its name and what is left; a film its year, genres and what is left.
         facts =
             if (code != null) listOfNotNull(code, video?.title, card.timeLeft).toImmutableList()
-            else listOfNotNull(detail?.releaseInfo, genres, card.timeLeft).toImmutableList(),
+            else listOfNotNull(detail?.releaseInfo?.yearOf(), genres, card.timeLeft).toImmutableList(),
     )
 }
 
@@ -69,34 +70,23 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
         // detail comes and is baked once.
         backdrop = detail?.background ?: title.background ?: title.poster,
         logo = detail?.logo ?: title.logo,
-        logoIsDark = info?.logoIsDark ?: false,
         eyebrow = target.eyebrow,
         resumeLabel = target.resume?.let { RESUME },
         resumeCode = target.resume?.videoId?.let(::episodeLabel),
         rating = (detail?.imdbRating ?: title.imdbRating)?.asRating(),
-        year = detail?.releaseInfo ?: title.releaseInfo,
-        runtime = detail?.runtime?.let(::formatRuntime),
+        year = (detail?.releaseInfo ?: title.releaseInfo)?.yearOf(),
+        runtime = lengthOf(title.type, detail),
         genres = (detail?.genres ?: title.genres).genreLine(),
         overview = detail?.description,
         timeLeft = target.resume?.timeLeft,
         poster = detail?.poster ?: title.poster,
-        meta = metaLine(title.type, detail?.genres ?: title.genres, detail?.releaseInfo ?: title.releaseInfo, detail),
     )
 }
 
 /**
- * The phone hero's meta line, as the Home mock writes it: up to two genres, the year, then a movie's runtime or a
- * series' number of seasons, joined by " · ". Null when none of them is known.
+ * How long a title is, for its facts: a film's runtime ("2 h 46 min"), a series' number of seasons ("2 seasons", its
+ * specials not counted). Null while it is not known.
  */
-internal fun metaLine(type: ContentType, genres: List<String>, releaseInfo: String?, detail: MetaSummary?): String? {
-    val length =
-        if (type == ContentType.Series) detail?.seasonCount?.let { if (it == 1) "1 season" else "$it seasons" }
-        else detail?.runtime?.let(::formatRuntime)
-    return listOfNotNull(
-            genres.take(GENRES_SHOWN).joinToString(" · ").ifEmpty { null },
-            releaseInfo?.let { Year.find(it)?.value },
-            length,
-        )
-        .joinToString(" · ")
-        .ifEmpty { null }
-}
+internal fun lengthOf(type: ContentType, detail: MetaSummary?): String? =
+    if (type == ContentType.Series) detail?.seasonCount?.let { if (it == 1) "1 season" else "$it seasons" }
+    else detail?.runtime?.let(::formatRuntime)

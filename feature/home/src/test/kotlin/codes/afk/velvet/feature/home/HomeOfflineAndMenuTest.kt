@@ -24,7 +24,6 @@ import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import codes.afk.velvet.core.ui.toSubject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,11 +48,6 @@ class HomeOfflineAndMenuTest {
     private val progress = FakeProgressRepository()
     private val watchlist = FakeWatchlistRepository()
     private val meta = FakeMetaRepository()
-    private val analysis =
-        object : ArtworkAnalysis {
-            override suspend fun isDarkLogo(url: String): Boolean = false
-        }
-
     private val viewModel by lazy {
         HomeViewModel(
             HomeLayout.Tv,
@@ -62,7 +56,7 @@ class HomeOfflineAndMenuTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),

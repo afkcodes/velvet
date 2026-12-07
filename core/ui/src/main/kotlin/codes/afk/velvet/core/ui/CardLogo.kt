@@ -73,7 +73,8 @@ internal fun CardLogo(
 
 /**
  * A hero's title logo on Home (TV and phone): as large as fits in [maxWidth] by [maxHeight] at its own shape and no
- * larger, standing at the box's bottom left, with its soft shadow and, when it is dark, its light lettering baked in
+ * larger, at the box's left and in the middle of its height (as the mocks' logos stand), with its soft shadow and, when
+ * it is dark, its light lettering baked in
  * once as a tile's are ([CardLogo]): drawn, it is one bitmap and nothing is blurred again. The box is always
  * [maxWidth] by [maxHeight], so the words under it never move. A title with no logo ([url] null), or whose logo cannot
  * be loaded, shows [name] in its place, in the caller's style; while the picture loads, the name does not show.
@@ -89,7 +90,7 @@ public fun HomeLogo(
     modifier: Modifier = Modifier,
 ) {
     val painter = url?.let { rememberCardLogo(it, maxWidth, maxHeight) }
-    Box(modifier.size(maxWidth, maxHeight), contentAlignment = Alignment.BottomStart) {
+    Box(modifier.size(maxWidth, maxHeight), contentAlignment = Alignment.CenterStart) {
         if (painter == null || painter.isMissing()) {
             name()
         } else {
@@ -103,7 +104,7 @@ public fun HomeLogo(
                     val placeable = measurable.measure(box)
                     layout(maxWidth.roundToPx(), maxHeight.roundToPx()) { placeable.place(-room, -room) }
                 },
-                alignment = Alignment.BottomStart,
+                alignment = Alignment.CenterStart,
                 contentScale = ContentScale.None,
             )
         }

@@ -29,7 +29,6 @@ import codes.afk.velvet.core.testing.manifest
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,11 +55,6 @@ class HomeViewModelTest {
     private val meta = FakeMetaRepository()
     private val darkLogos = mutableSetOf<String>()
 
-    private val analysis =
-        object : ArtworkAnalysis {
-            override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
-        }
-
     /** The TV's Home, which most of these tests are about. */
     private val viewModel by lazy { viewModelFor(HomeLayout.Tv) }
 
@@ -76,7 +70,7 @@ class HomeViewModelTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             badges,
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),

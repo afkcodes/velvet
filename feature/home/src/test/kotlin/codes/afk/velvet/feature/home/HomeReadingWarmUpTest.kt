@@ -23,7 +23,6 @@ import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.catalogDefinition
 import codes.afk.velvet.core.testing.manifest
 import codes.afk.velvet.core.testing.metaPreview
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -44,11 +43,6 @@ class HomeReadingWarmUpTest {
     private val watchlist = FakeWatchlistRepository()
     private val meta = FakeMetaRepository()
     private val warmUp = FakeReadingWarmUp()
-    private val analysis =
-        object : ArtworkAnalysis {
-            override suspend fun isDarkLogo(url: String): Boolean = false
-        }
-
     private val viewModel by lazy {
         HomeViewModel(
             HomeLayout.Tv,
@@ -57,7 +51,7 @@ class HomeReadingWarmUpTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
             warmUp,

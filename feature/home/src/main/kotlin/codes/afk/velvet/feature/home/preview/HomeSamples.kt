@@ -102,7 +102,6 @@ internal object HomeSamples {
             name = "Slow Current",
             backdrop = "$IMG/hero-bg.jpg",
             logo = "$IMG/hero-light-logo.png",
-            logoIsDark = false,
             eyebrow = null,
             resumeLabel = "Resume S6 · E4",
             rating = "7.6",
@@ -113,7 +112,6 @@ internal object HomeSamples {
                 "Lamb tries to work out who Frank is working for. " +
                     "Sid, River and Coe do everything to evade the hit squad.",
             timeLeft = "3 min left",
-            meta = "Drama · Thriller · 2022 · 6 seasons",
         )
 
     private val titleHero =
@@ -133,7 +131,6 @@ internal object HomeSamples {
                 "A lighthouse keeper's last winter turns into a race against the weather " +
                     "and the people who want the lamp dark.",
             timeLeft = null,
-            meta = "Sci-Fi · Adventure · 2024 · 2 h 46 min",
             badges = persistentListOf("4K", "Dolby Vision", "Atmos", "CC"),
         )
 
@@ -150,7 +147,6 @@ internal object HomeSamples {
                 eyebrow = "#1 in Popular Series",
                 resumeLabel = null,
                 timeLeft = null,
-                meta = "Drama · History · 2024 · 1 season",
                 badges = persistentListOf("4K", "Dolby Vision", "5.1", "CC"),
             ),
             titleHero.copy(

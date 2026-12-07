@@ -122,7 +122,6 @@ internal data class HeroUi(
     val name: String,
     val backdrop: String?,
     val logo: String?,
-    val logoIsDark: Boolean,
     /** "#1 in Popular movies": where the title is. */
     val eyebrow: String?,
     /** "Resume" for something being watched; null for a title from a catalog. */
@@ -138,8 +137,6 @@ internal data class HeroUi(
     val poster: String? = null,
     /** True when the title is on the watchlist: the "+" beside Details becomes a tick. */
     val onWatchlist: Boolean = false,
-    /** The phone's meta line: "Sci-Fi · Adventure · 2024 · 2 h 46 min", or "· 2 seasons" for a series. */
-    val meta: String? = null,
     /**
      * The phone's quality badges ("4K", "Dolby Vision", "Atmos", "CC"), in that order: the best the video Play starts
      * is offered in. Empty until they are known, and for what nobody can say.

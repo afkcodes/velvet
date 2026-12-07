@@ -95,33 +95,23 @@ class HeroTargetsTest {
     }
 
     @Test
-    fun `the meta line is up to two genres, the year and the runtime`() {
+    fun `a film's length is its runtime`() {
         val detail = metaDetail("tt1").copy(runtime = "166 min")
-        assertEquals(
-            "Sci-Fi · Adventure · 2024 · 2 h 46 min",
-            metaLine(ContentType.Movie, listOf("Sci-Fi", "Adventure", "Drama"), "2024", detail.toSummary()),
-        )
-        assertEquals(
-            "Drama · 2023 · 3 h",
-            metaLine(ContentType.Movie, listOf("Drama"), "2023", detail.copy(runtime = "180 min").toSummary()),
-        )
+        assertEquals("2 h 46 min", lengthOf(ContentType.Movie, detail.toSummary()))
+        assertEquals("3 h", lengthOf(ContentType.Movie, detail.copy(runtime = "180 min").toSummary()))
     }
 
     @Test
-    fun `a series says its seasons, not counting specials, and its first year`() {
+    fun `a series' length is its seasons, not counting specials`() {
         fun episode(season: Int) = Video("tt5:$season:1", "Episode", season, 1, null, null, null)
         val detail = metaDetail("tt5", type = ContentType.Series).copy(videos = listOf(0, 1, 1, 2).map(::episode))
-        assertEquals(
-            "Drama · History · 2024 · 2 seasons",
-            metaLine(ContentType.Series, listOf("Drama", "History"), "2024–", detail.toSummary()),
-        )
-        val one = detail.copy(videos = listOf(episode(1)))
-        assertEquals("Drama · 2024 · 1 season", metaLine(ContentType.Series, listOf("Drama"), "2024", one.toSummary()))
+        assertEquals("2 seasons", lengthOf(ContentType.Series, detail.toSummary()))
+        assertEquals("1 season", lengthOf(ContentType.Series, detail.copy(videos = listOf(episode(1))).toSummary()))
     }
 
     @Test
-    fun `what is not known yet is left out`() {
-        assertEquals("2024", metaLine(ContentType.Movie, emptyList(), "2024", null))
-        assertNull(metaLine(ContentType.Series, emptyList(), null, null))
+    fun `a length not known yet is left out`() {
+        assertNull(lengthOf(ContentType.Movie, null))
+        assertNull(lengthOf(ContentType.Series, null))
     }
 }
