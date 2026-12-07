@@ -104,7 +104,7 @@ class PreparedTextTest : TvScreenshotTest() {
     private companion object {
         val Ink = Color(0xCCF4F1EC)
         const val PLOT =
-            "Lamb tries to work out who Frank is working for. Sid, River and Coe do everything to evade the hit squad, " +
-                "and the night runs long past the end of the line."
+            "Lamb tries to work out who Frank is working for. Sid, River and Coe do everything to evade " +
+                "the hit squad, and the night runs long past the end of the line."
     }
 }
