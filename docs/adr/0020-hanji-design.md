@@ -24,8 +24,8 @@ the readable-label fix of hanji-web pull request #1). Status keeps its own colou
 "Downloads first" blue, warnings amber. Pictures, the TV hero, the player and anything over a picture stay dark on
 every paper (they use Hanji's `scrim` and `on-scrim`).
 
-**The accent marks three things only:** the TV focus ring, what is chosen (a tab, a season, a filter: accent-soft
-fill, `-text` label) and progress.
+**The accent marks three things only:** TV focus (a ring until the amendment of 2026-12-07 below; now a solid fill of
+the exact accent), what is chosen (a tab, a season, a filter: accent-soft fill, `-text` label) and progress.
 
 **Type** is Figtree for words and DM Mono for data: quality tags, sizes, file names, times, eyebrows that count.
 Sizes and weights are the mocks' (TV laid out at 960 x 540 dp, phone at 412 dp wide).
@@ -40,7 +40,8 @@ Search has been since 0015 and as Hanji's own tab bar thickens a chosen tab's ou
 **Shapes.** Buttons, chips, tags' ends and tab pills are fully round; icon buttons are circles; art uses Hanji's small
 radius.
 
-**TV focus** (the owner's direction; it replaces "no focus borders"): what has focus grows (a button 1.06, a card 1.08)
+**TV focus** (the owner's direction; it replaces "no focus borders"; its ring and tinted fill are replaced by the
+amendment of 2026-12-07 below): what has focus grows (a button 1.06, a card 1.08)
 and takes a 2 dp ring in the chosen accent (3 dp on a card's art). Its tint comes from the title's own picture: a
 button fills with the title's colour, the picture's main vivid colour picked by Velvet's own code from a small copy
 of the picture, off the main thread and cached; a card spills its own picture, blurred and saturated, behind it (the
@@ -63,7 +64,8 @@ lettering. **TV Home's** hero follows the card in focus once focus has rested ab
   `graphicsLayer` alpha over large content, no offscreen layers for shades.
 - A screen-filling picture and its shades are one opaque bitmap baked off the main thread on the TV (the existing
   `rememberBakedBackdrop` and `BackdropBaker`); the title's colour is taken while baking.
-- Focus animates scale, ring and tint in draw or graphics-layer lambdas; moving focus recomposes nothing.
+- Focus animates scale, fill, glow and the words' ink in draw or graphics-layer lambdas; moving focus recomposes
+  nothing.
 - Colours are picked once per picture off the main thread and kept in a small cache by URL.
 - Every screen pull request measures its journey on the Sony and the POCO against the budgets in
   `docs/ENGINEERING_STANDARDS.md`, and keeps or adds a `frameCost()` test for full-screen surfaces.
@@ -76,3 +78,48 @@ lettering. **TV Home's** hero follows the card in focus once focus has rested ab
   setup) take the same parts and rules.
 - `AGENTS.md` rule 4, `docs/ENGINEERING_STANDARDS.md` ("Design system") and the `velvet-design-system` skill follow
   this ADR.
+
+## Amendment (2026-12-07): TV focus is the solid accent, with no ring
+
+### Context
+The owner saw the ring on their TV and said: "this focus ring does not look good on tv", "the focus or highlight
+should use accent exactly and not the some shade", and "we need solid accent and the text i dont know why its black".
+The ring was thin at ten feet, a control's fill was the title's colour rather than the accent, and on the bright
+accents of the dark papers the label on an accent fill was the near-black ink.
+
+### Decision
+- **No ring anywhere.** No TV focus draws a ring: buttons, circles, tabs, segments, side tabs, list rows, choice
+  cards, cards, the sources' rows and panels.
+- **Controls fill with the exact accent** (`VelvetColorScheme.accent`, no mix, no alpha, no shade) and grow as before
+  (1.06): `TvPillButton`, `TvCircleButton`, the top bar's tabs and circles, `TvSegmentedChoice`'s segments,
+  `TvSideTab`, `TvChoicePill`, the keyboard's keys, and the rows of words (`TvListRow`, `TvFocusRow` with
+  `TvRowFocus.Fill`: Settings, menus, the player's panels), which still do not grow. Behind a focused control glows
+  the title's colour where it has one (`rememberTitleTint`); with none, nothing on Ink and Charcoal and Hanji's paper
+  shadow on Paper. What is chosen and not focused keeps its accent-soft fill and `-text` label, so focus and chosen
+  still differ.
+- **The label on the accent** is `VelvetColorScheme.onAccentFocus`, made once per paper and accent: white (`#FFFFFF`;
+  the on-scrim `#F4F2EF` would be 2.75:1 on Scarlet) where white on the accent is at least 3:1 (a focused control's
+  words are large and bold), otherwise Hanji's near-black ink `#0B0A09`. On Ink and Charcoal (the bright stops) only
+  Scarlet (3.07:1) and Iris (3.36:1) are white; on Paper (the deep stops) all twelve are. `ColorSchemeTest` pins every
+  accent on every paper. Every word and glyph on the fill takes the label's ink in full: a value on a pill ("S1 · E4")
+  is set apart only by its weight (the mocks' `.val`), a row's second line by its size and weight. A switch that is
+  on, in a focused row, turns inside out (its track in the label's ink, its knob in the accent), so it does not vanish
+  into the fill.
+- **What has a picture or rich content does not fill.** A card (16:9 or poster) grows to 1.08 under the Projector
+  light of its own picture and its name turns the exact accent (`TvCardScope.nameInk`, a `ColorProducer` read in
+  draw). The sources' rows (`TvRowFocus.Raise`) and the paper choice cards grow a little (1.02 and 1.06) onto the
+  lighter `focusSurface`, and their main words (a release's tags and size, the paper's name) turn the exact accent.
+  The accent picker's focused swatch keeps its own colour: it grows and its name turns the exact accent. A cast photo
+  grows and its name turns the accent. A text field and the player's stats panel lift onto the lighter surface.
+- Focus mechanics are unchanged (what takes focus, restore, the D-pad, Back), and so are the costs: the fill, glow and
+  words' ink are read in draw from the focus's progress, nothing is allocated per frame, and moving focus recomposes
+  nothing (`TvControlsFocusTest`, `TvRowsFocusTest`, `CardFocusTest`).
+
+### Consequences
+- `TitleTint` no longer fills anything: it is only the glow behind a focused control or row.
+- `TvListRow`'s content is given the row's `TvRowInks`, and every row of words draws its words and glyphs (`RowGlyph`)
+  in them. Card composables pass `nameInk` to their name (`CardCaption(…, card = this)`); `TvGridPoster` (Library,
+  Search, a person's page) is still on Uta's lift and is moved to `TvCard` with Home's rebuild.
+- A glyph that changes ink with focus is its cached picture drawn twice at an alpha, never a graphics layer.
+- White on Scarlet is 3.07:1: enough for the large, bold words of a focused control, not for body text. Nothing on the
+  fill is dimmed below the label's ink (white at 80 % on the dark papers' Scarlet would be about 2.4:1).

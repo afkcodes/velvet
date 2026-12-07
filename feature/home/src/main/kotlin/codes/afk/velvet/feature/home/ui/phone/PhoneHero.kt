@@ -213,15 +213,19 @@ private fun HeroArt(url: String?, origin: CoverOrigin, frame: HeroFrame) {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val picture = rememberArtwork(url, width, frame.height, arrives = true)
     val ground = VelvetTheme.colors.bg
-    Box(
-        Modifier.fillMaxSize()
-            .then(origin.modifier)
-            .paint(picture, sizeToIntrinsics = false, alignment = HeroAlignment, contentScale = ContentScale.Crop)
-    )
-    Box(Modifier.fillMaxSize().heroShades(ground, frame.fadesIntoGround))
+    Box(Modifier.fillMaxSize().heroShades(ground, frame.fadesIntoGround)) {
+        Box(
+            Modifier.fillMaxSize()
+                .then(origin.modifier)
+                .paint(picture, sizeToIntrinsics = false, alignment = HeroAlignment, contentScale = ContentScale.Crop)
+        )
+    }
 }
 
-/** The hero's shades over its art, each a gradient over only the part it darkens, built once per size. */
+/**
+ * The hero's shades over its art (what the box holds), each a gradient over only the part it darkens, built once per
+ * size.
+ */
 private fun Modifier.heroShades(ground: Color, fadesIntoGround: Boolean): Modifier = drawWithCache {
     val top = TopShade.toPx()
     val topShade =
@@ -242,7 +246,8 @@ private fun Modifier.heroShades(ground: Color, fadesIntoGround: Boolean): Modifi
             startY = groundTop,
             endY = size.height,
         )
-    onDrawBehind {
+    onDrawWithContent {
+        drawContent()
         drawRect(topShade, size = size.copy(height = top))
         drawRect(foot, topLeft = Offset(0f, footTop))
         if (fadesIntoGround) drawRect(fade, topLeft = Offset(0f, groundTop))

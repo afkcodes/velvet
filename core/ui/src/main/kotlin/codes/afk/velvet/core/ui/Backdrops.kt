@@ -12,7 +12,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -102,16 +101,6 @@ public fun rememberBackdropPixels(width: Dp, height: Dp): IntSize {
         val box = with(density) { IntSize(width.roundToPx(), height.roundToPx()) }
         backdropPixels(box, screen, lean)
     }
-}
-
-/**
- * The picture at [url] for a TV backdrop drawn [width] by [height]: as [rememberArtwork], decoded at the size this
- * device makes backdrops ([rememberBackdropPixels]) and drawn at the size it is given.
- */
-@Composable
-public fun rememberBackdropArt(url: String?, width: Dp, height: Dp, arrives: Boolean = false): Painter {
-    val pixels = rememberBackdropPixels(width, height)
-    return rememberAsyncArtworkAt(url, pixels.width, pixels.height, arrives)
 }
 
 /** A stage with its picture and shades baked in ([picture]), or one whose art cannot be had ([picture] null). */

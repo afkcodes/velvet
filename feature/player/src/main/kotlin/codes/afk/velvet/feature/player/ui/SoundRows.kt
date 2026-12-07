@@ -76,21 +76,17 @@ private fun SwitchRow(
 ) {
     val type = VelvetTheme.type
     val colors = VelvetTheme.colors
-    TvListRow({ if (active) onToggle() }, modifier.fillMaxWidth()) {
+    TvListRow({ if (active) onToggle() }, modifier.fillMaxWidth()) { inks ->
         Row(
             Modifier.fillMaxWidth().padding(horizontal = VelvetSpacing.s3, vertical = VelvetSpacing.s3),
             horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.s3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                BasicText(
-                    stringResource(name),
-                    style = type.rowTitle,
-                    color = { if (active) colors.fg else colors.fgDim },
-                )
-                BasicText(stringResource(line), style = type.sub, color = { colors.fgDim })
+                BasicText(stringResource(name), style = type.rowTitle, color = if (active) inks.fg else inks.dim)
+                BasicText(stringResource(line), style = type.sub, color = inks.dim)
             }
-            VelvetSwitch(on, Modifier.alpha(if (active) 1f else INACTIVE_SWITCH))
+            VelvetSwitch(on, Modifier.alpha(if (active) 1f else INACTIVE_SWITCH), inks = inks)
         }
     }
 }

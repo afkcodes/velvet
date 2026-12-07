@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
@@ -71,6 +72,7 @@ public fun PaperChoiceCard(
         PaperPreview.Phone,
         picture,
         tiles,
+        remember(colors) { ColorProducer { colors.fg } },
         modifier
             .pressable(onClick = onChoose, scale = PressScale.TILE, role = Role.RadioButton)
             .semantics { selected = chosen }
@@ -79,8 +81,9 @@ public fun PaperChoiceCard(
 }
 
 /**
- * The same on TV, at the TV mock's size: OK chooses it. Settings has no picture to take a colour from, so focus is the
- * ring on a lighter surface: the card grows to 1.06, takes the accent's ring and a soft shadow.
+ * The same on TV, at the TV mock's size: OK chooses it. A paper's card is rich content (a picture of the paper), so
+ * focus does not fill it with the accent (ADR 0020, amended 2026-12-07): the card grows to 1.06 onto the lighter
+ * surface, under Hanji's paper shadow on the light paper, and its name turns the exact accent.
  */
 @Composable
 public fun TvPaperChoiceCard(
@@ -95,26 +98,21 @@ public fun TvPaperChoiceCard(
 ) {
     val colors = VelvetTheme.colors
     val progress = remember { TvFocusProgress() }
+    val look = remember(colors) { raisedLook(colors, colors.surface2, VelvetRadius.md) }
+    val name = remember(colors, progress) { progress.ink(colors.fg, colors.accent) }
     TvFocusSurface(
         onClick = onChoose,
-        look = plainLook(colors, colors.surface2, VelvetRadius.md),
+        look = look,
         progress = progress,
         modifier = modifier.semantics { selected = chosen },
     ) {
-        PaperChoiceContent(paper, title, detail, chosen, PaperPreview.Tv, picture, tiles)
+        PaperChoiceContent(paper, title, detail, chosen, PaperPreview.Tv, picture, tiles, name)
     }
 }
 
-/** Focus where there is no picture: from [rest] to the lighter surface under the accent's ring, at [corner]. */
-internal fun plainLook(colors: VelvetColorScheme, rest: Color, corner: Dp): FocusLook =
-    FocusLook(
-        rest = rest,
-        restLine = Color.Transparent,
-        plain = colors.focusSurface,
-        ring = colors.accent,
-        tint = null,
-        corner = corner,
-    )
+/** Focus on rich content: from [rest] to the lighter surface, at [corner], with no ring and no fill of the accent. */
+internal fun raisedLook(colors: VelvetColorScheme, rest: Color, corner: Dp): FocusLook =
+    FocusLook(rest = rest, restLine = Color.Transparent, focused = colors.focusSurface, tint = null, corner = corner)
 
 @Composable
 private fun PaperChoiceContent(
@@ -125,6 +123,7 @@ private fun PaperChoiceContent(
     layout: PaperPreview,
     picture: Painter?,
     tiles: ImmutableList<Painter>,
+    name: ColorProducer,
     modifier: Modifier = Modifier,
 ) {
     val colors = VelvetTheme.colors
@@ -142,7 +141,7 @@ private fun PaperChoiceContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(title, style = type.choiceTitle, color = { colors.fg }, maxLines = 1)
+            BasicText(title, style = type.choiceTitle, color = name, maxLines = 1)
             RadioMark(chosen)
         }
         BasicText(detail, style = type.choiceDetail, color = { colors.fgDim })

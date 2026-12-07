@@ -11,12 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
@@ -36,15 +34,6 @@ internal const val CARD_FOCUS_SCALE = 1.08f
 internal const val CARD_PIVOT_Y = 0.4f
 private val CardPivot = TransformOrigin(0.5f, CARD_PIVOT_Y)
 
-/** The ring around a focused card's art, in the accent: 3 dp (`box-shadow: 0 0 0 3px var(--accent)`). */
-private val CardRing = 3.dp
-
-/** The art's hairline at rest (`inset 0 0 0 1px var(--line)`). */
-private val Rim = 1.dp
-
-/** The art's shadow on the light paper is black at 14 %. */
-private const val PAPER_SHADOW_ALPHA = 0.14f
-
 /**
  * How far beyond a TV card's bounds the light of a focused card reaches: a row leaves this much unclipped room around
  * its cards, and a screen keeps it on the screen.
@@ -62,11 +51,21 @@ private const val HALO_OUT_MILLIS = 160
 /** CSS `ease`, which the light fades in and out on. */
 private val CssEase = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 
+/** What a TV card's words under its picture (its `label`) can read while drawing: the ink of its name. */
+@Stable
+public interface TvCardScope {
+    /**
+     * The card's name in [rest] at rest, turning the exact accent as the card takes focus (ADR 0020, amended
+     * 2026-12-07). It is read while drawing (`BasicText(color = nameInk(…))`), so a focus move recomposes nothing; make
+     * it once (`remember`), not on every composition.
+     */
+    public fun nameInk(rest: Color): ColorProducer
+}
+
 /**
- * TV focus on a card, the one treatment (ADR 0020, the owner's words: "the highlight should be same as the accent
- * colour selected only the tint comes from poster colors"): the card grows to [CARD_FOCUS_SCALE], its art takes a
- * [CardRing] in the accent, and its own picture, blurred and saturated, glows behind it (the Projector light,
- * [ProjectorHalo]). Nothing else on the screen dims.
+ * TV focus on a card, the one treatment (ADR 0020, amended 2026-12-07: no ring): the card grows to [CARD_FOCUS_SCALE],
+ * its own picture, blurred and saturated, glows behind it (the Projector light, [ProjectorHalo]), and its name under it
+ * turns the exact accent ([nameInk]). Nothing else on the screen dims.
  *
  * State lives in [Animatable]s that only [follow] writes and only draw, layout and graphics-layer lambdas read, so a
  * focus move recomposes nothing.
@@ -74,12 +73,11 @@ private val CssEase = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 @Stable
 internal class CardFocus(
     private val slot: CardSlot,
-    private val corner: Dp,
     private val colors: State<VelvetColorScheme>,
     artwork: State<Painter>,
     haloArt: State<HaloArt?>,
     kind: CardKind,
-) {
+) : TvCardScope {
     /** 0 at rest, 1 focused; the spring overshoots a little past 1. */
     private val grow = Animatable(0f)
     private val glow = Animatable(0f)
@@ -100,47 +98,17 @@ internal class CardFocus(
         clip = false
     }
 
-    /**
-     * On the art's box, outside its clip: the light behind it, the art's shadow on the light paper (on a dark one it
-     * would not be seen, so it is not drawn), and the ring around it.
-     */
-    val art: Modifier = Modifier.drawWithCache {
-        val ring = CardRing.toPx()
-        val stroke = Stroke(ring)
-        val radius = CornerRadius(corner.toPx() + ring / 2f)
-        val ringOrigin = Offset(-ring / 2f, -ring / 2f)
-        val ringSize = Size(size.width + ring, size.height + ring)
-        onDrawBehind {
-            val scheme = colors.value
-            val halo = glow.value
-            if (halo > 0f) {
-                with(light) { drawHalo(halo * if (scheme.isDark) HALO_OPACITY_DARK else HALO_OPACITY_LIGHT) }
-            }
-            if (!scheme.isDark) with(paperShadow) { drawShadow(PAPER_SHADOW_ALPHA, corner) }
-            val shown = grow.value.coerceIn(0f, 1f)
-            if (shown > 0f) drawRoundRect(scheme.accent, ringOrigin, ringSize, radius, stroke, alpha = shown)
+    /** On the art's box, outside its clip: the light behind it. */
+    val art: Modifier = Modifier.drawBehind {
+        val halo = glow.value
+        if (halo > 0f) {
+            with(light) { drawHalo(halo * if (colors.value.isDark) HALO_OPACITY_DARK else HALO_OPACITY_LIGHT) }
         }
     }
 
-    /**
-     * On the art, inside its clip and over the picture: its hairline at rest (`.vv-art::after`), which gives way to the
-     * ring as the card takes focus.
-     */
-    val rim: Modifier = Modifier.drawWithCache {
-        val line = Rim.toPx()
-        val stroke = Stroke(line)
-        val radius = CornerRadius(corner.toPx() - line / 2f)
-        val origin = Offset(line / 2f, line / 2f)
-        val inner = Size(size.width - line, size.height - line)
-        onDrawWithContent {
-            drawContent()
-            val rest = 1f - grow.value.coerceIn(0f, 1f)
-            if (rest > 0f) drawRoundRect(colors.value.line, origin, inner, radius, stroke, alpha = rest)
-        }
+    override fun nameInk(rest: Color): ColorProducer = ColorProducer {
+        focusLerp(rest, colors.value.accent, grow.value)
     }
-
-    /** The art's shadow on the light paper (`0 6px 14px rgba(0,0,0,.14)`): one paint for the card, made once. */
-    private val paperShadow = SoftShadow(offsetX = 0.dp, offsetY = 6.dp, blur = 14.dp, spread = 0.dp)
 
     /**
      * Follows focus until cancelled: drives every animation, and has the light's picture loaded when it is first lit.
@@ -165,20 +133,14 @@ internal class CardFocus(
 
 /**
  * The focus of one card at [slot], remembered: its light reads [artwork] (or [halo], for art in graphics memory) and
- * its ring the theme's accent, both inside draw lambdas, so a new picture or a new accent redraws and never recomposes.
+ * its name the theme's accent, both inside draw lambdas, so a new picture or a new accent redraws and never recomposes.
  */
 @Composable
-internal fun rememberCardFocus(
-    kind: CardKind,
-    corner: Dp,
-    artwork: Painter,
-    halo: HaloArt?,
-    slot: CardSlot,
-): CardFocus {
+internal fun rememberCardFocus(kind: CardKind, artwork: Painter, halo: HaloArt?, slot: CardSlot): CardFocus {
     val colors = rememberUpdatedState(VelvetTheme.colors)
     val currentArtwork = rememberUpdatedState(artwork)
     val currentHalo = rememberUpdatedState(halo)
-    val focus = remember(kind, corner, slot) { CardFocus(slot, corner, colors, currentArtwork, currentHalo, kind) }
+    val focus = remember(kind, slot) { CardFocus(slot, colors, currentArtwork, currentHalo, kind) }
     LaunchedEffect(focus) { focus.follow() }
     return focus
 }

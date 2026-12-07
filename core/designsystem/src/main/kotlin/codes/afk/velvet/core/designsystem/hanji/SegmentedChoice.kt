@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -32,6 +33,7 @@ import codes.afk.velvet.core.designsystem.focus.FocusLook
 import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.pressable
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -64,15 +66,18 @@ public fun SegmentedChoice(
                 .testTag("segment:$index"),
             contentAlignment = Alignment.Center,
         ) {
-            SegmentLabel(options[index], index == chosen, size)
+            val colors = VelvetTheme.colors
+            val ink = colors.segmentInk(index == chosen)
+            SegmentLabel(options[index], remember(ink) { ColorProducer { ink } }, size)
         }
     }
 }
 
 /**
  * The same on TV: each segment takes D-pad focus (Left and Right move along, OK chooses with [onChoose]). Focus is the
- * one TV treatment with no picture to take a colour from: the segment grows a little and takes the accent's ring, on
- * the lighter surface unless it is the chosen one, whose tint stays. Focus coming into it lands on the chosen segment.
+ * one TV treatment for a control (ADR 0020, amended 2026-12-07): the segment grows a little and fills with the exact
+ * accent, its word in the scheme's `onAccentFocus`; the chosen one keeps its tint while focus is elsewhere. Focus
+ * coming into it lands on the chosen segment.
  */
 @Composable
 public fun TvSegmentedChoice(
@@ -96,8 +101,7 @@ public fun TvSegmentedChoice(
                 FocusLook(
                     rest = Color.Transparent,
                     restLine = Color.Transparent,
-                    plain = if (isChosen) Color.Transparent else colors.focusSurface,
-                    ring = colors.accent,
+                    focused = colors.accent,
                     tint = null,
                 ),
             progress = progress,
@@ -108,22 +112,27 @@ public fun TvSegmentedChoice(
                     .testTag("segment:$index"),
         ) {
             Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-                SegmentLabel(options[index], isChosen, size)
+                val ink =
+                    remember(colors, isChosen, progress) {
+                        progress.ink(colors.segmentInk(isChosen), colors.onAccentFocus)
+                    }
+                SegmentLabel(options[index], ink, size)
             }
         }
     }
 }
 
+/** A segment's word: the chosen one in the accent's `-text` ink, the others dim. */
+private fun VelvetColorScheme.segmentInk(chosen: Boolean): Color = if (chosen) accentText else fgDim
+
 @Composable
-private fun SegmentLabel(text: String, chosen: Boolean, size: SegmentsSize) {
-    val colors = VelvetTheme.colors
-    val ink = if (chosen) colors.accentText else colors.fgDim
+private fun SegmentLabel(text: String, ink: ColorProducer, size: SegmentsSize) {
     val type = VelvetTheme.type
     BasicText(
         text,
         Modifier.padding(horizontal = size.padding),
         style = if (size == SegmentsSize.Small) type.segmentSmall else type.segment,
-        color = { ink },
+        color = ink,
         maxLines = 1,
     )
 }

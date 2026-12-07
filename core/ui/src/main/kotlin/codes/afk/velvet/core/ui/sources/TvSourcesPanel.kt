@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.hanji.SegmentsSize
 import codes.afk.velvet.core.designsystem.hanji.TvFocusRow
+import codes.afk.velvet.core.designsystem.hanji.TvRowFocus
 import codes.afk.velvet.core.designsystem.hanji.TvSegmentedChoice
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvPanelEnd
@@ -45,7 +46,7 @@ import kotlinx.collections.immutable.toImmutableList
 // The TV mock's `.panel` (`tv-sources`): the subtitle 3 under the title; the filters 14 under it and 8 over the first
 // release; a release 12 over and 13 under its words and 14 to either side, reaching 14 past the panel's words, its file
 // name 6 and its status 8 under what is above them. 4 of the 8 over the first release are inside the list, so a focused
-// row's ring there is never cut by the list's edge, which clips.
+// row, which grows a little, is never cut there by the list's edge, which clips.
 private val SubTop = 3.dp
 private val FiltersTop = 14.dp
 private val RingRoom = 4.dp
@@ -68,10 +69,11 @@ public class TvSourcesActions(
 
 /**
  * The sources in the TV's panel (a `TvSidePanel`), the TV mock's `tv-sources`: "Sources", what they are for and how
- * many, the resolutions with their counts, and the releases, each a row that takes the accent's ring and the title's
- * colour (`ProvideTitleTint`) in focus. [entry] is the requester of where focus enters: the release in the card (Play's
- * pick, or the one playing), else the first. While the panel is [open] focus follows what it shows: from the spinner to
- * the releases as they arrive, or to Try again.
+ * many, the resolutions with their counts, and the releases, each a row of rich content that rises onto the lighter
+ * surface in focus, its tags and size turning the exact accent, under a glow of the title's colour
+ * (`ProvideTitleTint`). [entry] is the requester of where focus enters: the release in the card (Play's pick, or the
+ * one playing), else the first. While the panel is [open] focus follows what it shows: from the spinner to the releases
+ * as they arrive, or to Try again.
  */
 @Composable
 public fun TvSourcesPanel(
@@ -176,6 +178,7 @@ private fun ColumnScope.FoundList(found: SourcesContent.Found, entry: FocusReque
                 Modifier.fillMaxWidth()
                     .then(if (row.key == enters) Modifier.focusRequester(entry) else Modifier)
                     .testTag("source:${row.key}"),
+                focus = TvRowFocus.Raise,
             ) { inks ->
                 SourceWords(
                     row,
@@ -206,7 +209,7 @@ private class KeepRoom(private val room: Float) : BringIntoViewSpec {
 }
 
 // A title offered in every resolution has more filters than the panel is wide: they scroll, and focus brings each into
-// view with the panel's side beyond it (inside the scroll), so a segment's ring is never cut at the panel's edge.
+// view with the panel's side beyond it (inside the scroll), so a grown segment is never cut at the panel's edge.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TvFilters(found: SourcesContent.Found, onFilter: (SourceFilter) -> Unit) {

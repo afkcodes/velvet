@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
@@ -33,8 +34,6 @@ import kotlinx.coroutines.launch
 /** A focused button, pill or segment grows to this (`.tv-focus.hj-btn`, 1.06). */
 public const val TV_FOCUS_SCALE: Float = 1.06f
 
-/** The ring a focused control takes in the accent: 2 dp outside its edge (`box-shadow: 0 0 0 2px var(--accent)`). */
-private val Ring = 2.dp
 private val Hairline = 1.dp
 
 /** Hanji's snappy spring (damping 28, stiffness 380, mass 1): a ratio of .72, a small overshoot. */
@@ -62,38 +61,49 @@ public class TvFocusProgress {
     /** Read in draw, layout or graphics-layer lambdas only. */
     public val value: Float
         get() = animatable.value
+
+    /**
+     * Words' ink: [rest] at rest, turning to [focused] (exactly, once focus has come) as focus comes; read while
+     * drawing, so a focus move recomposes nothing. Make it once (`remember`), not on every composition.
+     */
+    public fun ink(rest: Color, focused: Color): ColorProducer = ColorProducer { focusLerp(rest, focused, value) }
 }
 
 /**
- * What a TV control looks like at rest and in focus, the one treatment (ADR 0020): it grows to [scale] and takes a ring
- * in [ring] (the accent). Its fill goes from [rest] (and its [restLine] hairline, over a picture) to the title's colour
- * where it may take one ([tint]), and otherwise to [plain]: the lighter surface where there is no picture. A row takes
- * the title's colour mixed into its surface instead ([tintMix]: the colour's share, over [ground]) under a softer glow
- * ([glow], the glow's strength). [corner] is its corner radius, or null for a pill or a circle. Two looks are the same
- * when their values are and their [tint] is the same holder ([TitleTint] is known by identity: its colour may come
- * later).
+ * What a TV control looks like at rest and in focus, the one treatment (ADR 0020, amended 2026-12-07: no ring): it
+ * grows to [scale] and its fill goes from [rest] (and its [restLine] hairline, over a picture) to [focused]: the exact
+ * accent for a control of words, the lighter surface for rich content, nothing for a picture. Behind it, a glow of the
+ * title's colour where it has one ([tint]) at [glow] strength, else Hanji's paper shadow on the light paper and nothing
+ * on the dark ones; a [glow] of 0 draws neither (for what has no fill of its own). [corner] is its corner radius, or
+ * null for a pill or a circle. Two looks are the same when their values are and their [tint] is the same holder
+ * ([TitleTint] is known by identity: its colour may come later).
  */
 @Stable
 internal data class FocusLook(
     val rest: Color,
     val restLine: Color,
-    val plain: Color,
-    val ring: Color,
+    val focused: Color,
     val tint: TitleTint?,
     val corner: Dp? = null,
     val scale: Float = TV_FOCUS_SCALE,
-    val tintMix: Float = 1f,
-    val ground: Color = Color.Transparent,
     val glow: Float = TINT_GLOW_ALPHA,
-) {
-    /** The fill in focus on the title's [color]: the colour itself, or for a row mixed into its [ground]. */
-    fun tinted(color: Color): Color = if (tintMix >= 1f) color else lerp(ground, color, tintMix)
-}
+)
 
 /**
- * TV focus for a control whose focus [interactions] reports (a tv-material `Surface`'s source): [look]'s fill, growth,
- * ring and glow, drawn behind its content and outside its bounds, animated by [progress]. Put it outside the surface's
- * own modifiers so its clip does not cut the ring or the glow.
+ * From [rest] at 0 to [focused] at 1 (a focus's progress, which may overshoot): each end exactly, so what has focus
+ * shows the exact accent and not a colour rounded through [lerp]'s Oklab; between the ends, [lerp]'s mix.
+ */
+internal fun focusLerp(rest: Color, focused: Color, fraction: Float): Color =
+    when {
+        fraction <= 0f -> rest
+        fraction >= 1f -> focused
+        else -> lerp(rest, focused, fraction)
+    }
+
+/**
+ * TV focus for a control whose focus [interactions] reports (a tv-material `Surface`'s source): [look]'s fill, growth
+ * and glow, drawn behind its content and outside its bounds, animated by [progress]. Put it outside the surface's own
+ * modifiers so its clip does not cut the glow.
  */
 internal fun Modifier.tvFocus(interactions: InteractionSource, progress: TvFocusProgress, look: FocusLook): Modifier =
     this then TvFocusElement(interactions, progress, look)
@@ -163,20 +173,20 @@ private class TvFocusNode(
 
     override fun ContentDrawScope.draw() {
         val shown = progress.value.coerceIn(0f, 1f)
-        val tint = look.tint?.color?.takeIf { it.isSpecified }
         val corner = look.corner?.toPx() ?: (size.minDimension / 2f)
-        if (shown > 0f) drawGlow(tint, corner, shown)
-        val fill = lerp(look.rest, if (tint != null) look.tinted(tint) else look.plain, shown)
+        if (shown > 0f) drawGlow(corner, shown)
+        val fill = focusLerp(look.rest, look.focused, shown)
         if (fill.alpha > 0f) drawRoundRect(fill, cornerRadius = CornerRadius(corner))
         if (shown < 1f) drawHairline(look.restLine, corner, 1f - shown)
-        if (shown > 0f) drawRing(look.ring, corner, shown)
         drawContent()
     }
 
     /**
      * On the title's colour, a glow of it; with none, a soft shadow on the light paper and nothing on the dark ones.
      */
-    private fun ContentDrawScope.drawGlow(tint: Color?, corner: Float, shown: Float) {
+    private fun ContentDrawScope.drawGlow(corner: Float, shown: Float) {
+        if (look.glow <= 0f) return
+        val tint = look.tint?.color?.takeIf { it.isSpecified }
         val cornerDp = corner.toDp()
         if (tint != null) with(TintGlow) { drawShadow(shown * look.glow, cornerDp, color = tint) }
         else if (!currentValueOf(LocalVelvetColors).isDark) {
@@ -192,31 +202,16 @@ private class TvFocusNode(
             topLeft = Offset(half, half),
             size = Size(size.width - 2 * half, size.height - 2 * half),
             cornerRadius = CornerRadius((corner - half).coerceAtLeast(0f)),
-            style = strokes().hairline,
+            style = hairline(),
             alpha = alpha,
         )
     }
 
-    private fun ContentDrawScope.drawRing(color: Color, corner: Float, alpha: Float) {
-        val half = Ring.toPx() / 2f
-        drawRoundRect(
-            color,
-            topLeft = Offset(-half, -half),
-            size = Size(size.width + 2 * half, size.height + 2 * half),
-            cornerRadius = CornerRadius(corner + half),
-            style = strokes().ring,
-            alpha = alpha,
-        )
+    /** The hairline's stroke, made once for the screen's density: nothing is allocated while focus animates. */
+    private fun ContentDrawScope.hairline(): Stroke {
+        val width = Hairline.toPx()
+        return made?.takeIf { it.width == width } ?: Stroke(width).also { made = it }
     }
 
-    /** The two strokes, made once for the screen's density: nothing is allocated while focus animates. */
-    private fun ContentDrawScope.strokes(): Strokes =
-        made?.takeIf { it.density == density }
-            ?: Strokes(density, Stroke(Ring.toPx()), Stroke(Hairline.toPx())).also {
-                made = it
-            }
-
-    private var made: Strokes? = null
-
-    private class Strokes(val density: Float, val ring: Stroke, val hairline: Stroke)
+    private var made: Stroke? = null
 }

@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.home.ui.tv
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -89,8 +90,8 @@ private fun HomeTvContent(
     val look = remember(colors) { homeStageLook(colors.stage.bg, straight = !colors.isDark) }
     val backdrop = if (loaded != null) state.hero?.backdrop else null
     ProvideTitleTint(rememberTitleTint(backdrop, null)) {
-        // No ground under the stage or the rows: the window's own is the frame's clear.
-        Box(modifier.fillMaxSize().testTag("screen:home")) {
+        // The page's paper under the stage and the rows: one colour over the whole screen, the frame's clear.
+        Box(modifier.fillMaxSize().background(colors.bg).testTag("screen:home")) {
             if (loaded != null) {
                 StageTheme {
                     TvBackdrop(backdrop, look)

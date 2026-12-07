@@ -51,9 +51,16 @@ internal object LibrarySamples {
         sort: LibrarySort = list.sorts().first(),
     ) = LibraryUiState(list, filter, sort, counts, LibraryContent.Loaded(posters.toImmutableList()))
 
-    private fun card(id: String, name: String, label: String, fraction: Float, type: ContentType) =
+    private fun card(
+        id: String,
+        name: String,
+        label: String,
+        fraction: Float,
+        type: ContentType,
+        episode: String = "2:3",
+    ) =
         ContinueCardModel(
-            videoId = if (type == ContentType.Series) "$id:2:3" else id,
+            videoId = if (type == ContentType.Series) "$id:$episode" else id,
             titleId = id,
             type = type,
             name = name,
@@ -68,7 +75,7 @@ internal object LibrarySamples {
     val cards =
         persistentListOf(
             card("tt1", "Slow Current", "S2 · E3 · 31 min left", .37f, ContentType.Series),
-            card("tt3", "The Night Desk", "S3 · E4 · 18 min left", .42f, ContentType.Series),
+            card("tt3", "The Night Desk", "S3 · E4 · 18 min left", .42f, ContentType.Series, episode = "3:4"),
             card("tt2", "Harbour Lights", "1 h 2 min left", .41f, ContentType.Movie),
         )
 

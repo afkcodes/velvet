@@ -18,7 +18,6 @@ private const val WHOLE_SCREEN = 0.9999f
 
 /** A paint's alpha when it hides what is under it. */
 private const val OPAQUE = 255
-private const val NONE_UNSEEN = Int.MAX_VALUE
 
 /**
  * What one frame of a view asks of a GPU that fills pixels slowly, as near as a test can tell without one: how many
@@ -34,8 +33,7 @@ private const val NONE_UNSEEN = Int.MAX_VALUE
  * apart, as [clears].
  *
  * Drawn in software (a test has no GPU), every graphics layer with an alpha below 1 is a buffer here, even one a device
- * draws straight onto the screen (`CompositingStrategy.ModulateAlpha`): a device makes no more buffers than this. One
- * at no alpha is none, and nothing drawn in it is painted: a device skips it.
+ * draws straight onto the screen (`CompositingStrategy.ModulateAlpha`): a device makes no more buffers than this.
  */
 public data class FrameCost(
     val screens: Float,
@@ -55,21 +53,12 @@ public fun View.frameCost(): FrameCost {
     return canvas.tally.cost()
 }
 
-/**
- * A software canvas that paints as any other and keeps a [tally] of what it painted, and where. A layer at no alpha (a
- * glyph faded out, say) is counted as nothing, neither a buffer nor what is drawn in it: a device does not draw a
- * render node whose alpha is none.
- */
+/** A software canvas that paints as any other and keeps a [tally] of what it painted, and where. */
 private class CountingCanvas(bitmap: Bitmap) : Canvas(bitmap) {
     val tally = Tally(this, bitmap.width.toFloat(), bitmap.height.toFloat())
 
-    /** The save count under the outermost layer at no alpha, while one is open: what is drawn in it is not seen. */
-    private var unseenFrom = NONE_UNSEEN
-    private val seen: Boolean
-        get() = unseenFrom == NONE_UNSEEN
-
     override fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint) {
-        if (seen) tally.painted(left, top, right, bottom, paint, solid = true)
+        tally.painted(left, top, right, bottom, paint, solid = true)
         super.drawRect(left, top, right, bottom, paint)
     }
 
@@ -82,54 +71,38 @@ private class CountingCanvas(bitmap: Bitmap) : Canvas(bitmap) {
         ry: Float,
         paint: Paint,
     ) {
-        if (seen) tally.painted(left, top, right, bottom, paint)
+        tally.painted(left, top, right, bottom, paint)
         super.drawRoundRect(left, top, right, bottom, rx, ry, paint)
     }
 
     override fun drawPath(path: Path, paint: Paint) {
         val area = RectF()
         @Suppress("DEPRECATION") path.computeBounds(area, true)
-        if (seen) tally.painted(area.left, area.top, area.right, area.bottom, paint)
+        tally.painted(area.left, area.top, area.right, area.bottom, paint)
         super.drawPath(path, paint)
     }
 
     override fun drawBitmap(bitmap: Bitmap, left: Float, top: Float, paint: Paint?) {
-        if (seen) tally.painted(left, top, left + bitmap.width, top + bitmap.height, paint)
+        tally.painted(left, top, left + bitmap.width, top + bitmap.height, paint)
         super.drawBitmap(bitmap, left, top, paint)
     }
 
     override fun drawBitmap(bitmap: Bitmap, src: Rect?, dst: Rect, paint: Paint?) {
-        if (seen) tally.painted(dst.left.toFloat(), dst.top.toFloat(), dst.right.toFloat(), dst.bottom.toFloat(), paint)
+        tally.painted(dst.left.toFloat(), dst.top.toFloat(), dst.right.toFloat(), dst.bottom.toFloat(), paint)
         super.drawBitmap(bitmap, src, dst, paint)
     }
 
     // A graphics layer drawn in software, with an alpha, a colour filter or offscreen compositing.
-    override fun saveLayer(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?): Int =
-        layer(left, top, right, bottom, paint, super.saveLayer(left, top, right, bottom, paint))
+    override fun saveLayer(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?): Int {
+        tally.buffered(left, top, right, bottom)
+        return super.saveLayer(left, top, right, bottom, paint)
+    }
 
     @Deprecated("The platform deprecates it, but Compose's own `Canvas.saveLayer` still calls it.")
     @Suppress("DEPRECATION") // Counted as long as Compose calls it: a painter drawn at an alpha it cannot take itself.
-    override fun saveLayer(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?, saveFlags: Int): Int =
-        layer(left, top, right, bottom, paint, super.saveLayer(left, top, right, bottom, paint, saveFlags))
-
-    /** A layer was opened at [under] (the save count before it): a buffer, unless at no alpha or inside one that is. */
-    private fun layer(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?, under: Int): Int {
-        when {
-            !seen -> Unit
-            paint != null && paint.alpha == 0 -> unseenFrom = under
-            else -> tally.buffered(left, top, right, bottom)
-        }
-        return under
-    }
-
-    override fun restore() {
-        super.restore()
-        if (saveCount <= unseenFrom) unseenFrom = NONE_UNSEEN
-    }
-
-    override fun restoreToCount(saveCount: Int) {
-        super.restoreToCount(saveCount)
-        if (saveCount <= unseenFrom) unseenFrom = NONE_UNSEEN
+    override fun saveLayer(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?, saveFlags: Int): Int {
+        tally.buffered(left, top, right, bottom)
+        return super.saveLayer(left, top, right, bottom, paint, saveFlags)
     }
 }
 
@@ -167,12 +140,13 @@ private class Tally(private val canvas: Canvas, width: Float, height: Float) {
      * The share of the box an outline in [paint] paints: its ring, as long as the box goes round, as wide as its line.
      */
     private fun ringShare(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?): Float {
-        if (paint?.style != Paint.Style.STROKE) return 1f
         val width = right - left
         val height = bottom - top
-        if (width <= 0f || height <= 0f) return 0f
-        val line = paint.strokeWidth.coerceAtLeast(1f)
-        return (2f * (width + height) * line / (width * height)).coerceAtMost(1f)
+        return when {
+            paint == null || paint.style != Paint.Style.STROKE -> 1f
+            width <= 0f || height <= 0f -> 0f
+            else -> (2f * (width + height) * paint.strokeWidth.coerceAtLeast(1f) / (width * height)).coerceAtMost(1f)
+        }
     }
 
     private fun Paint.isOneOpaqueColour(): Boolean =

@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -20,9 +21,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /**
- * The colour a title lends what has focus on its page (ADR 0020): a focused TV button fills with it. The ring stays the
- * viewer's accent; only the tint is the title's. [color] is [Color.Unspecified] while it is unknown (or the picture has
- * nothing vivid), and focus then falls back to the ring on a lighter surface, with no accent in the fill.
+ * The colour a title lends what has focus on its page (ADR 0020, amended 2026-12-07): a focused TV button or row glows
+ * with it behind its fill, which is always the viewer's exact accent; only the glow is the title's. [color] is
+ * [Color.Unspecified] while it is unknown (or the picture has nothing vivid), and focus then has no glow (Hanji's paper
+ * shadow on the light paper).
  *
  * Read [color] while drawing: a screen keeps one tint and its colour changes as its title does, which redraws the
  * buttons that use it and recomposes nothing.
@@ -70,7 +72,7 @@ public fun keepTitleTint(key: String, picture: Bitmap) {
     TitleTints.keep(key, picture)
 }
 
-/** Gives the buttons in [content] the colour of [tint]'s title to fill with when they have focus. */
+/** Gives the buttons and rows in [content] the colour of [tint]'s title to glow with when they have focus. */
 @Composable
 public fun ProvideTitleTint(tint: TitleTint?, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalTitleTint provides tint, content = content)
@@ -112,7 +114,7 @@ internal object TitleTints {
 
     /** Takes [key]'s colour from [picture], read in software, on the calling thread, and keeps it. */
     fun keep(key: String, picture: Bitmap) {
-        val small = Bitmap.createScaledBitmap(picture, WIDTH_PX, HEIGHT_PX, true)
+        val small = picture.scale(WIDTH_PX, HEIGHT_PX)
         val pixels = IntArray(WIDTH_PX * HEIGHT_PX)
         small.getPixels(pixels, 0, WIDTH_PX, 0, 0, WIDTH_PX, HEIGHT_PX)
         if (small !== picture) small.recycle()

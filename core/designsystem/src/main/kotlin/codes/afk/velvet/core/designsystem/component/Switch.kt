@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.focus.focusLerp
+import codes.afk.velvet.core.designsystem.hanji.TvRowInks
 import codes.afk.velvet.core.designsystem.motion.Css
 import codes.afk.velvet.core.designsystem.motion.rememberEased
 import codes.afk.velvet.core.designsystem.phone.PressSource
@@ -60,6 +62,8 @@ public enum class SwitchSize(internal val width: Dp, internal val height: Dp, in
  * the quiet ink; on, the accent with a knob in the ink that reads on it. The knob travels on a clamped spring, the
  * colours turn over 180 ms, and while its row is pressed ([press]) the knob stretches toward where it would go, an on
  * knob keeping its right edge. All of it is read while drawing: a change redraws it and recomposes nothing per frame.
+ * In a TV row of words, pass the row's [inks]: as the row fills with the accent, an on switch turns inside out (a track
+ * in the label's ink, a knob in the accent) so it does not vanish into the fill.
  *
  * It takes no touches of its own: a switch is pressed through the row that names it.
  */
@@ -69,6 +73,7 @@ public fun VelvetSwitch(
     modifier: Modifier = Modifier,
     press: PressSource? = null,
     size: SwitchSize = SwitchSize.Small,
+    inks: TvRowInks? = null,
 ) {
     var pressed by remember { mutableStateOf(false) }
     if (press != null) {
@@ -95,7 +100,10 @@ public fun VelvetSwitch(
                 val reach = size.travel.toPx()
                 onDrawBehind {
                     val turned = ink.value
-                    drawRoundRect(lerp(colors.surface2, colors.accent, turned), cornerRadius = corner)
+                    val lit = inks?.turned?.invoke() ?: 0f
+                    val onTrack = if (inks == null) colors.accent else focusLerp(colors.accent, inks.onFill, lit)
+                    val onKnob = if (inks == null) colors.onAccent else focusLerp(colors.onAccent, colors.accent, lit)
+                    drawRoundRect(lerp(colors.surface2, onTrack, turned), cornerRadius = corner)
                     if (turned < 1f) {
                         drawRoundRect(
                             colors.line,
@@ -110,7 +118,7 @@ public fun VelvetSwitch(
                     // An on knob grows leftward: its right edge stays where the travel put it.
                     val left = pad + reach * travel.value - (width - knob) * travel.value
                     drawRoundRect(
-                        lerp(colors.fgMute, colors.onAccent, turned),
+                        lerp(colors.fgMute, onKnob, turned),
                         topLeft = Offset(left, pad),
                         size = Size(width, knob),
                         cornerRadius = CornerRadius(knob / 2f),

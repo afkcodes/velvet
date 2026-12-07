@@ -11,6 +11,7 @@ import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.HomeTab
 import codes.afk.velvet.feature.home.HomeUiState
 import codes.afk.velvet.feature.home.RowUi
+import codes.afk.velvet.feature.home.factsOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -132,6 +133,7 @@ internal object HomeSamples {
                     "and the people who want the lamp dark.",
             timeLeft = null,
             badges = persistentListOf("4K", "Dolby Vision", "Atmos", "CC"),
+            facts = factsOf("2026", "2 h 53 min", "Action, Adventure", "8.4"),
         )
 
     /** The phone's pager takes the first two rows in turn: #1 of each, then #2 of each. */

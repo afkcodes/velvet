@@ -9,8 +9,9 @@ import androidx.compose.ui.graphics.Color
  *
  * A scheme is made once per paper and accent ([of]) and kept, so changing either swaps one object and nothing is
  * computed while drawing. Its words: [fg] on [bg] is the ink, [fgDim] secondary words (4.5:1 on every surface),
- * [fgMute] what may be quieter still (3:1: glyphs, disabled). The accent marks only the TV focus ring, what is chosen
- * ([accentSoft] fill, [accentText] label) and progress ([accent]); status keeps its own colours with every accent.
+ * [fgMute] what may be quieter still (3:1: glyphs, disabled). The accent marks only TV focus (a control's solid fill,
+ * its label in [onAccentFocus]; a card's or a rich row's words), what is chosen ([accentSoft] fill, [accentText] label)
+ * and progress ([accent]); status keeps its own colours with every accent.
  */
 @Immutable
 public class VelvetColorScheme private constructor(internal val paper: Paper, internal val accentChoice: Accent) {
@@ -43,11 +44,21 @@ public class VelvetColorScheme private constructor(internal val paper: Paper, in
     /** The quietest ink: rings of a radio at rest, a grab handle. Never body text. */
     public val fgMute: Color = opaque(own.fgMute)
 
-    /** The accent's fill: progress, a chosen radio, the TV focus ring. */
+    /**
+     * The accent's fill: progress, a chosen radio, a focused TV control's solid fill and the words of a focused card or
+     * rich row, always exactly this colour (ADR 0020, amended 2026-12-07).
+     */
     public val accent: Color = opaque(accentChoice.stop(isDark))
 
     /** Words on an [accent] fill: near-black or white, whichever reads better (hanji-web #1). */
     public val onAccent: Color = opaque(ColorMath.bestInkOn(accentChoice.stop(isDark)))
+
+    /**
+     * The words and glyphs of a focused TV control on its solid [accent] fill: white wherever white reaches 3:1 on the
+     * accent, otherwise Hanji's near-black ink (ADR 0020, amended 2026-12-07). On Ink and Charcoal only Scarlet and
+     * Iris are white; on Paper, whose accents are the deep stops, every one is.
+     */
+    public val onAccentFocus: Color = opaque(ColorMath.focusInkOn(accentChoice.stop(isDark)))
 
     /** What is chosen (a tab, a season, a filter): the accent at 14 % in the ground. */
     public val accentSoft: Color = soft(accentChoice.stop(isDark))
@@ -100,8 +111,8 @@ public class VelvetColorScheme private constructor(internal val paper: Paper, in
     public val dot: Color = onScrim.copy(alpha = 0.34f)
 
     /**
-     * Where TV focus has no picture to take a colour from (Settings, menus), the lighter surface under its ring: the
-     * ink at 12 % in [surface2], opaque.
+     * What TV focus lifts rich content onto (a release in the sources, a paper to choose, a field): the lighter
+     * surface, the ink at 12 % in [surface2], opaque.
      */
     public val focusSurface: Color = opaque(ColorMath.blend(own.surface2, own.fg, FOCUS_SURFACE_INK))
 

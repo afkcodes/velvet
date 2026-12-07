@@ -34,8 +34,8 @@ import org.robolectric.annotation.Config
  * What a frame of Home on TV asks of the GPU of a television below Android 12, at 1920 x 1080: these are the pixels it
  * fills, the window's own included. At rest the stage (960 x 440 dp of the 960 x 540 screen, its picture and shades
  * baked into one opaque bitmap) is painted once and the rows and words over it; while the stage changes, the next one
- * over it. The window's background is no pass (the frame's clear), and no buffer as large as the screen is made. A
- * stage is baked once for a title, and found again when focus comes back to it.
+ * over it. The window's background and the page's paper are no pass (clears), and no buffer as large as the screen is
+ * made. A stage is baked once for a title, and found again when focus comes back to it.
  */
 @OptIn(ExperimentalTestApi::class)
 @Config(sdk = [28])
@@ -89,7 +89,7 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         val cost = frame()
         println("Home at rest: $cost")
         assertEquals("the stage is no full-screen draw: it is the screen's top 440 dp", 0, cost.fullScreenDraws)
-        assertEquals("the window's background is the frame's clear: $cost", 1, cost.clears)
+        assertEquals("the window's background and the page's paper are clears: $cost", 2, cost.clears)
         assertTrue("$cost", cost.screens <= AT_REST_SCREENS)
         assertEquals("$cost", 0, cost.layers)
     }

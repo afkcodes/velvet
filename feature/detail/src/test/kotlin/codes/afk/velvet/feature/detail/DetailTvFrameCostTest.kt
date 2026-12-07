@@ -62,10 +62,9 @@ class DetailTvFrameCostTest : TvScreenshotTest() {
             cost.fullScreenDraws,
         )
         assertEquals("$cost", 0, cost.fullScreenLayers)
-        // Only the buttons' glyphs, which cross-fade to white as focus comes: glyph-sized and drawn straight onto the
-        // screen (`CompositingStrategy.ModulateAlpha`), which a software canvas counts as buffers and a device does
-        // not.
-        assertTrue("$cost", cost.layers <= GLYPH_LAYERS)
+        // Not even for the buttons' glyphs, which cross-fade to the label's ink as focus comes: each glyph's picture
+        // is drawn twice at an alpha, straight onto the screen.
+        assertEquals("$cost", 0, cost.layers)
         assertTrue("$cost", cost.screens <= AT_REST_SCREENS)
     }
 
@@ -90,8 +89,5 @@ class DetailTvFrameCostTest : TvScreenshotTest() {
 
         /** The page under it, the dim over the whole screen and the panel (430 of 960 wide) with its rows. */
         const val PANEL_SCREENS = 3.2f
-
-        /** Two glyphs each for Sources, Play and "⋯" (My List's is solid, and does not cross-fade). */
-        const val GLYPH_LAYERS = 6
     }
 }

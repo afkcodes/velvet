@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.CardKind
@@ -36,7 +37,18 @@ public fun TvContinueCard(
         kind = CardKind.Wide,
         onLongClick = onLongClick,
         halo = rememberHaloArt(model.artwork),
-        label = { CardLines(model.name, model.label.ifEmpty { null }, progress = model.fraction, lineTop = TvLineTop) },
+        label = {
+            // The name turns the exact accent as the card takes focus, read while drawing.
+            val fg = VelvetTheme.colors.fg
+            val name = remember(this, fg) { nameInk(fg) }
+            CardLines(
+                model.name,
+                model.label.ifEmpty { null },
+                progress = model.fraction,
+                lineTop = TvLineTop,
+                titleInk = name,
+            )
+        },
     )
 }
 

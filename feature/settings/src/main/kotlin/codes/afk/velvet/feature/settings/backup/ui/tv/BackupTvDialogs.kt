@@ -244,8 +244,8 @@ private fun FolderDialog(
                         onClick = { onChoose(backup.document) },
                         modifier =
                             first.fillMaxWidth().rowLine(VelvetTheme.colors).testTag("backup:in-folder:${backup.name}"),
-                    ) {
-                        RowContent(SettingsRow.Value(backup.document, backup.name, backup.at, ""))
+                    ) { inks ->
+                        RowContent(SettingsRow.Value(backup.document, backup.name, backup.at, ""), inks)
                     }
                 }
             }

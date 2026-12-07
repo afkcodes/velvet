@@ -188,17 +188,19 @@ a change of its own, verified on the Fire TV.
 
 - Use `androidx.tv.material3` primitives (`Surface`, `Card`, `Button`) for anything focusable on
   TV: they bring D-pad focus, click and long-press handling. Never mobile `material3` on TV.
-- Visuals come from Velvet: focus is the design system's one treatment (ADR 0020), never
+- Visuals come from Velvet: focus is the design system's one treatment (ADR 0020, amended 2026-12-07), never
   tv-material's: set its `border`, `glow` and `scale` to none and use Velvet's components (`TvPillButton`,
-  `TvCircleButton`, `TvCard`, …), which grow, ring in the accent and take the title's colour (`ProvideTitleTint`) in
-  draw, so moving focus recomposes nothing.
+  `TvCircleButton`, `TvListRow`, `TvFocusRow`, `TvCard`, …), which grow, fill with the exact accent (controls) or turn
+  their words the exact accent (cards, rich rows) and glow with the title's colour (`ProvideTitleTint`) in draw, so
+  moving focus recomposes nothing. Words inside a focusable row take its `TvRowInks`, a card's name its
+  `TvCardScope.nameInk`.
 - Every `LazyRow` and grid gets `Modifier.focusRestorer()`. Initial focus is requested explicitly
   per screen. No focus traps: every screen is fully reachable with the four arrows, OK, long-press
   OK and Back, and Back always leaves the screen.
 - Overscan-safe padding (48 dp horizontal, 24 dp vertical at the root); long text constrained to
   600 dp.
 - A focused card grows about the middle of its width and 40 % of its height (the mock's `transform-origin`) and
-  never overlaps headings, labels or neighbours. Rings, glows and shadows are never clipped by a container: rows and
+  never overlaps headings, labels or neighbours. Glows, lights and shadows are never clipped by a container: rows and
   screens leave `CardLightReach` around cards.
 - Interactions are tested with key events (`performKeyInput { pressKey(Key.DirectionRight) }`),
   not touch.
@@ -222,8 +224,8 @@ a change of its own, verified on the Fire TV.
 - Colours, type, shapes, spacing, motion and icons come only from `:core:designsystem`. No raw
   hex colours, `dp` literals for spacing, font files or icon imports in feature modules.
 - Tokens are Hanji's (ADR 0020): the paper (Ink, Charcoal or Paper) and the accent come from the
-  user's settings through `VelvetTheme`; nothing hard-codes either. The accent marks only the TV focus
-  ring, what is chosen and progress; status keeps its own colours with every accent.
+  user's settings through `VelvetTheme`; nothing hard-codes either. The accent marks only TV focus, what
+  is chosen and progress; status keeps its own colours with every accent.
 - Icons: Hanji's, through one icon API (`VelvetIcon` drawing a `VelvetGlyph`), the outline glyph at rest
   and the solid glyph when active (current, saved, pressed, focused); Play, Pause and the marks that state
   a fact (star, bolt, watched) always solid; the 10-second jumps outline at rest, as the player mocks draw
@@ -232,8 +234,11 @@ a change of its own, verified on the Fire TV.
   `tools/generate-hanji-icons.py`, never hand-copied; a new glyph is a `VelvetGlyph` entry and a run of
   the script. Velvet's own marks (the Velvet mark, the TMDB logo) stay as they are.
 - Buttons are pills; icon-only buttons are circles. Art uses Hanji's small radius.
-- TV focus: the element grows, takes a ring in the accent, and its fill or glow comes from the title's own
-  picture (colour picked off the main thread, cached); with no picture, the ring on a lighter surface.
+- TV focus (ADR 0020, amended 2026-12-07): no ring. A control grows and fills with the exact accent (no mix, no
+  alpha), its words and glyphs in the scheme's `onAccentFocus`, under a glow of the title's colour where it has one
+  (picked off the main thread, cached); a card or a row of rich content does not fill: it grows (a rich row onto the
+  lighter `focusSurface`) and its name or main words turn the exact accent. What is chosen and not focused keeps its
+  accent-soft fill, so focus and chosen differ.
 - No frost or live blur. Over a picture, controls carry their own dark fill; no outlined text.
 - Text contrast: at least 4.5:1 for body text and 3:1 for large text and icons, in every state,
   including dimmed ones.
@@ -431,7 +436,7 @@ Labelling rules:
 | Skill says | We do | Why |
 | --- | --- | --- |
 | Compose Preview Screenshot Testing | Roborazzi on Robolectric | TV focus states are captured after D-pad key events; preview-based screenshots can't drive focus |
-| `CardDefaults.scale(focusedScale = 1.1f)` and standard TV focus | Velvet's one focus (ADR 0020: 1.06 or 1.08, a ring in the accent, the title's colour) drawn by the design system over tv-material's `Surface` | The owner's design: the accent marks focus, the title lends the tint |
+| `CardDefaults.scale(focusedScale = 1.1f)` and standard TV focus | Velvet's one focus (ADR 0020, amended 2026-12-07: 1.06 or 1.08, a solid fill of the exact accent or words in it, the title's colour as a glow) drawn by the design system over tv-material's `Surface` | The owner's design: the accent marks focus, the title lends the glow |
 | No `AndroidView` in Compose screens | Allowed only inside `:core:playback`, for libmpv's `SurfaceView` (phase 4) | libmpv renders to a `SurfaceView`; features still see only Compose |
 
 ## Definition of done

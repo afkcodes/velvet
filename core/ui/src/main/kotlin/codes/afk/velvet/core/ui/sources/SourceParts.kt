@@ -1,7 +1,6 @@
 package codes.afk.velvet.core.ui.sources
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -14,8 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +76,7 @@ internal fun SourceWords(row: SourceRowUi, inks: SourceInks, gaps: SourceGaps, m
     }
 }
 
-/** `.k`: why a release stands apart, in small capitals, and the playing one's tick in the accent. */
+/** `.k`: why a release stands apart, in small capitals, and the playing one's tick in the accent, focused or not. */
 @Composable
 private fun SourceEyebrow(card: SourceCard, inks: SourceInks, modifier: Modifier = Modifier) {
     val words =
@@ -95,24 +92,9 @@ private fun SourceEyebrow(card: SourceCard, inks: SourceInks, modifier: Modifier
             color = inks.dim,
             maxLines = 1,
         )
-        if (card == SourceCard.PlayingNow) Tick(inks.turned)
-    }
-}
-
-/** The tick in the accent, turning white ([turned] of the way) on a focused row's colour: two glyphs, cross-faded. */
-@Composable
-private fun Tick(turned: () -> Float) {
-    Box(Modifier.size(TickSize)) {
-        VelvetIcon(VelvetGlyph.Check, null, Modifier.matchParentSize(), tint = VelvetTheme.colors.accent)
-        VelvetIcon(
-            VelvetGlyph.Check,
-            null,
-            Modifier.matchParentSize().graphicsLayer {
-                alpha = turned()
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            },
-            tint = Color.White,
-        )
+        if (card == SourceCard.PlayingNow) {
+            VelvetIcon(VelvetGlyph.Check, null, Modifier.size(TickSize), tint = VelvetTheme.colors.accent)
+        }
     }
 }
 

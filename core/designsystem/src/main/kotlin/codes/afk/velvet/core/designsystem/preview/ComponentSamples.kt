@@ -250,7 +250,7 @@ internal fun TvCardsSample(modifier: Modifier = Modifier) {
                 onClick = {},
                 modifier = Modifier.testTag("wide:$index"),
                 kind = CardKind.Wide,
-                label = { CardCaption("Severance", "S2 · E${index + FIRST_EPISODE} · 31 min left") },
+                label = { CardCaption("Severance", "S2 · E${index + FIRST_EPISODE} · 31 min left", card = this) },
             ) {
                 StillProgress(SAMPLE_PROGRESS)
             }

@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.hanji.rememberStillRowInks
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -154,8 +155,8 @@ private fun BackupRows(state: BackupUiState, create: FocusRequester, onCreate: (
         TvListRow(
             onClick = { if (idle) onCreate() },
             modifier = Modifier.fillMaxWidth().rowLine(colors).focusRequester(create).testTag("backup:create"),
-        ) {
-            RowContent(createRow)
+        ) { inks ->
+            RowContent(createRow, inks)
         }
         val restoreRow =
             SettingsRow.Value(
@@ -168,8 +169,8 @@ private fun BackupRows(state: BackupUiState, create: FocusRequester, onCreate: (
         TvListRow(
             onClick = { if (idle) onRestore() },
             modifier = Modifier.fillMaxWidth().rowLine(colors).testTag("backup:restore"),
-        ) {
-            RowContent(restoreRow)
+        ) { inks ->
+            RowContent(restoreRow, inks)
         }
     }
 }
@@ -184,7 +185,7 @@ private fun LastBackup(last: LastBackupLine) {
     Column(Modifier.fillMaxWidth().testTag("backup:last")) {
         PaneEyebrow(stringResource(R.string.backup_last), Modifier.padding(bottom = EyebrowBottom))
         Box(Modifier.fillMaxWidth().outset(TvRowInset).rowLine(VelvetTheme.colors)) {
-            RowContent(SettingsRow.Value("last", last.at, detail, "", chevron = false))
+            RowContent(SettingsRow.Value("last", last.at, detail, "", chevron = false), rememberStillRowInks())
         }
     }
 }

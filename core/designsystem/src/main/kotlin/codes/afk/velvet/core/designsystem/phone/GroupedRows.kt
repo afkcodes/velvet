@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SwitchSize
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
+import codes.afk.velvet.core.designsystem.hanji.RowGlyph
+import codes.afk.velvet.core.designsystem.hanji.TvRowInks
+import codes.afk.velvet.core.designsystem.hanji.rememberStillRowInks
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -124,7 +127,8 @@ public fun GroupRow(
 
 /**
  * The end of a row that opens something or says something (the mock's `.v`): an optional colour's [swatch], the [value]
- * in the dim ink, and the chevron when the row leads somewhere.
+ * in the dim ink, and the chevron when the row leads somewhere. In a focusable TV row, pass its [inks]: the value and
+ * the chevron then turn with its focus.
  */
 @Composable
 public fun GroupValue(
@@ -132,6 +136,7 @@ public fun GroupValue(
     modifier: Modifier = Modifier,
     swatch: Color? = null,
     chevron: Boolean = true,
+    inks: TvRowInks = rememberStillRowInks(),
 ) {
     val colors = VelvetTheme.colors
     Row(
@@ -142,11 +147,11 @@ public fun GroupValue(
         Row(horizontalArrangement = Arrangement.spacedBy(ValueGap), verticalAlignment = Alignment.CenterVertically) {
             if (swatch != null) Swatch(swatch)
             if (!value.isNullOrEmpty()) {
-                BasicText(value, style = VelvetTheme.type.meta, color = { colors.fgDim }, maxLines = 1)
+                BasicText(value, style = VelvetTheme.type.meta, color = inks.dim, maxLines = 1)
             }
         }
         // The dim ink, not the quiet one: a glyph needs 3:1 on every surface a row stands on.
-        if (chevron) VelvetIcon(VelvetGlyph.ChevronRight, null, Modifier.size(ChevronSize), tint = colors.fgDim)
+        if (chevron) RowGlyph(VelvetGlyph.ChevronRight, colors.fgDim, inks, Modifier.size(ChevronSize))
     }
 }
 

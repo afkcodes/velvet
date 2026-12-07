@@ -62,7 +62,7 @@ internal class FlyerPainter {
         val p = progressOf(moved, left).coerceIn(0f, 1f)
         val look = flight.hero.look()
         val share = flight.lookShareNow(look != null, p, lookAtRest)
-        val shown = shownOf(flight, r, p).let { if (atOwnScale(flight, r)) it.onWholePixels() else it }
+        val shown = shownOf(flight, r, p)
         drawShadows(flight, shown, r.width / flight.largerWidth, left, moved)
         val overlay = recordOverlay(flight, r, overlayShare(p, fromCard = flight.picture === flight.plan.from), layers)
         // The corner's spring goes a little past a hero's none, and a path given a corner below none is empty: the
@@ -135,30 +135,19 @@ internal class FlyerPainter {
     }
 
     /**
-     * What shows of the picture at [r], [p] of the way: what the end it left shows, opening or closing to the other's.
+     * What shows of the picture at [r], [p] of the way: what the end it left shows, opening or closing to the other's;
+     * on whole pixels at the card's own size ([atOwnScale]).
      */
-    private fun shownOf(flight: Flight, r: Rect, p: Float): Rect =
-        Rect(
-            r.left + lerp(flight.fromWindow.left, flight.toWindow.left, p) * r.width,
-            r.top + lerp(flight.fromWindow.top, flight.toWindow.top, p) * r.height,
-            r.left + lerp(flight.fromWindow.right, flight.toWindow.right, p) * r.width,
-            r.top + lerp(flight.fromWindow.bottom, flight.toWindow.bottom, p) * r.height,
-        )
-
-    /**
-     * Whether the picture stands at [r] at its card's own size: it is then drawn on whole pixels, and cut there too, so
-     * its corners round as the card's own do and the swap as it lands changes no pixel.
-     */
-    private fun atOwnScale(flight: Flight, r: Rect): Boolean =
-        abs(r.width / flight.pictureInLayer.width - 1f) < OWN_SCALE
-
-    private fun Rect.onWholePixels(): Rect =
-        Rect(
-            left.roundToInt().toFloat(),
-            top.roundToInt().toFloat(),
-            right.roundToInt().toFloat(),
-            bottom.roundToInt().toFloat(),
-        )
+    private fun shownOf(flight: Flight, r: Rect, p: Float): Rect {
+        val shown =
+            Rect(
+                r.left + lerp(flight.fromWindow.left, flight.toWindow.left, p) * r.width,
+                r.top + lerp(flight.fromWindow.top, flight.toWindow.top, p) * r.height,
+                r.left + lerp(flight.fromWindow.right, flight.toWindow.right, p) * r.width,
+                r.top + lerp(flight.fromWindow.bottom, flight.toWindow.bottom, p) * r.height,
+            )
+        return if (atOwnScale(flight, r)) shown.onWholePixels() else shown
+    }
 
     /** The card's drawing, its picture ([Flight.pictureInLayer]) scaled into [r]: where it is the card's, exactly. */
     private fun DrawScope.drawPicture(flight: Flight, layer: GraphicsLayer, r: Rect) {
@@ -255,3 +244,17 @@ internal class FlyerPainter {
         }
     }
 }
+
+/**
+ * Whether the picture stands at [r] at its card's own size: it is then drawn on whole pixels, and cut there too, so its
+ * corners round as the card's own do and the swap as it lands changes no pixel.
+ */
+private fun atOwnScale(flight: Flight, r: Rect): Boolean = abs(r.width / flight.pictureInLayer.width - 1f) < OWN_SCALE
+
+private fun Rect.onWholePixels(): Rect =
+    Rect(
+        left.roundToInt().toFloat(),
+        top.roundToInt().toFloat(),
+        right.roundToInt().toFloat(),
+        bottom.roundToInt().toFloat(),
+    )

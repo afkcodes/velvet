@@ -34,9 +34,16 @@ missing from both, ask the architect.
 
 ## Rules the mocks show
 
-- The accent is the focus ring, what is chosen (accent-soft fill, `-text` label) and progress. Nothing else.
-- TV focus: grow (button 1.06, card 1.08), the accent ring (2 dp, 3 dp on a card's art), the tint from the title's own
-  picture (a button's fill; a card's glow is its own picture, blurred). No picture: the ring on a lighter surface.
+- The accent is TV focus, what is chosen (accent-soft fill, `-text` label) and progress. Nothing else.
+- TV focus (amended 2026-12-07, ADR 0020; the mocks still draw the ring and the tinted fill it replaced): no ring
+  anywhere. A control (a button, a circle, a tab, a segment, a side tab, a row of words) grows as the mocks show (1.06;
+  rows do not grow) and fills with the exact accent, its words and glyphs in `onAccentFocus` (white where white reaches
+  3:1 on the accent, else the near-black ink; values and second lines too, set apart by weight), under a glow of the
+  title's colour
+  where it has a picture (none on Ink and Charcoal without one, Hanji's paper shadow on Paper). A card grows (1.08)
+  under its own picture's light and its name turns the exact accent. A release in the sources and a paper's card grow
+  a little onto the lighter surface, their main words in the exact accent; an accent's swatch keeps its colour, its
+  name in the accent. What is chosen and not focused keeps its accent-soft fill.
 - Over a picture, controls carry their own dark (`--vv-over`, the scrim at 60 %, and a hairline). No outlined words.
 - Status keeps its colours with every accent: Ready green, Downloads first blue, warnings amber.
 - Pictures, the TV hero and the player stay dark on every paper.

@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.hanji.RowGlyph
 import codes.afk.velvet.core.designsystem.hanji.TvFocusRow
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvPanelEnd
 import codes.afk.velvet.core.designsystem.tv.TvPanelStart
@@ -54,7 +54,7 @@ internal fun ColumnScope.TvMenuPanel(title: String, items: ImmutableList<MenuIte
                     horizontalArrangement = Arrangement.spacedBy(MenuGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    VelvetIcon(item.icon, null, Modifier.size(MenuIcon), tint = colors.fgDim)
+                    RowGlyph(item.icon, colors.fgDim, inks, Modifier.size(MenuIcon))
                     BasicText(item.label, style = VelvetTheme.type.body, color = inks.fg, maxLines = 1)
                 }
             }

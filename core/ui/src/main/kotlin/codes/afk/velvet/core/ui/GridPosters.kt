@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -45,9 +46,10 @@ private val TagRise = 3.dp
 private const val FALLBACK_LINES = 4
 
 /**
- * A poster in a grid on TV, as wide as the grid makes it ([modifier]): a `TvCard` with the one TV focus (grow, the
- * accent's ring, its own picture's light), and under it an optional [caption]. OK calls [onClick], hold OK
- * [onLongClick]. A poster that is missing or fails shows [name] in its place.
+ * A poster in a grid on TV, as wide as the grid makes it ([modifier]): a `TvCard` with the one TV focus (it grows under
+ * its own picture's light), and under it an optional [caption] (its name, mostly), which turns the exact accent as the
+ * poster takes focus. OK calls [onClick], hold OK [onLongClick]. A poster that is missing or fails shows [name] in its
+ * place.
  */
 @Composable
 public fun TvGridPoster(
@@ -70,7 +72,14 @@ public fun TvGridPoster(
         onLongClick = onLongClick,
         halo = rememberHaloArt(poster),
         width = Dp.Unspecified,
-        label = caption?.let { { CardLines(it, line = null) } },
+        label =
+            caption?.let {
+                {
+                    val fg = VelvetTheme.colors.fg
+                    val words = remember(this, fg) { nameInk(fg) }
+                    CardLines(it, line = null, titleInk = words)
+                }
+            },
     ) {
         if (missing) NameInPlaceOfPicture(name)
         content()

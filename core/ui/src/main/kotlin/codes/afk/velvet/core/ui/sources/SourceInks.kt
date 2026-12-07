@@ -17,16 +17,10 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 internal const val FAKE_INK: Float = .58f
 
 /**
- * The inks a release's row is drawn in, each read while drawing: the sheet's at rest, and in a focused TV row white on
- * the title's colour, [turned] (0 to 1) of the way. [faded] is a fake's facts and name.
+ * The inks a release's row is drawn in, each read while drawing: the sheet's, and in a focused TV row its main words
+ * ([fg]: the tags and the size) turning the exact accent. [faded] is a fake's facts and name.
  */
-@Stable
-internal class SourceInks(
-    val fg: ColorProducer,
-    val dim: ColorProducer,
-    val faded: ColorProducer,
-    val turned: () -> Float,
-)
+@Stable internal class SourceInks(val fg: ColorProducer, val dim: ColorProducer, val faded: ColorProducer)
 
 /** The inks of a row on a sheet: the paper's, which do not move. */
 @Composable
@@ -34,15 +28,15 @@ internal fun rememberSheetInks(): SourceInks {
     val colors = VelvetTheme.colors
     return remember(colors) {
         val fake = colors.fake()
-        SourceInks(fg = { colors.fg }, dim = { colors.fgDim }, faded = { fake }, turned = { 0f })
+        SourceInks(fg = { colors.fg }, dim = { colors.fgDim }, faded = { fake })
     }
 }
 
-/** The inks of a TV row's [inks], which turn white as focus comes. */
+/** The inks of a raised TV row's [inks], whose main words turn the exact accent as focus comes. */
 @Composable
 internal fun rememberRowInks(inks: TvRowInks): SourceInks {
     val colors = VelvetTheme.colors
-    return remember(inks, colors) { SourceInks(inks.fg, inks.dim, inks.turn(colors.fake()), inks.turned) }
+    return remember(inks, colors) { SourceInks(inks.fg, inks.dim, inks.turn(colors.fake())) }
 }
 
 /** A fake's ink: [FAKE_INK] of the ink in the surface, mixed in sRGB. */

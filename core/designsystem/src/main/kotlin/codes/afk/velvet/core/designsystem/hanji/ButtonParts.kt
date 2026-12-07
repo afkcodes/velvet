@@ -1,8 +1,8 @@
 package codes.afk.velvet.core.designsystem.hanji
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -10,15 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorProducer
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -165,25 +166,37 @@ internal fun PillContent(
     }
 }
 
-/** A glyph's ink: [rest], and where focus changes it, [focused] cross-faded in by [progress] (0 to 1). */
+/** A glyph's ink: [rest], and where focus changes it, [focused] cross-faded in by [progress] (read while drawing). */
 internal class GlyphInk(val rest: Color, val focused: Color = rest, val progress: (() -> Float)? = null)
 
-/** A glyph in its [ink], cross-faded between two inks while focus moves when they differ. */
+/**
+ * A glyph [size] across in its [ink] (the solid glyph when [active]). Where focus changes the ink, the glyph's own
+ * cached picture is drawn twice, in each ink at alphas that follow focus: a picture drawn at an alpha needs no layer,
+ * and nothing is made while focus moves.
+ */
 @Composable
-internal fun Glyph(icon: VelvetGlyph, size: Dp, ink: GlyphInk) {
-    val progress = ink.progress
-    if (progress == null || ink.rest == ink.focused) {
-        VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(size), tint = ink.rest)
-        return
-    }
-    Box(Modifier.size(size)) {
-        VelvetIcon(icon, null, Modifier.size(size).fadeBy { 1f - progress() }, tint = ink.rest)
-        VelvetIcon(icon, null, Modifier.size(size).fadeBy(progress), tint = ink.focused)
-    }
+internal fun Glyph(icon: VelvetGlyph, size: Dp, ink: GlyphInk, active: Boolean = false) {
+    FadingGlyph(icon, ink, Modifier.size(size), active)
 }
 
-/** Drawn at [alpha] with no offscreen layer: a glyph is one shape, so nothing in it overlaps. */
-internal fun Modifier.fadeBy(alpha: () -> Float): Modifier = graphicsLayer {
-    this.alpha = alpha().coerceIn(0f, 1f)
-    compositingStrategy = CompositingStrategy.ModulateAlpha
+/** [Glyph], sized by [modifier]. */
+@Composable
+internal fun FadingGlyph(icon: VelvetGlyph, ink: GlyphInk, modifier: Modifier = Modifier, active: Boolean = false) {
+    val progress = ink.progress
+    if (progress == null || ink.rest == ink.focused) {
+        VelvetIcon(icon, contentDescription = null, modifier = modifier, active = active, tint = ink.rest)
+        return
+    }
+    val painter = rememberVectorPainter(icon.vector(active))
+    val rest = remember(ink.rest) { ColorFilter.tint(ink.rest) }
+    val focused = remember(ink.focused) { ColorFilter.tint(ink.focused) }
+    Spacer(
+        modifier.drawBehind {
+            val shown = progress().coerceIn(0f, 1f)
+            with(painter) {
+                if (shown < 1f) draw(size, alpha = 1f - shown, colorFilter = rest)
+                if (shown > 0f) draw(size, alpha = shown, colorFilter = focused)
+            }
+        }
+    )
 }

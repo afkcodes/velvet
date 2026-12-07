@@ -152,12 +152,16 @@ internal data class HeroUi(
     /** The episode Resume plays ("S1 · E4"), after the button's word; null for a film or a title not being watched. */
     val resumeCode: String? = null,
     /**
-     * The facts line: a title's year, runtime, genres and IMDb rating; an episode being watched says which, its name
-     * and what is left ("S1 · E4", "Twice Born", "38 min left").
+     * The facts line: a title's year, runtime, genres and IMDb rating ([factsOf]); an episode being watched says which,
+     * its name and what is left ("S1 · E4", "Twice Born", "38 min left"). A copy that changes the title's facts passes
+     * these again: a default is not made again by `copy`.
      */
-    val facts: ImmutableList<String> =
-        listOfNotNull(year, runtime, genres, rating?.let { "IMDb $it" }).toImmutableList(),
+    val facts: ImmutableList<String> = factsOf(year, runtime, genres, rating),
 )
+
+/** A title's facts line: its year, runtime, genres and IMDb rating, those that are known. */
+internal fun factsOf(year: String?, runtime: String?, genres: String?, rating: String?): ImmutableList<String> =
+    listOfNotNull(year, runtime, genres, rating?.let { "IMDb $it" }).toImmutableList()
 
 @Immutable
 internal data class HomeUiState(

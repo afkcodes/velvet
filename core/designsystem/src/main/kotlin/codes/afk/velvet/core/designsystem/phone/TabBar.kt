@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,9 +37,6 @@ import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.motion.rememberEased
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlinx.collections.immutable.ImmutableList
-
-/** One destination in a [TabBar]: its glyph, its name, and the tag tests find it by. */
-@Immutable public data class TabBarItem(val icon: VelvetGlyph, val label: String, val testTag: String)
 
 /**
  * How tall the tab bar is above the navigation bar (Hanji's `.vv-tabbar`: 72 with the mock's 16 dp of gesture area):
@@ -86,14 +82,14 @@ public fun TabBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, item ->
-            TabItem(item, selected = index == selectedIndex, Modifier.weight(1f)) { onSelect(index) }
+            TabItem(item, selected = index == selectedIndex, onClick = { onSelect(index) }, Modifier.weight(1f))
         }
     }
 }
 
 /** A tab: its glyph and its name, in the accent's words when chosen. */
 @Composable
-private fun TabItem(item: TabBarItem, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun TabItem(item: TabBarItem, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = VelvetTheme.colors
     val chosen = rememberEased(if (selected) 1f else 0f, INK_MS, Css.Ease)
     val ink = { lerp(colors.fgDim, colors.accentText, chosen.value.coerceIn(0f, 1f)) }
