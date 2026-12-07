@@ -5,6 +5,8 @@ import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
+import codes.afk.velvet.feature.player.Waiting
+import codes.afk.velvet.feature.player.waiting
 
 /** A moment that takes the middle of the screen and keeps the controls away (the mock's `hidectl`). */
 internal enum class Moment {
@@ -26,10 +28,11 @@ internal enum class Moment {
 
 /**
  * What the phone shows over the picture for [PlayerUiState]: whether the controls are up, which moment holds the
- * middle, whether the up-next card is there, the buffer's disc and how far the picture is dimmed. Decided in one place,
+ * middle, whether the up-next card is there, the wait's disc and how far the picture is dimmed. Decided in one place,
  * so the layers never disagree.
  *
- * @property buffering the buffer's fill while it shows on its own disc (the controls show it in play's place).
+ * @property waiting what the film waits for while it shows on its own disc: with the controls away and no moment (the
+ *   start screen says it itself); the controls show it in play's place.
  * @property pinches whether a pinch takes the film between Fit and Fill: it stands as one of them, and nothing takes
  *   the screen from it.
  */
@@ -38,7 +41,7 @@ internal data class PhoneLook(
     val controls: Boolean,
     val moment: Moment?,
     val upNext: Boolean,
-    val buffering: Int?,
+    val waiting: Waiting?,
     val dim: Float,
     val pinches: Boolean = false,
 )
@@ -50,7 +53,7 @@ private const val MOMENT_DIM = .45f
 private const val CREDITS_DIM = .4f
 
 /** In the picture-in-picture window there is the picture and its subtitles: nothing over them. */
-private val PictureInPicture = PhoneLook(false, null, upNext = false, buffering = null, dim = 0f)
+private val PictureInPicture = PhoneLook(false, null, upNext = false, waiting = null, dim = 0f)
 
 internal fun phoneLookOf(state: PlayerUiState): PhoneLook = if (state.pip) PictureInPicture else fullScreenLookOf(state)
 
@@ -59,8 +62,8 @@ private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
     val free = state.leavesTheControlsTheirPlace(moment)
     val controls = state.controlsVisible && free
     val upNext = state.upNext != null && !state.controlsVisible && free
-    val buffering = (state.playback as? PlaybackUi.Buffering)?.percent?.takeIf { !controls && moment == null }
-    return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), free && state.isFitOrFill)
+    val waiting = state.waiting.takeIf { !controls && moment == null }
+    return PhoneLook(controls, moment, upNext, waiting, dimOf(moment, upNext), free && state.isFitOrFill)
 }
 
 /** The moments whose "Choose another" opens the sources: they step away while the panel is up, as the controls do. */

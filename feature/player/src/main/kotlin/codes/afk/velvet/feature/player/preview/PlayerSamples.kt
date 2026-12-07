@@ -90,6 +90,8 @@ private object NoTransport : TransportActions, SourcesActions by NoSources {
 
     override fun onScrubEnd(positionMs: Long) = Unit
 
+    override fun onScrubCancel() = Unit
+
     override fun onResume() = Unit
 
     override fun onStartOver() = Unit
@@ -226,10 +228,10 @@ internal object PlayerSamples {
     /** The player stepped down by itself to keep playing: the notice, over the film. */
     val steppedDown = withSubtitles.copy(stepDown = StepDownUi("1080p", sameHeight = false, offered = false))
 
-    /** The step down offered, with the controls up: Up from the buttons reaches it. */
+    /** The step down offered, with the controls up: Up from the seek bar reaches it. */
     val stepDownOffer = playing.copy(stepDown = StepDownUi("1080p", sameHeight = false, offered = true))
 
-    /** The stats with the controls up: Up from the buttons reaches them, to scroll them. */
+    /** The stats with the controls up: Up from the seek bar reaches them, to scroll them. */
     val statsWithControls = statsOverlay.copy(controlsVisible = true)
     val locked = playing.copy(lock = LockUi(locked = true), controlsVisible = false)
     val resumed =

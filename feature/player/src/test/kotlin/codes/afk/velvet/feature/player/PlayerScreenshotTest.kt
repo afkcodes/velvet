@@ -343,9 +343,12 @@ class PlayerTvScreenshotTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theStepDownOfferedWithFocusOnItAfterUp() {
+    fun theStepDownOfferedWithFocusOnItAfterUpOverTheSeekBar() {
         show(PlayerSamples.stepDownOffer)
-        compose.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        compose.onRoot().performKeyInput {
+            pressKey(Key.DirectionUp)
+            pressKey(Key.DirectionUp)
+        }
         compose.waitForIdle()
         capture("tv-player-step-down-offer")
     }

@@ -98,7 +98,7 @@ class PlayerStatsTvTest : TvScreenshotTest() {
     }
 
     @Test
-    fun upFromTheButtonsReachesTheStatsAndDownScrollsThem() {
+    fun upFromTheButtonsOverTheSeekBarReachesTheStatsAndDownScrollsThem() {
         compose.setContent {
             VelvetTheme(FormFactor.Tv) {
                 PlayerTvScreen(PlayerSamples.statsWithControls, PreviewLive(), recorder.actions)
@@ -108,6 +108,8 @@ class PlayerStatsTvTest : TvScreenshotTest() {
         compose.onNodeWithTag("player:play-pause").assertIsFocused()
 
         press(Key.DirectionUp)
+        compose.onNodeWithTag("player:scrub").assertIsFocused()
+        press(Key.DirectionUp)
         panel.assertIsFocused()
         press(Key.DirectionDown)
 
@@ -116,7 +118,7 @@ class PlayerStatsTvTest : TvScreenshotTest() {
     }
 
     @Test
-    fun downPastTheEndOfTheStatsGoesBackToTheButtons() {
+    fun downPastTheEndOfTheStatsGoesBackToTheSeekBarAndTheButtons() {
         compose.setContent {
             VelvetTheme(FormFactor.Tv) {
                 PlayerTvScreen(PlayerSamples.statsWithControls, PreviewLive(), recorder.actions)
@@ -124,10 +126,13 @@ class PlayerStatsTvTest : TvScreenshotTest() {
         }
         compose.waitForIdle()
         press(Key.DirectionUp)
+        press(Key.DirectionUp)
+        panel.assertIsFocused()
 
         repeat(MORE_PRESSES_THAN_THE_STATS_TAKE) { press(Key.DirectionDown) }
 
         panel.assertIsNotFocused()
+        compose.onNodeWithTag("player:play-pause").assertIsFocused()
     }
 
     private companion object {

@@ -231,7 +231,7 @@ internal fun ResumePill(
 
 /**
  * The stats on TV: their sections under their names, each line a label and its value in DM Mono, on a panel of Hanji's
- * surface as tall as the caller's room that scrolls inside itself. It takes focus from the buttons under it (Up): then
+ * surface as tall as the caller's room that scrolls inside itself. It takes focus from the seek bar under it (Up): then
  * Up and Down scroll it, and it takes TV focus as rich content does (the lighter surface, no ring: ADR 0020, amended
  * 2026-12-07); Down past its end, Left and Right go on to the buttons, so focus is never trapped.
  */
@@ -304,8 +304,8 @@ private fun KeyEvent.scrolls(scroll: ScrollState, scrollBy: (Float) -> Unit): Bo
     return true
 }
 
-/** While the release is being resolved and the first buffer fills: "Getting ready", in a note over the film. */
+/** While the release is being resolved: "Getting ready", in a note over the film, the controls up or away. */
 @Composable
 internal fun PreparingNote(modifier: Modifier = Modifier) {
-    TvNote(stringResource(R.string.player_preparing), modifier)
+    TvNote(stringResource(R.string.player_preparing), modifier.testTag("player:preparing"))
 }

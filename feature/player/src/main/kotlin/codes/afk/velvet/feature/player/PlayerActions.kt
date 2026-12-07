@@ -57,17 +57,27 @@ internal interface SourcesActions {
     fun onAskSourcesAgain()
 }
 
-/** What the viewer can do with the playback: play, seek, choose tracks, try again, choose another release. */
+/** The seek bar held and let go: by a finger on the phone, by the remote on TV. */
 @Stable
-internal interface TransportActions : SourcesActions {
-    fun onTogglePlayPause()
-
-    fun onSeekBy(deltaMs: Long)
-
-    /** The scrub bar is being dragged: the controls stay until [onScrubEnd], which seeks to [positionMs]. */
+internal interface ScrubActions {
+    /**
+     * The scrub bar is being dragged (or moved with the remote): the controls stay until [onScrubEnd], which seeks to
+     * [positionMs], or [onScrubCancel].
+     */
     fun onScrubStart()
 
     fun onScrubEnd(positionMs: Long)
+
+    /** The scrub was let go without a seek (Back, or the remote left the bar): the film plays on where it is. */
+    fun onScrubCancel()
+}
+
+/** What the viewer can do with the playback: play, seek, choose tracks, try again, choose another release. */
+@Stable
+internal interface TransportActions : SourcesActions, ScrubActions {
+    fun onTogglePlayPause()
+
+    fun onSeekBy(deltaMs: Long)
 
     /** On the resume prompt: plays from the saved place. */
     fun onResume()

@@ -14,7 +14,7 @@ internal class TransportModel(
     private val controls: ControlsModel,
     private val picks: PickMemory,
     sources: SourcesActions,
-) : TransportActions, SourcesActions by sources {
+) : TransportActions, SourcesActions by sources, ScrubActions by ScrubModel(controller, controls) {
     private inline fun unlessLocked(action: () -> Unit) {
         if (!controls.locked) action()
     }
@@ -34,13 +34,6 @@ internal class TransportModel(
     override fun onSeekBy(deltaMs: Long) = unlessLocked {
         controls.touch()
         controller.seekBy(deltaMs)
-    }
-
-    override fun onScrubStart() = unlessLocked { controls.scrubbing(true) }
-
-    override fun onScrubEnd(positionMs: Long) = unlessLocked {
-        controller.seekTo(positionMs)
-        controls.scrubbing(false)
     }
 
     override fun onResume() = unlessLocked {
@@ -76,5 +69,26 @@ internal class TransportModel(
     override fun onChapter(jump: ChapterJump) = unlessLocked {
         chapterStartFor(jump, controller.state.value.chapters, controller.currentPositionMs())?.let(controller::seekTo)
         if (jump is ChapterJump.To) controls.onClosePanel() else controls.touch()
+    }
+}
+
+/**
+ * The seek bar held and let go, by touch or remote: while it is held the controls stay; let go, it seeks where it was
+ * held, or nowhere when the scrub was let go without one. A locked screen ignores them all.
+ */
+internal class ScrubModel(private val controller: PlayerController, private val controls: ControlsModel) :
+    ScrubActions {
+    override fun onScrubStart() {
+        if (!controls.locked) controls.scrubbing(true)
+    }
+
+    override fun onScrubEnd(positionMs: Long) {
+        if (controls.locked) return
+        controller.seekTo(positionMs)
+        controls.scrubbing(false)
+    }
+
+    override fun onScrubCancel() {
+        if (!controls.locked) controls.scrubbing(false)
     }
 }

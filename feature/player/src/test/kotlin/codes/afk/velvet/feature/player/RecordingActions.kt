@@ -49,6 +49,8 @@ internal class RecordingActions(pip: Boolean = true) {
 
                     override fun onScrubEnd(positionMs: Long) = note("scrubEnd($positionMs)")
 
+                    override fun onScrubCancel() = note("scrubCancel")
+
                     override fun onResume() = note("resume")
 
                     override fun onStartOver() = note("startOver")
