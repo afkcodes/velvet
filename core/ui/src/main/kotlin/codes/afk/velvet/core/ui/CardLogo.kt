@@ -7,6 +7,8 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -14,14 +16,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.designsystem.frost.blurRadiusFor
 import codes.afk.velvet.core.designsystem.motion.Arrives
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
+import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
@@ -43,10 +48,10 @@ internal val CardLogoRoom: Dp = ShadowSigma * 3 + ShadowDrop
 
 /**
  * A tile's logo, fitted into [maxWidth] by [maxHeight] at its own shape and drawn centred at its foot, with its soft
- * shadow; a dark logo is a light silhouette (the mock's `brightness(0) invert(1)`). Both are baked into the picture
- * once, off the main thread, by the image loader ([CardLogoBake]) and kept in its cache, so a row of cards draws one
- * bitmap each and nothing is blurred again as it scrolls. Lay it out [CardLogoRoom] bigger on every side than the
- * logo's box: the baked picture carries its shadow's room around the logo.
+ * shadow; a dark logo is light lettering (the mock's `.sil`, `brightness(0) invert(.95)`). Both are baked into the
+ * picture once, off the main thread, by the image loader ([CardLogoBake]) and kept in its cache, so a row of cards
+ * draws one bitmap each and nothing is blurred again as it scrolls. Lay it out [CardLogoRoom] bigger on every side
+ * than the logo's box: the baked picture carries its shadow's room around the logo.
  */
 @Composable
 internal fun CardLogo(
@@ -56,6 +61,58 @@ internal fun CardLogo(
     contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
+    // Drawn at its own size, centred at the foot: it was decoded to fit the box and carries its shadow's room.
+    Image(
+        rememberCardLogo(url, maxWidth, maxHeight),
+        contentDescription,
+        modifier,
+        alignment = Alignment.BottomCenter,
+        contentScale = ContentScale.None,
+    )
+}
+
+/**
+ * A hero's title logo on Home (TV and phone): as large as fits in [maxWidth] by [maxHeight] at its own shape and no
+ * larger, standing at the box's bottom left, with its soft shadow and, when it is dark, its light lettering baked in
+ * once as a tile's are ([CardLogo]): drawn, it is one bitmap and nothing is blurred again. The box is always
+ * [maxWidth] by [maxHeight], so the words under it never move. A title with no logo ([url] null), or whose logo cannot
+ * be loaded, shows [name] in its place, in the caller's style; while the picture loads, the name does not show.
+ * [contentDescription] is the title.
+ */
+@Composable
+public fun HomeLogo(
+    url: String?,
+    contentDescription: String,
+    maxWidth: Dp,
+    maxHeight: Dp,
+    name: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val painter = url?.let { rememberCardLogo(it, maxWidth, maxHeight) }
+    Box(modifier.size(maxWidth, maxHeight), contentAlignment = Alignment.BottomStart) {
+        if (painter == null || painter.isMissing()) {
+            name()
+        } else {
+            // The picture carries its shadow's room on every side: it stands that far out of the box.
+            Image(
+                painter,
+                contentDescription,
+                Modifier.layout { measurable, _ ->
+                    val room = CardLogoRoom.roundToPx()
+                    val box = Constraints.fixed(maxWidth.roundToPx() + room * 2, maxHeight.roundToPx() + room * 2)
+                    val placeable = measurable.measure(box)
+                    layout(maxWidth.roundToPx(), maxHeight.roundToPx()) { placeable.place(-room, -room) }
+                },
+                alignment = Alignment.BottomStart,
+                contentScale = ContentScale.None,
+            )
+        }
+    }
+}
+
+/** The baked logo at [url] for a box of [maxWidth] by [maxHeight] ([CardLogoBake]), from the image loader. */
+@Composable
+private fun rememberCardLogo(url: String, maxWidth: Dp, maxHeight: Dp): AsyncImagePainter {
     val context = LocalPlatformContext.current
     val density = LocalDensity.current
     val widthPx = with(density) { maxWidth.roundToPx() }
@@ -81,14 +138,7 @@ internal fun CardLogo(
                 .crossfade(Arrives.MS)
                 .build()
         }
-    // Drawn at its own size, centred at the foot: it was decoded to fit the box and carries its shadow's room.
-    Image(
-        rememberAsyncImagePainter(request, contentScale = ContentScale.None),
-        contentDescription,
-        modifier,
-        alignment = Alignment.BottomCenter,
-        contentScale = ContentScale.None,
-    )
+    return rememberAsyncImagePainter(request, contentScale = ContentScale.None)
 }
 
 /**
@@ -99,7 +149,7 @@ internal fun CardLogo(
  */
 internal class CardLogoBake(private val roomPx: Int, private val dropPx: Float, private val blurPx: Float) :
     Transformation() {
-    override val cacheKey: String = "velvet.cardLogo.v3:$roomPx:$dropPx:$blurPx"
+    override val cacheKey: String = "velvet.cardLogo.v4:$roomPx:$dropPx:$blurPx"
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap = traced("art.cardLogo.bake") { baked(input) }
 
@@ -118,7 +168,7 @@ internal class CardLogoBake(private val roomPx: Int, private val dropPx: Float, 
         shape.recycle()
         val paint =
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                if (dark) colorFilter = PorterDuffColorFilter(VelvetColors.silhouette.toArgb(), PorterDuff.Mode.SRC_IN)
+                if (dark) colorFilter = PorterDuffColorFilter(VelvetColorScheme.Default.onScrim.toArgb(), PorterDuff.Mode.SRC_IN)
             }
         canvas.drawBitmap(logo, roomPx.toFloat(), roomPx.toFloat(), paint)
         return out

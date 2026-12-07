@@ -2,18 +2,22 @@ package codes.afk.velvet.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import codes.afk.velvet.core.designsystem.component.CardCaption
-import codes.afk.velvet.core.designsystem.component.StillProgress
+import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.hanji.CardLines
 import codes.afk.velvet.core.designsystem.phone.PhoneCard
 import codes.afk.velvet.core.designsystem.phone.phoneHeight
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.tvWidth
 
+/** `.tv-card .sub`: the TV card's line stands 1 dp under its name. */
+private val TvLineTop = 1.dp
+
 /**
- * A continue-watching still on TV: a 16:9 picture with a progress bar, the title and "S2, E5 · 31 min left" under it.
- * OK resumes ([onClick]); hold OK opens the title ([onLongClick]).
+ * A continue-watching still on TV (`.tv-card`, 200 dp): a 16:9 picture, and under it the accent's progress, the title
+ * and "S1 · E4 · 38 min left". OK resumes ([onClick]); hold OK opens the title ([onLongClick]).
  */
 @Composable
 public fun TvContinueCard(
@@ -32,15 +36,14 @@ public fun TvContinueCard(
         kind = CardKind.Wide,
         onLongClick = onLongClick,
         halo = rememberHaloArt(model.artwork),
-        label = { CardCaption(model.name, model.label) },
-    ) {
-        StillProgress(model.fraction)
-    }
+        label = { CardLines(model.name, model.label.ifEmpty { null }, progress = model.fraction, lineTop = TvLineTop) },
+    )
 }
 
 /**
- * A continue-watching still on the phone (236 x 133), its title and what is left under it: tap resumes, a long press
- * calls [onLongClick] (its menu).
+ * A continue-watching still on the phone (`.cw`, 220 dp): the picture, the accent's progress, the title and its line,
+ * the episode in the ink before what is left ("**S1 · E4** · 38 min left"). Tap resumes; a long press calls
+ * [onLongClick] (its menu).
  */
 @Composable
 public fun PhoneContinueCard(
@@ -58,8 +61,14 @@ public fun PhoneContinueCard(
         modifier = modifier,
         kind = CardKind.Wide,
         onLongClick = onLongClick,
-        label = { CardCaption(model.name, model.label) },
-    ) {
-        StillProgress(model.fraction)
-    }
+        label = {
+            CardLines(
+                model.name,
+                model.timeLeft,
+                titleStyle = VelvetTheme.type.body,
+                progress = model.fraction,
+                lead = episodeLabel(model.videoId),
+            )
+        },
+    )
 }

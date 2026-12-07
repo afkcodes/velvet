@@ -8,65 +8,74 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.frost.Backdrop
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.CircleButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.icon.VelvetMark
-import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
 
-// The top row (`.top`) is 46 dp tall, 4 dp under the status bar (the mock's 38 under its 34 dp bar), 16 dp in. It is
-// laid out 1 dp taller each way, so Settings has its 48 dp target, about the same middle.
-private val TopRowGap = 3.dp
-private val TopRowHeight = 48.dp
-private val TopRowSide = 16.dp
+// `.ph-bar`: 44 tall, 4 dp under the status bar (the mock's 36 under its 32 dp bar), 20 dp in at the left and 16 at the
+// right; Settings a circle of 40 with a 22 dp glyph.
+private val BarGap = 4.dp
+private val BarHeight = 44.dp
+private val BarEnd = 16.dp
+private val SettingsSize = 40.dp
+private val SettingsGlyph = 22.dp
 
-/** Settings is laid out 48 dp for the thumb, its 44 dp capsule centred: 2 dp less margin puts the capsule at 16. */
-private val TopRowEnd = 14.dp
-
-/** While Home waits, the mark stands at half strength where the loaded Home puts it, so nothing moves as it arrives. */
-private const val MARK_WAITING = .5f
+/** While Home waits, the wordmark stands at half strength where the loaded Home puts it, so nothing moves. */
+private const val WORDMARK_WAITING = .5f
 
 /**
- * The Velvet mark at the left and Settings, a small capsule of frost, at the right: Home's way into Settings, the same
- * in every state (the hero, the waiting blocks, the messages). [stage] is what the capsule's glass reads; [waiting]
- * dims the mark while Home loads.
+ * The Velvet wordmark at the left and Settings at the right (`.ph-bar`): Home's way into Settings, the same in every
+ * state (the hero, the waiting blocks, the messages). Over the hero ([onPicture]) Settings carries its own dark and the
+ * wordmark is the scrim's ink; on the page they are the paper's. [waiting] dims the wordmark while Home loads.
  */
 @Composable
 internal fun PhoneTopRow(
     actions: HomeActions,
-    stage: Backdrop?,
     modifier: Modifier = Modifier,
+    onPicture: Boolean = true,
     waiting: Boolean = false,
 ) {
+    val colors = VelvetTheme.colors
+    val ink = if (onPicture) colors.onScrim else colors.fg
+    val brand = stringResource(R.string.home_brand)
     Row(
         modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(top = TopRowGap, start = TopRowSide, end = TopRowEnd)
-            .height(TopRowHeight),
+            .padding(top = BarGap, start = VelvetSpacing.gutter, end = BarEnd)
+            .height(BarHeight),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (waiting) {
-            VelvetMark(null, tint = VelvetColors.fg.copy(alpha = MARK_WAITING))
-        } else {
-            VelvetMark(stringResource(R.string.home_brand), Modifier.testTag("home:mark"))
-        }
-        GlassCapsuleButton(
+        val shown = if (waiting) ink.copy(alpha = WORDMARK_WAITING) else ink
+        BasicText(
+            brand,
+            if (waiting) Modifier else Modifier.semantics { contentDescription = brand }.testTag("home:mark"),
+            style = VelvetTheme.type.brand,
+            color = { shown },
+        )
+        CircleButton(
             VelvetGlyph.Settings,
             stringResource(R.string.home_settings),
             actions::onOpenSettings,
-            stage,
             // The waiting blocks lie under the page as it fades in: only the page's own Settings has the page's tag.
             Modifier.testTag(if (waiting) "home:settings-waiting" else "home:settings"),
+            kind = if (onPicture) ButtonKind.Over else ButtonKind.Secondary,
+            diameter = SettingsSize,
+            glyph = SettingsGlyph,
         )
     }
 }

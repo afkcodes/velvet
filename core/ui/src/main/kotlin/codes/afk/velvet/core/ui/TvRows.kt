@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,13 +15,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -41,12 +40,11 @@ private val PinRowsOnly =
     }
 
 /**
- * The stack of [rowCount] rows under a TV screen's hero. While the viewer browses the rows ([TvRowsState.isBrowsing]),
- * focus moving to a row glides it to [browsingInset] from the top of the screen, high enough that the whole of a
- * focused card and its light show, and the rows above it fade out (as in the prototype), so they never cross the hero
- * text. While focus is on the hero ([TvRowsState.rest]) the first row stands at [restInset], peeking under it. Up from
- * the first row calls [navRequester] to reach the hero; [contentRequester] puts focus back on the card the user left.
- * The stack is as tall as the screen so that the light of a focused card is never clipped.
+ * The stack of [rowCount] rows under a TV screen's hero (`.th-rows`). The row focus is in stands [top] from the top of
+ * the screen: focus moving to another row glides it there, and the rows above it fade out, so they never cross the
+ * hero's words. While focus is on the hero ([TvRowsState.rest]) the first row stands there. Up from the first row calls
+ * [navRequester] to reach the hero; [contentRequester] puts focus back on the card the viewer left. The stack is as
+ * tall as the screen so that the light of a focused card is never clipped.
  *
  * [row] draws row `index`; it is a `TvCardRow` (so it keeps its own place) or any other focusable content.
  */
@@ -55,8 +53,7 @@ public fun TvRows(
     rowCount: Int,
     rowKey: (Int) -> Any,
     state: TvRowsState,
-    restInset: Dp,
-    browsingInset: Dp,
+    top: Dp,
     navRequester: FocusRequester,
     contentRequester: FocusRequester,
     modifier: Modifier = Modifier,
@@ -65,7 +62,7 @@ public fun TvRows(
     LaunchedEffect(state) {
         // Latest: a new target replaces a glide still under way, and a glide cut short by an instant scroll (focus
         // restored to a row) never stops the stack from following focus.
-        snapshotFlow { state.pinnedItem }.collectLatest { state.list.animateScrollToItem(it) }
+        snapshotFlow { state.pinnedRow }.collectLatest { state.list.animateScrollToItem(it) }
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides PinRowsOnly) {
         LazyColumn(
@@ -79,23 +76,23 @@ public fun TvRows(
                     .focusRequester(contentRequester)
                     .focusRestorer(),
             state = state.list,
-            contentPadding = PaddingValues(top = browsingInset),
+            contentPadding = PaddingValues(top = top),
         ) {
-            // The room above the first row at rest: pinned to the top of the stack, it puts the first row at restInset.
-            item(key = REST_KEY, contentType = REST_KEY) { Spacer(Modifier.height(restInset - browsingInset)) }
             items(rowCount, key = rowKey, contentType = { ROW_CONTENT_TYPE }) { index ->
                 FocusTracked(index, state) { row(index) }
             }
-            // Room after the last row, so that it too can be pinned at browsingInset.
+            // Room after the last row, so that it too can be pinned at the top.
             item(key = END_KEY, contentType = END_KEY) { Spacer(Modifier.fillParentMaxHeight()) }
         }
     }
 }
 
-private const val REST_KEY = "tv-rows:rest"
 private const val END_KEY = "tv-rows:end"
 private const val ROW_CONTENT_TYPE = "row"
 private const val PAST_ROW_ALPHA = 0f
+
+/** A row's words and cards do not overlap one another: it fades drawn straight onto the screen, with no buffer. */
+private val NoBuffer = CompositingStrategy.ModulateAlpha
 
 /** Tells [state] when focus enters row [index], and fades the row out while focus is on a later one. */
 @Composable
@@ -108,8 +105,13 @@ private fun FocusTracked(index: Int, state: TvRowsState, content: @Composable ()
             label = "pastRow",
         )
     Box(
-        Modifier.onFocusChanged { if (it.hasFocus) state.focusedRow = index }.graphicsLayer { this.alpha = alpha.value }
+        Modifier.onFocusChanged { if (it.hasFocus) state.focusedRow = index }
+            .graphicsLayer {
+                this.alpha = alpha.value
+                compositingStrategy = NoBuffer
+            }
     ) {
         content()
     }
 }
+

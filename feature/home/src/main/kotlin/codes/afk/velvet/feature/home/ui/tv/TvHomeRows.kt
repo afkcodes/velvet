@@ -1,9 +1,9 @@
 package codes.afk.velvet.feature.home.ui.tv
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -12,8 +12,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.data.artKey
+import codes.afk.velvet.core.data.lacksArt
 import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.hanji.SectionHeader
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
 import codes.afk.velvet.core.designsystem.tv.tvWidth
@@ -28,15 +30,14 @@ import codes.afk.velvet.feature.home.RowItem
 import codes.afk.velvet.feature.home.RowUi
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 
-/** Where the peeking row starts: its heading is 398 dp down a 540 dp screen, so the cards show about 100 dp of 124. */
-internal val RowsTop = 398.dp
-
 /**
- * Where the focused row stands while the viewer browses the rows: high enough that the tallest card shows whole in
- * every focus style. Loupe reaches furthest: a poster's 19.5 dp heading, 20 + 12.7 dp down to it, 159 dp of poster and
- * 56 dp of light end at 535 dp. The hero's words above end by 236 dp.
+ * Where the row focus is in stands (`.th-rows`, 310 dp down a 540 dp screen): under the hero's buttons while focus is on
+ * them, and where the first row stood once focus is in the rows, the rows above it gone.
  */
-private val BrowsingRowsTop = 268.dp
+internal val RowsTop = 310.dp
+
+/** Room under each row: the next one starts below the screen's foot while this one stands at [RowsTop]. */
+private val RowGap = 32.dp
 
 /** The stack of rows under the hero: continue watching, then the catalogs. */
 @Composable
@@ -53,18 +54,18 @@ internal fun TvHomeRows(
         rowCount = items.size,
         rowKey = { items[it].key },
         state = state,
-        restInset = RowsTop,
-        browsingInset = BrowsingRowsTop,
+        top = RowsTop,
         navRequester = targets.play,
         contentRequester = targets.content,
         modifier = modifier.testTag("home:rows"),
     ) { index ->
         val first = if (index == 0) targets.firstRow else null
+        val row = Modifier.padding(bottom = RowGap)
         when (val item = items[index]) {
-            is RowItem.Continue -> ContinueRow(item, actions, first, targets.restore, restoreKey)
+            is RowItem.Continue -> ContinueRow(item, actions, first, targets.restore, restoreKey, row)
             is RowItem.Catalog ->
-                if (item.row.isWaiting) WaitingRow(item.row)
-                else CatalogRow(item.row, actions, first, targets.restore, restoreKey)
+                if (item.row.isWaiting) WaitingRow(item.row, row)
+                else CatalogRow(item.row, actions, first, targets.restore, restoreKey, row)
         }
     }
 }
@@ -76,15 +77,16 @@ private fun ContinueRow(
     first: FocusRequester?,
     restore: FocusRequester,
     restoreKey: String?,
+    modifier: Modifier = Modifier,
 ) {
     val cards = item.cards
     TvCardRow(
         count = cards.size,
         key = { cards[it].videoId },
-        modifier = Modifier.testTag("row:continue"),
+        modifier = modifier.testTag("row:continue"),
         kind = CardKind.Wide,
         focusRequester = first,
-        heading = { Heading(stringResource(R.string.home_continue_watching)) },
+        heading = { Heading(stringResource(R.string.home_continue_watching), count = cards.size.toString()) },
     ) { index ->
         val card = cards[index]
         TvContinueCard(
@@ -106,12 +108,13 @@ private fun CatalogRow(
     first: FocusRequester?,
     restore: FocusRequester,
     restoreKey: String?,
+    modifier: Modifier = Modifier,
 ) {
     val titles = row.titles
     TvCardRow(
         count = titles.size,
         key = { titles[it].id },
-        modifier = Modifier.testTag("row:${row.key}"),
+        modifier = modifier.testTag("row:${row.key}"),
         focusRequester = first,
         heading = { Heading(row.heading) },
     ) { index ->
@@ -119,6 +122,13 @@ private fun CatalogRow(
         // The last title coming into view is the signal to fetch the page after it.
         if (index == titles.lastIndex && row.canLoadMore) {
             LaunchedEffect(row.key, titles.size) { actions.onLoadMore(row.key) }
+        }
+        // A tile in view without its own backdrop or logo asks for them while it is here.
+        if (title.lacksArt) {
+            DisposableEffect(title.artKey) {
+                actions.onArtShown(title)
+                onDispose { actions.onArtHidden(title) }
+            }
         }
         TvPosterCard(
             title = title,
@@ -134,10 +144,16 @@ private fun CatalogRow(
 
 /** A row whose titles have not come yet: a skeleton, with nothing to focus, until focus comes near and loads it. */
 @Composable
-private fun WaitingRow(row: RowUi) {
-    Column(Modifier.testTag("row:${row.key}"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.lg)) {
+private fun WaitingRow(row: RowUi, modifier: Modifier = Modifier) {
+    Column(modifier.testTag("row:${row.key}")) {
         Heading(row.heading)
-        SkeletonRow(CardKind.Poster, CardKind.Poster.tvWidth, VelvetSpacing.tvEdge, withHeading = false)
+        SkeletonRow(
+            CardKind.Poster,
+            CardKind.Poster.tvWidth,
+            VelvetSpacing.tvEdge,
+            Modifier.padding(top = VelvetSpacing.tvRowHeadingGap),
+            withHeading = false,
+        )
     }
 }
 
@@ -145,7 +161,8 @@ private fun WaitingRow(row: RowUi) {
 private fun Modifier.restoreTarget(key: String, restoreKey: String?, requester: FocusRequester): Modifier =
     if (key == restoreKey) focusRequester(requester) else this
 
+/** A row's heading (`.vv-sec`), 48 dp in, with its [count] in DM Mono where the mock gives one. */
 @Composable
-private fun Heading(text: String) {
-    SectionHeader(text, Modifier.padding(horizontal = VelvetSpacing.tvEdge))
+private fun Heading(text: String, count: String? = null) {
+    SectionHeader(text, Modifier.padding(horizontal = VelvetSpacing.tvEdge), count = count)
 }

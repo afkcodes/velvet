@@ -55,7 +55,7 @@ class SearchPhoneTest : PocoScreenshotTest() {
                 val pages = rememberBackdrop()
                 Box(Modifier.fillMaxSize()) {
                     SearchPhoneScreen(state, actions, Modifier.backdropSource(pages))
-                    PhoneTabBar(PhoneTabs, TopDestination.Search, {}, pages, Modifier.align(Alignment.BottomCenter))
+                    PhoneTabBar(PhoneTabs, TopDestination.Search, {}, Modifier.align(Alignment.BottomCenter))
                 }
             }
         }

@@ -53,13 +53,11 @@ import kotlinx.coroutines.launch
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 /**
- * Focus moves fast; what a title's detail says is looked up only once focus has rested on it this long (a title already
- * looked up shows at once).
+ * Focus moves fast; the TV's hero follows the card in focus only once focus has rested on it this long (the mock's
+ * ~400 ms settle): the hero's words, its stage and the title's detail change once, for the card the viewer stopped on,
+ * and never for the cards focus only passes over.
  */
-internal const val FOCUS_REST_MILLIS = 300L
-
-/** Once focus has rested this long, the titles beside the focused one are looked up too, so a step to one shows it. */
-internal const val NEIGHBOURS_REST_MILLIS = 400L
+internal const val HERO_FOLLOW_MILLIS = 400L
 
 /** How long a phone hero waits for its title's detail before it shows what the catalogs say. */
 internal const val HERO_DETAIL_WAIT_MILLIS = 1_500L
@@ -69,7 +67,7 @@ internal const val CINEMETA_MANIFEST_URL = "https://v3-cinemeta.strem.io/manifes
 
 /** Which Home the ViewModel serves: each asks only for what it shows. */
 internal enum class HomeLayout {
-    /** The TV's: one hero, about the card in focus; its cards show posters only. */
+    /** The TV's: one hero, about the card in focus once focus rests; its tiles cut from each title's backdrop. */
     Tv,
 
     /** The phone's: a pager of heroes, and tiles cut from each title's backdrop with its logo. */
@@ -78,12 +76,14 @@ internal enum class HomeLayout {
 
 /**
  * The card in focus on TV, the cards beside it in its row, which are looked up once focus has rested, and its row
- * ([RowItem.key]), near which the catalogs are loaded.
+ * ([RowItem.key]), near which the catalogs are loaded. [moved] is true when focus brought it (the hero follows it once
+ * focus rests), false for the title the hero is about while nothing has focus (shown at once).
  */
 internal data class Focused(
     val target: HeroTarget,
     val neighbours: List<HeroTarget> = emptyList(),
     val rowKey: String? = null,
+    val moved: Boolean = true,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest and transformLatest: a newer focus or list replaces the old
@@ -122,8 +122,8 @@ constructor(
     /** The heroes (`type:id`) whose page the phone has shown, so their badges are asked for. */
     private val shown = MutableStateFlow<Set<String>>(emptySet())
 
-    /** What is on the phone's screen: its rows and the tiles lacking art; the route hands it to the screen. */
-    val phoneScreen = PhoneScreen(art)
+    /** What is on screen: the phone's rows, and the tiles lacking art; the route hands it to the screen. */
+    val onScreen = OnScreen(art)
 
     /** The catalogs near what the viewer sees, nearest first: the only ones the rows load ([catalogsNear]). */
     private val near = MutableStateFlow<List<CatalogKey>>(emptyList())
@@ -131,7 +131,7 @@ constructor(
     /** The rows the viewer is at: on TV the one in focus (none: the first), on the phone those on screen. */
     private val anchors: Flow<Set<String>> =
         if (layout == HomeLayout.Tv) focus.map { setOfNotNull(it?.rowKey) }.distinctUntilChanged()
-        else phoneScreen.rowsOnScreen
+        else onScreen.rowsOnScreen
 
     private val rowUis = RowUis()
 
@@ -157,7 +157,7 @@ constructor(
         attempt
             .flatMapLatest { catalogs.homeRows(near) }
             .onEach { home -> sources = home.rows.associate { it.source.rowKey to it.source } }
-            .let { if (layout == HomeLayout.Phone) phoneScreen.fill(it) else it }
+            .let(onScreen::fill)
             .keptIn(viewModelScope)
 
     // Traced (ENGINEERING_STANDARDS.md, "Tracing on a device"): the rows and cards made into the screen's form as
@@ -181,7 +181,9 @@ constructor(
     private val hero: Flow<HeroUi?> =
         if (layout != HomeLayout.Tv) flowOf(null)
         else
-            combine(content, focus) { content, focused -> focused ?: restingTarget(content)?.let(::Focused) }
+            combine(content, focus) { content, focused ->
+                    focused ?: restingTarget(content)?.let { Focused(it, moved = false) }
+                }
                 .distinctUntilChanged()
                 .transformLatest { focused -> if (focused == null) emit(null) else emitAll(titles.heroFor(focused)) }
 
@@ -223,10 +225,11 @@ constructor(
         focus.value = Focused(HeroTarget.Resume(card), neighbours, RowItem.CONTINUE_KEY)
     }
 
-    /** A poster of [row] has focus (TV): the hero is about it. */
+    /** A tile of [row] has focus (TV): the hero is about it, its eyebrow the row it is in. */
     fun onTitleFocused(row: RowUi, title: MetaPreview) {
         lastFocusedKey = "${row.key}/${title.id}"
-        focus.value = Focused(HeroTarget.Title(title), row.titles.besides(title).map { HeroTarget.Title(it) }, row.key)
+        val neighbours = row.titles.besides(title).map { HeroTarget.Title(it, eyebrow = row.heading) }
+        focus.value = Focused(HeroTarget.Title(title, eyebrow = row.heading), neighbours, row.key)
     }
 
     /** Ask the catalogs again, as when Home opens. */
@@ -346,21 +349,16 @@ private fun <T : Any> Flow<T>.keptIn(scope: CoroutineScope): StateFlow<T?> =
     stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
 /**
- * The TV's hero for [focused]: at once with what is known of it; what its detail says once focus has rested
- * ([FOCUS_REST_MILLIS]) if it was not known; then, once focus has rested longer ([NEIGHBOURS_REST_MILLIS]), the cards
- * beside it are looked up, so a step to one shows it whole at once. A focus that moves on cancels all of it.
+ * The TV's hero for [focused]: once focus has rested on it ([HERO_FOLLOW_MILLIS]; the title the hero is about while
+ * nothing has focus, at once), with what is known of it, then with what its detail says if that was not known; then the
+ * cards beside it are looked up, so a step to one shows it whole. A focus that moves on cancels all of it.
  */
 private fun TitleDetails.heroFor(focused: Focused): Flow<HeroUi> = flow {
+    if (focused.moved) delay(HERO_FOLLOW_MILLIS)
     val target = focused.target
     val known = known(target)
     emit(heroOf(target, known))
-    if (known == null) {
-        delay(FOCUS_REST_MILLIS)
-        emit(heroOf(target, info(target)))
-        delay(NEIGHBOURS_REST_MILLIS - FOCUS_REST_MILLIS)
-    } else {
-        delay(NEIGHBOURS_REST_MILLIS)
-    }
+    if (known == null) emit(heroOf(target, info(target)))
     focused.neighbours.forEach { info(it) }
 }
 

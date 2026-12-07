@@ -3,11 +3,13 @@ package codes.afk.velvet.feature.home
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaSummary
 import codes.afk.velvet.core.ui.ContinueCardModel
-import codes.afk.velvet.core.ui.episodeOf
+import codes.afk.velvet.core.ui.episodeLabel
 import codes.afk.velvet.core.ui.formatRuntime
 import java.util.Locale
+import kotlinx.collections.immutable.toImmutableList
 
 private const val GENRES_SHOWN = 2
+private const val RESUME = "Resume"
 private val Year = Regex("""\d{4}""")
 
 private fun List<String>.genreLine(): String? = take(GENRES_SHOWN).joinToString(", ").ifEmpty { null }
@@ -23,9 +25,9 @@ internal fun heroOf(target: HeroTarget, info: TitleInfo?): HeroUi =
 
 private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
     val detail = info?.summary
-    val episode = episodeOf(card.videoId)
     val video = detail?.video
-    val code = episode?.let { (season, number) -> "S$season · E$number" }
+    val code = episodeLabel(card.videoId)
+    val genres = detail?.genres?.genreLine()
     return HeroUi(
         key = "${card.type.value}:${card.titleId}",
         type = card.type,
@@ -36,16 +38,21 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
         logo = detail?.logo,
         logoIsDark = info?.logoIsDark ?: false,
         eyebrow = null,
-        resumeLabel = listOfNotNull("Resume", code).joinToString(" "),
+        resumeLabel = RESUME,
         rating = detail?.imdbRating?.asRating(),
         year = detail?.releaseInfo,
         // An episode's runtime is the episode's, which the time left already says.
-        runtime = if (episode == null) detail?.runtime?.let(::formatRuntime) else null,
-        genres = detail?.genres?.genreLine(),
+        runtime = if (code == null) detail?.runtime?.let(::formatRuntime) else null,
+        genres = genres,
         overview = video?.overview ?: detail?.description,
         timeLeft = card.timeLeft,
         poster = detail?.poster,
         meta = metaLine(card.type, detail?.genres.orEmpty(), detail?.releaseInfo, detail),
+        resumeCode = code,
+        // An episode says which, its name and what is left; a film its year, genres and what is left.
+        facts =
+            if (code != null) listOfNotNull(code, video?.title, card.timeLeft).toImmutableList()
+            else listOfNotNull(detail?.releaseInfo, genres, card.timeLeft).toImmutableList(),
     )
 }
 
@@ -58,11 +65,14 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
         titleId = title.id,
         resumeVideoId = target.resume?.videoId,
         name = title.name,
-        backdrop = detail?.background ?: title.poster,
-        logo = detail?.logo,
+        // The catalog's own backdrop at once (Cinemeta lists it), so the stage is the same before and after the
+        // detail comes and is baked once.
+        backdrop = detail?.background ?: title.background ?: title.poster,
+        logo = detail?.logo ?: title.logo,
         logoIsDark = info?.logoIsDark ?: false,
         eyebrow = target.eyebrow,
-        resumeLabel = target.resume?.let { "Resume" },
+        resumeLabel = target.resume?.let { RESUME },
+        resumeCode = target.resume?.videoId?.let(::episodeLabel),
         rating = (detail?.imdbRating ?: title.imdbRating)?.asRating(),
         year = detail?.releaseInfo ?: title.releaseInfo,
         runtime = detail?.runtime?.let(::formatRuntime),

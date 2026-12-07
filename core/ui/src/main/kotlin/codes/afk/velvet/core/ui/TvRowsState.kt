@@ -25,20 +25,20 @@ internal constructor(internal val list: LazyListState, focusedRow: Int = 0, isBr
 
     /**
      * Whether the viewer is browsing the rows: from when focus enters them until it goes to the hero above them
-     * ([rest]). The focused row then stands high enough to show whole; at rest the first row peeks under the hero.
+     * ([rest]). The hero then shows the focused title's words without its buttons.
      */
     public var isBrowsing: Boolean by mutableStateOf(isBrowsing)
         private set
 
-    /** The item pinned to the top of the stack: the room above the first row at rest, else the focused row. */
-    internal val pinnedItem: Int
-        get() = if (isBrowsing) itemOf(focusedRow) else REST_ITEM
+    /** The row pinned to the top of the stack: the focused one while browsing, the first at rest. */
+    internal val pinnedRow: Int
+        get() = if (isBrowsing) focusedRow else 0
 
     /**
      * Brings row [index] into view without animation, so focus can be restored to a card in a row not yet on screen.
      */
     public suspend fun scrollToRow(index: Int) {
-        list.scrollToItem(itemOf(index))
+        list.scrollToItem(index)
         focusedRow = index
         isBrowsing = true
     }
@@ -48,7 +48,7 @@ internal constructor(internal val list: LazyListState, focusedRow: Int = 0, isBr
         isBrowsing = true
     }
 
-    /** Focus has gone to the hero above the rows: the first row goes back to peeking under it. */
+    /** Focus has gone to the hero above the rows: the first row stands at the top of the stack again. */
     public fun rest() {
         isBrowsing = false
     }
@@ -58,11 +58,6 @@ internal constructor(internal val list: LazyListState, focusedRow: Int = 0, isBr
         get() = focusedRow > 0
 
     internal companion object {
-        /** The stack's first item is the room above the first row at rest; the rows follow it. */
-        const val REST_ITEM: Int = 0
-
-        fun itemOf(row: Int): Int = row + 1
-
         // Where each value is in the saved list.
         private const val ROW = 0
         private const val BROWSING = 1

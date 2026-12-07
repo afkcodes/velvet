@@ -121,7 +121,7 @@ class LibraryPhoneTest : PocoScreenshotTest() {
                 val pages = rememberBackdrop()
                 Box(Modifier.fillMaxSize()) {
                     LibraryPhoneScreen(state, actions, Modifier.backdropSource(pages))
-                    PhoneTabBar(PhoneTabs, TopDestination.Library, {}, pages, Modifier.align(Alignment.BottomCenter))
+                    PhoneTabBar(PhoneTabs, TopDestination.Library, {}, Modifier.align(Alignment.BottomCenter))
                 }
             }
         }

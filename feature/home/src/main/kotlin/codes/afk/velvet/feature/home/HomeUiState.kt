@@ -125,7 +125,7 @@ internal data class HeroUi(
     val logoIsDark: Boolean,
     /** "#1 in Popular movies": where the title is. */
     val eyebrow: String?,
-    /** "Resume" or "Resume S2 · E3" for something being watched; null for a title from a catalog. */
+    /** "Resume" for something being watched; null for a title from a catalog. */
     val resumeLabel: String?,
     val rating: String?,
     val year: String?,
@@ -152,11 +152,15 @@ internal data class HeroUi(
      * as it will stay. False only while the pager's heroes are still being looked up.
      */
     val settled: Boolean = true,
-) {
-    /** The facts line, the same for every hero: year, runtime, genres, IMDb rating. */
+    /** The episode Resume plays ("S1 · E4"), after the button's word; null for a movie or a title not being watched. */
+    val resumeCode: String? = null,
+    /**
+     * The facts line: a title's year, runtime, genres and IMDb rating; an episode being watched says which, its name
+     * and what is left ("S1 · E4", "Twice Born", "38 min left").
+     */
     val facts: ImmutableList<String> =
-        listOfNotNull(year, runtime, genres, rating?.let { "IMDb $it" }).toImmutableList()
-}
+        listOfNotNull(year, runtime, genres, rating?.let { "IMDb $it" }).toImmutableList(),
+)
 
 @Immutable
 internal data class HomeUiState(

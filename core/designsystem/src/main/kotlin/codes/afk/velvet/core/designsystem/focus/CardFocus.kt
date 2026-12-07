@@ -39,6 +39,12 @@ private val CardPivot = TransformOrigin(0.5f, CARD_PIVOT_Y)
 /** The ring around a focused card's art, in the accent: 3 dp (`box-shadow: 0 0 0 3px var(--accent)`). */
 private val CardRing = 3.dp
 
+/** The art's hairline at rest (`inset 0 0 0 1px var(--line)`). */
+private val Rim = 1.dp
+
+/** The art's shadow on the light paper is black at 14 %. */
+private const val PAPER_SHADOW_ALPHA = 0.14f
+
 /**
  * How far beyond a TV card's bounds the light of a focused card reaches: a row leaves this much unclipped room around
  * its cards, and a screen keeps it on the screen.
@@ -94,7 +100,10 @@ internal class CardFocus(
         clip = false
     }
 
-    /** On the art's box, outside its clip: the light behind it, and the ring around it. */
+    /**
+     * On the art's box, outside its clip: the light behind it, the art's shadow on the light paper (on a dark one it
+     * would not be seen, so it is not drawn), and the ring around it.
+     */
     val art: Modifier = Modifier.drawWithCache {
         val ring = CardRing.toPx()
         val stroke = Stroke(ring)
@@ -107,10 +116,31 @@ internal class CardFocus(
             if (halo > 0f) {
                 with(light) { drawHalo(halo * if (scheme.isDark) HALO_OPACITY_DARK else HALO_OPACITY_LIGHT) }
             }
+            if (!scheme.isDark) with(paperShadow) { drawShadow(PAPER_SHADOW_ALPHA, corner) }
             val shown = grow.value.coerceIn(0f, 1f)
             if (shown > 0f) drawRoundRect(scheme.accent, ringOrigin, ringSize, radius, stroke, alpha = shown)
         }
     }
+
+    /**
+     * On the art, inside its clip and over the picture: its hairline at rest (`.vv-art::after`), which gives way to the
+     * ring as the card takes focus.
+     */
+    val rim: Modifier = Modifier.drawWithCache {
+        val line = Rim.toPx()
+        val stroke = Stroke(line)
+        val radius = CornerRadius(corner.toPx() - line / 2f)
+        val origin = Offset(line / 2f, line / 2f)
+        val inner = Size(size.width - line, size.height - line)
+        onDrawWithContent {
+            drawContent()
+            val rest = 1f - grow.value.coerceIn(0f, 1f)
+            if (rest > 0f) drawRoundRect(colors.value.line, origin, inner, radius, stroke, alpha = rest)
+        }
+    }
+
+    /** The art's shadow on the light paper (`0 6px 14px rgba(0,0,0,.14)`): one paint for the card, made once. */
+    private val paperShadow = SoftShadow(offsetX = 0.dp, offsetY = 6.dp, blur = 14.dp, spread = 0.dp)
 
     /**
      * Follows focus until cancelled: drives every animation, and has the light's picture loaded when it is first lit.

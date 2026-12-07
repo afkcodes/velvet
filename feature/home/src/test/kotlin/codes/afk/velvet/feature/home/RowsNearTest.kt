@@ -122,8 +122,8 @@ class RowsNearTest {
         phone.state.test {
             expectMostRecentItem()
             // The screen's state does not change: only what the rows load does.
-            phone.phoneScreen.onRowShown(key(6))
-            phone.phoneScreen.onRowShown(key(7))
+            phone.onScreen.onRowShown(key(6))
+            phone.onScreen.onRowShown(key(7))
 
             assertEquals(listOf(6, 7, 5, 8, 4, 9).map(::catalog), catalogs.near.value)
             cancelAndIgnoreRemainingEvents()

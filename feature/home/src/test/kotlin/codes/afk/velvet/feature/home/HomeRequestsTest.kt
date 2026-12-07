@@ -206,11 +206,11 @@ class HomeRequestsTest {
             expectMostRecentItem()
             val titles = phone.shownRow().titles
             // Flung past: on screen too briefly to ask.
-            titles.drop(10).forEach { phone.phoneScreen.onArtShown(it) }
+            titles.drop(10).forEach { phone.onScreen.onArtShown(it) }
             testScheduler.advanceTimeBy(ART_REST_MILLIS - 50)
-            titles.drop(10).forEach { phone.phoneScreen.onArtHidden(it) }
+            titles.drop(10).forEach { phone.onScreen.onArtHidden(it) }
             // Resting on screen.
-            titles.take(3).forEach { phone.phoneScreen.onArtShown(it) }
+            titles.take(3).forEach { phone.onScreen.onArtShown(it) }
             testScheduler.advanceTimeBy(ART_REST_MILLIS + 1)
 
             assertEquals(ids.take(3), art.lookedUp)

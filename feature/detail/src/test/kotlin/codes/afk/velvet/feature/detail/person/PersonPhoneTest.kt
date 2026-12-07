@@ -45,7 +45,6 @@ class PersonPhoneTest : PocoScreenshotTest() {
                     persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
                     TopDestination.Home,
                     {},
-                    pages,
                     Modifier.align(Alignment.BottomCenter),
                 )
             }

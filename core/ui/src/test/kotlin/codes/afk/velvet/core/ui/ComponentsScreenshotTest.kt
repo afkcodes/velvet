@@ -123,7 +123,7 @@ class PhoneComponentsScreenshotTest : PhoneScreenshotTest() {
                 PhoneTopArtTile(WithArt, onClick = {}, onLongClick = {}, Modifier.padding(top = 24.dp))
                 Row(Modifier.padding(top = 24.dp)) { PhoneContinueCard(card("tt3", 0.6f), onClick = {}) }
                 FactsLine(persistentListOf("2026", "Action, Adventure", "IMDb 8.4"), Modifier.padding(top = 24.dp))
-                PhoneTabBar(TabDestinations, TopDestination.Home, {}, backdrop = null, Modifier.padding(top = 24.dp))
+                PhoneTabBar(TabDestinations, TopDestination.Home, {}, Modifier.padding(top = 24.dp))
             }
         }
         compose.waitForIdle()
