@@ -89,7 +89,7 @@ internal fun SettingsTvScreen(
         var choice by remember { mutableStateOf<Choice?>(null) }
         val texts = rememberSettingsTexts()
         val nav = remember { FocusRequester() }
-        val sections = remember { SettingsGroup.entries.map { FocusRequester() } }
+        val sections = remember { SettingsGroup.entries.map { FocusRequester() }.toImmutableList() }
         val pane = remember { FocusRequester() }
         LaunchedEffect(Unit) {
             val returning = paneFocus.returnTo != null
@@ -164,7 +164,7 @@ internal fun SettingsGroup.label(): String =
 private fun Sections(
     current: SettingsGroup,
     onFocus: (SettingsGroup) -> Unit,
-    sections: List<FocusRequester>,
+    sections: ImmutableList<FocusRequester>,
     nav: FocusRequester,
     pane: FocusRequester?,
     modifier: Modifier = Modifier,

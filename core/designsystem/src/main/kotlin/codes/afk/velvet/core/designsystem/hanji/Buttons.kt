@@ -61,7 +61,7 @@ public fun PillButton(
 /**
  * A circle button on the phone with only an [icon] (icon-only buttons are circles), [diameter] across with a [glyph]
  * glyph, in the fill of [kind]; [contentDescription] says what it does. It is laid out at least 48 dp for the finger
- * however small it is drawn. The glyph is the solid one when [active] (a saved title).
+ * however small it is drawn. The glyph is the solid one when [active] (a saved title); [haptic] only for My List.
  */
 @Composable
 public fun CircleButton(
@@ -73,11 +73,17 @@ public fun CircleButton(
     diameter: Dp = ButtonSize.Regular.height,
     glyph: Dp = 22.dp,
     active: Boolean = false,
+    haptic: Boolean = false,
 ) {
     val colors = VelvetTheme.colors
     Box(
         modifier
-            .pressable(onClick = onClick, scale = PressScale.CONTROL, contentDescription = contentDescription)
+            .pressable(
+                onClick = onClick,
+                scale = PressScale.CONTROL,
+                haptic = haptic,
+                contentDescription = contentDescription,
+            )
             .touchTarget()
             .size(diameter)
             .pillFill(kind.fill(colors), kind.line(colors)),

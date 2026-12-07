@@ -242,6 +242,7 @@ private fun TopActions(top: TopResult, actions: SearchActions, modifier: Modifie
             kind = ButtonKind.Secondary,
             glyph = ResultGlyph,
             active = top.onList,
+            haptic = true,
         )
     }
 }

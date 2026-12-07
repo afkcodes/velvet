@@ -163,10 +163,11 @@ private fun TvMissedNote(missed: Missed, onRetry: () -> Unit) {
         Note(missed.sentence(), warn = true)
         TvPillButton(
             stringResource(if (missed.retrying) R.string.search_trying_again else R.string.search_try_again),
-            { if (!missed.retrying) onRetry() },
+            onRetry,
             Modifier.testTag("search:retry"),
             kind = ButtonKind.Secondary,
             icon = VelvetGlyph.Refresh,
+            busy = missed.retrying,
         )
     }
 }

@@ -65,17 +65,12 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         if (name != null) captureWindow(name)
     }
 
-    /** Brings the row tagged [tag] into view: the list builds only the rows on screen. */
-    private fun scrollTo(tag: String): SemanticsNodeInteraction {
-        compose.onNodeWithTag("settings:list").performScrollToNode(hasTestTag(tag))
-        return compose.onNodeWithTag(tag)
-    }
+    /** Brings the row tagged [tag], or the words [text], into view: the list builds only the rows on screen. */
+    private fun scrollTo(tag: String): SemanticsNodeInteraction =
+        compose.onNodeWithTag("settings:list").performScrollToNode(hasTestTag(tag)).let { compose.onNodeWithTag(tag) }
 
-    /** Brings the words [text] into view. */
-    private fun scrollToText(text: String): SemanticsNodeInteraction {
-        compose.onNodeWithTag("settings:list").performScrollToNode(hasText(text))
-        return compose.onNodeWithText(text)
-    }
+    private fun scrollToText(text: String): SemanticsNodeInteraction =
+        compose.onNodeWithTag("settings:list").performScrollToNode(hasText(text)).let { compose.onNodeWithText(text) }
 
     @Test fun defaults() = show(SettingsSamples.default, "phone-settings-default")
 
