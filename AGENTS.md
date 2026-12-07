@@ -13,7 +13,7 @@ Cursor, Copilot, Android Studio). `CLAUDE.md` and `GEMINI.md` only import it.
 | --- | --- |
 | `docs/ARCHITECTURE.md` | Before adding a class that crosses layers, a module or a dependency |
 | `docs/ENGINEERING_STANDARDS.md` | Before writing code: Kotlin, Compose, TV, testing, budgets, definition of done |
-| `docs/adr/0015-uta-sibling-design.md` | Before any UI work: Velvet is Uta's video sibling (tokens, Remix icons, frost); build to the owner's approved mock and measure it on the phone; change the look only on the owner's direction |
+| `docs/adr/0020-hanji-design.md`, `docs/design/hanji/` | Before any UI work: Velvet is built in Hanji, the owner's design system (tokens, papers and accents, icons, TV focus); build to the approved mocks and measure on the TV and the phone; change the look only on the owner's direction |
 | `docs/adr/` | Decisions already made. Don't relitigate them; propose a new ADR instead |
 | `docs/specs/` | Feature specs (`player.md`: every player feature and its phase) before building that feature |
 | [Velvet Build Plan](https://claude.ai/artifact/XgoxstMsuCCPCbj2dNzFt6) | Product plan, phases and gates |
@@ -75,9 +75,10 @@ choose the simpler design that keeps the module seams intact.
    native player modules.
 3. **Two layouts.** Every screen has a TV layout (D-pad first) and a phone layout. On TV every
    action works with arrows, OK, long-press OK and Back; focus is never lost or trapped.
-4. **Design.** Visual values come only from `:core:designsystem`. Remix icons: line at rest, fill
-   when active. Buttons are pills, icon buttons circles. No focus borders: focus is scale and
-   light. Nothing overlaps or clips when focused. All text meets WCAG AA.
+4. **Design.** Visual values come only from `:core:designsystem` (Hanji, ADR 0020). Hanji icons:
+   outline at rest, solid when active. Buttons are pills, icon buttons circles. TV focus grows and
+   takes a ring in the chosen accent; its tint comes from the title's own picture. Nothing overlaps
+   or clips when focused. All text meets WCAG AA.
 5. **Our own code.** Velvet is the best implementation we can write, not a copy: learn from other
    apps, never copy their code; use libraries through the catalog. Features use the
    `PlayerController` API only; `third_party/` changes only through its build scripts.

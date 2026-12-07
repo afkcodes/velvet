@@ -1,0 +1,107 @@
+<style>
+/* Phone Home, 412 x 915 dp. Hero on hanji's scrim, rows as hanji section headers, hanji TabBar. */
+.ph-page{ position:relative; width:412px; background:var(--bg); padding-bottom:96px }
+.ph-hero{ position:relative; height:540px; background:var(--bg) }
+html[data-theme="paper"] .ph-hero{ height:552px }
+html[data-theme="paper"] .ph-words{ bottom:14px }
+html[data-theme="paper"] .ph-sec{ margin-top:16px }
+.ph-hero .art{ position:absolute; inset:0; overflow:hidden }
+.ph-hero .art img{ width:100%; height:100%; object-fit:cover; object-position:34% 28% }
+.ph-hero .top{ position:absolute; inset:0 0 auto 0; height:132px; background:linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)) }
+.ph-hero .foot{ position:absolute; inset:auto 0 0 0; height:68%;
+  background:linear-gradient(to top, rgba(0,0,0,.8) 0, rgba(0,0,0,.78) 36%, rgba(0,0,0,.6) 62%, rgba(0,0,0,0) 100%) }
+.ph-hero .ground-fade{ height:22%; background:linear-gradient(to top, var(--bg) 0, var(--bg) 22%, transparent) }
+.ph-bar{ position:absolute; z-index:5; top:36px; left:20px; right:16px; height:44px; display:flex; align-items:center; justify-content:space-between }
+.ph-word{ font-weight:700; font-size:22px; letter-spacing:-.04em; color:var(--on-scrim) }
+.ph-words{ position:absolute; left:20px; right:20px; bottom:0; z-index:3; display:flex; flex-direction:column; align-items:flex-start }
+.ph-words .eyebrow{ font-weight:600; font-size:10.5px; line-height:12px; letter-spacing:1.6px; text-transform:uppercase }
+.ph-logo{ margin-top:10px; width:286px; display:flex; align-items:flex-end }
+.ph-logo img{ max-width:100%; max-height:78px; object-fit:contain; object-position:left bottom }
+.ph-meta{ margin-top:12px; font-weight:500; font-size:13.5px; line-height:18px }
+.ph-words .vv-tags{ margin-top:10px }
+.ph-acts{ margin-top:18px; width:100%; display:flex; gap:10px }
+.ph-acts .play{ flex:1 }
+.ph-dots{ margin:18px auto 0; align-self:center }
+
+.ph-sec{ padding:0 20px; margin-top:24px }
+.sil{ filter:brightness(0) invert(.95) drop-shadow(0 2px 8px rgba(0,0,0,.5)) }
+.ph-rail{ display:flex; gap:12px; padding:14px 20px 0; overflow:hidden }
+.cw{ flex:none; width:220px }
+.cw .vv-art{ aspect-ratio:16/9 }
+.cw .vv-prog{ margin-top:10px }
+.cw .t{ margin-top:9px; font-weight:500; font-size:15px; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.cw .s{ font-size:12.5px; line-height:17px; color:var(--fg-dim); white-space:nowrap }
+.cw .s b{ font-weight:500; color:var(--fg) }
+.vv-tile{ flex:none; width:128px }
+.vv-tile .t{ margin-top:9px; font-weight:500; font-size:14px; line-height:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.vv-tile .s{ font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+.ph-tab{ position:fixed }
+</style>
+
+<div class="ph-page">
+
+  <section class="ph-hero" data-stage>
+    <div class="vv-status"><span>21:14</span><span class="ind"><span class="sig"></span><span class="bat"></span></span></div>
+    <div class="art"><img src="https://images.metahub.space/background/large/tt33764258/img" alt=""></div>
+    <div class="top"></div><div class="foot"></div><div class="ground-fade"></div>
+    <div class="ph-bar">
+      <span class="ph-word" data-c>Velvet</span>
+      <button class="hj-btn icon over" style="--h:40px" aria-label="Settings" data-c><svg class="g s22"><use href="#o-settings"/></svg></button>
+    </div>
+    <div class="ph-words on-art">
+      <span class="eyebrow" data-c>#3 in Popular movies</span>
+      <div class="ph-logo" data-c><img class="sil" src="https://images.metahub.space/logo/medium/tt33764258/img" alt="The Odyssey"></div>
+      <div class="ph-meta soft" data-c>2026<span class="sep"></span>2 h 53 min<span class="sep"></span>Action, Adventure<span class="sep"></span>IMDb 8.4</div>
+      <div class="vv-tags" data-c><span class="vv-tag">4K</span><span class="vv-tag">Dolby Vision</span><span class="vv-tag">Atmos</span><span class="vv-tag">CC</span></div>
+      <div class="ph-acts">
+        <button class="hj-btn ink lg play" data-c><svg class="g s22"><use href="#s-play"/></svg>Play</button>
+        <button class="hj-btn icon lg over" aria-label="Add to My List" data-c><svg class="g s24"><use href="#o-add"/></svg></button>
+        <button class="hj-btn icon lg over" aria-label="Details" data-c><svg class="g s24"><use href="#o-info-circle"/></svg></button>
+      </div>
+      <div class="vv-dots ph-dots" aria-label="3 of 5"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <div class="ph-sec vv-sec"><h2>Continue watching<span class="count">4</span></h2></div>
+  <div class="ph-rail">
+    <div class="cw">
+      <div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt10466872/1/4/w780.jpg" alt=""></div>
+      <div class="vv-prog" style="--p:.42"><i></i></div>
+      <div class="t">Dune: Prophecy</div>
+      <div class="s"><b>S1 · E4</b> · 38 min left</div>
+    </div>
+    <div class="cw">
+      <div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt11280740/2/3/w780.jpg" alt=""></div>
+      <div class="vv-prog" style="--p:.37"><i></i></div>
+      <div class="t">Severance</div>
+      <div class="s"><b>S2 · E3</b> · 31 min left</div>
+    </div>
+    <div class="cw">
+      <div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt5875444/5/2/w780.jpg" alt=""></div>
+      <div class="vv-prog" style="--p:.74"><i></i></div>
+      <div class="t">Slow Horses</div>
+      <div class="s"><b>S5 · E2</b> · 12 min left</div>
+    </div>
+  </div>
+
+  <div class="ph-sec vv-sec"><h2>Popular movies</h2><span class="act">See all<svg class="g s16"><use href="#o-alt-arrow-right"/></svg></span></div>
+  <div class="ph-rail">
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt45368240/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt45368240/img" alt=""></div></div><div class="t">You Can See Everything</div><div class="s">2026 · Documentary</div></div>
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt12042730/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt12042730/img" alt=""></div></div><div class="t">Project Hail Mary</div><div class="s">2026 · Sci-Fi</div></div>
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt22084616/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt22084616/img" alt=""></div></div><div class="t">Spider-Man: Brand New Day</div><div class="s">2026 · Action</div></div>
+  </div>
+
+  <div class="ph-sec vv-sec"><h2>Popular series</h2><span class="act">See all<svg class="g s16"><use href="#o-alt-arrow-right"/></svg></span></div>
+  <div class="ph-rail">
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt5875444/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt5875444/img" alt=""></div></div><div class="t">Slow Horses</div><div class="s">2022 · Thriller</div></div>
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt11280740/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img class="sil" src="https://images.metahub.space/logo/medium/tt11280740/img" alt=""></div></div><div class="t">Severance</div><div class="s">2022 · Drama</div></div>
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt10466872/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt10466872/img" alt=""></div></div><div class="t">Dune: Prophecy</div><div class="s">2024 · Drama</div></div>
+  </div>
+</div>
+
+<nav class="vv-tabbar ph-tab" aria-label="Velvet">
+  <a class="on" href="#"><svg class="g s24"><use href="#s-home-2"/></svg>Home</a>
+  <a href="#"><svg class="g s24"><use href="#o-minimalistic-magnifier"/></svg>Search</a>
+  <a href="#"><svg class="g s24"><use href="#o-bookmark"/></svg>Library</a>
+</nav>
+<div class="vv-gesture" style="position:fixed"></div>

@@ -1,0 +1,204 @@
+/* ==========================================================================
+   Velvet on hanji, round 2. hanji's head part (tokens, base, core kit, colour
+   runtime) is inlined above; the assembler adds hanji's -text stops for the
+   chosen accent (css.ts textRamp, ported). Only hanji vars here; art excepted.
+   PROPOSED marks a departure from hanji.
+   ========================================================================== */
+:root{
+  --vv-over:color-mix(in srgb, var(--scrim) 60%, transparent);        /* PROPOSED: control on art/video */
+  --vv-over-line:color-mix(in srgb, var(--on-scrim) 16%, transparent);
+  --vv-art-shadow:0 12px 24px rgba(0,0,0,.45);                         /* hanji shadows.art */
+}
+/* TV focus fill (PROPOSED): the accent tinting what is focused. On a dark paper or on art it is the accent
+   at 30 % in the scrim's black; on the light paper the accent at 16 % in the ground. Words keep their ink. */
+[data-theme="ink"],[data-theme="charcoal"]{ --vv-focus-fill:color-mix(in srgb, var(--accent) 30%, var(--scrim)); --vv-glow:46%;
+  --vv-card-glow:0 0 30px 4px color-mix(in srgb, var(--accent) 48%, transparent) }
+/* on the light paper a wide glow tints the ground pink under the card's own progress (2.2:1), so it stays tight there */
+/* on the light paper hanji's art drop (.45) greys the ground under a card, its progress bar included (2.5:1): lighter there (PROPOSED) */
+[data-theme="paper"]{ --vv-art-shadow:0 6px 14px rgba(0,0,0,.14) }
+[data-theme="paper"]{ --vv-focus-fill:color-mix(in srgb, var(--accent) 16%, var(--bg)); --vv-glow:30%;
+  --vv-card-glow:0 -2px 14px 0 color-mix(in srgb, var(--accent) 20%, transparent) }
+
+body{ margin:0; background:var(--bg); color:var(--fg) }
+svg.g{ width:20px; height:20px; flex:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.5 }
+svg.g.s14{ width:14px; height:14px } svg.g.s16{ width:16px; height:16px } svg.g.s18{ width:18px; height:18px }
+svg.g.s22{ width:22px; height:22px } svg.g.s24{ width:24px; height:24px } svg.g.s28{ width:28px; height:28px } svg.g.s32{ width:32px; height:32px }
+
+/* hanji's kit labels its chosen segment with --accent; hanji's rule is that words in a tone take the -text stop */
+.hj-seg > button[aria-checked="true"], .hj-seg > button[aria-checked="true"]:hover{ color:var(--accent-text) }
+/* hanji's head gives .hj-btn a superellipse corner: on a pill Chrome draws a squircle. Pills and circles stay round. */
+.hj-btn{ corner-shape:round }
+
+/* ---------- frames ---------- */
+.vv-status{ position:absolute; inset:0 0 auto 0; height:32px; z-index:20; display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px 0 24px; font:600 13px/1 var(--font); letter-spacing:-.01em; color:var(--fg) }
+.vv-status .ind{ display:flex; gap:6px; align-items:center }
+.vv-status .bat{ width:22px; height:11px; border-radius:3px; box-shadow:inset 0 0 0 1.2px currentColor; position:relative }
+.vv-status .bat::after{ content:""; position:absolute; inset:2.5px 6px 2.5px 2.5px; background:currentColor; border-radius:1px }
+.vv-status .sig{ width:15px; height:11px; background:linear-gradient(currentColor,currentColor) 0 100%/3px 40% no-repeat,
+  linear-gradient(currentColor,currentColor) 4px 100%/3px 60% no-repeat, linear-gradient(currentColor,currentColor) 8px 100%/3px 80% no-repeat,
+  linear-gradient(currentColor,currentColor) 12px 100%/3px 100% no-repeat }
+
+/* ---------- the stage: art and video. On the light paper it is an ink scope ([data-stage] gets
+   data-theme="ink") with a straight foot; on ink and charcoal it fades into the ground. ---------- */
+.ground-fade{ position:absolute; inset:auto 0 0 0; pointer-events:none }
+html[data-theme="paper"] .ground-fade{ display:none }
+html[data-theme="paper"] .stage-foot{ background:var(--bg) }
+
+/* ---------- art ---------- */
+.vv-art{ position:relative; overflow:hidden; border-radius:var(--r-sm); background:var(--surface-2); box-shadow:var(--vv-art-shadow) }
+.vv-art > img.fill{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.vv-art::after{ content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px var(--line); pointer-events:none }
+.vv-scrim-foot{ position:absolute; inset:auto 0 0 0; height:55%; pointer-events:none; background:linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0)) }
+.vv-tile .vv-art{ aspect-ratio:2/3 }
+.vv-tile .vv-art > img.fill{ object-position:50% 30% }
+.vv-tile .logo{ position:absolute; left:10px; right:10px; bottom:12px; height:34px; display:flex; align-items:flex-end; justify-content:center; z-index:1 }
+.vv-tile .logo img{ max-width:100%; max-height:34px; object-fit:contain; filter:drop-shadow(0 2px 8px rgba(0,0,0,.5)) }
+/* a logo under 3:1 against its art (measured) is drawn in light lettering; otherwise its own colours */
+.sil{ filter:brightness(0) invert(.95) drop-shadow(0 2px 8px rgba(0,0,0,.5))!important }
+
+.on-art{ color:var(--on-scrim) }
+.on-art .soft{ color:color-mix(in srgb, var(--on-scrim) 80%, transparent) }
+.vv-tags{ display:flex; gap:6px; flex-wrap:wrap }
+.vv-tag{ display:inline-flex; align-items:center; height:20px; padding:0 6px; border-radius:6px;
+  font:500 10.5px/1 var(--mono); letter-spacing:.3px; text-transform:uppercase; color:inherit;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent) }
+.vv-tags.dim .vv-tag{ opacity:.45 }
+
+/* ---------- buttons ---------- */
+.hj-btn.over{ background:var(--vv-over); color:var(--on-scrim); box-shadow:inset 0 0 0 1px var(--vv-over-line) }
+.hj-btn .val{ font-weight:500; color:color-mix(in srgb, currentColor 72%, transparent) }
+/* over the picture a value keeps full ink (72 % fell to 3.6:1 over a bright frame); weight sets it apart */
+.hj-btn.over .val{ color:var(--on-scrim); font-weight:400 }
+.hj-btn.lg.icon{ --h:52px }
+
+/* ---------- TV focus (owner, 2026-12-07): grows; the highlight (a rim) is the chosen accent; the tint (fill and glow) comes
+   from the title's own picture, as Velvet's Projector does today. button: 1.06, filled with the title's colour (--tint, the picture's main vivid colour, as Android's
+   Palette picks it) and a soft glow of that colour. card: 1.08, and its own picture, blurred and saturated, spills
+   behind it (.vv-halo, added by the assembler). Where there is no picture (Settings), a lighter surface and a soft shadow.
+   Chosen (a tab, a season, a filter) is accent-soft with an accent label: the accent marks what is chosen and progress. */
+.th{ --tint:#9e482e }                     /* You Can See Everything: rust */
+.ts, .tsp, .tp{ --tint:#8d5f35 }          /* Dune: Prophecy: warm brown */
+.tv-focus.hj-btn, .tv-focus.vv-pill{ background:var(--tint)!important; color:#fff!important; transform:scale(1.06); z-index:3;
+  box-shadow:0 0 0 2px var(--accent), 0 8px 26px color-mix(in srgb, var(--tint) 60%, transparent)!important }
+.tv-focus.hj-btn .val{ color:rgba(255,255,255,.82)!important }
+.tv-focus.hj-choice{ transform:scale(1.04); z-index:3; background:color-mix(in srgb, var(--fg) 12%, var(--surface-2))!important;
+  box-shadow:0 0 0 2px var(--accent), 0 12px 32px rgba(0,0,0,.5)!important }
+.tv-card{ transform-origin:50% 40% }
+.tv-card.tv-focus{ transform:scale(1.08); z-index:3; position:relative }
+.tv-card.tv-focus .vv-art{ box-shadow:0 0 0 3px var(--accent), var(--vv-art-shadow) }
+.tv-card.tv-focus .vv-art::after{ box-shadow:none }
+.vv-halo{ position:absolute; z-index:-1; pointer-events:none; border-radius:var(--r-sm); overflow:hidden; transform:scale(1.14);
+  filter:blur(22px) saturate(1.7); opacity:.9 }
+.vv-halo img{ width:100%; height:100%; object-fit:cover; display:block }
+[data-theme="paper"] .vv-halo{ opacity:.7 }
+.tv-row-focus{ border-radius:var(--r-md); background:color-mix(in srgb, var(--tint) 45%, var(--surface-2))!important; box-shadow:0 0 0 2px var(--accent), 0 8px 26px color-mix(in srgb, var(--tint) 50%, transparent) }
+.tv-row-focus, .tv-row-focus .k, .tv-row-focus .name, .tv-row-focus .size u, .tv-row-focus .st{ color:#fff!important }
+.tv-row-focus .name, .tv-row-focus .st{ color:rgba(255,255,255,.8)!important }
+.tv-row-focus .k .tick{ color:#fff!important }
+.vv-chosen{ background:var(--accent-soft)!important; color:var(--accent-text)!important }
+
+/* ---------- hanji Progress (track PROPOSED at 12 %, not .22: keeps every accent's fill at 3:1 on every paper) ---------- */
+.vv-prog{ position:relative; height:4px; border-radius:var(--r-pill); overflow:hidden; background:color-mix(in srgb, var(--fg) 12%, transparent) }
+.vv-prog > i{ position:absolute; inset:0; border-radius:inherit; background:var(--accent); transform-origin:left; transform:scaleX(var(--p)) }
+.on-art .vv-prog{ background:color-mix(in srgb, var(--on-scrim) 24%, transparent) }
+
+/* ---------- hanji Section header ---------- */
+.vv-sec{ display:flex; align-items:baseline; justify-content:space-between; gap:12px }
+.vv-sec h2{ margin:0; font-weight:600; font-size:19px; line-height:24px; letter-spacing:-.2px }
+.vv-sec .count{ font:500 12.5px/17px var(--mono); color:var(--fg-dim); margin-left:8px; letter-spacing:.2px }
+.vv-sec .act{ display:inline-flex; align-items:center; gap:2px; font-weight:600; font-size:13.5px; color:var(--accent-text) }
+
+/* ---------- hanji Status: glyph + word + tint ---------- */
+.vv-st{ display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 9px 0 7px; border-radius:var(--r-pill); font-weight:600; font-size:12px; line-height:1; white-space:nowrap }
+.vv-st.ok{ background:var(--success-soft); color:var(--success-text) }
+.vv-st.wait{ background:var(--info-soft); color:var(--info-text) }
+.vv-st.warn{ background:var(--warning-soft); color:var(--warning-text) }
+
+.vv-dots{ display:flex; gap:10px; align-items:center }
+.vv-dots i{ display:block; width:6px; height:6px; border-radius:var(--r-pill); background:color-mix(in srgb, var(--on-scrim) 34%, transparent) }
+.vv-dots i.on{ width:20px; background:var(--accent) }
+
+/* ---------- player: the controls carry their own dark; scrims are only mood ----------
+   hanji Scrubber (track 4, scaleX fill, thumb accent) with no keyline: a soft shadow under the bar keeps it seen over
+   a bright frame. Times sit in small dark pills like the buttons; free words (the title) a soft shadow, no outline. */
+.vv-scrub{ position:relative; height:4px; display:flex; gap:3px; border-radius:var(--r-pill); filter:drop-shadow(0 1px 3px rgba(0,0,0,.45)) drop-shadow(0 0 8px rgba(0,0,0,.25)) }
+.vv-scrub > .seg{ position:relative; height:4px; flex:var(--w) 0 0; overflow:hidden; background:rgba(140,140,140,.55) }
+.vv-scrub > .seg:first-child{ border-radius:var(--r-pill) 0 0 var(--r-pill) }
+.vv-scrub > .seg:nth-last-child(2){ border-radius:0 var(--r-pill) var(--r-pill) 0 }
+.vv-scrub > .seg::before{ content:""; position:absolute; inset:0; background:rgba(215,215,215,.75); transform-origin:left; transform:scaleX(var(--buf, 0)) }
+.vv-scrub > .seg::after{ content:""; position:absolute; inset:0; background:var(--accent); transform-origin:left; transform:scaleX(var(--f, 0)) }
+.vv-scrub > .thumb{ position:absolute; top:50%; left:var(--at); width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:var(--accent);
+  box-shadow:0 1px 4px rgba(0,0,0,.4) }
+.vv-time{ font:500 12.5px/17px var(--mono); letter-spacing:.2px; font-variant-numeric:tabular-nums; color:var(--on-scrim);
+  background:var(--vv-over); padding:3px 9px; border-radius:var(--r-pill) }
+/* free words on the picture: a soft shadow under the letters, no outline, no box */
+.vv-ls, .vv-ls *{ text-shadow:0 1px 2px rgba(0,0,0,.55), 0 2px 20px rgba(0,0,0,.65) }
+.vv-time.vv-ls, .vv-ls.vv-chip, .vv-ls.vv-chip *{ text-shadow:none }
+.vv-chip{ display:inline-flex; background:var(--vv-over); padding:4px 12px; border-radius:var(--r-pill) }
+
+/* ---------- hanji TabBar ---------- */
+.vv-tabbar{ position:absolute; z-index:30; left:0; right:0; bottom:0; height:72px; padding-bottom:16px; background:var(--bg);
+  box-shadow:inset 0 1px 0 var(--line); display:grid; grid-template-columns:repeat(3,1fr) }
+.vv-tabbar a{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--fg-dim); text-decoration:none;
+  font-weight:600; font-size:10.5px; line-height:12px; letter-spacing:.2px }
+.vv-tabbar a.on{ color:var(--accent-text) }
+.vv-gesture{ position:absolute; z-index:31; left:50%; bottom:6px; width:108px; height:4px; margin-left:-54px; border-radius:var(--r-pill); background:color-mix(in srgb, var(--fg) 45%, transparent) }
+
+.vv-facts{ margin:0; display:grid; border-top:1px solid var(--line) }
+.vv-facts > div{ display:grid; grid-template-columns:92px 1fr; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); align-items:baseline }
+.vv-facts dt{ font-size:13px; font-weight:500; color:var(--fg-dim) }
+.vv-facts dd{ margin:0; font-size:14px; line-height:19px; color:var(--fg) }
+
+/* ---------- Sources rows (one code for the sheet, the panels and the title page) ---------- */
+.src{ padding:14px 0 15px; box-shadow:inset 0 -1px 0 var(--line) }
+.src .k{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-weight:600; font-size:10px; line-height:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--fg-dim) }
+.src .k .tick{ color:var(--accent) }
+.src .top{ display:flex; align-items:center; justify-content:space-between; gap:10px }
+.src .size{ font:500 15px/20px var(--mono); color:var(--fg); white-space:nowrap }
+.src .size u{ text-decoration:none; font-size:12px; color:var(--fg-dim) }
+.src .name{ margin-top:7px; font:400 12px/17px var(--mono); color:var(--fg-dim); word-break:break-all; letter-spacing:.1px }
+.src .st{ margin-top:9px; display:flex; align-items:center; gap:8px; font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+.src .warnline{ display:inline-flex; align-items:center; gap:6px; color:var(--warning-text); font-weight:600; font-size:12.5px }
+/* a fake is dimmed by colour, not opacity: about half the contrast of its neighbours and still 4.5:1 */
+.src.fake .vv-tags, .src.fake .size, .src.fake .name, .src.fake .size u{ color:color-mix(in srgb, var(--fg) 50%, var(--surface-2)) }
+
+.mono{ font-family:var(--mono); font-variant-numeric:tabular-nums; letter-spacing:.2px }
+.sep{ display:inline-block; width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.6; vertical-align:middle; margin:0 7px 2px }
+/* Settings > Appearance: hanji ChoiceCard (r-md, surface-2, hairline; chosen = 1.5 accent ring + radio dot) for the
+   papers, each with a live preview drawn in that paper's own scope (data-theme on the preview); hanji's accent
+   picker (swatch 26, chosen = 1.5 fg ring 4 out, name under it) for the accents. */
+.hj-choice{ display:flex; flex-direction:column; gap:6px; padding:10px 10px 12px; text-align:left; background:var(--surface-2); border-radius:var(--r-md);
+  box-shadow:inset 0 0 0 1px var(--line); color:var(--fg) }
+/* chosen: hanji draws a 1.5 accent ring; on Velvet the accent rim means TV focus, so chosen takes the fg ring hanji's
+   accent picker uses for its chosen swatch, with the filled accent radio (PROPOSED) */
+.hj-choice[aria-checked="true"]{ box-shadow:inset 0 0 0 1.5px var(--fg) }
+.hj-choice-top{ display:flex; justify-content:space-between; align-items:center; margin-top:4px }
+.hj-choice-t{ font-weight:600; font-size:15px; letter-spacing:-.015em }
+.hj-choice-f{ font:500 10.5px/1.35 var(--mono); color:var(--fg-dim); letter-spacing:.01em }
+.hj-radio{ width:20px; height:20px; flex:none; border-radius:50%; display:grid; place-items:center; box-shadow:inset 0 0 0 2px var(--fg-mute) }
+.hj-radio::after{ content:""; width:10px; height:10px; border-radius:50%; background:var(--accent); transform:scale(0) }
+[aria-checked="true"] > .hj-choice-top .hj-radio{ box-shadow:inset 0 0 0 2px var(--accent) }
+[aria-checked="true"] > .hj-choice-top .hj-radio::after{ transform:scale(1) }
+/* the preview: a small Home in that paper (art stage, two rows, the accent's progress) */
+.pv{ position:relative; height:118px; border-radius:var(--r-xs); overflow:hidden; background:var(--bg); box-shadow:inset 0 0 0 1px var(--line) }
+.pv .st{ position:absolute; inset:0 0 auto 0; height:56px; overflow:hidden; background:#000 }
+.pv .st img{ width:100%; height:100%; object-fit:cover; object-position:40% 30% }
+.pv .st::after{ content:""; position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,0) 70%) }
+html:not([data-theme]) .pv .st::after{ }
+.pv[data-theme="ink"] .st::before, .pv[data-theme="charcoal"] .st::before{ content:""; position:absolute; z-index:1; inset:auto 0 0 0; height:18px; background:linear-gradient(to top, var(--bg), transparent) }
+.pv .w{ position:absolute; z-index:2; left:8px; top:30px; width:38px; height:5px; border-radius:2px; background:#f4f2ef }
+.pv .row{ position:absolute; left:8px; right:0; display:flex; gap:5px }
+.pv .row i{ display:block; flex:none; width:30px; height:20px; border-radius:3px; background:var(--surface-2); box-shadow:inset 0 0 0 1px var(--line); overflow:hidden }
+.pv .row i img{ width:100%; height:100%; object-fit:cover }
+.pv .lbl{ position:absolute; left:8px; height:4px; border-radius:2px; background:var(--fg); opacity:.85 }
+.pv .bar{ position:absolute; left:8px; width:30px; height:2px; border-radius:2px; background:color-mix(in srgb, var(--fg) 12%, transparent) }
+.pv .bar::after{ content:""; position:absolute; inset:0 45% 0 0; border-radius:2px; background:var(--accent) }
+/* accents: hanji's picker */
+.acc-set{ display:grid; grid-template-columns:repeat(6, 1fr); gap:4px }
+.acc-opt{ display:flex; flex-direction:column; align-items:center; gap:7px; padding:10px 2px 9px; border-radius:var(--r-sm); font-size:11px; font-weight:600; color:var(--fg-dim) }
+.acc-opt i{ width:28px; height:28px; border-radius:50%; display:block; position:relative; background:var(--sw) }
+.acc-opt[aria-checked="true"]{ color:var(--fg) }
+.acc-opt[aria-checked="true"] i::after{ content:""; position:absolute; inset:-4px; border-radius:50%; box-shadow:0 0 0 1.5px var(--fg) }
+.ap-note{ font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+.ap-eyebrow{ font-weight:600; font-size:10.5px; line-height:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--fg-dim) }

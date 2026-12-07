@@ -219,15 +219,19 @@ a change of its own, verified on the Fire TV.
 
 - Colours, type, shapes, spacing, motion and icons come only from `:core:designsystem`. No raw
   hex colours, `dp` literals for spacing, font files or icon imports in feature modules.
-- Icons: Remix Icon through `VelvetIcon`, the line glyph at rest and the fill glyph when active (current,
-  saved, pressed, focused); transport glyphs always fill (ADR 0015).
-- Buttons are pills; icon-only buttons are circles. Art uses the 8 dp radius.
-- Frost (live blur through a `Backdrop`) only on chrome and buttons: the tab bar, top-row buttons, the
-  hero's round buttons, and the status bar and bottom strips. One mechanism (`frost/`). A backdrop never
-  contains the glass that reads it. Below Android 12 (Fire OS) or with window blurs off, glass is solid.
+- Tokens are Hanji's (ADR 0020): the paper (Ink, Charcoal or Paper) and the accent come from the
+  user's settings through `VelvetTheme`; nothing hard-codes either. The accent marks only the TV focus
+  ring, what is chosen and progress; status keeps its own colours with every accent.
+- Icons: Hanji's, through one icon API, the outline glyph at rest and the solid glyph when active (current,
+  saved, pressed, focused); transport glyphs always solid. The path data is generated from a pinned
+  hanji-web commit by a script.
+- Buttons are pills; icon-only buttons are circles. Art uses Hanji's small radius.
+- TV focus: the element grows, takes a ring in the accent, and its fill or glow comes from the title's own
+  picture (colour picked off the main thread, cached); with no picture, the ring on a lighter surface.
+- No frost or live blur. Over a picture, controls carry their own dark fill; no outlined text.
 - Text contrast: at least 4.5:1 for body text and 3:1 for large text and icons, in every state,
   including dimmed ones.
-- Velvet is Uta's video sibling (ADR 0015): build to the owner's approved mock and measure the result on
+- Build to the owner's approved mocks (`docs/design/hanji/`) and measure the result on the Sony TV and
   the POCO (within 1 dp); change the look only on the owner's direction.
 
 ## Testing
