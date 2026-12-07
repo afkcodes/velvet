@@ -194,7 +194,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         show(DetailSamples.movieResuming)
         compose.onNodeWithText("2160p · Dolby Vision · Atmos").assertIsDisplayed()
         compose.onNode(hasTestTag("btn:sources") and hasText("REMUX") and hasText("sources")).assertIsDisplayed()
-        compose.onNodeWithText("Start over in ⋯").assertIsDisplayed()
+        compose.onNodeWithTag("btn:start-over").assertIsDisplayed()
 
         compose.onNodeWithTag("btn:sources").performClick()
         settle()
@@ -226,7 +226,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         show(DetailSamples.series)
         compose.onNodeWithTag("btn:more").performClick()
         settle()
-        compose.onNodeWithText("Start over").assertIsDisplayed()
+        compose.onNodeWithTag("sheet:action:Start over").assertIsDisplayed()
         compose.onNodeWithText("Remove from Continue Watching").assertIsDisplayed()
         compose.onNodeWithTag("sheet:action:Mark this season watched").performClick()
         settle()

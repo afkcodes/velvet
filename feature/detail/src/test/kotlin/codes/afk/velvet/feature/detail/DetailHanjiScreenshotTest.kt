@@ -21,6 +21,7 @@ import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /**
  * The title page and its sources on TV (960 x 540 dp) as the approved mocks draw them (`tv-series`, `tv-sources`), on
@@ -130,6 +131,31 @@ class DetailPhoneHanjiScreenshotTest : PhoneScreenshotTest() {
     fun movieOnPaperWithAzure() {
         show(DetailSamples.movieResuming, Paper.Paper, Accent.Azure)
         capture("phone-hanji-title-paper-azure", window())
+    }
+
+    /**
+     * At 200 %, from Play down: Start over takes its own line under what is left, and Play picks reflows, the count
+     * under its words.
+     */
+    @Test
+    @Config(fontScale = 2f)
+    fun movieOnInkAtFont200() {
+        showFromPlay(DetailSamples.movieResuming, Paper.Ink, Accent.Scarlet)
+        capture("phone-hanji-title-ink-scarlet-font-200", window())
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun movieOnPaperAtFont200() {
+        showFromPlay(DetailSamples.movieResuming, Paper.Paper, Accent.Azure)
+        capture("phone-hanji-title-paper-azure-font-200", window())
+    }
+
+    private fun showFromPlay(state: DetailUiState, paper: Paper, accent: Accent) {
+        show(state, paper, accent)
+        compose.onNodeWithTag("detail:list").performScrollToKey("actions")
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
+        compose.waitForIdle()
     }
 
     @Test
