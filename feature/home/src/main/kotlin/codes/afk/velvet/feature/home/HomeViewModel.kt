@@ -12,6 +12,7 @@ import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.ProgressRepository
 import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.data.WatchlistRepository
+import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.MetaSummary
 import codes.afk.velvet.core.model.WatchProgress
@@ -73,8 +74,15 @@ internal enum class HomeLayout {
     Phone,
 }
 
-/** The card in focus on TV and the cards beside it in its row, which are looked up once focus has rested. */
-internal data class Focused(val target: HeroTarget, val neighbours: List<HeroTarget> = emptyList())
+/**
+ * The card in focus on TV, the cards beside it in its row, which are looked up once focus has rested, and its row
+ * ([RowItem.key]), near which the catalogs are loaded.
+ */
+internal data class Focused(
+    val target: HeroTarget,
+    val neighbours: List<HeroTarget> = emptyList(),
+    val rowKey: String? = null,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest and transformLatest: a newer focus or list replaces the old
 @HiltViewModel(assistedFactory = HomeViewModel.Factory::class)
@@ -111,8 +119,18 @@ constructor(
     /** The heroes (`type:id`) whose page the phone has shown, so their badges are asked for. */
     private val shown = MutableStateFlow<Set<String>>(emptySet())
 
-    /** What the phone's tiles on screen ask for the art they lack; the route hands it to the screen. */
-    val tileArt = PhoneTileArt(art)
+    /** What is on the phone's screen: its rows and the tiles lacking art; the route hands it to the screen. */
+    val phoneScreen = PhoneScreen(art)
+
+    /** The catalogs near what the viewer sees, nearest first: the only ones the rows load ([catalogsNear]). */
+    private val near = MutableStateFlow<List<CatalogKey>>(emptyList())
+
+    /** The rows the viewer is at: on TV the one in focus (none: the first), on the phone those on screen. */
+    private val anchors: Flow<Set<String>> =
+        if (layout == HomeLayout.Tv) focus.map { setOfNotNull(it?.rowKey) }.distinctUntilChanged()
+        else phoneScreen.rowsOnScreen
+
+    private val rowUis = RowUis()
 
     private var sources: Map<String, CatalogSource> = emptyMap()
     private val growing = mutableSetOf<String>()
@@ -134,13 +152,23 @@ constructor(
 
     private val rows: StateFlow<HomeRows?> =
         attempt
-            .flatMapLatest { catalogs.homeRows() }
+            .flatMapLatest { catalogs.homeRows(near) }
             .onEach { home -> sources = home.rows.associate { it.source.rowKey to it.source } }
-            .let { if (layout == HomeLayout.Phone) tileArt.fill(it) else it }
+            .let { if (layout == HomeLayout.Phone) phoneScreen.fill(it) else it }
             .keptIn(viewModelScope)
 
-    private val content: Flow<HomeContent> =
-        combine(tab, addonSet, rows, cards, cinemeta, ::contentOf).distinctUntilChanged()
+    private val content: StateFlow<HomeContent> =
+        combine(tab, addonSet, rows, cards, cinemeta) { tab, set, rows, cards, add ->
+                contentOf(tab, set, rows, cards, add, rowUis)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeContent.Loading)
+
+    /** [content] as the viewer sees it: where they are tells the rows which catalogs are near, and so which to load. */
+    private val seen: Flow<HomeContent> =
+        combine(content, anchors) { content, anchors ->
+            near.value = catalogsNear(content, anchors)
+            content
+        }
 
     private val hero: Flow<HeroUi?> =
         if (layout != HomeLayout.Tv) flowOf(null)
@@ -160,7 +188,7 @@ constructor(
             .distinctUntilChanged()
 
     val state: StateFlow<HomeUiState> =
-        combine(tab, content, hero, heroes, listed) { tab, content, hero, heroes, listed ->
+        combine(tab, seen, hero, heroes, listed) { tab, content, hero, heroes, listed ->
                 HomeUiState(
                     tab,
                     content,
@@ -181,13 +209,14 @@ constructor(
     fun onContinueFocused(card: ContinueCardModel) {
         lastFocusedKey = "continue/${card.videoId}"
         val row = (state.value.content as? HomeContent.Loaded)?.continueWatching.orEmpty()
-        focus.value = Focused(HeroTarget.Resume(card), row.besides(card).map { HeroTarget.Resume(it) })
+        val neighbours = row.besides(card).map { HeroTarget.Resume(it) }
+        focus.value = Focused(HeroTarget.Resume(card), neighbours, RowItem.CONTINUE_KEY)
     }
 
     /** A poster of [row] has focus (TV): the hero is about it. */
     fun onTitleFocused(row: RowUi, title: MetaPreview) {
         lastFocusedKey = "${row.key}/${title.id}"
-        focus.value = Focused(HeroTarget.Title(title), row.titles.besides(title).map { HeroTarget.Title(it) })
+        focus.value = Focused(HeroTarget.Title(title), row.titles.besides(title).map { HeroTarget.Title(it) }, row.key)
     }
 
     /** Ask the catalogs again, as when Home opens. */

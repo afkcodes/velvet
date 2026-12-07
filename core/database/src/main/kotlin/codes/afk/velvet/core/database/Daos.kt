@@ -18,8 +18,19 @@ internal interface ManifestDao {
 
 @Dao
 internal abstract class CatalogPageDao {
-    @Query("SELECT * FROM catalog_pages ORDER BY addonKey, type, catalogId, skip")
-    abstract fun observeAll(): Flow<List<CatalogPageRow>>
+    /**
+     * Every page without its titles, re-emitted whenever one changes: what says which pages to read again. A page's
+     * `rowid` is its version: every write of a page inserts it anew ([upsert] replaces), with a rowid never used
+     * before.
+     */
+    @Query(
+        "SELECT rowid AS version, addonKey, type, catalogId, skip, itemCount, fetchedAt, cacheMaxAge, " +
+            "staleRevalidate, staleError FROM catalog_pages ORDER BY addonKey, type, catalogId, skip"
+    )
+    abstract fun observeHeaders(): Flow<List<CatalogPageHeader>>
+
+    /** The titles of the page at [version], or null when it is gone or was written again since. */
+    @Query("SELECT json FROM catalog_pages WHERE rowid = :version") abstract suspend fun json(version: Long): String?
 
     @Query(
         "SELECT COALESCE(SUM(itemCount), 0) FROM catalog_pages " +
@@ -35,16 +46,22 @@ internal abstract class CatalogPageDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun upsert(row: CatalogPageRow)
 
-    @Query("DELETE FROM catalog_pages WHERE addonKey = :addonKey AND type = :type AND catalogId = :catalogId")
-    abstract suspend fun deleteCatalog(addonKey: String, type: String, catalogId: String)
+    @Query(
+        "DELETE FROM catalog_pages WHERE addonKey = :addonKey AND type = :type AND catalogId = :catalogId AND skip > 0"
+    )
+    abstract suspend fun deleteLaterPages(addonKey: String, type: String, catalogId: String)
 
     @Query("DELETE FROM catalog_pages WHERE addonKey = :addonKey") abstract suspend fun deleteAddon(addonKey: String)
 
-    /** A fresh first page makes every later page stale (titles shift), so they go in the same transaction. */
+    /**
+     * A fresh first page makes every later page stale (titles shift), so they go in the same transaction. The first
+     * page replaces the old one before anything is deleted, so it is inserted with a rowid above every other: a new
+     * version ([observeHeaders]).
+     */
     @Transaction
     open suspend fun replaceCatalog(row: CatalogPageRow) {
-        deleteCatalog(row.addonKey, row.type, row.catalogId)
         upsert(row)
+        deleteLaterPages(row.addonKey, row.type, row.catalogId)
     }
 }
 

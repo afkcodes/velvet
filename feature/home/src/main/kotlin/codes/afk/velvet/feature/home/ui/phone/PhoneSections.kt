@@ -21,6 +21,7 @@ import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
+import codes.afk.velvet.core.designsystem.phone.phoneWidth
 import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.PhoneArtTile
 import codes.afk.velvet.core.ui.PhoneContinueCard
@@ -30,6 +31,7 @@ import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.RowItem
 import codes.afk.velvet.feature.home.RowUi
+import codes.afk.velvet.feature.home.ui.SkeletonRow
 
 private const val CONTINUE_TYPE = "continue"
 private const val ART_TYPE = "art"
@@ -46,6 +48,11 @@ private val RailPadding = PaddingValues(horizontal = Gutter)
 /** A section of the phone's stack: 32 dp of space, a heading, and a row of cards that scrolls sideways. */
 @Composable
 internal fun PhoneSection(item: RowItem, actions: HomeActions, modifier: Modifier = Modifier) {
+    // A section on screen (or about to be) says so: the catalogs near it are loaded.
+    DisposableEffect(item.key) {
+        actions.onRowShown(item.key)
+        onDispose { actions.onRowHidden(item.key) }
+    }
     when (item) {
         is RowItem.Continue -> ContinueSection(item, actions, modifier)
         is RowItem.Catalog -> CatalogSection(item.row, actions, modifier)
@@ -89,26 +96,36 @@ private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier 
             seeAllLabel = stringResource(R.string.home_see_all),
             onSeeAll = seeAll?.let { { it(row) } },
         )
-        LazyRow(Modifier.padding(top = RailTop), contentPadding = RailPadding, horizontalArrangement = CardGap) {
-            itemsIndexed(row.titles, key = { _, title -> title.id }, contentType = { _, _ -> ART_TYPE }) { index, title
-                ->
-                // The last title coming into view is the signal to fetch the page after it.
-                if (index == row.titles.lastIndex && row.canLoadMore) {
-                    LaunchedEffect(row.key, row.titles.size) { actions.onLoadMore(row.key) }
-                }
-                // A tile on screen without its own art asks for it while it is here.
-                if (title.lacksArt) {
-                    DisposableEffect(title.artKey) {
-                        actions.onArtShown(title)
-                        onDispose { actions.onArtHidden(title) }
-                    }
-                }
-                PhoneArtTile(
-                    title,
-                    onClick = { actions.onOpenTitle(title.type, title.id, title.art.cover) },
-                    onLongClick = { actions.onLongPress(title.toSubject()) },
-                )
+        if (row.isWaiting) {
+            val skeleton = Modifier.padding(top = RailTop)
+            SkeletonRow(CardKind.Poster, CardKind.Poster.phoneWidth, Gutter, skeleton, withHeading = false)
+        } else {
+            CatalogRail(row, actions)
+        }
+    }
+}
+
+/** The titles of a catalog's section: a row of tiles that scrolls sideways. */
+@Composable
+private fun CatalogRail(row: RowUi, actions: HomeActions) {
+    LazyRow(Modifier.padding(top = RailTop), contentPadding = RailPadding, horizontalArrangement = CardGap) {
+        itemsIndexed(row.titles, key = { _, title -> title.id }, contentType = { _, _ -> ART_TYPE }) { index, title ->
+            // The last title coming into view is the signal to fetch the page after it.
+            if (index == row.titles.lastIndex && row.canLoadMore) {
+                LaunchedEffect(row.key, row.titles.size) { actions.onLoadMore(row.key) }
             }
+            // A tile on screen without its own art asks for it while it is here.
+            if (title.lacksArt) {
+                DisposableEffect(title.artKey) {
+                    actions.onArtShown(title)
+                    onDispose { actions.onArtHidden(title) }
+                }
+            }
+            PhoneArtTile(
+                title,
+                onClick = { actions.onOpenTitle(title.type, title.id, title.art.cover) },
+                onLongClick = { actions.onLongPress(title.toSubject()) },
+            )
         }
     }
 }

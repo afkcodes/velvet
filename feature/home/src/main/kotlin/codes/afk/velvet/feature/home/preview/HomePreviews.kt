@@ -12,8 +12,8 @@ import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.HomeActions
+import codes.afk.velvet.feature.home.PhoneScreenControls
 import codes.afk.velvet.feature.home.RowUi
-import codes.afk.velvet.feature.home.TileArtControls
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
 import codes.afk.velvet.feature.home.ui.tv.HomeTvScreen
 import kotlinx.collections.immutable.persistentListOf
@@ -33,15 +33,19 @@ private annotation class PreviewTv
 @Preview(name = "Phone", widthDp = 393, heightDp = 873, showBackground = true, backgroundColor = 0xFF0C0D0F)
 private annotation class PreviewPhone
 
-/** Asks for no art: a preview shows the art it was given. */
-private object NoTileArt : TileArtControls {
+/** Hears nothing of what is on screen: a preview loads nothing and asks for no art. */
+private object NoScreenNotes : PhoneScreenControls {
     override fun onArtShown(title: MetaPreview) = Unit
 
     override fun onArtHidden(title: MetaPreview) = Unit
+
+    override fun onRowShown(rowKey: String) = Unit
+
+    override fun onRowHidden(rowKey: String) = Unit
 }
 
 /** Does nothing: a preview shows a screen, it does not use it. */
-internal object NoActions : HomeActions, CardMenuControls by NoCardMenu, TileArtControls by NoTileArt {
+internal object NoActions : HomeActions, CardMenuControls by NoCardMenu, PhoneScreenControls by NoScreenNotes {
     override fun onContinueFocused(card: ContinueCardModel) = Unit
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = Unit

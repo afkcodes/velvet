@@ -112,9 +112,15 @@ to `VelvetTheme`.
 ## Data flow examples
 
 - **Home**: `HomeViewModel` combines `ProgressRepository.continueWatching()` and
-  `CatalogRepository.homeRows()`. `CatalogRepository` emits the cached rows first, then calls
-  `AddonClient.catalog` for every catalog whose cache is stale (in parallel, a timeout each), writes the
-  answers to Room and emits again as each lands; failures are part of the emitted state, so a slow or
+  `CatalogRepository.homeRows(near)`. `CatalogRepository` emits every row at once from the cache (a catalog with
+  nothing it may show is a row waiting for its titles, drawn as a skeleton), then calls `AddonClient.catalog` only for
+  the catalogs near the viewer (`catalogsNear`: within two rows of the focused row on TV, of the rows on screen on the
+  phone, nearest first) whose cache is due by the add-on's own freshness, at most two at a time (`MAX_CATALOGS_REFRESHING`),
+  each once per showing of Home; it writes the answers to Room and emits again as each lands. A catalog further away
+  is not asked about until the viewer comes near it, and coming back within an add-on's `cacheMaxAge` asks nobody.
+  `CatalogStore` watches the pages' headers and reads only a page written anew (its rowid is its version), the rows
+  of catalogs that did not change stay the very same objects (`RowMemo`), and so do their screen forms (`RowUis`), so
+  one row landing reads, rebuilds and recomposes only that row. Failures are part of the emitted state, so a slow or
   broken add-on shows as a missing row plus a reason, never as an empty screen. The phone's hero pager holds the
   first titles of the first two rows in turn ("#1 in Popular Movies", "#1 in Popular Series", ...), five in all; a
   title being watched keeps its place and its Play resumes; with no catalog it holds what is being watched. The TV's

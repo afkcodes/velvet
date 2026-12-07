@@ -11,6 +11,7 @@ import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 private fun Duration?.toSeconds(): Long? = this?.inWholeSeconds
@@ -49,9 +50,20 @@ public data class CachedCatalogPage(val catalog: CatalogKey, val skip: Int, val 
 
 /** Catalog pages, grouped by catalog in page order. Everything is paged by the add-on's `skip` extra. */
 public class CatalogStore internal constructor(private val dao: CatalogPageDao) {
-    /** Every cached page of every catalog, grouped by catalog and in page order, re-emitted whenever one changes. */
-    public fun observeAll(): Flow<List<CachedCatalogPage>> =
-        dao.observeAll().map { rows -> rows.mapNotNull { it.toPage() } }
+    /**
+     * Every cached page of every catalog, grouped by catalog and in page order, re-emitted whenever one changes. Each
+     * collection reads and decodes a page once while it stays as it was: when one catalog is written, only its pages
+     * are read again, and every other page is the very same object as before.
+     */
+    public fun observeAll(): Flow<List<CachedCatalogPage>> = flow {
+        var decoded = emptyMap<CatalogPageHeader, CachedCatalogPage>()
+        dao.observeHeaders().collect { headers ->
+            val next = HashMap<CatalogPageHeader, CachedCatalogPage>(headers.size)
+            for (header in headers) (decoded[header] ?: read(header))?.let { next[header] = it }
+            decoded = next
+            emit(headers.mapNotNull(next::get))
+        }
+    }
 
     /** The cached first page of [catalog], or null when none is stored (or it cannot be read). */
     public suspend fun firstPage(catalog: CatalogKey): Cached<List<MetaPreview>>? =
@@ -89,15 +101,40 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
             staleError = freshness.staleError.toSeconds(),
         )
 
-    private fun CatalogPageRow.toPage(): CachedCatalogPage? {
-        val items = decodeOrNull(previewsSerializer(), json)?.map { it.toModel() } ?: return null
-        val freshness = CacheFreshness(cacheMaxAge.toDuration(), staleRevalidate.toDuration(), staleError.toDuration())
-        return CachedCatalogPage(
-            CatalogKey(AddonKey(addonKey), ContentType(type), catalogId),
-            skip,
-            Cached(items, Instant.ofEpochMilli(fetchedAt), freshness),
+    /**
+     * The page [header] names, or null when it was written again meanwhile (the next emission has it) or is unreadable.
+     */
+    private suspend fun read(header: CatalogPageHeader): CachedCatalogPage? =
+        dao.json(header.version)?.let { json -> pageOf(header, json) }
+
+    private fun CatalogPageRow.toPage(): CachedCatalogPage? =
+        pageOf(
+            CatalogPageHeader(
+                UNOBSERVED,
+                addonKey,
+                type,
+                catalogId,
+                skip,
+                itemCount,
+                fetchedAt,
+                cacheMaxAge,
+                staleRevalidate,
+                staleError,
+            ),
+            json,
         )
-    }
+
+    private fun pageOf(header: CatalogPageHeader, json: String): CachedCatalogPage? =
+        with(header) {
+            val items = decodeOrNull(previewsSerializer(), json)?.map { it.toModel() } ?: return null
+            val freshness =
+                CacheFreshness(cacheMaxAge.toDuration(), staleRevalidate.toDuration(), staleError.toDuration())
+            CachedCatalogPage(
+                CatalogKey(AddonKey(addonKey), ContentType(type), catalogId),
+                skip,
+                Cached(items, Instant.ofEpochMilli(fetchedAt), freshness),
+            )
+        }
 }
 
 /**
@@ -145,5 +182,8 @@ public class MetaStore internal constructor(private val dao: MetaDao) {
 private const val META_FORMAT = "{\"velvetMeta\":2"
 
 /** The JSON object [meta] with [META_FORMAT] as its first member. */
+/** The version of a page read on its own, outside an observation: it is never compared. */
+private const val UNOBSERVED = -1L
+
 private fun tagged(meta: String): String =
     if (meta == "{}") "$META_FORMAT}" else "$META_FORMAT," + meta.removePrefix("{")

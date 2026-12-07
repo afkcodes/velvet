@@ -42,10 +42,10 @@ internal class CatalogRepositoryTest : CatalogTestBase() {
 
         repository.homeRows().test {
             val first = awaitItem()
-            assertEquals(emptyList<CatalogRow>(), first.rows)
+            assertTrue("a row waits for its titles", first.rows.single().isWaiting)
             assertTrue(first.isRefreshing)
 
-            val done = awaitMatching { it.rows.isNotEmpty() && !it.isRefreshing }
+            val done = awaitMatching { it.ids().isNotEmpty() && !it.isRefreshing }
             assertEquals(listOf(listOf("tt1")), done.ids())
             assertEquals(CatalogSource(key(a), "a", "top of a"), done.rows.single().source)
             cancelAndIgnoreRemainingEvents()
@@ -96,7 +96,7 @@ internal class CatalogRepositoryTest : CatalogTestBase() {
         harness.route("/a/catalog/movie/top.json", catalogJson("tt1", freshness = freshnessJson(600, 60, 3600)))
 
         repository.homeRows().test {
-            awaitMatching { it.rows.isNotEmpty() }
+            awaitMatching { it.ids().isNotEmpty() }
             cancelAndIgnoreRemainingEvents()
         }
 
@@ -114,9 +114,9 @@ internal class CatalogRepositoryTest : CatalogTestBase() {
 
         repository.homeRows().test {
             val first = awaitItem()
-            assertEquals(emptyList<CatalogRow>(), first.rows)
+            assertTrue("a row waits for its titles", first.rows.single().isWaiting)
             assertTrue(first.isRefreshing)
-            assertEquals(listOf(listOf("new")), awaitMatching { it.rows.isNotEmpty() }.ids())
+            assertEquals(listOf(listOf("new")), awaitMatching { it.ids().isNotEmpty() }.ids())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -176,7 +176,7 @@ internal class CatalogRepositoryTest : CatalogTestBase() {
         route("b", "tt9")
 
         repository.homeRows().test {
-            val partial = awaitMatching { it.rows.isNotEmpty() }
+            val partial = awaitMatching { it.ids().isNotEmpty() }
             assertEquals(listOf(listOf("tt9")), partial.ids())
             assertTrue("a is still being waited for", partial.isRefreshing)
 
@@ -196,7 +196,7 @@ internal class CatalogRepositoryTest : CatalogTestBase() {
         route("b", "tt2")
 
         repository.homeRows().test {
-            assertEquals(listOf(listOf("tt2")), awaitMatching { it.rows.isNotEmpty() }.ids())
+            assertEquals(listOf(listOf("tt2")), awaitMatching { it.ids().isNotEmpty() }.ids())
             assertEquals(listOf(listOf("tt1"), listOf("tt2")), awaitMatching { !it.isRefreshing }.ids())
             cancelAndIgnoreRemainingEvents()
         }
@@ -227,7 +227,7 @@ internal class CatalogRepositoryTest : CatalogTestBase() {
         route("a", "tt1")
 
         repository.homeRows().test {
-            awaitMatching { it.rows.isNotEmpty() && !it.isRefreshing }
+            awaitMatching { it.ids().isNotEmpty() && !it.isRefreshing }
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(listOf("/a/catalog/movie/top.json"), harness.requested)
@@ -294,7 +294,7 @@ internal class CatalogRepositoryTest : CatalogTestBase() {
         route("a", "new")
 
         repository.homeRows().test {
-            assertEquals(listOf(listOf("new")), awaitMatching { !it.isRefreshing && it.rows.isNotEmpty() }.ids())
+            assertEquals(listOf(listOf("new")), awaitMatching { !it.isRefreshing && it.ids().isNotEmpty() }.ids())
             cancelAndIgnoreRemainingEvents()
         }
     }

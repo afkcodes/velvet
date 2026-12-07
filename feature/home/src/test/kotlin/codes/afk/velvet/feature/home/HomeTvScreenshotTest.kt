@@ -47,6 +47,12 @@ class HomeTvScreenshotTest : TvScreenshotTest() {
     }
 
     @Test
+    fun aRowWaitingForItsTitles() {
+        show(HomeSamples.waitingRow)
+        capture("tv-home-waiting-row")
+    }
+
+    @Test
     fun fullWithSomethingToContinue() {
         show(HomeSamples.full)
         capture("tv-home-full")
