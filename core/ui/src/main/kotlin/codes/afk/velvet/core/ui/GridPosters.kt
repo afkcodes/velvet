@@ -34,7 +34,6 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
 
 private const val POSTER_ASPECT = 2f / 3f
-private val DecodeHeight = 198.dp
 
 /** Three to a line on a phone 393 dp wide. */
 private val PhoneDecodeHeight = 168.dp
@@ -61,7 +60,8 @@ public fun TvGridPoster(
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val artwork = rememberAsyncArtwork(poster, DecodeHeight * POSTER_ASPECT, DecodeHeight)
+    // Cut at the size the grid gives the card, which only its layout knows.
+    val artwork = rememberCardArtwork(poster, size = null)
     val missing = poster == null || artwork.isMissing()
     TvCard(
         artwork = artwork,

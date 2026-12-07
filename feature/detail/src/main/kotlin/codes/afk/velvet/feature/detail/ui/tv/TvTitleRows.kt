@@ -17,10 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,13 +34,14 @@ import codes.afk.velvet.core.designsystem.hanji.SegmentsSize
 import codes.afk.velvet.core.designsystem.hanji.TvSegmentedChoice
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
 import codes.afk.velvet.core.designsystem.tv.tvWidth
 import codes.afk.velvet.core.ui.TvPosterCard
-import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.rememberCardArtwork
 import codes.afk.velvet.core.ui.rememberHaloArt
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.EpisodeProgress
@@ -124,7 +126,7 @@ private fun EpisodesHead(episodes: EpisodesUi, actions: DetailActions) {
 private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit, onLongClick: () -> Unit) {
     val width = CardKind.Wide.tvWidth
     TvCard(
-        artwork = rememberArtwork(episode.still, width, width / CardKind.Wide.aspectRatio),
+        artwork = rememberCardArtwork(episode.still, width, width / CardKind.Wide.aspectRatio),
         contentDescription = episode.title,
         onClick = onClick,
         modifier = Modifier.testTag("episode:${episode.videoId}"),
@@ -160,7 +162,10 @@ private fun WatchedTick(modifier: Modifier = Modifier) {
     }
 }
 
-/** `.vv-scrim-foot` under the bar: black from 72 % at the foot to clear, over the lowest 45 % of the still. */
+/**
+ * `.vv-scrim-foot` under the bar: black from 72 % at the foot to clear, over the lowest 45 % of the still, its lower
+ * corners rounded as the art's (a TV card draws no clip).
+ */
 private fun Modifier.footShade(): Modifier = drawWithCache {
     val top = size.height * (1f - FOOT_SHADE)
     val brush =
@@ -169,7 +174,13 @@ private fun Modifier.footShade(): Modifier = drawWithCache {
             startY = top,
             endY = size.height,
         )
-    onDrawBehind { drawRect(brush, topLeft = Offset(0f, top), size = Size(size.width, size.height - top)) }
+    val corner = CornerRadius(VelvetRadius.sm.toPx())
+    val foot = Path().apply {
+        addRoundRect(
+            RoundRect(0f, top, size.width, size.height, bottomRightCornerRadius = corner, bottomLeftCornerRadius = corner)
+        )
+    }
+    onDrawBehind { drawPath(foot, brush) }
 }
 
 /**

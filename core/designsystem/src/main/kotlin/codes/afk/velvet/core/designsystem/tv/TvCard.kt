@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.painter.Painter
@@ -27,7 +26,7 @@ import codes.afk.velvet.core.designsystem.focus.LocalCardPlace
 import codes.afk.velvet.core.designsystem.focus.ReportFocus
 import codes.afk.velvet.core.designsystem.focus.TvCardScope
 import codes.afk.velvet.core.designsystem.focus.rememberCardFocus
-import codes.afk.velvet.core.designsystem.hanji.art
+import codes.afk.velvet.core.designsystem.hanji.cardArt
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /** The card's width on TV (the TV Home mock): a title's tile 112, a still 200. */
@@ -48,9 +47,10 @@ public val CardKind.tvGap: Dp
 
 /**
  * The base focusable card on TV (`.tv-card`): [artwork] in Hanji's art (radius 12, the ground's second surface under a
- * picture still on its way, a hairline over it) of a [kind] (2:3 tile or 16:9 still), cut to fill it at [alignment],
- * with [content] drawn over it (a tile's shade and logo) and an optional [label] below (a still's progress, name and
- * line). Focus, click and [onLongClick] come from tv-material; focus looks as ADR 0020 has it (amended 2026-12-07), the
+ * picture still on its way, a hairline over it) of a [kind] (2:3 tile or 16:9 still), with [content] drawn over it (a
+ * tile's logo) and an optional [label] below (a still's progress, name and line). The art is drawn with no clip
+ * ([cardArt]): [artwork] comes cut to fill the card at its corners where it is decoded (`rememberCardArtwork`), and
+ * [content] keeps inside those corners. Focus, click and [onLongClick] come from tv-material; focus looks as ADR 0020 has it (amended 2026-12-07), the
  * one treatment for every card: the card grows to 1.08, its own picture glows behind it (the Projector light) and its
  * name turns the exact accent, with no ring. Nothing on the screen dims. The [label] draws the name in
  * [TvCardScope.nameInk], which is read while drawing. On the light paper the art stands on a soft shadow; on a dark one
@@ -71,7 +71,6 @@ public fun TvCard(
     kind: CardKind = CardKind.Poster,
     onLongClick: (() -> Unit)? = null,
     halo: HaloArt? = null,
-    alignment: Alignment = Alignment.Center,
     width: Dp = kind.tvWidth,
     label: (@Composable TvCardScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
@@ -89,8 +88,8 @@ public fun TvCard(
                 Modifier.fillMaxWidth()
                     .aspectRatio(kind.aspectRatio)
                     .then(focus.art)
-                    .art(colors)
-                    .paint(artwork, sizeToIntrinsics = false, alignment = alignment, contentScale = ContentScale.Crop)
+                    .cardArt(colors, artwork)
+                    .paint(artwork, sizeToIntrinsics = false, contentScale = ContentScale.Crop)
             ) {
                 content()
             }

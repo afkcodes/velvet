@@ -5,12 +5,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,37 @@ private class ArtCornersNode : Modifier.Node(), DrawModifierNode {
         corners.rewind()
         corners.asAndroidPath().addRoundRect(0f, 0f, size.width, size.height, radius, radius, AndroidPath.Direction.CW)
         clipPath(corners) { this@draw.drawContent() }
+    }
+}
+
+/**
+ * Hanji's art on a TV card, drawn with no clip: a TV card's [picture] comes cut to the art's corners where it is decoded
+ * (`rememberCardArtwork`), and whatever stands on it keeps inside them, because a clip per card, every frame, is the
+ * costliest thing a television's GPU does on a screen of cards. The ground is drawn at the art's corners only while
+ * [picture] has nothing to show (it has no size yet), so a card whose picture has come paints its pixels once; the
+ * hairline is over what the box holds, and on the light paper the shadow under it, as [art].
+ */
+public fun Modifier.cardArt(colors: VelvetColorScheme, picture: Painter): Modifier =
+    this then ArtShadowElement(colors.isDark) then CardGroundElement(colors.surface2, picture) then
+        ArtRimElement(colors.line)
+
+private data class CardGroundElement(val ground: Color, val picture: Painter) :
+    ModifierNodeElement<CardGroundNode>() {
+    override fun create() = CardGroundNode(ground, picture)
+
+    override fun update(node: CardGroundNode) {
+        node.ground = ground
+        node.picture = picture
+    }
+}
+
+private class CardGroundNode(var ground: Color, var picture: Painter) : Modifier.Node(), DrawModifierNode {
+    override fun ContentDrawScope.draw() {
+        // Read while drawing: the picture arriving redraws the card, and composes nothing.
+        if (!picture.intrinsicSize.isSpecified) {
+            drawRoundRect(ground, cornerRadius = CornerRadius(VelvetRadius.sm.toPx()))
+        }
+        drawContent()
     }
 }
 

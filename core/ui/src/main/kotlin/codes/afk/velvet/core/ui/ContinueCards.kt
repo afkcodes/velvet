@@ -28,7 +28,7 @@ public fun TvContinueCard(
     modifier: Modifier = Modifier,
 ) {
     val width = CardKind.Wide.tvWidth
-    val artwork = rememberAsyncArtwork(model.artwork, width, width / CardKind.Wide.aspectRatio)
+    val artwork = rememberCardArtwork(model.artwork, width, width / CardKind.Wide.aspectRatio)
     TvCard(
         artwork = artwork,
         contentDescription = "${model.name}, ${model.label}",
