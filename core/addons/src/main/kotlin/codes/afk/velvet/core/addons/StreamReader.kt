@@ -1,13 +1,25 @@
 package codes.afk.velvet.core.addons
 
+import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.ReleaseAvailability
 import codes.afk.velvet.core.model.ReleaseTraits
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
+import codes.afk.velvet.core.model.StreamSource
 import java.util.IdentityHashMap
 import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+
+/** Fewer streams than this are read together: a chunk must be worth handing to another thread. */
+private const val SMALLEST_CHUNK = 16
+
+/** Chunks per thread, so a thread that drew quick streams takes another chunk while one with slow streams works on. */
+private const val CHUNKS_PER_THREAD = 2
 
 /**
  * Reads the add-ons' streams for ranking, each once. What a stream says of itself (its quality, whether it is ready,
@@ -16,7 +28,7 @@ import kotlin.time.Duration
  * add-on's answer, the Search API's details, the viewer's choices, the connection's speed). A reader keeps what it read
  * of each stream, so ranking again reads only the streams it hasn't read yet: an add-on's answer costs its own streams
  * and the Search API's details cost AIOStreams' own. One reader serves the snapshots of one request (they share their
- * streams); it may be used from several threads.
+ * streams); it may be used from several threads, and [readAhead] reads a new answer on all of them.
  */
 public class StreamReader internal constructor(private val read: (Stream, SearchResult?) -> Reading) {
     /** A reader that reads streams as ranking does. */
@@ -27,6 +39,9 @@ public class StreamReader internal constructor(private val read: (Stream, Search
     /** What was read of a stream, with the details list it was read against. */
     private class Kept(val details: List<SearchResult>, val reading: Reading)
 
+    /** A stream to read against [details], and what was read of it against others, if anything. */
+    private class Due(val stream: Stream, val details: List<SearchResult>, val before: Reading?)
+
     /**
      * What [stream] says of itself, with the Search API's details of it among [details] (AIOStreams' answers only; for
      * any other add-on's, none). Read the first time it is asked for, and again only when its details change.
@@ -35,11 +50,58 @@ public class StreamReader internal constructor(private val read: (Stream, Search
         synchronized(readings) {
             val kept = readings[stream]
             if (kept != null && kept.details === details) return kept.reading
-            val detail = details.detailsOf(stream)
-            val reading = kept?.reading?.takeIf { it.detail == detail } ?: read(stream, detail)
-            readings[stream] = Kept(details, reading)
-            reading
+            freshReading(Due(stream, details, kept?.reading)).also { readings[stream] = Kept(details, it) }
         }
+
+    /**
+     * Reads ahead of ranking every playable stream of [answers] this reader hasn't read (with the Search API's
+     * [details] for AIOStreams' answers), in chunks read at once on [dispatcher], at most [parallelism] at a time: a
+     * television's four slow cores read an answer of hundreds of streams in about a quarter of the time one does.
+     * Ranking them afterwards reads nothing. What is read is what ranking would read, so reading ahead, and in which
+     * order, changes nothing it ranks.
+     */
+    public suspend fun readAhead(
+        answers: List<AddonResponse<List<Stream>>>,
+        details: List<SearchResult>,
+        dispatcher: CoroutineDispatcher,
+        parallelism: Int = Runtime.getRuntime().availableProcessors(),
+    ) {
+        val due = dueIn(answers, details)
+        if (due.isEmpty()) return
+        val lanes = parallelism.coerceAtLeast(1)
+        val chunk = maxOf(SMALLEST_CHUNK, (due.size + lanes * CHUNKS_PER_THREAD - 1) / (lanes * CHUNKS_PER_THREAD))
+        val lane = dispatcher.limitedParallelism(lanes)
+        val read = coroutineScope {
+            due.chunked(chunk).map { part -> async(lane) { part.map { it to freshReading(it) } } }.awaitAll()
+        }
+        synchronized(readings) { read.forEach { part -> part.forEach { (it, reading) -> keep(it, reading) } } }
+    }
+
+    /** The playable streams of [answers] not read against the details they are to be read with. */
+    private fun dueIn(answers: List<AddonResponse<List<Stream>>>, details: List<SearchResult>): List<Due> =
+        synchronized(readings) {
+            answers.flatMap { response ->
+                val known = if (response.addon.isAiostreams) details else emptyList()
+                (response.outcome as? Outcome.Success)
+                    ?.value
+                    .orEmpty()
+                    .filter { it.source is StreamSource.Url }
+                    .mapNotNull { stream ->
+                        val kept = readings[stream]
+                        if (kept != null && kept.details === known) null else Due(stream, known, kept?.reading)
+                    }
+            }
+        }
+
+    private fun keep(due: Due, reading: Reading) {
+        readings[due.stream] = Kept(due.details, reading)
+    }
+
+    /** What [due] says, read again only when its details are not those it was read with. */
+    private fun freshReading(due: Due): Reading {
+        val detail = due.details.detailsOf(due.stream)
+        return due.before?.takeIf { it.detail == detail } ?: read(due.stream, detail)
+    }
 }
 
 /**
@@ -47,18 +109,18 @@ public class StreamReader internal constructor(private val read: (Stream, Search
  * described it: everything ranking and the quality summed up read of a stream's words.
  */
 internal class Reading(
-    private val stream: Stream,
     val detail: SearchResult?,
     val quality: QualitySummary,
     val availability: ReleaseAvailability,
     val sizeBytes: Long?,
     val name: String?,
     val traits: ReleaseTraits,
+    /**
+     * Everything that names it: the stream's own words and, from the Search API, its file's name. Kept from reading the
+     * rest, as ranking reads its cut and languages from it whenever the connection's speed is known.
+     */
+    val text: String,
 ) {
-    /** Everything that names it: the stream's own words and, from the Search API, its file's name. */
-    val text: String
-        get() = detail?.filename?.let { "${stream.text}\n$it" } ?: stream.text
-
     // Read only when ranking asks: when the connection makes it choose another release, or the title is watched in a
     // language of the viewer's picking.
 
@@ -91,12 +153,12 @@ internal fun readingOf(stream: Stream, detail: SearchResult?): Reading {
     val text = stream.text
     val quality = qualityOf(stream, detail, text)
     return Reading(
-        stream = stream,
         detail = detail,
         quality = quality,
         availability = availabilityOf(stream, detail),
         sizeBytes = sizeOf(stream, detail),
         name = releaseNameOf(stream, detail),
         traits = traitsOf(detail, quality, text),
+        text = detail?.filename?.let { lines(text, it) } ?: text,
     )
 }

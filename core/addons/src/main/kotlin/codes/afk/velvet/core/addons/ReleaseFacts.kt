@@ -23,7 +23,8 @@ public fun availabilityOf(stream: Stream, detail: SearchResult?): ReleaseAvailab
 }
 
 /** A size as add-ons write it: "78.4 GB", "372 MB", "1.2 TiB". A bitrate ("12 Mbps") is not a size. */
-private val SizeText = Regex("""(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?) ?(TB|GB|MB|TiB|GiB|MiB)(?![\p{L}\p{N}/])""")
+private val SizeText =
+    Regex("""(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?) ?(TB|GB|MB|TiB|GiB|MiB)(?![\p{L}\p{N}/])""").screenedBy(anyOf("B"))
 
 private val UnitBytes =
     mapOf(
@@ -42,7 +43,7 @@ private val UnitBytes =
 public fun sizeOf(stream: Stream, detail: SearchResult?): Long? =
     detail?.sizeBytes?.takeIf { it > 0 }
         ?: stream.hints.videoSize?.takeIf { it > 0 }
-        ?: SizeText.find(listOfNotNull(stream.name, stream.description).joinToString("\n"))?.let { match ->
+        ?: SizeText.find(lines(stream.name, stream.description))?.let { match ->
             val (number, unit) = match.destructured
             UnitBytes[unit]?.let { BigDecimal(number.replace(',', '.')).multiply(it).toLong() }
         }
@@ -57,9 +58,12 @@ private val VideoExtension = Regex("""\.(mkv|mp4|m4v|avi|mov|webm|ts|m2ts|wmv|fl
  * not the release's, so it is never used. Null when none of them says.
  */
 public fun releaseNameOf(stream: Stream, detail: SearchResult?): String? =
-    sequenceOf(detail?.filename, stream.hints.filename, stream.description.firstLine())
-        .mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
-        .firstOrNull()
-        ?.replace(VideoExtension, "")
+    (named(detail?.filename) ?: named(stream.hints.filename) ?: named(stream.description.firstLine()))?.replace(
+        VideoExtension,
+        "",
+    )
+
+/** [text] without the space around it; null when nothing is left. */
+private fun named(text: String?): String? = text?.trim()?.takeIf(String::isNotEmpty)
 
 private fun String?.firstLine(): String? = this?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }

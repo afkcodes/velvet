@@ -13,10 +13,10 @@ internal enum class Edition {
 
 private val Editions =
     listOf(
-        Edition.DirectorsCut to word("""Director'?s[ ._-]?Cut"""),
-        Edition.Extended to word("Extended"),
-        Edition.Imax to word("IMAX"),
-        Edition.Unrated to word("Unrated"),
+        Edition.DirectorsCut to word("""Director'?s[ ._-]?Cut""", anyOf("director", ignoringCase = true)),
+        Edition.Extended to word("Extended", anyOf("extended", ignoringCase = true)),
+        Edition.Imax to word("IMAX", anyOf("imax", ignoringCase = true)),
+        Edition.Unrated to word("Unrated", anyOf("unrated", ignoringCase = true)),
     )
 
 /** The cut [text] names; null for the theatrical one, which names none. */
