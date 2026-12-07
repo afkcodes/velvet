@@ -17,13 +17,16 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.theme.LocalVelvetColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -38,11 +41,15 @@ private val Hairline = 1.dp
 private const val FOCUS_DAMPING = 0.72f
 private const val FOCUS_STIFFNESS = 380f
 
-/** Tinted, a soft glow of the title's colour (`0 8px 26px` at 60 %); with no tint, a shadow (`0 12px 32px` at .5). */
+/**
+ * Tinted, a soft glow of the title's colour (`0 8px 26px` at 60 %). With no tint, a shadow, only where it shows: on the
+ * light paper, Hanji's paper shadow (`0 6px 14px` at .14, `vv.css`), lighter than the mock's `0 12px 32px` at .55,
+ * which greys the warm white; on Ink and Charcoal a black shadow is lost in the ground, so it is not drawn at all.
+ */
 private val TintGlow = SoftShadow(offsetX = 0.dp, offsetY = 8.dp, blur = 26.dp, spread = 0.dp)
 internal const val TINT_GLOW_ALPHA = 0.6f
-private val PlainShadow = SoftShadow(offsetX = 0.dp, offsetY = 12.dp, blur = 32.dp, spread = 0.dp)
-private const val PLAIN_SHADOW_ALPHA = 0.5f
+private val PlainShadow = SoftShadow(offsetX = 0.dp, offsetY = 6.dp, blur = 14.dp, spread = 0.dp)
+private const val PLAIN_SHADOW_ALPHA = 0.14f
 
 /**
  * How far a TV control is into its focus, 0 at rest to 1 (a little past it as it springs). The control's own node
@@ -131,7 +138,7 @@ private class TvFocusNode(
     private var interactions: InteractionSource,
     private var progress: TvFocusProgress,
     private var look: FocusLook,
-) : Modifier.Node(), LayoutModifierNode, DrawModifierNode {
+) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, CompositionLocalConsumerModifierNode {
     private var focuses = 0
     private var following: Job? = null
 
@@ -190,11 +197,15 @@ private class TvFocusNode(
         drawContent()
     }
 
-    /** On the title's colour, a glow of it; with none, a soft shadow. */
+    /**
+     * On the title's colour, a glow of it; with none, a soft shadow on the light paper and nothing on the dark ones.
+     */
     private fun ContentDrawScope.drawGlow(tint: Color?, corner: Float, shown: Float) {
         val cornerDp = corner.toDp()
         if (tint != null) with(TintGlow) { drawShadow(shown * look.glow, cornerDp, color = tint) }
-        else with(PlainShadow) { drawShadow(shown * PLAIN_SHADOW_ALPHA, cornerDp) }
+        else if (!currentValueOf(LocalVelvetColors).isDark) {
+            with(PlainShadow) { drawShadow(shown * PLAIN_SHADOW_ALPHA, cornerDp) }
+        }
     }
 
     private fun ContentDrawScope.drawHairline(color: Color, corner: Float, alpha: Float) {

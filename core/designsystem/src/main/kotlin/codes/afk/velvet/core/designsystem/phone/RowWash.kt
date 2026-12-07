@@ -11,21 +11,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.motion.Css
 import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.theme.LocalVelvetColors
 import kotlinx.coroutines.launch
 
-/** Uta's row wash: white at .07, in over 50 ms and out over 320 ms, 2 dp inside the row's height, radius 10. */
+/**
+ * Uta's row wash: the paper's ink at .07 (white on the dark papers, near-black on the light one), in over 50 ms and out
+ * over 320 ms, 2 dp inside the row's height, radius 10.
+ */
 internal object RowWash {
-    val Color: Color = androidx.compose.ui.graphics.Color.White.copy(alpha = .07f)
+    const val INK_ALPHA: Float = .07f
     val InsetY: Dp = 2.dp
     val OutsetX: Dp = 8.dp
     val Radius: Dp = 10.dp
@@ -75,7 +80,7 @@ private data class RowWashElement(private val source: PressSource, private val c
 }
 
 internal class RowWashNode(private var source: PressSource, private var contentInset: Dp) :
-    Modifier.Node(), DrawModifierNode {
+    Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
 
     private var wash: Animatable<Float, *>? by mutableStateOf(null)
 
@@ -116,11 +121,11 @@ internal class RowWashNode(private var source: PressSource, private var contentI
             val outset = contentInset.toPx() - RowWash.OutsetX.toPx()
             val inset = RowWash.InsetY.toPx()
             drawRoundRect(
-                color = RowWash.Color,
+                color = currentValueOf(LocalVelvetColors).fg,
                 topLeft = Offset(outset, inset),
                 size = Size(size.width - outset * 2f, size.height - inset * 2f),
                 cornerRadius = CornerRadius(RowWash.Radius.toPx()),
-                alpha = alpha,
+                alpha = alpha * RowWash.INK_ALPHA,
             )
         }
         drawContent()

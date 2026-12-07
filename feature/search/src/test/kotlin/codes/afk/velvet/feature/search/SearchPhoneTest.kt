@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.search
 
-import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -16,14 +15,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.frost.backdropSource
-import codes.afk.velvet.core.designsystem.frost.bakeRoomGrain
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
@@ -46,12 +46,16 @@ class SearchPhoneTest : PocoScreenshotTest() {
     @Before
     fun fakeArtwork() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
-        bakeRoomGrain(ApplicationProvider.getApplicationContext<Context>().resources.displayMetrics.density)
     }
 
-    private fun show(state: SearchUiState, name: String? = null) {
+    private fun show(
+        state: SearchUiState,
+        name: String? = null,
+        paper: Paper = Paper.Ink,
+        accent: Accent = Accent.Scarlet,
+    ) {
         showOnPoco {
-            VelvetTheme(FormFactor.Phone) {
+            VelvetTheme(FormFactor.Phone, paper, accent) {
                 val pages = rememberBackdrop()
                 Box(Modifier.fillMaxSize()) {
                     SearchPhoneScreen(state, actions, Modifier.backdropSource(pages))
@@ -59,7 +63,7 @@ class SearchPhoneTest : PocoScreenshotTest() {
                 }
             }
         }
-        // The top result's light crossfades in over 1.1 s.
+        // Pictures and the results arrive over a moment.
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         compose.waitForIdle()
         if (name != null) captureWindow(name)
@@ -84,7 +88,7 @@ class SearchPhoneTest : PocoScreenshotTest() {
     @Test
     fun browseScrolled() {
         show(SearchSamples.recent)
-        compose.onNodeWithTag("search:browse:Mystery").performScrollTo()
+        compose.onNodeWithTag("search:list").performScrollToNode(hasTestTag("search:browse:Mystery"))
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         compose.waitForIdle()
         captureWindow("phone-search-browse-scrolled")
@@ -94,7 +98,8 @@ class SearchPhoneTest : PocoScreenshotTest() {
     fun `a genre's tile opens its catalog on that genre`() {
         show(SearchSamples.recent)
 
-        compose.onNodeWithTag("search:browse:Sci-Fi").performScrollTo().performClick()
+        compose.onNodeWithTag("search:list").performScrollToNode(hasTestTag("search:browse:Sci-Fi"))
+        compose.onNodeWithTag("search:browse:Sci-Fi").performClick()
 
         assertEquals(listOf("browse:top:Sci-Fi"), actions.calls.filter { it.startsWith("browse") })
     }
@@ -119,7 +124,8 @@ class SearchPhoneTest : PocoScreenshotTest() {
     fun `a missed catalog is named under the results and Try again asks it again`() {
         show(SearchSamples.moviesMissed)
 
-        compose.onNodeWithTag("search:missed").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("search:list").performScrollToNode(hasTestTag("search:missed"))
+        compose.onNodeWithTag("search:missed").assertIsDisplayed()
         compose.onNode(hasText("Movies from Cinemeta didn’t answer ·")).assertExists()
         compose.onNodeWithTag("search:retry").performClick()
 
@@ -142,6 +148,23 @@ class SearchPhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun nothingFoundWithDidYouMean() = show(SearchSamples.didYouMean, "phone-search-did-you-mean")
+
+    /** On the warm white paper with Azure: every word reads, the chosen segment is Azure's soft tint. */
+    @Test
+    fun foundOnPaper() =
+        show(SearchSamples.foundWithSeries, "phone-search-found-paper-azure", Paper.Paper, Accent.Azure)
+
+    @Test fun recentOnPaper() = show(SearchSamples.recent, "phone-search-recent-paper-azure", Paper.Paper, Accent.Azure)
+
+    @Test
+    fun didYouMeanOnPaper() =
+        show(SearchSamples.didYouMean, "phone-search-did-you-mean-paper-azure", Paper.Paper, Accent.Azure)
+
+    @Test
+    fun missedOnPaper() = show(SearchSamples.moviesMissed, "phone-search-missed-paper-azure", Paper.Paper, Accent.Azure)
+
+    /** On Ink with Teal: the chosen segment takes Teal's tint and its words. */
+    @Test fun foundWithTeal() = show(SearchSamples.foundWithSeries, "phone-search-found-teal", accent = Accent.Teal)
 
     @Test
     fun `only the movies show once Movies is chosen`() {

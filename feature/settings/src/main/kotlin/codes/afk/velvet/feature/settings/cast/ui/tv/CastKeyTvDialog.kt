@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.settings.cast.ui.tv
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -18,20 +17,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
-import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvLinkField
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.cast.CastKeyActions
 import codes.afk.velvet.feature.settings.cast.CastKeyUi
 import codes.afk.velvet.feature.settings.cast.explainer
 import codes.afk.velvet.feature.settings.cast.sentence
+import codes.afk.velvet.feature.settings.ui.surfaceCard
 
+// Hanji's surface 520 wide, 24 dp in, its parts 12 apart.
 private val DialogWidth = 520.dp
+private val DialogPadding = 24.dp
+private val DialogGap = 12.dp
 
 /**
  * "Cast and crew" on TV: what the token is for, its field (as an add-on's link is entered) and Save, or, once there is
@@ -49,7 +49,8 @@ internal fun CastKeyTvDialog(state: CastKeyUi, actions: CastKeyActions, onDismis
         if (state.hasKey != had) close()
     }
     val token = remember { TextFieldState() }
-    val typography = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
     Dialog(onDismissRequest = close) {
         val start = remember { FocusRequester() }
         LaunchedEffect(Unit) {
@@ -58,23 +59,21 @@ internal fun CastKeyTvDialog(state: CastKeyUi, actions: CastKeyActions, onDismis
             start.requestFocus()
         }
         Column(
-            Modifier.width(DialogWidth)
-                .background(VelvetColors.card, VelvetShapes.group)
-                .padding(VelvetSpacing.xl)
-                .testTag("cast-key:dialog"),
-            verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+            Modifier.width(DialogWidth).surfaceCard(colors).padding(DialogPadding).testTag("cast-key:dialog"),
+            verticalArrangement = Arrangement.spacedBy(DialogGap),
         ) {
-            BasicText(stringResource(R.string.cast_key_title), style = typography.sectionTitle)
-            BasicText(stringResource(state.explainer), style = typography.body)
+            BasicText(stringResource(R.string.cast_key_title), style = type.title, color = { colors.fg })
+            BasicText(stringResource(state.explainer), style = type.story, color = { colors.fgDim })
             state.problem?.sentence?.let {
                 BasicText(
                     stringResource(it),
                     Modifier.testTag("cast-key:problem"),
-                    style = typography.body.copy(color = VelvetColors.fg),
+                    style = type.story,
+                    color = { colors.warningText },
                 )
             }
             if (had) {
-                TvButton(
+                TvPillButton(
                     stringResource(R.string.cast_key_remove),
                     actions::onForgetCastKey,
                     Modifier.focusRequester(start).testTag("cast-key:remove"),
@@ -87,11 +86,11 @@ internal fun CastKeyTvDialog(state: CastKeyUi, actions: CastKeyActions, onDismis
                     save,
                     Modifier.focusRequester(start).testTag("cast-key:token"),
                 )
-                TvButton(
+                TvPillButton(
                     stringResource(if (state.checking) R.string.cast_key_checking else R.string.cast_key_save),
                     save,
                     Modifier.testTag("cast-key:save"),
-                    style = ButtonStyle.Primary,
+                    kind = ButtonKind.Primary,
                 )
             }
         }

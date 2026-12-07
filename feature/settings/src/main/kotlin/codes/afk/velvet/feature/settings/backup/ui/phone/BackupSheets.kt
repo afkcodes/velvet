@@ -33,14 +33,14 @@ import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.component.sheetFoot
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.ButtonSize
+import codes.afk.velvet.core.designsystem.hanji.PillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PassphraseField
 import codes.afk.velvet.core.designsystem.phone.PassphraseMatched
 import codes.afk.velvet.core.designsystem.phone.PassphraseReveal
-import codes.afk.velvet.core.designsystem.phone.PlayPill
-import codes.afk.velvet.core.designsystem.phone.PlayPillSize
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.backup.BackupActions
@@ -230,31 +230,35 @@ private fun RestoreBody(passphrase: TextFieldState, state: () -> BackupUiState, 
     }
 }
 
-/** `.hint2`: what is still needed, quiet; or, when it [warns], what went wrong, in Bone beside a warning. */
+/**
+ * What is still needed, in the dim ink; or, when it [warns], what went wrong, in the ink beside a warning in the
+ * warning's ink.
+ */
 @Composable
 private fun Hint(text: String, warns: Boolean) {
+    val colors = VelvetTheme.colors
     Row(
         Modifier.padding(start = HintSide, end = HintSide, top = HintTop).testTag("backup:hint"),
         horizontalArrangement = Arrangement.spacedBy(HintGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (warns) VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
-        val style = VelvetTheme.typography.note
-        BasicText(text, style = if (warns) style.copy(color = VelvetColors.fg) else style)
+        if (warns) VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = colors.warningText)
+        BasicText(text, style = VelvetTheme.type.sub, color = { if (warns) colors.fg else colors.fgDim })
     }
 }
 
-/** `.cta2`: the sheet's one action, the white pill across it, and the sheet's foot under it. */
+/** The sheet's one action: Hanji's large ink button across it, and the sheet's foot under it. */
 @Composable
 internal fun Action(@StringRes label: Int, icon: VelvetGlyph, busy: Boolean, onClick: () -> Unit, tag: String) {
     Column(Modifier.fillMaxWidth().padding(start = Side, end = Side, top = ActionTop)) {
-        PlayPill(
+        PillButton(
             stringResource(label),
             onClick,
             Modifier.fillMaxWidth().testTag(tag),
-            busy = busy,
-            size = PlayPillSize.Wide,
+            kind = ButtonKind.Primary,
+            size = ButtonSize.Large,
             icon = icon,
+            busy = busy,
         )
         Spacer(Modifier.height(ActionFoot + sheetFoot()))
     }

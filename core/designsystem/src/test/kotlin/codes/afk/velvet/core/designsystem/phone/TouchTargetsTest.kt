@@ -1,7 +1,6 @@
 package codes.afk.velvet.core.designsystem.phone
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,18 +75,25 @@ class TouchTargetsTest : PocoScreenshotTest() {
         compose.tapAt(x, if (towards == upper) line - 1.dp else line + 1.dp)
     }
 
+    /** Hanji's chip is drawn 32 tall and laid out 48 (`touchTarget`): its bounds are the target, 1 dp in answers. */
     @Test
-    fun aChipDrawn36TallAnswersIn48() {
-        show { GlassChip("Recent", VelvetGlyph.Search, { calls += "chip" }, null, Modifier.testTag("chip")) }
-        assertAnswersAcrossItsHeight("chip")
+    fun aChipDrawn32TallAnswersIn48() {
+        show { Chip("Recent", { calls += "chip" }, Modifier.testTag("chip"), icon = VelvetGlyph.Search) }
+        val target = node("chip").getBoundsInRoot()
+        assertEquals(48f, (target.bottom - target.top).value, 0.1f)
+        val x = (target.left + target.right) / 2
+        compose.tapAt(x, target.top + 1.dp)
+        compose.tapAt(x, target.bottom - 1.dp)
+        assertEquals(listOf("chip", "chip"), calls)
     }
 
+    /** A chip is laid out 48 tall: two stacked with nothing between them meet, and each takes its side of the line. */
     @Test
-    fun twoChipsOneAboveTheOtherSplitTheGapBetweenThem() {
+    fun twoChipsOneAboveTheOtherSplitTheLineBetweenThem() {
         show {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                GlassChip("First", VelvetGlyph.Search, { calls += "first" }, null, Modifier.testTag("first"))
-                GlassChip("Second", VelvetGlyph.Search, { calls += "second" }, null, Modifier.testTag("second"))
+            Column {
+                Chip("First", { calls += "first" }, Modifier.testTag("first"), icon = VelvetGlyph.Search)
+                Chip("Second", { calls += "second" }, Modifier.testTag("second"), icon = VelvetGlyph.Search)
             }
         }
         tapOnLine("first", "second", towards = "first")

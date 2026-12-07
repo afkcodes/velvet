@@ -2,6 +2,7 @@ package codes.afk.velvet.core.designsystem.hanji
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -68,7 +72,7 @@ public fun SegmentedChoice(
 /**
  * The same on TV: each segment takes D-pad focus (Left and Right move along, OK chooses with [onChoose]). Focus is the
  * one TV treatment with no picture to take a colour from: the segment grows a little and takes the accent's ring, on
- * the lighter surface unless it is the chosen one, whose tint stays.
+ * the lighter surface unless it is the chosen one, whose tint stays. Focus coming into it lands on the chosen segment.
  */
 @Composable
 public fun TvSegmentedChoice(
@@ -79,7 +83,16 @@ public fun TvSegmentedChoice(
     size: SegmentsSize = SegmentsSize.Regular,
 ) {
     val colors = VelvetTheme.colors
-    Segments(options.size, chosen, size, modifier) { index ->
+    val chosenSegment = remember { FocusRequester() }
+    val entersChosen =
+        Modifier.focusProperties {
+                onEnter = {
+                    chosenSegment.requestFocus()
+                    cancelFocusChange()
+                }
+            }
+            .focusGroup()
+    Segments(options.size, chosen, size, modifier.then(entersChosen)) { index ->
         val isChosen = index == chosen
         val progress = remember { TvFocusProgress() }
         TvFocusSurface(
@@ -93,7 +106,11 @@ public fun TvSegmentedChoice(
                     tint = null,
                 ),
             progress = progress,
-            modifier = Modifier.fillMaxHeight().semantics { selected = isChosen }.testTag("segment:$index"),
+            modifier =
+                Modifier.fillMaxHeight()
+                    .then(if (isChosen) Modifier.focusRequester(chosenSegment) else Modifier)
+                    .semantics { selected = isChosen }
+                    .testTag("segment:$index"),
         ) {
             Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
                 SegmentLabel(options[index], isChosen, size)

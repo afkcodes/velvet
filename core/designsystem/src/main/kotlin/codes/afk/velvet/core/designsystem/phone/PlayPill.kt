@@ -129,30 +129,3 @@ public fun PlayPill(
         )
     }
 }
-
-// `.cta .pillplay`: 52 tall, the page's width, 16.5 bold.
-private val ActionHeight = 52.dp
-private val ActionFont = 16.5.sp
-
-/**
- * A page's one way on, at its foot (`.cta`, Setup's Continue): [text] in a Bone pill 52 tall as wide as it is given,
- * over the Play pill's soft shadow. It goes down as Play does, without its haptic.
- */
-@Composable
-public fun ActionPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shadow = remember { SoftShadow(0.dp, 8.dp, 22.dp, (-8).dp) }
-    Box(
-        modifier
-            .pressable(onClick, scale = PressScale.PLAY)
-            .drawBehind { with(shadow) { drawShadow(SHADOW_ALPHA, ActionHeight / 2) } }
-            .background(VelvetColors.action, VelvetShapes.pill)
-            .height(ActionHeight),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            text,
-            style = VelvetTheme.typography.button.copy(fontSize = ActionFont),
-            color = { VelvetColors.onAction },
-        )
-    }
-}
