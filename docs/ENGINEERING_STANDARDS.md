@@ -357,7 +357,8 @@ Labelling rules:
 - A label that carries a value is made in a lambda (`traced({ "streams.read n=${part.size}" }) { }`), so nothing is
   built while no trace is recorded; a constant needs none.
 - Label the cost where it is, once: a shared function labels itself (`rankReleases` is `releases.rank` for every
-  caller), and a loop is labelled as a whole with its count, never per item.
+  caller), and a loop is labelled as a whole with its count, never per item. One item that took too long may be marked
+  after it, with what made it long (`streams.readSlow chars=48211 ms=37`), so the next trace says which.
 - `traced` never wraps a suspension: a slice ends on the thread it began on. Work that suspends is `tracedAsync`.
 
 ### Release builds

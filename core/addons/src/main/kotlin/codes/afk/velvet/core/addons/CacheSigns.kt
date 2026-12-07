@@ -85,10 +85,27 @@ private fun alternatives(signs: Collection<String>): String =
 private val AnySign = alternatives(Signs.keys)
 private val SignBesideName = alternatives(Signs.keys - PLUS)
 
-/** Signs side by side ("⚡Ready ", "❌ Not Ready "), any number of them. */
-private fun run(signs: String) = "(?i:(?:(?:$signs) ?)*)"
+/**
+ * The most signs add-ons write side by side ("⚡Ready ", "❌ Not Ready " are two), with room to spare. A run is read up
+ * to this many: an unbounded run made a pattern start over at every sign of a long run of them, trying and dropping all
+ * the rest each time, which grew with the square of the run (and overflowed the JVM's stack).
+ */
+private const val SIGNS_SIDE_BY_SIDE = 6
 
-private val SignPattern = Regex(AnySign, RegexOption.IGNORE_CASE)
+/** Signs written after a service's name, each after a space or none, up to [SIGNS_SIDE_BY_SIDE] of them. */
+private fun trailing(signs: String) = "(?: ?(?:$signs)){0,$SIGNS_SIDE_BY_SIDE}"
+
+/** Signs side by side ("⚡Ready ", "❌ Not Ready "), up to [SIGNS_SIDE_BY_SIDE] of them. */
+private fun run(signs: String) = "(?i:(?:(?:$signs) ?){0,$SIGNS_SIDE_BY_SIDE})"
+
+private val SignPattern =
+    Regex(AnySign, RegexOption.IGNORE_CASE)
+        .screenedBy(
+            // Every sign holds one of these ("tant" of "instant", as "st" may be written as one ligature).
+            anyOf(*(EmojiSigns.keys + PLUS).toTypedArray(), "tant", "cached", "ready", "download", ignoringCase = true),
+            firstsOf(Signs.keys),
+            firstLettersOf(Signs.keys),
+        )
 private val Codes = Services.flatMap { it.codes }.joinToString("|") { Regex.escape(it) }
 private val Names = Services.flatMap { it.names }.joinToString("|") { Regex.escape(it) }
 
@@ -97,7 +114,8 @@ private val Names = Services.flatMap { it.names }.joinToString("|") { Regex.esca
  * ⚡]`, `[TB☁⚡]` (☁ marks the viewer's library), `(Instant TB)`, `⚡Ready (TB)`, `⚡ [TB]`; or none: `[TB]`, `(TB)`.
  */
 private val CodeTag =
-    Regex("""${run(AnySign)}[\[(]${run(AnySign)}($Codes) ?☁? ?${run(AnySign)}[\])]""").screenedBy(anyOf("[", "("))
+    Regex("""${run(AnySign)}[\[(]${run(AnySign)}($Codes) ?☁? ?${run(AnySign)}[\])]""")
+        .screenedBy(anyOf("[", "("), firstsOf(Signs.keys) + '['.code + '('.code, firstLettersOf(Signs.keys))
 
 /** A service's code outside a tag, right before an emoji sign and after no number (1.2 TB is a size): "TRB ⚡". */
 private val SignedCode =
@@ -107,11 +125,11 @@ private val SignedCode =
 /** A service's name, with the signs written just before or after it: "TorBox ⚡", "⚡ Real-Debrid", "TorBox". */
 private val NameWord =
     Regex(
-            """${run(SignBesideName)}$NOT_IN_WORD_BEFORE($Names)$NOT_IN_WORD_AFTER(?: ?(?:$SignBesideName))*""",
+            "${run(SignBesideName)}$NOT_IN_WORD_BEFORE($Names)$NOT_IN_WORD_AFTER${trailing(SignBesideName)}",
             RegexOption.IGNORE_CASE,
         )
-        // Every name holds one of these (Offcloud's "cloud", as "ff" may be written as one ligature).
         .screenedBy(
+            // Every name holds one of these (Offcloud's "cloud", as "ff" may be written as one ligature).
             anyOf(
                 "debrid",
                 "premiumize",
@@ -122,7 +140,9 @@ private val NameWord =
                 "put.io",
                 "seedr",
                 ignoringCase = true,
-            )
+            ),
+            firstsOf(Signs.keys - PLUS),
+            firstLettersOf(Signs.keys - PLUS) + firstLettersOf(Services.flatMap { it.names }),
         )
 
 /**
@@ -168,16 +188,14 @@ private fun mentionsIn(text: String, bareTags: Boolean = false): List<Mention> {
     val mentions = ArrayList<Mention>()
     for (match in CodeTag.findAll(text)) {
         val cached = signsSay(match.value)
-        val availability = ReleaseAvailability(cached, serviceCoded(match.groupValues[1]))
-        if (cached != null || bareTags) mentions += Mention(match.range.first, availability, bareTag = cached == null)
+        val availability = ReleaseAvailability(cached, serviceCoded(match.group))
+        if (cached != null || bareTags) mentions += Mention(match.start, availability, bareTag = cached == null)
     }
     for (match in SignedCode.findAll(text)) {
-        val availability = ReleaseAvailability(signsSay(match.value), serviceCoded(match.groupValues[1]))
-        mentions += Mention(match.range.first, availability)
+        mentions += Mention(match.start, ReleaseAvailability(signsSay(match.value), serviceCoded(match.group)))
     }
     for (match in NameWord.findAll(text)) {
-        val availability = ReleaseAvailability(signsSay(match.value), serviceNamed(match.groupValues[1]))
-        mentions += Mention(match.range.first, availability)
+        mentions += Mention(match.start, ReleaseAvailability(signsSay(match.value), serviceNamed(match.group)))
     }
     // A stable sort: of mentions at one place, a tag stays before a signed code, and that before a name.
     mentions.sortBy { it.at }

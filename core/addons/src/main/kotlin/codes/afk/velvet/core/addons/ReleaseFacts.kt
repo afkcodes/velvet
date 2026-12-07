@@ -15,7 +15,7 @@ import java.math.BigDecimal
  * "⚡Ready (TB)", "🎫"); [ReleaseAvailability.Unknown] when neither says.
  */
 public fun availabilityOf(stream: Stream, detail: SearchResult?): ReleaseAvailability {
-    val said = cacheSaidBy(stream)
+    val said = cacheSaidBy(stream.forReading())
     return ReleaseAvailability(
         cached = detail?.cached ?: said.cached,
         service = detail?.service?.lowercase() ?: said.service,
@@ -24,7 +24,8 @@ public fun availabilityOf(stream: Stream, detail: SearchResult?): ReleaseAvailab
 
 /** A size as add-ons write it: "78.4 GB", "372 MB", "1.2 TiB". A bitrate ("12 Mbps") is not a size. */
 private val SizeText =
-    Regex("""(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?) ?(TB|GB|MB|TiB|GiB|MiB)(?![\p{L}\p{N}/])""").screenedBy(anyOf("B"))
+    // The digits are taken whole (++): giving one back never lets a size match, so trying it was only time lost.
+    Regex("""(?<![\p{L}\p{N}.,])(\d++(?:[.,]\d++)?) ?(TB|GB|MB|TiB|GiB|MiB)(?![\p{L}\p{N}/])""").screenedBy(anyOf("B"))
 
 private val UnitBytes =
     mapOf(
@@ -43,7 +44,7 @@ private val UnitBytes =
 public fun sizeOf(stream: Stream, detail: SearchResult?): Long? =
     detail?.sizeBytes?.takeIf { it > 0 }
         ?: stream.hints.videoSize?.takeIf { it > 0 }
-        ?: SizeText.find(lines(stream.name, stream.description))?.let { match ->
+        ?: SizeText.find(stream.forReading().let { lines(it.name, it.description) })?.let { match ->
             val (number, unit) = match.destructured
             UnitBytes[unit]?.let { BigDecimal(number.replace(',', '.')).multiply(it).toLong() }
         }
@@ -57,11 +58,11 @@ private val VideoExtension = Regex("""\.(mkv|mp4|m4v|avi|mov|webm|ts|m2ts|wmv|fl
  * give no file name start with the release's name. The stream's own name is the add-on's label ("[TB+] AIOStreams 4K"),
  * not the release's, so it is never used. Null when none of them says.
  */
-public fun releaseNameOf(stream: Stream, detail: SearchResult?): String? =
-    (named(detail?.filename) ?: named(stream.hints.filename) ?: named(stream.description.firstLine()))?.replace(
-        VideoExtension,
-        "",
-    )
+public fun releaseNameOf(stream: Stream, detail: SearchResult?): String? {
+    val read = stream.forReading()
+    val name = named(detail?.filename) ?: named(read.hints.filename) ?: named(read.description.firstLine())
+    return name?.replace(VideoExtension, "")
+}
 
 /** [text] without the space around it; null when nothing is left. */
 private fun named(text: String?): String? = text?.trim()?.takeIf(String::isNotEmpty)

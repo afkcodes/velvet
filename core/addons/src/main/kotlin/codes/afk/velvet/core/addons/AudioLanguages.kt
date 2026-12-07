@@ -139,7 +139,7 @@ private fun countryOf(flag: String): String =
 
 /** The languages [text] says a release's sound is in, by flag and by name, as two-letter codes. */
 internal fun audioLanguagesOf(text: String): Set<String> =
-    Flag.findAll(text).mapNotNull { FlagLanguages[countryOf(it.value)] }.toSet() + languagesNamedIn(text)
+    Flag.findAll(text).mapNotNullTo(LinkedHashSet()) { FlagLanguages[countryOf(it.value)] } + languagesNamedIn(text)
 
 /**
  * The languages [text] names by a whole word of [LanguageWords], in the order written. A whole word is bounded as

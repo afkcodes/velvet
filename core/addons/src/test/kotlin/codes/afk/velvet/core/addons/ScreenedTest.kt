@@ -53,7 +53,9 @@ class ScreenedTest {
             streams.flatMap { listOfNotNull(it.name, it.description, it.hints.filename, it.text) }
     }
 
-    private fun MatchResult.found() = range to value
+    private fun MatchResult.found() = Triple(range.first, value, groupValues.getOrElse(1) { "" })
+
+    private fun Match.found() = Triple(start, value, group)
 
     @Test
     fun `every screened expression finds exactly what it finds unscreened`() {
@@ -70,7 +72,7 @@ class ScreenedTest {
                 assertEquals(
                     "${expression.regex.pattern} in \"$text\"",
                     expression.regex.findAll(text).map { it.found() }.toList(),
-                    expression.findAll(text).map { it.found() }.toList(),
+                    expression.findAll(text).map { it.found() },
                 )
             }
         }
