@@ -144,5 +144,6 @@ private fun FocusTracked(index: Int, state: TvRowsState, belowPx: Int, content: 
 private fun TvRowsState.isPastTheFoot(index: Int, belowPx: Int): Boolean {
     val layout = list.layoutInfo
     val row = layout.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
-    return row.offset >= layout.viewportSize.height - belowPx
+    // Offsets count from the end of the padding above the rows, as the viewport's end does.
+    return row.offset >= layout.viewportEndOffset - belowPx
 }
