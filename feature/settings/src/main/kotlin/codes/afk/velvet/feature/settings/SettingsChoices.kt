@@ -79,8 +79,9 @@ internal val Licences: List<Licence> =
         Licence("AndroidX (Compose, Room, DataStore, Navigation 3, Lifecycle, Hilt)", "Apache-2.0"),
         Licence("Coil", "Apache-2.0"),
         Licence("Dagger and Hilt", "Apache-2.0"),
-        Licence("DM Sans and DM Mono", "SIL Open Font Licence 1.1"),
         Licence("FFmpeg (AC-3, E-AC-3, TrueHD and DTS decoders)", "LGPL-2.1-or-later"),
+        // The fonts Velvet ships (ADR 0020): Figtree for words, DM Mono for data.
+        Licence("Figtree and DM Mono", "SIL Open Font Licence 1.1"),
         // Velvet's glyphs (ADR 0020): CC BY 4.0 asks for the drawings' makers to be credited.
         Licence("Hanji icons, reshaped from Solar by 480 Design", "CC BY 4.0"),
         Licence("Kotlin, kotlinx.coroutines, kotlinx.serialization and kotlinx.collections.immutable", "Apache-2.0"),

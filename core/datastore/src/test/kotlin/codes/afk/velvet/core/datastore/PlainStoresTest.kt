@@ -1,7 +1,10 @@
 package codes.afk.velvet.core.datastore
 
+import codes.afk.velvet.core.model.AccentChoice
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.Appearance
 import codes.afk.velvet.core.model.BoxDarkness
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
@@ -18,7 +21,6 @@ import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleSize
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
-import codes.afk.velvet.core.model.TvFocusStyle
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -70,7 +73,7 @@ class PlainStoresTest {
                     storageBuffer = StorageBufferSize.Four,
                     parallelDownloading = ParallelDownloading.Off,
                 ),
-                TvFocusStyle.Depth,
+                Appearance(PaperChoice.Paper, AccentChoice.Teal),
                 SubtitleStyle(
                     size = SubtitleSize.Huge,
                     color = SubtitleColor.Yellow,
@@ -90,24 +93,72 @@ class PlainStoresTest {
     @Test
     fun `an update sees what is stored`() = runTest {
         val store = preferences()
-        store.update { it.copy(focusStyle = TvFocusStyle.Loupe) }
+        store.update { it.copy(appearance = it.appearance.copy(paper = PaperChoice.Charcoal)) }
+        store.update { it.copy(appearance = it.appearance.copy(accent = AccentChoice.Iris)) }
         store.update { it.copy(playback = it.playback.copy(askBeforeResuming = false)) }
 
         val now = store.preferences.first()
-        assertEquals(TvFocusStyle.Loupe, now.focusStyle)
+        assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Iris), now.appearance)
         assertEquals(false, now.playback.askBeforeResuming)
     }
 
     @Test
+    fun `every paper and every accent reads back as it was written`() = runTest {
+        val store = preferences()
+        PaperChoice.entries.forEach { paper ->
+            store.update { it.copy(appearance = it.appearance.copy(paper = paper)) }
+            assertEquals(paper, store.preferences.first().appearance.paper)
+        }
+        AccentChoice.entries.forEach { accent ->
+            store.update { it.copy(appearance = it.appearance.copy(accent = accent)) }
+            assertEquals(accent, store.preferences.first().appearance.accent)
+        }
+    }
+
+    @Test
     fun `an unknown choice in the file falls back to its default`() = runTest {
-        file("p.json").writeText("""{"quality":"Ultra","subtitles":"Sometimes","focusStyle":"Neon","resume":false}""")
+        file("p.json")
+            .writeText("""{"quality":"Ultra","subtitles":"Sometimes","paper":"Sepia","accent":"Neon","resume":false}""")
 
         val loaded = preferences().preferences.first()
 
         assertEquals(PreferredQuality.Best, loaded.playback.quality)
         assertEquals(SubtitleMode.WhenNeeded, loaded.playback.subtitles)
-        assertEquals(TvFocusStyle.Projector, loaded.focusStyle)
+        assertEquals(Appearance(), loaded.appearance)
         assertEquals(false, loaded.playback.askBeforeResuming)
+    }
+
+    @Test
+    fun `a paper or accent this version does not know falls back to its default, the other is kept`() = runTest {
+        file("p.json").writeText("""{"paper":"Sepia","accent":"Moss"}""")
+        assertEquals(Appearance(accent = AccentChoice.Moss), preferences().preferences.first().appearance)
+
+        file("q.json").writeText("""{"paper":"Charcoal","accent":"Neon"}""")
+        assertEquals(Appearance(paper = PaperChoice.Charcoal), preferences("q.json").preferences.first().appearance)
+    }
+
+    @Test
+    fun `a file from before Hanji, with the retired focus style, reads as Ink and Scarlet and keeps the rest`() =
+        runTest {
+            file("p.json").writeText("""{"quality":"Uhd","focusStyle":"Loupe","resume":false}""")
+
+            val loaded = preferences().preferences.first()
+
+            assertEquals(Appearance(PaperChoice.Ink, AccentChoice.Scarlet), loaded.appearance)
+            assertEquals(PreferredQuality.Uhd, loaded.playback.quality)
+            assertEquals(false, loaded.playback.askBeforeResuming)
+            assertEquals(0, resets)
+        }
+
+    @Test
+    fun `the retired focus style is not written back`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd","focusStyle":"Loupe"}""")
+        val store = preferences()
+
+        store.update { it.copy(appearance = it.appearance.copy(accent = AccentChoice.Azure)) }
+
+        assertFalse(file("p.json").readText().contains("focusStyle"))
+        assertEquals(AccentChoice.Azure, store.preferences.first().appearance.accent)
     }
 
     @Test

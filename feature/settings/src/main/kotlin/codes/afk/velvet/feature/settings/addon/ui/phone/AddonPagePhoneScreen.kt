@@ -53,7 +53,7 @@ private const val PROBLEM_MILLIS = 4_000L
  */
 @Composable
 internal fun AddonPagePhoneScreen(state: AddonPageUiState, actions: AddonPageActions, modifier: Modifier = Modifier) {
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val scroll = rememberScrollState()
         val page = rememberBackdrop()
         val stage = rememberBackdrop()

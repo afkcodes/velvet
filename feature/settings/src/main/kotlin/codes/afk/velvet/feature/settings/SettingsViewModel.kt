@@ -6,10 +6,11 @@ import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.TmdbKeyRepository
+import codes.afk.velvet.core.model.AccentChoice
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonUrl
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.PlaybackPreferences
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.model.offeredKinds
 import codes.afk.velvet.core.network.AppVersion
@@ -91,7 +92,7 @@ constructor(
                             .toImmutableList(),
                     isRefreshing = session.isRefreshing,
                     playback = chosen.playback,
-                    focusStyle = chosen.focusStyle,
+                    appearance = chosen.appearance,
                     subtitleStyle = chosen.subtitleStyle,
                     storage = stored,
                     castKey = castKey,
@@ -141,8 +142,18 @@ constructor(
         viewModelScope.launch { storage.clear() }
     }
 
-    fun onFocusStyle(style: TvFocusStyle) {
-        viewModelScope.launch { report(preferences.setFocusStyle(style), SettingsProblem.CouldNotSave) }
+    /** Draws Velvet on [paper]: Ink, Charcoal or the light Paper. */
+    fun onPaper(paper: PaperChoice) {
+        viewModelScope.launch {
+            report(preferences.updateAppearance { it.copy(paper = paper) }, SettingsProblem.CouldNotSave)
+        }
+    }
+
+    /** Marks focus, what is chosen and progress in [accent]. */
+    fun onAccent(accent: AccentChoice) {
+        viewModelScope.launch {
+            report(preferences.updateAppearance { it.copy(accent = accent) }, SettingsProblem.CouldNotSave)
+        }
     }
 
     /** The screen has told the viewer about the problem. */

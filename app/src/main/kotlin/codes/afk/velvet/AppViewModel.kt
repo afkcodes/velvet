@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.PreferencesRepository
-import codes.afk.velvet.core.model.TvFocusStyle
+import codes.afk.velvet.core.model.Appearance
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Setup
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,11 +43,15 @@ constructor(
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
-    /** How a focused card looks on TV, as the viewer chose it in Settings. */
-    val focusStyle: StateFlow<TvFocusStyle> =
+    /**
+     * The paper and accent the viewer chose in Settings; null until the stored choice is read, so the root can wait for
+     * it and never flash the wrong paper.
+     */
+    val appearance: StateFlow<Appearance?> =
         preferences.preferences
-            .map { it.focusStyle }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, TvFocusStyle.Projector)
+            .map { it.appearance }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         // Not forced: manifests fetched within the last hour are left alone, so starting the app often costs nothing.

@@ -67,7 +67,7 @@ private val MessageTop = 12.dp
  */
 @Composable
 internal fun PersonTvScreen(state: PersonUiState, actions: PersonActions, modifier: Modifier = Modifier) {
-    VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Tv) {
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:person")) {
             Column(Modifier.fillMaxSize()) {
                 Who(state, Modifier.padding(start = VelvetSpacing.tvEdge, end = VelvetSpacing.tvEdge, top = 24.dp))

@@ -1,12 +1,15 @@
 package codes.afk.velvet.core.data.backup
 
+import codes.afk.velvet.core.model.AccentChoice
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.Appearance
 import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PlayerChoices
@@ -20,7 +23,6 @@ import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleSize
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TmdbToken
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.WatchlistItem
@@ -101,13 +103,16 @@ internal data class PreferencesJson(
     val findIntroTimings: Boolean = true,
     /** Optional within version 1: a backup made before the step-down choice restores switching automatically. */
     val stepDown: String = StepDownMode.Automatic.name,
-    val focusStyle: String = TvFocusStyle.Projector.name,
     /** Optional within version 1: a backup made before the subtitle style restores the default style. */
     val subtitleStyle: SubtitleStyleJson? = null,
     /** Optional within version 1: a backup made before the storage buffer restores its default. */
     val storageBuffer: String = StorageBufferSize.Two.name,
     /** Optional within version 1: a backup made before parallel downloading restores its default. */
     val parallelDownloading: String = ParallelDownloading.Automatic.name,
+    /** Optional within version 1: a backup made before Hanji restores Ink. */
+    val paper: String = PaperChoice.Ink.name,
+    /** Optional within version 1: a backup made before Hanji restores Scarlet. */
+    val accent: String = AccentChoice.Scarlet.name,
 )
 
 @Serializable
@@ -198,10 +203,11 @@ private fun AppPreferences.toJson() =
         askBeforeResuming = playback.askBeforeResuming,
         findIntroTimings = playback.findIntroTimings,
         stepDown = playback.stepDown.name,
-        focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toJson(),
         storageBuffer = playback.storageBuffer.name,
         parallelDownloading = playback.parallelDownloading.name,
+        paper = appearance.paper.name,
+        accent = appearance.accent.name,
     )
 
 private fun SubtitleStyle.toJson() =
@@ -232,7 +238,7 @@ private fun PreferencesJson.toModel() =
                 storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
                 parallelDownloading = parallelDownloading.asEnum(ParallelDownloading.Automatic),
             ),
-        focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
+        appearance = Appearance(paper.asEnum(PaperChoice.Ink), accent.asEnum(AccentChoice.Scarlet)),
         subtitleStyle = subtitleStyle?.toModel() ?: SubtitleStyle(),
     )
 

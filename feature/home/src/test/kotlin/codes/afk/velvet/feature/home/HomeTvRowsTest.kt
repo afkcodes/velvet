@@ -16,10 +16,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.focus.DepthFocusStyle
-import codes.afk.velvet.core.designsystem.focus.FocusStyle
-import codes.afk.velvet.core.designsystem.focus.LoupeFocusStyle
-import codes.afk.velvet.core.designsystem.focus.ProjectorFocusStyle
+import codes.afk.velvet.core.designsystem.focus.CardLightReach
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -52,11 +49,9 @@ class HomeTvRowsTest : TvScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(style: FocusStyle) {
+    private fun show() {
         compose.setContent {
-            VelvetTheme(FormFactor.Tv, style) {
-                HomeTvScreen(HomeSamples.full, destinations, RecordingActions(), {}, null)
-            }
+            VelvetTheme(FormFactor.Tv) { HomeTvScreen(HomeSamples.full, destinations, RecordingActions(), {}, null) }
         }
         compose.waitForIdle()
     }
@@ -68,47 +63,33 @@ class HomeTvRowsTest : TvScreenshotTest() {
         compose.waitForIdle()
     }
 
-    /** Down from Play into each row in turn: its focused card, grown and with its light, is wholly on the screen. */
-    private fun walkTheRows(style: FocusStyle) {
-        show(style)
-        firstCards.forEach { (name, kind) ->
-            press(Key.DirectionDown)
-            assertWhollyOnScreen(card(name).assertIsFocused(), kind, style, name)
-        }
-    }
-
-    private fun assertWhollyOnScreen(card: SemanticsNodeInteraction, kind: CardKind, style: FocusStyle, name: String) {
+    private fun assertWhollyOnScreen(card: SemanticsNodeInteraction, kind: CardKind, name: String) {
         val bounds = card.getUnclippedBoundsInRoot()
         val window = compose.onRoot().getUnclippedBoundsInRoot()
         val margin = VelvetSpacing.tvOverscan.calculateBottomPadding()
         // The card with its caption, inside the screen's overscan margin.
         assertTrue("$name: its top (${bounds.top}) is on the screen", bounds.top >= window.top + margin)
         assertTrue("$name: its foot (${bounds.bottom}) is on the screen", bounds.bottom <= window.bottom - margin)
-        // The picture, which the focus style grows and lights for `reach` around it: all of that inside the screen.
+        // The picture, which focus grows and lights for `CardLightReach` around it: all of that inside the screen.
         val pictureBottom = bounds.top + (bounds.right - bounds.left) / kind.aspectRatio
         assertTrue(
-            "$name: its light (${bounds.top} - ${style.reach}) starts on the screen",
-            bounds.top - style.reach >= window.top,
+            "$name: its light (${bounds.top} - $CardLightReach) starts on the screen",
+            bounds.top - CardLightReach >= window.top,
         )
         assertTrue(
-            "$name: its light ($pictureBottom + ${style.reach}) ends on the screen (${window.bottom})",
-            pictureBottom + style.reach <= window.bottom,
+            "$name: its light ($pictureBottom + $CardLightReach) ends on the screen (${window.bottom})",
+            pictureBottom + CardLightReach <= window.bottom,
         )
     }
 
+    /** Down from Play into each row in turn: its focused card, grown and with its light, is wholly on the screen. */
     @Test
-    fun aFocusedCardIsWhollyOnScreenWithProjector() {
-        walkTheRows(ProjectorFocusStyle)
-    }
-
-    @Test
-    fun aFocusedCardIsWhollyOnScreenWithLoupe() {
-        walkTheRows(LoupeFocusStyle)
-    }
-
-    @Test
-    fun aFocusedCardIsWhollyOnScreenWithDepth() {
-        walkTheRows(DepthFocusStyle)
+    fun aFocusedCardIsWhollyOnScreen() {
+        show()
+        firstCards.forEach { (name, kind) ->
+            press(Key.DirectionDown)
+            assertWhollyOnScreen(card(name).assertIsFocused(), kind, name)
+        }
     }
 
     @Test

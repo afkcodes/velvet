@@ -10,12 +10,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What a row does when focus moves, in every focus style: each press is one glide on one curve, cards and scroll in
- * step, with no reversal, no overshoot and no late movement (the jump that once made Loupe settle at 780 ms); focus is
- * remembered and never trapped; and moving focus recomposes no card.
+ * What a row does when focus moves: each press is one glide on one curve, cards and scroll in step, with no reversal,
+ * no overshoot and no late movement (the jump that once made a focus style settle at 780 ms); focus is remembered and
+ * never trapped; and moving focus recomposes no card.
  */
 @OptIn(ExperimentalTestApi::class)
-abstract class RowMotionTest(style: FocusStyle) : RowHarness(style) {
+class RowMotionTest : RowHarness() {
     private fun assertOneGlide(track: Track, what: String) {
         assertEquals("$what reversals", 0, track.reversals())
         assertEquals("$what overshoot", 0f, track.overshoot(), Track.ROUNDING_PX)
@@ -146,9 +146,3 @@ abstract class RowMotionTest(style: FocusStyle) : RowHarness(style) {
         const val SCREEN_PX = 1920f
     }
 }
-
-class ProjectorRowTest : RowMotionTest(ProjectorFocusStyle)
-
-class LoupeRowTest : RowMotionTest(LoupeFocusStyle)
-
-class DepthRowTest : RowMotionTest(DepthFocusStyle)

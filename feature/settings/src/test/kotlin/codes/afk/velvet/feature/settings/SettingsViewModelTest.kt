@@ -3,15 +3,17 @@ package codes.afk.velvet.feature.settings
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.AccentChoice
 import codes.afk.velvet.core.model.AddonBehaviorHints
 import codes.afk.velvet.core.model.AddonHealth
+import codes.afk.velvet.core.model.Appearance
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.playback.StorageBufferState
 import codes.afk.velvet.core.testing.FakeAddonRepository
@@ -247,13 +249,78 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the focus style and the version are in the state`() = runTest {
+    fun `the stored appearance and the version are in the state`() = runTest {
+        preferences.update { it.copy(appearance = Appearance(PaperChoice.Charcoal, AccentChoice.Azure)) }
+
         viewModel.state.test {
-            viewModel.onFocusStyle(TvFocusStyle.Depth)
             val state = expectMostRecentItem()
 
-            assertEquals(TvFocusStyle.Depth, state.focusStyle)
+            assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Azure), state.appearance)
             assertEquals("0.1.0", state.version)
+        }
+    }
+
+    @Test
+    fun `a paper is saved and the state follows it, the accent kept`() = runTest {
+        preferences.update { it.copy(appearance = Appearance(accent = AccentChoice.Teal)) }
+
+        viewModel.state.test {
+            assertEquals(Appearance(PaperChoice.Ink, AccentChoice.Teal), expectMostRecentItem().appearance)
+
+            viewModel.onPaper(PaperChoice.Paper)
+            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Teal), awaitItem().appearance)
+
+            viewModel.onPaper(PaperChoice.Charcoal)
+            assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Teal), awaitItem().appearance)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `an accent is saved and the state follows it, the paper kept`() = runTest {
+        preferences.update { it.copy(appearance = Appearance(paper = PaperChoice.Paper)) }
+
+        viewModel.state.test {
+            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Scarlet), expectMostRecentItem().appearance)
+
+            viewModel.onAccent(AccentChoice.Moss)
+            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Moss), awaitItem().appearance)
+
+            viewModel.onAccent(AccentChoice.Mono)
+            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Mono), awaitItem().appearance)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a paper that cannot be saved is reported, and the paper stays`() = runTest {
+        preferences.failWith = DomainError.Storage
+
+        viewModel.state.test {
+            assertNull(expectMostRecentItem().problem)
+
+            viewModel.onPaper(PaperChoice.Paper)
+            val failed = awaitItem()
+
+            assertEquals(SettingsProblem.CouldNotSave, failed.problem)
+            assertEquals(Appearance(), failed.appearance)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `an accent that cannot be saved is reported, and the accent stays`() = runTest {
+        preferences.failWith = DomainError.Storage
+
+        viewModel.state.test {
+            assertNull(expectMostRecentItem().problem)
+
+            viewModel.onAccent(AccentChoice.Violet)
+            val failed = awaitItem()
+
+            assertEquals(SettingsProblem.CouldNotSave, failed.problem)
+            assertEquals(Appearance(), failed.appearance)
+            expectNoEvents()
         }
     }
 
@@ -272,7 +339,10 @@ class SettingsViewModelTest {
 
     @Test
     fun `the licences list every family, the fonts and the glyphs`() {
-        assertTrue(Licences.any { it.library.contains("DM Sans") && it.licence.contains("Open Font") })
+        // The fonts Velvet ships (Figtree for words, DM Mono for data), and not DM Sans, which it no longer does.
+        assertTrue(Licences.any { it.library.contains("Figtree") && it.licence.contains("Open Font") })
+        assertTrue(Licences.any { it.library.contains("DM Mono") && it.licence.contains("Open Font") })
+        assertTrue("DM Sans is no longer shipped", Licences.none { it.library.contains("DM Sans") })
         assertTrue(Licences.any { it.library.startsWith("FFmpeg") && it.licence == "LGPL-2.1-or-later" })
         assertTrue(Licences.any { it.library.startsWith("libdovi") && it.licence == "MIT" })
         assertTrue(

@@ -10,6 +10,7 @@ import codes.afk.velvet.core.data.StreamResults
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.data.remembering
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.Appearance
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
@@ -18,7 +19,6 @@ import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.PlayerChoices
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
 import codes.afk.velvet.core.model.WatchlistItem
@@ -154,7 +154,7 @@ public class FakeProgressRepository(private val clock: Clock = FixedClock()) : P
 public class FakePreferencesRepository(initial: AppPreferences = AppPreferences()) : PreferencesRepository {
     private val state = MutableStateFlow(initial)
 
-    /** When set, every change ([updatePlayback], [setFocusStyle], [updateSubtitleStyle]) answers it as a failure. */
+    /** When set, every change ([updatePlayback], [updateAppearance], [updateSubtitleStyle]) answers it as a failure. */
     public var failWith: DomainError? = null
 
     override val preferences: Flow<AppPreferences> = state
@@ -171,10 +171,10 @@ public class FakePreferencesRepository(initial: AppPreferences = AppPreferences(
                 Outcome.Success(Unit)
             }
 
-    override suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit> =
+    override suspend fun updateAppearance(change: (Appearance) -> Appearance): Outcome<Unit> =
         failWith?.let { Outcome.Failure(it) }
             ?: run {
-                state.update { it.copy(focusStyle = style) }
+                state.update { it.copy(appearance = change(it.appearance)) }
                 Outcome.Success(Unit)
             }
 

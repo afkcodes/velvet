@@ -3,12 +3,15 @@ package codes.afk.velvet.core.data.backup
 import codes.afk.velvet.core.common.BackupFault
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.model.AccentChoice
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.Appearance
 import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.InstalledAddon
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PickedSubtitles
 import codes.afk.velvet.core.model.PictureFit
@@ -26,7 +29,6 @@ import codes.afk.velvet.core.model.SubtitleSize
 import codes.afk.velvet.core.model.SubtitleStyle
 import codes.afk.velvet.core.model.TitleChoices
 import codes.afk.velvet.core.model.TmdbToken
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.model.WatchlistItem
 import codes.afk.velvet.core.testing.addonUrl
 import codes.afk.velvet.core.testing.watchProgress
@@ -61,7 +63,7 @@ internal val everyPart: BackupData =
                     storageBuffer = StorageBufferSize.One,
                     parallelDownloading = ParallelDownloading.Off,
                 ),
-                TvFocusStyle.Depth,
+                Appearance(PaperChoice.Charcoal, AccentChoice.Violet),
                 SubtitleStyle(
                     size = SubtitleSize.Huge,
                     color = SubtitleColor.Cyan,
@@ -173,7 +175,46 @@ class BackupPayloadTest {
 
         assertEquals(SubtitleStyle(), preferences.subtitleStyle)
         assertEquals(PreferredQuality.Uhd, preferences.playback.quality)
-        assertEquals(TvFocusStyle.Loupe, preferences.focusStyle)
+    }
+
+    @Test
+    fun `a backup made before Hanji, with the retired focus style, restores everything else as Ink and Scarlet`() {
+        val before =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"quality":"Uhd","askBeforeResuming":false,"focusStyle":"Loupe"}}}"""
+
+        val preferences = (decode(before) as Outcome.Success).value.preferences
+
+        assertEquals(Appearance(PaperChoice.Ink, AccentChoice.Scarlet), preferences.appearance)
+        assertEquals(PreferredQuality.Uhd, preferences.playback.quality)
+        assertFalse(preferences.playback.askBeforeResuming)
+    }
+
+    @Test
+    fun `the paper and accent are in the payload, and the retired focus style is not`() {
+        val json = encodePayload(everyPart, created).decodeToString()
+
+        assertTrue(json.contains(""""paper":"Charcoal","accent":"Violet""""))
+        assertFalse(json.contains("focusStyle"))
+    }
+
+    @Test
+    fun `a paper or accent a later Velvet added takes its default, and the other is kept`() {
+        val unknownPaper =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"paper":"Sepia","accent":"Teal"}}}"""
+        val unknownAccent =
+            """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
+               "data":{"preferences":{"paper":"Paper","accent":"Chartreuse"}}}"""
+
+        assertEquals(
+            Appearance(accent = AccentChoice.Teal),
+            (decode(unknownPaper) as Outcome.Success).value.preferences.appearance,
+        )
+        assertEquals(
+            Appearance(paper = PaperChoice.Paper),
+            (decode(unknownAccent) as Outcome.Success).value.preferences.appearance,
+        )
     }
 
     @Test
@@ -286,7 +327,7 @@ class BackupPayloadTest {
         val data = (decode(json) as Outcome.Success).value
 
         assertEquals(PreferredQuality.Uhd, data.preferences.playback.quality)
-        assertEquals(TvFocusStyle.Projector, data.preferences.focusStyle)
+        assertEquals(Appearance(), data.preferences.appearance)
         assertEquals(listOf(InstalledAddon(addonUrl("aio"), isAiostreams = false)), data.addons)
         assertEquals(PlayerChoices(), data.playerChoices)
         assertFalse(data.addons.single().toString().contains("aio"))

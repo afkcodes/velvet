@@ -1,10 +1,10 @@
 package codes.afk.velvet.feature.settings
 
 import androidx.compose.runtime.Immutable
+import codes.afk.velvet.core.model.Appearance
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleStyle
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.playback.StorageBufferState
 import codes.afk.velvet.feature.settings.cast.CastKeyUi
 import kotlinx.collections.immutable.ImmutableList
@@ -56,7 +56,8 @@ internal data class SettingsUiState(
     /** True while the add-ons' manifests are being asked for again. */
     val isRefreshing: Boolean = false,
     val playback: PlaybackPreferences = PlaybackPreferences(),
-    val focusStyle: TvFocusStyle = TvFocusStyle.Projector,
+    /** The paper and accent Velvet is drawn in. */
+    val appearance: Appearance = Appearance(),
     /** How subtitles look: what the Subtitle style row says. */
     val subtitleStyle: SubtitleStyle = SubtitleStyle(),
     /** What the storage buffer holds, and whether a film plays (Clear waits until it is closed). */

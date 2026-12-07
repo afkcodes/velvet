@@ -93,7 +93,7 @@ private const val SOFT_ROOM_DIM = .17f
 internal fun SearchPhoneScreen(state: SearchUiState, actions: SearchActions, modifier: Modifier = Modifier) {
     val arrived = rememberArrivedAfter(state.content == SearchContent.Searching)
     CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val scroll = rememberScrollState()
         // The page, which the status bar's strip blurs; and its stage (the glow, or the top result's light), which
         // the field, the chips and the buttons on the page frost.

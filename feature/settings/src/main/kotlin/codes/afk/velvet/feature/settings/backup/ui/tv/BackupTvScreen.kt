@@ -65,7 +65,7 @@ internal fun BackupTvScreen(
     modifier: Modifier = Modifier,
     restoreAtOnce: Boolean = false,
 ) {
-    VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Tv) {
         var dialog by remember { mutableStateOf<BackupTvDialog?>(null) }
         val create = remember { FocusRequester() }
         LaunchedEffect(Unit) {

@@ -60,17 +60,18 @@ class TvCardsScreenshotTest : TvScreenshotTest() {
         capture("tv-cards-wide-focused")
     }
 
+    /** Part way into focus: the card growing, its ring coming in, its light starting (no glint since ADR 0020). */
     @Test
-    fun glintSweepsOnArrival() {
+    fun midArrival() {
         show()
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription("Poster 2").requestFocus()
-        compose.mainClock.advanceTimeBy(GLINT_MID_SWEEP_MILLIS)
-        capture("tv-cards-glint")
+        compose.mainClock.advanceTimeBy(MID_ARRIVAL_MILLIS)
+        capture("tv-cards-arriving")
     }
 
     private companion object {
-        /** 140 ms of delay, then the front-loaded sweep is about half way across. */
-        const val GLINT_MID_SWEEP_MILLIS = 330L
+        /** The spring is most of the way up; the light, 50 ms late, about a quarter in. */
+        const val MID_ARRIVAL_MILLIS = 200L
     }
 }

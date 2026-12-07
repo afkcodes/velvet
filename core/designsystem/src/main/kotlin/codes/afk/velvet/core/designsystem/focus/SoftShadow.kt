@@ -33,21 +33,28 @@ internal class SoftShadow(
     private var blurPx = -1f
 
     /**
-     * Draws the shadow of a card as big as this scope, in black at [strength] (0 to 1) of its full opacity. [travel] is
-     * how far, as a fraction of [offsetX], the shadow is thrown sideways.
+     * Draws the shadow of a card as big as this scope, in [color] (black unless a glow) at [strength] (0 to 1) of its
+     * full opacity. [travel] is how far, as a fraction of [offsetX], the shadow is thrown sideways.
      */
-    fun DrawScope.drawShadow(strength: Float, cornerRadius: Dp, travel: Float = 1f) {
-        drawShadowOf(size.width, size.height, strength, cornerRadius, travel)
+    fun DrawScope.drawShadow(strength: Float, cornerRadius: Dp, travel: Float = 1f, color: Color = Color.Black) {
+        drawShadowOf(size.width, size.height, strength, cornerRadius, travel, color)
     }
 
     /**
      * The same for a card [width] by [height] standing at this scope's origin, in whatever this scope is scaled to: a
      * cover in flight has its shadow drawn in its own scale, so the blur is made once a flight and moves with it.
      */
-    fun DrawScope.drawShadowOf(width: Float, height: Float, strength: Float, cornerRadius: Dp, travel: Float = 1f) {
+    fun DrawScope.drawShadowOf(
+        width: Float,
+        height: Float,
+        strength: Float,
+        cornerRadius: Dp,
+        travel: Float = 1f,
+        color: Color = Color.Black,
+    ) {
         if (strength <= 0f) return
         useBlur(blur.toPx())
-        paint.color = Color.Black.copy(alpha = strength.coerceAtMost(1f)).toArgb()
+        paint.color = color.copy(alpha = color.alpha * strength.coerceAtMost(1f)).toArgb()
         val spreadPx = spread.toPx()
         val shift = Offset(offsetX.toPx() * travel, offsetY.toPx())
         val corner = max(0f, cornerRadius.toPx() + spreadPx)

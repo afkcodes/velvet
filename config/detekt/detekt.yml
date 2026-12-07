@@ -42,7 +42,7 @@ Compose:
     active: true
     # :core:designsystem's providers (VelvetTheme, and the page stage's LocalPageParts and LocalFlightPage); nothing
     # else may add one.
-    allowedCompositionLocals: LocalCardPlace,LocalFlightPage,LocalFocusStyle,LocalPageParts,LocalSheet,LocalSpotlight,LocalTitleTint,LocalTravel,LocalVelvetTypography
+    allowedCompositionLocals: LocalCardPlace,LocalFlightPage,LocalPageParts,LocalSheet,LocalTitleTint,LocalVelvetColors,LocalVelvetType,LocalVelvetTypography
   CompositionLocalNaming:
     active: true
   ConditionHoist:

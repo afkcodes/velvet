@@ -6,7 +6,6 @@ import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.feature.settings.cast.CastKeyActions
 
 /** The playback choices that are a switch. */
@@ -54,8 +53,6 @@ internal interface SettingsActions : StorageActions, CastKeyActions {
 
     /** What the player does when the connection can't keep up with the release playing. */
     fun onStepDown(mode: StepDownMode)
-
-    fun onFocusStyle(style: TvFocusStyle)
 
     /** The screen has told the viewer about a problem. */
     fun onProblemShown()

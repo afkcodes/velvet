@@ -3,8 +3,10 @@ package codes.afk.velvet.feature.settings
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
@@ -15,7 +17,6 @@ import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.playback.StorageBufferState
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.ui.TopDestination
@@ -78,8 +79,7 @@ internal object SettingsSamples {
                     askBeforeResuming = false,
                     findIntroTimings = false,
                     stepDown = StepDownMode.Ask,
-                ),
-            focusStyle = TvFocusStyle.Loupe,
+                )
         )
 
     val subtitlesOff = default.copy(playback = default.playback.copy(subtitles = SubtitleMode.Off))
@@ -166,10 +166,6 @@ internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean
 
     override fun onParallelDownloading(choice: ParallelDownloading) {
         calls += "parallel:$choice"
-    }
-
-    override fun onFocusStyle(style: TvFocusStyle) {
-        calls += "focus:$style"
     }
 
     override fun onSaveCastKey(entered: String) {
@@ -306,14 +302,17 @@ class SettingsTvTest : TvScreenshotTest() {
     }
 
     @Test
-    fun `the focus style is chosen on TV`() {
+    fun `Appearance has no rows since the focus style was retired, and Right keeps focus on its category`() {
         show(SettingsSamples.default)
         repeat(3) { key(Key.DirectionDown) }
+        compose.onNodeWithTag("settings:category:Appearance").assertIsFocused()
+        compose.onNodeWithTag("settings:pane").onChildren().assertCountEquals(0)
+
         key(Key.DirectionRight, Key.DirectionCenter)
 
-        compose.onNodeWithTag("option:Loupe").performSemanticsAction(SemanticsActions.OnClick)
-
-        assertEquals(listOf("focus:Loupe"), actions.calls)
+        compose.onNodeWithTag("settings:category:Appearance").assertIsFocused()
+        assertEquals(emptyList<String>(), actions.calls)
+        assertEquals(emptyList<TopDestination>(), selected)
     }
 
     @Test

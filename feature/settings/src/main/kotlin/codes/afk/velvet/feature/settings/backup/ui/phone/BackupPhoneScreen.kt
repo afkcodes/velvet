@@ -95,7 +95,7 @@ internal fun BackupPhoneScreen(
     modifier: Modifier = Modifier,
     restoreAtOnce: Boolean = false,
 ) {
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val scroll = rememberScrollState()
         val page = rememberBackdrop()
         // The sheets read the state as it is when they draw: they were raised with an earlier one.

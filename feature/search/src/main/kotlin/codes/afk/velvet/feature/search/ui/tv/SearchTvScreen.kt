@@ -92,7 +92,7 @@ internal fun SearchTvScreen(
     onSelect: (TopDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Tv) {
         val nav = remember { FocusRequester() }
         val firstKey = remember { FocusRequester() }
         LaunchedEffect(Unit) {

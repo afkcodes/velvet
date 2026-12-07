@@ -78,7 +78,7 @@ private const val HEADER_KEY = "header"
 @Composable
 internal fun SeeAllPhoneScreen(state: SeeAllUiState, actions: SeeAllActions, modifier: Modifier = Modifier) {
     CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val grid = rememberLazyGridState()
         val page = rememberBackdrop()
         val stage = rememberBackdrop()
