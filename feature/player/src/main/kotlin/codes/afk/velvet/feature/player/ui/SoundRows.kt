@@ -20,9 +20,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
-import codes.afk.velvet.core.designsystem.hanji.TvRow
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SoundUi
 import codes.afk.velvet.feature.player.TuningActions
@@ -76,7 +76,7 @@ private fun SwitchRow(
 ) {
     val type = VelvetTheme.type
     val colors = VelvetTheme.colors
-    TvRow({ if (active) onToggle() }, modifier.fillMaxWidth()) {
+    TvListRow({ if (active) onToggle() }, modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = VelvetSpacing.s3, vertical = VelvetSpacing.s3),
             horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.s3),

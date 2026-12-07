@@ -1,10 +1,10 @@
 package codes.afk.velvet.feature.settings.backup.ui.tv
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,14 +36,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
-import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.core.designsystem.tv.TvPassphraseField
 import codes.afk.velvet.feature.settings.R
@@ -58,11 +55,22 @@ import codes.afk.velvet.feature.settings.backup.sentence
 import codes.afk.velvet.feature.settings.backup.toChars
 import codes.afk.velvet.feature.settings.ui.RowContent
 import codes.afk.velvet.feature.settings.ui.SettingsRow
+import codes.afk.velvet.feature.settings.ui.TvRowInset
+import codes.afk.velvet.feature.settings.ui.outset
+import codes.afk.velvet.feature.settings.ui.rowLine
+import codes.afk.velvet.feature.settings.ui.surfaceCard
 
-// As Cast and crew's dialog on TV: a card 520 wide; the folder's list at most this tall before it scrolls.
+// As Cast and crew's dialog on TV: Hanji's surface 520 wide, 24 dp in, its parts 12 apart; the folder's list at
+// most this tall before it scrolls.
 private val DialogWidth = 520.dp
 private val ListMostHeight = 280.dp
 private val HintGlyph = 14.dp
+private val HintGap = 8.dp
+private val DialogPadding = 24.dp
+private val DialogGap = 12.dp
+
+/** Room around the folder's rows for their focus ring, which the list would otherwise clip. */
+private val RingRoom = 4.dp
 
 /** Which dialog is over the TV's Backup page. */
 @Immutable
@@ -204,14 +212,16 @@ private fun FolderDialog(
                     is FolderListing.Found -> R.string.backup_folder_empty
                     else -> R.string.backup_folder_looking
                 }
+            val ink = VelvetTheme.colors.fg
             BasicText(
                 stringResource(sentence),
                 Modifier.testTag("backup:folder-line"),
-                style = VelvetTheme.typography.body.copy(color = VelvetColors.fg),
+                style = VelvetTheme.type.story,
+                color = { ink },
             )
             // Where a backup is to be copied, on a line of its own so it reads (and is typed) whole.
             if (listing != null && listing != FolderListing.Looking) FolderPath(state.folder.orEmpty())
-            TvButton(
+            TvPillButton(
                 stringResource(R.string.backup_folder_again),
                 onLookAgain,
                 Modifier.focusRequester(start).testTag("backup:look-again"),
@@ -219,14 +229,21 @@ private fun FolderDialog(
                 busy = listing == null || listing == FolderListing.Looking,
             )
         } else {
-            LazyColumn(Modifier.heightIn(max = ListMostHeight).focusRestorer().testTag("backup:folder-list")) {
+            LazyColumn(
+                Modifier.heightIn(max = ListMostHeight)
+                    .outset(TvRowInset + RingRoom)
+                    .focusRestorer()
+                    .testTag("backup:folder-list"),
+                contentPadding = PaddingValues(RingRoom),
+            ) {
                 itemsIndexed(backups, key = { _, backup -> backup.document }, contentType = { _, _ -> "backup" }) {
                     index,
                     backup ->
                     val first = if (index == 0) Modifier.focusRequester(start) else Modifier
                     TvListRow(
                         onClick = { onChoose(backup.document) },
-                        modifier = first.fillMaxWidth().testTag("backup:in-folder:${backup.name}"),
+                        modifier =
+                            first.fillMaxWidth().rowLine(VelvetTheme.colors).testTag("backup:in-folder:${backup.name}"),
                     ) {
                         RowContent(SettingsRow.Value(backup.document, backup.name, backup.at, ""))
                     }
@@ -249,7 +266,8 @@ private fun BackupDialog(
     focusKey: Any? = null,
     content: @Composable ColumnScope.(start: FocusRequester) -> Unit,
 ) {
-    val typography = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
     Dialog(onDismissRequest = onDismiss) {
         val start = remember { FocusRequester() }
         LaunchedEffect(focusKey) {
@@ -258,36 +276,37 @@ private fun BackupDialog(
             start.requestFocus()
         }
         Column(
-            Modifier.width(DialogWidth)
-                .background(VelvetColors.card, VelvetShapes.group)
-                .padding(VelvetSpacing.xl)
-                .testTag(tag),
-            verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+            Modifier.width(DialogWidth).surfaceCard(colors).padding(DialogPadding).testTag(tag),
+            verticalArrangement = Arrangement.spacedBy(DialogGap),
         ) {
-            BasicText(stringResource(title), style = typography.sectionTitle)
-            BasicText(stringResource(line), style = typography.body)
+            BasicText(stringResource(title), style = type.title, color = { colors.fg })
+            BasicText(stringResource(line), style = type.story, color = { colors.fgDim })
             content(start)
         }
     }
 }
 
-/** Velvet's folder, as `adb` and a file manager write it. */
+/** Velvet's folder, as `adb` and a file manager write it: in DM Mono, a file's name. */
 @Composable
 internal fun FolderPath(path: String, modifier: Modifier = Modifier) {
-    BasicText(path, modifier.testTag("backup:folder-path"), style = VelvetTheme.typography.meta)
+    val ink = VelvetTheme.colors.fg
+    BasicText(path, modifier.testTag("backup:folder-path"), style = VelvetTheme.type.fileName, color = { ink })
 }
 
-/** What is still needed, quiet; or, when it [warns], what went wrong, in Bone beside a warning. */
+/**
+ * What is still needed, in the dim ink; or, when it [warns], what went wrong, in the ink beside a warning in the
+ * warning's ink.
+ */
 @Composable
 private fun Hint(text: String, warns: Boolean) {
+    val colors = VelvetTheme.colors
     Row(
         Modifier.testTag("backup:hint"),
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(HintGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (warns) VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
-        val style = VelvetTheme.typography.meta
-        BasicText(text, style = if (warns) style.copy(color = VelvetColors.fg) else style)
+        if (warns) VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = colors.warningText)
+        BasicText(text, style = VelvetTheme.type.sub, color = { if (warns) colors.fg else colors.fgDim })
     }
 }
 
@@ -295,14 +314,14 @@ private fun Hint(text: String, warns: Boolean) {
 @Composable
 private fun ButtonRow(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.padding(top = VelvetSpacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+        Modifier.padding(top = HintGap),
+        horizontalArrangement = Arrangement.spacedBy(DialogGap),
         content = content,
     )
 }
 
 /**
- * The dialog's action: the white button, its spinner in place of the glyph while [busy]. [focus] is how Down from the
+ * The dialog's action: Hanji's ink button, its spinner in place of the glyph while [busy]. [focus] is how Down from the
  * last field reaches it.
  */
 @Composable
@@ -314,24 +333,23 @@ private fun ActionButton(
     tag: String,
     focus: FocusRequester,
 ) {
-    TvButton(
+    TvPillButton(
         stringResource(label),
         onClick,
         Modifier.focusRequester(focus).testTag(tag),
-        style = ButtonStyle.Primary,
+        kind = ButtonKind.Primary,
         icon = icon,
         busy = busy,
     )
 }
 
-/** Shows or hides the passphrase: the eye, whole while it is [revealed]. */
+/** Shows or hides the passphrase: the eye while it is hidden, the eye struck through while it is [revealed]. */
 @Composable
 private fun RevealButton(revealed: Boolean, onReveal: () -> Unit) {
-    TvButton(
+    TvPillButton(
         stringResource(R.string.backup_show_passphrase),
         onReveal,
         Modifier.testTag("backup:reveal"),
-        icon = VelvetGlyph.Eye,
-        active = revealed,
+        icon = if (revealed) VelvetGlyph.EyeOff else VelvetGlyph.Eye,
     )
 }

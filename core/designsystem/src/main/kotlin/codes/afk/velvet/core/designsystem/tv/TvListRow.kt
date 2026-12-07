@@ -1,20 +1,25 @@
 package codes.afk.velvet.core.designsystem.tv
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
-import codes.afk.velvet.core.designsystem.focus.tvFocusLift
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.focus.FocusLook
+import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
+import codes.afk.velvet.core.designsystem.hanji.TvFocusSurface
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+
+/** Hanji's rows never grow: a grown row would clip at its list's or its panel's edge (`tv-sources`). */
+private const val ROW_SCALE = 1f
 
 /**
- * A row of a list on TV, such as one release in the stream list. Focus is Marquee's: the row grows to 1.07 with a soft
- * shadow and a white 10 % fill, never a border. Click and long-press come from tv-material's `Surface`.
+ * A row of a list on TV: a setting, a choice in a dialog, a release. Focus is the one TV treatment where there is no
+ * picture to take a colour from (ADR 0020): the row takes the accent's ring on the lighter surface, at Hanji's medium
+ * radius, and does not grow. Give the row's words room inside the fill with the [content]'s padding. Click and
+ * long-press come from tv-material; moving focus recomposes nothing.
  */
 @Composable
 public fun TvListRow(
@@ -23,25 +28,26 @@ public fun TvListRow(
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    Surface(
+    val colors = VelvetTheme.colors
+    val progress = remember { TvFocusProgress() }
+    val look =
+        remember(colors) {
+            FocusLook(
+                rest = Color.Transparent,
+                restLine = Color.Transparent,
+                plain = colors.focusSurface,
+                ring = colors.accent,
+                tint = null,
+                corner = VelvetRadius.md,
+                scale = ROW_SCALE,
+            )
+        }
+    TvFocusSurface(
         onClick = onClick,
+        look = look,
+        progress = progress,
+        modifier = modifier,
         onLongClick = onLongClick,
-        modifier = modifier.tvFocusLift(interactions, VelvetShapes.group, rowFill = true),
-        shape = ClickableSurfaceDefaults.shape(VelvetShapes.group),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                contentColor = Color.Unspecified,
-                focusedContainerColor = Color.Transparent,
-                focusedContentColor = Color.Unspecified,
-                pressedContainerColor = Color.Transparent,
-                pressedContentColor = Color.Unspecified,
-            ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
-        border = noBorder(),
-        glow = noGlow(),
-        interactionSource = interactions,
     ) {
         Box(content = content)
     }

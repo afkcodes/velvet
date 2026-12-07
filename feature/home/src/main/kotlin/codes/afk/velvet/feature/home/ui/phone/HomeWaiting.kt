@@ -142,7 +142,6 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                     VelvetGlyph.Offline,
                     stringResource(R.string.home_offline_title),
                     stringResource(R.string.home_offline_body),
-                    stage,
                     Modifier.testTag("home:offline"),
                 ) {
                     GlassPillButton(
@@ -158,7 +157,6 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                     VelvetGlyph.Movies,
                     stringResource(R.string.home_empty_title),
                     stringResource(R.string.home_empty_body),
-                    stage,
                     Modifier.testTag("home:empty"),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -178,7 +176,6 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                     VelvetGlyph.Addons,
                     stringResource(R.string.home_no_addons_title),
                     stringResource(R.string.home_no_addons_body),
-                    stage,
                     Modifier.testTag("home:no-addons"),
                 ) {
                     GlassPillButton(
@@ -201,7 +198,6 @@ private fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions, st
         VelvetGlyph.Addons,
         stringResource(R.string.home_no_catalogs_title),
         stringResource(R.string.home_no_catalogs_body),
-        stage,
         Modifier.testTag("home:no-catalogs"),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

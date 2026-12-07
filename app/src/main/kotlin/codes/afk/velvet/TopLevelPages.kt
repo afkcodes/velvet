@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.model.CatalogKey
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.navigation.AddonPage
+import codes.afk.velvet.core.navigation.AppearancePage
 import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Home
 import codes.afk.velvet.core.navigation.Library
@@ -131,7 +132,8 @@ internal fun rememberLibraryNavigation(navigator: AppNavigator, launcher: PlayLa
 /**
  * What Settings does: adding an add-on goes through the same Setup screen as the first one, and About opens the Backup
  * page (on a TV with no document picker it keeps backups in Velvet's folder). On the phone ([phone]) it also has Back
- * and opens an add-on's own page and the subtitle style; the TV keeps its choices for those.
+ * and opens an add-on's own page, the subtitle style and Appearance; the TV keeps its choices for those (Appearance is
+ * a pane of its Settings).
  */
 @Composable
 internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean): SettingsNavigation =
@@ -145,6 +147,10 @@ internal fun rememberSettingsNavigation(navigator: AppNavigator, phone: Boolean)
             onOpenSubtitleStyle =
                 if (phone) {
                     { navigator.push(SubtitleStylePage) }
+                } else null,
+            onOpenAppearance =
+                if (phone) {
+                    { navigator.push(AppearancePage) }
                 } else null,
         )
     }

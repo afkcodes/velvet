@@ -12,36 +12,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.phone.GroupCard
 import codes.afk.velvet.core.designsystem.phone.GroupHead
 import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.phone.GroupSwitch
 import codes.afk.velvet.core.designsystem.phone.GroupValue
 import codes.afk.velvet.core.designsystem.phone.PressSource
+import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.addon.AddonPage
 import codes.afk.velvet.feature.settings.addon.AddonPageActions
 import kotlinx.coroutines.delay
 
-/** `.group`: 22 dp above each group, 16 dp in. */
-private val GroupTop = 22.dp
-private val GroupSide = 16.dp
-
 /** Remove waits this long for its second tap, then asks no more. */
 private const val CONFIRM_MILLIS = 4_000L
 
-/** This add-on: on or off, its link (only ever masked), and asking it now. */
+/** This add-on: on or off, its link (only ever masked, in DM Mono), and asking it now. */
 @Composable
 internal fun ThisAddon(page: AddonPage, actions: AddonPageActions, modifier: Modifier = Modifier) {
-    Group(stringResource(R.string.addon_this_addon).uppercase(), modifier) {
+    Group(stringResource(R.string.addon_this_addon), modifier) {
         val press = remember { PressSource() }
         GroupRow(
             stringResource(R.string.addon_use, page.name),
             Modifier.testTag("addon:use"),
-            icon = VelvetGlyph.Addons,
             onClick = { actions.onEnabled(!page.isEnabled) },
             press = press,
         ) {
@@ -50,16 +43,12 @@ internal fun ThisAddon(page: AddonPage, actions: AddonPageActions, modifier: Mod
         GroupRow(
             stringResource(R.string.addon_link),
             Modifier.testTag("addon:link"),
-            icon = VelvetGlyph.Link,
             detail = page.maskedLink,
-            detailStyle = VelvetTheme.typography.maskedLink,
-            ruled = true,
+            detailStyle = VelvetTheme.type.fileName,
         )
         GroupRow(
             stringResource(if (page.isChecking) R.string.addon_checking else R.string.addon_check),
             Modifier.testTag("addon:check"),
-            icon = VelvetGlyph.Refresh,
-            ruled = true,
             onClick = actions::onCheck,
         )
     }
@@ -69,23 +58,14 @@ internal fun ThisAddon(page: AddonPage, actions: AddonPageActions, modifier: Mod
 @Composable
 internal fun LastSevenDays(page: AddonPage, modifier: Modifier = Modifier) {
     val none = stringResource(R.string.addon_none_yet)
-    Group(stringResource(R.string.addon_last_days).uppercase(), modifier) {
-        GroupRow(
-            stringResource(R.string.addon_answered),
-            Modifier.testTag("addon:answered"),
-            icon = VelvetGlyph.Bolt,
-        ) {
+    Group(stringResource(R.string.addon_last_days), modifier) {
+        GroupRow(stringResource(R.string.addon_answered), Modifier.testTag("addon:answered")) {
             GroupValue(
                 page.answeredPercent?.let { stringResource(R.string.addon_percent, it) } ?: none,
                 chevron = false,
             )
         }
-        GroupRow(
-            stringResource(R.string.addon_usual_time),
-            Modifier.testTag("addon:usual"),
-            icon = VelvetGlyph.Clock,
-            ruled = true,
-        ) {
+        GroupRow(stringResource(R.string.addon_usual_time), Modifier.testTag("addon:usual")) {
             GroupValue(page.usualAnswer?.let(::secondsLabel) ?: none, chevron = false)
         }
     }
@@ -108,7 +88,6 @@ internal fun RemoveAddon(page: AddonPage, actions: AddonPageActions, modifier: M
         GroupRow(
             stringResource(if (asking) R.string.addon_remove_again else R.string.addon_remove, page.name),
             Modifier.testTag("addon:remove"),
-            icon = VelvetGlyph.Delete,
             detail = stringResource(R.string.addon_remove_detail),
             onClick = {
                 if (asking) actions.onRemove()
@@ -120,10 +99,12 @@ internal fun RemoveAddon(page: AddonPage, actions: AddonPageActions, modifier: M
     }
 }
 
+/** A group of the page: its label ([title], as the resources have it) and its rows, a gutter in. */
 @Composable
 private fun Group(title: String?, modifier: Modifier = Modifier, rows: @Composable () -> Unit) {
-    Column(modifier.padding(start = GroupSide, end = GroupSide)) {
-        GroupHead(title, GroupTop)
-        GroupCard { rows() }
+    val label = remember(title) { title?.uppercase() }
+    Column(modifier.padding(horizontal = VelvetSpacing.gutter)) {
+        GroupHead(label)
+        rows()
     }
 }

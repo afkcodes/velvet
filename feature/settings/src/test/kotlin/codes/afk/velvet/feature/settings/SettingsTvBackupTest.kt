@@ -52,14 +52,14 @@ class SettingsTvBackupTest : TvScreenshotTest() {
     }
 
     /**
-     * From the first category: down to About, into its rows (Right reaches the one level with it, Backup), up to the
+     * From the first category: down to About, into its rows (Right enters them at the first, Version), down to the
      * licences and down again to Backup, the last row.
      */
     private fun toBackupRow() {
         key(List(4) { Key.DirectionDown })
         key(listOf(Key.DirectionRight))
-        compose.onNodeWithTag("settings:backup").assertIsFocused()
-        key(listOf(Key.DirectionUp))
+        compose.onNodeWithTag("settings:version").assertIsFocused()
+        key(listOf(Key.DirectionDown))
         compose.onNodeWithTag("settings:licences").assertIsFocused()
         key(listOf(Key.DirectionDown))
     }

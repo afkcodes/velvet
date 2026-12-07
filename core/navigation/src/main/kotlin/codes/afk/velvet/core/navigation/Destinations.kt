@@ -64,6 +64,9 @@ public data class SeeAll(val addon: String, val type: String, val catalogId: Str
 /** How subtitles look, pushed over Settings from its Subtitles group. */
 @Serializable public data object SubtitleStylePage : NavKey
 
+/** The paper and the accent Velvet is drawn in, pushed over Settings from its Appearance row (the phone). */
+@Serializable public data object AppearancePage : NavKey
+
 /**
  * Playing one video: [videoId] is a movie id or an episode id such as `tt0903747:1:1`. The release Play picked (or the
  * one chosen in a title's sources) is handed over in memory, not through this key. [resume] is set when the viewer

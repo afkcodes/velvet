@@ -59,6 +59,27 @@ public class VelvetType private constructor(formFactor: FormFactor) {
     /** The line under a sheet's or a panel's title ("Twice Born · 6 found"): 13/18. */
     public val caption: TextStyle = role(REGULAR, 13f, line = 18f)
 
+    /**
+     * The label over a group of settings or choices (`.ap-eyebrow`, "PAPER"): 10.5/12 semibold, +1.6 dp, uppercased, on
+     * both form factors.
+     */
+    public val groupLabel: TextStyle = role(SEMI_BOLD, 10.5f, line = 12f, tracking = 1.6f)
+
+    /** A page's one message (Hanji's empty state, `.hj-empty h4`): 17/22 semibold, -0.015 em. */
+    public val messageTitle: TextStyle = role(SEMI_BOLD, 17f, line = 22f, spacingEm = -0.015f)
+
+    /** The sentence under it (`.hj-empty p`): 13.5, lines of 1.5. */
+    public val message: TextStyle = role(REGULAR, 13.5f, lineEm = 1.5f)
+
+    /** What is typed in a field (`.hj-field input`): 15 medium. */
+    public val field: TextStyle = role(MEDIUM, 15f)
+
+    /** A field's words while it is empty (`::placeholder`): 15 regular. */
+    public val placeholder: TextStyle = role(REGULAR, 15f)
+
+    /** A passphrase hidden as dots: 18, spaced 2 dp, so each dot reads as one. */
+    public val secret: TextStyle = role(REGULAR, 18f, tracking = 2f)
+
     /** A hero's eyebrow ("#1 in Popular movies"): TV 11/14, phone 10.5/12, semibold, +1.6 dp, uppercased. */
     public val eyebrow: TextStyle =
         pick(role(SEMI_BOLD, 11f, line = 14f, tracking = 1.6f), role(SEMI_BOLD, 10.5f, line = 12f, tracking = 1.6f))

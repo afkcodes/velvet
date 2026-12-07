@@ -34,13 +34,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.hanji.TvRow
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SoundUi
@@ -150,7 +150,7 @@ private fun PanelList(
             items(rows.size, key = { rows[it].key }, contentType = { "row" }) { index ->
                 val row = rows[index]
                 val focus = if (index == selected) Modifier.focusRequester(firstFocus) else Modifier
-                TvRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
+                TvListRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
             }
             footer()
         }
