@@ -5,12 +5,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import codes.afk.velvet.core.model.AccentChoice
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.ui.TopDestination
+import codes.afk.velvet.feature.settings.appearance.ui.phone.AppearancePhoneScreen
 import codes.afk.velvet.feature.settings.cast.CastKeyActions
 import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
 import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
@@ -34,6 +37,33 @@ public fun SettingsTvRoute(
     SettingsHost(navigation, modifier) { state, actions, screenModifier ->
         SettingsTvScreen(state, destinations, actions, navigation.onSelectDestination, screenModifier)
     }
+}
+
+/**
+ * Settings › Appearance on the phone, pushed over Settings: the paper and the accent, chosen with Settings' own
+ * ViewModel, so the whole app restyles at once.
+ */
+@Composable
+public fun AppearancePhoneRoute(navigation: AppearanceNavigation, modifier: Modifier = Modifier) {
+    AppearanceHost(navigation, modifier)
+}
+
+@Composable
+internal fun AppearanceHost(
+    navigation: AppearanceNavigation,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val appearance = viewModel.state.collectAsStateWithLifecycle().value.appearance
+    val actions =
+        remember(viewModel) {
+            object : AppearanceActions {
+                override fun onPaper(paper: PaperChoice) = viewModel.onPaper(paper)
+
+                override fun onAccent(accent: AccentChoice) = viewModel.onAccent(accent)
+            }
+        }
+    AppearancePhoneScreen(appearance, actions, navigation.onBack, modifier)
 }
 
 /**
@@ -85,6 +115,10 @@ internal fun SettingsHost(
                     it.copy(parallelDownloading = choice)
                 }
 
+                override fun onPaper(paper: PaperChoice) = viewModel.onPaper(paper)
+
+                override fun onAccent(accent: AccentChoice) = viewModel.onAccent(accent)
+
                 override fun onProblemShown() = viewModel.onProblemShown()
 
                 override val onOpenAddon: ((String) -> Unit)? = navigation.onOpenAddon
@@ -92,6 +126,8 @@ internal fun SettingsHost(
                 override val onOpenBackup: (() -> Unit)? = navigation.onOpenBackup
 
                 override val onOpenSubtitleStyle: (() -> Unit)? = navigation.onOpenSubtitleStyle
+
+                override val onOpenAppearance: (() -> Unit)? = navigation.onOpenAppearance
             }
         }
     screen(state, actions, modifier)

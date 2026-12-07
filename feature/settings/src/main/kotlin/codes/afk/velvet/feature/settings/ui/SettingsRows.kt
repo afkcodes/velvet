@@ -33,7 +33,8 @@ internal sealed interface SettingsRow {
 
     /**
      * A title with an optional line under it and a value at the right: opens a choice, or a page. A [status] says the
-     * value as a status pill (an add-on connected, or in need of setup); a [swatch] stands before the value (the accent).
+     * value as a status pill (an add-on connected, or in need of setup); a [swatch] stands before the value (the
+     * accent).
      */
     data class Value(
         override val key: String,
@@ -60,6 +61,24 @@ internal sealed interface SettingsRow {
     /** "Add an add-on", with a plus. */
     data class Add(override val key: String, val title: String, val onClick: () -> Unit) : SettingsRow
 }
+
+/** A row's kind, so a lazy list reuses a row's composition only for one of the same kind. */
+internal val SettingsRow.contentType: Int
+    get() =
+        when (this) {
+            is SettingsRow.Value -> 0
+            is SettingsRow.Toggle -> 1
+            is SettingsRow.Add -> 2
+        }
+
+/** The glyph a row's status pill carries: a tick for connected, an hourglass for waiting, the sign for a warning. */
+internal val Status.glyph: VelvetGlyph
+    get() =
+        when (this) {
+            Status.Ready -> VelvetGlyph.Check
+            Status.Waiting -> VelvetGlyph.Hourglass
+            Status.Warning -> VelvetGlyph.Warning
+        }
 
 /**
  * What an add-on's row says of it: "Connected" (green) for the AIOStreams add-on that answered, or for every one that

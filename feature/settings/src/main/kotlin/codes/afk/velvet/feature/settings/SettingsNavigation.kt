@@ -16,4 +16,9 @@ public class SettingsNavigation(
     public val onOpenBackup: (() -> Unit)? = null,
     /** Opens the subtitle style page, or null while the app has none (the TV): there is no row for it then. */
     public val onOpenSubtitleStyle: (() -> Unit)? = null,
+    /** Opens the Appearance page, or null where Appearance is a pane of Settings itself (the TV). */
+    public val onOpenAppearance: (() -> Unit)? = null,
 )
+
+/** Where the viewer can go from the Appearance page, supplied by the app: it owns the back stack. */
+public class AppearanceNavigation(public val onBack: () -> Unit)

@@ -7,9 +7,7 @@ import codes.afk.velvet.feature.settings.R
 // "When the connection can't keep up" (the player's step down, S4): its row, last of Playback on phone and TV, and its
 // choices' words.
 
-/**
- * The row of the step down's choice for [playback]: its name and its value, opening its choice.
- */
+/** The row of the step down's choice for [playback]: its name and its value, opening its choice. */
 internal fun stepDownRow(
     playback: PlaybackPreferences,
     texts: SettingsTexts,

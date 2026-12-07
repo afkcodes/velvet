@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
@@ -143,13 +144,15 @@ internal fun PillContent(
     valueInk: ColorProducer = ink,
     overPicture: Boolean = false,
     glyph: GlyphInk? = null,
+    busy: Boolean = false,
 ) {
     Row(
         modifier.padding(horizontal = size.padding),
         horizontalArrangement = Arrangement.spacedBy(size.gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null && glyph != null) Glyph(icon, size.glyph, glyph)
+        if (busy && glyph != null) Spinner(size = size.glyph, color = glyph.rest)
+        else if (icon != null && glyph != null) Glyph(icon, size.glyph, glyph)
         BasicText(text, style = style, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (value != null) {
             val valueStyle =

@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.settings.backup.ui.tv
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
@@ -29,8 +29,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvListRow
@@ -41,22 +39,33 @@ import codes.afk.velvet.feature.settings.backup.BackupUiState
 import codes.afk.velvet.feature.settings.backup.LastBackupLine
 import codes.afk.velvet.feature.settings.backup.createDetail
 import codes.afk.velvet.feature.settings.backup.sentence
+import codes.afk.velvet.feature.settings.ui.PaneEyebrow
+import codes.afk.velvet.feature.settings.ui.ProblemNote
 import codes.afk.velvet.feature.settings.ui.RowContent
 import codes.afk.velvet.feature.settings.ui.SettingsRow
+import codes.afk.velvet.feature.settings.ui.TvRowInset
+import codes.afk.velvet.feature.settings.ui.outset
+import codes.afk.velvet.feature.settings.ui.rowLine
 import kotlinx.coroutines.delay
 
-// Settings' look on TV: the words at the left, the rows on a card at the right.
+// Settings' look on TV: the words at the left, the rows at the right, their words lined up with the eyebrow and their
+// focus fill 14 dp past them each side.
 private val WordsWidth = 360.dp
-private val RowsPadding = 12.dp
+private val SidesGap = 48.dp
+private val GroupsGap = 24.dp
+private val WordsGap = 12.dp
+private val FolderGap = 4.dp
+private val EyebrowBottom = 10.dp
+private val ProblemPadding = 24.dp
 private const val PROBLEM_MILLIS = 4_000L
 
 /**
  * The Backup page on TV, in Settings' look: what a backup is and the notes at the left; Create a backup and Restore
- * from a backup on a card at the right, and the last backup made here under them. Focus starts on Create a backup; Back
- * leaves (a dialog first). Creating opens "Lock your backup", then saves where the device keeps backups: the place the
- * system's picker gives, or Velvet's folder on a TV with no picker, which the page names. Restoring asks the picker for
- * the file, or lists Velvet's folder, then asks for the passphrase. Opened from Setup to restore ([restoreAtOnce]), it
- * asks for the backup as it comes up.
+ * from a backup as Settings' rows at the right, and the last backup made here under them. Focus starts on Create a
+ * backup; Back leaves (a dialog first). Creating opens "Lock your backup", then saves where the device keeps backups:
+ * the place the system's picker gives, or Velvet's folder on a TV with no picker, which the page names. Restoring asks
+ * the picker for the file, or lists Velvet's folder, then asks for the passphrase. Opened from Setup to restore
+ * ([restoreAtOnce]), it asks for the backup as it comes up.
  */
 @Composable
 internal fun BackupTvScreen(
@@ -66,6 +75,7 @@ internal fun BackupTvScreen(
     restoreAtOnce: Boolean = false,
 ) {
     VelvetTheme(FormFactor.Tv) {
+        val colors = VelvetTheme.colors
         var dialog by remember { mutableStateOf<BackupTvDialog?>(null) }
         val create = remember { FocusRequester() }
         LaunchedEffect(Unit) {
@@ -82,14 +92,14 @@ internal fun BackupTvScreen(
         }
         RestoredGoesHome(state.restored, actions)
         if (restoreAtOnce && state.place != null) ChooseBackupOnce(chooseBackup)
-        Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:backup")) {
+        Box(modifier.fillMaxSize().drawBehind { drawRect(colors.bg) }.testTag("screen:backup")) {
             Row(
                 Modifier.fillMaxSize().padding(VelvetSpacing.tvOverscan),
-                horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xxl),
+                horizontalArrangement = Arrangement.spacedBy(SidesGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Words(state.folder)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xl)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GroupsGap)) {
                     BackupRows(state, create, { dialog = BackupTvDialog.Lock }, chooseBackup)
                     state.last?.let { LastBackup(it) }
                 }
@@ -105,23 +115,21 @@ internal fun BackupTvScreen(
  */
 @Composable
 private fun Words(folder: String?) {
-    val typography = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
     Column(
         Modifier.width(WordsWidth).fillMaxHeight(),
-        verticalArrangement = Arrangement.spacedBy(VelvetSpacing.md, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(WordsGap, Alignment.CenterVertically),
     ) {
-        BasicText(stringResource(R.string.backup_title), style = typography.pageTitle)
-        BasicText(stringResource(R.string.backup_about), style = typography.body)
+        BasicText(stringResource(R.string.backup_title), style = type.title, color = { colors.fg })
+        BasicText(stringResource(R.string.backup_about), style = type.story, color = { colors.fgDim })
         folder?.let {
-            Column(Modifier.testTag("backup:folder"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs)) {
-                BasicText(
-                    stringResource(R.string.backup_folder_note),
-                    style = typography.body.copy(color = VelvetColors.fg),
-                )
+            Column(Modifier.testTag("backup:folder"), verticalArrangement = Arrangement.spacedBy(FolderGap)) {
+                BasicText(stringResource(R.string.backup_folder_note), style = type.story, color = { colors.fg })
                 FolderPath(it)
             }
         }
-        BasicText(stringResource(R.string.backup_note), style = typography.meta)
+        BasicText(stringResource(R.string.backup_note), style = type.sub, color = { colors.fgDim })
     }
 }
 
@@ -131,13 +139,10 @@ private fun Words(folder: String?) {
  */
 @Composable
 private fun BackupRows(state: BackupUiState, create: FocusRequester, onCreate: () -> Unit, onRestore: () -> Unit) {
+    val colors = VelvetTheme.colors
     val idle = state.task == BackupTask.Idle && state.place != null
     val saving = state.task == BackupTask.Saving
-    Column(
-        Modifier.fillMaxWidth()
-            .background(VelvetColors.card, VelvetShapes.group)
-            .padding(horizontal = VelvetSpacing.xl, vertical = RowsPadding)
-    ) {
+    Column(Modifier.fillMaxWidth().outset(TvRowInset)) {
         val createRow =
             SettingsRow.Value(
                 "create",
@@ -148,7 +153,7 @@ private fun BackupRows(state: BackupUiState, create: FocusRequester, onCreate: (
             )
         TvListRow(
             onClick = { if (idle) onCreate() },
-            modifier = Modifier.fillMaxWidth().focusRequester(create).testTag("backup:create"),
+            modifier = Modifier.fillMaxWidth().rowLine(colors).focusRequester(create).testTag("backup:create"),
         ) {
             RowContent(createRow)
         }
@@ -162,7 +167,7 @@ private fun BackupRows(state: BackupUiState, create: FocusRequester, onCreate: (
             )
         TvListRow(
             onClick = { if (idle) onRestore() },
-            modifier = Modifier.fillMaxWidth().testTag("backup:restore"),
+            modifier = Modifier.fillMaxWidth().rowLine(colors).testTag("backup:restore"),
         ) {
             RowContent(restoreRow)
         }
@@ -177,16 +182,8 @@ private fun LastBackup(last: LastBackupLine) {
         if (last.name.isEmpty()) stringResource(R.string.backup_last_detail_unnamed, addons)
         else stringResource(R.string.backup_last_detail, last.name, addons)
     Column(Modifier.fillMaxWidth().testTag("backup:last")) {
-        BasicText(
-            stringResource(R.string.backup_last).uppercase(),
-            Modifier.padding(start = VelvetSpacing.xs, bottom = VelvetSpacing.sm),
-            style = VelvetTheme.typography.eyebrow.copy(color = VelvetColors.fg3),
-        )
-        Box(
-            Modifier.fillMaxWidth()
-                .background(VelvetColors.card, VelvetShapes.group)
-                .padding(horizontal = VelvetSpacing.xl, vertical = RowsPadding)
-        ) {
+        PaneEyebrow(stringResource(R.string.backup_last), Modifier.padding(bottom = EyebrowBottom))
+        Box(Modifier.fillMaxWidth().outset(TvRowInset).rowLine(VelvetTheme.colors)) {
             RowContent(SettingsRow.Value("last", last.at, detail, "", chevron = false))
         }
     }
@@ -223,13 +220,5 @@ private fun Problem(state: BackupUiState, actions: BackupActions, modifier: Modi
         delay(PROBLEM_MILLIS)
         current.value.onProblemShown()
     }
-    BasicText(
-        stringResource(problem.sentence),
-        modifier
-            .padding(VelvetSpacing.xl)
-            .background(VelvetColors.card, VelvetShapes.group)
-            .padding(VelvetSpacing.lg)
-            .testTag("backup:problem"),
-        style = VelvetTheme.typography.body.copy(color = VelvetColors.fg),
-    )
+    ProblemNote(stringResource(problem.sentence), modifier.padding(ProblemPadding).testTag("backup:problem"))
 }
