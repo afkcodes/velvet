@@ -10,20 +10,46 @@ package codes.afk.velvet.core.addons
  * expression ignoring case matches one for one. So a screen never holds two letters one character can stand for when
  * case is folded (`ss` as ß, and the ligatures of `ff`, `fi`, `fl` and `st`), and the tests hold every screen to its
  * expression ([all]).
+ *
+ * An expression whose start is costly to try (many alternatives, each behind a lookbehind) may be searched as
+ * [searched]: the same expression after a lookahead for the characters a match can begin with, so most places fail on
+ * one test.
  */
-internal class Screened(val regex: Regex, private val mayMatch: (String) -> Boolean) {
+internal class Screened(
+    val regex: Regex,
+    private val mayMatch: (String) -> Boolean,
+    private val searched: Regex = regex,
+) {
     init {
         synchronized(made) { made += this }
     }
 
-    fun containsMatchIn(text: String): Boolean = mayMatch(text) && regex.containsMatchIn(text)
+    fun containsMatchIn(text: String): Boolean = mayMatch(text) && searched.containsMatchIn(text)
 
-    fun find(text: String): MatchResult? = if (mayMatch(text)) regex.find(text) else null
+    fun find(text: String): MatchResult? = if (mayMatch(text)) searched.find(text) else null
 
-    fun findAll(text: String): Sequence<MatchResult> = if (mayMatch(text)) regex.findAll(text) else emptySequence()
+    /**
+     * Every match in [text], in order, found with one matcher: Kotlin's `findAll` makes a new one for each match, and
+     * on Android each new matcher copies the whole text into ICU, so a long text with many matches cost its length
+     * again for every one of them.
+     */
+    fun findAll(text: String): List<Match> {
+        if (!mayMatch(text)) return emptyList()
+        val matcher = searched.toPattern().matcher(text)
+        val found = ArrayList<Match>()
+        while (matcher.find()) {
+            found +=
+                Match(
+                    matcher.start(),
+                    matcher.group(),
+                    if (matcher.groupCount() > 0) matcher.group(1).orEmpty() else "",
+                )
+        }
+        return found
+    }
 
     fun replace(text: String, replacement: String): String =
-        if (mayMatch(text)) regex.replace(text, replacement) else text
+        if (mayMatch(text)) searched.replace(text, replacement) else text
 
     companion object {
         private val made = mutableListOf<Screened>()
@@ -34,8 +60,25 @@ internal class Screened(val regex: Regex, private val mayMatch: (String) -> Bool
     }
 }
 
+/**
+ * One match of a [Screened] expression: where it [start]s, its [value], and its first [group] (empty when the
+ * expression has none, or the group took no part, as `groupValues` has it).
+ */
+internal class Match(val start: Int, val value: String, val group: String)
+
 /** [regex] screened by [mayMatch] (see [Screened]). */
 internal fun Regex.screenedBy(mayMatch: (String) -> Boolean): Screened = Screened(this, mayMatch)
+
+/**
+ * [regex] screened by [mayMatch], and searched only where it may start: at one of [firsts] (the code points a match can
+ * begin with) or, ignoring case as the expression does, one of [firstLetters] (see [Screened.searched]).
+ */
+internal fun Regex.screenedBy(mayMatch: (String) -> Boolean, firsts: Set<Int>, firstLetters: Set<Char>): Screened {
+    val others = firsts.joinToString("") { "\\x{${Integer.toHexString(it)}}" }
+    val letters = firstLetters.joinToString("")
+    val start = "(?=[$others]|(?i:[$letters]))"
+    return Screened(this, mayMatch, Regex("$start(?:$pattern)", options))
+}
 
 /** [word] behind a [screen] that every match passes (see [Screened]). */
 internal fun word(pattern: String, screen: (String) -> Boolean): Screened = word(pattern).screenedBy(screen)
@@ -79,3 +122,11 @@ internal class Literal(private val text: String, private val ignoringCase: Boole
         at >= 0
     }
 }
+
+/** The first code points of [words] that are not letters: those a match of them may begin with, besides a letter. */
+internal fun firstsOf(words: Collection<String>): Set<Int> =
+    words.map { it.codePointAt(0) }.filterNot { Character.isLetter(it) }.toSet()
+
+/** The first letters of [words], in lowercase. */
+internal fun firstLettersOf(words: Collection<String>): Set<Char> =
+    words.map { it.first() }.filter { it.isLetter() }.map { it.lowercaseChar() }.toSet()

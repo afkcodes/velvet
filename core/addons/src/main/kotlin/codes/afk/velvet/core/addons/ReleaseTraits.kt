@@ -84,8 +84,9 @@ private fun dolbyVisionIn(text: String): DolbyVisionTrait {
  * profile, which is a guess unless the name states it (see [DolbyVisionTrait.stated]).
  */
 public fun traitsOf(stream: Stream, detail: SearchResult?): ReleaseTraits {
-    val text = stream.text
-    return traitsOf(detail, qualityOf(stream, detail, text), text)
+    val read = stream.forReading()
+    val text = read.text
+    return traitsOf(detail, qualityOf(read, detail, text), text)
 }
 
 /** [traitsOf] a stream whose own words ([Stream.text]) are [own] and whose [quality] is read already. */

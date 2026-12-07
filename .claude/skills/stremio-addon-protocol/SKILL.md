@@ -116,7 +116,11 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   (`readAhead`) before its snapshot goes out. Rank and sum up through `StreamResults`, never with a fresh
   reader per snapshot; a new regex goes into the one reading (`readingOf`), not into a ranking step, and
   behind a screen (`Screened`: text every match must contain, never two letters one character can stand
-  for when case is folded) that `ScreenedTest` holds to the expression. Large answers (3 add-ons x 400
+  for when case is folded) that `ScreenedTest` holds to the expression. A pattern never repeats a group
+  without a bound (signs side by side are read up to 6), every search of a text uses one matcher
+  (`Screened.findAll`: Kotlin's `findAll` makes one per match, and each copies the text into ICU on
+  Android), and reading reads at most a stream's first 2 KB and last 512 characters of description
+  (`forReading`); `ReadingScaleTest` holds every search to linear time on hard 16 KB texts. Large answers (3 add-ons x 400
   streams) cost about 18 ms per 1,000 streams on one JVM thread for the title page's rankings, about a
   third of that read ahead on 4 (`RankingCostTest`, report in `core/addons/build/reports/ranking-cost.txt`);
   the golden file `fixtures/golden-ranking.txt` pins the order, Play's pick, the summary and the step down.

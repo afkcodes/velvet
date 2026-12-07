@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.Tracing
 import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.model.Addon
@@ -16,6 +17,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+
+/** A stream whose reading takes this long or longer is marked in a trace, with how much it says. */
+private const val SLOW_READ_MILLIS = 20L
+
+private const val NANOS_PER_MILLI = 1_000_000L
 
 /** Fewer streams than this are read together: a chunk must be worth handing to another thread. */
 private const val SMALLEST_CHUNK = 16
@@ -61,7 +67,8 @@ public class StreamReader internal constructor(private val read: (Stream, Search
      * television's four slow cores read an answer of hundreds of streams in about a quarter of the time one does.
      * Ranking them afterwards reads nothing. What is read is what ranking would read, so reading ahead, and in which
      * order, changes nothing it ranks. Traced as `streams.readAhead` with the streams due and the chunks, each chunk as
-     * `streams.read` on the thread that reads it.
+     * `streams.read` on the thread that reads it, with its streams and the characters they say, and a stream that takes
+     * long as `streams.readSlow` (see [timedRead]).
      */
     public suspend fun readAhead(
         answers: List<AddonResponse<List<Stream>>>,
@@ -81,7 +88,9 @@ public class StreamReader internal constructor(private val read: (Stream, Search
                     chunks
                         .map { part ->
                             async(lane) {
-                                traced({ "streams.read n=${part.size}" }) { part.map { it to freshReading(it) } }
+                                traced({ "streams.read n=${part.size} chars=${part.sumOf { it.stream.chars }}" }) {
+                                    part.map { it to freshReading(it) }
+                                }
                             }
                         }
                         .awaitAll()
@@ -113,7 +122,20 @@ public class StreamReader internal constructor(private val read: (Stream, Search
     /** What [due] says, read again only when its details are not those it was read with. */
     private fun freshReading(due: Due): Reading {
         val detail = due.details.detailsOf(due.stream)
-        return due.before?.takeIf { it.detail == detail } ?: read(due.stream, detail)
+        return due.before?.takeIf { it.detail == detail } ?: timedRead(due.stream, detail)
+    }
+
+    /**
+     * [read] of [stream], timed while a trace is recorded: a reading of [SLOW_READ_MILLIS] or more is marked after it
+     * as `streams.readSlow`, with how many characters the stream says and how long it took.
+     */
+    private fun timedRead(stream: Stream, detail: SearchResult?): Reading {
+        if (!Tracing.current.isEnabled) return read(stream, detail)
+        val started = System.nanoTime()
+        val reading = read(stream, detail)
+        val millis = (System.nanoTime() - started) / NANOS_PER_MILLI
+        if (millis >= SLOW_READ_MILLIS) traced({ "streams.readSlow chars=${stream.chars} ms=$millis" }) {}
+        return reading
     }
 }
 
@@ -163,14 +185,15 @@ internal class Reading(
 
 /** Reads what [stream] says of itself, with the Search API's [detail] of it (see [Reading]). */
 internal fun readingOf(stream: Stream, detail: SearchResult?): Reading {
-    val text = stream.text
-    val quality = qualityOf(stream, detail, text)
+    val read = stream.forReading()
+    val text = read.text
+    val quality = qualityOf(read, detail, text)
     return Reading(
         detail = detail,
         quality = quality,
-        availability = availabilityOf(stream, detail),
-        sizeBytes = sizeOf(stream, detail),
-        name = releaseNameOf(stream, detail),
+        availability = availabilityOf(read, detail),
+        sizeBytes = sizeOf(read, detail),
+        name = releaseNameOf(read, detail),
         traits = traitsOf(detail, quality, text),
         text = detail?.filename?.let { lines(text, it) } ?: text,
     )

@@ -89,7 +89,7 @@ private fun audioIn(text: String): AudioFormat? =
         var best: AudioFormat? = null
         for (layout in ChannelLayouts) {
             for (match in layout.findAll(text)) {
-                val named = layoutOf(firstDigit = match.groupValues[1])
+                val named = layoutOf(firstDigit = match.group)
                 if (best == null || named < best) best = named
             }
         }
@@ -109,7 +109,7 @@ private fun ownResolutionOf(stream: Stream): Resolution? =
  * "UHD". Its own 8K wins over the details: AIOStreams knows no height above 2160p and rounds 4320p down to it.
  */
 public fun resolutionOf(stream: Stream, detail: SearchResult?): Resolution? {
-    val own = ownResolutionOf(stream)
+    val own = ownResolutionOf(stream.forReading())
     if (own == Resolution.EightK) return own
     return detail?.resolution?.let(::resolutionIn) ?: own
 }
@@ -127,7 +127,8 @@ public fun List<SearchResult>.detailsOf(stream: Stream): SearchResult? =
  * else from the stream's own text (see [resolutionOf]); null where neither says. Subtitles belong to the video, not to
  * one release, so `captions` is always false here.
  */
-public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary = qualityOf(stream, detail, stream.text)
+public fun qualityOf(stream: Stream, detail: SearchResult?): QualitySummary =
+    stream.forReading().let { qualityOf(it, detail, it.text) }
 
 /** [qualityOf] for a [stream] whose own words ([Stream.text]) are [text]. */
 internal fun qualityOf(stream: Stream, detail: SearchResult?, text: String): QualitySummary =
