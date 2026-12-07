@@ -12,8 +12,11 @@ Frames are joined by their IntendedVsync, so overlapping dumps count each frame 
             frame times never fall under ~24 ms there, whatever the app does.
   late      a frame finished more than 1.5 vsyncs after the one before it, within one animation (a gap over 100 ms
             starts a new one).
-  worst     the slowest frames, one per press of the journey (15 for browse, 6 for rows, 24 for fast), from the
-            intended vsync to the frame's end, median/max ms: on browse, the frames where the hero changes.
+  heaviest  the frames with the most app work, one per press of the journey (15 for browse, 6 for rows, 24 for fast),
+            median/max ms: on browse, the frames where the hero changes.
+  slowest   as many frames, the slowest from the intended vsync to the frame's end, median/max ms. On a television
+            whose pipeline backs up these are mostly frames that waited (to start, for the RenderThread, for a buffer),
+            not the heaviest.
 A last row per journey is the median of the runs.
 """
 import glob
@@ -68,8 +71,9 @@ def journey(run, name):
     ui = [ms(r["HandleInputStart"], r["SyncQueued"]) for r in rows]
     rt = [ms(r["SyncStart"], r["SwapBuffers"]) for r in rows]
     work = [a + b for a, b in zip(ui, rt)]
-    total = sorted((ms(r["IntendedVsync"], r["FrameCompleted"]) for r in rows), reverse=True)
-    worst = total[: JOURNEYS[name]]
+    presses = JOURNEYS[name]
+    heaviest = sorted(work, reverse=True)[:presses]
+    slowest = sorted((ms(r["IntendedVsync"], r["FrameCompleted"]) for r in rows), reverse=True)[:presses]
     late = 0
     for before, after in zip(rows, rows[1:]):
         gap = ms(before["FrameCompleted"], after["FrameCompleted"])
@@ -85,8 +89,10 @@ def journey(run, name):
         "rt50": pct(rt, 0.5),
         "rt90": pct(rt, 0.9),
         "late": late,
-        "worst50": statistics.median(worst) if worst else 0.0,
-        "worstMax": max(worst or [0.0]),
+        "heavy50": statistics.median(heaviest) if heaviest else 0.0,
+        "heavyMax": max(heaviest or [0.0]),
+        "slow50": statistics.median(slowest) if slowest else 0.0,
+        "slowMax": max(slowest or [0.0]),
     }
 
 
@@ -94,14 +100,14 @@ def line(name, label, m):
     return (
         f"| {name} | {label} | {m['frames']:.0f} | {m['missed']:.0f} | {m['work50']:.1f} / {m['work90']:.1f} "
         f"| {m['ui50']:.1f} / {m['ui90']:.1f} | {m['rt50']:.1f} / {m['rt90']:.1f} | {m['late']:.0f} "
-        f"| {m['worst50']:.0f} / {m['worstMax']:.0f} |"
+        f"| {m['heavy50']:.0f} / {m['heavyMax']:.0f} | {m['slow50']:.0f} / {m['slowMax']:.0f} |"
     )
 
 
 def main(runs):
     print("| Journey | Run | Frames | Deadline missed | App work p50 / p90 | UI p50 / p90 | RenderThread p50 / p90 "
-          "| Late | Worst median / max |")
-    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+          "| Late | Heaviest median / max | Slowest median / max |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for name in JOURNEYS:
         measured = [journey(run, name) for run in runs]
         for run, m in zip(runs, measured):
