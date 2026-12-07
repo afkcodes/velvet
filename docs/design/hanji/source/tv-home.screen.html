@@ -1,0 +1,123 @@
+<style>
+/* TV Home, 960 x 540 dp, rendered 1920 x 1080. Frames (body.frame-*): play | card | row2 | nav.
+   The stage (nav + hero) is art: an ink scope on the light paper, ending straight; on ink and charcoal it fades into the ground.
+   The hero follows the focused card after a ~400 ms settle; while focus is in the rows it shows information only. */
+.th{ position:relative; width:960px; height:540px; overflow:hidden; background:var(--bg); color:var(--fg) }
+.th-stage{ position:absolute; inset:0 0 auto 0; height:440px; background:var(--bg) }
+html[data-theme="paper"] .th-stage{ height:300px; overflow:hidden }
+.th .art{ position:absolute; top:0; right:0; width:780px; height:439px; overflow:hidden }
+.th .art img{ width:100%; height:100%; object-fit:cover; object-position:60% 30% }
+.th .art::before{ content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(90deg, var(--bg) 0, color-mix(in srgb, var(--bg) 82%, transparent) 18%, color-mix(in srgb, var(--bg) 42%, transparent) 46%, transparent 72%) }
+.th .art::after{ content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(to top, var(--bg) 0, color-mix(in srgb, var(--bg) 60%, transparent) 26%, transparent 56%) }
+html[data-theme="paper"] .th .art::after{ inset:0 0 auto 0; height:300px; background:linear-gradient(to top, var(--bg) 0, color-mix(in srgb, var(--bg) 70%, transparent) 22%, transparent 50%) }
+.th .topfade{ position:absolute; inset:0 0 auto 0; height:120px; z-index:1; background:linear-gradient(rgba(0,0,0,.8), rgba(0,0,0,.66) 52%, rgba(0,0,0,0)) }
+
+.th-nav{ position:absolute; z-index:4; top:22px; left:48px; right:48px; height:40px; display:flex; align-items:center }
+.th-word{ font-weight:700; font-size:22px; letter-spacing:-.04em; color:var(--on-scrim); width:180px }
+.th-tabs{ flex:1; display:flex; justify-content:center; gap:6px }
+.th-tabs a{ height:36px; padding:0 16px; display:inline-flex; align-items:center; border-radius:var(--r-pill); font-weight:600; font-size:15px; color:color-mix(in srgb, var(--on-scrim) 84%, transparent); text-decoration:none }
+.th-tools{ width:180px; display:flex; justify-content:flex-end; gap:10px }
+
+.th-words{ position:absolute; z-index:3; left:48px; top:80px; width:440px }
+.th-words .eyebrow{ font-weight:600; font-size:11px; line-height:14px; letter-spacing:1.6px; text-transform:uppercase }
+.th-logo{ margin-top:12px; height:52px; display:flex; align-items:flex-end }
+.th-logo img{ max-height:52px; max-width:300px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 2px 8px rgba(0,0,0,.5)) }
+.th-meta{ margin-top:10px; font-weight:500; font-size:14px; line-height:18px }
+.th-desc{ margin-top:8px; font-size:14px; line-height:20px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.th-acts{ margin-top:14px; display:flex; gap:12px; align-items:center }
+.th-follow .th-acts{ display:none }
+
+.th-rows{ position:absolute; z-index:3; left:0; right:0; top:310px }
+.th-rows .vv-sec{ padding:0 48px }
+.th-rail{ display:flex; gap:28px; padding:14px 48px 0 }
+.tv-card{ flex:none; width:200px }
+.tv-card .vv-art{ aspect-ratio:16/9 }
+.tv-card .vv-prog{ margin-top:10px }
+.tv-card .name{ margin-top:9px; font-weight:600; font-size:14px; line-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--fg) }
+.tv-card .sub{ margin-top:1px; font-size:12.5px; line-height:17px; color:var(--fg-dim); white-space:nowrap }
+.tv-tile{ width:112px }
+.tv-tile .vv-art{ aspect-ratio:2/3 }
+.th-rail.tiles{ gap:20px }
+.r2{ display:none } .frame-row2 .r1{ display:none } .frame-row2 .r2{ display:block }
+</style>
+
+<div class="th">
+  <div class="th-stage" data-stage>
+    <div class="art"><img id="heroArt" src="https://images.metahub.space/background/large/tt45368240/img" alt=""></div>
+    <div class="topfade"></div>
+    <nav class="th-nav" aria-label="Velvet">
+      <span class="th-word" data-c>Velvet</span>
+      <div class="th-tabs"><a class="vv-chosen" href="#" data-c>Home</a><a href="#" data-c>Movies</a><a id="tabSeries" class="vv-pill" href="#" data-c>Series</a><a href="#" data-c>Library</a></div>
+      <div class="th-tools">
+        <button class="hj-btn icon over" style="--h:40px" aria-label="Search" data-c><svg class="g s20"><use href="#o-minimalistic-magnifier"/></svg></button>
+        <button class="hj-btn icon over" style="--h:40px" aria-label="Settings" data-c><svg class="g s20"><use href="#o-settings"/></svg></button>
+      </div>
+    </nav>
+    <div class="th-words on-art" id="heroWords">
+      <div class="eyebrow soft" data-c id="hEyebrow">#1 in Popular movies</div>
+      <div class="th-logo" data-c><img id="hLogo" src="https://images.metahub.space/logo/medium/tt45368240/img" alt=""></div>
+      <div class="th-meta soft" data-c id="hMeta">2026<span class="sep"></span>2 h 55 min<span class="sep"></span>Documentary, Biography<span class="sep"></span>IMDb 7.9</div>
+      <div class="th-desc soft" data-c id="hDesc">Thirty-four days before she is sent to prison, Theranos founder Elizabeth Holmes invites a sceptical film crew to document her every move.</div>
+      <div class="th-acts">
+        <button class="hj-btn over" id="play" data-c><svg class="g s20"><use href="#s-play"/></svg>Play</button>
+        <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-info-circle"/></svg>Details</button>
+        <button class="hj-btn icon over" aria-label="Add to My List" data-c><svg class="g s22"><use href="#o-add"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <section class="th-rows r1">
+    <div class="vv-sec"><h2 data-c>Continue watching<span class="count">4</span></h2></div>
+    <div class="th-rail">
+      <div class="tv-card" id="cw1">
+        <div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt10466872/1/4/w780.jpg" alt=""></div>
+        <div class="vv-prog" style="--p:.42" data-c><i></i></div>
+        <div class="name" data-c>Dune: Prophecy</div><div class="sub" data-c>S1 · E4 · 38 min left</div>
+      </div>
+      <div class="tv-card">
+        <div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt11280740/2/3/w780.jpg" alt=""></div>
+        <div class="vv-prog" style="--p:.37"><i></i></div>
+        <div class="name" data-c>Severance</div><div class="sub" data-c>S2 · E3 · 31 min left</div>
+      </div>
+      <div class="tv-card">
+        <div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt5875444/5/2/w780.jpg" alt=""></div>
+        <div class="vv-prog" style="--p:.74"><i></i></div>
+        <div class="name" data-c>Slow Horses</div><div class="sub" data-c>S5 · E2 · 12 min left</div>
+      </div>
+      <div class="tv-card">
+        <div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt15239678/img" alt=""></div>
+        <div class="vv-prog" style="--p:.57"><i></i></div>
+        <div class="name" data-c>Dune: Part Two</div><div class="sub" data-c>1 h 12 min left</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="th-rows r2">
+    <div class="vv-sec"><h2 data-c>Popular movies</h2></div>
+    <div class="th-rail tiles">
+      <div class="vv-tile tv-card tv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt45368240/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt45368240/img" alt=""></div></div></div>
+      <div class="vv-tile tv-card tv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt12042730/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt12042730/img" alt=""></div></div></div>
+      <div class="vv-tile tv-card tv-tile" id="tileHA"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt0099785/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt0099785/img" alt=""></div></div></div>
+      <div class="vv-tile tv-card tv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt29611136/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt29611136/img" alt=""></div></div></div>
+      <div class="vv-tile tv-card tv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt0319343/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt0319343/img" alt=""></div></div></div>
+      <div class="vv-tile tv-card tv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt1392170/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt1392170/img" alt=""></div></div></div>
+      <div class="vv-tile tv-card tv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt7526136/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt7526136/img" alt=""></div></div></div>
+      <div class="vv-tile tv-card tv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt22084616/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt22084616/img" alt=""></div></div></div>
+    </div>
+  </section>
+</div>
+<script>
+(function(){
+  const f = (document.body.className.match(/frame-(\w+)/) || [,'play'])[1];
+  const $ = id => document.getElementById(id);
+  const hero = (art, logo, eyebrow, meta, desc) => { $('heroArt').src = art; $('hLogo').src = logo; $('hEyebrow').textContent = eyebrow; $('hMeta').innerHTML = meta; $('hDesc').textContent = desc; document.querySelector('.th').classList.add('th-follow'); };
+  if (f === 'play') $('play').classList.add('tv-focus');
+  if (f === 'nav') $('tabSeries').classList.add('tv-focus');
+  if (f === 'card') { $('cw1').classList.add('tv-focus');
+    hero('https://images.metahub.space/background/large/tt10466872/img', 'https://images.metahub.space/logo/medium/tt10466872/img', 'Continue watching',
+      'S1 · E4<span class="sep"></span>Twice Born<span class="sep"></span>38 min left', 'All acolytes of the sisterhood have the same nightmare. Tula tries to understand its origins. Before the great meeting of the Landsraad, Valya plans to rehabilitate House Harkonnen.'); }
+  if (f === 'row2') { $('tileHA').classList.add('tv-focus');
+    hero('https://images.metahub.space/background/large/tt0099785/img', 'https://images.metahub.space/logo/medium/tt0099785/img', 'Popular movies',
+      '1990<span class="sep"></span>1 h 43 min<span class="sep"></span>Comedy, Family<span class="sep"></span>IMDb 7.8', 'An eight-year-old troublemaker, mistakenly left home alone, must defend his home against a pair of burglars on Christmas Eve.'); }
+})();
+</script>

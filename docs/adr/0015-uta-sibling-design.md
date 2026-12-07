@@ -1,6 +1,6 @@
 # 0015 Velvet as the video sibling of Uta
 
-Status: Accepted (2026-11-23). Supersedes 0013 (Marquee) and the "no glass" part of 0008; follows 0014. ADR 0012's
+Status: Superseded by 0020 (2026-12-07). Originally accepted 2026-11-23. Supersedes 0013 (Marquee) and the "no glass" part of 0008; follows 0014. ADR 0012's
 frost and room are adopted again in the form below; its page stage and flights are still not adopted.
 
 ## Context

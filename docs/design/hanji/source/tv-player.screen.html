@@ -1,0 +1,55 @@
+<style>
+/* TV player, 960 x 540 dp, controls showing, focus on Sources. Scrims are a faint edge only (top .30 -> 0 over 12 %,
+   foot .34 -> 0 over 18 %); every control carries its own dark: buttons the .60 "over" fill, the times small dark
+   pills, the seek bar a soft shadow, the title a soft shadow under the letters. Focus: grows 1.06, filled with the title's colour and its glow. */
+.tp{ position:relative; width:960px; height:540px; overflow:hidden; background:#000; color:var(--on-scrim) }
+.tp .film{ position:absolute; inset:0 }
+.tp .film img{ width:100%; height:100%; object-fit:cover; object-position:50% 30% }
+.frame-white .tp .film{ background:#fff } .frame-white .tp .film img{ display:none }
+.frame-bars .tp .film img{ display:none }
+.frame-bars .tp .film{ background:linear-gradient(90deg,#ff0000 0 16.66%,#00ff00 0 33.33%,#ffff00 0 50%,#0000ff 0 66.66%,#ff00ff 0 83.33%,#00ffff 0) }
+.frame-bars .tp .film::after{ content:""; position:absolute; inset:auto 0 0 0; height:32%; background:linear-gradient(90deg,#ffffff 0 25%,#ffff00 0 50%,#00ffff 0 75%,#ff00ff 0) }
+.tp .scrim-top{ position:absolute; inset:0 0 auto 0; height:22%; background:linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.22) 55%, rgba(0,0,0,0)) }
+.tp .scrim-foot{ position:absolute; inset:auto 0 0 0; height:18%; background:linear-gradient(to top, rgba(0,0,0,.34), rgba(0,0,0,0)) }
+.tp-top{ position:absolute; top:36px; left:48px }
+.tp-top .t{ font-weight:700; font-size:24px; line-height:28px; letter-spacing:-.3px }
+.tp-top .s{ margin-top:4px; font-weight:500; font-size:14px; line-height:18px }
+.tp-deck{ position:absolute; left:48px; right:48px; bottom:36px }
+.tp-chap{ display:inline-flex; align-items:baseline; gap:8px; font-weight:600; font-size:13px; line-height:18px; margin-bottom:12px }
+.tp-seek{ display:flex; align-items:center; gap:16px }
+.tp-seek .vv-scrub{ flex:1 }
+.tp-seek .vv-time{ font-size:13px }
+.tp-row{ margin-top:20px; display:flex; align-items:center; justify-content:space-between }
+.tp-row .grp{ display:flex; align-items:center; gap:12px }
+.tp-row .hj-btn{ font-size:15px; gap:8px }
+</style>
+<div class="tp" data-theme="ink">
+  <div class="film"><img src="https://images.metahub.space/background/large/tt10466872/img" alt=""></div>
+  <div class="scrim-top"></div><div class="scrim-foot"></div>
+  <div class="tp-top vv-ls"><div class="t" data-c>Dune: Prophecy</div><div class="s" data-c>S1 · E4 · Twice Born</div></div>
+  <div class="tp-deck">
+    <div class="tp-chap vv-ls vv-chip" data-c>Chapter 6<span style="font-weight:400">of 12</span></div>
+    <div class="tp-seek">
+      <span class="vv-time vv-ls" data-c>38:12</span>
+      <div class="vv-scrub" data-c style="--at:58.6%">
+        <span class="seg" style="--w:7;--f:1;--buf:1"></span><span class="seg" style="--w:9;--f:1;--buf:1"></span><span class="seg" style="--w:8;--f:1;--buf:1"></span><span class="seg" style="--w:10;--f:1;--buf:1"></span><span class="seg" style="--w:9;--f:1;--buf:1"></span><span class="seg" style="--w:8;--f:1;--buf:1"></span><span class="seg" style="--w:11;--f:.6;--buf:1"></span><span class="seg" style="--w:8;--f:0;--buf:.8"></span><span class="seg" style="--w:9;--f:0;--buf:0"></span><span class="seg" style="--w:7;--f:0;--buf:0"></span><span class="seg" style="--w:8;--f:0;--buf:0"></span><span class="seg" style="--w:6;--f:0;--buf:0"></span>
+        <span class="thumb"></span>
+      </div>
+      <span class="vv-time vv-ls" data-c>−26:48</span>
+    </div>
+    <div class="tp-row">
+      <div class="grp">
+        <button class="hj-btn icon over" aria-label="Back 10 seconds" data-c><svg class="g s22"><use href="#o-rewind-10-seconds-back"/></svg></button>
+        <button class="hj-btn icon over" style="--h:52px" aria-label="Pause" data-c><svg class="g s24"><use href="#s-pause"/></svg></button>
+        <button class="hj-btn icon over" aria-label="Forward 10 seconds" data-c><svg class="g s22"><use href="#o-rewind-10-seconds-forward"/></svg></button>
+        <button class="hj-btn icon over" aria-label="Chapters" data-c><svg class="g s22"><use href="#o-playlist"/></svg></button>
+      </div>
+      <div class="grp">
+        <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-subtitles"/></svg>English</button>
+        <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-soundwave"/></svg>English 5.1</button>
+        <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-info-circle"/></svg>Playback info</button>
+        <button class="hj-btn over tv-focus" data-c><svg class="g s20"><use href="#o-layers"/></svg>Sources</button>
+      </div>
+    </div>
+  </div>
+</div>

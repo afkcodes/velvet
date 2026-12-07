@@ -1,0 +1,55 @@
+<style>
+/* Settings > Appearance, phone 412 x 915 dp. Pushed on Home's stack (no tab bar), hanji's large title. */
+.pa{ position:relative; width:412px; min-height:915px; background:var(--bg); color:var(--fg); padding:0 20px 40px }
+.pa-bar{ padding-top:40px; height:84px }
+.pa h1{ margin:6px 0 0; font-weight:700; font-size:34px; line-height:38px; letter-spacing:-.5px }
+.pa .ap-eyebrow{ margin:26px 0 12px }
+.pa .hj-choices{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px }
+.pa .sum{ margin-top:12px }
+.pa .acc-set{ margin:0 -6px }
+.pa .row{ margin-top:22px; padding:14px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px }
+.pa .row .t{ font-weight:500; font-size:15px; line-height:20px }
+.pa .row .s{ font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+</style>
+<div class="pa">
+  <div class="vv-status"><span>21:40</span><span class="ind"><span class="sig"></span><span class="bat"></span></span></div>
+  <div class="pa-bar"><button class="hj-btn icon secondary" style="--h:40px" aria-label="Back"><svg class="g s22"><use href="#o-alt-arrow-left"/></svg></button></div>
+  <h1 data-c>Appearance</h1>
+
+  <div class="ap-eyebrow" data-c>Paper</div>
+  <div class="hj-choices" role="radiogroup" aria-label="Paper">
+    <button class="hj-choice" role="radio" aria-checked="true" data-pv="ink">
+      <div class="pv" data-theme="ink"></div>
+      <div class="hj-choice-top"><span class="hj-choice-t" data-c>Ink</span><span class="hj-radio"></span></div>
+      <span class="hj-choice-f" data-c>Black · default</span>
+    </button>
+    <button class="hj-choice" role="radio" aria-checked="false" data-pv="charcoal">
+      <div class="pv" data-theme="charcoal"></div>
+      <div class="hj-choice-top"><span class="hj-choice-t" data-c>Charcoal</span><span class="hj-radio"></span></div>
+      <span class="hj-choice-f" data-c>Soft black</span>
+    </button>
+    <button class="hj-choice" role="radio" aria-checked="false" data-pv="paper">
+      <div class="pv" data-theme="paper"></div>
+      <div class="hj-choice-top"><span class="hj-choice-t" data-c>Paper</span><span class="hj-radio"></span></div>
+      <span class="hj-choice-f" data-c>Warm white</span>
+    </button>
+  </div>
+  <p class="ap-note sum" data-c>Black, for films and OLED screens. Art and the player stay dark on every paper.</p>
+
+  <div class="ap-eyebrow" data-c>Accent</div>
+  <div class="acc-set" role="radiogroup" aria-label="Accent"></div>
+  <p class="ap-note" style="margin-top:10px" data-c>Colours progress and what is chosen. On TV, focus takes each title's own colour. Status keeps its own colours: Ready is green with every accent.</p>
+</div>
+<script>
+(function(){
+  const names = ['scarlet','rose','ember','amber','lime','moss','teal','azure','cobalt','iris','violet','mono'];
+  const set = document.querySelector('.acc-set');
+  const tone = H.current().isDark ? 'dark' : 'light';
+  set.innerHTML = names.map(n => `<button class="acc-opt" role="radio" aria-checked="${n === H.state.accent}" data-c><i style="--sw:${H.accents[n][tone]}"></i>${n[0].toUpperCase() + n.slice(1)}</button>`).join('');
+  const pv = `<div class="st"><img src="https://images.metahub.space/background/medium/tt33764258/img" alt=""></div><span class="w"></span>
+    <span class="lbl" style="top:62px;width:40px"></span>
+    <div class="row" style="top:71px"><i><img src="https://episodes.metahub.space/tt10466872/1/4/w780.jpg"></i><i><img src="https://episodes.metahub.space/tt11280740/2/3/w780.jpg"></i><i><img src="https://episodes.metahub.space/tt5875444/5/2/w780.jpg"></i></div>
+    <span class="bar" style="top:95px"></span><span class="lbl" style="top:102px;width:28px;opacity:.6"></span>`;
+  H.$$('.pv').forEach(p => p.innerHTML = pv);
+})();
+</script>

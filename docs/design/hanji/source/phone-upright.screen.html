@@ -1,0 +1,90 @@
+<style>
+/* Phone player upright, 412 x 915 dp: the film letterboxed in the middle, the controls above and below it on black;
+   only the transport stands on the film, each with its own dark (or ink) fill. frame-sheet: Sources is up,
+   hanji's Sheet from the foot (inset 8, radius lg, surface-2 + hairline, black scrim .55), 3/4 of the window. */
+.pu{ position:relative; width:412px; height:915px; overflow:hidden; background:#000; color:var(--on-scrim) }
+.pu .film{ position:absolute; left:0; right:0; top:330px; height:232px; overflow:hidden }
+.pu .film img{ width:100%; height:100%; object-fit:cover }
+.frame-white .pu .film{ background:#fff } .frame-white .pu .film img{ display:none }
+.pu-top{ position:absolute; top:44px; left:16px; right:16px; display:flex; align-items:center; gap:12px }
+.pu-top .who{ flex:1; min-width:0 }
+.pu-top .t{ font-weight:600; font-size:19px; line-height:24px; letter-spacing:-.2px }
+.pu-top .s{ margin-top:2px; font:500 11.5px/16px var(--mono); letter-spacing:.3px; text-transform:uppercase; color:color-mix(in srgb, var(--on-scrim) 80%, transparent) }
+.pu-mid{ position:absolute; left:50%; top:446px; transform:translate(-50%,-50%); display:flex; align-items:center; gap:30px }
+.pu-mid .ink{ --h:64px; box-shadow:0 8px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.1) }
+.pu-deck{ position:absolute; left:20px; right:20px; bottom:36px }
+.pu-times{ display:flex; justify-content:space-between; margin-bottom:10px }
+.pu-opts{ margin-top:26px; display:grid; grid-template-columns:repeat(5,1fr); gap:4px }
+.pu-opts button{ display:flex; flex-direction:column; align-items:center; gap:6px; height:60px; justify-content:center; border-radius:var(--r-md); font-weight:600; font-size:11px; line-height:13px; color:var(--on-scrim) }
+.pu-opts button .v{ font-weight:500; color:color-mix(in srgb, var(--on-scrim) 70%, transparent); margin-top:-3px }
+.pu-dim{ display:none; position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:5 }
+.pu-sheet{ display:none; position:absolute; z-index:6; left:8px; right:8px; bottom:8px; height:686px; border-radius:var(--r-lg); background:var(--surface-2);
+  box-shadow:inset 0 0 0 1px var(--line); padding:8px 20px 0; overflow:hidden }
+.frame-sheet .pu-dim, .frame-sheet .pu-sheet{ display:block }
+.frame-sheet .pu-top, .frame-sheet .pu-mid, .frame-sheet .pu-deck{ visibility:hidden }
+.grab{ width:36px; height:4px; border-radius:var(--r-pill); background:color-mix(in srgb, var(--fg) 30%, transparent); margin:0 auto 14px }
+.sh-title{ font-weight:700; font-size:22px; line-height:26px; letter-spacing:-.3px; color:var(--fg) }
+.sh-sub{ margin-top:3px; font-size:13px; line-height:18px; color:var(--fg-dim) }
+.sh-seg{ margin:14px 0 2px }
+.pu-sheet .fadefoot{ position:absolute; left:0; right:0; bottom:0; height:40px; background:linear-gradient(to top, var(--surface-2), transparent) }
+</style>
+<div class="pu" data-theme="ink">
+  <div class="vv-status" style="color:var(--on-scrim)"><span>21:31</span><span class="ind"><span class="sig"></span><span class="bat"></span></span></div>
+  <div class="film"><img src="https://images.metahub.space/background/large/tt15239678/img" alt=""></div>
+  <div class="pu-top">
+    <button class="hj-btn icon over" style="--h:44px" aria-label="Back" data-c><svg class="g s22"><use href="#o-alt-arrow-left"/></svg></button>
+    <div class="who"><div class="t" data-c>Dune: Part Two</div><div class="s" data-c>2160p · Dolby Vision · Atmos</div></div>
+    <button class="hj-btn icon over" style="--h:44px" aria-label="Picture in picture" data-c><svg class="g s22"><use href="#o-pip"/></svg></button>
+    <button class="hj-btn icon over" style="--h:44px" aria-label="Lock controls" data-c><svg class="g s22"><use href="#o-lock-keyhole-minimalistic"/></svg></button>
+  </div>
+  <div class="pu-mid">
+    <button class="hj-btn icon over" style="--h:52px" aria-label="Back 10 seconds" data-c><svg class="g s28"><use href="#o-rewind-10-seconds-back"/></svg></button>
+    <button class="hj-btn icon ink" aria-label="Pause" data-c><svg class="g s28"><use href="#s-pause"/></svg></button>
+    <button class="hj-btn icon over" style="--h:52px" aria-label="Forward 10 seconds" data-c><svg class="g s28"><use href="#o-rewind-10-seconds-forward"/></svg></button>
+  </div>
+  <div class="pu-deck">
+    <div class="pu-times"><span class="vv-time" data-c>1:12:40</span><span class="vv-time" data-c>−1:34:21</span></div>
+    <div class="vv-scrub" data-c style="--at:43.6%">
+      <span class="seg" style="--w:6;--f:1;--buf:1"></span><span class="seg" style="--w:9;--f:1;--buf:1"></span><span class="seg" style="--w:8;--f:1;--buf:1"></span><span class="seg" style="--w:11;--f:1;--buf:1"></span><span class="seg" style="--w:7;--f:1;--buf:1"></span><span class="seg" style="--w:10;--f:.25;--buf:1"></span><span class="seg" style="--w:12;--f:0;--buf:.6"></span><span class="seg" style="--w:9;--f:0;--buf:0"></span><span class="seg" style="--w:13;--f:0;--buf:0"></span><span class="seg" style="--w:15;--f:0;--buf:0"></span>
+      <span class="thumb"></span>
+    </div>
+    <div class="pu-opts">
+      <button data-c><svg class="g s24"><use href="#o-subtitles"/></svg>Subtitles<span class="v">English</span></button>
+      <button data-c><svg class="g s24"><use href="#o-soundwave"/></svg>Audio<span class="v">Atmos</span></button>
+      <button data-c><svg class="g s24"><use href="#o-playback-speed"/></svg>Speed<span class="v">1×</span></button>
+      <button data-c><svg class="g s24"><use href="#o-layers"/></svg>Sources<span class="v">7</span></button>
+      <button data-c><svg class="g s24"><use href="#o-menu-dots"/></svg>More<span class="v">&nbsp;</span></button>
+    </div>
+  </div>
+
+  <div class="pu-dim"></div>
+  <div class="pu-sheet" role="dialog" aria-label="Sources">
+    <div class="grab"></div>
+    <div class="sh-title" data-c>Sources</div>
+    <div class="sh-sub" data-c>Dune: Part Two · 7 found</div>
+    <div class="hj-seg sm sh-seg" data-c><span class="hj-seg-ind"></span><button aria-checked="false" data-value="all">All 7</button><button aria-checked="true" data-value="4k">4K 4</button><button aria-checked="false" data-value="1080">1080p 2</button><button aria-checked="false" data-value="720">720p 1</button></div>
+    <div class="src">
+      <div class="k" data-c>Playing now<svg class="g s18 tick"><use href="#o-check"/></svg></div>
+      <div class="top"><span class="vv-tags" data-c><span class="vv-tag">4K</span><span class="vv-tag">Dolby Vision</span><span class="vv-tag">Atmos</span></span><span class="size" data-c>74.6<u> GB</u></span></div>
+      <div class="name" data-c>Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10.HEVC.TrueHD.7.1.Atmos</div>
+      <div class="st" data-c><span class="vv-st ok"><svg class="g s14"><use href="#s-bolt"/></svg>Ready</span>TorBox</div>
+    </div>
+    <div class="src">
+      <div class="top"><span class="vv-tags" data-c><span class="vv-tag">4K</span><span class="vv-tag">Dolby Vision</span><span class="vv-tag">Atmos</span></span><span class="size" data-c>30.4<u> GB</u></span></div>
+      <div class="name" data-c>Dune.Part.Two.2024.2160p.MA.WEB-DL.DV.HDR10P.DDP5.1.Atmos.H.265</div>
+      <div class="st" data-c><span class="vv-st ok"><svg class="g s14"><use href="#s-bolt"/></svg>Ready</span>TorBox</div>
+    </div>
+    <div class="src">
+      <div class="top"><span class="vv-tags" data-c><span class="vv-tag">4K</span><span class="vv-tag">HDR10</span><span class="vv-tag">7.1</span></span><span class="size" data-c>41.8<u> GB</u></span></div>
+      <div class="name" data-c>Dune.Part.Two.2024.2160p.BluRay.x265.10bit.HDR.DTS-HD.MA.7.1</div>
+      <div class="st" data-c><span class="vv-st wait"><svg class="g s14"><use href="#o-hourglass"/></svg>Downloads first</span>TorBox</div>
+    </div>
+    <div class="src fake">
+      <div class="top"><span class="vv-tags" data-c><span class="vv-tag">4K</span><span class="vv-tag">Dolby Vision</span></span><span class="size" data-c>31.2<u> GB</u></span></div>
+      <div class="name" data-c>Dune.Part.Two.2024.2160p.WEB-DL.DV.HDR.DDP5.1</div>
+      <div class="st" data-c><span class="warnline"><svg class="g s16"><use href="#o-danger-triangle"/></svg>Not the real film · 2:00 clip</span></div>
+    </div>
+    <div class="fadefoot"></div>
+  </div>
+</div>
+<script>H.$$('.hj-seg').forEach(el => H.segmented(el));</script>

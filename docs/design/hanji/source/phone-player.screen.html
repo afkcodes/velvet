@@ -1,0 +1,58 @@
+<style>
+/* Phone player, landscape 915 x 412 dp. Centred transport (Play/Pause with -10/+10 beside it); the bottom keeps the
+   seek bar and Subtitles, Audio, Speed, Sources, More. Scrims are mood only; every control carries its own dark. */
+.pp{ position:relative; width:915px; height:412px; overflow:hidden; background:#000; color:var(--on-scrim) }
+.pp .film{ position:absolute; inset:0 }
+.pp .film img{ width:100%; height:100%; object-fit:cover; object-position:50% 40% }
+.frame-white .pp .film{ background:#fff } .frame-white .pp .film img{ display:none }
+.frame-bars .pp .film img{ display:none }
+.frame-bars .pp .film{ background:linear-gradient(90deg,#ff0000 0 16.66%,#00ff00 0 33.33%,#ffff00 0 50%,#0000ff 0 66.66%,#ff00ff 0 83.33%,#00ffff 0) }
+.frame-bars .pp .film::after{ content:""; position:absolute; inset:auto 0 0 0; height:32%; background:linear-gradient(90deg,#ffffff 0 25%,#ffff00 0 50%,#00ffff 0 75%,#ff00ff 0) }
+.pp .scrim-top{ position:absolute; inset:0 0 auto 0; height:24%; background:linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.22) 55%, rgba(0,0,0,0)) }
+.pp .scrim-foot{ position:absolute; inset:auto 0 0 0; height:20%; background:linear-gradient(to top, rgba(0,0,0,.34), rgba(0,0,0,0)) }
+.pp-top{ position:absolute; top:20px; left:40px; right:40px; display:flex; align-items:center; gap:14px }
+.pp-top .who{ flex:1; min-width:0; display:flex }
+.pp-top .t{ font-weight:600; font-size:19px; line-height:24px; letter-spacing:-.2px }
+.pp-top .s{ margin-top:2px; font:500 12px/16px var(--mono); letter-spacing:.3px; text-transform:uppercase }
+.pp-top .s .sep{ margin:0 6px 2px }
+.pp-mid{ position:absolute; left:50%; top:50%; transform:translate(-50%,-56%); display:flex; align-items:center; gap:40px }
+.pp-mid .ink{ --h:72px; box-shadow:0 8px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.1) }
+.pp-deck{ position:absolute; left:40px; right:40px; bottom:16px }
+.pp-seek{ display:flex; align-items:center; gap:14px }
+.pp-seek .vv-scrub{ flex:1 }
+.pp-row{ margin-top:14px; display:flex; align-items:center; justify-content:center; gap:10px }
+.pp-row .hj-btn{ --h:44px; font-size:14px; padding:0 16px; gap:7px }
+.pp-row .hj-btn.icon{ padding:0 }
+</style>
+<div class="pp" data-theme="ink">
+  <div class="film"><img src="https://images.metahub.space/background/large/tt15239678/img" alt=""></div>
+  <div class="scrim-top"></div><div class="scrim-foot"></div>
+  <div class="pp-top">
+    <button class="hj-btn icon over" style="--h:44px" aria-label="Back" data-c><svg class="g s22"><use href="#o-alt-arrow-left"/></svg></button>
+    <div class="who"><div class="vv-ls"><div class="t" data-c>Dune: Part Two</div><div class="s" data-c>2160p<span class="sep"></span>Dolby Vision<span class="sep"></span>Atmos</div></div></div>
+    <button class="hj-btn icon over" style="--h:44px" aria-label="Picture in picture" data-c><svg class="g s22"><use href="#o-pip"/></svg></button>
+    <button class="hj-btn icon over" style="--h:44px" aria-label="Lock controls" data-c><svg class="g s22"><use href="#o-lock-keyhole-minimalistic"/></svg></button>
+  </div>
+  <div class="pp-mid">
+    <button class="hj-btn icon over" style="--h:56px" aria-label="Back 10 seconds" data-c><svg class="g s28"><use href="#o-rewind-10-seconds-back"/></svg></button>
+    <button class="hj-btn icon ink" aria-label="Pause" data-c><svg class="g s32"><use href="#s-pause"/></svg></button>
+    <button class="hj-btn icon over" style="--h:56px" aria-label="Forward 10 seconds" data-c><svg class="g s28"><use href="#o-rewind-10-seconds-forward"/></svg></button>
+  </div>
+  <div class="pp-deck">
+    <div class="pp-seek">
+      <span class="vv-time vv-ls" data-c>1:12:40</span>
+      <div class="vv-scrub" data-c style="--at:43.6%">
+        <span class="seg" style="--w:6;--f:1;--buf:1"></span><span class="seg" style="--w:9;--f:1;--buf:1"></span><span class="seg" style="--w:8;--f:1;--buf:1"></span><span class="seg" style="--w:11;--f:1;--buf:1"></span><span class="seg" style="--w:7;--f:1;--buf:1"></span><span class="seg" style="--w:10;--f:.25;--buf:1"></span><span class="seg" style="--w:12;--f:0;--buf:.6"></span><span class="seg" style="--w:9;--f:0;--buf:0"></span><span class="seg" style="--w:13;--f:0;--buf:0"></span><span class="seg" style="--w:15;--f:0;--buf:0"></span>
+        <span class="thumb"></span>
+      </div>
+      <span class="vv-time vv-ls" data-c>−1:34:21</span>
+    </div>
+    <div class="pp-row">
+      <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-subtitles"/></svg>Subtitles<span class="val">English</span></button>
+      <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-soundwave"/></svg>Audio<span class="val">Atmos</span></button>
+      <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-playback-speed"/></svg>Speed<span class="val">1×</span></button>
+      <button class="hj-btn over" data-c><svg class="g s20"><use href="#o-layers"/></svg>Sources</button>
+      <button class="hj-btn icon over" aria-label="More" data-c><svg class="g s22"><use href="#o-menu-dots"/></svg></button>
+    </div>
+  </div>
+</div>

@@ -6,7 +6,7 @@ to any other Stremio add-on by HTTP. Playback is Velvet's own engine on Media3, 
 libraries where Media3 stops (ADR 0011).
 
 Read this before adding a module, a class that crosses layers, or a dependency. Decisions and their
-reasons are in `docs/adr/`. The look is Uta's video sibling (ADR 0015).
+reasons are in `docs/adr/`. The look is Hanji, the owner's design system (ADR 0020; the move from ADR 0015's look is under way).
 
 ## System context
 

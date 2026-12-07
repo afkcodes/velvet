@@ -1,0 +1,102 @@
+<style>
+/* Phone title page (movie), 412 dp wide. The sources entry is a hanji List row that says
+   what Play will play, right under Play. */
+.pt-page{ position:relative; width:412px; background:var(--bg); padding-bottom:104px }
+.pt-hero{ position:relative; height:500px }
+.pt-hero .art{ position:absolute; inset:0 0 auto 0; height:500px; overflow:hidden }
+.pt-hero .art img{ width:100%; height:100%; object-fit:cover; object-position:56% 30% }
+.pt-hero .top{ position:absolute; inset:0 0 auto 0; height:132px; background:linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)) }
+.pt-hero .foot{ position:absolute; inset:auto 0 0 0; height:72%;
+  background:linear-gradient(to top, var(--bg) 0, var(--bg) 4%, color-mix(in srgb, var(--bg) 80%, transparent) 38%, color-mix(in srgb, var(--bg) 45%, transparent) 66%, color-mix(in srgb, var(--bg) 0%, transparent) 100%) }
+.pt-bar{ position:absolute; z-index:5; top:36px; left:16px; right:16px; height:44px; display:flex; align-items:center; justify-content:space-between }
+.pt-words{ position:absolute; left:20px; right:20px; bottom:2px; z-index:3; display:flex; flex-direction:column; align-items:flex-start }
+.pt-words .eyebrow{ font-weight:600; font-size:10.5px; line-height:12px; letter-spacing:1.6px; text-transform:uppercase }
+.pt-logo{ margin-top:12px; width:264px; display:flex; align-items:flex-end }
+.pt-logo img{ max-width:100%; max-height:70px; object-fit:contain; object-position:left bottom }
+.pt-meta{ margin-top:12px; display:flex; align-items:center; flex-wrap:wrap; font-weight:500; font-size:13.5px; line-height:18px }
+.pt-meta .star{ color:var(--on-scrim); margin-right:4px }
+.pt-words .vv-tags{ margin-top:10px }
+.pt-acts{ display:flex; gap:10px; padding:18px 20px 0 }
+.pt-acts .play{ flex:1 }
+.pt-resume{ display:flex; align-items:center; gap:10px; padding:12px 20px 0; font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+.pt-resume .vv-prog{ width:96px }
+.pt-resume .sep{ margin:0 }
+
+/* the release line: hanji List row, hairlines above and below, one tap target */
+.pt-rel{ text-decoration:none; color:inherit; margin:16px 20px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; padding:12px 0; min-height:64px }
+.pt-rel .lead{ flex:none; width:40px; height:40px; border-radius:var(--r-xs); display:grid; place-items:center; background:var(--surface-2); color:var(--fg) }
+.pt-rel .mid{ flex:1; min-width:0 }
+.pt-rel .k{ font-weight:600; font-size:10px; line-height:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--fg-dim) }
+.pt-rel .what{ margin-top:4px; font-weight:600; font-size:15px; line-height:20px; letter-spacing:-.01em; white-space:nowrap }
+.pt-rel .line{ margin-top:5px; display:flex; align-items:center; gap:8px; font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+.pt-rel .size{ font:500 12.5px/17px var(--mono); color:var(--fg) }
+.pt-rel .size u{ text-decoration:none; color:var(--fg-dim) }
+.pt-rel .trail{ flex:none; display:flex; align-items:center; gap:2px; color:var(--accent-text); font-weight:600; font-size:13.5px }
+.pt-rel .trail b{ font:500 13px/1 var(--mono); margin-right:4px }
+
+.pt-story{ padding:20px 20px 0; font-size:15px; line-height:22px; color:var(--fg-dim) }
+.pt-story b{ font-weight:600; color:var(--fg) }
+.pt-facts{ margin:20px 20px 0!important }
+.pt-sec{ padding:0 20px; margin-top:30px }
+.pt-rail{ display:flex; gap:12px; padding:14px 20px 0; overflow:hidden }
+.vv-tile{ flex:none; width:128px }
+.vv-tile .t{ margin-top:9px; font-weight:500; font-size:14px; line-height:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.vv-tile .s{ font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+</style>
+
+<div class="pt-page">
+  <section class="pt-hero" data-stage>
+    <div class="vv-status"><span>21:16</span><span class="ind"><span class="sig"></span><span class="bat"></span></span></div>
+    <div class="art"><img src="https://images.metahub.space/background/large/tt15239678/img" alt=""></div>
+    <div class="top"></div><div class="foot"></div>
+    <div class="pt-bar">
+      <button class="hj-btn icon over" style="--h:44px" aria-label="Back" data-c><svg class="g s22"><use href="#o-alt-arrow-left"/></svg></button>
+      <button class="hj-btn icon over" style="--h:44px" aria-label="More" data-c><svg class="g s22"><use href="#o-menu-dots"/></svg></button>
+    </div>
+    <div class="pt-words on-art">
+      <span class="eyebrow soft" data-c>Movie</span>
+      <div class="pt-logo" data-c><img class="sil" src="https://images.metahub.space/logo/medium/tt15239678/img" alt="Dune: Part Two"></div>
+      <div class="pt-meta soft" data-c><svg class="g s14 star"><use href="#s-star"/></svg>8.4<span class="sep"></span>2024<span class="sep"></span>2 h 47 min<span class="sep"></span>Action, Adventure, Drama</div>
+      <div class="vv-tags" data-c><span class="vv-tag">4K</span><span class="vv-tag">Dolby Vision</span><span class="vv-tag">Atmos</span><span class="vv-tag">CC</span></div>
+    </div>
+  </section>
+
+  <div class="pt-acts">
+    <button class="hj-btn ink lg play"><svg class="g s22"><use href="#s-play"/></svg>Resume</button>
+    <button class="hj-btn icon lg secondary" aria-label="Add to My List"><svg class="g s24"><use href="#o-add"/></svg></button>
+  </div>
+
+  <div class="pt-resume"><div class="vv-prog" style="--p:.57" data-c><i></i></div><span data-c>1 h 12 min left</span><span class="sep"></span><span data-c>Start over in ⋯</span></div>
+
+  <a class="pt-rel" href="#" aria-label="Sources: Play picks 2160p Dolby Vision Atmos, 74.6 GB, ready. 7 sources">
+    <span class="lead"><svg class="g s22"><use href="#o-layers"/></svg></span>
+    <span class="mid" data-c>
+      <span class="k">Play picks</span>
+      <div class="what">2160p<span class="sep"></span>Dolby Vision<span class="sep"></span>Atmos</div>
+      <span class="line"><span class="vv-st ok"><svg class="g s14"><use href="#s-bolt"/></svg>Ready</span>REMUX<span class="size">74.6<u> GB</u></span></span>
+    </span>
+    <span class="trail" data-c><b>7</b>sources<svg class="g s18"><use href="#o-alt-arrow-right"/></svg></span>
+  </a>
+
+  <p class="pt-story" style="margin:0">Paul Atreides unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe… <b>More</b></p>
+
+  <dl class="vv-facts pt-facts" style="margin:0">
+    <div><dt>Director</dt><dd>Denis Villeneuve</dd></div>
+    <div><dt>Starring</dt><dd>Timothée Chalamet, Zendaya, Rebecca Ferguson</dd></div>
+    <div><dt>Writers</dt><dd>Denis Villeneuve, Jon Spaihts</dd></div>
+  </dl>
+
+  <div class="pt-sec vv-sec"><h2>More like this</h2></div>
+  <div class="pt-rail">
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt1160419/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt1160419/img" alt=""></div></div><div class="t">Dune</div><div class="s">2021 · Sci-Fi</div></div>
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt1856101/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt1856101/img" alt=""></div></div><div class="t">Blade Runner 2049</div><div class="s">2017 · Sci-Fi</div></div>
+    <div class="vv-tile"><div class="vv-art"><img class="fill" src="https://images.metahub.space/background/medium/tt2543164/img" alt=""><div class="vv-scrim-foot"></div><div class="logo"><img src="https://images.metahub.space/logo/medium/tt2543164/img" alt=""></div></div><div class="t">Arrival</div><div class="s">2016 · Sci-Fi</div></div>
+  </div>
+</div>
+
+<nav class="vv-tabbar" style="position:fixed" aria-label="Velvet">
+  <a class="on" href="#"><svg class="g s24"><use href="#s-home-2"/></svg>Home</a>
+  <a href="#"><svg class="g s24"><use href="#o-minimalistic-magnifier"/></svg>Search</a>
+  <a href="#"><svg class="g s24"><use href="#o-bookmark"/></svg>Library</a>
+</nav>
+<div class="vv-gesture" style="position:fixed"></div>

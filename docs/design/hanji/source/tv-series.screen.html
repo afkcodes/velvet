@@ -1,0 +1,70 @@
+<style>
+/* TV title page, a series: Dune: Prophecy, 960 x 540 dp. Focus is on Resume (where the page
+   opens): hanji's ink button, grown 1.06. Season switch is hanji's SegmentedControl:
+   the chosen season is accent-soft with an accent label (state, not focus). */
+.ts{ position:relative; width:960px; height:540px; overflow:hidden; background:var(--bg) }
+.ts .art{ position:absolute; top:0; right:0; width:740px; height:416px; overflow:hidden }
+.ts .art img{ width:100%; height:100%; object-fit:cover; object-position:70% 20% }
+.ts .art::before{ content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(90deg, var(--bg) 0, color-mix(in srgb, var(--bg) 84%, transparent) 22%, color-mix(in srgb, var(--bg) 40%, transparent) 50%, color-mix(in srgb, var(--bg) 0%, transparent) 74%) }
+.ts .art::after{ content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(to top, var(--bg) 0, color-mix(in srgb, var(--bg) 55%, transparent) 22%, color-mix(in srgb, var(--bg) 0%, transparent) 48%) }
+
+.ts-words{ position:absolute; z-index:3; left:48px; top:36px; width:640px }
+.ts-words .eyebrow{ font-weight:600; font-size:11px; line-height:14px; letter-spacing:1.6px; text-transform:uppercase }
+.ts-logo{ margin-top:10px; height:52px; display:flex; align-items:flex-end }
+.ts-logo img{ max-height:52px; max-width:280px; object-fit:contain; object-position:left bottom }
+.ts-meta{ margin-top:12px; display:flex; align-items:center; gap:14px; font-weight:500; font-size:14px; line-height:18px; white-space:nowrap }
+.ts-meta .star{ margin-right:4px }
+.ts-desc{ max-width:440px; margin-top:10px; font-size:14px; line-height:20px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.ts-acts{ margin-top:14px; display:flex; gap:12px; align-items:center }
+.ts-resume{ margin-top:12px; display:flex; align-items:center; gap:10px; font-size:12.5px; line-height:17px }
+.ts-resume .vv-prog{ width:120px }
+
+.ts-eps{ position:absolute; z-index:3; left:0; right:0; top:304px }
+.ts-head{ display:flex; align-items:center; gap:20px; padding:0 48px }
+.ts-head h2{ margin:0; font-weight:600; font-size:19px; line-height:24px; letter-spacing:-.2px }
+.ts-rail{ display:flex; gap:28px; padding:14px 48px 0 }
+.ep{ flex:none; width:200px }
+.ep .vv-art{ aspect-ratio:16/9 }
+.ep .watched{ position:absolute; z-index:2; top:8px; right:8px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--vv-over); color:var(--on-scrim) }
+.ep .bar{ position:absolute; z-index:2; left:10px; right:10px; bottom:10px }
+.ep .vv-scrim-foot{ height:45% }
+.ep .name{ margin-top:9px; font-weight:600; font-size:14px; line-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--fg-dim) }
+.ep .name b{ font:500 13px/18px var(--mono); color:var(--fg-dim); margin-right:6px }
+.ep .sub{ font-size:12.5px; line-height:17px; color:var(--fg-dim) }
+.ep.next .name{ color:var(--fg) }
+.ep.next .sub{ color:var(--fg) }
+</style>
+
+<div class="ts">
+  <div class="art" data-stage><img src="https://images.metahub.space/background/large/tt10466872/img" alt=""></div>
+
+  <div class="ts-words on-art">
+    <div class="eyebrow soft" data-c>Series</div>
+    <div class="ts-logo" data-c><img src="https://images.metahub.space/logo/medium/tt10466872/img" alt="Dune: Prophecy"></div>
+    <div class="ts-meta soft" data-c><span><svg class="g s14 star" style="display:inline-block;vertical-align:-2px"><use href="#s-star"/></svg>7.3<span class="sep"></span>2024<span class="sep"></span>1 season<span class="sep"></span>Action, Drama</span>
+      <span class="vv-tags"><span class="vv-tag">4K</span><span class="vv-tag">Dolby Vision</span><span class="vv-tag">Atmos</span></span></div>
+    <div class="ts-desc soft" data-c>Two Harkonnen sisters combat forces that threaten the future of humankind, and establish the fabled sect that will become known as the Bene Gesserit.</div>
+    <div class="ts-acts">
+      <button class="hj-btn icon over" aria-label="Sources" data-c><svg class="g s22"><use href="#o-layers"/></svg></button>
+      <button class="hj-btn over tv-focus" data-c><svg class="g s20"><use href="#s-play"/></svg>Resume<span class="val">S1 · E4</span></button>
+      <button class="hj-btn icon over" aria-label="Add to My List" data-c><svg class="g s22"><use href="#o-add"/></svg></button>
+      <button class="hj-btn icon over" aria-label="More" data-c><svg class="g s22"><use href="#o-menu-dots"/></svg></button>
+    </div>
+    <div class="ts-resume soft" data-c><div class="vv-prog" style="--p:.42"><i></i></div><span>Twice Born<span class="sep"></span>38 min left</span></div>
+  </div>
+
+  <section class="ts-eps">
+    <div class="ts-head">
+      <h2 data-c>Episodes</h2>
+      <div class="hj-seg sm" data-c><span class="hj-seg-ind"></span><button aria-checked="true" data-value="1">Season 1</button><button aria-checked="false" data-value="0">Specials</button></div>
+    </div>
+    <div class="ts-rail">
+      <div class="ep"><div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt10466872/1/1/w780.jpg" alt=""><span class="watched" aria-label="Watched"><svg class="g s14"><use href="#o-check"/></svg></span></div><div class="name" data-c><b>1</b>The Hidden Hand</div><div class="sub" data-c>Watched · 18 Nov 2024</div></div>
+      <div class="ep"><div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt10466872/1/2/w780.jpg" alt=""><span class="watched" aria-label="Watched"><svg class="g s14"><use href="#o-check"/></svg></span></div><div class="name" data-c><b>2</b>Two Wolves</div><div class="sub" data-c>Watched · 25 Nov 2024</div></div>
+      <div class="ep"><div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt10466872/1/3/w780.jpg" alt=""><span class="watched" aria-label="Watched"><svg class="g s14"><use href="#o-check"/></svg></span></div><div class="name" data-c><b>3</b>Sisterhood Above All</div><div class="sub" data-c>Watched · 2 Dec 2024</div></div>
+      <div class="ep next"><div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt10466872/1/4/w780.jpg" alt=""><div class="vv-scrim-foot"></div><div class="bar on-art"><div class="vv-prog" style="--p:.42"><i></i></div></div></div><div class="name" data-c><b>4</b>Twice Born</div><div class="sub" data-c>38 min left · 9 Dec 2024</div></div>
+      <div class="ep"><div class="vv-art"><img class="fill" src="https://episodes.metahub.space/tt10466872/1/5/w780.jpg" alt=""></div><div class="name" data-c><b>5</b>In Blood, Truth</div><div class="sub" data-c>16 Dec 2024</div></div>
+    </div>
+  </section>
+</div>
+<script>H.$$('.hj-seg').forEach(el => H.segmented(el));</script>
