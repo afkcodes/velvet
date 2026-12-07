@@ -66,8 +66,8 @@ internal object LibrarySamples {
     /** What the phone's Continue Watching row holds. */
     val cards =
         persistentListOf(
-            card("tt1", "Slow Current", "S2, E3 · 31 min left", .37f, ContentType.Series),
-            card("tt3", "The Night Desk", "S3, E4 · 18 min left", .42f, ContentType.Series),
+            card("tt1", "Slow Current", "S2 · E3 · 31 min left", .37f, ContentType.Series),
+            card("tt3", "The Night Desk", "S3 · E4 · 18 min left", .42f, ContentType.Series),
             card("tt2", "Harbour Lights", "1 h 2 min left", .41f, ContentType.Movie),
         )
 

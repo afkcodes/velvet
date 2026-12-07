@@ -29,7 +29,7 @@ class CardMenuRowsTest {
 
         assertEquals(
             listOf(
-                "Resume S2, E3",
+                "Resume S2 · E3",
                 "Go to Severance",
                 "Play the next episode",
                 "Mark this episode watched",
@@ -82,18 +82,18 @@ class CardMenuRowsTest {
     @Test
     fun `the next episode is named by its number in the same season, and in full in another`() {
         assertEquals("E4", nextEpisodeValue("tt1:2:4", currentVideoId = "tt1:2:3"))
-        assertEquals("S3, E1", nextEpisodeValue("tt1:3:1", currentVideoId = "tt1:2:10"))
-        assertEquals("S3, E1", nextEpisodeValue("tt1:3:1", currentVideoId = null))
+        assertEquals("S3 · E1", nextEpisodeValue("tt1:3:1", currentVideoId = "tt1:2:10"))
+        assertEquals("S3 · E1", nextEpisodeValue("tt1:3:1", currentVideoId = null))
         assertNull(nextEpisodeValue("tt1", currentVideoId = "tt1:2:3"))
     }
 
     @Test
     fun `the head says the episode, its name and the time left, each only when known`() {
         assertEquals(
-            "S2, E3 · Who Is Alive? · 31 min left",
+            "S2 · E3 · Who Is Alive? · 31 min left",
             underWayLine(VideoUnderWay("tt1:2:3", "Who Is Alive?", 18.minutes, 49.minutes)),
         )
-        assertEquals("S2, E3 · 31 min left", underWayLine(VideoUnderWay("tt1:2:3", null, 18.minutes, 49.minutes)))
+        assertEquals("S2 · E3 · 31 min left", underWayLine(VideoUnderWay("tt1:2:3", null, 18.minutes, 49.minutes)))
         assertEquals("1 h 4 min left", underWayLine(VideoUnderWay("tt1", null, 36.minutes, 100.minutes)))
         assertNull(underWayLine(VideoUnderWay("tt1", null, 36.minutes, Duration.ZERO)))
     }

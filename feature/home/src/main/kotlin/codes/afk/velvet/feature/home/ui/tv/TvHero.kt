@@ -169,7 +169,7 @@ private fun Actions(
             modifier = Modifier.focusRequester(play).testTag("home:play"),
             kind = ButtonKind.Over,
             icon = VelvetGlyph.Play,
-            value = hero.resumeCode,
+            value = hero.resumeCode ?: hero.timeLeft,
         )
         TvPillButton(
             text = stringResource(R.string.home_details),

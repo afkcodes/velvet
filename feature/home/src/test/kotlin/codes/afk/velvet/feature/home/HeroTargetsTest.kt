@@ -12,6 +12,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the phone's hero pager holds, and the meta line under each title, as the Home mock has them. */
@@ -107,6 +108,15 @@ class HeroTargetsTest {
         val detail = metaDetail("tt5", type = ContentType.Series).copy(videos = listOf(0, 1, 1, 2).map(::episode))
         assertEquals("2 seasons", lengthOf(ContentType.Series, detail.toSummary()))
         assertEquals("1 season", lengthOf(ContentType.Series, detail.copy(videos = listOf(episode(1))).toSummary()))
+    }
+
+    @Test
+    fun `the hero's plot is cut at a word to what its two lines can show`() {
+        assertEquals("A short plot.", plotShown("A short plot."))
+        val long = "word ".repeat(100).trim()
+        val shown = plotShown(long)
+        assertTrue("$shown", shown.length <= 201 && shown.endsWith("word…"))
+        assertEquals("a run with no space is cut where it must be", 201, plotShown("x".repeat(500)).length)
     }
 
     @Test

@@ -12,19 +12,18 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.FrameCost
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.frameCost
 import codes.afk.velvet.core.testing.installFakeArtworkTelling
-import codes.afk.velvet.core.ui.BackdropBaker
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.tv.HomeTvScreen
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -32,11 +31,11 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 /**
- * What a frame of Home on TV asks of the GPU of a television below Android 12, at 1920 x 1080: Home was bound by how
- * fast that GPU fills pixels, so these are the pixels it fills, the window's own included. At rest the screen is
- * painted once whole (the backdrop, its shades baked in) and the rows and words over it; while the backdrop changes,
- * the next picture over it. The window's background is no pass (the frame's clear), and no buffer as large as the
- * screen is made. A backdrop is baked only for a title focus rests on, and once.
+ * What a frame of Home on TV asks of the GPU of a television below Android 12, at 1920 x 1080: these are the pixels it
+ * fills, the window's own included. At rest the stage (960 x 440 dp of the 960 x 540 screen, its picture and shades
+ * baked into one opaque bitmap) is painted once and the rows and words over it; while the stage changes, the next one
+ * over it. The window's background is no pass (the frame's clear), and no buffer as large as the screen is made. A
+ * stage is baked once for a title, and found again when focus comes back to it.
  */
 @OptIn(ExperimentalTestApi::class)
 @Config(sdk = [28])
@@ -44,7 +43,7 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
     private lateinit var view: View
     private var state by mutableStateOf(HomeSamples.full)
 
-    /** The backdrops read to be baked (read in software, which only a bake does), in order. */
+    /** The stages read to be baked (read in software, which only a bake, a logo and a light do), in order. */
     private val bakeReads = CopyOnWriteArrayList<String>()
 
     @Before
@@ -54,17 +53,16 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         }
     }
 
-    private fun show() {
+    private fun show(paper: Paper = Paper.Ink) {
         compose.setContent {
             view = LocalView.current
-            VelvetTheme(FormFactor.Tv) {
+            VelvetTheme(FormFactor.Tv, paper = paper) {
                 HomeTvScreen(
                     state,
                     persistentListOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series),
                     RecordingActions(),
                     {},
                     null,
-                    backdropBaker = BackdropBaker(Dispatchers.Unconfined),
                 )
             }
         }
@@ -86,18 +84,28 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         }
 
     @Test
-    fun homeAtRestPaintsTheScreenOnceWhole() {
+    fun homeAtRestPaintsItsStageOnceAndNoBuffer() {
         show()
         val cost = frame()
         println("Home at rest: $cost")
-        assertEquals("$cost", 1, cost.fullScreenDraws)
+        assertEquals("the stage is no full-screen draw: it is the screen's top 440 dp", 0, cost.fullScreenDraws)
         assertEquals("the window's background is the frame's clear: $cost", 1, cost.clears)
         assertTrue("$cost", cost.screens <= AT_REST_SCREENS)
         assertEquals("$cost", 0, cost.layers)
     }
 
     @Test
-    fun browsingTheRowsPaintsTheScreenOnceWhole() {
+    fun onPaperTheStageIsShorterAndTheRowsStandOnTheClear() {
+        show(Paper.Paper)
+        val cost = frame()
+        println("Home at rest on Paper: $cost")
+        assertEquals("$cost", 0, cost.fullScreenDraws)
+        assertTrue("$cost", cost.screens <= PAPER_SCREENS)
+        assertEquals("$cost", 0, cost.layers)
+    }
+
+    @Test
+    fun browsingTheRowsMakesNoBufferAsLargeAsTheScreen() {
         show()
         repeat(2) {
             compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
@@ -105,59 +113,41 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         }
         val cost = frame()
         println("Home, browsing the rows: $cost")
-        assertEquals("$cost", 1, cost.fullScreenDraws)
+        assertEquals("$cost", 0, cost.fullScreenDraws)
         assertTrue("$cost", cost.screens <= BROWSING_SCREENS)
         assertEquals("$cost", 0, cost.fullScreenLayers)
     }
 
     @Test
-    fun theBackdropFadesWithTwoPicturesAndNoBufferAsLargeAsTheScreen() {
+    fun aNewStageFadesInOverTheOldWithNoBufferAsLargeAsTheScreen() {
         show()
         compose.mainClock.autoAdvance = false
         focusOn(1)
-        val costs = framesFor(FOCUS_REST_MILLIS + VelvetMotion.ArtMillis + SETTLE_MILLIS)
+        val costs = framesFor(VelvetMotion.ArtMillis + SETTLE_MILLIS)
         compose.mainClock.autoAdvance = true
         costs.forEachIndexed { index, cost -> println("New title, frame ${index + 1}: $cost") }
-        assertTrue("$costs", costs.all { it.fullScreenDraws <= 2 && it.fullScreenLayers == 0 })
-        assertTrue("a fade was drawn: $costs", costs.any { it.fullScreenDraws == 2 })
-        assertEquals("and has ended: $costs", 1, costs.last().fullScreenDraws)
+        assertTrue("$costs", costs.all { it.fullScreenDraws == 0 && it.fullScreenLayers == 0 })
+        assertTrue("a fade was drawn: $costs", costs.any { it.screens > costs.last().screens + STAGE_SHARE / 2 })
         assertTrue("$costs", costs.maxOf { it.screens } <= FADING_SCREENS)
         assertEquals(listOf(1), titlesBaked())
     }
 
-    /** Focus racing along a row: a new title every few frames, faster than focus rests on any. */
-    @Test
-    fun browsingFastBakesOnlyTheTitleFocusRestsOn() {
-        show()
-        compose.mainClock.autoAdvance = false
-        val costs =
-            (1..FAST_TITLES).flatMap { n ->
-                focusOn(FAST_FIRST + n)
-                framesFor(FRAMES_PER_TITLE * FRAME_MILLIS)
-            } + framesFor(FOCUS_REST_MILLIS + VelvetMotion.ArtMillis + SETTLE_MILLIS)
-        compose.mainClock.autoAdvance = true
-        assertTrue("$costs", costs.all { it.fullScreenDraws <= 2 && it.fullScreenLayers == 0 })
-        assertEquals("only the last title, where focus rested", listOf(FAST_FIRST + FAST_TITLES), titlesBaked())
-    }
-
-    /** The numbered titles whose backdrops were read to be baked, in order. */
+    /** The numbered titles whose stages were read to be baked, in order. */
     private fun titlesBaked(): List<Int> = bakeReads.mapNotNull {
         it.substringAfterLast("/hero-", "").removeSuffix(".jpg").toIntOrNull()
     }
 
     @Test
-    fun aTitleComeBackToFindsItsBackdropBaked() {
+    fun aTitleComeBackToFindsItsStageBaked() {
         show()
         compose.mainClock.autoAdvance = false
         focusOn(REVISITED)
-        framesFor(FOCUS_REST_MILLIS + VelvetMotion.ArtMillis + SETTLE_MILLIS)
+        framesFor(VelvetMotion.ArtMillis + SETTLE_MILLIS)
         focusOn(REVISITED + 1)
-        framesFor(FOCUS_REST_MILLIS + VelvetMotion.ArtMillis + SETTLE_MILLIS)
+        framesFor(VelvetMotion.ArtMillis + SETTLE_MILLIS)
         focusOn(REVISITED)
-        // Baked already: it comes in at once, without waiting for focus to rest.
-        val back = framesFor(FOCUS_REST_MILLIS)
+        framesFor(VelvetMotion.ArtMillis + SETTLE_MILLIS)
         compose.mainClock.autoAdvance = true
-        assertTrue("it comes in before focus would have rested: $back", back.any { it.fullScreenDraws == 2 })
         assertEquals("each baked once", listOf(REVISITED, REVISITED + 1), titlesBaked())
     }
 
@@ -166,16 +156,19 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         const val FRAME_MILLIS = 16L
         const val SETTLE_MILLIS = 200L
 
-        /** A whole screen of backdrop, and the rows and words over it. */
-        const val AT_REST_SCREENS = 1.5f
-        const val BROWSING_SCREENS = 1.8f
+        /** The stage's share of the screen: 440 of 540 dp. */
+        const val STAGE_SHARE = 440f / 540f
 
-        /** The same with the next picture coming in over the backdrop. */
-        const val FADING_SCREENS = 2.8f
+        /** The stage once, and the rows and words over it. */
+        const val AT_REST_SCREENS = 1.25f
+        const val BROWSING_SCREENS = 1.3f
 
-        const val FAST_FIRST = 100
-        const val FAST_TITLES = 10
-        const val FRAMES_PER_TITLE = 4L
+        /** On Paper the stage is 300 of 540 dp. */
+        const val PAPER_SCREENS = 1.0f
+
+        /** The same with the next stage coming in over it. */
+        const val FADING_SCREENS = 2.1f
+
         const val REVISITED = 200
     }
 }

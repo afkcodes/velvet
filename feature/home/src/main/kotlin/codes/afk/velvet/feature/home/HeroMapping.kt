@@ -10,6 +10,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 private const val GENRES_SHOWN = 2
 private const val RESUME = "Resume"
+private const val PLOT_SHOWN = 200
 private val Year = Regex("""\d{4}""")
 
 private fun List<String>.genreLine(): String? = take(GENRES_SHOWN).joinToString(", ").ifEmpty { null }
@@ -30,31 +31,31 @@ private fun resumeHero(card: ContinueCardModel, info: TitleInfo?): HeroUi {
     val detail = info?.summary
     val video = detail?.video
     val code = episodeLabel(card.videoId)
-    val genres = detail?.genres?.genreLine()
-    return HeroUi(
-        key = "${card.type.value}:${card.titleId}",
-        type = card.type,
-        titleId = card.titleId,
-        resumeVideoId = card.videoId,
-        name = card.name,
-        backdrop = detail?.background ?: card.artwork,
-        logo = detail?.logo,
-        eyebrow = null,
-        resumeLabel = RESUME,
-        rating = detail?.imdbRating?.asRating(),
-        year = detail?.releaseInfo?.yearOf(),
-        // An episode's runtime is the episode's, which the time left already says.
-        runtime = if (code == null) detail?.runtime?.let(::formatRuntime) else null,
-        genres = genres,
-        overview = video?.overview ?: detail?.description,
-        timeLeft = card.timeLeft,
-        poster = detail?.poster,
-        resumeCode = code,
-        // An episode says which, its name and what is left; a film its year, genres and what is left.
-        facts =
-            if (code != null) listOfNotNull(code, video?.title, card.timeLeft).toImmutableList()
-            else listOfNotNull(detail?.releaseInfo?.yearOf(), genres, card.timeLeft).toImmutableList(),
-    )
+    val hero =
+        HeroUi(
+            key = "${card.type.value}:${card.titleId}",
+            type = card.type,
+            titleId = card.titleId,
+            resumeVideoId = card.videoId,
+            name = card.name,
+            backdrop = detail?.background ?: card.artwork,
+            logo = detail?.logo,
+            eyebrow = null,
+            resumeLabel = RESUME,
+            rating = detail?.imdbRating?.asRating(),
+            year = detail?.releaseInfo?.yearOf(),
+            // An episode's runtime is the episode's, which the time left already says.
+            runtime = if (code == null) detail?.runtime?.let(::formatRuntime) else null,
+            genres = detail?.genres?.genreLine(),
+            overview = (video?.overview ?: detail?.description)?.let(::plotShown),
+            timeLeft = card.timeLeft,
+            poster = detail?.poster,
+            resumeCode = code,
+        )
+    // An episode says which, its name and what is left (the mock's "S1 · E4 • Twice Born • 38 min left"); a film keeps
+    // the facts of any other hero, and its Play says what is left.
+    return if (code == null) hero
+    else hero.copy(facts = listOfNotNull(code, video?.title, card.timeLeft).toImmutableList())
 }
 
 private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
@@ -77,7 +78,7 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
         year = (detail?.releaseInfo ?: title.releaseInfo)?.yearOf(),
         runtime = lengthOf(title.type, detail),
         genres = (detail?.genres ?: title.genres).genreLine(),
-        overview = detail?.description,
+        overview = detail?.description?.let(::plotShown),
         timeLeft = target.resume?.timeLeft,
         poster = detail?.poster ?: title.poster,
     )
@@ -90,3 +91,15 @@ private fun titleHero(target: HeroTarget.Title, info: TitleInfo?): HeroUi {
 internal fun lengthOf(type: ContentType, detail: MetaSummary?): String? =
     if (type == ContentType.Series) detail?.seasonCount?.let { if (it == 1) "1 season" else "$it seasons" }
     else detail?.runtime?.let(::formatRuntime)
+
+/**
+ * The plot the TV's hero shows: two lines of 14 sp words 440 dp wide hold about 130 letters, so a plot is cut at the
+ * word before [PLOT_SHOWN] and ended with an ellipsis. The rest is never seen, and every letter costs the main thread a
+ * measure and a draw when the hero changes (a synopsis can run to a thousand).
+ */
+internal fun plotShown(plot: String): String {
+    if (plot.length <= PLOT_SHOWN) return plot
+    val word = plot.lastIndexOf(' ', PLOT_SHOWN)
+    val cut = if (word > PLOT_SHOWN / 2) word else PLOT_SHOWN
+    return plot.substring(0, cut).trimEnd() + "…"
+}

@@ -78,7 +78,7 @@ class ArtworkRequestsTest : TvScreenshotTest() {
 
     @Test
     fun aContinueCardIsDecodedForItsCard() {
-        val card = ContinueCardModel("tt5:1:1", "tt5", ContentType.Series, "Severance", "S1, E1", null, .3f, STILL)
+        val card = ContinueCardModel("tt5:1:1", "tt5", ContentType.Series, "Severance", "S1 · E1", null, .3f, STILL)
         show { TvContinueCard(card, onClick = {}, onLongClick = {}) }
         only(STILL).assertPicture(440, 248)
     }

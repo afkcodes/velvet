@@ -87,10 +87,10 @@ internal object HomeSamples {
 
     val continueWatching =
         persistentListOf(
-            card("tt300:6:4", "Slow Current", "S6, E4 · 3 min left", 0.9f),
-            card("tt301:2:3", "The Night Desk", "S2, E3 · 31 min left", 0.35f),
-            card("tt302:1:1", "Salt & Ember", "S1, E1 · 38 min left", 0.12f),
-            card("tt303:4:6", "Fallow", "S4, E6 · 44 min left", 0.05f),
+            card("tt300:6:4", "Slow Current", "S6 · E4 · 3 min left", 0.9f),
+            card("tt301:2:3", "The Night Desk", "S2 · E3 · 31 min left", 0.35f),
+            card("tt302:1:1", "Salt & Ember", "S1 · E1 · 38 min left", 0.12f),
+            card("tt303:4:6", "Fallow", "S4 · E6 · 44 min left", 0.05f),
         )
 
     private val resumeHero =

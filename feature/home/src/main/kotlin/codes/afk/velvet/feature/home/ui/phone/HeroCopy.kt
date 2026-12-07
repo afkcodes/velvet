@@ -129,7 +129,7 @@ private fun Actions(hero: HeroUi, actions: HomeActions, open: () -> Unit, modifi
             kind = ButtonKind.Primary,
             size = ButtonSize.Large,
             icon = VelvetGlyph.Play,
-            value = hero.resumeCode,
+            value = hero.resumeCode ?: hero.timeLeft,
             haptic = true,
         )
         actions.onToggleWatchlist?.let { toggle ->

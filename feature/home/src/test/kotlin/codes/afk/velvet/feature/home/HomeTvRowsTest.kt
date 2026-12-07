@@ -39,7 +39,7 @@ class HomeTvRowsTest : TvScreenshotTest() {
     /** The first card of each row of [HomeSamples.full]: continue watching, then the movies, then the series. */
     private val firstCards =
         listOf(
-            "Slow Current, S6, E4 · 3 min left" to CardKind.Wide,
+            "Slow Current, S6 · E4 · 3 min left" to CardKind.Wide,
             "Harbour Lights" to CardKind.Poster,
             "Slow Current" to CardKind.Poster,
         )
@@ -63,26 +63,29 @@ class HomeTvRowsTest : TvScreenshotTest() {
         compose.waitForIdle()
     }
 
+    /**
+     * The focused card stands where the mock's rows stand (`.th-rows`, 310 dp down a 540 dp screen): its picture inside
+     * the screen's overscan margin, its words on the screen, and its light rising from above the row's heading. Below
+     * the picture the light runs off the screen's foot, as the mock draws it.
+     */
     private fun assertWhollyOnScreen(card: SemanticsNodeInteraction, kind: CardKind, name: String) {
         val bounds = card.getUnclippedBoundsInRoot()
         val window = compose.onRoot().getUnclippedBoundsInRoot()
         val margin = VelvetSpacing.tvOverscan.calculateBottomPadding()
-        // The card with its caption, inside the screen's overscan margin.
         assertTrue("$name: its top (${bounds.top}) is on the screen", bounds.top >= window.top + margin)
-        assertTrue("$name: its foot (${bounds.bottom}) is on the screen", bounds.bottom <= window.bottom - margin)
-        // The picture, which focus grows and lights for `CardLightReach` around it: all of that inside the screen.
+        assertTrue("$name: its foot (${bounds.bottom}) is on the screen", bounds.bottom <= window.bottom)
         val pictureBottom = bounds.top + (bounds.right - bounds.left) / kind.aspectRatio
+        assertTrue(
+            "$name: its picture ($pictureBottom) is inside the overscan margin",
+            pictureBottom <= window.bottom - margin,
+        )
         assertTrue(
             "$name: its light (${bounds.top} - $CardLightReach) starts on the screen",
             bounds.top - CardLightReach >= window.top,
         )
-        assertTrue(
-            "$name: its light ($pictureBottom + $CardLightReach) ends on the screen (${window.bottom})",
-            pictureBottom + CardLightReach <= window.bottom,
-        )
     }
 
-    /** Down from Play into each row in turn: its focused card, grown and with its light, is wholly on the screen. */
+    /** Down from Play into each row in turn: its focused card, grown, stands wholly on the screen. */
     @Test
     fun aFocusedCardIsWhollyOnScreen() {
         show()

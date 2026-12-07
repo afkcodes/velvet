@@ -149,7 +149,7 @@ internal data class HeroUi(
      * as it will stay. False only while the pager's heroes are still being looked up.
      */
     val settled: Boolean = true,
-    /** The episode Resume plays ("S1 · E4"), after the button's word; null for a movie or a title not being watched. */
+    /** The episode Resume plays ("S1 · E4"), after the button's word; null for a film or a title not being watched. */
     val resumeCode: String? = null,
     /**
      * The facts line: a title's year, runtime, genres and IMDb rating; an episode being watched says which, its name

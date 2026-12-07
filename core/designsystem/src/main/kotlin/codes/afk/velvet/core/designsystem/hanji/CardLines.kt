@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -26,7 +27,8 @@ private const val LEAD_SEPARATOR = " · "
  * What stands under a card's art, as the Home mocks set it: an optional [progress] bar (0 to 1, 10 dp under the art),
  * the [title] 9 dp under what is above it in [titleStyle] and the ink, and an optional [line] [lineTop] under the
  * title in Hanji's sub, dim ("38 min left", "2026 · Documentary"), with an optional [lead] before it in the ink
- * ("S1 · E4", the phone's `.s b`). Each is one line, cut short with an ellipsis.
+ * ("S1 · E4", the phone's `.s b`). Each is one line, cut short with an ellipsis. The title is its own text in [titleInk]
+ * (the ink unless said), read while drawing: a TV card's focus colours its name without composing it again.
  */
 @Composable
 public fun CardLines(
@@ -37,6 +39,7 @@ public fun CardLines(
     progress: Float? = null,
     lead: String? = null,
     lineTop: Dp = 0.dp,
+    titleInk: ColorProducer? = null,
 ) {
     val colors = VelvetTheme.colors
     val words =
@@ -56,7 +59,7 @@ public fun CardLines(
             title,
             Modifier.padding(top = TitleTop),
             style = titleStyle,
-            color = { colors.fg },
+            color = titleInk ?: ColorProducer { colors.fg },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

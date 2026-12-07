@@ -90,7 +90,7 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     fun aLongPressOnAContinueCardOrAPosterOpensItsMenu() {
         show(HomeSamples.full)
         compose.onNodeWithTag("home:list").performScrollToIndex(2)
-        compose.onNode(hasContentDescription("The Night Desk, S2, E3 · 31 min left")).performTouchInput { longClick() }
+        compose.onNode(hasContentDescription("The Night Desk, S2 · E3 · 31 min left")).performTouchInput { longClick() }
         compose.onNode(hasContentDescription("Harbour Lights") and hasClickAction()).performTouchInput { longClick() }
 
         assertEquals(listOf("longPress:tt301", "longPress:tt100"), taps)
@@ -112,7 +112,7 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     fun aLongPressThenDismissLeavesTheContinueRailWhereItWas() {
         val state = HomeSamples.full
         show(state)
-        val card = compose.onNode(hasContentDescription("The Night Desk, S2, E3 · 31 min left"))
+        val card = compose.onNode(hasContentDescription("The Night Desk, S2 · E3 · 31 min left"))
         val before = card.getBoundsInRoot().left
 
         // The finger holds, the menu opens, then it drifts sideways before it lifts.
@@ -158,7 +158,7 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
         show(HomeSamples.full)
         compose.onNodeWithTag("home:list").performScrollToIndex(2)
         compose.onNode(hasContentDescription("Harbour Lights") and hasClickAction()).assertIsDisplayed().performClick()
-        compose.onNode(hasContentDescription("The Night Desk, S2, E3 · 31 min left")).performClick()
+        compose.onNode(hasContentDescription("The Night Desk, S2 · E3 · 31 min left")).performClick()
         assertEquals(listOf("open:movie:tt100", "resume:series:tt301:2:3"), taps)
     }
 

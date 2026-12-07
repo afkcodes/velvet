@@ -105,7 +105,7 @@ private fun HomeTvContent(
                 }
             }
             TvStates(state.content, rows, actions, targets, restoreKey)
-            TopBar(state, destinations, onSelect, targets, onStage = loaded != null)
+            TopBar(state.tab.destination, destinations, onSelect, targets, onStage = loaded != null)
         }
     }
 }
@@ -113,7 +113,7 @@ private fun HomeTvContent(
 /** The top bar, on the stage drawn in its colours, and over a page that has none in the page's. */
 @Composable
 private fun TopBar(
-    state: HomeUiState,
+    current: TopDestination,
     destinations: ImmutableList<TopDestination>,
     onSelect: (TopDestination) -> Unit,
     targets: RowFocusTargets,
@@ -124,7 +124,7 @@ private fun TopBar(
             TvTopBar(
                 brand = stringResource(R.string.home_brand),
                 destinations = destinations,
-                current = state.tab.destination,
+                current = current,
                 onSelect = onSelect,
                 navRequester = targets.nav,
                 contentRequester = targets.play,

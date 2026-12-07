@@ -126,7 +126,7 @@ class CardMenuSheetTest : PocoScreenshotTest() {
         menu = CardMenuSamples.episodeUnderWay
         compose.waitForIdle()
         assertTrue(sheet.isShowing(CARD_MENU_SHEET))
-        compose.onNodeWithTag("sheet:action:Resume S2, E3").assertExists()
+        compose.onNodeWithTag("sheet:action:Resume S2 · E3").assertExists()
         assertTrue(calls.isEmpty())
     }
 
@@ -135,7 +135,7 @@ class CardMenuSheetTest : PocoScreenshotTest() {
         open(CardMenuSamples.episodeUnderWay)
 
         compose.onNodeWithText("Severance").assertExists()
-        compose.onNodeWithText("S2, E3 · Who Is Alive? · 31 min left").assertExists()
+        compose.onNodeWithText("S2 · E3 · Who Is Alive? · 31 min left").assertExists()
     }
 }
 
