@@ -1,20 +1,79 @@
 ---
 name: velvet-design-system
-description: Velvet's visual system, the video sibling of Uta (ADR 0015), for Jetpack Compose on TV and phone - Uta's Ink, Bone and chrome colour tokens, Figtree type laid out as CSS lays lines, Hanji's icons (outline at rest, solid when active; ADR 0020), frost glass on chrome and buttons (Backdrop, frostGlass, the status bar strip, the solid fallback below Android 12), the Home room, the floating phone tab bar and the TV top bar, TV focus by size and shadow (and the card focus styles), shapes, logos and contrast. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. The approved reference is the phone Home mock; measure against it, never eyeball.
+description: Velvet's visual system for Jetpack Compose on TV and phone, moving from Uta's look (ADR 0015) to Hanji's (ADR 0020) - Hanji's papers and accents (VelvetColorScheme, StageTheme), Hanji's type (VelvetType: Figtree and DM Mono, laid out as CSS lays lines), radii and spacing, its components (pill and circle buttons, quality tag, status pill, segmented choice, progress bar, page dots, section header, paper choice card, accent picker, seek bar), the one TV focus (grow, the accent's ring, the title's own colour from TitleTint), Hanji's icons (outline at rest, solid when active), and Uta's tokens, frost, Home room and glass components that the screens still use until they move. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. Build to the approved mocks in docs/design/hanji; measure against them, never eyeball.
 ---
 
-# Velvet design system: Uta's video sibling
+# Velvet design system: Hanji, and Uta until the screens move
 
-Velvet looks like the owner's music app Uta (ADR 0015). The approved reference is the phone Home mock
-(`home3/home-phone.html`, 393 x 873 dp = the POCO F4); other screens are being redesigned to it and change only on the
-owner's direction. Everything visual lives in `:core:designsystem`; feature modules never declare colours, fonts or
-icons themselves. Build from the mock's CSS values and **measure** (mock: headless Chrome `getBoundingClientRect`, 1
-CSS px = 1 dp; device: uiautomator bounds px / 2.75): within 1 dp, or say why.
+Velvet is being rebuilt in Hanji, the owner's own design system (ADR 0020, approved 2026-12-07): the mocks and their
+exact values are in `docs/design/hanji/` (`vv.css` and each `*.screen.html`; where Hanji's source and the mock
+disagree, the mock wins). Screens move one by one; until a screen has moved it keeps Uta's look (ADR 0015, the rest of
+this skill after the Hanji section). Everything visual lives in `:core:designsystem`; feature modules never declare
+colours, fonts or icons themselves. Build from the mock's CSS values and **measure** (mock: headless Chrome
+`getBoundingClientRect`, 1 CSS px = 1 dp; device: uiautomator bounds px / 2.75): within 1 dp, or say why.
+
+## Hanji (ADR 0020): what new and rebuilt screens use
+
+- **Theme.** `VelvetTheme(formFactor, paper, accent)`: the app root (`MainActivity`) reads the viewer's paper and
+  accent once (`AppViewModel.appearance`, `PaperChoice.paper` and `AccentChoice.accent` in `:core:ui`) and passes them;
+  a screen that wraps itself again (`VelvetTheme(FormFactor.Tv)`) inherits them. `VelvetTheme.colors` is the
+  `VelvetColorScheme` of that paper and accent, made once and kept (`VelvetColorScheme.of`), so changing either swaps
+  one object and restyles everything at once. Pictures, the TV hero, the player and anything over a picture are a stage:
+  wrap them in `StageTheme { }` (Ink with the same accent on Paper; nothing changes on Ink and Charcoal).
+- **Colours** (`VelvetColorScheme`, Hanji's `packages/tokens` maths in `ColorMath`, pinned to `hanji_tokens.py` by
+  `ColorSchemeTest`): `bg`, `bgSoft`, `surface`, `surface2`, `line`; words `fg`, `fgDim` (4.5:1 on every surface),
+  `fgMute` (3:1, never body text); the accent `accent` (fill: progress, the TV ring, a chosen radio), `onAccent`,
+  `accentSoft` (what is chosen) and `accentText` (words in the accent, 4.5:1 on the ground and on `accentSoft`);
+  status `success*` (Ready), `info*` (Downloads first), `warning*`, `danger*`, each with `Text` and `Soft`, the same with
+  every accent; `scrim` and `onScrim`; Velvet's `over` (a control over a picture, the scrim at 60 %) and `overLine`,
+  `secondary` (the ink at 8 %), `track` and `trackOnPicture`, `dot`, `focusSurface` (TV focus with no picture). **The
+  accent marks only the TV focus ring, what is chosen and progress.**
+- **Type** (`VelvetTheme.type`, `VelvetType`): the mocks' roles, TV at 960 x 540, phone at 412 wide, chosen once per
+  form factor: `brand`, `display`, `title`, `heading`, `playerTitle`, `body`, `rowTitle`, `story`, `meta`,
+  `cardTitle`, `sub`, `caption`, `eyebrow` and `smallEyebrow` (uppercased by the caller), `button`, `buttonLarge`,
+  `buttonSmall`, `tab`, `segment`, `segmentSmall`, `action`, `status`, `label`, `choiceTitle`, and in DM Mono
+  `choiceDetail`, `tag`, `mono`, `time`, `size`, `fileName`. Roles carry no colour: give words the scheme's (a
+  `ColorProducer`, `BasicText(color = { colors.fgDim })`). A role whose line is shorter than Figtree's own takes
+  `cssLineBox`. Only DM Mono Regular ships, so its 500 draws as 400.
+- **Shapes and spacing.** Hanji's radii `VelvetRadius.xs` 8, `sm` 12 (art), `md` 16 (a choice card), `lg` 20 (a sheet),
+  `xl` 28, as `VelvetShapes.xs` to `xl`; pills and circles fully round (`VelvetShapes.pill`, `circle`); quality tags 6.
+  Spacing `VelvetSpacing.s1` to `s12` (4 to 48) and `gutter` (20).
+- **Components** (`hanji/`, our own Compose code; previews and Roborazzi on Ink, Charcoal and Paper with several
+  accents): `PillButton` / `TvPillButton` (`ButtonKind.Primary` Hanji's ink button, `Secondary`, `Over` with the scrim
+  at 60 % and a hairline; `ButtonSize` 34, 44, 52; an icon and a `value` after the label), `CircleButton` /
+  `TvCircleButton` (laid out 48 dp for a finger), `QualityTag` (DM Mono, outlined in its ink at 38 %), `StatusPill`
+  (`Status.Ready` green with a bolt, `Waiting` blue, `Warning` amber), `SegmentedChoice` / `TvSegmentedChoice` (one
+  accent-soft fill travelling in draw), `ProgressBar` (4 dp, read in draw), `PageDots`, `SectionHeader` (title, a mono
+  count, the accent's "See all" on the phone), `PaperChoiceCard` / `TvPaperChoiceCard` (a live preview of the paper
+  drawn in one pass), `AccentPicker` / `TvAccentPicker` (two rows of six, a D-pad grid on TV), `SeekBar` (chapters as
+  gaps, buffer, the accent's thumb, no keyline: a grey track and soft shadows under it; draw it in a `StageTheme`).
+- **TV focus, one treatment** (the owner: "the highlight should be same as the accent color selected only the tint
+  comes from poster colors"). A control grows to `TV_FOCUS_SCALE` (1.06) and takes a 2 dp ring in the accent; its fill
+  becomes the colour of the title whose page it is on, its words white under a glow of that colour. The screen gives
+  that colour once: `val tint = rememberTitleTint(backdropUrl, rememberHaloArt(backdropUrl))` and
+  `ProvideTitleTint(tint) { … }` around the title's buttons. The colour is Velvet's own picker (`VividColor`: the main
+  vivid hue of a 32 x 18 copy, made readable under white), taken off the main thread and kept by link. With no picture
+  (Settings, menus) or before the colour is known, the ring sits on the lighter `focusSurface` (the ink button keeps its
+  own fill). A card (`TvCard`) grows to 1.08 about 50 %, 40 % of its height, takes a 3 dp ring around its art and keeps
+  the Projector light (its own picture, blurred and saturated, behind it); nothing else dims. Rows and screens leave
+  `CardLightReach` (48 dp) of unclipped room around cards. The glyph stays the outline on focus, as the mocks draw it.
+- **Cost.** Focus is a `Modifier.Node` (`tvFocus`) that animates growth, fill, ring and glow in layout and draw: moving
+  focus recomposes nothing and allocates nothing per frame (`TvControlsFocusTest`, `CardFocusTest`); words turn white
+  through a `ColorProducer` and glyphs cross-fade with `CompositingStrategy.ModulateAlpha`. No `RenderEffect`, no
+  `Modifier.blur`, no `graphicsLayer` alpha over large content, no offscreen layers for shades.
+- **Goes once no screen uses it:** `VelvetColors`, `VelvetTypography` (`VelvetTheme.typography`), Uta's `VelvetShapes`
+  (`button`, `art`, `group`, `overlay`, `chip`, `badge`) and `VelvetSpacing.xs`-`xxl`, `frost/`, `fog/`, the glass and
+  Uta components in `phone/`, `component/` (`ButtonStyle`, `Pill`, `PageDots`, `Badges`, `Headings`, the sheet's glass)
+  and `tv/` (`TvButton`, `TvCircleIconButton`, `TvRoundButton`, `TvLiftSurface`, `tvFocusLift`), `PreviewSurface`.
 
 ## Units
 
 - Phone: the POCO is 393 x 873 dp at 2.75x, status bar 28 dp, gesture navigation 24 dp. The mock's fake status bar is
   34 dp: place the top row relative to the real status bar (mock 38 = bar + 4). TV: 960 x 540 dp.
+
+## Uta's look (ADR 0015), for the screens that have not moved
+
+Everything from here on is Uta's: what a screen keeps until it is rebuilt in Hanji, and nothing a new screen uses.
 
 ## Colour (`VelvetColors`)
 
@@ -238,8 +297,9 @@ From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) do
   never a `NavDisplay` on the phone. The tab bar is the tab roots' chrome (`stageChrome`): it goes under with its root
   when a page is pushed over it. A title's page keeps it (`StageMetadata.keepsTabBar()`): the bar holds still as the
   page comes in, and then goes under with it.
-- TV: a top bar over the art (`TvTopBar`); focus is scale 1.07 and a soft shadow, never a border; cards keep the
-  `FocusStyle` setting (Projector, Loupe, Depth). Overscan-safe padding 48 dp.
+- TV: a top bar over the art (`TvTopBar`); Uta's controls (`tvFocusLift`) still grow to 1.07 with a soft shadow until
+  their screens move; cards take the one Hanji focus above (the focus-style choice of Projector, Loupe and Depth is
+  retired). Overscan-safe padding 48 dp.
 
 ## Motion (ADR 0016: Uta's, number for number)
 

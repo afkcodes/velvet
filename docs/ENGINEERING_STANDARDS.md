@@ -72,7 +72,7 @@ each other, choose the simpler design that keeps the module seams intact.
 
 - Extension comes from seams at real boundaries, not speculative abstraction (AGENTS.md rule 9).
   The planned seams: add-on sources (any manifest), `PlayerController` engines (ExoPlayer, mpv),
-  `FocusStyle` (Projector, Loupe, Depth), and repositories (swapped for fakes in tests).
+  and repositories (swapped for fakes in tests). TV focus is one treatment (ADR 0020), not a seam.
 - Closed sets are sealed types (UI states, errors, tiers); open sets are interfaces. A new interface
   needs a second implementation or a test fake that exists today.
 - Adding a variant means adding a class, not editing a `when` scattered across modules.
@@ -188,16 +188,18 @@ a change of its own, verified on the Fire TV.
 
 - Use `androidx.tv.material3` primitives (`Surface`, `Card`, `Button`) for anything focusable on
   TV: they bring D-pad focus, click and long-press handling. Never mobile `material3` on TV.
-- Visuals come from Velvet: no focus borders. Focus is scale plus light, provided by the
-  design system's `FocusStyle` (Projector, Loupe or Depth); set `border` to none and pass Velvet's
-  scale and glow.
+- Visuals come from Velvet: focus is the design system's one treatment (ADR 0020), never
+  tv-material's: set its `border`, `glow` and `scale` to none and use Velvet's components (`TvPillButton`,
+  `TvCircleButton`, `TvCard`, …), which grow, ring in the accent and take the title's colour (`ProvideTitleTint`) in
+  draw, so moving focus recomposes nothing.
 - Every `LazyRow` and grid gets `Modifier.focusRestorer()`. Initial focus is requested explicitly
   per screen. No focus traps: every screen is fully reachable with the four arrows, OK, long-press
   OK and Back, and Back always leaves the screen.
 - Overscan-safe padding (48 dp horizontal, 24 dp vertical at the root); long text constrained to
   600 dp.
-- A focused card grows away from the row's pinned edge and never overlaps headings, labels or
-  neighbours. Glows and shadows are never clipped by a container.
+- A focused card grows about the middle of its width and 40 % of its height (the mock's `transform-origin`) and
+  never overlaps headings, labels or neighbours. Rings, glows and shadows are never clipped by a container: rows and
+  screens leave `CardLightReach` around cards.
 - Interactions are tested with key events (`performKeyInput { pressKey(Key.DirectionRight) }`),
   not touch.
 
@@ -429,7 +431,7 @@ Labelling rules:
 | Skill says | We do | Why |
 | --- | --- | --- |
 | Compose Preview Screenshot Testing | Roborazzi on Robolectric | TV focus states are captured after D-pad key events; preview-based screenshots can't drive focus |
-| `CardDefaults.scale(focusedScale = 1.1f)` and standard TV focus | Velvet `FocusStyle` (scale + glow, no border) on top of tv-material `Card`/`Surface` | The owner's design: no focus borders, focus as light |
+| `CardDefaults.scale(focusedScale = 1.1f)` and standard TV focus | Velvet's one focus (ADR 0020: 1.06 or 1.08, a ring in the accent, the title's colour) drawn by the design system over tv-material's `Surface` | The owner's design: the accent marks focus, the title lends the tint |
 | No `AndroidView` in Compose screens | Allowed only inside `:core:playback`, for libmpv's `SurfaceView` (phase 4) | libmpv renders to a `SurfaceView`; features still see only Compose |
 
 ## Definition of done
