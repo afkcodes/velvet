@@ -133,19 +133,29 @@ class DetailPhoneHanjiScreenshotTest : PhoneScreenshotTest() {
         capture("phone-hanji-title-paper-azure", window())
     }
 
-    /** At 200 %, Start over takes its own line under what is left. */
+    /**
+     * At 200 %, from Play down: Start over takes its own line under what is left, and Play picks reflows, the count
+     * under its words.
+     */
     @Test
     @Config(fontScale = 2f)
     fun movieOnInkAtFont200() {
-        show(DetailSamples.movieResuming, Paper.Ink, Accent.Scarlet)
+        showFromPlay(DetailSamples.movieResuming, Paper.Ink, Accent.Scarlet)
         capture("phone-hanji-title-ink-scarlet-font-200", window())
     }
 
     @Test
     @Config(fontScale = 2f)
     fun movieOnPaperAtFont200() {
-        show(DetailSamples.movieResuming, Paper.Paper, Accent.Azure)
+        showFromPlay(DetailSamples.movieResuming, Paper.Paper, Accent.Azure)
         capture("phone-hanji-title-paper-azure-font-200", window())
+    }
+
+    private fun showFromPlay(state: DetailUiState, paper: Paper, accent: Accent) {
+        show(state, paper, accent)
+        compose.onNodeWithTag("detail:list").performScrollToKey("actions")
+        compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
+        compose.waitForIdle()
     }
 
     @Test

@@ -3,8 +3,6 @@ package codes.afk.velvet.feature.detail
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
@@ -14,8 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -25,7 +21,6 @@ import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.feature.detail.preview.DetailSamples
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -155,10 +150,10 @@ class DetailPhoneResumeLineTest : ScreenshotTest() {
     private fun laidOutWhole(left: String): Placement {
         val words = hasText(left)
         val start = hasTestTag("btn:start-over")
-        assertWhole(words)
-        assertWhole(start)
-        val wordsAt = bounds(words)
-        val startAt = bounds(start)
+        compose.assertLaidOutWhole(words)
+        compose.assertLaidOutWhole(start)
+        val wordsAt = compose.boundsOf(words)
+        val startAt = compose.boundsOf(start)
         val page = compose.onNodeWithTag("detail:list").getBoundsInRoot()
         val play = compose.onNodeWithTag("btn:play").getBoundsInRoot()
         val picks = compose.onNodeWithTag("btn:sources").getBoundsInRoot()
@@ -176,29 +171,6 @@ class DetailPhoneResumeLineTest : ScreenshotTest() {
             assertEquals("at their start", wordsAt.left.value, startAt.left.value, EDGE_SLACK)
             Placement.Under
         }
-    }
-
-    private fun bounds(matcher: SemanticsMatcher): DpRect =
-        compose.onNode(matcher, useUnmergedTree = true).getBoundsInRoot()
-
-    /**
-     * Every word of [matcher]'s text is laid out and in its bounds: no line ellipsized, the last ending with the text,
-     * no line wider than the text's layout and none past its foot. (A plain text's result is made at its constraints'
-     * width, so its `didOverflowWidth` is no measure of it.)
-     */
-    private fun assertWhole(matcher: SemanticsMatcher) {
-        val node = compose.onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
-        val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        val layout = layouts.single()
-        val text = layout.layoutInput.text
-        val lines = layout.lineCount
-        repeat(lines) { line ->
-            assertFalse("\"$text\" is ellipsized on line $line", layout.isLineEllipsized(line))
-            assertTrue("\"$text\" is cut on line $line", layout.getLineRight(line) <= layout.size.width + 1f)
-        }
-        assertEquals("all of \"$text\" is laid out", text.length, layout.getLineEnd(lines - 1))
-        assertFalse("\"$text\" runs past its foot", layout.didOverflowHeight)
     }
 
     private companion object {
