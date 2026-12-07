@@ -130,3 +130,22 @@ that too": white on Scarlet was 3.07:1, and the near-black ink was the black the
 - Every label on the fill reads at 4.5:1, body text's floor, so a value or a second line in a lighter weight reads
   too; font weights do not change with focus (that would lay text out again on every focus move). Nothing on the fill
   is dimmed below the label's ink.
+
+## Amendment (2026-12-07): taller segments on the phone, one choice of a few
+
+### Context
+Using the phone, the owner said: "segmentcontrol height is also too less in sheets and other places make it a bit more
+height". The mocks draw Hanji's segmented control 40 dp tall and its small one 32 (the sources sheet, the seasons),
+which left the small one's segments 26 dp tall under a thumb. The player's episodes sheet still used Uta's frost
+segments, and the title page and See all each drew a picker pill of their own.
+
+### Decision
+- On the phone `SegmentedChoice` is 46 dp tall (the page's) and 40 (in a sheet or beside a heading), the chosen one's
+  fill 4 dp in on every side (its radius half its height), 16 or 14 dp beside each word, the words' roles unchanged
+  (13 and 12 semibold). It is laid out at least 48 dp tall, the capsule in its middle, and each segment spans those 48
+  and is at least 48 across, so every segment is a 48 dp target that nothing beside it can take.
+- The TV, where nothing is touched, keeps the TV mocks' 40 and 32 (`tv-series`, `tv-sources`): at 40 the seasons beside
+  "Episodes" stood a quarter taller than the approved mock and pushed the episodes down.
+- One control everywhere: where up to four options do not fit their room (or there are more), the choice is Hanji's
+  `PickerPill`, as tall as the segments it stands for, raising the options on the sheet. The player's and the title
+  page's seasons and See all's genres use it; Uta's `GlassSegments`, its picker pill and `SegmentsSurface` are removed.

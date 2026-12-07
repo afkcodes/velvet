@@ -140,27 +140,6 @@ class ContrastTest {
         }
     }
 
-    @Test
-    fun segmentsWordsPassOnTheirCapsuleOverThePageAndOnASheet() {
-        // The capsule over the page at its darkest stand-in (the solid glass) and on a sheet's glass over Ink: the
-        // words
-        // at rest, the chosen one's, and the counts after both (tertiary at rest, secondary on the chosen one).
-        val sheet = SheetGlass.compositeOver(VelvetColors.page)
-        val capsules =
-            mapOf(
-                "over the page" to (VelvetColors.card to VelvetColors.chromeOn),
-                "on a sheet" to (VelvetColors.chromeInlay.compositeOver(sheet) to VelvetColors.chromeOnGlass),
-            )
-        for ((where, surfaces) in capsules) {
-            val (capsule, lit) = surfaces
-            val chosen = lit.compositeOver(capsule)
-            assertContrast(BODY, VelvetColors.chrome2, capsule, "a segment's words $where")
-            assertContrast(BODY, VelvetColors.fg3, capsule, "a segment's count $where")
-            assertContrast(BODY, VelvetColors.chrome, chosen, "the chosen segment's words $where")
-            assertContrast(BODY, VelvetColors.fg2, chosen, "the chosen segment's count $where")
-        }
-    }
-
     private fun Color.dimmed(brightness: Float = DIMMED): Color =
         Color(red * brightness, green * brightness, blue * brightness, alpha)
 
@@ -172,8 +151,5 @@ class ContrastTest {
         const val DIMMED = 0.42f
         const val LOUPE_DIMMED = 0.62f
         const val DEPTH_DIMMED = 0.70f
-
-        /** A sheet's glass (`GlassStyle.Sheet`): `#161619` at 74 %. */
-        val SheetGlass = Color(0xFF161619).copy(alpha = 0.74f)
     }
 }

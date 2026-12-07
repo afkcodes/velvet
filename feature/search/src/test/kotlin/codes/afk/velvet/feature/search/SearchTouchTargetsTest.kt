@@ -130,12 +130,19 @@ class SearchTouchTargetsTest : PocoScreenshotTest() {
         assertEquals(listOf("retryMissed", "retryMissed"), calls())
     }
 
+    /**
+     * The segments are drawn 46 dp tall and laid out 48, each spanning the whole 48: their bounds are the square, and 1
+     * dp inside its top or its foot, outside the drawing, chooses.
+     */
     @Test
     fun theFilterSegmentsAnswerIn48() {
         show(SearchSamples.foundWithSeries)
-        compose.tapJustInsideTheTarget(segment(SERIES), Edge.Top)
+        val series = segment(SERIES).getBoundsInRoot()
+        assertEquals(48f, (series.bottom - series.top).value, 0.1f)
+        compose.tapAt((series.left + series.right) / 2, series.top + 1.dp)
         segment(SERIES).assertIsSelected()
-        compose.tapJustInsideTheTarget(segment(MOVIES), Edge.Bottom)
+        val movies = segment(MOVIES).getBoundsInRoot()
+        compose.tapAt((movies.left + movies.right) / 2, movies.bottom - 1.dp)
         segment(MOVIES).assertIsSelected()
     }
 

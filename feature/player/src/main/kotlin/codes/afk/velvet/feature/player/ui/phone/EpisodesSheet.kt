@@ -39,11 +39,11 @@ import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
+import codes.afk.velvet.core.designsystem.hanji.PickerSheet
+import codes.afk.velvet.core.designsystem.hanji.SegmentedChoice
+import codes.afk.velvet.core.designsystem.hanji.SegmentsSize
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.phone.GlassSegments
-import codes.afk.velvet.core.designsystem.phone.Segment
-import codes.afk.velvet.core.designsystem.phone.SegmentsSurface
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -86,23 +86,24 @@ private val MetaAbove = 2.dp
 
 /**
  * The head of Episodes in the player (the mock's `pl-episodes`): its name, and at the end of its line the seasons when
- * there are several, as the title page has them: segments while they fit, else the seasons' picker, whose list takes
- * this sheet's place and gives it back.
+ * there are several, as the title page has them: Hanji's small segmented choice while they fit, else the seasons'
+ * picker, whose list takes this sheet's place and gives it back.
  */
 @Composable
 internal fun EpisodesHead(episodes: EpisodesUi, actions: PlayerActions) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         SheetTitle(stringResource(R.string.player_episodes), Modifier.weight(1f))
         if (episodes.seasons.size > 1) {
-            val segments = episodes.seasons.map { Segment(it.toString(), stringResource(R.string.player_season, it)) }
-            // On the sheet, whose own glass is between it and the film: a quiet fill on that glass.
-            GlassSegments(
-                segments.toImmutableList(),
-                episodes.season.toString(),
-                { actions.moments.onSelectSeason(it.toInt()) },
-                SegmentsSurface.OnGlass,
-                stringResource(R.string.player_seasons),
-                Modifier.padding(end = SeasonsEnd),
+            val seasons = episodes.seasons
+            val labels = seasons.map { stringResource(R.string.player_season, it) }.toImmutableList()
+            val picker = PickerSheet(stringResource(R.string.player_seasons))
+            SegmentedChoice(
+                labels,
+                chosen = seasons.indexOf(episodes.season).coerceAtLeast(0),
+                onChoose = { actions.moments.onSelectSeason(seasons[it]) },
+                modifier = Modifier.padding(end = SeasonsEnd),
+                size = SegmentsSize.Small,
+                orPicker = picker,
             )
         }
     }
