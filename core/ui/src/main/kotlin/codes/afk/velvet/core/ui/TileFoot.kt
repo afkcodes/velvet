@@ -10,20 +10,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 // `.vv-tile .logo`: centred at the foot, 10 dp in from the sides and 12 up from the foot, at most 34 tall.
@@ -43,7 +34,7 @@ private const val NAME_LINES = 3
 @Composable
 internal fun TileFoot(art: TitleArt, width: Dp, modifier: Modifier = Modifier, shadedPicture: Painter? = null) {
     val words = VelvetTheme.colors.onScrim
-    Box(modifier.footShade(shadedPicture)) {
+    Box(modifier.footShade(TileShade, shadedPicture)) {
         val logo = art.logo
         if (art.background != null && logo != null) {
             TileLogo(logo, art.name, width - LogoSide * 2)
@@ -73,39 +64,4 @@ private fun BoxScope.TileLogo(logo: String, name: String, width: Dp) {
             .width(width + CardLogoRoom * 2)
             .height(LogoMaxHeight + CardLogoRoom * 2),
     )
-}
-
-/**
- * The shade at the tile's foot ([TileShade]), so its logo or name reads on any picture: one gradient over its lower
- * part, or, over a [shadedPicture], none once it has come (and until then the same, its corners rounded).
- */
-private fun Modifier.footShade(shadedPicture: Painter?): Modifier = drawWithCache {
-    val top = size.height * (1f - TileShade.share)
-    val shade =
-        Brush.verticalGradient(
-            0f to Color.Transparent,
-            1f to Color.Black.copy(alpha = TileShade.alpha),
-            startY = top,
-            endY = size.height,
-        )
-    if (shadedPicture == null) {
-        onDrawBehind { drawRect(shade, topLeft = Offset(0f, top)) }
-    } else {
-        val corner = CornerRadius(VelvetRadius.sm.toPx())
-        val foot =
-            Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        0f,
-                        top,
-                        size.width,
-                        size.height,
-                        bottomRightCornerRadius = corner,
-                        bottomLeftCornerRadius = corner,
-                    )
-                )
-            }
-        // Read while drawing: the picture coming takes the shade away, and composes nothing.
-        onDrawBehind { if (!shadedPicture.intrinsicSize.isSpecified) drawPath(foot, shade) }
-    }
 }

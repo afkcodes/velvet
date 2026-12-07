@@ -10,11 +10,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
@@ -22,7 +24,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 
 /** The art's shadow on the light paper (`--vv-art-shadow` there: `0 6px 14px rgba(0,0,0,.14)`). */
 private const val PAPER_SHADOW_ALPHA = 0.14f
-private val Rim = 1.dp
+/** The art's hairline (`.vv-art::after`): this wide, in the scheme's `line`. */
+public val ArtHairline: Dp = 1.dp
 
 /**
  * Hanji's art (`.vv-art`) on a box, in [colors]: radius 12, the ground's second surface under a picture still on its
@@ -67,35 +70,40 @@ private class ArtCornersNode : Modifier.Node(), DrawModifierNode {
 }
 
 /**
- * Hanji's art on a TV card, drawn with no clip: a TV card's [picture] comes cut to the art's corners where it is
- * decoded (`rememberCardArtwork`), and whatever stands on it keeps inside them, because a clip per card, every frame,
- * is the costliest thing a television's GPU does on a screen of cards. The ground is drawn at the art's corners only
- * while [picture] has nothing to show (it has no size yet), so a card whose picture has come paints its pixels once;
- * the hairline is over what the box holds, and on the light paper the shadow under it, as [art].
+ * Hanji's art on a TV card, drawn with no clip: a TV card's [picture] comes cut to the art's corners, with its hairline
+ * in it, where it is decoded (`rememberCardArtwork`), and whatever stands on it keeps inside those corners, because a
+ * clip per card, every frame, is the costliest thing a television's GPU does on a screen of cards. While [picture] has
+ * nothing to show (it has no size yet) the card draws the ground at the art's corners and the hairline over what the
+ * box holds itself; once it has come, the card paints its pixels once, in one draw. On the light paper the shadow is
+ * under it, as [art].
  */
 public fun Modifier.cardArt(colors: VelvetColorScheme, picture: Painter): Modifier =
-    this then
-        ArtShadowElement(colors.isDark) then
-        CardGroundElement(colors.surface2, picture) then
-        ArtRimElement(colors.line)
+    this then ArtShadowElement(colors.isDark) then CardGroundElement(colors.surface2, colors.line, picture)
 
-private data class CardGroundElement(val ground: Color, val picture: Painter) : ModifierNodeElement<CardGroundNode>() {
-    override fun create() = CardGroundNode(ground, picture)
+private data class CardGroundElement(val ground: Color, val line: Color, val picture: Painter) :
+    ModifierNodeElement<CardGroundNode>() {
+    override fun create() = CardGroundNode(ground, line, picture)
 
     override fun update(node: CardGroundNode) {
         node.ground = ground
+        node.line = line
         node.picture = picture
     }
 }
 
-private class CardGroundNode(var ground: Color, var picture: Painter) : Modifier.Node(), DrawModifierNode {
+private class CardGroundNode(var ground: Color, var line: Color, var picture: Painter) :
+    Modifier.Node(), DrawModifierNode {
+    private var stroke: Stroke? = null
+
     override fun ContentDrawScope.draw() {
         // Read while drawing: the picture arriving redraws the card, and composes nothing.
-        if (!picture.intrinsicSize.isSpecified) {
-            drawRoundRect(ground, cornerRadius = CornerRadius(VelvetRadius.sm.toPx()))
-        }
+        val missing = !picture.intrinsicSize.isSpecified
+        if (missing) drawRoundRect(ground, cornerRadius = CornerRadius(VelvetRadius.sm.toPx()))
         drawContent()
+        if (missing) drawHairline(line, stroke?.takeIf { it.width == ArtHairline.toPx() } ?: newStroke())
     }
+
+    private fun ContentDrawScope.newStroke(): Stroke = Stroke(ArtHairline.toPx()).also { stroke = it }
 }
 
 /** The art's ground under what the box holds: the second surface, where a picture is still on its way. */
@@ -149,14 +157,19 @@ private class ArtRimNode(var line: Color) : Modifier.Node(), DrawModifierNode {
 
     override fun ContentDrawScope.draw() {
         drawContent()
-        val width = Rim.toPx()
-        val rim = stroke?.takeIf { it.width == width } ?: Stroke(width).also { stroke = it }
-        drawRoundRect(
-            line,
-            topLeft = Offset(width / 2f, width / 2f),
-            size = Size(size.width - width, size.height - width),
-            cornerRadius = CornerRadius(VelvetRadius.sm.toPx() - width / 2f),
-            style = rim,
-        )
+        val width = ArtHairline.toPx()
+        drawHairline(line, stroke?.takeIf { it.width == width } ?: Stroke(width).also { stroke = it })
     }
+}
+
+/** The art's hairline, [rim] wide, just inside the box's corners. */
+private fun DrawScope.drawHairline(line: Color, rim: Stroke) {
+    val width = rim.width
+    drawRoundRect(
+        line,
+        topLeft = Offset(width / 2f, width / 2f),
+        size = Size(size.width - width, size.height - width),
+        cornerRadius = CornerRadius(VelvetRadius.sm.toPx() - width / 2f),
+        style = rim,
+    )
 }
