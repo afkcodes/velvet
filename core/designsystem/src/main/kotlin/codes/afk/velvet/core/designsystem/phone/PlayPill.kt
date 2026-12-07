@@ -2,7 +2,6 @@ package codes.afk.velvet.core.designsystem.phone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
@@ -21,8 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
-import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
@@ -30,12 +27,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
-private val PillHeight = 48.dp
-private val PillMinWidth = 156.dp
-private val PillStart = 22.dp
-private val PillEnd = 26.dp
 private val PillGap = 8.dp
-private val PillGlyph = 22.dp
 
 /** The play triangle sits 2 dp into its own box's left margin, so the glyph and the word look centred together. */
 private val GlyphPull = 2.dp
@@ -43,24 +35,6 @@ private const val SHADOW_ALPHA = .45f
 
 /** The spinner stands for the 22 dp glyph at 18: the glyph's triangle is drawn inside its box with that margin. */
 private val SpinnerInset = 2.dp
-
-/**
- * Where the white button would be when there is nothing to start: the same pill in frost, quiet ([text] in the chrome
- * at 52 %), taking no press. [backdrop] is what it frosts.
- */
-@Composable
-public fun QuietPill(text: String, backdrop: Backdrop?, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .height(PillHeight)
-            .defaultMinSize(minWidth = PillMinWidth)
-            .frostGlass(backdrop)
-            .padding(horizontal = PillEnd),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(text, style = VelvetTheme.typography.button, color = { VelvetColors.chrome2 })
-    }
-}
 
 /**
  * How big a [PlayPill] is: [Hero] (`.pillplay`: 48 tall, at least 156 wide, 22 and 26 dp in, a 22 dp glyph, 16 bold),

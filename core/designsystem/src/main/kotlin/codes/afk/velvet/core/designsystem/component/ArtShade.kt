@@ -8,10 +8,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
@@ -34,17 +36,21 @@ public enum class ShadeEdge {
  */
 @Immutable public data class ShadeStop(val position: Float, val alpha: Float)
 
-/** One shade over key art: a gradient of the page colour from [edge] through [stops] (see [artShades]). */
-@Immutable public data class Shade(val edge: ShadeEdge, val stops: List<ShadeStop>)
+/**
+ * One shade over key art: a gradient from [edge] through [stops] (see [artShades]), of the ground it fades the art
+ * into, or of its own [color] where it has one (Hanji's top shade on a phone hero is black, `--scrim`, on every paper).
+ */
+@Immutable
+public data class Shade(val edge: ShadeEdge, val stops: List<ShadeStop>, val color: Color = Color.Unspecified)
 
 /** The one shade from [edge] through [stops]: [artShades] with a single [Shade]. */
 public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier = artShades(Shade(edge, stops))
 
 /**
- * The dark shades over key art (over a picture, gradients of the page colour, never glass): each a linear gradient in
- * [VelvetColors.page] from its edge through its stops in order of position, drawn over whatever this element holds, so
- * they go on the art's own box or on an empty box laid over the art alike. Text sits only where the shades are darkest,
- * and is drawn after them. The soft focus under them is [HeroArt]'s.
+ * The dark shades over key art (over a picture, gradients of the page colour, never glass): each a linear gradient of
+ * [ground] (the paper's `bg` the art fades into; Uta's page until every screen passes its own) from its edge through
+ * its stops in order of position, drawn over whatever this element holds, so they go on the art's own box or on an
+ * empty box laid over the art alike. Text sits only where the shades are darkest, and is drawn after them.
  *
  * However many there are, they are painted as one: one paint whose shader lays each gradient over the ones before it
  * (what drawing them one over another gives), over only the part of the box that some shade darkens. A GPU that fills
@@ -55,26 +61,29 @@ public fun Modifier.artShade(edge: ShadeEdge, stops: List<ShadeStop>): Modifier 
  * They are all that blends the art into the page and keeps words over the art readable wherever there is no blur (below
  * Android 12): drawn under the picture, they would leave its edge hard and the words on the bare art.
  */
-public fun Modifier.artShades(vararg shades: Shade): Modifier = this then ArtShadesElement(shades.toList())
+public fun Modifier.artShades(vararg shades: Shade, ground: Color = VelvetColors.page): Modifier =
+    this then ArtShadesElement(shades.toList(), ground)
 
-private data class ArtShadesElement(val shades: List<Shade>) : ModifierNodeElement<ArtShadesNode>() {
-    override fun create() = ArtShadesNode(shades)
+private data class ArtShadesElement(val shades: List<Shade>, val ground: Color) : ModifierNodeElement<ArtShadesNode>() {
+    override fun create() = ArtShadesNode(shades, ground)
 
-    override fun update(node: ArtShadesNode) = node.update(shades)
+    override fun update(node: ArtShadesNode) = node.update(shades, ground)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "artShades"
     }
 }
 
-private class ArtShadesNode(private var shades: List<Shade>) : Modifier.Node(), DrawModifierNode {
+private class ArtShadesNode(private var shades: List<Shade>, private var ground: Color) :
+    Modifier.Node(), DrawModifierNode {
     private var builtFor = Size.Unspecified
     private var brush: Brush? = null
     private var areas: List<Rect> = emptyList()
 
-    fun update(shades: List<Shade>) {
-        if (shades == this.shades) return
+    fun update(shades: List<Shade>, ground: Color) {
+        if (shades == this.shades && ground == this.ground) return
         this.shades = shades
+        this.ground = ground
         builtFor = Size.Unspecified
         invalidateDraw()
     }
@@ -83,7 +92,7 @@ private class ArtShadesNode(private var shades: List<Shade>) : Modifier.Node(), 
         drawContent()
         if (size.isEmpty() || shades.isEmpty()) return
         if (size != builtFor) {
-            brush = ShaderBrush(shadeShader(shades, size))
+            brush = ShaderBrush(shadeShader(shades, size, ground))
             areas = shadedAreas(shades, size)
             builtFor = size
         }
@@ -92,21 +101,27 @@ private class ArtShadesNode(private var shades: List<Shade>) : Modifier.Node(), 
     }
 }
 
-/** [shades] as one shader for a box of [size]: each gradient laid over the ones before it, the first lowest. */
-internal fun shadeShader(shades: List<Shade>, size: Size): Shader =
-    shades.map { it.gradient(size) }.reduce { under, over -> ComposeShader(under, over, PorterDuff.Mode.SRC_OVER) }
+/**
+ * [shades] as one shader for a box of [size], each in its own colour or [ground]: each gradient laid over the ones
+ * before it, the first lowest.
+ */
+internal fun shadeShader(shades: List<Shade>, size: Size, ground: Color = VelvetColors.page): Shader =
+    shades
+        .map { it.gradient(size, ground) }
+        .reduce { under, over -> ComposeShader(under, over, PorterDuff.Mode.SRC_OVER) }
 
-private fun Shade.gradient(size: Size): Shader {
+private fun Shade.gradient(size: Size, ground: Color): Shader {
     val (from, to) =
         when (edge) {
             ShadeEdge.Top -> Offset.Zero to Offset(0f, size.height)
             ShadeEdge.Bottom -> Offset(0f, size.height) to Offset.Zero
             ShadeEdge.Left -> Offset.Zero to Offset(size.width, 0f)
         }
+    val ink = if (color.isSpecified) color else ground
     return LinearGradientShader(
         from = from,
         to = to,
-        colors = stops.map { VelvetColors.page.copy(alpha = it.alpha) },
+        colors = stops.map { ink.copy(alpha = it.alpha) },
         colorStops = stops.map { it.position },
     )
 }

@@ -7,6 +7,7 @@ import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.ui.FileSize
 import codes.afk.velvet.core.ui.sources.SourceCard
+import codes.afk.velvet.core.ui.sources.SourceClip
 import codes.afk.velvet.core.ui.sources.SourceFilter
 import codes.afk.velvet.core.ui.sources.SourceFilterUi
 import codes.afk.velvet.core.ui.sources.SourceRowUi
@@ -96,6 +97,8 @@ internal object DetailSamples {
                         "9.8",
                         "The.Long.Shore.2024.1080p.MA.WEB-DL.DDP5.1.Atmos.H.264",
                         SourceStatus.Ready,
+                        // A fake, flagged as the mocks flag it.
+                        clip = SourceClip(episode = false, length = "2:00"),
                     ),
                     row(
                         "b/0",
@@ -183,9 +186,10 @@ internal object DetailSamples {
         size: String,
         name: String,
         status: SourceStatus,
-        via: String = "RealDebrid",
+        via: String = "TorBox",
         pick: Boolean = false,
         stall: SourceStall? = null,
+        clip: SourceClip? = null,
     ) =
         SourceRowUi(
             key,
@@ -196,6 +200,10 @@ internal object DetailSamples {
             via,
             SourceCard.PlayPicks.takeIf { pick },
             stall,
+            clip,
+            // What Play picks says what it is in a line, as the title page shows it.
+            pickLine = if (pick) persistentListOf("2160p", "Dolby Vision", "Atmos") else persistentListOf(),
+            made = "REMUX".takeIf { pick },
         )
 
     val movie =
@@ -241,6 +249,7 @@ internal object DetailSamples {
         )
 
     private val airDates = listOf("Jan 17", "Jan 24", "Jan 31", "Feb 7", "Feb 14", "Feb 21")
+    private val aired = listOf("17 Jan 2025", "24 Jan 2025", "31 Jan 2025", "7 Feb 2025", "14 Feb 2025", "21 Feb 2025")
 
     private val episodeNames =
         listOf("Night Shift", "The Second Edition", "Who Is Calling?", "Deadline", "Off the Record", "Late Wire")
@@ -263,6 +272,7 @@ internal object DetailSamples {
                             else -> EpisodeProgress.Unwatched
                         },
                     isOut = true,
+                    aired = aired[i],
                 )
             }
             .toImmutableList()
@@ -280,7 +290,14 @@ internal object DetailSamples {
                     rating = "8.6",
                     facts = persistentListOf("2022", "2 seasons", "Mystery"),
                 ),
-            play = PlayUi("tt9100:2:3", "Resume", line = "S2, E3 · 31 min left", progress = .37f),
+            play =
+                PlayUi(
+                    "tt9100:2:3",
+                    "Resume",
+                    line = "Who Is Calling? · 31 min left",
+                    progress = .37f,
+                    episode = "S2 · E3",
+                ),
             about =
                 AboutUi(
                     overview =
@@ -316,6 +333,18 @@ internal object DetailSamples {
 
     /** The film on a connection that can't carry its remux (see [foundOnSlowConnection]). */
     val slowConnection = movie.copy(sources = SourcesUi("The Long Shore", foundOnSlowConnection))
+
+    /** The film part-watched, as the phone title mock shows it: Resume, how far in, and Start over in "⋯". */
+    val movieResuming =
+        movie.copy(
+            play = PlayUi("tt9000", "Resume", line = "1 h 12 min left", progress = .57f),
+            menu =
+                persistentListOf(
+                    TitleAction.WatchTrailer("aaaaaaaaaaa"),
+                    TitleAction.StartOver("tt9000"),
+                    TitleAction.MarkWatched(persistentListOf("tt9000")),
+                ),
+        )
 
     /** Play looking for a release, past the eight seconds after which it says so. */
     val stillLooking = movie.copy(play = movie.play?.copy(status = PlayStatus.Finding(slow = true)))

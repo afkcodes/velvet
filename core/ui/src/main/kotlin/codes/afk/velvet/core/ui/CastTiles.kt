@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,19 +33,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.hanji.TvFocusCircle
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
-import codes.afk.velvet.core.designsystem.phone.Placeholder
 import codes.afk.velvet.core.designsystem.phone.pressable
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
 import codes.afk.velvet.core.model.CastMember
 import kotlinx.coroutines.launch
 
-// No mock has a cast row: the picture is a circle, as an artist's is in Uta, and the words are the grid tiles' own.
+// No mock has a cast row: the picture is a circle, the name under it a card's title and the character its line.
 private val TileWidth = 92.dp
 private val TilePhoto = 76.dp
 private val TvTileWidth = 116.dp
@@ -61,11 +60,11 @@ private const val GLYPH_SHARE = .42f
 public fun PersonPhoto(photo: String?, size: Dp, modifier: Modifier = Modifier, arrives: Boolean = false) {
     val picture = rememberAsyncArtwork(photo, size, size, arrives = arrives)
     Box(
-        modifier.size(size).clip(VelvetShapes.circle).background(VelvetColors.card),
+        modifier.size(size).clip(VelvetShapes.circle).background(VelvetTheme.colors.surface),
         contentAlignment = Alignment.Center,
     ) {
         if (photo == null || picture.isMissing()) {
-            VelvetIcon(VelvetGlyph.Person, null, Modifier.size(size * GLYPH_SHARE), tint = VelvetColors.fg3)
+            VelvetIcon(VelvetGlyph.Person, null, Modifier.size(size * GLYPH_SHARE), tint = VelvetTheme.colors.fgDim)
         }
         Image(
             picture,
@@ -97,12 +96,12 @@ public fun PhoneCastTile(member: CastMember, onClick: () -> Unit, modifier: Modi
 @Composable
 public fun PhoneCastPlaceholder(modifier: Modifier = Modifier) {
     Column(modifier.width(tileWidth()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Placeholder(Modifier.size(TilePhoto), VelvetShapes.circle)
-        BasicText("", Modifier.padding(top = WordsTop), style = VelvetTheme.typography.gridTitle, minLines = WORD_LINES)
+        Spacer(Modifier.size(TilePhoto).background(VelvetTheme.colors.surface, VelvetShapes.circle))
+        BasicText("", Modifier.padding(top = WordsTop), style = VelvetTheme.type.cardTitle, minLines = WORD_LINES)
     }
 }
 
-/** Someone in the cast on TV: the circle takes focus, grows and casts its shadow. OK calls [onClick]. */
+/** Someone in the cast on TV: the circle takes focus, grows and takes the accent's ring. OK calls [onClick]. */
 @Composable
 public fun TvCastTile(member: CastMember, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // The circle alone takes focus, so the page is asked to show the words under it too.
@@ -116,7 +115,7 @@ public fun TvCastTile(member: CastMember, onClick: () -> Unit, modifier: Modifie
             .semantics { contentDescription = member.spoken },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TvLiftSurface(onClick, VelvetShapes.circle) { PersonPhoto(member.photo, TvTilePhoto) }
+        TvFocusCircle(onClick) { PersonPhoto(member.photo, TvTilePhoto) }
         CastWords(member, TvTileWidth, Modifier.clearAndSetSemantics {})
     }
 }
@@ -135,25 +134,30 @@ private val CastMember.spoken: String
  */
 @Composable
 private fun CastWords(member: CastMember, width: Dp, modifier: Modifier = Modifier) {
-    val typography = VelvetTheme.typography
+    val type = VelvetTheme.type
+    val colors = VelvetTheme.colors
     val measurer = rememberTextMeasurer()
     val line = with(LocalDensity.current) { width.toPx() }
     val words =
-        remember(member, typography, measurer, line) {
+        remember(member, type, colors, measurer, line) {
             fun fitted(text: String, style: TextStyle) =
                 text.wholeWords(line) { measurer.measure(it, style, softWrap = false).size.width.toFloat() }
             buildAnnotatedString {
-                append(fitted(member.name, typography.gridTitle))
+                append(fitted(member.name, type.cardTitle))
                 member.character?.let { character ->
                     append('\n')
-                    withStyle(typography.gridMeta.toSpanStyle()) { append(fitted(character, typography.gridMeta)) }
+                    withStyle(type.sub.toSpanStyle().copy(color = colors.fgDim)) {
+                        append(fitted(character, type.sub))
+                    }
                 }
             }
         }
+    val style = remember(type) { type.cardTitle.copy(textAlign = TextAlign.Center) }
     BasicText(
         words,
         modifier.padding(top = WordsTop).fillMaxWidth(),
-        style = typography.gridTitle.copy(textAlign = TextAlign.Center),
+        style = style,
+        color = { colors.fg },
         minLines = WORD_LINES,
         maxLines = WORD_LINES,
         overflow = TextOverflow.Ellipsis,

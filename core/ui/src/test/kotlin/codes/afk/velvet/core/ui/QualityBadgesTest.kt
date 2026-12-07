@@ -3,6 +3,7 @@ package codes.afk.velvet.core.ui
 import codes.afk.velvet.core.model.AudioFormat
 import codes.afk.velvet.core.model.DynamicRange
 import codes.afk.velvet.core.model.QualitySummary
+import codes.afk.velvet.core.model.ReleaseSource
 import codes.afk.velvet.core.model.Resolution
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -61,5 +62,14 @@ class QualityBadgesTest {
         assertEquals(FileSize("372", "MB"), fileSizeOf(372_000_000))
         assertNull(fileSizeOf(null))
         assertNull(fileSizeOf(0))
+    }
+
+    @Test
+    fun `a release's line says its resolution by its lines, then its range and its sound, and how it was made`() {
+        val remux = QualitySummary(Resolution.Uhd, DynamicRange.DolbyVision, AudioFormat.Atmos, captions = false)
+
+        assertEquals(listOf("2160p", "Dolby Vision", "Atmos"), releaseLine(remux))
+        assertEquals(listOf("720p"), releaseLine(QualitySummary(Resolution.Hd, null, null, captions = true)))
+        assertEquals(listOf("REMUX", "BluRay", "WEB-DL", "WEBRip"), ReleaseSource.entries.map { it.label })
     }
 }

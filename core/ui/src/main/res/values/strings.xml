@@ -27,12 +27,11 @@
     </plurals>
     <string name="sources_nobody_has_it">No add-on has this yet</string>
     <string name="sources_try_again">Try again</string>
-    <!-- The heading of the resolutions where they are a picker. -->
-    <string name="sources_resolution">Resolution</string>
     <string name="sources_play_picks">Play picks this</string>
     <string name="sources_playing_now">Playing now</string>
-    <string name="sources_ready">Ready to play</string>
-    <string name="sources_not_cached">Not cached, starts slower</string>
+    <!-- A release's status pill (Hanji's Status): a service has the file, or must fetch it first. -->
+    <string name="sources_ready">Ready</string>
+    <string name="sources_not_cached">Downloads first</string>
     <string name="sources_from">From %1$s</string>
     <!-- A release the connection can't carry: %1$d is the megabits a second it needs, %2$d what the connection gives. -->
     <string name="sources_may_stall">May stall: needs about %1$d Mb/s, this connection gives about %2$d</string>

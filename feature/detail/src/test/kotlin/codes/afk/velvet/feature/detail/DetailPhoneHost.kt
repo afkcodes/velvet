@@ -16,7 +16,9 @@ import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.core.ui.TopDestination
@@ -43,12 +45,14 @@ internal fun DetailPhoneHost(
     cover: String? = null,
     openSources: Boolean = false,
     seeAll: Boolean = false,
+    paper: Paper = Paper.Ink,
+    accent: Accent = Accent.Scarlet,
     onSheet: (SheetState) -> Unit = {},
 ) {
     val sheet = rememberSheetState()
     onSheet(sheet)
     DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(PocoInsets)) {
-        VelvetTheme(FormFactor.Phone) {
+        VelvetTheme(FormFactor.Phone, paper, accent) {
             val pages = rememberBackdrop()
             CompositionLocalProvider(LocalSheet provides sheet) {
                 Box(Modifier.fillMaxSize()) {

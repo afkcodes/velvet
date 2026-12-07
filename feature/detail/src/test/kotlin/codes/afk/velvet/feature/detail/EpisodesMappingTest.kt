@@ -96,8 +96,17 @@ class EpisodesMappingTest {
 
         assertEquals("Episode 4", shown.title)
         assertEquals("49 min", shown.meta)
+        assertNull(shown.aired)
         assertNull(shown.overview)
         assertTrue(shown.isOut)
+    }
+
+    @Test
+    fun `a TV card says the day an episode came out with its year, as the series mock does`() {
+        val first = episodes(chosen = 2).episodes.first()
+
+        assertEquals("23 Oct 2026", first.aired)
+        assertEquals("9 Dec 2024", airedOf(Instant.parse("2024-12-09T05:00:00Z")))
     }
 
     @Test

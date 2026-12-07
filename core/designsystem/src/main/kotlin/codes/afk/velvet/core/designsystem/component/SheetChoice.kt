@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -40,17 +39,16 @@ import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.Swatch
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.phone.rowPress
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * One choice of a setting on its sheet (the mock's `.pick`): its [label], a [tag] beside it when it has one
- * ("Default"), what it means under it ([meaning]), how many it holds at the row's end ([value]: "8 episodes", "3"), and
- * the tick when it is the one [selected]. A null [onClick] is a line only to be read (a licence): it is not pressed,
- * has no radio role and lowers nothing. A choice of a colour shows it as a [swatch] before its label, as the row that
- * opened the sheet does. A service's own [mark] stands under its notice, where its terms ask for one.
+ * One choice of a setting on its sheet: its [label], a [tag] beside it when it has one ("Default"), what it means under
+ * it ([meaning]), how many it holds at the row's end ([value]: "8 episodes", "3"), and the tick when it is the one
+ * [selected]. A null [onClick] is a line only to be read (a licence): it is not pressed, has no radio role and lowers
+ * nothing. A choice of a colour shows it as a [swatch] before its label, as the row that opened the sheet does. A
+ * service's own [mark] stands under its notice, where its terms ask for one.
  */
 @Immutable
 public class SheetChoice(
@@ -65,15 +63,15 @@ public class SheetChoice(
 )
 
 /**
- * A setting's name at the head of its sheet, set as a section's, and what it does under it ([line]): the mock's
- * `.sheet2 h3` and `.sub`. At the head of a sheet shown in the place of the one it was opened from, the way [back] to
- * it (the sheet's own, [SheetContent.back]) stands before the name: a 36 dp circle over the rows' glyphs, the name then
- * as far in as the rows' words.
+ * A sheet's name at its head and what it shows or does under it ([line]): Hanji's `.sh-title` (22/26 bold) and
+ * `.sh-sub` (13/18, dim). At the head of a sheet shown in the place of the one it was opened from, the way [back] to it
+ * (the sheet's own, [SheetContent.back]) stands before the name: a 36 dp circle over the rows' glyphs, the name then as
+ * far in as the rows' words.
  */
 @Composable
 public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String? = null, back: SheetBack? = null) {
-    val type = VelvetTheme.typography
-
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
     Row(
         modifier
             .fillMaxWidth()
@@ -86,36 +84,44 @@ public fun SheetTitle(title: String, modifier: Modifier = Modifier, line: String
             Spacer(Modifier.width(SheetDims.BackTitleGap))
         }
         Column(Modifier.weight(1f)) {
-            BasicText(title, style = type.sectionTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(
+                title,
+                style = type.title,
+                color = { colors.fg },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             line?.let {
                 BasicText(
                     it,
-                    Modifier.padding(top = SheetDims.TitleGap),
-                    style = type.sheetExplainer.copy(color = SheetInk.quiet),
+                    Modifier.padding(top = SheetDims.TitleGap).testTag("sheet:line"),
+                    style = type.caption,
+                    color = { colors.fgDim },
                 )
             }
         }
     }
 }
 
-/** The way back: the heading's round button (`VelvetColors.line`) with the left chevron, as the pages' Back has it. */
+/** The way back: a 36 dp circle of the ink at 8 % (Hanji's secondary) with the left chevron. */
 @Composable
 private fun SheetBackButton(back: SheetBack) {
+    val colors = VelvetTheme.colors
     Box(
         Modifier.pressable(back.onClick, contentDescription = back.label)
             .size(SheetDims.BackSize)
-            .background(VelvetColors.line, VelvetShapes.circle)
+            .background(colors.secondary, VelvetShapes.circle)
             .testTag("sheet:back"),
         contentAlignment = Alignment.Center,
     ) {
-        VelvetIcon(VelvetGlyph.ChevronLeft, null, Modifier.size(SheetDims.BackGlyph), tint = VelvetColors.chrome)
+        VelvetIcon(VelvetGlyph.ChevronLeft, null, Modifier.size(SheetDims.BackGlyph), tint = colors.fg)
     }
 }
 
 /**
- * A setting's choices on its sheet, straight on its glass as a sheet's actions are (`.pick`), and the sheet's foot
- * under them. Choosing one calls it and lowers the sheet. More than the sheet holds (a catalog's genres, a language)
- * scroll, and open with the [SheetChoice.selected] one in the middle of the view.
+ * A setting's choices on its sheet, straight on it as a sheet's actions are, and the sheet's foot under them. Choosing
+ * one calls it and lowers the sheet. More than the sheet holds (a catalog's genres, a language) scroll, and open with
+ * the [SheetChoice.selected] one in the middle of the view.
  */
 @Composable
 public fun SheetChoices(choices: ImmutableList<SheetChoice>, modifier: Modifier = Modifier) {
@@ -176,12 +182,12 @@ private fun ChoiceGroup(
 
 @Composable
 private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val type = VelvetTheme.typography
+    val colors = VelvetTheme.colors
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = SheetDims.PickMinHeight)
-            .then(if (ruled) Modifier.sheetRule(SheetDims.RowSide) else Modifier)
+            .then(if (ruled) Modifier.sheetRule(SheetDims.RowSide, colors.line) else Modifier)
             .then(
                 if (onClick == null) Modifier
                 else
@@ -195,15 +201,10 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChoiceWords(choice, Modifier.weight(1f))
-        choice.value?.let { BasicText(it, style = type.sheetValue.copy(color = SheetInk.quiet), maxLines = 1) }
+        choice.value?.let { BasicText(it, style = VelvetTheme.type.sub, color = { colors.fgDim }, maxLines = 1) }
         if (choice.selected) {
-            VelvetIcon(
-                VelvetGlyph.Check,
-                null,
-                Modifier.size(SheetDims.PickTick),
-                active = true,
-                tint = VelvetColors.fg,
-            )
+            // What is chosen is marked in the accent (ADR 0020).
+            VelvetIcon(VelvetGlyph.Check, null, Modifier.size(SheetDims.PickTick), active = true, tint = colors.accent)
         } else if (choice.value != null) {
             // The tick's place, so the values stand in one column whichever row is chosen.
             Spacer(Modifier.size(SheetDims.PickTick))
@@ -211,32 +212,36 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
     }
 }
 
-/** A choice's name with its tag, what it means, and a service's mark. */
+/** A choice's name, semibold when chosen, with its tag, what it means, and a service's mark. */
 @Composable
 private fun ChoiceWords(choice: SheetChoice, modifier: Modifier = Modifier) {
-    val type = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
+    val label =
+        remember(type, choice.selected) { if (choice.selected) type.body.copy(fontWeight = Chosen) else type.body }
     Column(modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(SheetDims.TagGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val label =
-                if (choice.selected) type.sheetAction.copy(fontWeight = FontWeight.SemiBold) else type.sheetAction
             choice.swatch?.let { Swatch(it) }
             // A name is read whole: it wraps onto more lines, and leaves the tag its place beside it.
-            BasicText(choice.label, Modifier.weight(1f, fill = false), style = label)
+            BasicText(choice.label, Modifier.weight(1f, fill = false), style = label, color = { colors.fg })
             choice.tag?.let { ChoiceTag(it) }
         }
         choice.meaning?.let {
             BasicText(
                 it,
                 Modifier.padding(top = SheetDims.PickMeaningGap),
-                style = type.rowDetail.copy(color = SheetInk.quiet),
+                style = type.sub,
+                color = { colors.fgDim },
             )
         }
         choice.mark?.let { Box(Modifier.padding(top = SheetDims.PickMarkGap)) { it() } }
     }
 }
+
+private val Chosen = FontWeight.SemiBold
 
 /** Where the ticked choice stands in the scrolled list, once it and the sheet's view are measured. */
 private class SelectedPlace {
@@ -259,14 +264,16 @@ private class SelectedPlace {
     fun centred(): Int = (top + height / 2 - viewport / 2).coerceAtLeast(0)
 }
 
-/** `.pick b em`: a word beside a choice's name ("Default"), on a capsule of the chrome as tall as its 18 dp line. */
+/** A word beside a choice's name ("Default"), on a capsule of the ink at 8 % as tall as its 18 dp line. */
 @Composable
 private fun ChoiceTag(text: String) {
-    BasicText(
-        text,
-        Modifier.background(SheetDims.TagFill, RoundedCornerShape(SheetDims.TagHeight / 2))
+    val colors = VelvetTheme.colors
+    Box(
+        Modifier.height(SheetDims.TagHeight)
+            .background(colors.secondary, VelvetShapes.pill)
             .padding(horizontal = SheetDims.TagPadding),
-        style = VelvetTheme.typography.sheetTag,
-        maxLines = 1,
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = VelvetTheme.type.status, color = { colors.fgDim }, maxLines = 1)
+    }
 }

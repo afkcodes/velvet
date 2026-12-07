@@ -69,8 +69,9 @@ internal data class TitleUi(
 )
 
 /**
- * What Play does. [label] is "Play" or "Resume"; [line] says what it plays when that needs saying ("S2, E3 · 31 min
- * left", "S2, E4", "31 min left"), and [progress] is how far into it the viewer is (0 to 1) when it resumes.
+ * What Play does. [label] is "Play" or "Resume", and [episode] the episode it plays when that needs saying ("S1 · E4",
+ * the button's value); [line] says the rest under it ("Twice Born · 38 min left", "Up next · Twice Born", "31 min
+ * left"), and [progress] is how far into it the viewer is (0 to 1) when it resumes.
  */
 @Immutable
 internal data class PlayUi(
@@ -79,6 +80,7 @@ internal data class PlayUi(
     val line: String?,
     val progress: Float?,
     val status: PlayStatus = PlayStatus.Ready,
+    val episode: String? = null,
 )
 
 /** Whether Play can start now. */
@@ -136,6 +138,8 @@ internal data class EpisodeUi(
     val progress: EpisodeProgress,
     /** False for an episode that is not out yet: it cannot be played. */
     val isOut: Boolean,
+    /** "18 Nov 2024": the day it came out, as a TV episode card says it under its title; null when unknown. */
+    val aired: String? = null,
 )
 
 /** How far the viewer is into an episode. */

@@ -10,51 +10,52 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.hanji.TvFocusRow
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvListRow
+import codes.afk.velvet.core.designsystem.tv.TvPanelEnd
+import codes.afk.velvet.core.designsystem.tv.TvPanelStart
 import codes.afk.velvet.feature.detail.ui.MenuItem
 import kotlinx.collections.immutable.ImmutableList
 
-// The TV mock's `.panel`: its words 32 in; the releases 16 in, 4 apart, each 12 by 16 inside.
-private val PanelSide = 32.dp
-private val ListSide = 16.dp
-private val RowGap = 4.dp
-private val RowPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-private val ListFoot = 24.dp
+// The panel's rows as the sources' are: 14 past the panel's words to either side for their focus, 14 tall above and
+// below their words; the glyph 21, 14 before its words; the rows 14 under the title.
+private val RowBleed = 14.dp
+private val RowPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
+private val MenuTop = 14.dp
 private val MenuGap = 14.dp
 private val MenuIcon = 21.dp
+private val ListFoot = 24.dp
 
-/** What "⋯" offers, on TV: a row per action, each a glyph and its words. */
+/** What "⋯" offers, on TV: the title's name, then a row per action, each a glyph and its words. */
 @Composable
 internal fun ColumnScope.TvMenuPanel(title: String, items: ImmutableList<MenuItem>, onPick: (MenuItem) -> Unit) {
+    val colors = VelvetTheme.colors
     BasicText(
         title,
-        Modifier.padding(horizontal = PanelSide),
-        style = VelvetTheme.typography.sectionTitle,
+        Modifier.padding(start = TvPanelStart, end = TvPanelEnd),
+        style = VelvetTheme.type.title,
+        color = { colors.fg },
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
-    Column(
-        Modifier.padding(start = ListSide, end = ListSide, top = MenuGap),
-        verticalArrangement = Arrangement.spacedBy(RowGap),
-    ) {
+    Column(Modifier.padding(start = TvPanelStart - RowBleed, end = TvPanelEnd - RowBleed, top = MenuTop)) {
         items.forEach { item ->
-            TvListRow({ onPick(item) }, Modifier.fillMaxWidth().testTag("menu:${item.label}")) {
+            TvFocusRow({ onPick(item) }, Modifier.fillMaxWidth().testTag("menu:${item.label}")) { inks ->
                 Row(
                     Modifier.padding(RowPadding),
                     horizontalArrangement = Arrangement.spacedBy(MenuGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    VelvetIcon(item.icon, null, Modifier.size(MenuIcon), tint = VelvetColors.fg2)
-                    BasicText(item.label, style = VelvetTheme.typography.sheetAction)
+                    VelvetIcon(item.icon, null, Modifier.size(MenuIcon), tint = colors.fgDim)
+                    BasicText(item.label, style = VelvetTheme.type.body, color = inks.fg, maxLines = 1)
                 }
             }
         }

@@ -2,6 +2,7 @@ package codes.afk.velvet.core.designsystem.hanji
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -172,6 +173,24 @@ class TvControlsFocusTest : TvScreenshotTest() {
         compose.onNodeWithTag("segment:2").assertIsFocused()
         press(Key.DirectionCenter)
         assertEquals(listOf<Any>(2), chosen)
+    }
+
+    @Test
+    fun focusComingDownIntoTheSegmentsLandsOnTheChosenOneAndGoesOnDown() {
+        show {
+            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                TvPillButton("Play", {}, Modifier.testTag("play"))
+                TvSegmentedChoice(persistentListOf("Season 1", "Season 2", "Season 3"), 1, { chosen += it })
+                TvPillButton("Below", {}, Modifier.testTag("below"))
+            }
+        }
+        focus("play")
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("segment:1").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("below").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("segment:1").assertIsFocused()
     }
 
     private fun assertClose(message: String, expected: Color, actual: Color) {

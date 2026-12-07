@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.designsystem.hanji.SectionHeader
 import codes.afk.velvet.core.ui.PhoneCastPlaceholder
 import codes.afk.velvet.core.ui.PhoneCastTile
 import codes.afk.velvet.feature.detail.CastUi
@@ -32,11 +32,11 @@ internal fun CastRail(cast: CastUi, actions: DetailActions, modifier: Modifier =
     Column(modifier.fillMaxWidth()) {
         SectionHeader(
             stringResource(R.string.detail_cast),
-            Modifier.padding(start = SectionSide, end = SectionSide, top = SectionTop),
+            Modifier.padding(start = PageSide, end = PageSide, top = SectionTop),
         )
         LazyRow(
             Modifier.padding(top = TilesTop).testTag("detail:cast"),
-            contentPadding = PaddingValues(horizontal = SectionSide - TileBleed),
+            contentPadding = PaddingValues(horizontal = PageSide - TileBleed),
             horizontalArrangement = Arrangement.spacedBy(TileGap),
             userScrollEnabled = cast is CastUi.People,
         ) {

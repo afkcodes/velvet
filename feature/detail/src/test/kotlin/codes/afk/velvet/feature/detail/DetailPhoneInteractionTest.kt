@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -53,6 +54,11 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
     private fun settle() {
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         compose.waitForIdle()
+    }
+
+    /** A tap on the dim beside the sheet, near the window's top: Hanji's sheet has no close button. */
+    private fun lowerTheSheet() {
+        compose.onNodeWithTag("sheet:scrim").performTouchInput { click(topCenter.copy(y = top + 40f)) }
     }
 
     @Test
@@ -154,7 +160,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithTag("btn:sources").performClick()
         settle()
         compose.onNodeWithTag("segment:1").performClick()
-        compose.onNodeWithTag("sheet:close").performClick()
+        lowerTheSheet()
         settle()
         compose.onNodeWithTag("btn:sources").performClick()
         settle()
@@ -184,11 +190,25 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
     }
 
     @Test
-    fun theCloseButtonLowersTheSourcesAndSaysSo() {
+    fun playPicksSaysWhatPlayPlaysAndHowManySourcesThereAreAndRaisesThem() {
+        show(DetailSamples.movieResuming)
+        compose.onNodeWithText("2160p · Dolby Vision · Atmos").assertIsDisplayed()
+        compose.onNode(hasTestTag("btn:sources") and hasText("REMUX") and hasText("sources")).assertIsDisplayed()
+        compose.onNodeWithText("Start over in ⋯").assertIsDisplayed()
+
+        compose.onNodeWithTag("btn:sources").performClick()
+        settle()
+
+        assertTrue(checkNotNull(sheet).isShowing(SOURCES_SHEET))
+        assertEquals(listOf("filter All"), actions.calls)
+    }
+
+    @Test
+    fun aTapBesideTheSheetLowersTheSourcesAndSaysSo() {
         show(DetailSamples.movie)
         compose.onNodeWithTag("btn:sources").performClick()
         settle()
-        compose.onNodeWithTag("sheet:close").performClick()
+        lowerTheSheet()
         settle()
         assertFalse(checkNotNull(sheet).isOpen)
         assertEquals(listOf("filter All", "sources closed"), actions.calls)
@@ -225,7 +245,8 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
     fun anEpisodePlaysAndASeasonIsChosen() {
         show(DetailSamples.series)
         compose.onNodeWithTag("detail:list").performScrollToKey("episodes")
-        compose.onNodeWithTag("segment:1").performClick()
+        // The seasons stand in their order, Season 1 first.
+        compose.onNodeWithTag("segment:0").performClick()
         compose.onNodeWithTag("detail:list").performScrollToKey("episode:tt9100:2:4")
         compose.onNodeWithTag("episode:tt9100:2:4").performClick()
         assertEquals(listOf("season 1", "episode tt9100:2:4"), actions.calls)
@@ -280,7 +301,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         compose.onNodeWithText("S2 · E4 · Deadline · 6 found").assertIsDisplayed()
         assertEquals(listOf("episode sources tt9100:2:4", "filter All"), actions.calls)
 
-        compose.onNodeWithTag("sheet:close").performClick()
+        lowerTheSheet()
         settle()
         compose.onNodeWithTag("episode:tt9100:2:5").performClick()
         assertEquals(
@@ -315,7 +336,7 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         val episodes = checkNotNull(DetailSamples.series.episodes).copy(seasons = many.toPersistentList(), season = 2)
         show(DetailSamples.series.copy(episodes = episodes))
         compose.onNodeWithTag("detail:list").performScrollToKey("episodes")
-        compose.onNodeWithTag("segment:1").assertDoesNotExist()
+        compose.onNodeWithTag("segment:0").assertDoesNotExist()
         compose.onNodeWithTag("detail:seasons").performClick()
         settle()
         compose.onNodeWithTag("sheet:choice:Season 3").performClick()
@@ -362,6 +383,6 @@ class DetailPhoneInteractionTest : ScreenshotTest() {
         const val STATUS_BAR_DP = 28f
 
         /** The badges' row: 9 dp above it and a line of their type, 19. */
-        const val BADGE_ROW_DP = 28f
+        const val BADGE_ROW_DP = 30f
     }
 }

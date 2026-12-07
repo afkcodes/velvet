@@ -11,11 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
@@ -36,17 +37,33 @@ private const val TAG_LINE_ALPHA = 0.38f
  */
 @Composable
 public fun QualityTag(text: String, modifier: Modifier = Modifier, ink: Color = VelvetTheme.colors.fg) {
+    val words = remember(ink) { ColorProducer { ink } }
+    QualityTag(text, words, modifier)
+}
+
+/**
+ * A quality tag whose [ink] is read while drawing: a TV row's, whose words turn white as focus comes, recomposing
+ * nothing.
+ */
+@Composable
+public fun QualityTag(text: String, ink: ColorProducer, modifier: Modifier = Modifier) {
     val words = remember(text) { text.uppercase() }
     Box(
-        modifier.height(TagHeight).drawBehind {
+        modifier.height(TagHeight).drawWithCache {
             val half = HAIRLINE.toPx() / 2f
-            drawRoundRect(
-                ink.copy(alpha = ink.alpha * TAG_LINE_ALPHA),
-                topLeft = Offset(half, half),
-                size = Size(size.width - 2 * half, size.height - 2 * half),
-                cornerRadius = CornerRadius(TagCorner.toPx() - half),
-                style = Stroke(HAIRLINE.toPx()),
-            )
+            val stroke = Stroke(HAIRLINE.toPx())
+            val corner = CornerRadius(TagCorner.toPx() - half)
+            val outline = Size(size.width - 2 * half, size.height - 2 * half)
+            onDrawBehind {
+                val color = ink()
+                drawRoundRect(
+                    color.copy(alpha = color.alpha * TAG_LINE_ALPHA),
+                    topLeft = Offset(half, half),
+                    size = outline,
+                    cornerRadius = corner,
+                    style = stroke,
+                )
+            }
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -54,7 +71,7 @@ public fun QualityTag(text: String, modifier: Modifier = Modifier, ink: Color = 
             words,
             Modifier.padding(horizontal = TagPadding),
             style = VelvetTheme.type.tag,
-            color = { ink },
+            color = ink,
             maxLines = 1,
         )
     }

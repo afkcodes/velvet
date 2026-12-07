@@ -130,7 +130,8 @@ internal val HAIRLINE = 1.dp
  * What is inside a pill button: an optional [icon], the [text] and an optional [value] after it ("S1 · E4", "English"),
  * in [ink] and, for the value, [valueInk]. The inks are read while drawing, so a TV button's words change colour with
  * its focus without composing again. [glyph] is the icon's ink: a TV button whose ink changes with focus passes the
- * focused ink in [focusedGlyph] and its [focus] so the two glyphs cross-fade, drawn at an alpha with no layer.
+ * focused ink in [focusedGlyph] and its [focus] so the two glyphs cross-fade, drawn at an alpha with no layer. While
+ * [busy] (Play looking for a release) the spinner turns in the glyph's place, so the pill keeps its size.
  */
 @Composable
 internal fun PillContent(
