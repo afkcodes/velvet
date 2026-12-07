@@ -26,7 +26,10 @@ import androidx.compose.ui.layout.onPlaced
  * Only where it is drawn changes: its rectangle is the stage's, and this takes off where the page now stands, so it
  * travels the same path while the page moves under it. **The layer that moves the page must not be a texture while it
  * flies** (`PageStage` asks [CoverFlights.holdsFlyer]): a texture is cut at its own edge, and the flyer spends its
- * flight outside the page.
+ * flight outside the page. **Nor may anything around the bed cut what it draws**: it stands on the page behind its
+ * list, never inside a lazy list or anything else that scrolls, which clips what it holds at its edges (sideways only
+ * 30 dp past them). The title page's Hanji rebuild put it in the list's first item with the hero, and the flyer was cut
+ * to the incoming page: over Home it was never seen.
  */
 @Stable
 public class FlightBed {
@@ -47,7 +50,7 @@ internal class FlyerLayers(val card: GraphicsLayer, val overlay: GraphicsLayer)
 
 /**
  * Draws [bed]'s flyer, in a layer of its own, so a flight redraws this and nothing beside it: under what stands on the
- * picture, over the page's ground. Off a stage it draws nothing.
+ * picture, over the page's ground, and outside anything that scrolls ([FlightBed]). Off a stage it draws nothing.
  */
 @Composable
 public fun FlightBedLayer(bed: FlightBed, modifier: Modifier = Modifier) {

@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.detail.person
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +22,7 @@ import codes.afk.velvet.core.ui.PhoneTabBar
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.detail.person.preview.PersonSamples
 import codes.afk.velvet.feature.detail.person.ui.phone.PersonPhoneScreen
+import codes.afk.velvet.feature.detail.person.ui.phone.PosterOrigins
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -40,7 +42,7 @@ class PersonPhoneTest : PocoScreenshotTest() {
         VelvetTheme(FormFactor.Phone) {
             val pages = rememberBackdrop()
             Box(Modifier.fillMaxSize()) {
-                PersonPhoneScreen(state, actions, Modifier.backdropSource(pages))
+                PersonPhoneScreen(state, actions, remember { PosterOrigins() }, Modifier.backdropSource(pages))
                 PhoneTabBar(
                     persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
                     TopDestination.Home,

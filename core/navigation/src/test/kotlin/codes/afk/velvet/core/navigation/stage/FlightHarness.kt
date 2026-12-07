@@ -120,7 +120,7 @@ internal class FlightHarness {
                     origin.take()
                     stacks.push(TITLE)
                 })
-                .clip(VelvetShapes.art)
+                .clip(VelvetShapes.sm)
                 .then(origin.modifier)
                 .background(Brush.verticalGradient(listOf(WARM_TOP, WARM_FOOT)))
         )

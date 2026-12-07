@@ -80,7 +80,7 @@ class PersonViewModelTest {
     }
 
     @Test
-    fun `a tapped title opens by its IMDb id, with its poster, once`() {
+    fun `a tapped title opens by its IMDb id, with the poster tapped, once`() {
         known()
         casts.titleIds[5] = Outcome.Success("tt5")
         val model = viewModel()
@@ -90,7 +90,7 @@ class PersonViewModelTest {
         assertEquals(film, model.state.value.opening)
         casts.release()
 
-        assertEquals(OpenTitle(ContentType.Movie, "tt5", film.poster), model.state.value.open)
+        assertEquals(OpenTitle(ContentType.Movie, "tt5", film.poster, film.key), model.state.value.open)
         assertNull(model.state.value.opening)
         model.onOpened()
         assertNull(model.state.value.open)
@@ -117,7 +117,7 @@ class PersonViewModelTest {
         model.onOpen(show)
         casts.release()
 
-        assertEquals(OpenTitle(ContentType.Series, "tt6", null), model.state.value.open)
+        assertEquals(OpenTitle(ContentType.Series, "tt6", null, show.key), model.state.value.open)
     }
 
     @Test

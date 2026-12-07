@@ -339,10 +339,12 @@ Uta moment and say which.
   with `PageDots` under the buttons following the pager while drawing.
 - Cover flights (ADR 0016, `flight/`): a phone card that opens a title passes its `FlightKey` (the title's type and id;
   `PhoneArtTile`, `PhoneGridArtTile` and `PhoneTopArtTile` take it, anything else uses `rememberCoverOrigin` with the
-  modifier on the picture's box inside its clip and `overlayModifier` on the box of its shade and logo, which fly too
-  and leave the flyer by a third of the way, and `take()` before it opens the page).
+  modifier on the picture's box inside its clip and `overlayModifier` on the box of its shade, logo and hairline, which
+  fly too and leave the flyer by a third of the way, and `take()` before it opens the page; a card that learns its
+  page only after the tap, a person's film, uses `rememberLateCoverOrigin` and `take(key)` just before the page opens).
   Its own drawing flies on `Feels.Ghost` with `Poses.FlyerShadow` into the title page's hero (`rememberCoverTarget`
-  with the hero's baked look, and a `FlightBedLayer` under the hero's words), cross-fading on its own progress into
+  with the hero's baked look, and a `FlightBedLayer` on the page behind its list, under the hero's words: never inside
+  a lazy list or anything that scrolls, which cut what they draw at their edges), cross-fading on its own progress into
   that look, so it lands as exactly the hero and goes in one frame; home on Back it is the reverse, landing as exactly
   the tile. The hero's look is made ready as a finger lands on the card (`rememberHeroLookPrewarm`). Home's hero keeps
   its place (`keepsPlace`).

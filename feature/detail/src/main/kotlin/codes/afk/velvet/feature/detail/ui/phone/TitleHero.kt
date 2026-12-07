@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.toIntSize
 import codes.afk.velvet.core.designsystem.component.HeroArtAlignment
 import codes.afk.velvet.core.designsystem.flight.CoverTarget
 import codes.afk.velvet.core.designsystem.flight.FlightBed
-import codes.afk.velvet.core.designsystem.flight.FlightBedLayer
 import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.flight.rememberCoverTarget
 import codes.afk.velvet.core.designsystem.motion.Arrives
@@ -63,40 +62,45 @@ private const val SOFT = .8f
  * The phone title page's hero, the stage at the top of the list (dark on every paper): the picture, full bleed from the
  * top of the screen, with its top shade and its foot fading into the stage's ink baked into it ([HeroPicture]); and
  * over it, at its foot and left, the eyebrow, the logo, the facts and the quality tags. Until the title has loaded it
- * shows [cover], the card that opened it, with no words. [flight] is the title's: a card's picture flying in lands on
- * the hero's look. Its look is baked on [baking].
+ * shows [cover], the card that opened it, with no words. [flight] is the title's: a card's picture flying in, drawn in
+ * [bed] (the page's, behind its list), lands on the hero's look. Its look is baked on [baking].
  */
 @Composable
 internal fun TitleHero(
     page: DetailUiState.Loaded?,
     cover: String?,
     flight: FlightKey?,
+    bed: FlightBed,
     baking: CoroutineContext,
     modifier: Modifier = Modifier,
 ) {
     StageTheme {
         Box(modifier.fillMaxWidth().height(HeroHeight)) {
-            HeroPicture(cover ?: page?.title?.art, flight, baking, Modifier.fillMaxSize())
+            HeroPicture(cover ?: page?.title?.art, flight, bed, baking, Modifier.fillMaxSize())
             page?.let { HeroWords(it, Modifier.align(Alignment.BottomStart)) }
         }
     }
 }
 
 /**
- * The hero's picture and its shades, one baked picture ([rememberHeroLook]), and over it the bed a card's picture flies
- * in on. The picture tapped is the picture the page opens on and keeps (the owner, 2026-11-23). Opened with no flight
- * it fades in once, over `Arrives`, painted at an alpha with no layer; a flyer lands on it whole.
+ * The hero's picture and its shades, one baked picture ([rememberHeroLook]), where a card's picture lands, drawn in
+ * [bed] on its way. The picture tapped is the picture the page opens on and keeps (the owner, 2026-11-23). Opened with
+ * no flight it fades in once, over `Arrives`, painted at an alpha with no layer; a flyer lands on it whole.
  */
 @Composable
-private fun HeroPicture(picture: String?, flight: FlightKey?, baking: CoroutineContext, modifier: Modifier = Modifier) {
-    val bed = remember { FlightBed() }
+private fun HeroPicture(
+    picture: String?,
+    flight: FlightKey?,
+    bed: FlightBed,
+    baking: CoroutineContext,
+    modifier: Modifier = Modifier,
+) {
     val ground = VelvetTheme.colors.bg
     BoxWithConstraints(modifier) {
         val size = IntSize(constraints.maxWidth, constraints.maxHeight)
         val look = rememberHeroLook(picture, size, ground, baking)
         val target = rememberCoverTarget(flight, HeroArtAlignment, bed, remember(look) { { look.value } })
         HeroLook(look.value, target, Modifier.fillMaxSize().then(target.modifier).testTag("detail:hero"))
-        FlightBedLayer(bed)
     }
 }
 

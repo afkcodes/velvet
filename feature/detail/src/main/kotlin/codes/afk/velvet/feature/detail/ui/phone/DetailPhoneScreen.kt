@@ -35,6 +35,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.flight.FlightBed
+import codes.afk.velvet.core.designsystem.flight.FlightBedLayer
 import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.ButtonSize
@@ -86,18 +88,26 @@ internal fun DetailPhoneScreen(
         if (state == DetailUiState.Failed) {
             FailedMessage(actions)
         } else {
-            TitleList(loaded, actions, list, TitleOpening(cover, flight, openSources, seeAll), heroBaking())
+            // The hero's bed, where a card's picture flies in and leaves from, stands behind the list and not in it: a
+            // list cuts what it holds at its edges, and the flyer spends most of its way over the page under this one.
+            val bed = remember { FlightBed() }
+            FlightBedLayer(bed)
+            TitleList(loaded, actions, list, TitleOpening(cover, flight, bed, openSources, seeAll), heroBaking())
             StatusBarGround(list)
         }
         TitleTopBar(actions::onBack, showMenu)
     }
 }
 
-/** How the page was opened: the card's [cover] and [flight], the sources at once, and whether "See all" can go. */
+/**
+ * How the page was opened: the card's [cover] and [flight] (drawn in [bed] on its way), the sources at once, and
+ * whether "See all" can go.
+ */
 @Immutable
 private data class TitleOpening(
     val cover: String?,
     val flight: FlightKey?,
+    val bed: FlightBed,
     val openSources: Boolean,
     val seeAll: Boolean,
 )
@@ -136,7 +146,7 @@ private fun TitleList(
             }
         }
     LazyColumn(Modifier.fillMaxSize().testTag("detail:list"), list, PaddingValues(bottom = tabBarClearance())) {
-        item(key = HERO, contentType = HERO) { TitleHero(page, opening.cover, opening.flight, baking) }
+        item(key = HERO, contentType = HERO) { TitleHero(page, opening.cover, opening.flight, opening.bed, baking) }
         if (page != null && showSources != null) {
             titleSections(page, actions, showSources, opening.seeAll, episodeSources)
         }
