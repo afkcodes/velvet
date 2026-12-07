@@ -20,6 +20,7 @@ import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.intercept.Interceptor
 import coil3.request.Options
+import coil3.request.allowHardware
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 
@@ -91,6 +92,21 @@ public fun installFakeArtwork(context: Context, interceptor: Interceptor? = null
             .interceptorCoroutineContext(Dispatchers.Unconfined)
             .build()
     SingletonImageLoader.setUnsafe(loader)
+}
+
+/** A request for a picture, as [installFakeArtwork] tells of it: its address, and whether it is read in [software]. */
+public data class ArtworkAsked(val url: String, val software: Boolean)
+
+/**
+ * [installFakeArtwork], telling [asked] of every request on its way in: what a test that counts what is read (a bake
+ * reads its art in software) needs, without the image loader's own types.
+ */
+public fun installFakeArtworkTelling(context: Context, asked: (ArtworkAsked) -> Unit) {
+    val telling = Interceptor { chain ->
+        asked(ArtworkAsked(chain.request.data.toString(), software = !chain.request.allowHardware))
+        chain.proceed()
+    }
+    installFakeArtwork(context, telling)
 }
 
 private class FakeArtworkFetcher(private val url: String) : Fetcher {

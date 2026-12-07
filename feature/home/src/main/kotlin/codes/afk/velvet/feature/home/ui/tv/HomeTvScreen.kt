@@ -26,6 +26,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.tvWidth
+import codes.afk.velvet.core.ui.BackdropBaking
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.core.ui.TvRowsState
 import codes.afk.velvet.core.ui.TvTopBar
@@ -37,6 +38,7 @@ import codes.afk.velvet.feature.home.HomeUiState
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
+import kotlin.coroutines.CoroutineContext
 import kotlinx.collections.immutable.ImmutableList
 
 private val NavTop = 19.dp
@@ -58,9 +60,10 @@ internal fun HomeTvScreen(
     onSelect: (TopDestination) -> Unit,
     restoreKey: String?,
     modifier: Modifier = Modifier,
+    backdropBaking: CoroutineContext = BackdropBaking,
 ) {
     VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
-        HomeTvContent(state, destinations, actions, onSelect, restoreKey, modifier)
+        HomeTvContent(state, destinations, actions, onSelect, restoreKey, modifier, backdropBaking)
     }
 }
 
@@ -72,6 +75,7 @@ private fun HomeTvContent(
     onSelect: (TopDestination) -> Unit,
     restoreKey: String?,
     modifier: Modifier = Modifier,
+    backdropBaking: CoroutineContext = BackdropBaking,
 ) {
     val rows = rememberTvRowsState()
     val targets = remember { RowFocusTargets() }
@@ -82,7 +86,7 @@ private fun HomeTvContent(
     }
     // No page colour under the backdrop: it is opaque and fills the screen, the page colour itself when it has no art.
     Box(modifier.fillMaxSize().testTag("screen:home")) {
-        TvBackdrop(if (loaded != null) state.hero?.backdrop else null)
+        TvBackdrop(if (loaded != null) state.hero?.backdrop else null, baking = backdropBaking)
         if (loaded != null) {
             TvHero(
                 state.hero,

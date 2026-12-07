@@ -13,19 +13,40 @@ import androidx.core.graphics.createBitmap
 /** A draw or a buffer that covers at least this share of the screen is counted as covering all of it. */
 private const val FULL_SCREEN = 0.9f
 
+/** A fill that covers this much of the screen covers every pixel of it (to a rounding). */
+private const val WHOLE_SCREEN = 0.9999f
+
+/** A paint's alpha when it hides what is under it. */
+private const val OPAQUE = 255
+
 /**
  * What one frame of a view asks of a GPU that fills pixels slowly, as near as a test can tell without one: how many
  * times over the screen's pixels are painted ([screens]: the area of each draw, as clipped on screen, over the
  * screen's), how many draws paint nearly the whole screen ([fullScreenDraws]), and how many offscreen buffers the frame
  * is drawn through ([layers]), [fullScreenLayers] of them nearly as large as the screen. It counts what Compose draws
- * (rectangles, rounded rectangles, paths and pictures); words are not counted, their pixels are few.
+ * (rectangles, rounded rectangles, paths and pictures) and a window's background; words are not counted, their pixels
+ * are few.
+ *
+ * A fill of the whole screen in one opaque colour (the window's background, a page's colour) is no pass: the GPU's
+ * renderer makes it the colour the frame is cleared to (Skia does so for a draw whose clip and rectangle hold the whole
+ * target and whose paint is one solid colour, and a Compose window is redrawn whole every frame). Those are counted
+ * apart, as [clears].
  *
  * Drawn in software (a test has no GPU), every graphics layer with an alpha below 1 is a buffer here, even one a device
  * draws straight onto the screen (`CompositingStrategy.ModulateAlpha`): a device makes no more buffers than this.
  */
-public data class FrameCost(val screens: Float, val fullScreenDraws: Int, val layers: Int, val fullScreenLayers: Int)
+public data class FrameCost(
+    val screens: Float,
+    val fullScreenDraws: Int,
+    val layers: Int,
+    val fullScreenLayers: Int,
+    val clears: Int,
+)
 
-/** Draws this view once, as its window would, and says what that frame cost. Call it on the UI thread. */
+/**
+ * Draws this view once, as its window would, and says what that frame cost. Call it on the UI thread; on a window's
+ * root view (`rootView`), it counts the window's background too.
+ */
 public fun View.frameCost(): FrameCost {
     val canvas = CountingCanvas(createBitmap(width, height))
     draw(canvas)
@@ -37,7 +58,7 @@ private class CountingCanvas(bitmap: Bitmap) : Canvas(bitmap) {
     val tally = Tally(this, bitmap.width.toFloat(), bitmap.height.toFloat())
 
     override fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint) {
-        tally.painted(left, top, right, bottom, paint)
+        tally.painted(left, top, right, bottom, paint, solid = true)
         super.drawRect(left, top, right, bottom, paint)
     }
 
@@ -97,15 +118,25 @@ private class Tally(private val canvas: Canvas, width: Float, height: Float) {
     private var fullScreenDraws = 0
     private var layers = 0
     private var fullScreenLayers = 0
+    private var clears = 0
 
-    fun cost() = FrameCost(painted / screenArea, fullScreenDraws, layers, fullScreenLayers)
+    fun cost() = FrameCost(painted / screenArea, fullScreenDraws, layers, fullScreenLayers, clears)
 
-    fun painted(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?) {
+    /** A draw of the rectangle with [paint]; a [solid] one (a plain rectangle) of one opaque colour may be a clear. */
+    fun painted(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?, solid: Boolean = false) {
         if (paint != null && paint.alpha == 0) return
         val share = shareOf(left, top, right, bottom)
-        painted += share * screenArea
-        if (share >= FULL_SCREEN) fullScreenDraws++
+        when {
+            solid && share >= WHOLE_SCREEN && paint != null && paint.isOneOpaqueColour() -> clears++
+            else -> {
+                painted += share * screenArea
+                if (share >= FULL_SCREEN) fullScreenDraws++
+            }
+        }
     }
+
+    private fun Paint.isOneOpaqueColour(): Boolean =
+        alpha == OPAQUE && shader == null && colorFilter == null && xfermode == null && maskFilter == null
 
     fun buffered(left: Float, top: Float, right: Float, bottom: Float) {
         layers++

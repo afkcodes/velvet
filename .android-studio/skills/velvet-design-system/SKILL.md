@@ -272,7 +272,9 @@ Uta moment and say which.
   an alpha (`HeroArt(alpha = …)`; TV Home's backdrop comes in over the shown one, at most two drawn), and words fade
   with `CompositingStrategy.ModulateAlpha`. Nothing large that fades on every focus move does so under a plain
   `graphicsLayer { alpha }` or `Crossfade`: the platform draws it through an offscreen buffer as large as it (only
-  content whose parts overlap, fading now and then, such as a row stepping aside, keeps one). `frameCost()` measures
+  content whose parts overlap, fading now and then, such as a row stepping aside, keeps one). Below Android 12 TV
+  Home's backdrop is baked with its shades into one opaque picture (`bakeShadedArt`, `rememberBakedBackdrop`), and a
+  TV's backdrops are made at the size `rememberBackdropPixels` decides (`rememberBackdropArt`). `frameCost()` measures
   a screen.
 
 ## Checking your work
