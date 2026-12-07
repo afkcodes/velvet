@@ -33,7 +33,7 @@ import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.component.sheetFoot
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PassphraseField
 import codes.afk.velvet.core.designsystem.phone.PassphraseMatched
@@ -198,7 +198,7 @@ private fun LockBody(
             if (check == PassphraseCheck.Ready) PassphraseMatched(stringResource(R.string.backup_passphrases_match))
         }
         Hint(stringResource(check.hint), warns = insisted && check != PassphraseCheck.Ready)
-        Action(R.string.backup_save, RemixIcon.Download, busy = false, onClick = save, tag = "backup:save")
+        Action(R.string.backup_save, VelvetGlyph.Download, busy = false, onClick = save, tag = "backup:save")
     }
 }
 
@@ -222,7 +222,7 @@ private fun RestoreBody(passphrase: TextFieldState, state: () -> BackupUiState, 
         problem?.let { Hint(stringResource(it.sentence), warns = true) }
         Action(
             R.string.backup_open_action,
-            RemixIcon.LockOpen,
+            VelvetGlyph.LockOpen,
             busy = restoring,
             onClick = onRestore,
             tag = "backup:open",
@@ -238,7 +238,7 @@ private fun Hint(text: String, warns: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(HintGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (warns) VelvetIcon(RemixIcon.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
+        if (warns) VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
         val style = VelvetTheme.typography.note
         BasicText(text, style = if (warns) style.copy(color = VelvetColors.fg) else style)
     }
@@ -246,7 +246,7 @@ private fun Hint(text: String, warns: Boolean) {
 
 /** `.cta2`: the sheet's one action, the white pill across it, and the sheet's foot under it. */
 @Composable
-internal fun Action(@StringRes label: Int, icon: RemixIcon, busy: Boolean, onClick: () -> Unit, tag: String) {
+internal fun Action(@StringRes label: Int, icon: VelvetGlyph, busy: Boolean, onClick: () -> Unit, tag: String) {
     Column(Modifier.fillMaxWidth().padding(start = Side, end = Side, top = ActionTop)) {
         PlayPill(
             stringResource(label),

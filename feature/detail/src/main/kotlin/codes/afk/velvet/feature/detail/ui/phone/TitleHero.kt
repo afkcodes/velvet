@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.arrivesWhen
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
@@ -155,7 +155,7 @@ private fun ByLine(title: TitleUi, modifier: Modifier = Modifier) {
     ) {
         title.rating?.let { rating ->
             Row(horizontalArrangement = Arrangement.spacedBy(RateGap), verticalAlignment = Alignment.CenterVertically) {
-                VelvetIcon(RemixIcon.Star, null, Modifier.size(Star), tint = VelvetColors.fg)
+                VelvetIcon(VelvetGlyph.Star, null, Modifier.size(Star), tint = VelvetColors.fg)
                 BasicText(rating, style = meta.copy(color = VelvetColors.fg, fontWeight = FontWeight.SemiBold))
             }
         }
@@ -179,7 +179,7 @@ private fun HeroActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlassCircleButton(
-            RemixIcon.Layers,
+            VelvetGlyph.Layers,
             stringResource(UiR.string.sources_title),
             onSources,
             stage,
@@ -187,7 +187,7 @@ private fun HeroActions(
         )
         PlayButton(page.play, actions, stage)
         GlassCircleButton(
-            if (page.onMyList) RemixIcon.Check else RemixIcon.Plus,
+            if (page.onMyList) VelvetGlyph.Check else VelvetGlyph.Plus,
             stringResource(if (page.onMyList) R.string.detail_remove_from_list else R.string.detail_add_to_list),
             { actions.onAction(TitleAction.ToggleMyList) },
             stage,

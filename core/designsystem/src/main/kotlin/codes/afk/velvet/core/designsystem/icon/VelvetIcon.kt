@@ -9,16 +9,16 @@ import androidx.compose.ui.graphics.ColorFilter
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 
 /**
- * Draws [icon] in [tint]: the line style at rest, the fill style when the element it sits on is [active] (the current
- * page, an on or selected toggle, a pressed button, a focused TV control). Transport glyphs ([RemixIcon.solid]) are
- * always the fill.
+ * Draws [icon] in [tint]: Hanji's outline at rest, its solid when the element it sits on is [active] (the current page,
+ * an on or selected toggle, a pressed button, a focused TV control). Play, Pause and the marks that state a fact
+ * ([VelvetGlyph.solid]) are always the solid.
  *
  * An icon is 24 dp unless the caller sizes it with [modifier]. [contentDescription] is null for an icon that only
  * decorates a labelled element, which is most of them.
  */
 @Composable
 public fun VelvetIcon(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     active: Boolean = false,

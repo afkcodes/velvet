@@ -41,7 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -154,7 +154,7 @@ private fun Keyboard(
                     style,
                     focused ->
                     VelvetIcon(
-                        RemixIcon.Backspace,
+                        VelvetGlyph.Backspace,
                         stringResource(R.string.search_delete),
                         Modifier.size(18.dp),
                         active = focused,
@@ -178,7 +178,7 @@ private fun QueryBar(query: String) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Search, null, Modifier.size(19.dp), tint = VelvetColors.fg3)
+        VelvetIcon(VelvetGlyph.Search, null, Modifier.size(19.dp), tint = VelvetColors.fg3)
         BasicText(
             query.ifEmpty { stringResource(R.string.search_placeholder) },
             Modifier.testTag("search:query"),
@@ -331,7 +331,7 @@ private fun LazyListScope.recents(recent: ImmutableList<String>, actions: Search
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                VelvetIcon(RemixIcon.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
+                VelvetIcon(VelvetGlyph.Clock, null, Modifier.size(18.dp), tint = VelvetColors.fg3)
                 BasicText(text, style = VelvetTheme.typography.cardTitle)
             }
         }

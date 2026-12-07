@@ -37,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -141,7 +141,7 @@ private fun LockDialog(state: BackupUiState, actions: BackupActions, onDismiss: 
         TvPassphraseField(second, again, save, Modifier.downTo(action).testTag("backup:passphrase-again"), revealed)
         Hint(stringResource(check.hint), warns = insisted && check != PassphraseCheck.Ready)
         ButtonRow {
-            ActionButton(R.string.backup_save, RemixIcon.Download, busy = false, save, "backup:save", action)
+            ActionButton(R.string.backup_save, VelvetGlyph.Download, busy = false, save, "backup:save", action)
             RevealButton(revealed) { revealed = !revealed }
         }
     }
@@ -171,7 +171,7 @@ private fun RestoreDialog(source: String, state: BackupUiState, actions: BackupA
         )
         state.problem?.takeIf { it.duringRestore }?.let { Hint(stringResource(it.sentence), warns = true) }
         ButtonRow {
-            ActionButton(R.string.backup_open_action, RemixIcon.LockOpen, restoring, restore, "backup:open", action)
+            ActionButton(R.string.backup_open_action, VelvetGlyph.LockOpen, restoring, restore, "backup:open", action)
             RevealButton(revealed) { revealed = !revealed }
         }
     }
@@ -215,7 +215,7 @@ private fun FolderDialog(
                 stringResource(R.string.backup_folder_again),
                 onLookAgain,
                 Modifier.focusRequester(start).testTag("backup:look-again"),
-                icon = RemixIcon.Refresh,
+                icon = VelvetGlyph.Refresh,
                 busy = listing == null || listing == FolderListing.Looking,
             )
         } else {
@@ -285,7 +285,7 @@ private fun Hint(text: String, warns: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (warns) VelvetIcon(RemixIcon.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
+        if (warns) VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
         val style = VelvetTheme.typography.meta
         BasicText(text, style = if (warns) style.copy(color = VelvetColors.fg) else style)
     }
@@ -308,7 +308,7 @@ private fun ButtonRow(content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun ActionButton(
     @StringRes label: Int,
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     busy: Boolean,
     onClick: () -> Unit,
     tag: String,
@@ -331,7 +331,7 @@ private fun RevealButton(revealed: Boolean, onReveal: () -> Unit) {
         stringResource(R.string.backup_show_passphrase),
         onReveal,
         Modifier.testTag("backup:reveal"),
-        icon = RemixIcon.Eye,
+        icon = VelvetGlyph.Eye,
         active = revealed,
     )
 }

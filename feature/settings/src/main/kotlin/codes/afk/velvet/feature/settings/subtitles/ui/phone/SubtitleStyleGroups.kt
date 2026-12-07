@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
 import codes.afk.velvet.core.designsystem.phone.GroupCard
 import codes.afk.velvet.core.designsystem.phone.GroupHead
@@ -49,7 +49,7 @@ internal fun TextGroup(style: SubtitleStyle, actions: SubtitleStyleActions, modi
     Group(stringResource(R.string.subtitle_style_group_text).uppercase(), modifier) {
         ChoiceRow(
             stringResource(R.string.subtitle_style_size),
-            RemixIcon.Captions,
+            VelvetGlyph.Captions,
             remember(texts) { segmentsOf(SubtitleSize.entries, texts) { it.label } },
             selected = style.size.name,
             onSelect = { key -> actions.onSize(SubtitleSize.valueOf(key)) },
@@ -58,7 +58,7 @@ internal fun TextGroup(style: SubtitleStyle, actions: SubtitleStyleActions, modi
         GroupRow(
             stringResource(R.string.subtitle_style_color),
             Modifier.testTag("subtitle-style:color"),
-            icon = RemixIcon.Palette,
+            icon = VelvetGlyph.Palette,
             ruled = true,
             onClick = showColors,
         ) {
@@ -75,7 +75,7 @@ internal fun ReadableGroup(style: SubtitleStyle, actions: SubtitleStyleActions, 
     Group(stringResource(R.string.subtitle_style_group_readable).uppercase(), modifier) {
         ChoiceRow(
             stringResource(R.string.subtitle_style_edge),
-            RemixIcon.Brightness,
+            VelvetGlyph.Brightness,
             remember(texts) { segmentsOf(SubtitleEdge.entries, texts) { it.label } },
             selected = style.edge.name,
             onSelect = { key -> actions.onEdge(SubtitleEdge.valueOf(key)) },
@@ -84,7 +84,7 @@ internal fun ReadableGroup(style: SubtitleStyle, actions: SubtitleStyleActions, 
         GroupRow(
             stringResource(R.string.subtitle_style_box_darkness),
             Modifier.testTag("subtitle-style:box-darkness"),
-            icon = RemixIcon.Stats,
+            icon = VelvetGlyph.Stats,
             detail = stringResource(R.string.subtitle_style_box_darkness_detail),
             ruled = true,
             onClick = showDarkness,
@@ -104,7 +104,7 @@ internal fun PositionGroup(style: SubtitleStyle, actions: SubtitleStyleActions, 
     Group(stringResource(R.string.subtitle_style_group_position).uppercase(), modifier) {
         ChoiceRow(
             stringResource(R.string.subtitle_style_height),
-            RemixIcon.PictureFit,
+            VelvetGlyph.PictureFit,
             remember(texts) { segmentsOf(SubtitleHeight.entries, texts) { it.label } },
             selected = style.height.name,
             onSelect = { key -> actions.onHeight(SubtitleHeight.valueOf(key)) },
@@ -115,7 +115,7 @@ internal fun PositionGroup(style: SubtitleStyle, actions: SubtitleStyleActions, 
         GroupRow(
             stringResource(R.string.subtitle_style_keep_clear),
             Modifier.testTag("subtitle-style:keep-clear"),
-            icon = RemixIcon.Clock,
+            icon = VelvetGlyph.Clock,
             detail = stringResource(R.string.subtitle_style_keep_clear_detail),
             ruled = true,
             onClick = { actions.onKeepClear(!style.keepClearOfControls) },
@@ -133,7 +133,7 @@ internal fun ResetGroup(actions: SubtitleStyleActions, modifier: Modifier = Modi
         GroupRow(
             stringResource(R.string.subtitle_style_reset),
             Modifier.testTag("subtitle-style:reset"),
-            icon = RemixIcon.Refresh,
+            icon = VelvetGlyph.Refresh,
             onClick = actions::onReset,
         )
     }
@@ -143,7 +143,7 @@ internal fun ResetGroup(actions: SubtitleStyleActions, modifier: Modifier = Modi
 @Composable
 private fun ChoiceRow(
     label: String,
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     segments: ImmutableList<Segment>,
     selected: String,
     onSelect: (String) -> Unit,

@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.GroupCard
 import codes.afk.velvet.core.designsystem.phone.GroupHead
 import codes.afk.velvet.core.designsystem.phone.GroupRow
@@ -41,7 +41,7 @@ internal fun ThisAddon(page: AddonPage, actions: AddonPageActions, modifier: Mod
         GroupRow(
             stringResource(R.string.addon_use, page.name),
             Modifier.testTag("addon:use"),
-            icon = RemixIcon.Addons,
+            icon = VelvetGlyph.Addons,
             onClick = { actions.onEnabled(!page.isEnabled) },
             press = press,
         ) {
@@ -50,7 +50,7 @@ internal fun ThisAddon(page: AddonPage, actions: AddonPageActions, modifier: Mod
         GroupRow(
             stringResource(R.string.addon_link),
             Modifier.testTag("addon:link"),
-            icon = RemixIcon.Link,
+            icon = VelvetGlyph.Link,
             detail = page.maskedLink,
             detailStyle = VelvetTheme.typography.maskedLink,
             ruled = true,
@@ -58,7 +58,7 @@ internal fun ThisAddon(page: AddonPage, actions: AddonPageActions, modifier: Mod
         GroupRow(
             stringResource(if (page.isChecking) R.string.addon_checking else R.string.addon_check),
             Modifier.testTag("addon:check"),
-            icon = RemixIcon.Refresh,
+            icon = VelvetGlyph.Refresh,
             ruled = true,
             onClick = actions::onCheck,
         )
@@ -73,7 +73,7 @@ internal fun LastSevenDays(page: AddonPage, modifier: Modifier = Modifier) {
         GroupRow(
             stringResource(R.string.addon_answered),
             Modifier.testTag("addon:answered"),
-            icon = RemixIcon.Bolt,
+            icon = VelvetGlyph.Bolt,
         ) {
             GroupValue(
                 page.answeredPercent?.let { stringResource(R.string.addon_percent, it) } ?: none,
@@ -83,7 +83,7 @@ internal fun LastSevenDays(page: AddonPage, modifier: Modifier = Modifier) {
         GroupRow(
             stringResource(R.string.addon_usual_time),
             Modifier.testTag("addon:usual"),
-            icon = RemixIcon.Clock,
+            icon = VelvetGlyph.Clock,
             ruled = true,
         ) {
             GroupValue(page.usualAnswer?.let(::secondsLabel) ?: none, chevron = false)
@@ -108,7 +108,7 @@ internal fun RemoveAddon(page: AddonPage, actions: AddonPageActions, modifier: M
         GroupRow(
             stringResource(if (asking) R.string.addon_remove_again else R.string.addon_remove, page.name),
             Modifier.testTag("addon:remove"),
-            icon = RemixIcon.Delete,
+            icon = VelvetGlyph.Delete,
             detail = stringResource(R.string.addon_remove_detail),
             onClick = {
                 if (asking) actions.onRemove()

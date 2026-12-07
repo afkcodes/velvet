@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.Placeholder
@@ -65,7 +65,7 @@ public fun PersonPhoto(photo: String?, size: Dp, modifier: Modifier = Modifier, 
         contentAlignment = Alignment.Center,
     ) {
         if (photo == null || picture.isMissing()) {
-            VelvetIcon(RemixIcon.Person, null, Modifier.size(size * GLYPH_SHARE), tint = VelvetColors.fg3)
+            VelvetIcon(VelvetGlyph.Person, null, Modifier.size(size * GLYPH_SHARE), tint = VelvetColors.fg3)
         }
         Image(
             picture,

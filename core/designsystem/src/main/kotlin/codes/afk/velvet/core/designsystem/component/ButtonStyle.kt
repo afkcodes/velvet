@@ -14,7 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.fog.VideoGlassFill
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -73,7 +73,7 @@ internal fun ButtonLabel(
     style: ButtonStyle,
     iconSize: Dp,
     modifier: Modifier = Modifier,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     detail: String? = null,
     active: Boolean = false,
     busy: Boolean = false,

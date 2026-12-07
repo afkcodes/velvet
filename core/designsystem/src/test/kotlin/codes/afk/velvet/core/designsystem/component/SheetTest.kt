@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -62,10 +62,10 @@ class SheetTest : PhoneScreenshotTest() {
             },
             actions =
                 persistentListOf(
-                    SheetAction(RemixIcon.Play, "Resume S2, E3", { chosen = "resume" }, primary = true),
-                    SheetAction(RemixIcon.Info, "Go to Severance", { chosen = "title" }),
-                    SheetAction(RemixIcon.Check, "In My List", { chosen = "list" }, value = "Remove"),
-                    SheetAction(RemixIcon.Close, "Remove from Continue Watching", { chosen = "continue" }),
+                    SheetAction(VelvetGlyph.Play, "Resume S2, E3", { chosen = "resume" }, primary = true),
+                    SheetAction(VelvetGlyph.Info, "Go to Severance", { chosen = "title" }),
+                    SheetAction(VelvetGlyph.Check, "In My List", { chosen = "list" }, value = "Remove"),
+                    SheetAction(VelvetGlyph.Close, "Remove from Continue Watching", { chosen = "continue" }),
                 ),
             onDismissed = { dismissed++ },
         )
@@ -269,7 +269,7 @@ class SheetTest : PhoneScreenshotTest() {
             SheetContent(
                 body = {
                     SheetActionGroup(
-                        persistentListOf(SheetAction(RemixIcon.Timer, "Sleep timer", { chosen = "sleep" }))
+                        persistentListOf(SheetAction(VelvetGlyph.Timer, "Sleep timer", { chosen = "sleep" }))
                     )
                 },
                 onDismissed = { dismissed++ },

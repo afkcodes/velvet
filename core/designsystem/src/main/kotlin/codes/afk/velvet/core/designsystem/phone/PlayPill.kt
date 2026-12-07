@@ -23,7 +23,7 @@ import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -94,7 +94,7 @@ public fun PlayPill(
     modifier: Modifier = Modifier,
     busy: Boolean = false,
     size: PlayPillSize = PlayPillSize.Hero,
-    icon: RemixIcon = RemixIcon.Play,
+    icon: VelvetGlyph = VelvetGlyph.Play,
 ) {
     val shadow = remember { SoftShadow(0.dp, 8.dp, 22.dp, (-8).dp) }
     Row(
@@ -109,7 +109,7 @@ public fun PlayPill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Only the play triangle leans right in its box; any other glyph stands as drawn.
-        val pullBy = if (icon == RemixIcon.Play) GlyphPull else 0.dp
+        val pullBy = if (icon == VelvetGlyph.Play) GlyphPull else 0.dp
         val glyph =
             Modifier.layout { measurable, constraints ->
                     val placed = measurable.measure(constraints)

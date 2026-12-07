@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.FrostPill
 import codes.afk.velvet.core.designsystem.phone.LightPill
 import codes.afk.velvet.core.designsystem.phone.PillSize
@@ -118,7 +118,7 @@ internal fun UpNextCard(
                 stringResource(R.string.player_play_in, card.secondsLeft),
                 actions.moments::onPlayNext,
                 Modifier.weight(1f).testTag("player:play-next"),
-                icon = RemixIcon.Play,
+                icon = VelvetGlyph.Play,
                 size = PillSize.Small,
                 filled = { fill.value },
             )

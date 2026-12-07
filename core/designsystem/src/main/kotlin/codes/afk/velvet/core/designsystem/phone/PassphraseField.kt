@@ -26,7 +26,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.glassInlay
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -71,7 +71,7 @@ public fun PassphraseField(
         horizontalArrangement = Arrangement.spacedBy(FieldGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Lock, null, Modifier.size(FieldGlyph), tint = VelvetColors.fg3)
+        VelvetIcon(VelvetGlyph.Lock, null, Modifier.size(FieldGlyph), tint = VelvetColors.fg3)
         // The field takes the capsule's whole height, so all of it answers a touch.
         BasicSecureTextField(
             state = state,
@@ -110,7 +110,7 @@ public fun PassphraseReveal(revealed: Boolean, label: String, onToggle: () -> Un
         modifier.fillMaxHeight().width(EndBox).pressable(onToggle, role = Role.Switch, contentDescription = label),
         contentAlignment = Alignment.Center,
     ) {
-        VelvetIcon(RemixIcon.Eye, null, Modifier.size(FieldGlyph), active = revealed, tint = VelvetColors.fg2)
+        VelvetIcon(VelvetGlyph.Eye, null, Modifier.size(FieldGlyph), active = revealed, tint = VelvetColors.fg2)
     }
 }
 
@@ -118,6 +118,6 @@ public fun PassphraseReveal(revealed: Boolean, label: String, onToggle: () -> Un
 @Composable
 public fun PassphraseMatched(label: String, modifier: Modifier = Modifier) {
     Box(modifier.size(EndBox), contentAlignment = Alignment.Center) {
-        VelvetIcon(RemixIcon.Check, label, Modifier.size(FieldGlyph), tint = VelvetColors.ok)
+        VelvetIcon(VelvetGlyph.Check, label, Modifier.size(FieldGlyph), tint = VelvetColors.ok)
     }
 }

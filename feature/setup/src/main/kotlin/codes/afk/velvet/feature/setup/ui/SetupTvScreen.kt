@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -76,7 +76,7 @@ internal fun SetupTvScreen(
         if (onOpenSettings != null) {
             // Up from the link field reaches it, and Down or Left comes back to the field.
             TvRoundButton(
-                RemixIcon.Settings,
+                VelvetGlyph.Settings,
                 stringResource(R.string.setup_settings),
                 onOpenSettings,
                 Modifier.align(Alignment.TopEnd)
@@ -135,7 +135,7 @@ private fun SetupTvContent(
                     text = stringResource(R.string.setup_restore),
                     onClick = onRestore,
                     modifier = Modifier.padding(top = VelvetSpacing.lg).testTag("setup:restore"),
-                    icon = RemixIcon.Refresh,
+                    icon = VelvetGlyph.Refresh,
                 )
             }
         }
@@ -177,7 +177,7 @@ private fun AiostreamsSwitch(on: Boolean, onToggle: () -> Unit) {
         onClick = onToggle,
         modifier = Modifier.testTag("setup:aiostreams").semantics { toggleableState = ToggleableState(on) },
         style = if (on) ButtonStyle.Primary else ButtonStyle.Secondary,
-        icon = if (on) RemixIcon.Check else null,
+        icon = if (on) VelvetGlyph.Check else null,
         active = on,
     )
 }

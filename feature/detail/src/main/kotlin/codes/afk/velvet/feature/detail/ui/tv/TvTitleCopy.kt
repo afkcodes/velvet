@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -100,21 +100,21 @@ internal fun TvTitleCopy(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TvCircleIconButton(
-                RemixIcon.Layers,
+                VelvetGlyph.Layers,
                 stringResource(UiR.string.sources_title),
                 onSources,
                 Modifier.focusRequester(focus.sources).testTag("btn:sources"),
             )
             TvPlayButton(page.play, actions, Modifier.focusRequester(focus.play).testTag("btn:play"))
             TvCircleIconButton(
-                if (page.onMyList) RemixIcon.Check else RemixIcon.Plus,
+                if (page.onMyList) VelvetGlyph.Check else VelvetGlyph.Plus,
                 stringResource(if (page.onMyList) R.string.detail_remove_from_list else R.string.detail_add_to_list),
                 { actions.onAction(TitleAction.ToggleMyList) },
                 Modifier.testTag("btn:list"),
             )
             onMore?.let {
                 TvCircleIconButton(
-                    RemixIcon.More,
+                    VelvetGlyph.More,
                     stringResource(R.string.detail_more_actions),
                     it,
                     Modifier.focusRequester(focus.more).testTag("btn:more"),
@@ -148,7 +148,7 @@ private fun TvByLine(title: TitleUi, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         title.rating?.let { rating ->
-            VelvetIcon(RemixIcon.Star, null, Modifier.size(Star), tint = VelvetColors.fg)
+            VelvetIcon(VelvetGlyph.Star, null, Modifier.size(Star), tint = VelvetColors.fg)
             BasicText(rating, style = meta.copy(color = VelvetColors.fg, fontWeight = FontWeight.SemiBold))
         }
         val facts = title.facts.joinToString(" · ")
@@ -171,7 +171,7 @@ private fun TvPlayButton(play: PlayUi?, actions: DetailActions, modifier: Modifi
                 style = ButtonStyle.Primary,
                 busy = true,
             )
-        else -> TvButton(play.label, actions::onPlay, modifier, style = ButtonStyle.Primary, icon = RemixIcon.Play)
+        else -> TvButton(play.label, actions::onPlay, modifier, style = ButtonStyle.Primary, icon = VelvetGlyph.Play)
     }
 }
 

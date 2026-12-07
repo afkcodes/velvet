@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -160,7 +160,7 @@ private fun RowContent(row: PanelRow) {
         row.value?.let { BasicText(it, style = typography.meta, maxLines = 1) }
         if (row.selected) {
             VelvetIcon(
-                RemixIcon.Check,
+                VelvetGlyph.Check,
                 contentDescription = null,
                 Modifier.size(CheckSize),
                 active = true,

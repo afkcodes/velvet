@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -58,28 +58,28 @@ internal fun TvBottomRow(
             { actions.controls.onOpenPanel(PlayerPanel.Subtitles) },
             Modifier.focusRequester(targets.tracks).testTag("player:open-subtitles"),
             style = ButtonStyle.OverVideo,
-            icon = RemixIcon.Captions,
+            icon = VelvetGlyph.Captions,
         )
         TvButton(
             state.audioLabel?.substringBefore(" · ") ?: stringResource(R.string.player_audio),
             { actions.controls.onOpenPanel(PlayerPanel.Audio) },
             Modifier.testTag("player:open-audio"),
             style = ButtonStyle.OverVideo,
-            icon = RemixIcon.Audio,
+            icon = VelvetGlyph.Audio,
         )
         TvButton(
             stringResource(R.string.player_info),
             actions.controls::onToggleStats,
             Modifier.testTag("player:info"),
             style = ButtonStyle.OverVideo,
-            icon = RemixIcon.Info,
+            icon = VelvetGlyph.Info,
         )
         TvButton(
             stringResource(UiR.string.sources_title),
             actions::openSources,
             Modifier.focusRequester(targets.sources).testTag("player:open-sources"),
             style = ButtonStyle.OverVideo,
-            icon = RemixIcon.Layers,
+            icon = VelvetGlyph.Layers,
         )
     }
 }
@@ -98,7 +98,7 @@ private fun RowScope.Transport(
 ) {
     val chapters = state.chapters.list.isNotEmpty()
     TvCircleIconButton(
-        RemixIcon.SeekBack,
+        VelvetGlyph.Replay10,
         stringResource(R.string.player_seek_back),
         { actions.transport.onSeekBy(-SEEK_STEP_MS) },
         Modifier.hint(R.string.player_hold_previous_chapter, hint).testTag("player:seek-back"),
@@ -107,14 +107,14 @@ private fun RowScope.Transport(
     )
     val label = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play)
     TvCircleIconButton(
-        if (state.isPlaying) RemixIcon.Pause else RemixIcon.Play,
+        if (state.isPlaying) VelvetGlyph.Pause else VelvetGlyph.Play,
         label,
         actions.transport::onTogglePlayPause,
         Modifier.focusRequester(play).testTag("player:play-pause"),
         ButtonStyle.Primary,
     )
     TvCircleIconButton(
-        RemixIcon.SeekForward,
+        VelvetGlyph.Forward10,
         stringResource(R.string.player_seek_forward),
         { actions.transport.onSeekBy(SEEK_STEP_MS) },
         Modifier.hint(R.string.player_hold_next_chapter, hint).testTag("player:seek-forward"),
@@ -123,7 +123,7 @@ private fun RowScope.Transport(
     )
     if (chapters) {
         TvCircleIconButton(
-            RemixIcon.Chapters,
+            VelvetGlyph.Chapters,
             stringResource(R.string.player_chapters),
             { actions.controls.onOpenPanel(PlayerPanel.Chapters) },
             Modifier.hint(R.string.player_chapters, hint).testTag("player:open-chapters"),

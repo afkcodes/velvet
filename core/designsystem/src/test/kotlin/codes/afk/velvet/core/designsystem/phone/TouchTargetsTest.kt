@@ -22,7 +22,7 @@ import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetHeading
 import codes.afk.velvet.core.designsystem.component.SheetHost
 import codes.afk.velvet.core.designsystem.component.SheetState
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -77,7 +77,7 @@ class TouchTargetsTest : PocoScreenshotTest() {
 
     @Test
     fun aChipDrawn36TallAnswersIn48() {
-        show { GlassChip("Recent", RemixIcon.Search, { calls += "chip" }, null, Modifier.testTag("chip")) }
+        show { GlassChip("Recent", VelvetGlyph.Search, { calls += "chip" }, null, Modifier.testTag("chip")) }
         assertAnswersAcrossItsHeight("chip")
     }
 
@@ -85,8 +85,8 @@ class TouchTargetsTest : PocoScreenshotTest() {
     fun twoChipsOneAboveTheOtherSplitTheGapBetweenThem() {
         show {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                GlassChip("First", RemixIcon.Search, { calls += "first" }, null, Modifier.testTag("first"))
-                GlassChip("Second", RemixIcon.Search, { calls += "second" }, null, Modifier.testTag("second"))
+                GlassChip("First", VelvetGlyph.Search, { calls += "first" }, null, Modifier.testTag("first"))
+                GlassChip("Second", VelvetGlyph.Search, { calls += "second" }, null, Modifier.testTag("second"))
             }
         }
         tapOnLine("first", "second", towards = "first")

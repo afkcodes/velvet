@@ -39,7 +39,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.GlassStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.Feel
 import codes.afk.velvet.core.designsystem.motion.Feels
 import kotlinx.collections.immutable.ImmutableList
@@ -54,7 +54,7 @@ import kotlinx.coroutines.delay
  */
 @Immutable
 public class SheetAction(
-    public val icon: RemixIcon,
+    public val icon: VelvetGlyph,
     public val label: String,
     public val onClick: () -> Unit,
     public val value: String? = null,

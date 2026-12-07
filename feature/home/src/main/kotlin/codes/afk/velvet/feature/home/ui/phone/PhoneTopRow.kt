@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -61,7 +61,7 @@ internal fun PhoneTopRow(
             VelvetMark(stringResource(R.string.home_brand), Modifier.testTag("home:mark"))
         }
         GlassCapsuleButton(
-            RemixIcon.Settings,
+            VelvetGlyph.Settings,
             stringResource(R.string.home_settings),
             actions::onOpenSettings,
             stage,

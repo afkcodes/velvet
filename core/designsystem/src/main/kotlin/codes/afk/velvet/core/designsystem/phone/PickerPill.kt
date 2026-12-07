@@ -21,7 +21,7 @@ import codes.afk.velvet.core.designsystem.component.SheetChoice
 import codes.afk.velvet.core.designsystem.component.SheetChoices
 import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetTitle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -96,7 +96,7 @@ internal fun PickerPill(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        VelvetIcon(RemixIcon.ChevronDown, null, Modifier.size(PillGlyph), tint = VelvetColors.chrome2)
+        VelvetIcon(VelvetGlyph.ChevronDown, null, Modifier.size(PillGlyph), tint = VelvetColors.chrome2)
     }
 }
 

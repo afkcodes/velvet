@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.fog.glassOverVideo
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -50,7 +50,7 @@ internal fun StepDownNote(
             onTake,
             modifier.focusRequester(focus).testTag("player:step-down"),
             style = ButtonStyle.OverVideo,
-            icon = RemixIcon.Layers,
+            icon = VelvetGlyph.Layers,
         )
     } else {
         TvNote(stepDown.words(), modifier.testTag("player:stepped-down"))

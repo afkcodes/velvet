@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
@@ -135,7 +135,7 @@ private fun EndButtons(actions: PlayerActions, picture: Backdrop?) {
     Row(horizontalArrangement = Arrangement.spacedBy(TopEndGap - TopBleed * 2)) {
         actions.window?.let { window ->
             GlassCircleButton(
-                RemixIcon.PictureInPicture,
+                VelvetGlyph.PictureInPicture,
                 stringResource(R.string.player_pip),
                 window::onPictureInPicture,
                 picture,
@@ -145,7 +145,7 @@ private fun EndButtons(actions: PlayerActions, picture: Backdrop?) {
             )
         }
         GlassCircleButton(
-            RemixIcon.Lock,
+            VelvetGlyph.Lock,
             stringResource(R.string.player_lock),
             actions.controls::onLock,
             picture,
@@ -163,7 +163,7 @@ private fun EndButtons(actions: PlayerActions, picture: Backdrop?) {
 @Composable
 internal fun BackButton(actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
     GlassCircleButton(
-        RemixIcon.ChevronLeft,
+        VelvetGlyph.ChevronLeft,
         stringResource(R.string.player_back),
         actions.leave::onBack,
         picture,
@@ -183,7 +183,7 @@ private fun Transport(state: PlayerUiState, actions: PlayerActions, picture: Bac
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlassCircleButton(
-                RemixIcon.Replay10,
+                VelvetGlyph.Replay10,
                 stringResource(R.string.player_seek_back),
                 { actions.transport.onSeekBy(-SEEK_STEP_MS) },
                 picture,
@@ -192,7 +192,7 @@ private fun Transport(state: PlayerUiState, actions: PlayerActions, picture: Bac
                 glyph = JumpGlyph,
             )
             GlassCircleButton(
-                if (state.isPlaying) RemixIcon.Pause else RemixIcon.Play,
+                if (state.isPlaying) VelvetGlyph.Pause else VelvetGlyph.Play,
                 stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
                 actions.transport::onTogglePlayPause,
                 picture,
@@ -204,7 +204,7 @@ private fun Transport(state: PlayerUiState, actions: PlayerActions, picture: Bac
                 content = buffering?.let { percent -> { BufferRing(percent) } },
             )
             GlassCircleButton(
-                RemixIcon.Forward10,
+                VelvetGlyph.Forward10,
                 stringResource(R.string.player_seek_forward),
                 { actions.transport.onSeekBy(SEEK_STEP_MS) },
                 picture,

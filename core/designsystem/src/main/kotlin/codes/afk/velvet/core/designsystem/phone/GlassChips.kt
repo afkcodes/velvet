@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -38,7 +38,7 @@ private val TagGlyph = 16.dp
 @Composable
 public fun GlassChip(
     text: String,
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     onClick: () -> Unit,
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
@@ -60,7 +60,7 @@ public fun GlassChip(
 
 /** A small tag of frost that only says something (`.gives span`): what an add-on provides. */
 @Composable
-public fun GlassTag(text: String, icon: RemixIcon, backdrop: Backdrop?, modifier: Modifier = Modifier) {
+public fun GlassTag(text: String, icon: VelvetGlyph, backdrop: Backdrop?, modifier: Modifier = Modifier) {
     Row(
         modifier.height(TagHeight).frostGlass(backdrop).padding(start = TagStart, end = TagEnd),
         horizontalArrangement = Arrangement.spacedBy(TagGap),

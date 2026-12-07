@@ -47,7 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -230,7 +230,7 @@ private fun BoxScope.SeekHint(hint: GestureUi.Seek, picture: Backdrop?, modifier
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VelvetIcon(
-                if (forward) RemixIcon.Forward10 else RemixIcon.Replay10,
+                if (forward) VelvetGlyph.Forward10 else VelvetGlyph.Replay10,
                 null,
                 Modifier.size(BubbleGlyph),
                 tint = VelvetColors.chrome,
@@ -271,7 +271,7 @@ private fun BoxScope.LevelHud(hud: GestureUi.Level, picture: Backdrop?, modifier
         verticalArrangement = Arrangement.spacedBy(HudPad),
     ) {
         VelvetIcon(
-            if (brightness) RemixIcon.Brightness else RemixIcon.Audio,
+            if (brightness) VelvetGlyph.Brightness else VelvetGlyph.Volume,
             null,
             Modifier.size(HudGlyph),
             tint = VelvetColors.chrome,
@@ -324,7 +324,7 @@ private fun LockHint(lock: LockUi, actions: PlayerActions, picture: Backdrop?, m
     ) {
         Box(Modifier.size(LockSize).ring(RingSpec.Lock) { held.value }, Alignment.Center) {
             Box(Modifier.size(LockSize).frostLockGround(), Alignment.Center) {
-                VelvetIcon(RemixIcon.Lock, null, Modifier.size(LockGlyph), active = true, tint = VelvetColors.chrome)
+                VelvetIcon(VelvetGlyph.Lock, null, Modifier.size(LockGlyph), active = true, tint = VelvetColors.chrome)
             }
         }
         BasicText(stringResource(R.string.player_hold_to_unlock), style = VelvetTheme.typography.player.hint)

@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.Swatch
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -108,7 +108,7 @@ private fun SheetBackButton(back: SheetBack) {
             .testTag("sheet:back"),
         contentAlignment = Alignment.Center,
     ) {
-        VelvetIcon(RemixIcon.ChevronLeft, null, Modifier.size(SheetDims.BackGlyph), tint = VelvetColors.chrome)
+        VelvetIcon(VelvetGlyph.ChevronLeft, null, Modifier.size(SheetDims.BackGlyph), tint = VelvetColors.chrome)
     }
 }
 
@@ -197,7 +197,13 @@ private fun ChoiceRow(choice: SheetChoice, ruled: Boolean, onClick: (() -> Unit)
         ChoiceWords(choice, Modifier.weight(1f))
         choice.value?.let { BasicText(it, style = type.sheetValue.copy(color = SheetInk.quiet), maxLines = 1) }
         if (choice.selected) {
-            VelvetIcon(RemixIcon.Check, null, Modifier.size(SheetDims.PickTick), active = true, tint = VelvetColors.fg)
+            VelvetIcon(
+                VelvetGlyph.Check,
+                null,
+                Modifier.size(SheetDims.PickTick),
+                active = true,
+                tint = VelvetColors.fg,
+            )
         } else if (choice.value != null) {
             // The tick's place, so the values stand in one column whichever row is chosen.
             Spacer(Modifier.size(SheetDims.PickTick))

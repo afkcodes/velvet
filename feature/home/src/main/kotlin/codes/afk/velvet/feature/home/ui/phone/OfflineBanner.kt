@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -55,7 +55,7 @@ internal fun OfflineBanner(actions: HomeActions, stage: Backdrop, modifier: Modi
         horizontalArrangement = Arrangement.spacedBy(BannerGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Offline, null, Modifier.size(BannerGlyph), tint = VelvetColors.chrome2)
+        VelvetIcon(VelvetGlyph.Offline, null, Modifier.size(BannerGlyph), tint = VelvetColors.chrome2)
         BasicText(stringResource(R.string.home_offline_banner), style = typography.banner, maxLines = 1)
         Box(
             Modifier.fillMaxHeight().pressable(actions::onRetry).padding(start = RetryGap).testTag("home:retry"),

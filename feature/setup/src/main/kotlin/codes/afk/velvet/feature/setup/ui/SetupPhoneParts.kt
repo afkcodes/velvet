@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GroupCard
 import codes.afk.velvet.core.designsystem.phone.GroupRow
@@ -109,7 +109,7 @@ private fun LinkField(link: TextFieldState, submit: () -> Unit, stage: Backdrop)
         horizontalArrangement = Arrangement.spacedBy(FieldGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Link, null, Modifier.size(FieldGlyph), tint = VelvetColors.fg3)
+        VelvetIcon(VelvetGlyph.Link, null, Modifier.size(FieldGlyph), tint = VelvetColors.fg3)
         // The field takes the capsule's whole height, so all of it answers a touch.
         val placeholder = stringResource(R.string.setup_link_placeholder)
         BasicTextField(
@@ -155,7 +155,7 @@ private fun AiostreamsChoice(on: Boolean, onToggle: () -> Unit) {
         GroupRow(
             stringResource(R.string.setup_is_aiostreams),
             Modifier.testTag("setup:aiostreams").semantics { toggleableState = ToggleableState(on) },
-            icon = RemixIcon.Addons,
+            icon = VelvetGlyph.Addons,
             onClick = onToggle,
             press = press,
         ) {
@@ -178,7 +178,7 @@ private fun AddedRow(addon: AddedAddon) {
         horizontalArrangement = Arrangement.spacedBy(OkGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Watched, null, Modifier.size(OkGlyph), active = true, tint = VelvetColors.fg)
+        VelvetIcon(VelvetGlyph.Watched, null, Modifier.size(OkGlyph), active = true, tint = VelvetColors.fg)
         Column {
             BasicText(addon.name, style = typography.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(
@@ -205,7 +205,7 @@ private fun Note() {
         horizontalArrangement = Arrangement.spacedBy(NoteGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Shield, null, Modifier.size(NoteGlyph), tint = VelvetColors.fg3)
+        VelvetIcon(VelvetGlyph.Shield, null, Modifier.size(NoteGlyph), tint = VelvetColors.fg3)
         BasicText(stringResource(R.string.setup_note), style = VelvetTheme.typography.note)
     }
 }
@@ -233,7 +233,7 @@ internal fun RestorePill(onClick: () -> Unit, stage: Backdrop, modifier: Modifie
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VelvetIcon(
-                RemixIcon.Refresh,
+                VelvetGlyph.Refresh,
                 null,
                 Modifier.size(RestoreGlyph),
                 tint = VelvetColors.chrome,

@@ -1,6 +1,6 @@
 package codes.afk.velvet.feature.settings.ui
 
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.ui.fileSizeOf
@@ -49,7 +49,7 @@ internal fun storageRows(
             null,
             state.playback.storageBuffer.label(texts),
             onClick = { open(Choice.StorageBuffer) },
-            icon = RemixIcon.Download,
+            icon = VelvetGlyph.Download,
         ),
         SettingsRow.Value(
             "clear-storage",
@@ -62,7 +62,7 @@ internal fun storageRows(
             },
             chevron = canClear,
             onClick = actions::onClearStorage,
-            icon = RemixIcon.Delete,
+            icon = VelvetGlyph.Delete,
         ),
         SettingsRow.Value(
             "parallel-downloading",
@@ -70,7 +70,7 @@ internal fun storageRows(
             null,
             state.playback.parallelDownloading.label(texts),
             onClick = { open(Choice.ParallelDownloading) },
-            icon = RemixIcon.Link,
+            icon = VelvetGlyph.Link,
         ),
     )
 }
