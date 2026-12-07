@@ -74,12 +74,14 @@ private fun FolderRows(backups: ImmutableList<FolderBackupLine>, onChoose: (Stri
  */
 @Composable
 private fun Retry(text: String, folder: String, onLookAgain: () -> Unit) {
+    val colors = VelvetTheme.colors
     Column(Modifier.fillMaxWidth()) {
         FolderLine(text, withFoot = false)
         BasicText(
             folder,
             Modifier.padding(start = Side, end = Side, top = PathTop).testTag("backup:folder-path"),
-            style = VelvetTheme.typography.note,
+            style = VelvetTheme.type.sub,
+            color = { colors.fgDim },
         )
         Action(R.string.backup_folder_again, VelvetGlyph.Refresh, busy = false, onLookAgain, tag = "backup:look-again")
     }
@@ -87,11 +89,13 @@ private fun Retry(text: String, folder: String, onLookAgain: () -> Unit) {
 
 @Composable
 private fun FolderLine(text: String, withFoot: Boolean) {
+    val colors = VelvetTheme.colors
     Column(Modifier.fillMaxWidth()) {
         BasicText(
             text,
             Modifier.padding(start = Side, end = Side, top = LineTop).testTag("backup:folder-line"),
-            style = VelvetTheme.typography.paragraph,
+            style = VelvetTheme.type.story,
+            color = { colors.fg },
         )
         if (withFoot) Spacer(Modifier.height(sheetFoot()))
     }

@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -23,29 +21,47 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.TvCircleButton
+import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.phone.GroupHead
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
+import codes.afk.velvet.core.designsystem.theme.cssLineBox
+import codes.afk.velvet.core.designsystem.tv.TvChoicePill
 import codes.afk.velvet.core.designsystem.tv.TvLinkField
-import codes.afk.velvet.core.designsystem.tv.TvRoundButton
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupUiState
 
 private val FormWidth = VelvetSpacing.tvReadableWidth
 private val ListWidth = VelvetSpacing.tvReadableWidth / 2
 
+// The top bar's tools (`.ta-nav .tools`): a 40 dp circle at the top right, its glyph 20 dp.
+private val SettingsCircle = 40.dp
+private val SettingsGlyph = 20.dp
+
+// The form: the title, the words 12 dp under it, the field 24 under them; what went wrong 12 dp under the field, the
+// buttons 16 dp under that, Restore 16 dp under them.
+private val IntroGap = VelvetSpacing.s3
+private val FieldGap = VelvetSpacing.s6
+private val UnderField = VelvetSpacing.s3
+private val ButtonsTop = VelvetSpacing.s4
+private val ButtonGap = VelvetSpacing.s3
+private val ColumnGap = VelvetSpacing.s8
+private val ContinueTop = VelvetSpacing.s6
+
+/** The list stands at the top of its column, its label where the column starts. */
+private val ListTop = 0.dp
+
 /**
- * First run on TV, D-pad first: the link field has focus when the screen opens (OK starts typing with the system
- * keyboard), Down reaches the AIOStreams switch and Add, and Right from there reaches Continue once an add-on is
- * installed. Add-ons are listed at the right as they are installed. Up from the field reaches Settings (a round button
- * at the top right, on the first screen only); Down from Add reaches "Restore from a backup" (the first screen, while
- * nothing is added); Back leaves, as it does from any first screen.
+ * First run on TV, D-pad first, on the paper: the link field has focus when the screen opens (OK starts typing with the
+ * system keyboard), Down reaches the AIOStreams pill and Add, and Right from there reaches Continue once an add-on is
+ * installed. Add-ons are listed at the right as they are installed, each "Added" in the ready green; while a link is
+ * checked a pill says so. Up from the field reaches Settings (a circle at the top right, on the first screen only);
+ * Down from Add reaches "Restore from a backup" (the first screen, while nothing is added); Back leaves, as it does
+ * from any first screen.
  */
 @Composable
 internal fun SetupTvScreen(
@@ -62,20 +78,23 @@ internal fun SetupTvScreen(
     val fieldFocus = remember { FocusRequester() }
     val settingsFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { fieldFocus.requestFocus() }
-    Box(modifier.fillMaxSize().background(VelvetColors.page).padding(VelvetSpacing.tvOverscan)) {
-        SetupTvContent(
-            state,
-            link,
-            fieldFocus,
-            settingsFocus.takeIf { onOpenSettings != null },
-            onAdd,
-            onToggleAiostreams,
-            onContinue,
-            onRestore.takeIf { state.added.isEmpty() },
-        )
+    val colors = VelvetTheme.colors
+    Box(modifier.fillMaxSize().background(colors.bg).padding(VelvetSpacing.tvOverscan).testTag("screen:setup")) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
+            SetupTvForm(
+                state,
+                link,
+                fieldFocus,
+                settingsFocus.takeIf { onOpenSettings != null },
+                onAdd,
+                onToggleAiostreams,
+                onRestore.takeIf { state.added.isEmpty() },
+            )
+            if (state.added.isNotEmpty()) AddedColumn(state, onContinue)
+        }
         if (onOpenSettings != null) {
             // Up from the link field reaches it, and Down or Left comes back to the field.
-            TvRoundButton(
+            TvCircleButton(
                 VelvetGlyph.Settings,
                 stringResource(R.string.setup_settings),
                 onOpenSettings,
@@ -86,98 +105,95 @@ internal fun SetupTvScreen(
                         left = fieldFocus
                     }
                     .testTag("setup:settings"),
+                kind = ButtonKind.Secondary,
+                diameter = SettingsCircle,
+                glyph = SettingsGlyph,
             )
         }
     }
 }
 
 @Composable
-private fun SetupTvContent(
+private fun SetupTvForm(
     state: SetupUiState,
     link: TextFieldState,
     fieldFocus: FocusRequester,
     settingsFocus: FocusRequester?,
     onAdd: (String) -> Unit,
     onToggleAiostreams: () -> Unit,
-    onContinue: () -> Unit,
     onRestore: (() -> Unit)?,
 ) {
-    Row(
-        Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.xxl),
-    ) {
-        Column(Modifier.width(FormWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-            Intro()
-            Spacer(Modifier.height(VelvetSpacing.xl))
-            TvLinkField(
-                link,
-                stringResource(R.string.setup_link_placeholder),
-                { onAdd(link.text.toString()) },
-                Modifier.focusRequester(fieldFocus)
-                    .focusProperties { if (settingsFocus != null) up = settingsFocus }
-                    .testTag("setup:link"),
+    Column(Modifier.width(FormWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+        Intro()
+        TvLinkField(
+            link,
+            stringResource(R.string.setup_link_placeholder),
+            { onAdd(link.text.toString()) },
+            Modifier.padding(top = FieldGap)
+                .focusRequester(fieldFocus)
+                .focusProperties { if (settingsFocus != null) up = settingsFocus }
+                .testTag("setup:link"),
+        )
+        when {
+            state.isAdding -> CheckingPill(Modifier.padding(top = UnderField))
+            state.problem != null -> ProblemText(state.problem, Modifier.padding(top = UnderField))
+        }
+        Row(Modifier.padding(top = ButtonsTop), horizontalArrangement = Arrangement.spacedBy(ButtonGap)) {
+            TvChoicePill(
+                stringResource(R.string.setup_is_aiostreams),
+                state.markAiostreams,
+                onToggleAiostreams,
+                Modifier.testTag("setup:aiostreams"),
             )
-            state.problem?.let { ProblemText(it, Modifier.padding(top = VelvetSpacing.md)) }
-            Row(
-                Modifier.padding(top = VelvetSpacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
-            ) {
-                AiostreamsSwitch(state.markAiostreams, onToggleAiostreams)
-                TvButton(
-                    text = stringResource(if (state.isAdding) R.string.setup_adding else R.string.setup_add),
-                    onClick = { if (!state.isAdding) onAdd(link.text.toString()) },
-                    modifier = Modifier.testTag("setup:add"),
-                    style = ButtonStyle.Primary,
-                )
-            }
-            if (onRestore != null) {
-                TvButton(
-                    text = stringResource(R.string.setup_restore),
-                    onClick = onRestore,
-                    modifier = Modifier.padding(top = VelvetSpacing.lg).testTag("setup:restore"),
-                    icon = VelvetGlyph.Refresh,
-                )
-            }
+            TvPillButton(
+                text = stringResource(if (state.isAdding) R.string.setup_adding else R.string.setup_add),
+                onClick = { if (!state.isAdding) onAdd(link.text.toString()) },
+                modifier = Modifier.testTag("setup:add"),
+                kind = ButtonKind.Primary,
+            )
         }
-        if (state.added.isNotEmpty()) {
-            Column(
-                Modifier.width(ListWidth).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xl, Alignment.CenterVertically),
-            ) {
-                AddedList(state.added)
-                TvButton(
-                    text = stringResource(R.string.setup_continue),
-                    onClick = onContinue,
-                    modifier = Modifier.testTag("setup:continue"),
-                    style = ButtonStyle.Primary,
-                )
-            }
+        if (onRestore != null) {
+            TvPillButton(
+                text = stringResource(R.string.setup_restore),
+                onClick = onRestore,
+                modifier = Modifier.padding(top = ButtonsTop).testTag("setup:restore"),
+                icon = VelvetGlyph.Refresh,
+            )
         }
+    }
+}
+
+/** What is installed so far, at the right, and the way on. */
+@Composable
+private fun AddedColumn(state: SetupUiState, onContinue: () -> Unit) {
+    Column(Modifier.width(ListWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+        GroupHead(stringResource(R.string.setup_added_heading).uppercase(), top = ListTop)
+        AddedRows(state.added)
+        TvPillButton(
+            text = stringResource(R.string.setup_continue),
+            onClick = onContinue,
+            modifier = Modifier.padding(top = ContinueTop).testTag("setup:continue"),
+            kind = ButtonKind.Primary,
+        )
     }
 }
 
 @Composable
 private fun Intro() {
-    val typography = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
     Column {
-        BasicText(stringResource(R.string.setup_title), style = typography.pageTitle)
+        BasicText(
+            stringResource(R.string.setup_title),
+            Modifier.cssLineBox(type.display),
+            style = type.display,
+            color = { colors.fg },
+        )
         BasicText(
             stringResource(R.string.setup_intro),
-            modifier = Modifier.padding(top = VelvetSpacing.md),
-            style = typography.body,
+            modifier = Modifier.padding(top = IntroGap),
+            style = type.story,
+            color = { colors.fgDim },
         )
     }
-}
-
-/** A pill that is on (the tint, with a check) or off (plain): the add-on being added is, or is not, AIOStreams. */
-@Composable
-private fun AiostreamsSwitch(on: Boolean, onToggle: () -> Unit) {
-    TvButton(
-        text = stringResource(R.string.setup_is_aiostreams),
-        onClick = onToggle,
-        modifier = Modifier.testTag("setup:aiostreams").semantics { toggleableState = ToggleableState(on) },
-        style = if (on) ButtonStyle.Primary else ButtonStyle.Secondary,
-        icon = if (on) VelvetGlyph.Check else null,
-        active = on,
-    )
 }

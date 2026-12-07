@@ -1,18 +1,19 @@
 package codes.afk.velvet.feature.settings.ui.phone
 
 import androidx.annotation.StringRes
-import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.model.PlaybackPreferences
-import codes.afk.velvet.core.model.ResourceKind
+import codes.afk.velvet.core.ui.accent
+import codes.afk.velvet.core.ui.paper
 import codes.afk.velvet.feature.settings.AddonRow
-import codes.afk.velvet.feature.settings.AddonStatus
 import codes.afk.velvet.feature.settings.PlaybackSwitch
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 import codes.afk.velvet.feature.settings.SettingsUiState
+import codes.afk.velvet.feature.settings.appearance.title
+import codes.afk.velvet.feature.settings.cast.CastKeyUi
 import codes.afk.velvet.feature.settings.subtitles.label
 import codes.afk.velvet.feature.settings.ui.Choice
-import codes.afk.velvet.feature.settings.ui.Dot
 import codes.afk.velvet.feature.settings.ui.SettingsRow
 import codes.afk.velvet.feature.settings.ui.SettingsTexts
 import codes.afk.velvet.feature.settings.ui.backupRow
@@ -20,21 +21,25 @@ import codes.afk.velvet.feature.settings.ui.castKeyRow
 import codes.afk.velvet.feature.settings.ui.label
 import codes.afk.velvet.feature.settings.ui.languageLabel
 import codes.afk.velvet.feature.settings.ui.offerLine
+import codes.afk.velvet.feature.settings.ui.statusValue
 import codes.afk.velvet.feature.settings.ui.stepDownRow
 import codes.afk.velvet.feature.settings.ui.storageRows
+import kotlinx.collections.immutable.persistentListOf
 
-/** The groups of the phone's page, as `settings.html` has them. */
+/** The groups of the phone's page. */
 internal enum class PhoneGroup(@StringRes val title: Int) {
     Addons(R.string.settings_group_addons),
     Playback(R.string.settings_group_playback),
     Subtitles(R.string.settings_group_subtitles),
+    Appearance(R.string.settings_group_appearance),
     About(R.string.settings_group_about),
 }
 
 /**
- * The rows of [group] on the phone, each with its glyph: an add-on's says what it is for (streams, catalogs,
- * subtitles), the others what they set. A tap on a value calls [open] with its choice; an add-on's row also holds its
- * order and removal for a long press.
+ * The rows of [group] on the phone: an add-on's says what it is for (streams, catalogs, subtitles) and whether it is
+ * connected, the others what they set. A tap on a value calls [open] with its choice; an add-on's row also holds its
+ * order and removal for a long press. Appearance is one row that opens its page, its value the paper and the accent
+ * with the accent's swatch.
  */
 internal fun phoneRowsOf(
     group: PhoneGroup,
@@ -52,44 +57,28 @@ internal fun phoneRowsOf(
                     null,
                     "",
                     onClick = actions::onAddAddon,
-                    icon = VelvetGlyph.Plus,
                 ) +
-                castKeyRow(state, texts, open, VelvetGlyph.Cast)
+                castKeyRow(state, texts, open)
         PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
         PhoneGroup.Subtitles -> subtitleRows(state, actions, texts, open)
+        PhoneGroup.Appearance -> listOfNotNull(appearanceRow(state, actions, texts))
         PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
 
-/** Ready is "Connected" for every add-on that answered, as the mock says it, with the green dot. */
+/** The phone says "Connected" of every add-on that answered, in green. */
 private fun AddonRow.toPhoneRow(texts: SettingsTexts, open: (Choice) -> Unit): SettingsRow {
-    val (value, dot) =
-        when (status) {
-            AddonStatus.Ready -> texts.string(R.string.settings_status_connected) to Dot.Ok
-            AddonStatus.NeedsSetup -> texts.string(R.string.settings_status_needs_setup) to Dot.Warn
-            AddonStatus.NotAnswering -> texts.string(R.string.settings_status_not_answering) to Dot.Warn
-            AddonStatus.Off -> texts.string(R.string.settings_status_off) to null
-        }
+    val (value, status) = statusValue(texts, connectedForAll = true)
     val offered = offers.offerLine(texts)
     return SettingsRow.Value(
         key = "addon/$key",
         title = name,
         detail = if (isAiostreams) texts.string(R.string.settings_offers_home_server, offered) else offered,
         value = value,
-        dot = dot,
+        status = status,
         onClick = { open(Choice.Addon(key)) },
-        icon = addonIcon(offers),
         menu = Choice.Addon(key),
     )
 }
-
-/** What an add-on is for, as a glyph: streams, else catalogs and details, else subtitles. */
-private fun addonIcon(offers: List<ResourceKind>): VelvetGlyph =
-    when {
-        ResourceKind.Stream in offers -> VelvetGlyph.Addons
-        ResourceKind.Catalog in offers || ResourceKind.Meta in offers -> VelvetGlyph.Movies
-        ResourceKind.Subtitles in offers -> VelvetGlyph.Captions
-        else -> VelvetGlyph.Addons
-    }
 
 private fun playbackRows(
     state: SettingsUiState,
@@ -105,7 +94,6 @@ private fun playbackRows(
             null,
             playback.quality.label(texts),
             onClick = { open(Choice.Quality) },
-            icon = VelvetGlyph.Hd,
         ),
         SettingsRow.Value(
             "audio-language",
@@ -113,11 +101,10 @@ private fun playbackRows(
             null,
             playback.audioLanguage.languageLabel(texts),
             onClick = { open(Choice.AudioLanguage) },
-            icon = VelvetGlyph.Audio,
         ),
     ) +
         playbackSwitchRows(playback, actions, texts) +
-        stepDownRow(playback, texts, open, VelvetGlyph.Layers) +
+        stepDownRow(playback, texts, open) +
         storageRows(state, actions, texts, open)
 }
 
@@ -133,7 +120,6 @@ private fun playbackSwitchRows(
             null,
             playback.askBeforeResuming,
             { actions.onPlaybackSwitch(PlaybackSwitch.AskBeforeResuming, it) },
-            icon = VelvetGlyph.Clock,
         ),
         SettingsRow.Toggle(
             "frame-rate",
@@ -141,7 +127,6 @@ private fun playbackSwitchRows(
             texts.string(R.string.settings_frame_rate_detail),
             playback.matchFrameRate,
             { actions.onPlaybackSwitch(PlaybackSwitch.MatchFrameRate, it) },
-            icon = VelvetGlyph.Speed,
         ),
         SettingsRow.Toggle(
             "intro-timings",
@@ -149,7 +134,6 @@ private fun playbackSwitchRows(
             texts.string(R.string.settings_intro_timings_detail),
             playback.findIntroTimings,
             { actions.onPlaybackSwitch(PlaybackSwitch.FindIntroTimings, it) },
-            icon = VelvetGlyph.Timer,
         ),
     )
 
@@ -166,7 +150,6 @@ private fun subtitleRows(
             null,
             state.playback.subtitles.label(texts),
             onClick = { open(Choice.SubtitleMode) },
-            icon = VelvetGlyph.Captions,
         ),
         SettingsRow.Value(
             "subtitle-language",
@@ -174,7 +157,6 @@ private fun subtitleRows(
             null,
             state.playback.subtitleLanguage.languageLabel(texts),
             onClick = { open(Choice.SubtitleLanguage) },
-            icon = VelvetGlyph.Language,
         ),
         actions.onOpenSubtitleStyle?.let { openStyle ->
             SettingsRow.Value(
@@ -183,7 +165,6 @@ private fun subtitleRows(
                 null,
                 styleSummary(state, texts),
                 onClick = openStyle,
-                icon = VelvetGlyph.Palette,
             )
         },
     )
@@ -196,22 +177,39 @@ private fun styleSummary(state: SettingsUiState, texts: SettingsTexts): String =
         texts.string(state.subtitleStyle.color.label),
     )
 
+/** "Ink · Scarlet", with the accent's swatch: the row that opens the Appearance page, where the app has one. */
+private fun appearanceRow(state: SettingsUiState, actions: SettingsActions, texts: SettingsTexts): SettingsRow? =
+    actions.onOpenAppearance?.let { openAppearance ->
+        val appearance = state.appearance
+        SettingsRow.Value(
+            "appearance",
+            texts.string(R.string.settings_paper_and_accent),
+            null,
+            texts.string(
+                R.string.settings_appearance_value,
+                texts.string(appearance.paper.title),
+                texts.string(appearance.accent.title),
+            ),
+            swatch = VelvetColorScheme.of(appearance.paper.paper, appearance.accent.accent).accent,
+            onClick = openAppearance,
+        )
+    }
+
 private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
     listOf(
-        SettingsRow.Value(
-            "version",
-            texts.string(R.string.settings_version),
-            null,
-            state.version,
-            chevron = false,
-            icon = VelvetGlyph.Info,
-        ),
+        SettingsRow.Value("version", texts.string(R.string.settings_version), null, state.version, chevron = false),
         SettingsRow.Value(
             "licences",
             texts.string(R.string.settings_licences),
             null,
             "",
             onClick = { open(Choice.Licences) },
-            icon = VelvetGlyph.Shield,
         ),
     )
+
+/**
+ * This state without what changes as the add-ons are asked again, which the page does as it opens. Every group but the
+ * add-ons' is made from it, so only that group is made again then.
+ */
+internal fun SettingsUiState.withoutAddons(): SettingsUiState =
+    copy(addons = persistentListOf(), isRefreshing = false, castKey = CastKeyUi(), problem = null)

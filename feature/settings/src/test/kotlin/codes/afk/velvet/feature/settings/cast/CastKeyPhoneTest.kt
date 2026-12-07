@@ -9,10 +9,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -132,7 +134,8 @@ class CastKeyPhoneTest : PocoScreenshotTest() {
         open()
         compose.runOnIdle { sheet.dismiss() }
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
-        compose.onNodeWithTag("settings:licences").performScrollTo().performClick()
+        compose.onNodeWithTag("settings:list").performScrollToNode(hasTestTag("settings:licences"))
+        compose.onNodeWithTag("settings:licences").performClick()
         compose.waitForIdle()
 
         // The whole row, with TMDB's logo under its sentence.

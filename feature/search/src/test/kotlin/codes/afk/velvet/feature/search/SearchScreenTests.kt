@@ -30,8 +30,8 @@ import org.junit.Test
 
 private const val IMG = "https://img.example.net"
 
-/** A pixel this dark is ink on a white key (the page colour), not the key or a near-white icon. */
-private const val DARK = 0.2f
+/** A pixel this light is the ink on a focused key (the lighter surface), not the key itself. */
+private const val LIGHT = 0.6f
 
 /** Made-up results in every state the screens draw. */
 internal object SearchSamples {
@@ -332,7 +332,7 @@ class SearchTvTest : TvScreenshotTest() {
     }
 
     @Test
-    fun `the focused delete key shows its icon on the white key`() {
+    fun `the focused delete key shows its icon on the lighter surface`() {
         show(SearchSamples.found)
         repeat(6) { key(Key.DirectionDown) }
         key(Key.DirectionRight)
@@ -343,11 +343,11 @@ class SearchTvTest : TvScreenshotTest() {
         val half = pixels.height / 4
         val centreX = pixels.width / 2
         val centreY = pixels.height / 2
-        val dark =
+        val light =
             (centreX - half until centreX + half).sumOf { x ->
-                (centreY - half until centreY + half).count { y -> pixels[x, y].luminance() < DARK }
+                (centreY - half until centreY + half).count { y -> pixels[x, y].luminance() > LIGHT }
             }
-        assertTrue("the icon is drawn in a colour that shows on the white key", dark > 0)
+        assertTrue("the icon is drawn in a colour that shows on the focused key", light > 0)
     }
 
     @Test

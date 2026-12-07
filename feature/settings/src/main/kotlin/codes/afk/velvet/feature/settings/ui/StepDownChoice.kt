@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.settings.ui
 
-import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.feature.settings.R
@@ -8,15 +7,11 @@ import codes.afk.velvet.feature.settings.R
 // "When the connection can't keep up" (the player's step down, S4): its row, last of Playback on phone and TV, and its
 // choices' words.
 
-/**
- * The row of the step down's choice for [playback]: its name and its value, opening its choice. [icon] is the phone's
- * glyph (another release of the film); TV rows have none.
- */
+/** The row of the step down's choice for [playback]: its name and its value, opening its choice. */
 internal fun stepDownRow(
     playback: PlaybackPreferences,
     texts: SettingsTexts,
     open: (Choice) -> Unit,
-    icon: VelvetGlyph? = null,
 ): SettingsRow =
     SettingsRow.Value(
         "step-down",
@@ -24,7 +19,6 @@ internal fun stepDownRow(
         null,
         playback.stepDown.value(texts),
         onClick = { open(Choice.StepDown) },
-        icon = icon,
     )
 
 /** A step-down choice by its name, as its choice lists it: "Switch automatically", "Ask", "Never". */

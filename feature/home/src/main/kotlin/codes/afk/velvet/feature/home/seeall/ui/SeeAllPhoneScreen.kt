@@ -96,7 +96,7 @@ internal fun SeeAllPhoneScreen(state: SeeAllUiState, actions: SeeAllActions, mod
                 shown = rememberStripShown { grid.headerScroll() ?: Int.MAX_VALUE },
                 below = StripUnderTopBar,
             )
-            PageTopBar(stringResource(R.string.see_all_back), actions::onBack, page, Modifier.testTag("seeall:top"))
+            PageTopBar(stringResource(R.string.see_all_back), actions::onBack, Modifier.testTag("seeall:top"))
         }
     }
 }
@@ -188,7 +188,6 @@ private fun Message(state: SeeAllUiState, actions: SeeAllActions, stage: Backdro
             if (state.content == SeeAllContent.Failed) VelvetGlyph.Offline else VelvetGlyph.Movies,
             stringResource(title),
             stringResource(body),
-            stage,
             Modifier.weight(1f).testTag("seeall:message"),
         ) {
             if (state.content == SeeAllContent.Failed) {

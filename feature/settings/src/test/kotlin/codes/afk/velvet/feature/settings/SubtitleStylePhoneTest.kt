@@ -171,12 +171,12 @@ class SubtitleStylePhoneTest : PocoScreenshotTest() {
     fun `the segments choose the size, the edge and the height`() {
         show(SubtitleStyleSamples.neutral)
 
-        compose.onNodeWithTag("segment:Huge").performClick()
-        compose.onNodeWithTag("segment:Outline").performClick()
-        compose.onNodeWithTag("segment:Raised").performScrollTo().performClick()
+        compose.onNodeWithText("Huge").performClick()
+        compose.onNodeWithText("Outline").performClick()
+        compose.onNodeWithText("Raised").performScrollTo().performClick()
 
         assertEquals(listOf("size:Huge", "edge:Outline", "height:Raised"), actions.calls)
-        compose.onNodeWithTag("segment:Large").assertIsSelected()
+        compose.onNodeWithText("Large").assertIsSelected()
     }
 
     @Test

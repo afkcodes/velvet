@@ -79,15 +79,15 @@ class BackupPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
-    fun `the Back circle is 44 dp in a 48 dp target that leaves it where it was`() {
+    fun `the Back circle is 40 dp in a 48 dp target that leaves it where it was`() {
         show(BackupSamples.made)
         val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
 
         assertEquals(48f, (back.right - back.left).value, 0.1f)
         assertEquals(48f, (back.bottom - back.top).value, 0.1f)
-        // `.topbar`: the circle 16 dp in and 4 dp under the status bar (28 dp on the POCO).
-        assertEquals(16f, back.left.value + 2f, 0.3f)
-        assertEquals(28f + 4f, back.top.value + 2f, 0.3f)
+        // `.pa-bar`: the circle a gutter (20 dp) in and 8 dp under the status bar (28 dp on the POCO).
+        assertEquals(20f, back.left.value + 4f, 0.3f)
+        assertEquals(28f + 8f, back.top.value + 4f, 0.3f)
     }
 
     @Test

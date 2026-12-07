@@ -1,6 +1,8 @@
 package codes.afk.velvet.feature.settings
 
 import androidx.compose.runtime.Stable
+import codes.afk.velvet.core.model.AccentChoice
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
@@ -29,11 +31,22 @@ internal interface StorageActions {
 }
 
 /**
+ * What the viewer chooses in Settings › Appearance (ADR 0020): the paper Velvet is drawn on and the accent that marks
+ * focus, what is chosen and progress. Either restyles the whole app at once.
+ */
+@Stable
+internal interface AppearanceActions {
+    fun onPaper(paper: PaperChoice)
+
+    fun onAccent(accent: AccentChoice)
+}
+
+/**
  * Everything the user can do in Settings, as the screens call it. The route implements it with the ViewModel and the
  * app's navigation; a test implements it by recording.
  */
 @Stable
-internal interface SettingsActions : StorageActions, CastKeyActions {
+internal interface SettingsActions : StorageActions, CastKeyActions, AppearanceActions {
     fun onAddAddon()
 
     fun onRemoveAddon(key: String)
@@ -65,4 +78,7 @@ internal interface SettingsActions : StorageActions, CastKeyActions {
 
     /** Opens the subtitle style page, or null while there is no such page. */
     val onOpenSubtitleStyle: (() -> Unit)?
+
+    /** Opens the Appearance page, or null where Appearance is a pane of Settings (the TV). */
+    val onOpenAppearance: (() -> Unit)?
 }

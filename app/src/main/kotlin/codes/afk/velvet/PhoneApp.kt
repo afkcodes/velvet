@@ -22,6 +22,7 @@ import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.navigation.AddonPage
+import codes.afk.velvet.core.navigation.AppearancePage
 import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
@@ -48,6 +49,7 @@ import codes.afk.velvet.feature.home.seeall.SeeAllPhoneRoute
 import codes.afk.velvet.feature.library.LibraryPhoneRoute
 import codes.afk.velvet.feature.player.PlayerPhoneRoute
 import codes.afk.velvet.feature.search.SearchPhoneRoute
+import codes.afk.velvet.feature.settings.AppearancePhoneRoute
 import codes.afk.velvet.feature.settings.SettingsPhoneRoute
 import codes.afk.velvet.feature.settings.addon.AddonPagePhoneRoute
 import codes.afk.velvet.feature.settings.backup.BackupPhoneRoute
@@ -120,6 +122,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
     val addonNavigation = rememberAddonPageNavigation(navigator)
     val backupNavigation = rememberBackupNavigation(navigator)
     val subtitleStyleNavigation = rememberSubtitleStyleNavigation(navigator)
+    val appearanceNavigation = rememberAppearanceNavigation(navigator)
     return entryProvider {
         entry<Setup> { key -> SetupPhoneRoute(rememberSetupNavigation(navigator, key)) }
         entry<Home> { HomePhoneRoute(navigation) }
@@ -133,6 +136,7 @@ private fun rememberPhoneEntries(navigator: PhoneNavigator, launcher: PlayLaunch
         entry<AddonPage> { key -> AddonPagePhoneRoute(key.addon, addonNavigation) }
         entry<Backup> { key -> BackupPhoneRoute(backupNavigation, restoreAtOnce = key.restore) }
         entry<SubtitleStylePage> { SubtitleStylePhoneRoute(subtitleStyleNavigation) }
+        entry<AppearancePage> { AppearancePhoneRoute(appearanceNavigation) }
         // A title's page belongs to the tab it was opened on: the tab bar stays over it, and holds still as it comes
         // in.
         entry<Detail>(metadata = StageMetadata.keepsTabBar()) { key ->

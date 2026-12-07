@@ -160,15 +160,3 @@ public fun GlassPillButton(
         }
     }
 }
-
-// `.badge2`: a circle of frost 64 across with a 28 dp glyph.
-private val BadgeSize = 64.dp
-private val BadgeGlyph = 28.dp
-
-/** A circle of frost that shows what a page's message is about (`.badge2`: offline). It only says something. */
-@Composable
-public fun GlassBadge(icon: VelvetGlyph, backdrop: Backdrop?, modifier: Modifier = Modifier) {
-    Box(modifier.size(BadgeSize).frostGlass(backdrop), contentAlignment = Alignment.Center) {
-        VelvetIcon(icon, null, Modifier.size(BadgeGlyph), tint = VelvetColors.chrome)
-    }
-}
