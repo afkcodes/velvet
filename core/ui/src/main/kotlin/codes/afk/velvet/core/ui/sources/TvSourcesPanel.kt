@@ -229,3 +229,7 @@ private fun TvFilters(found: SourcesContent.Found, onFilter: (SourceFilter) -> U
         }
     }
 }
+
+/** A filter as the TV's segment says it, as its mock does: its resolution and how many there are ("4K 3"). */
+private val SourceFilterUi.segmentLabel: String
+    get() = "$label $count"

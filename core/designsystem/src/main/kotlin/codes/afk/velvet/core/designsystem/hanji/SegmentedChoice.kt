@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -67,10 +69,15 @@ private const val MOST_SEGMENTS = 4
  * [MinimumTouchTarget] tall with the capsule in its middle: every segment takes a finger across that whole height and
  * at least as wide, however it is drawn, and nothing beside it can take a touch meant for it.
  *
+ * Each segment is as wide as its word. With [fillWidth] the segments take the whole width they are given: each its
+ * word's width and an equal share of what the words leave, its word in its middle (the sources' resolutions across
+ * their sheet). [descriptions], one for each option, are what a screen reader says of a segment in place of its word
+ * ("4K, 4 sources" where it shows "4K").
+ *
  * Given [orPicker] it never scrolls: up to four options whose segments fit the room it is given, at the current width
  * and font scale, are segments; more, or a room too small, and it is the [PickerPill] that raises them on the sheet
  * [orPicker] describes. The switch is measured as it is laid out. Without it, it is always segments, for a choice its
- * caller knows will fit (All / Movies / Series) or that scrolls with its row (the sources' resolutions).
+ * caller knows will fit (All / Movies / Series).
  */
 @Composable
 public fun SegmentedChoice(
@@ -80,10 +87,21 @@ public fun SegmentedChoice(
     modifier: Modifier = Modifier,
     size: SegmentsSize = SegmentsSize.Regular,
     orPicker: PickerSheet? = null,
+    fillWidth: Boolean = false,
+    descriptions: ImmutableList<String>? = null,
 ) {
-    if (orPicker == null) PhoneSegments(options, chosen, onChoose, size, modifier)
-    else SegmentsOrPicker(options, chosen, onChoose, size, orPicker, modifier)
+    val look = PhoneLook(size, fillWidth, descriptions)
+    if (orPicker == null) PhoneSegments(options, chosen, onChoose, look, modifier)
+    else SegmentsOrPicker(options, chosen, onChoose, look, orPicker, modifier)
 }
+
+/** How the phone's segments are drawn and said: at [size], filling their width or not, with [descriptions] or not. */
+@Immutable
+private data class PhoneLook(
+    val size: SegmentsSize,
+    val fillWidth: Boolean,
+    val descriptions: ImmutableList<String>?,
+)
 
 /**
  * The same on TV, at the TV mocks' measures: each segment takes D-pad focus (Left and Right move along, OK chooses with
@@ -104,7 +122,7 @@ public fun TvSegmentedChoice(
     // Asking for the chosen segment from `onEnter` redirects the move there; cancelling it as well would cancel the
     // move outright, and the D-pad would pass the segments by.
     val entersChosen = Modifier.focusProperties { onEnter = { chosenSegment.requestFocus() } }.focusGroup()
-    Segments(options.size, chosen, size.tv, touch = false, modifier.then(entersChosen)) { index ->
+    Segments(options.size, chosen, size.tv, touch = false, fill = false, modifier.then(entersChosen)) { index ->
         val isChosen = index == chosen
         val progress = remember { TvFocusProgress() }
         TvFocusSurface(
@@ -140,12 +158,18 @@ private fun PhoneSegments(
     options: ImmutableList<String>,
     chosen: Int,
     onChoose: (Int) -> Unit,
-    size: SegmentsSize,
+    look: PhoneLook,
     modifier: Modifier = Modifier,
 ) {
-    Segments(options.size, chosen, size.phone, touch = true, modifier) { index ->
+    val size = look.size
+    Segments(options.size, chosen, size.phone, touch = true, fill = look.fillWidth, modifier) { index ->
         Box(
-            Modifier.pressable(onClick = { onChoose(index) }, scale = PressScale.TAB, role = Role.Tab)
+            Modifier.pressable(
+                    onClick = { onChoose(index) },
+                    scale = PressScale.TAB,
+                    role = Role.Tab,
+                    contentDescription = look.descriptions?.getOrNull(index),
+                )
                 .semantics { selected = index == chosen }
                 .testTag("segment:$index"),
             contentAlignment = Alignment.Center,
@@ -166,10 +190,11 @@ private fun SegmentsOrPicker(
     options: ImmutableList<String>,
     chosen: Int,
     onChoose: (Int) -> Unit,
-    size: SegmentsSize,
+    look: PhoneLook,
     picker: PickerSheet,
     modifier: Modifier = Modifier,
 ) {
+    val size = look.size
     val measurer = rememberTextMeasurer(cacheSize = MOST_SEGMENTS)
     val style = size.label(VelvetTheme.type)
     SubcomposeLayout(modifier) { constraints ->
@@ -177,7 +202,7 @@ private fun SegmentsOrPicker(
             options.size <= MOST_SEGMENTS && segmentsWidth(options, style, size.phone, measurer) <= constraints.maxWidth
         val shown =
             subcompose(fits) {
-                    if (fits) PhoneSegments(options, chosen, onChoose, size)
+                    if (fits) PhoneSegments(options, chosen, onChoose, look)
                     else PickerPill(options, chosen, onChoose, picker, size = size)
                 }
                 .map { it.measure(constraints.copy(minWidth = 0)) }
@@ -220,11 +245,12 @@ private fun SegmentLabel(text: String, ink: ColorProducer, size: SegmentsSize, m
 }
 
 /**
- * The capsule and the travelling fill under [count] segments laid side by side, each as wide as its word: where each
- * stands is noted as they are laid out, and the fill is drawn between the two nearest the animated choice. The capsule
- * is drawn [measure]'s height in the middle of what is laid out. Where it is [touch]ed (the phone) it is laid out at
- * least [MinimumTouchTarget] tall and each segment spans that whole height and at least as much across, so a finger has
- * that much on every one; on TV the segments stand inside the capsule's inset.
+ * The capsule and the travelling fill under [count] segments laid side by side, each as wide as its word, and where
+ * they [fill] the width they are given, wider by an equal share of what the words leave: where each stands is noted as
+ * they are laid out, and the fill is drawn between the two nearest the animated choice. The capsule is drawn
+ * [measure]'s height in the middle of what is laid out. Where it is [touch]ed (the phone) it is laid out at least
+ * [MinimumTouchTarget] tall and each segment spans that whole height and at least as much across, so a finger has that
+ * much on every one; on TV the segments stand inside the capsule's inset.
  */
 @Composable
 private fun Segments(
@@ -232,6 +258,7 @@ private fun Segments(
     chosen: Int,
     measure: SegmentsMeasure,
     touch: Boolean,
+    fill: Boolean,
     modifier: Modifier = Modifier,
     segment: @Composable (Int) -> Unit,
 ) {
@@ -277,8 +304,22 @@ private fun Segments(
         val height = if (touch) max(drawn, MinimumTouchTarget.roundToPx()) else drawn
         val segmentHeight = if (touch) height else drawn - 2 * inset
         val least = if (touch) MinimumTouchTarget.roundToPx() else 0
-        val placeables = measurables.map {
-            it.measure(Constraints(minWidth = least, minHeight = segmentHeight, maxHeight = segmentHeight))
+        val shared =
+            if (fill && constraints.hasBoundedWidth) {
+                sharedWidths(measurables, segmentHeight, least, constraints.maxWidth - 2 * inset)
+            } else {
+                null
+            }
+        val placeables = measurables.mapIndexed { index, it ->
+            val width = shared?.get(index)
+            it.measure(
+                Constraints(
+                    minWidth = width ?: least,
+                    maxWidth = width ?: Constraints.Infinity,
+                    minHeight = segmentHeight,
+                    maxHeight = segmentHeight,
+                )
+            )
         }
         val width = placeables.sumOf { it.width } + 2 * inset
         layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), height) {
@@ -291,6 +332,21 @@ private fun Segments(
             }
         }
     }
+}
+
+/**
+ * Each segment's width when they fill [room]: its word's own (at least [least]) and an equal share of what the words
+ * leave, the odd pixels to the first ones. Null where the words take all of it, and each is as wide as its word.
+ */
+private fun sharedWidths(measurables: List<Measurable>, height: Int, least: Int, room: Int): IntArray? {
+    if (measurables.isEmpty()) return null
+    val widths = IntArray(measurables.size) { max(measurables[it].maxIntrinsicWidth(height), least) }
+    val left = room - widths.sum()
+    if (left <= 0) return null
+    val share = left / widths.size
+    val odd = left % widths.size
+    for (index in widths.indices) widths[index] += share + if (index < odd) 1 else 0
+    return widths
 }
 
 /**

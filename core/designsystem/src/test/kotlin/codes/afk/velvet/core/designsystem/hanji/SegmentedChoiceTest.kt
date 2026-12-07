@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -82,7 +84,13 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
     }
 
     @Composable
-    private fun Choice(options: ImmutableList<String>, size: SegmentsSize, picker: PickerSheet? = null) {
+    private fun Choice(
+        options: ImmutableList<String>,
+        size: SegmentsSize,
+        picker: PickerSheet? = null,
+        fill: Boolean = false,
+        descriptions: ImmutableList<String>? = null,
+    ) {
         SegmentedChoice(
             options,
             chosen.intValue,
@@ -93,6 +101,8 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
             Modifier.testTag(TAG).then(room.value?.let { Modifier.width(it) } ?: Modifier),
             size = size,
             orPicker = picker,
+            fillWidth = fill,
+            descriptions = descriptions,
         )
     }
 
@@ -243,6 +253,43 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
     }
 
     @Test
+    fun `filling its room, each segment is its word's width and an equal share of what is left, its word centred`() {
+        room.value = SOURCES_ROOM
+        show { Choice(ShortResolutions, SegmentsSize.Small, PickerSheet("Quality"), fill = true) }
+        val whole = bounds(TAG)
+        assertEquals(SOURCES_ROOM.value, whole.width.value, DP)
+        assertEquals(whole.left.value + INSET, bounds("segment:0").left.value, DP)
+        assertEquals(whole.right.value - INSET, bounds("segment:3").right.value, DP)
+        val shares = ShortResolutions.mapIndexed { index, label ->
+            val segment = bounds("segment:$index")
+            val word = compose.onNodeWithText(label, useUnmergedTree = true).getBoundsInRoot()
+            assertEquals((segment.left + segment.right).value / 2, (word.left + word.right).value / 2, DP)
+            // Its own width is its word's and 14 dp beside it, or a finger's 48 where that is less.
+            segment.width.value - maxOf(word.width.value + 2 * SMALL_PADDING, TOUCH)
+        }
+        assertTrue("the room left is shared out: $shares", shares.all { it > 1f })
+        assertTrue("equally: $shares", shares.max() - shares.min() <= 2 * DP)
+    }
+
+    @Test
+    fun `filling a room too small for their words, they are the picker`() {
+        room.value = NARROW
+        show { Choice(SixSeasons.take(4).toPersistentList(), SegmentsSize.Small, Seasons, fill = true) }
+        assertTrue(isPicker())
+        assertFalse(isSegments())
+    }
+
+    @Test
+    fun `a segment's description is said in place of its word`() {
+        val said = persistentListOf("All, 7 sources", "4K, 4 sources", "1080p, 2 sources", "720p, 1 source")
+        show { Choice(ShortResolutions, SegmentsSize.Small, descriptions = said) }
+        said.forEachIndexed { index, description ->
+            val node = compose.onNodeWithTag("segment:$index").fetchSemanticsNode()
+            assertEquals(listOf(description), node.config.getOrNull(SemanticsProperties.ContentDescription))
+        }
+    }
+
+    @Test
     fun `the picker raises the sheet with every option, what each holds and the chosen one, and a row chooses`() {
         chosen.intValue = 1
         show { Choice(SixSeasons, SegmentsSize.Small, Seasons) }
@@ -344,6 +391,12 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
 
         val Kinds = persistentListOf("All", "Movies", "Series")
         val Resolutions = persistentListOf("All 7", "4K 4", "1080p 2", "720p 1")
+        val ShortResolutions = persistentListOf("All", "4K", "1080p", "720p")
+
+        /** The small capsule's inset, the room beside a small segment's word, and a finger's width. */
+        const val INSET = 4f
+        const val SMALL_PADDING = 14f
+        const val TOUCH = 48f
         val SixSeasons = (1..6).map { "Season $it" }.toPersistentList()
         val Seasons = PickerSheet("Seasons", (1..6).map<Int, String?> { "${it + 5} episodes" }.toPersistentList())
     }
