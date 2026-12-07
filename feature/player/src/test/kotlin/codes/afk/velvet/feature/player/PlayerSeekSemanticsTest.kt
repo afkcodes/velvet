@@ -131,7 +131,6 @@ class PlayerSeekSemanticsTest : ScreenshotTest() {
         private val position = MutableStateFlow(film.progress.value)
         override val progress: StateFlow<PlaybackProgress> = position
         override val cues: StateFlow<SubtitleCues> = film.cues
-        override val stillReady: Boolean = film.stillReady
         override val zoom = film.zoom
 
         fun advance(ms: Long) {
@@ -139,10 +138,6 @@ class PlayerSeekSemanticsTest : ScreenshotTest() {
         }
 
         @Composable override fun Video(fit: PictureFit, modifier: Modifier) = film.Video(fit, modifier)
-
-        @Composable override fun Still(wanted: Boolean, modifier: Modifier) = film.Still(wanted, modifier)
-
-        override fun prepareStill() = film.prepareStill()
     }
 
     private companion object {

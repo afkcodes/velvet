@@ -56,6 +56,8 @@ internal data class Local(
     val cast: PlayerCastUi? = null,
     /** The top row's words, once the add-on has said what the video is. */
     val headline: Headline? = null,
+    /** The title's picture (its backdrop), once the add-on has said: kept for as long as the player is up. */
+    val art: String? = null,
     /** The phone's player is in its picture-in-picture window. */
     val pip: Boolean = false,
     /** How far a refused link has been mended by itself (see [LinkRecoveryModel]). */

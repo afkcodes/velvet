@@ -130,7 +130,7 @@ internal fun EpisodeList(episodes: EpisodesUi, actions: PlayerActions) {
 
 @Composable
 private fun EpisodeRow(row: EpisodeRowUi, onClick: () -> Unit) {
-    val typography = VelvetTheme.typography.player
+    val type = VelvetTheme.type
     val on = row.state == EpisodeState.Playing
     Row(
         Modifier.fillMaxWidth()
@@ -147,18 +147,25 @@ private fun EpisodeRow(row: EpisodeRowUi, onClick: () -> Unit) {
             val quiet = SheetInk.quiet
             Row {
                 row.number?.let {
-                    BasicText(
-                        it.toString(),
-                        style = typography.episodeNumber.copy(color = if (on) VelvetColors.fg else quiet),
-                    )
+                    BasicText(it.toString(), style = type.cardTitle, color = { if (on) VelvetColors.fg else quiet })
                     Spacer(Modifier.width(NumberGap))
                 }
-                BasicText(row.title, style = typography.episodeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(
+                    row.title,
+                    style = type.cardTitle,
+                    color = { VelvetColors.fg },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             row.meta?.let {
                 Spacer(Modifier.height(MetaAbove))
-                val meta = if (on) typography.episodeMetaOn else typography.episodeMeta.copy(color = quiet)
-                BasicText(it, style = meta, maxLines = 1)
+                BasicText(
+                    it,
+                    style = if (on) type.status else type.sub,
+                    color = { if (on) VelvetColors.fg else quiet },
+                    maxLines = 1,
+                )
             }
         }
     }

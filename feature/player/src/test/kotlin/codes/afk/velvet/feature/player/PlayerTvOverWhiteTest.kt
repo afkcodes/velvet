@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.testing.Pixels
@@ -30,8 +30,9 @@ import org.robolectric.annotation.Config
 
 /**
  * The TV player's controls over the brightest film there is, a frame of pure white, on Android 9 (the Sony Bravia and
- * Fire OS): every word on them reads at WCAG AA (4.5:1) and every glyph at 3:1, against what is actually drawn under
- * it. The buttons' own fill carries their words and glyphs; the shades carry the times, the chapter line and the title.
+ * Fire OS): every word on a control reads at WCAG AA (4.5:1) and every glyph at 3:1, against what is actually drawn
+ * under it. Each control carries its own dark (ADR 0020): the buttons' fill, the times' and the chapter's pills. The
+ * title has no box, only the soft shadow under its letters, which darkens the white beside them.
  */
 @Config(sdk = [28])
 class PlayerTvOverWhiteTest : TvScreenshotTest() {
@@ -53,56 +54,50 @@ class PlayerTvOverWhiteTest : TvScreenshotTest() {
     fun theButtonsWordsAndGlyphsReadOnTheirOwnFill() {
         show(PlayerSamples.withChapters)
         val screen = pixels()
-        for (tag in Labelled) assertContrast(BODY, VelvetColors.fg, screen.fillOf(tag), "$tag's words")
-        for (tag in Glyphs) assertContrast(LARGE, VelvetColors.fg, screen.fillOf(tag), "$tag's glyph")
+        for (tag in Labelled) assertContrast(BODY, Ink, screen.fillOf(tag), "$tag's words")
+        for (tag in Glyphs) assertContrast(LARGE, Ink, screen.fillOf(tag), "$tag's glyph")
+        // And each button stands out of the white beside it.
         val play = bounds("player:play-pause")
-        // Play is the one white button: its glyph is dark on it, and the button itself stands out of the shade.
-        assertContrast(LARGE, VelvetColors.onAction, screen.fillOf("player:play-pause"), "Play's glyph")
+        assertContrast(LARGE, screen.fillOf("player:play-pause"), Color.White, "Play against the white")
         assertContrast(
             LARGE,
             screen.fillOf("player:play-pause"),
             screen.at(play.right + EDGE_GAP, play.middle),
-            "Play against the shade",
+            "Play against what is beside it",
         )
     }
 
     @Test
-    fun theTimesAndTheChapterLineReadOnTheShade() {
+    fun theTimesAndTheChapterReadOnTheirOwnPills() {
         show(PlayerSamples.withChapters)
         val screen = pixels()
-        // The times are left-aligned in their boxes, which are wider than they are: their last column is bare shade.
+        // The pills hug what they say: their last column is pill, past the figures.
         for (tag in listOf("player:elapsed", "player:remaining")) {
             val time = bounds(tag)
-            assertContrast(BODY, VelvetColors.fg2, screen.at(time.right - EDGE_GAP, time.middle), "$tag's ground")
+            assertContrast(BODY, Ink, screen.at(time.right - EDGE_GAP, time.middle), "$tag's pill")
         }
-        val line = bounds("player:chapter-line")
-        assertContrast(
-            BODY,
-            VelvetColors.fg2,
-            screen.at(line.right - EDGE_GAP, line.middle),
-            "the chapter line's ground",
-        )
+        val chapter = bounds("player:chapter-line")
+        assertContrast(BODY, Ink, screen.at(chapter.left - EDGE_GAP, chapter.middle), "the chapter's pill")
     }
 
     @Test
-    fun theTitleAndTheEpisodeReadOnTheTopShade() {
+    fun theTitleAndTheEpisodeStandOnTheShadowUnderTheirLetters() {
         show(PlayerSamples.withChapters)
         val screen = pixels()
         val title = compose.onNodeWithText(PlayerSamples.withChapters.title).getBoundsInRoot()
-        assertContrast(BODY, VelvetColors.fg, screen.at(title.right + EDGE_GAP, title.middle), "the title's ground")
         val episode = compose.onNodeWithText(checkNotNull(PlayerSamples.withChapters.episode)).getBoundsInRoot()
-        assertContrast(
-            BODY,
-            VelvetColors.fg2,
-            screen.at(episode.right + EDGE_GAP, episode.middle),
-            "the episode's ground",
-        )
+        for ((what, words) in listOf("the title" to title, "the episode" to episode)) {
+            // Beside the words their shadow darkens the white more than the top scrim alone does there.
+            val beside = screen.at(words.right + EDGE_GAP, words.middle).luminance()
+            val scrimAlone = screen.at(FAR_RIGHT, words.middle).luminance()
+            assertTrue("$what: $beside beside it, $scrimAlone with the scrim alone", beside < scrimAlone * SHADOWED)
+        }
     }
 
     @Test
     fun theStepDownsOfferReadsOnItsOwnFill() {
         show(PlayerSamples.stepDownOffer)
-        assertContrast(BODY, VelvetColors.fg, pixels().fillOf("player:step-down"), "the offer's words")
+        assertContrast(BODY, Ink, pixels().fillOf("player:step-down"), "the offer's words")
     }
 
     @Test
@@ -142,10 +137,19 @@ class PlayerTvOverWhiteTest : TvScreenshotTest() {
         const val LARGE = 3f
         const val LUMINANCE_FLARE = .05f
 
+        /** The words' ink over the film, on every paper. */
+        val Ink = VelvetColorScheme.Default.onScrim
+
+        /** Far right, at the title's height: the top scrim over white, with no words near. */
+        val FAR_RIGHT = 900.dp
+
+        /** Beside the words their shadow takes at least a twentieth more of the light than the scrim alone. */
+        const val SHADOWED = .95f
+
         /** The bottom row's buttons with words on them. */
         val Labelled = listOf("player:open-subtitles", "player:open-audio", "player:info", "player:open-sources")
 
-        /** The transport's round buttons with only a glyph, Play apart. */
-        val Glyphs = listOf("player:seek-back", "player:seek-forward", "player:open-chapters")
+        /** The transport's round buttons with only a glyph. */
+        val Glyphs = listOf("player:seek-back", "player:play-pause", "player:seek-forward", "player:open-chapters")
     }
 }

@@ -2,7 +2,6 @@ package codes.afk.velvet.feature.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -20,8 +19,6 @@ import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlayerController
 import codes.afk.velvet.core.playback.PlayerSurface
 import codes.afk.velvet.core.playback.SubtitleCues
-import codes.afk.velvet.core.playback.VideoFrames
-import codes.afk.velvet.core.playback.VideoStill
 import codes.afk.velvet.feature.player.ui.phone.PhonePlayerWindow
 import codes.afk.velvet.feature.player.ui.phone.PictureInPictureEffects
 import codes.afk.velvet.feature.player.ui.phone.PlayerPhoneScreen
@@ -37,40 +34,21 @@ import kotlinx.coroutines.flow.StateFlow
  */
 private val PictureMotion = Feels.Nav.progress()
 
-/**
- * The player's picture, position and subtitles as the ViewModel's controller has them. With [frames] (the phone, whose
- * controls are glass over the film) the picture is copied for the glass while it is wanted; the TV's controls are not
- * glass, so it has none.
- */
+/** The player's picture, position and subtitles as the ViewModel's controller has them. */
 private class ControllerLive(
     override val progress: StateFlow<PlaybackProgress>,
     override val cues: StateFlow<SubtitleCues>,
     private val controller: PlayerController,
-    private val frames: VideoFrames?,
 ) : PlayerLive {
     override val zoom = PictureZoom()
 
     @Composable
     override fun Video(fit: PictureFit, modifier: Modifier) {
-        PlayerSurface(controller, modifier, fit, frames, PictureMotion, zoom)
-    }
-
-    @Composable
-    override fun Still(wanted: Boolean, modifier: Modifier) {
-        val frames = frames ?: return
-        SideEffect { frames.wanted = wanted }
-        VideoStill(frames, modifier)
-    }
-
-    override val stillReady: Boolean
-        get() = frames?.ready == true
-
-    override fun prepareStill() {
-        frames?.prepare()
+        PlayerSurface(controller, modifier, fit, PictureMotion, zoom)
     }
 }
 
-private fun PlayerViewModel.live(frames: VideoFrames?) = ControllerLive(progressFlow, cues, surface, frames)
+private fun PlayerViewModel.live() = ControllerLive(progressFlow, cues, surface)
 
 /** Leaving writes the position first, so it is there when the viewer comes back. */
 private class Leave(
@@ -120,7 +98,7 @@ internal fun PlayerPhone(
     viewModel: PlayerViewModel = playerViewModel(request),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val live = remember(viewModel) { viewModel.live(VideoFrames()) }
+    val live = remember(viewModel) { viewModel.live() }
     val pip = rememberPictureInPictureWindow()
     val actions =
         remember(viewModel, navigation, pip) {
@@ -148,7 +126,7 @@ internal fun PlayerTv(
     viewModel: PlayerViewModel = playerViewModel(request),
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    val live = remember(viewModel) { viewModel.live(frames = null) }
+    val live = remember(viewModel) { viewModel.live() }
     val actions =
         remember(viewModel, navigation) {
             PlayerActions(

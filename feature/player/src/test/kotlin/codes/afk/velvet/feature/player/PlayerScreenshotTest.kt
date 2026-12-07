@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Every state of the player on the phone, at the size its mock is drawn for: the POCO turned on its side (873 x 393 dp
- * at 2.75x, the bars hidden as the player hides them). Glass is live, as on the POCO, over a made-up film.
+ * at 2.75x, the bars hidden as the player hides them), over a made-up film.
  */
 @Config(qualifiers = "w873dp-h393dp-land-440dpi")
 class PlayerPhoneScreenshotTest : ScreenshotTest() {

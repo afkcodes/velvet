@@ -110,6 +110,7 @@
     <string name="player_cast_failed">TMDB did not answer. Close this and try again.</string>
     <string name="player_chapter_number">Chapter %1$d</string>
     <string name="player_chapter_of">%1$d of %2$d</string>
+    <string name="player_chapter_count">of %1$d</string>
     <string name="player_hold_next_chapter">Hold OK for the next chapter</string>
     <string name="player_hold_previous_chapter">Hold OK for the previous chapter</string>
 </resources>
