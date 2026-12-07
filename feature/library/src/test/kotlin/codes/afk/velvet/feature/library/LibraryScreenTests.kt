@@ -22,7 +22,9 @@ import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CardSubject
@@ -115,9 +117,14 @@ class LibraryPhoneTest : PocoScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(state: LibraryUiState, name: String? = null) {
+    private fun show(
+        state: LibraryUiState,
+        name: String? = null,
+        paper: Paper = Paper.Ink,
+        accent: Accent = Accent.Scarlet,
+    ) {
         showOnPoco {
-            VelvetTheme(FormFactor.Phone) {
+            VelvetTheme(FormFactor.Phone, paper, accent) {
                 val pages = rememberBackdrop()
                 Box(Modifier.fillMaxSize()) {
                     LibraryPhoneScreen(state, actions, Modifier.backdropSource(pages))
@@ -168,6 +175,16 @@ class LibraryPhoneTest : PocoScreenshotTest() {
     @Test fun emptyWhileWatching() = show(LibrarySamples.emptyMyListWhileWatching, "phone-library-empty-continue")
 
     @Test fun emptyBecauseOfTheFilter() = show(LibrarySamples.emptyFiltered, "phone-library-empty-filtered")
+
+    /** On the warm white paper with Azure: every word reads, the chosen filter is Azure's soft tint. */
+    @Test fun myListOnPaper() = show(LibrarySamples.phone, "phone-library-paper-azure", Paper.Paper, Accent.Azure)
+
+    @Test
+    fun emptyOnPaper() =
+        show(LibrarySamples.emptyFiltered, "phone-library-empty-filtered-paper-azure", Paper.Paper, Accent.Azure)
+
+    /** On Ink with Teal: the chosen filter takes Teal's tint and its words. */
+    @Test fun seriesOnlyWithTeal() = show(LibrarySamples.seriesOnly, "phone-library-series-teal", accent = Accent.Teal)
 
     @Test
     fun scrolled() {
@@ -239,14 +256,25 @@ class LibraryTvTest : TvScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(state: LibraryUiState, name: String? = null) {
-        compose.setContent { LibraryTvScreen(state, TvBar, actions, { selected += it }) }
+    private fun show(
+        state: LibraryUiState,
+        name: String? = null,
+        paper: Paper = Paper.Ink,
+        accent: Accent = Accent.Scarlet,
+    ) {
+        compose.setContent {
+            VelvetTheme(FormFactor.Tv, paper, accent) { LibraryTvScreen(state, TvBar, actions, { selected += it }) }
+        }
         compose.waitForIdle()
         if (name != null) capture(name)
     }
 
     /** The focusable part of a poster: the poster's tag is on the column that holds it and its caption. */
     private fun poster(id: String) = compose.onNode(isFocusable() and hasAnyAncestor(hasTestTag("library:poster:$id")))
+
+    /** A list's segment of the segmented choice, by its place. */
+    private fun list(list: LibraryList) =
+        compose.onNode(hasTestTag("segment:${list.ordinal}") and hasAnyAncestor(hasTestTag("library:lists")))
 
     private fun key(first: Key, second: Key? = null) {
         listOfNotNull(first, second).forEach {
@@ -267,6 +295,21 @@ class LibraryTvTest : TvScreenshotTest() {
 
     @Test fun emptyBecauseOfTheFilter() = show(LibrarySamples.emptyFiltered, "tv-library-empty-filtered")
 
+    /** On the warm white paper with Azure, and on Ink with Teal: the chosen list takes the accent's tint. */
+    @Test
+    fun watchlistOnPaper() =
+        show(LibrarySamples.watchlistFull, "tv-library-watchlist-paper-azure", Paper.Paper, Accent.Azure)
+
+    @Test
+    fun emptyOnPaper() = show(LibrarySamples.emptyWatchlist, "tv-library-empty-paper-azure", Paper.Paper, Accent.Azure)
+
+    @Test
+    fun listsInFocusWithTeal() {
+        show(LibrarySamples.continueWatching, accent = Accent.Teal)
+        key(Key.DirectionUp)
+        capture("tv-library-lists-focused-teal")
+    }
+
     @Test
     fun `focus starts on the first poster, and Right moves along the row`() {
         show(LibrarySamples.watchlistFull)
@@ -285,7 +328,7 @@ class LibraryTvTest : TvScreenshotTest() {
         poster("tt7").assertIsFocused()
         key(Key.DirectionUp, Key.DirectionUp)
 
-        compose.onNodeWithTag("library:Watchlist").assertIsFocused()
+        list(LibraryList.Watchlist).assertIsFocused()
     }
 
     @Test
@@ -320,7 +363,7 @@ class LibraryTvTest : TvScreenshotTest() {
         compose.onNodeWithTag("nav:Library").assertIsFocused()
 
         key(Key.DirectionDown)
-        compose.onNodeWithTag("library:Watchlist").assertIsFocused()
+        list(LibraryList.Watchlist).assertIsFocused()
     }
 
     @Test
