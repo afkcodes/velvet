@@ -2,7 +2,6 @@ package codes.afk.velvet.feature.settings.ui.phone
 
 import androidx.annotation.StringRes
 import codes.afk.velvet.core.designsystem.hanji.Status
-import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.ui.accent
@@ -56,7 +55,7 @@ internal fun phoneRowsOf(
         PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
 
-/** "Add-ons", with their glyph and what they say together: the row that opens the Add-ons page, where there is one. */
+/** "Add-ons" and what they say together: the row that opens the Add-ons page, where there is one. */
 private fun addonsRow(state: SettingsUiState, actions: SettingsActions, texts: SettingsTexts): SettingsRow? =
     actions.onOpenAddons?.let { openAddons ->
         val (value, tone) = state.addons.summary(texts)
@@ -66,7 +65,6 @@ private fun addonsRow(state: SettingsUiState, actions: SettingsActions, texts: S
             null,
             value,
             tone = tone,
-            icon = VelvetGlyph.Addons,
             onClick = openAddons,
         )
     }
