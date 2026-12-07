@@ -35,8 +35,8 @@ public object VelvetSpacing {
     /** Overscan-safe padding at the root of every TV screen: 48 dp on the sides, 24 dp top and bottom. */
     public val tvOverscan: PaddingValues = PaddingValues(horizontal = tvEdge, vertical = 24.dp)
 
-    /** Distance from a row heading to the top of the scaled focused card. */
-    public val tvRowHeadingGap: Dp = 20.dp
+    /** From a TV row's heading to the top of its cards at rest (`.th-rail`'s padding-top). */
+    public val tvRowHeadingGap: Dp = 14.dp
 
     /** Long TV text is constrained to this width. */
     public val tvReadableWidth: Dp = 600.dp

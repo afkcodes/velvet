@@ -87,7 +87,6 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
                         persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
                         TopDestination.Home,
                         {},
-                        pages,
                         Modifier.align(Alignment.BottomCenter),
                     )
                     SheetHost(sheet, pages)
@@ -267,7 +266,7 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
         private val NightDesk =
             WatchedTitle("tt301", ContentType.Series, "The Night Desk", "https://img.example.net/tt301.jpg")
 
-        /** What the data layer makes of The Night Desk's still: S2, E3 under way, 31 minutes left. */
+        /** What the data layer makes of The Night Desk's still: S2 · E3 under way, 31 minutes left. */
         val NightDeskMenu =
             CardMenu(
                 NightDesk,

@@ -228,9 +228,9 @@ class CardFocusTest : TvScreenshotTest() {
         val CARD_GREY = Color(0xFFC0C0C0)
         val CARD_RED = Color(0xFFE02020)
 
-        /** 106 dp and 220 dp cards at 2x. */
-        const val POSTER_WIDTH_PX = 212f
-        const val WIDE_WIDTH_PX = 440f
+        /** 112 dp and 200 dp cards (the TV Home mock's tile and still) at 2x. */
+        const val POSTER_WIDTH_PX = 224f
+        const val WIDE_WIDTH_PX = 400f
         const val WIDTH_SLACK_PX = 6f
         const val BRIGHTNESS_SLACK = 0.03f
         const val COLOR_SLACK = 0.06f

@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.home
 
+import app.cash.turbine.Event
 import app.cash.turbine.test
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.data.CardActions
@@ -25,7 +26,6 @@ import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -50,11 +50,6 @@ class HomeRequestsTest {
     private val meta = FakeMetaRepository()
     private val art = FakeTitleArtRepository()
 
-    private val analysis =
-        object : ArtworkAnalysis {
-            override suspend fun isDarkLogo(url: String): Boolean = false
-        }
-
     private fun viewModel(layout: HomeLayout): HomeViewModel {
         val watchlist = FakeWatchlistRepository()
         return HomeViewModel(
@@ -64,7 +59,7 @@ class HomeRequestsTest {
             art,
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),
@@ -95,7 +90,7 @@ class HomeRequestsTest {
             val row = tv.shownRow()
             row.titles.take(15).forEach { tv.onTitleFocused(row, it) }
 
-            testScheduler.advanceTimeBy(NEIGHBOURS_REST_MILLIS * 10)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS * 10)
 
             assertEquals("Plot of tt15", expectMostRecentItem().hero?.overview)
             assertEquals(listOf("movie:tt15", "movie:tt14", "movie:tt16"), meta.summaryRequests)
@@ -112,7 +107,7 @@ class HomeRequestsTest {
             val row = tv.shownRow()
             row.titles.take(10).forEach { title ->
                 tv.onTitleFocused(row, title)
-                testScheduler.advanceTimeBy(FOCUS_REST_MILLIS - 50)
+                testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS - 50)
             }
 
             assertEquals(emptyList<String>(), meta.summaryRequests)
@@ -128,12 +123,14 @@ class HomeRequestsTest {
             expectMostRecentItem()
             val row = tv.shownRow()
             tv.onTitleFocused(row, row.titles[4])
-            testScheduler.advanceTimeBy(NEIGHBOURS_REST_MILLIS + 1)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS + 1)
 
             tv.onTitleFocused(row, row.titles[5])
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS + 1)
 
-            assertEquals("Plot of tt6", expectMostRecentItem().hero?.overview)
-            cancelAndIgnoreRemainingEvents()
+            // Once focus rests on it, the hero is whole in one step: its plot came with the look-up ahead.
+            val heroes = cancelAndConsumeRemainingEvents().mapNotNull { (it as? Event.Item)?.value?.hero }
+            assertEquals(listOf("Plot of tt6"), heroes.filter { it.titleId == "tt6" }.map { it.overview })
         }
     }
 
@@ -159,7 +156,7 @@ class HomeRequestsTest {
                     expectMostRecentItem()
                     val row = tv.shownRow()
                     tv.onTitleFocused(row, row.titles[2])
-                    testScheduler.advanceTimeBy(NEIGHBOURS_REST_MILLIS + 1)
+                    testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS + 1)
                     shown = expectMostRecentItem()
                 }
                 checkNotNull(shown)
@@ -171,7 +168,7 @@ class HomeRequestsTest {
 
         tv.state.test {
             assertEquals(before, awaitItem())
-            testScheduler.advanceTimeBy(NEIGHBOURS_REST_MILLIS * 10)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS * 10)
             expectNoEvents()
         }
         assertEquals(asked, meta.summaryRequests)
@@ -187,7 +184,7 @@ class HomeRequestsTest {
         row()
         val tv = viewModel(HomeLayout.Tv)
         tv.state.test {
-            testScheduler.advanceTimeBy(NEIGHBOURS_REST_MILLIS * 10)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS * 10)
             val state = expectMostRecentItem()
 
             assertTrue(state.heroes.isEmpty())
@@ -206,11 +203,11 @@ class HomeRequestsTest {
             expectMostRecentItem()
             val titles = phone.shownRow().titles
             // Flung past: on screen too briefly to ask.
-            titles.drop(10).forEach { phone.phoneScreen.onArtShown(it) }
+            titles.drop(10).forEach { phone.onScreen.onArtShown(it) }
             testScheduler.advanceTimeBy(ART_REST_MILLIS - 50)
-            titles.drop(10).forEach { phone.phoneScreen.onArtHidden(it) }
+            titles.drop(10).forEach { phone.onScreen.onArtHidden(it) }
             // Resting on screen.
-            titles.take(3).forEach { phone.phoneScreen.onArtShown(it) }
+            titles.take(3).forEach { phone.onScreen.onArtShown(it) }
             testScheduler.advanceTimeBy(ART_REST_MILLIS + 1)
 
             assertEquals(ids.take(3), art.lookedUp)

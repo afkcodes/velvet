@@ -7,24 +7,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * How a TV's backdrops are made, each decided in one place: whether they are baked with their shades (below Android 12,
- * for the look: no soft focus to match) and how large (by what the device can do: at most 1280 x 720 of a 1080p screen
- * on a device that runs 32-bit code only, is low on memory or has less than 2.5 GB, the drawn size otherwise), for TV
- * Home's backdrop and the title page's art alike.
+ * How large a TV's backdrops are made, decided in one place by what the device can do: at most 1280 x 720 of a 1080p
+ * screen on a device that runs 32-bit code only, is low on memory or has less than 2.5 GB, the drawn size otherwise,
+ * for TV Home's stage and the title page's art alike.
  */
 class BackdropPixelsTest {
     private val tv = IntSize(1920, 1080)
 
-    /** What a device is, as the two decisions see it. */
+    /** What a device is, as the decision sees it. */
     private data class Device(
         val sdk: Int,
         val has64BitAbi: Boolean,
         val memoryGb: Double,
         val lowRam: Boolean = false,
     ) {
-        val baked: Boolean
-            get() = bakesBackdrop(sdk)
-
         fun pixels(box: IntSize, screen: IntSize): IntSize =
             backdropPixels(box, screen, isLean(has64BitAbi, lowRam, (memoryGb * GB).toLong()))
     }
@@ -32,24 +28,21 @@ class BackdropPixelsTest {
     @Test
     fun theSonyBakesHomesBackdropAt720p() {
         val sony = Device(sdk = 28, has64BitAbi = false, memoryGb = 1.9)
-        assertTrue(sony.baked)
         assertEquals(IntSize(1280, 720), sony.pixels(tv, tv))
         // The title page's art, 760 x 470 dp at 2x: two thirds each way, as Home's.
         assertEquals(IntSize(1013, 627), sony.pixels(IntSize(1520, 940), tv))
     }
 
     @Test
-    fun aCapableAndroid11TelevisionBakesAtFullSize() {
+    fun aCapableAndroid11TelevisionMakesThemAtFullSize() {
         val tv11 = Device(sdk = 30, has64BitAbi = true, memoryGb = 3.0)
-        assertTrue(tv11.baked)
         assertEquals(tv, tv11.pixels(tv, tv))
         assertEquals(IntSize(1520, 940), tv11.pixels(IntSize(1520, 940), tv))
     }
 
     @Test
-    fun aCapableAndroid13TelevisionDrawsTheArtLiveAtFullSize() {
+    fun aCapableAndroid13TelevisionMakesThemAtFullSize() {
         val tv13 = Device(sdk = 33, has64BitAbi = true, memoryGb = 3.0)
-        assertFalse("its art's soft focus is drawn live", tv13.baked)
         assertEquals(tv, tv13.pixels(tv, tv))
     }
 

@@ -23,7 +23,6 @@ import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.catalogDefinition
 import codes.afk.velvet.core.testing.manifest
 import codes.afk.velvet.core.testing.metaPreview
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -58,10 +57,6 @@ class RowsNearTest {
         val progress = FakeProgressRepository()
         val watchlist = FakeWatchlistRepository()
         val meta = FakeMetaRepository()
-        val analysis =
-            object : ArtworkAnalysis {
-                override suspend fun isDarkLogo(url: String): Boolean = false
-            }
         return HomeViewModel(
             layout,
             FakeAddonRepository(listOf(live)),
@@ -69,7 +64,7 @@ class RowsNearTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),
@@ -105,11 +100,11 @@ class RowsNearTest {
             assertEquals("at rest, near the first row", listOf(0, 1, 2).map(::catalog), catalogs.near.value)
 
             tv.onTitleFocused(tv.rows()[1], tv.rows()[1].titles.single())
-            expectMostRecentItem()
+            testScheduler.runCurrent() // the hero waits for focus to rest: nothing on screen changes yet
             assertEquals(listOf(1, 0, 2, 3).map(::catalog), catalogs.near.value)
 
             tv.onTitleFocused(tv.rows()[2], tv.rows()[2].titles.single())
-            expectMostRecentItem()
+            testScheduler.runCurrent()
             assertEquals(listOf(2, 1, 3, 0, 4).map(::catalog), catalogs.near.value)
             cancelAndIgnoreRemainingEvents()
         }
@@ -122,8 +117,8 @@ class RowsNearTest {
         phone.state.test {
             expectMostRecentItem()
             // The screen's state does not change: only what the rows load does.
-            phone.phoneScreen.onRowShown(key(6))
-            phone.phoneScreen.onRowShown(key(7))
+            phone.onScreen.onRowShown(key(6))
+            phone.onScreen.onRowShown(key(7))
 
             assertEquals(listOf(6, 7, 5, 8, 4, 9).map(::catalog), catalogs.near.value)
             cancelAndIgnoreRemainingEvents()

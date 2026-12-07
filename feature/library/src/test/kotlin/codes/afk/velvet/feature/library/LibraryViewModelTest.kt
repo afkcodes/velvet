@@ -341,7 +341,7 @@ class LibraryViewModelTest {
 
             assertEquals(listOf("tt7", "tt1:2:3"), cards.map { it.videoId })
             assertEquals("https://img.example.net/still.jpg", cards.last().artwork)
-            assertEquals("S2, E3 · 1 h 10 min left", cards.last().label)
+            assertEquals("S2 · E3 · 1 h 10 min left", cards.last().label)
         }
     }
 

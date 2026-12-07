@@ -128,7 +128,7 @@ class LibraryPhoneTest : PocoScreenshotTest() {
                 val pages = rememberBackdrop()
                 Box(Modifier.fillMaxSize()) {
                     LibraryPhoneScreen(state, actions, Modifier.backdropSource(pages))
-                    PhoneTabBar(PhoneTabs, TopDestination.Library, {}, pages, Modifier.align(Alignment.BottomCenter))
+                    PhoneTabBar(PhoneTabs, TopDestination.Library, {}, Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
@@ -148,7 +148,7 @@ class LibraryPhoneTest : PocoScreenshotTest() {
         show(LibrarySamples.phone)
 
         val captions =
-            listOf("Slow Current", "S2, E3 · 31 min left").map {
+            listOf("Slow Current", "S2 · E3 · 31 min left").map {
                 compose
                     .onNode(
                         hasText(it) and hasAnyAncestor(hasTestTag("library:continue:tt1:2:3")),

@@ -102,9 +102,9 @@ internal data class CardMenuRow(
 )
 
 /**
- * The rows of [menu] in its order, as the mock words them: Resume "S2, E3" or Play (the first, whole), Go to the title,
- * Play the next episode with "E4", Mark (this episode) watched or unwatched, In My List with "Remove" or Add to My
- * List, Remove from Continue Watching.
+ * The rows of [menu] in its order, as the mock words them: Resume "S2 · E3" or Play (the first, whole), Go to the
+ * title, Play the next episode with "E4", Mark (this episode) watched or unwatched, In My List with "Remove" or Add to
+ * My List, Remove from Continue Watching.
  */
 internal fun cardMenuRows(menu: CardMenu, resources: Resources): List<CardMenuRow> =
     menu.actions.map { action ->
@@ -168,7 +168,7 @@ private fun Resources.watchedLabel(videoId: String, watched: Boolean): String {
 }
 
 /**
- * What "Play the next episode" says it plays: "E4" in the season of the episode under way ([currentVideoId]), "S3, E1"
+ * What "Play the next episode" says it plays: "E4" in the season of the episode under way ([currentVideoId]), "S3 · E1"
  * when it starts another.
  */
 internal fun nextEpisodeValue(nextVideoId: String, currentVideoId: String?): String? {
@@ -178,7 +178,7 @@ internal fun nextEpisodeValue(nextVideoId: String, currentVideoId: String?): Str
 }
 
 /**
- * The line under the title for a video under way, as the mock writes it: "S2, E3 · Who Is Alive? · 31 min left", each
+ * The line under the title for a video under way, as the mock writes it: "S2 · E3 · Who Is Alive? · 31 min left", each
  * part only when known; null when none is.
  */
 internal fun underWayLine(video: VideoUnderWay): String? =

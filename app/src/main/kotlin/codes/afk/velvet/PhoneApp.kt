@@ -14,12 +14,10 @@ import androidx.navigation3.runtime.entryProvider
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
-import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.motion.rememberReducedMotion
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.navigation.AddonPage
 import codes.afk.velvet.core.navigation.AppearancePage
@@ -57,9 +55,9 @@ import codes.afk.velvet.feature.settings.subtitles.SubtitleStylePhoneRoute
 import codes.afk.velvet.feature.setup.SetupPhoneRoute
 
 /**
- * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, and over it, on the tabs' roots, the floating
- * tab bar: a capsule of frost over what scrolls under it, with no strip under it (the owner removed it). Pages push in
- * from the right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a
+ * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, on the paper's ground, and over it, on the
+ * tabs' roots, Hanji's tab bar: the paper with a hairline on top across the foot of the screen (ADR 0020). Pages push
+ * in from the right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a
  * tab's root takes the tab bar under with the root. Pages are portrait and the player landscape ([PhoneOrientation]).
  * Edge to edge: the pages draw under the status bar and the tab bar themselves and end with room to scroll clear of it.
  * Over everything is the one sheet ([SheetHost]), which a page raises through `LocalSheet`.
@@ -70,7 +68,7 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher, hasAddons: Boolean)
     // Add-ons from Settings or a restore take the viewer off the first run.
     LaunchedEffect(hasAddons) { navigator.followAddons(hasAddons) }
     val entries = rememberStageEntries(navigator.stacks, rememberPhoneEntries(navigator, launcher))
-    // The pages, which the tab bar and the sheet frost.
+    // The pages, which the sheet frosts.
     val pages = rememberBackdrop()
     val stage = rememberStageState()
     // The one sheet, over the pages and the tab bar, that any page raises (Sources, "⋯").
@@ -79,7 +77,7 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher, hasAddons: Boolean)
     LaunchedEffect(navigator.stacks.top) { sheet.dismiss() }
     VelvetTheme(FormFactor.Phone) {
         CompositionLocalProvider(LocalSheet provides sheet) {
-            Box(Modifier.fillMaxSize().background(VelvetColors.page)) {
+            Box(Modifier.fillMaxSize().background(VelvetTheme.colors.bg)) {
                 PageStage(
                     stage,
                     entries,
@@ -88,7 +86,7 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher, hasAddons: Boolean)
                     modifier = Modifier.fillMaxSize().backdropSource(pages),
                 )
                 val current = navigator.stacks.current
-                if (showsTabBar(PhoneDestinations, current)) PhoneChrome(navigator, stage, pages)
+                if (showsTabBar(PhoneDestinations, current)) PhoneChrome(navigator, stage)
                 SheetHost(sheet, pages)
                 PhoneOrientation(navigator.stacks.top)
             }
@@ -98,14 +96,13 @@ internal fun PhoneApp(start: NavKey, launcher: PlayLauncher, hasAddons: Boolean)
 
 /** The tab bar, standing on the tab root it belongs to. */
 @Composable
-private fun PhoneChrome(navigator: PhoneNavigator, stage: StageState, pages: Backdrop) {
+private fun PhoneChrome(navigator: PhoneNavigator, stage: StageState) {
     val current = navigator.stacks.current.topDestination() ?: return
     Box(Modifier.fillMaxSize().stageChrome(stage)) {
         PhoneTabBar(
             PhoneDestinations,
             current = current,
             onSelect = navigator::select,
-            backdrop = pages,
             modifier = Modifier.align(Alignment.BottomCenter).stageChromeTouch(stage),
         )
     }

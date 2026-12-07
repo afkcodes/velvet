@@ -18,19 +18,19 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** A phone tile lacking its art asks for it once it has stayed on screen this long, so a fling past asks nothing. */
+/** A tile lacking its art asks for it once it has stayed on screen this long, so a fling past asks nothing. */
 internal const val ART_REST_MILLIS = 300L
 
 /**
- * What the phone's Home says is on screen: the rows, which load the catalogs near them, and the tiles lacking their
- * art, which ask for it. (On TV, focus says which row the viewer is at, and its cards show only posters.)
+ * What Home says is on screen: the tiles lacking their art, which ask for it, and on the phone the rows, which load the
+ * catalogs near them (on TV, focus says which row the viewer is at).
  */
 @Stable
-internal interface PhoneScreenControls {
-    /** The phone tile of [title], which lacks its backdrop or logo, is on screen: its art is wanted. */
+internal interface OnScreenControls {
+    /** The tile of [title], which lacks its backdrop or logo, is on screen: its art is wanted. */
     fun onArtShown(title: MetaPreview)
 
-    /** The phone tile of [title], shown by [onArtShown], has left the screen. */
+    /** The tile of [title], shown by [onArtShown], has left the screen. */
     fun onArtHidden(title: MetaPreview)
 
     /** The phone's row [rowKey] (a [RowItem.key]) is on screen, or about to be. */
@@ -41,11 +41,11 @@ internal interface PhoneScreenControls {
 }
 
 /**
- * What is on the phone's screen. The rows on it ([rowsOnScreen]) say which catalogs to load. A tile lacking its art
- * that stays on it [ART_REST_MILLIS] asks its add-on for the art, and stops asking when it leaves first: only what is
- * on screen is ever asked for, never a whole row.
+ * What is on screen. The phone's rows on it ([rowsOnScreen]) say which catalogs to load. A tile lacking its art that
+ * stays on it [ART_REST_MILLIS] asks its add-on for the art, and stops asking when it leaves first: only what is on
+ * screen is ever asked for, never a whole row.
  */
-internal class PhoneScreen(private val art: TitleArtRepository) : PhoneScreenControls {
+internal class OnScreen(private val art: TitleArtRepository) : OnScreenControls {
     /** The tiles lacking their art that are on screen, by [artKey]. */
     private val tiles = MutableStateFlow<Map<String, MetaPreview>>(emptyMap())
 

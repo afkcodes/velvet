@@ -122,10 +122,9 @@ internal data class HeroUi(
     val name: String,
     val backdrop: String?,
     val logo: String?,
-    val logoIsDark: Boolean,
     /** "#1 in Popular movies": where the title is. */
     val eyebrow: String?,
-    /** "Resume" or "Resume S2 · E3" for something being watched; null for a title from a catalog. */
+    /** "Resume" for something being watched; null for a title from a catalog. */
     val resumeLabel: String?,
     val rating: String?,
     val year: String?,
@@ -138,8 +137,6 @@ internal data class HeroUi(
     val poster: String? = null,
     /** True when the title is on the watchlist: the "+" beside Details becomes a tick. */
     val onWatchlist: Boolean = false,
-    /** The phone's meta line: "Sci-Fi · Adventure · 2024 · 2 h 46 min", or "· 2 seasons" for a series. */
-    val meta: String? = null,
     /**
      * The phone's quality badges ("4K", "Dolby Vision", "Atmos", "CC"), in that order: the best the video Play starts
      * is offered in. Empty until they are known, and for what nobody can say.
@@ -152,11 +149,19 @@ internal data class HeroUi(
      * as it will stay. False only while the pager's heroes are still being looked up.
      */
     val settled: Boolean = true,
-) {
-    /** The facts line, the same for every hero: year, runtime, genres, IMDb rating. */
-    val facts: ImmutableList<String> =
-        listOfNotNull(year, runtime, genres, rating?.let { "IMDb $it" }).toImmutableList()
-}
+    /** The episode Resume plays ("S1 · E4"), after the button's word; null for a film or a title not being watched. */
+    val resumeCode: String? = null,
+    /**
+     * The facts line: a title's year, runtime, genres and IMDb rating ([factsOf]); an episode being watched says which,
+     * its name and what is left ("S1 · E4", "Twice Born", "38 min left"). A copy that changes the title's facts passes
+     * these again: a default is not made again by `copy`.
+     */
+    val facts: ImmutableList<String> = factsOf(year, runtime, genres, rating),
+)
+
+/** A title's facts line: its year, runtime, genres and IMDb rating, those that are known. */
+internal fun factsOf(year: String?, runtime: String?, genres: String?, rating: String?): ImmutableList<String> =
+    listOfNotNull(year, runtime, genres, rating?.let { "IMDb $it" }).toImmutableList()
 
 @Immutable
 internal data class HomeUiState(

@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,13 +21,14 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.focus.ProvideTitleTint
+import codes.afk.velvet.core.designsystem.focus.rememberTitleTint
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.theme.StageTheme
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.tvWidth
-import codes.afk.velvet.core.ui.BackdropBaker
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.core.ui.TvRowsState
 import codes.afk.velvet.core.ui.TvTopBar
@@ -40,16 +42,21 @@ import codes.afk.velvet.feature.home.ui.Notices
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 import kotlinx.collections.immutable.ImmutableList
 
-private val NavTop = 19.dp
+// `.th-nav`: the top bar stands 22 dp down. The catalogs that did not answer are told under it at the right.
+private val NavTop = 22.dp
 private val NoticesTop = 72.dp
 
 /**
- * Home on TV: the art of the title in focus fills the screen under a left and a bottom shade, its text and the white
- * Play button at the left, the top bar, and a row of 16:9 cards peeking at the bottom. Focus starts on Play (or where
- * it was when the user last left); Down goes to the row, Up from the row to Play, Up from Play to the top bar, and Down
- * from the top bar back to Play. While focus is in the rows they stand higher, so the focused card shows whole, and the
- * hero keeps the focused title's name and facts while its plot and buttons step aside. Back first returns to the Home
- * tab, then to the first row, and only then leaves.
+ * Home on TV, the mock's `tv-home`: the stage at the top (the title's picture at the top right fading into the ground,
+ * baked with its shades into one picture, [TvBackdrop]), and on it the title's eyebrow, logo, facts and plot with Play,
+ * Details and My List; the top bar over it; and the rows under it, the one focus is in standing 310 dp down. Focus
+ * starts on Play (or where it was when the viewer last left); Down goes to the rows, Up from the first row to Play, Up
+ * from Play to the top bar, and Down from the top bar back to where focus was. While focus is in the rows the hero
+ * follows the card focus rests on, showing its words without the buttons. Back first returns to the Home tab, then to
+ * the first row, and only then leaves.
+ *
+ * The stage, the hero and the top bar are drawn dark on every paper (`StageTheme`); the rows stand on the paper. What
+ * has focus fills with the colour of the hero's title (`ProvideTitleTint`), taken as its stage is baked.
  */
 @Composable
 internal fun HomeTvScreen(
@@ -59,11 +66,8 @@ internal fun HomeTvScreen(
     onSelect: (TopDestination) -> Unit,
     restoreKey: String?,
     modifier: Modifier = Modifier,
-    backdropBaker: BackdropBaker = BackdropBaker.Default,
 ) {
-    VelvetTheme(FormFactor.Tv) {
-        HomeTvContent(state, destinations, actions, onSelect, restoreKey, modifier, backdropBaker)
-    }
+    VelvetTheme(FormFactor.Tv) { HomeTvContent(state, destinations, actions, onSelect, restoreKey, modifier) }
 }
 
 @Composable
@@ -74,7 +78,6 @@ private fun HomeTvContent(
     onSelect: (TopDestination) -> Unit,
     restoreKey: String?,
     modifier: Modifier = Modifier,
-    backdropBaker: BackdropBaker = BackdropBaker.Default,
 ) {
     val rows = rememberTvRowsState()
     val targets = remember { RowFocusTargets() }
@@ -83,30 +86,54 @@ private fun HomeTvContent(
     BackToTop(state.tab != HomeTab.All || rows.isBelowFirstRow) {
         if (state.tab != HomeTab.All) onSelect(TopDestination.Home) else targets.firstRow.requestFocus()
     }
-    // No page colour under the backdrop: it is opaque and fills the screen, the page colour itself when it has no art.
-    Box(modifier.fillMaxSize().testTag("screen:home")) {
-        TvBackdrop(if (loaded != null) state.hero?.backdrop else null, baking = backdropBaker.context)
-        if (loaded != null) {
-            TvHero(
-                state.hero,
-                actions,
-                targets.play,
-                targets.content,
-                browsing = rows.isBrowsing,
-                modifier = Modifier.onFocusChanged { if (it.hasFocus) rows.rest() },
+    val colors = VelvetTheme.colors
+    val look = remember(colors) { homeStageLook(colors.stage.bg, straight = !colors.isDark) }
+    val backdrop = if (loaded != null) state.hero?.backdrop else null
+    ProvideTitleTint(rememberTitleTint(backdrop, null)) {
+        // The page's paper under the stage and the rows: one colour over the whole screen, the frame's clear.
+        Box(modifier.fillMaxSize().background(colors.bg).testTag("screen:home")) {
+            if (loaded != null) {
+                StageTheme {
+                    TvBackdrop(backdrop, look)
+                    TvHero(
+                        state.hero,
+                        actions,
+                        targets.play,
+                        targets.content,
+                        browsing = rows.isBrowsing,
+                        modifier = Modifier.onFocusChanged { if (it.hasFocus) rows.rest() },
+                    )
+                }
+            }
+            TvStates(state.content, rows, actions, targets, restoreKey)
+            TopBar(state.tab.destination, destinations, onSelect, targets, onStage = loaded != null)
+        }
+    }
+}
+
+/** The top bar, on the stage drawn in its colours, and over a page that has none in the page's. */
+@Composable
+private fun TopBar(
+    current: TopDestination,
+    destinations: ImmutableList<TopDestination>,
+    onSelect: (TopDestination) -> Unit,
+    targets: RowFocusTargets,
+    onStage: Boolean,
+) {
+    val bar =
+        @Composable {
+            TvTopBar(
+                brand = stringResource(R.string.home_brand),
+                destinations = destinations,
+                current = current,
+                onSelect = onSelect,
+                navRequester = targets.nav,
+                contentRequester = targets.play,
+                modifier = Modifier.padding(top = NavTop),
+                onPicture = onStage,
             )
         }
-        TvStates(state.content, rows, actions, targets, restoreKey)
-        TvTopBar(
-            brand = stringResource(R.string.home_brand),
-            destinations = destinations,
-            current = state.tab.destination,
-            onSelect = onSelect,
-            navRequester = targets.nav,
-            contentRequester = targets.play,
-            modifier = Modifier.padding(top = NavTop),
-        )
-    }
+    if (onStage) StageTheme(bar) else bar()
 }
 
 /** Focus is on the top bar until the hero arrives, then moves to where it was, or to Play. */
@@ -184,12 +211,13 @@ private fun BoxScope.TvStates(
 @Composable
 private fun TvNotices(lines: ImmutableList<String>, modifier: Modifier = Modifier) {
     if (lines.isEmpty()) return
+    val surface = VelvetTheme.colors.surface2
     Notices(
         lines,
         modifier
             .padding(top = NoticesTop, end = VelvetSpacing.tvEdge)
-            .background(VelvetColors.card, VelvetShapes.group)
-            .padding(VelvetSpacing.md)
+            .drawBehind { drawRoundRect(surface, cornerRadius = CornerRadius(VelvetRadius.md.toPx())) }
+            .padding(VelvetSpacing.s3)
             .testTag("home:notices"),
     )
 }

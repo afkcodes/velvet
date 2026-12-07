@@ -15,7 +15,7 @@ internal object CardMenuSamples {
     private val severance = WatchedTitle("tt11280740", ContentType.Series, "Severance", "$IMG/severance.jpg")
     private val harbour = WatchedTitle("tt1", ContentType.Movie, "Harbour Lights", "$IMG/tt1.jpg")
 
-    /** `m-sheet.html`: S2, E3 "Who Is Alive?" with 31 minutes left, in My List, opened from its still. */
+    /** `m-sheet.html`: S2 · E3 "Who Is Alive?" with 31 minutes left, in My List, opened from its still. */
     val episodeUnderWay: CardMenu =
         CardMenu(
             severance,

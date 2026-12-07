@@ -12,7 +12,7 @@ import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.ContinueCardModel
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.HomeActions
-import codes.afk.velvet.feature.home.PhoneScreenControls
+import codes.afk.velvet.feature.home.OnScreenControls
 import codes.afk.velvet.feature.home.RowUi
 import codes.afk.velvet.feature.home.ui.phone.HomePhoneScreen
 import codes.afk.velvet.feature.home.ui.tv.HomeTvScreen
@@ -34,7 +34,7 @@ private annotation class PreviewTv
 private annotation class PreviewPhone
 
 /** Hears nothing of what is on screen: a preview loads nothing and asks for no art. */
-private object NoScreenNotes : PhoneScreenControls {
+private object NoScreenNotes : OnScreenControls {
     override fun onArtShown(title: MetaPreview) = Unit
 
     override fun onArtHidden(title: MetaPreview) = Unit
@@ -45,7 +45,7 @@ private object NoScreenNotes : PhoneScreenControls {
 }
 
 /** Does nothing: a preview shows a screen, it does not use it. */
-internal object NoActions : HomeActions, CardMenuControls by NoCardMenu, PhoneScreenControls by NoScreenNotes {
+internal object NoActions : HomeActions, CardMenuControls by NoCardMenu, OnScreenControls by NoScreenNotes {
     override fun onContinueFocused(card: ContinueCardModel) = Unit
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = Unit

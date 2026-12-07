@@ -18,9 +18,9 @@ public fun episodeOf(videoId: String): Pair<Int, Int>? {
     return if (parts.size == VIDEO_ID_PARTS && season != null && episode != null) season to episode else null
 }
 
-/** "S2, E5" for an episode's video id (`tt0903747:2:5`), as the mocks write it; null for a movie. */
+/** "S2 · E5" for an episode's video id (`tt0903747:2:5`), as the Hanji mocks write it; null for a movie. */
 public fun episodeLabel(videoId: String): String? =
-    episodeOf(videoId)?.let { (season, episode) -> "S$season, E$episode" }
+    episodeOf(videoId)?.let { (season, episode) -> "S$season · E$episode" }
 
 /** "31 min left" or "1 h 4 min left", rounded up; null when the duration is unknown or the video is finished. */
 public fun timeLeftLabel(position: Duration, duration: Duration): String? {
@@ -30,7 +30,7 @@ public fun timeLeftLabel(position: Duration, duration: Duration): String? {
 }
 
 /**
- * What a continue-watching card says under the title, as the Home mock does: "S2, E5 · 31 min left" for an episode, "1
+ * What a continue-watching card says under the title, as the Home mock does: "S2 · E5 · 31 min left" for an episode, "1
  * h 4 min left" for a movie. A part that is not known is left out, so an empty label means there is nothing to add.
  */
 public fun continueLabel(progress: WatchProgress): String =

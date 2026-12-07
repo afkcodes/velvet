@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,44 +16,56 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.FocusLook
 import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.Glyph
 import codes.afk.velvet.core.designsystem.hanji.GlyphInk
 import codes.afk.velvet.core.designsystem.hanji.TvFocusSurface
+import codes.afk.velvet.core.designsystem.hanji.fill
+import codes.afk.velvet.core.designsystem.hanji.ink
+import codes.afk.velvet.core.designsystem.hanji.line
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
-private val NavHeight = 34.dp
-private val NavPadding = 14.dp
-private val NavIconPadding = 7.dp
-private val NavIconSize = 20.dp
+// `.th-tabs a`: 36 tall, 16 to each side of the word, the ink at 84 %. `.th-tools`: circles of 40 with 20 dp glyphs.
+private val TabHeight = 36.dp
+private val TabPadding = 16.dp
+private const val TAB_INK = 0.84f
+private val ToolSize = 40.dp
+private val ToolGlyph = 20.dp
 
 /**
- * A page of the TV's top bar: a text tab. The [current] page is white, the others secondary text. Focus is the one TV
- * focus for a control (ADR 0020, amended 2026-12-07): the tab grows to 1.06 and fills with the exact accent, its words
- * in the scheme's `onAccentFocus`, with no ring. Focus, click and the rest of the D-pad behaviour come from
- * tv-material's `Surface`; moving focus recomposes nothing.
+ * A page of the TV's top bar (`.th-tabs a`): its [text] in a pill 36 dp tall, in the ink at 84 %; the [current] page is
+ * chosen, accent-soft with its words in the accent's `-text`. Focus is the one TV focus for a control (ADR 0020,
+ * amended 2026-12-07): the tab grows to 1.06 and fills with the exact accent, its words in the scheme's
+ * `onAccentFocus`, with no ring. Focus, click and the D-pad come from tv-material; moving focus recomposes nothing.
  */
 @Composable
 public fun TvNavLabel(text: String, current: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = VelvetTheme.colors
     val progress = remember { TvFocusProgress() }
-    val words = remember(current, colors, progress) { progress.ink(navColor(current), colors.onAccentFocus) }
-    NavSurface(onClick, current, progress, colors, modifier.height(NavHeight)) {
-        BasicText(
-            text,
-            modifier = Modifier.padding(horizontal = NavPadding),
-            style = VelvetTheme.typography.navLabel,
-            color = words,
-        )
+    val rest = if (current) colors.accentText else colors.fg.copy(alpha = TAB_INK)
+    val words = remember(rest, colors, progress) { progress.ink(rest, colors.onAccentFocus) }
+    val look =
+        remember(current, colors) {
+            navLook(if (current) colors.accentSoft else Color.Transparent, Color.Transparent, colors.accent)
+        }
+    TvFocusSurface(
+        onClick = onClick,
+        look = look,
+        progress = progress,
+        modifier = modifier.height(TabHeight).semantics { selected = current },
+    ) {
+        Box(Modifier.fillMaxHeight().padding(horizontal = TabPadding), contentAlignment = Alignment.Center) {
+            BasicText(text, style = VelvetTheme.type.tab, color = words, maxLines = 1)
+        }
     }
 }
 
 /**
- * An icon-only page of the TV's top bar (Search and Settings). [contentDescription] names it for screen readers. The
- * icon is the active glyph (the solid) while the page is current, the outline otherwise; focused, it is a circle of the
- * exact accent with the glyph in the scheme's `onAccentFocus`.
+ * An icon-only page of the TV's top bar (Search and Settings): a circle of 40 dp with a 20 dp [icon], over a picture
+ * ([onPicture]) a control that carries its own dark (`.hj-btn.icon.over`), else Hanji's secondary fill. The [current]
+ * page is chosen: accent-soft, its glyph the solid in the accent's `-text`. Focused, it is a circle of the exact accent
+ * with its glyph in the scheme's `onAccentFocus`, as [TvNavLabel] is. [contentDescription] names it for screen readers.
  */
 @Composable
 public fun TvNavIcon(
@@ -61,45 +74,30 @@ public fun TvNavIcon(
     current: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onPicture: Boolean = false,
 ) {
     val colors = VelvetTheme.colors
     val progress = remember { TvFocusProgress() }
-    NavSurface(onClick, current, progress, colors, modifier.height(NavHeight), contentDescription) {
-        Box(Modifier.padding(horizontal = NavIconPadding)) {
-            Glyph(
-                icon,
-                NavIconSize,
-                GlyphInk(navColor(current), colors.onAccentFocus) { progress.value },
-                active = current,
-            )
+    val kind = if (onPicture) ButtonKind.Over else ButtonKind.Secondary
+    val look =
+        remember(current, kind, colors) {
+            if (current) navLook(colors.accentSoft, Color.Transparent, colors.accent)
+            else navLook(kind.fill(colors), kind.line(colors), colors.accent)
         }
-    }
-}
-
-private fun navColor(current: Boolean): Color = if (current) VelvetColors.fg else VelvetColors.fg2
-
-@Composable
-private fun NavSurface(
-    onClick: () -> Unit,
-    current: Boolean,
-    progress: TvFocusProgress,
-    colors: VelvetColorScheme,
-    modifier: Modifier = Modifier,
-    contentDescription: String? = null,
-    content: @Composable () -> Unit,
-) {
-    val look = remember(colors) { navLook(colors) }
+    val rest = if (current) colors.accentText else kind.ink(colors)
     TvFocusSurface(
         onClick = onClick,
         look = look,
         progress = progress,
-        modifier = modifier.semantics { selected = current },
+        modifier = modifier.size(ToolSize).semantics { selected = current },
         contentDescription = contentDescription,
     ) {
-        Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { content() }
+        Box(Modifier.size(ToolSize), contentAlignment = Alignment.Center) {
+            Glyph(icon, ToolGlyph, GlyphInk(rest, colors.onAccentFocus) { progress.value }, active = current)
+        }
     }
 }
 
-/** A tab or a circle of the top bar: nothing at rest, the exact accent in focus. */
-private fun navLook(colors: VelvetColorScheme): FocusLook =
-    FocusLook(rest = Color.Transparent, restLine = Color.Transparent, focused = colors.accent, tint = null)
+/** A page's focus: from its own fill (and hairline, over a picture) to the exact accent; the top bar has no glow. */
+private fun navLook(rest: Color, restLine: Color, accent: Color): FocusLook =
+    FocusLook(rest = rest, restLine = restLine, focused = accent, tint = null)

@@ -29,7 +29,6 @@ import codes.afk.velvet.core.testing.manifest
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,7 +38,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,11 +54,6 @@ class HomeViewModelTest {
     private val meta = FakeMetaRepository()
     private val darkLogos = mutableSetOf<String>()
 
-    private val analysis =
-        object : ArtworkAnalysis {
-            override suspend fun isDarkLogo(url: String): Boolean = url in darkLogos
-        }
-
     /** The TV's Home, which most of these tests are about. */
     private val viewModel by lazy { viewModelFor(HomeLayout.Tv) }
 
@@ -76,7 +69,7 @@ class HomeViewModelTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             badges,
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),
@@ -179,7 +172,7 @@ class HomeViewModelTest {
 
         viewModel.state.test {
             val card = expectMostRecentItem().loaded().continueWatching.single()
-            assertEquals("S2, E5 · 31 min left", card.label)
+            assertEquals("S2 · E5 · 31 min left", card.label)
             assertEquals("31 min left", card.timeLeft)
             assertEquals(14f / 45f, card.fraction, 0.001f)
             assertEquals("https://img.example.net/s2e5.jpg", card.artwork)
@@ -208,7 +201,7 @@ class HomeViewModelTest {
             assertEquals("Title tt1", first.hero?.name)
             assertEquals("Resume", first.hero?.resumeLabel)
 
-            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS + 1)
             assertEquals(background, expectMostRecentItem().hero?.backdrop)
         }
     }
@@ -233,7 +226,7 @@ class HomeViewModelTest {
 
         viewModel.state.test {
             expectMostRecentItem()
-            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS + 1)
             val hero = checkNotNull(expectMostRecentItem().hero)
             assertEquals(listOf("2010", "1 h 40 min", "Animation, Short", "IMDb 7.6"), hero.facts.toList())
             assertEquals("Resume", hero.resumeLabel)
@@ -282,21 +275,24 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `the hero follows focus, and asks the add-on only once focus has rested`() = runTest {
+    fun `the hero follows the card focus rests on, never one focus passes over, and asks the add-on once`() = runTest {
         catalogs.rows.value = home(movies("tt1", "tt2", "tt3"))
         meta.respond(ContentType.Movie, "tt3", Outcome.Success(metaDetail("tt3").copy(description = "Third plot")))
         viewModel.state.test {
-            expectMostRecentItem()
+            assertEquals("Title tt1", expectMostRecentItem().hero?.name)
             val row = awaitRow()
             viewModel.onTitleFocused(row, row.titles[1])
-            assertEquals("Title tt2", expectMostRecentItem().hero?.name)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS / 2)
             viewModel.onTitleFocused(row, row.titles[2])
-            val resting = expectMostRecentItem()
-            assertEquals("Title tt3", resting.hero?.name)
-            assertNull(resting.hero?.overview)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS - 1)
+            expectNoEvents() // not yet: focus has not rested, and the hero is still tt1
+            assertTrue("nobody is asked about a card focus passes over", "tt2" !in meta.summaryRequests)
 
-            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
-            assertEquals("Third plot", expectMostRecentItem().hero?.overview)
+            testScheduler.advanceTimeBy(2)
+            val rested = expectMostRecentItem().hero
+            assertEquals("Title tt3", rested?.name)
+            assertEquals("Third plot", rested?.overview)
+            assertEquals("its row is its eyebrow", row.heading, rested?.eyebrow)
             assertEquals("${row.key}/tt3", viewModel.lastFocusedKey)
         }
     }
@@ -363,7 +359,7 @@ class HomeViewModelTest {
         meta.respond(ContentType.Movie, "tt1", Outcome.Success(metaDetail("tt1").copy(runtime = "173 min")))
         viewModel.state.test {
             expectMostRecentItem()
-            testScheduler.advanceTimeBy(FOCUS_REST_MILLIS + 1)
+            testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS + 1)
             assertEquals("2 h 53 min", expectMostRecentItem().hero?.runtime)
         }
     }

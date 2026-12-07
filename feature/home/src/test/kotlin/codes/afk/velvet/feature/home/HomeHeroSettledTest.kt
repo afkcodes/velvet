@@ -24,7 +24,6 @@ import codes.afk.velvet.core.testing.MainDispatcherRule
 import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -44,11 +43,6 @@ class HomeHeroSettledTest {
     private val catalogs = FakeCatalogRepository()
     private val meta = FakeMetaRepository()
 
-    private val analysis =
-        object : ArtworkAnalysis {
-            override suspend fun isDarkLogo(url: String): Boolean = false
-        }
-
     private val viewModel by lazy {
         val progress = FakeProgressRepository()
         val watchlist = FakeWatchlistRepository()
@@ -59,7 +53,7 @@ class HomeHeroSettledTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),

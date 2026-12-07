@@ -146,8 +146,8 @@ abstract class RowHarness : TvScreenshotTest() {
         const val MAX_CARDS = 40
         const val MARKER_DP = 4
 
-        /** 106 dp card and a 14 dp gap, at 2x. */
-        const val EXTENT_PX = 240f
+        /** A 112 dp tile and a 20 dp gap (the TV Home mock's), at 2x. */
+        const val EXTENT_PX = 264f
 
         /** The row's first card starts 48 dp in, at 2x. */
         const val EDGE_PX = 96f

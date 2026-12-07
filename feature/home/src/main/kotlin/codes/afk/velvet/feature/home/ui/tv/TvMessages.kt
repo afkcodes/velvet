@@ -13,9 +13,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
-import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.feature.home.CinemetaAdd
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.HomeContent
@@ -36,11 +36,11 @@ internal fun NoAddons(actions: HomeActions) {
             body = stringResource(R.string.home_no_addons_body),
             modifier = Modifier.widthIn(max = VelvetSpacing.tvReadableWidth),
         ) {
-            TvButton(
+            TvPillButton(
                 text = stringResource(R.string.home_add_addon),
                 onClick = actions::onAddAddon,
                 modifier = Modifier.focusRequester(add).testTag("home:add"),
-                style = ButtonStyle.Primary,
+                kind = ButtonKind.Primary,
             )
         }
     }
@@ -57,7 +57,7 @@ internal fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions) {
             body = stringResource(R.string.home_no_catalogs_body),
             modifier = Modifier.widthIn(max = VelvetSpacing.tvReadableWidth).testTag("home:no-catalogs"),
         ) {
-            TvButton(
+            TvPillButton(
                 text =
                     stringResource(
                         if (content.add == CinemetaAdd.Adding) R.string.home_adding_cinemeta
@@ -65,7 +65,7 @@ internal fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions) {
                     ),
                 onClick = actions::onAddCinemeta,
                 modifier = Modifier.focusRequester(add).testTag("home:add-cinemeta"),
-                style = ButtonStyle.Primary,
+                kind = ButtonKind.Primary,
             )
             if (content.add == CinemetaAdd.Failed) {
                 Notices(persistentListOf(stringResource(R.string.home_add_cinemeta_failed)))
@@ -84,11 +84,11 @@ internal fun Offline(actions: HomeActions) {
             body = stringResource(R.string.home_offline_body),
             modifier = Modifier.widthIn(max = VelvetSpacing.tvReadableWidth),
         ) {
-            TvButton(
+            TvPillButton(
                 text = stringResource(R.string.home_retry),
                 onClick = actions::onRetry,
                 modifier = Modifier.focusRequester(retry).testTag("home:retry"),
-                style = ButtonStyle.Primary,
+                kind = ButtonKind.Primary,
             )
         }
     }

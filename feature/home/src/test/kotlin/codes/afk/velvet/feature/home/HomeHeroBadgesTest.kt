@@ -29,7 +29,6 @@ import codes.afk.velvet.core.testing.addon
 import codes.afk.velvet.core.testing.metaDetail
 import codes.afk.velvet.core.testing.metaPreview
 import codes.afk.velvet.core.testing.watchedTitle
-import codes.afk.velvet.core.ui.ArtworkAnalysis
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -51,11 +50,6 @@ class HomeHeroBadgesTest {
     private val meta = FakeMetaRepository()
     private val quality = FakeQualityRepository()
 
-    private val analysis =
-        object : ArtworkAnalysis {
-            override suspend fun isDarkLogo(url: String): Boolean = false
-        }
-
     private val viewModel by lazy {
         HomeViewModel(
             HomeLayout.Phone,
@@ -64,7 +58,7 @@ class HomeHeroBadgesTest {
             FakeTitleArtRepository(),
             progress,
             watchlist,
-            TitleDetails(meta, analysis),
+            TitleDetails(meta),
             HeroBadges(quality, VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
             FakeReadingWarmUp(),

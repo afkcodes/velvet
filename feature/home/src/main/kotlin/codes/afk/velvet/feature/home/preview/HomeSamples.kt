@@ -11,6 +11,7 @@ import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.HomeTab
 import codes.afk.velvet.feature.home.HomeUiState
 import codes.afk.velvet.feature.home.RowUi
+import codes.afk.velvet.feature.home.factsOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -87,10 +88,10 @@ internal object HomeSamples {
 
     val continueWatching =
         persistentListOf(
-            card("tt300:6:4", "Slow Current", "S6, E4 · 3 min left", 0.9f),
-            card("tt301:2:3", "The Night Desk", "S2, E3 · 31 min left", 0.35f),
-            card("tt302:1:1", "Salt & Ember", "S1, E1 · 38 min left", 0.12f),
-            card("tt303:4:6", "Fallow", "S4, E6 · 44 min left", 0.05f),
+            card("tt300:6:4", "Slow Current", "S6 · E4 · 3 min left", 0.9f),
+            card("tt301:2:3", "The Night Desk", "S2 · E3 · 31 min left", 0.35f),
+            card("tt302:1:1", "Salt & Ember", "S1 · E1 · 38 min left", 0.12f),
+            card("tt303:4:6", "Fallow", "S4 · E6 · 44 min left", 0.05f),
         )
 
     private val resumeHero =
@@ -102,7 +103,6 @@ internal object HomeSamples {
             name = "Slow Current",
             backdrop = "$IMG/hero-bg.jpg",
             logo = "$IMG/hero-light-logo.png",
-            logoIsDark = false,
             eyebrow = null,
             resumeLabel = "Resume S6 · E4",
             rating = "7.6",
@@ -113,7 +113,6 @@ internal object HomeSamples {
                 "Lamb tries to work out who Frank is working for. " +
                     "Sid, River and Coe do everything to evade the hit squad.",
             timeLeft = "3 min left",
-            meta = "Drama · Thriller · 2022 · 6 seasons",
         )
 
     private val titleHero =
@@ -133,8 +132,8 @@ internal object HomeSamples {
                 "A lighthouse keeper's last winter turns into a race against the weather " +
                     "and the people who want the lamp dark.",
             timeLeft = null,
-            meta = "Sci-Fi · Adventure · 2024 · 2 h 46 min",
             badges = persistentListOf("4K", "Dolby Vision", "Atmos", "CC"),
+            facts = factsOf("2026", "2 h 53 min", "Action, Adventure", "8.4"),
         )
 
     /** The phone's pager takes the first two rows in turn: #1 of each, then #2 of each. */
@@ -150,7 +149,6 @@ internal object HomeSamples {
                 eyebrow = "#1 in Popular Series",
                 resumeLabel = null,
                 timeLeft = null,
-                meta = "Drama · History · 2024 · 1 season",
                 badges = persistentListOf("4K", "Dolby Vision", "5.1", "CC"),
             ),
             titleHero.copy(

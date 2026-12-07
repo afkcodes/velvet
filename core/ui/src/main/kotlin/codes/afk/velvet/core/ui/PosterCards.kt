@@ -1,30 +1,20 @@
 package codes.afk.velvet.core.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import codes.afk.velvet.core.designsystem.component.HeroArtAlignment
 import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
-import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.tvWidth
 import codes.afk.velvet.core.model.MetaPreview
 
-private const val FALLBACK_LINES = 4
-
 /**
- * A poster in a catalog row on TV: the title's picture in a `TvCard` with the Projector, Loupe or Depth focus the theme
- * says. OK calls [onClick], hold OK [onLongClick]. A title without a picture, or whose picture fails, shows its name on
- * the card instead of an empty rectangle. The picture is decoded at the card's size into graphics memory; the focus
- * halo reads a small copy of it ([rememberHaloArt]).
+ * A title's tile in a row on TV (`.vv-tile.tv-card`, 112 x 168): its backdrop cut as its hero cuts it, under the shade
+ * at its foot with its logo there, or its poster with its name where it has no backdrop ([TileFoot]), in a `TvCard`
+ * with the one TV focus. OK calls [onClick], hold OK [onLongClick]. The picture is decoded at the tile's size into
+ * graphics memory; the focus light reads a small copy of it ([rememberHaloArt]).
  */
 @Composable
 public fun TvPosterCard(
@@ -34,7 +24,8 @@ public fun TvPosterCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     val width = CardKind.Poster.tvWidth
-    val artwork = rememberAsyncArtwork(title.poster, width, width / CardKind.Poster.aspectRatio)
+    val art = title.art
+    val artwork = rememberAsyncArtwork(art.cover, width, width / CardKind.Poster.aspectRatio)
     TvCard(
         artwork = artwork,
         contentDescription = title.name,
@@ -42,9 +33,10 @@ public fun TvPosterCard(
         modifier = modifier,
         kind = CardKind.Poster,
         onLongClick = onLongClick,
-        halo = rememberHaloArt(title.poster),
+        halo = rememberHaloArt(art.cover),
+        alignment = HeroArtAlignment,
     ) {
-        if (artwork.isMissing()) NameInPlaceOfPicture(title.name)
+        TileFoot(art, width, Modifier.fillMaxSize())
     }
 }
 
@@ -54,22 +46,10 @@ public val MetaPreview.flightKey: FlightKey
 
 private val Year = Regex("""\d{4}""")
 
-/** What goes under a poster: its year and first genre ("2023 · Drama"), or as much as is known; null for neither. */
+/** What goes under a tile: its year and first genre ("2023 · Drama"), or as much as is known; null for neither. */
 public val MetaPreview.posterLine: String?
     get() = listOfNotNull(year, genres.firstOrNull()).joinToString(" · ").ifEmpty { null }
 
 /** The year the title came out ("2023"), from what the add-on says of its release; null when it says none. */
 public val MetaPreview.year: String?
     get() = releaseInfo?.let { Year.find(it)?.value }
-
-@Composable
-private fun NameInPlaceOfPicture(name: String) {
-    Box(Modifier.fillMaxSize().padding(VelvetSpacing.sm), contentAlignment = Alignment.Center) {
-        BasicText(
-            name,
-            style = VelvetTheme.typography.cardTitle.copy(color = VelvetColors.fg2, textAlign = TextAlign.Center),
-            maxLines = FALLBACK_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}

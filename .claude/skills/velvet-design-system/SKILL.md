@@ -79,7 +79,7 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
 - **Goes once no screen uses it:** `VelvetColors`, `VelvetTypography` (`VelvetTheme.typography`), Uta's `VelvetShapes`
   (`button`, `art`, `group`, `overlay`, `chip`, `badge`) and `VelvetSpacing.xs`-`xxl`, `frost/`, `fog/`, the glass and
   Uta components in `phone/`, `component/` (`ButtonStyle`, `Pill`, `PageDots`, `Badges`, `Headings`, the sheet's glass)
-  and `tv/` (`TvButton`, `TvCircleIconButton`, `TvRoundButton`, `TvLiftSurface`, `tvFocusLift`), `PreviewSurface`.
+  and `tv/` (`TvButton`, `TvCircleIconButton`, `TvRoundButton`, `tvFocusLift`), `PreviewSurface`.
 
 ## Units
 
@@ -353,10 +353,9 @@ Uta moment and say which.
   an alpha (`HeroArt(alpha = …)`; TV Home's backdrop comes in over the shown one, at most two drawn), and words fade
   with `CompositingStrategy.ModulateAlpha`. Nothing large that fades on every focus move does so under a plain
   `graphicsLayer { alpha }` or `Crossfade`: the platform draws it through an offscreen buffer as large as it (only
-  content whose parts overlap, fading now and then, such as a row stepping aside, keeps one). Below Android 12 TV
-  Home's backdrop is baked with its shades into one opaque picture (`bakeShadedArt`, `rememberBakedBackdrop`), and a
-  TV's backdrops are made at the size `rememberBackdropPixels` decides (`rememberBackdropArt`). `frameCost()` measures
-  a screen.
+  content whose parts overlap, fading now and then, such as a row stepping aside, keeps one). A TV stage's backdrop is
+  baked with its shades into one opaque picture by an image-loader transformation (`bakeStage`,
+  `rememberBakedBackdrop`), at the size `rememberBackdropPixels` decides. `frameCost()` measures a screen.
 
 ## Checking your work
 

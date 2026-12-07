@@ -25,7 +25,7 @@ private const val OPAQUE = 255
  * screen's), how many draws paint nearly the whole screen ([fullScreenDraws]), and how many offscreen buffers the frame
  * is drawn through ([layers]), [fullScreenLayers] of them nearly as large as the screen. It counts what Compose draws
  * (rectangles, rounded rectangles, paths and pictures) and a window's background; words are not counted, their pixels
- * are few.
+ * are few. An outline (a stroke) paints only its ring, its length times its width, not the box it goes round.
  *
  * A fill of the whole screen in one opaque colour (the window's background, a page's colour) is no pass: the GPU's
  * renderer makes it the colour the frame is cleared to (Skia does so for a draw whose clip and rectangle hold the whole
@@ -125,13 +125,27 @@ private class Tally(private val canvas: Canvas, width: Float, height: Float) {
     /** A draw of the rectangle with [paint]; a [solid] one (a plain rectangle) of one opaque colour may be a clear. */
     fun painted(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?, solid: Boolean = false) {
         if (paint != null && paint.alpha == 0) return
-        val share = shareOf(left, top, right, bottom)
+        val share = shareOf(left, top, right, bottom) * ringShare(left, top, right, bottom, paint)
         when {
+            paint?.style == Paint.Style.STROKE -> painted += share * screenArea
             solid && share >= WHOLE_SCREEN && paint != null && paint.isOneOpaqueColour() -> clears++
             else -> {
                 painted += share * screenArea
                 if (share >= FULL_SCREEN) fullScreenDraws++
             }
+        }
+    }
+
+    /**
+     * The share of the box an outline in [paint] paints: its ring, as long as the box goes round, as wide as its line.
+     */
+    private fun ringShare(left: Float, top: Float, right: Float, bottom: Float, paint: Paint?): Float {
+        val width = right - left
+        val height = bottom - top
+        return when {
+            paint == null || paint.style != Paint.Style.STROKE -> 1f
+            width <= 0f || height <= 0f -> 0f
+            else -> (2f * (width + height) * paint.strokeWidth.coerceAtLeast(1f) / (width * height)).coerceAtMost(1f)
         }
     }
 

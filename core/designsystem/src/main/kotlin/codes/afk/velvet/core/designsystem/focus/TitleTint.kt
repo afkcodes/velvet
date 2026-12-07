@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.designsystem.focus
 
+import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,7 +12,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /**
@@ -38,7 +44,9 @@ public class TitleTint internal constructor(color: Color) {
 /**
  * The tint of the title whose picture is [art], known by [key] (its picture's link), remembered for the screen: taken
  * once per picture off the main thread from a small readable copy ([HaloArt]) and kept in a small cache by link, so a
- * title seen again has its colour at once. A null [key] or [art] is a title with no picture: no tint.
+ * title seen again has its colour at once. A null [key] is a title with no picture: no tint. With no [art], the colour
+ * is the one a screen that reads the picture anyway gives ([keepTitleTint], as TV Home's backdrop is baked), as soon as
+ * it is given.
  */
 @Composable
 public fun rememberTitleTint(key: String?, art: HaloArt?): TitleTint {
@@ -46,9 +54,22 @@ public fun rememberTitleTint(key: String?, art: HaloArt?): TitleTint {
     LaunchedEffect(key, art) {
         val known = TitleTints.known(key)
         tint.color = known ?: Color.Unspecified
-        if (known == null && key != null && art != null) tint.color = TitleTints.take(key, art)
+        when {
+            known != null || key == null -> Unit
+            art != null -> tint.color = TitleTints.take(key, art)
+            else -> tint.color = TitleTints.kept.mapNotNull { TitleTints.known(key) }.first()
+        }
     }
     return tint
+}
+
+/**
+ * Takes the tint of the title whose picture is [picture] (readable, any size) and keeps it by [key], its picture's
+ * link, so [rememberTitleTint] has it without reading the picture again: for a screen that reads the picture anyway,
+ * off the main thread (TV Home's backdrop as it is baked). A few hundred pixels are read; call it off the main thread.
+ */
+public fun keepTitleTint(key: String, picture: Bitmap) {
+    TitleTints.keep(key, picture)
 }
 
 /** Gives the buttons and rows in [content] the colour of [tint]'s title to glow with when they have focus. */
@@ -71,6 +92,9 @@ internal object TitleTints {
 
     private val cache = LruCache<String, Int>(SIZE)
 
+    /** Counts the colours kept from pictures read elsewhere ([keep]), so a tint waiting for one hears of it. */
+    val kept = MutableStateFlow(0)
+
     /** The colour already taken for [key]: [Color.Unspecified] when it has none, null when not taken yet. */
     fun known(key: String?): Color? = key?.let { cache.get(it) }?.let(::toColor)
 
@@ -86,6 +110,16 @@ internal object TitleTints {
             }
         cache.put(key, rgb ?: NONE)
         return toColor(rgb ?: NONE)
+    }
+
+    /** Takes [key]'s colour from [picture], read in software, on the calling thread, and keeps it. */
+    fun keep(key: String, picture: Bitmap) {
+        val small = picture.scale(WIDTH_PX, HEIGHT_PX)
+        val pixels = IntArray(WIDTH_PX * HEIGHT_PX)
+        small.getPixels(pixels, 0, WIDTH_PX, 0, 0, WIDTH_PX, HEIGHT_PX)
+        if (small !== picture) small.recycle()
+        cache.put(key, VividColor.of(pixels) ?: NONE)
+        kept.update { it + 1 }
     }
 
     private fun toColor(rgb: Int): Color = if (rgb == NONE) Color.Unspecified else Color(rgb or OPAQUE)
