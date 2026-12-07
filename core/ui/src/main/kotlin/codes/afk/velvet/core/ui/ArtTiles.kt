@@ -3,6 +3,7 @@ package codes.afk.velvet.core.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -117,7 +118,6 @@ public fun PhoneTopArtTile(
             Modifier.fillMaxSize()
                 .then(origin.modifier)
                 .artGround(VelvetTheme.colors)
-                .artRim(VelvetTheme.colors)
                 .paint(
                     picture,
                     sizeToIntrinsics = false,
@@ -125,6 +125,8 @@ public fun PhoneTopArtTile(
                     contentScale = ContentScale.Crop,
                 )
         )
+        // The hairline stands on the picture and flies as what stands on it does: no ghost of it rides the flyer.
+        Spacer(Modifier.fillMaxSize().then(origin.overlayModifier).artRim(VelvetTheme.colors))
     }
 }
 
@@ -155,22 +157,23 @@ private fun Modifier.tapped(origin: CoverOrigin, art: TitleArt, onClick: () -> U
         scale = PressScale.TILE,
         onLongClick = onLongClick,
         contentDescription = art.name,
-        source = rememberPrewarmingPress(art),
+        source = rememberPrewarmingPress(art.cover, art.logo),
     )
 
-/** A press that gets the title page's hero ready as the finger lands. */
+/** A press that gets the hero of the title page opened with [cover] ready as the finger lands, and its [logo]. */
 @Composable
-private fun rememberPrewarmingPress(art: TitleArt): PressSource {
-    val prewarm = rememberHeroLookPrewarm(art.cover, art.logo)
+internal fun rememberPrewarmingPress(cover: String?, logo: String?): PressSource {
+    val prewarm = rememberHeroLookPrewarm(cover, logo)
     return remember(prewarm) { PressSource().apply { onPress = { down -> if (down) prewarm() } } }
 }
 
 /**
  * The picture of a tile, [width] wide, in Hanji's art: the backdrop cut as the hero cuts it, under the shade at its
- * foot with the logo there, or the poster with the name ([TileFoot]). The picture flies ([CoverOrigin.modifier]), drawn
- * uncut so the flyer opens from the tile's cut to the hero's, and turns into the hero's look; the shade and the logo
- * fly with it ([CoverOrigin.overlayModifier]) and leave it sooner, coming back as it nears the tile home: none of it
- * pops in or out as the flyer leaves or lands, and no ghost of the logo follows the picture up. [content] (a tag) stays
+ * foot with the logo there, or the poster with the name ([TileFoot]), and the hairline over them (`.vv-art::after`).
+ * The picture flies ([CoverOrigin.modifier]), drawn uncut so the flyer opens from the tile's cut to the hero's, and
+ * turns into the hero's look; the shade, the logo and the hairline fly with it ([CoverOrigin.overlayModifier]) and
+ * leave it sooner, coming back as it nears the tile home: none of it pops in or out as the flyer leaves or lands, and
+ * no ghost of the logo or of the tile's edge rides on the picture as it opens to the hero. [content] (a tag) stays
  * where it is.
  */
 @Composable
@@ -183,13 +186,12 @@ private fun TilePicture(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = VelvetTheme.colors
-    // The ground and the hairline fly with the picture: nothing is left where the tile was.
+    // The ground flies with the picture and the hairline with what stands on it: nothing is left where the tile was.
     Box(modifier.artFrame(colors)) {
         Box(
             Modifier.fillMaxSize()
                 .then(origin.modifier)
                 .artGround(colors)
-                .artRim(colors)
                 .paint(
                     picture,
                     sizeToIntrinsics = false,
@@ -197,7 +199,7 @@ private fun TilePicture(
                     contentScale = ContentScale.Crop,
                 )
         )
-        TileFoot(art, width, Modifier.fillMaxSize().then(origin.overlayModifier))
+        TileFoot(art, width, Modifier.fillMaxSize().then(origin.overlayModifier).artRim(colors))
         content()
     }
 }

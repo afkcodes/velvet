@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -77,6 +78,17 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     private val taps: List<String>
         get() = actions.calls.filterNot { it.startsWith("heroShown:") }
 
+    /**
+     * What is tagged [tag] on the hero page shown, the first: the pages either side of it are composed too, out of
+     * view, so their words and buttons are there to be found as well.
+     */
+    private fun onShownHero(tag: String) =
+        compose.onNode(
+            hasTestTag(tag) and
+                hasAnyAncestor(hasTestTag("home:hero:${checkNotNull(screen.value).heroes.first().titleId}")),
+            useUnmergedTree = true,
+        )
+
     @Test
     fun aHeroWhoseLogoCannotBeLoadedShowsTheTitlesName() {
         show(HomeSamples.full.withFirstHero { it.copy(logo = "https://img.example.net/missing-logo.png") })
@@ -136,17 +148,17 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     @Test
     fun playResumesTheEpisodeTheHeroIsAbout() {
         show(HomeSamples.full)
-        compose.onNodeWithTag("home:play").performClick()
+        onShownHero("home:play").performClick()
         assertEquals(listOf("resume:series:tt300:6:4"), taps)
     }
 
     @Test
     fun playPlaysATitleTheArtOpensItAndPlusAddsItToTheWatchlist() {
         show(HomeSamples.fullWithTitleHero)
-        compose.onNodeWithTag("home:play").performClick()
+        onShownHero("home:play").performClick()
         compose.onNodeWithTag("home:hero:tt100").performClick()
-        compose.onNodeWithTag("home:details").performClick()
-        compose.onNodeWithTag("home:watchlist").performClick()
+        onShownHero("home:details").performClick()
+        onShownHero("home:watchlist").performClick()
         assertEquals(
             listOf("play:movie:tt100", "open:movie:tt100", "open:movie:tt100", "watchlist:movie:tt100"),
             taps,
@@ -165,10 +177,13 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     @Test
     fun swipingTheHeroShowsTheNextTitleAndSeeAllOpensARow() {
         show(HomeSamples.full)
-        compose.onNodeWithTag("home:hero:tt300").assertExists()
+        // The next page is composed beside the one shown, out of view, until the swipe brings it in.
+        compose.onNodeWithTag("home:hero:tt300").assertIsDisplayed()
+        compose.onNodeWithTag("home:hero:tt100").assertIsNotDisplayed()
         compose.onNodeWithTag("home:hero").performTouchInput { swipeLeft() }
         compose.waitForIdle()
-        compose.onNodeWithTag("home:hero:tt100").assertExists()
+        compose.onNodeWithTag("home:hero:tt100").assertIsDisplayed()
+        compose.onNodeWithTag("home:hero:tt300").assertIsNotDisplayed()
         compose.onNodeWithTag("home:list").performScrollToNode(hasText("See all"))
         compose.onNodeWithText("See all").performClick()
         assertEquals(listOf("seeAll:cinemeta/movie/top"), taps)
@@ -187,25 +202,25 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     fun aHeroPageShowsOnlyOnceItHasSettled() {
         val waiting = HomeSamples.phone.withFirstHero { it.copy(settled = false) }
         show(waiting)
-        compose.onNodeWithTag("home:meta", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("home:play").assertDoesNotExist()
+        onShownHero("home:meta").assertDoesNotExist()
+        onShownHero("home:play").assertDoesNotExist()
 
         change(HomeSamples.phone)
-        compose.onNodeWithTag("home:meta", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("home:play").assertExists()
+        onShownHero("home:meta").assertExists()
+        onShownHero("home:play").assertExists()
     }
 
     @Test
     fun theWordsDoNotMoveWhenTheShownPageTurnsOutToHaveNoBadges() {
         val asking = HomeSamples.phone.withFirstHero { it.copy(badges = persistentListOf(), badgesKnown = false) }
         show(asking)
-        val before = compose.onNodeWithTag("home:meta", useUnmergedTree = true).fetchSemanticsNode().positionInRoot
+        val before = onShownHero("home:meta").fetchSemanticsNode().positionInRoot
 
         change(asking.withFirstHero { it.copy(badgesKnown = true) })
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         assertEquals(
             before,
-            compose.onNodeWithTag("home:meta", useUnmergedTree = true).fetchSemanticsNode().positionInRoot,
+            onShownHero("home:meta").fetchSemanticsNode().positionInRoot,
         )
     }
 
@@ -219,9 +234,9 @@ class HomePhoneInteractionTest : PhoneScreenshotTest() {
     @Test
     fun theHeroButtonsAreAtLeast48DpTall() {
         show(HomeSamples.fullWithTitleHero)
-        compose.onNodeWithTag("home:play").assertHeightIsAtLeast(MIN_TARGET)
-        compose.onNodeWithTag("home:details").assertHeightIsAtLeast(MIN_TARGET).assertWidthIsAtLeast(MIN_TARGET)
-        compose.onNodeWithTag("home:watchlist").assertHeightIsAtLeast(MIN_TARGET).assertWidthIsAtLeast(MIN_TARGET)
+        onShownHero("home:play").assertHeightIsAtLeast(MIN_TARGET)
+        onShownHero("home:details").assertHeightIsAtLeast(MIN_TARGET).assertWidthIsAtLeast(MIN_TARGET)
+        onShownHero("home:watchlist").assertHeightIsAtLeast(MIN_TARGET).assertWidthIsAtLeast(MIN_TARGET)
     }
 
     @Test

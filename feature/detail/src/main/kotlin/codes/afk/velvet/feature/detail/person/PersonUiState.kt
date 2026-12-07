@@ -34,8 +34,11 @@ internal sealed interface PersonContent {
     data class Loaded(val biography: String?, val titles: ImmutableList<PersonTitle>) : PersonContent
 }
 
-/** A title by the id Velvet's page for it goes by, and the poster tapped. */
-@Immutable internal data class OpenTitle(val type: ContentType, val id: String, val cover: String?)
+/**
+ * A title by the id Velvet's page for it goes by, and the poster tapped: its picture ([cover]) and which of the
+ * person's titles it stands for ([from], their [key]), whose poster flies into the page's hero.
+ */
+@Immutable internal data class OpenTitle(val type: ContentType, val id: String, val cover: String?, val from: String)
 
 /** Why a title did not open. */
 internal enum class PersonProblem {
