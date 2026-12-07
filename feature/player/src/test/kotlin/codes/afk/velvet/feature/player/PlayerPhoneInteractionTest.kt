@@ -85,16 +85,16 @@ class PlayerPhoneInteractionTest : PhonePlayerTouchTest() {
             assertTrue("$tag is ${bounds.bottom - bounds.top} tall", (bounds.bottom - bounds.top).value >= 47.9f)
         }
 
-        // The 40 dp Back is drawn 44 from the left and 18 from the top (`.ptop`), in its 48 dp target.
+        // The 44 dp Back is drawn 40 from the left and 20 from the top (`.pp-top`), in its 48 dp target.
         val back = compose.onNodeWithTag("player:back").getBoundsInRoot()
-        assertEquals(44f, back.left.value + 4f, 0.3f)
-        assertEquals(18f, back.top.value + 4f, 0.3f)
-        // The lock is drawn 32 from the right; the picture-in-picture beside it 10 before it.
+        assertEquals(40f, back.left.value + 2f, 0.3f)
+        assertEquals(20f, back.top.value + 2f, 0.3f)
+        // The lock is drawn 40 from the right; the picture-in-picture beside it 14 before it.
         val lock = compose.onNodeWithTag("player:lock").getBoundsInRoot()
         val pip = compose.onNodeWithTag("player:pip").getBoundsInRoot()
-        assertEquals(32f, (compose.onRoot().getBoundsInRoot().right - lock.right).value + 4f, 0.3f)
-        assertEquals(10f, (lock.left - pip.right).value + 8f, 0.3f)
-        // The options bar's buttons take the bar's whole height, and the last takes 4 dp of its end.
+        assertEquals(40f, (compose.onRoot().getBoundsInRoot().right - lock.right).value + 2f, 0.3f)
+        assertEquals(14f, (lock.left - pip.right).value + 4f, 0.3f)
+        // The options' row is as tall as its buttons' targets, and "⋯" ends it.
         val bar = compose.onNodeWithTag("player:options").getBoundsInRoot()
         val more = compose.onNodeWithTag("player:open-menu").getBoundsInRoot()
         assertEquals(bar.top.value, more.top.value, 0.1f)

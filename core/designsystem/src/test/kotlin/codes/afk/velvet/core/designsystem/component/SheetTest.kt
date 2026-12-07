@@ -204,24 +204,22 @@ class SheetTest : PhoneScreenshotTest() {
         assertEquals(1, dismissed)
     }
 
-    /**
-     * How much of the sheet stands on screen (its rounded foot is below the screen's edge): from its edge, 8 dp over
-     * what is on it (where its tag is), to the foot of the screen.
-     */
-    private fun shownHeight(): Dp =
-        compose.onRoot().getBoundsInRoot().bottom - compose.onNodeWithTag("sheet").getBoundsInRoot().top +
-            SheetDims.PaddingTop
+    /** How tall the sheet is: from its edge, 8 dp over what is on it (where its tag is), to its foot. */
+    private fun shownHeight(): Dp {
+        val shown = compose.onNodeWithTag("sheet").getBoundsInRoot()
+        return shown.bottom - shown.top + SheetDims.PaddingTop
+    }
 
     @Test
     fun `a sheet is as tall as what is on it`() {
         open(SheetContent(body = { Box(Modifier.fillMaxWidth().height(100.dp)) }))
 
         // Its top padding, the grab and the body.
-        assertEquals(113f, shownHeight().value, .5f)
+        assertEquals(112f, shownHeight().value, .5f)
     }
 
     @Test
-    fun `a body taller than 652 dp stops there, and its list scrolls`() {
+    fun `a body taller than three quarters of the window stops there, and its list scrolls`() {
         open(
             SheetContent(
                 body = {
@@ -232,19 +230,21 @@ class SheetTest : PhoneScreenshotTest() {
             )
         )
 
-        assertEquals(652f, shownHeight().value, .5f)
+        val window = compose.onRoot().getBoundsInRoot()
+        assertEquals((window.bottom - window.top).value * .75f, shownHeight().value, .5f)
         compose.onNodeWithTag("rows").performScrollToIndex(39)
         compose.onNodeWithTag("row:39").assertIsDisplayed()
     }
 
     @Test
-    fun `a sheet from the foot is the window's whole width, the dim over all of it`() {
+    fun `a sheet from the foot floats 8 dp in from the window's sides and foot, the dim over all of the window`() {
         open()
 
         val window = compose.onRoot().getBoundsInRoot()
         val shown = compose.onNodeWithTag("sheet").getBoundsInRoot()
-        assertEquals(window.left, shown.left)
-        assertEquals(window.right, shown.right)
+        assertEquals((window.left + SheetDims.Inset).value, shown.left.value, .5f)
+        assertEquals((window.right - SheetDims.Inset).value, shown.right.value, .5f)
+        assertEquals((window.bottom - SheetDims.Inset).value, shown.bottom.value, .5f)
         assertEquals(window, compose.onNodeWithTag("sheet:scrim").getBoundsInRoot())
     }
 

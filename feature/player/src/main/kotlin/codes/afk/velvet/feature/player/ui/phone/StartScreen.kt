@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.component.SoftArt
+import codes.afk.velvet.core.designsystem.hanji.QualityTag
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.HeroLogo
 import codes.afk.velvet.core.ui.rememberArtwork
@@ -41,10 +41,7 @@ private val FromGap = 6.dp
 private val ArtWidth = 120.dp
 private val ArtHeight = 60.dp
 
-/**
- * While a video starts, the title's own art fills the screen, blurred and dark (`.start .bg`). It is part of the
- * picture, so the Back button's glass reads it.
- */
+/** While a video starts, the title's own art fills the screen, soft and dark (`.start .bg`), laid out small. */
 @Composable
 internal fun StartArt(url: String, modifier: Modifier = Modifier) {
     SoftArt(rememberArtwork(url, ArtWidth, ArtHeight, arrives = true), modifier.fillMaxSize())
@@ -57,7 +54,8 @@ internal fun StartArt(url: String, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun StartWords(starting: StartingUi, title: String, percent: Int, modifier: Modifier = Modifier) {
-    val typography = VelvetTheme.typography
+    val type = VelvetTheme.type
+    val colors = VelvetTheme.colors
     Column(modifier.testTag("player:starting"), horizontalAlignment = Alignment.CenterHorizontally) {
         HeroLogo(
             starting.logo,
@@ -66,17 +64,31 @@ internal fun StartWords(starting: StartingUi, title: String, percent: Int, modif
             LogoWidth,
             LogoHeight,
             name = {
-                BasicText(title, style = typography.player.momentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(
+                    title,
+                    style = type.title,
+                    color = { colors.onScrim },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             },
             modifier = Modifier.testTag(LOGO_TAG),
         )
         Spacer(Modifier.height(RingAbove))
-        Box(Modifier.testTag(RING_TAG).size(RingSize).ring(RingSpec.Start) { percent / PERCENT }, Alignment.Center) {
-            BasicText("$percent%", style = typography.player.startPercent)
+        Box(
+            Modifier.testTag(RING_TAG).size(RingSize).ring(RingSpec.Start, colors) { percent / PERCENT },
+            Alignment.Center,
+        ) {
+            BasicText("$percent%", style = type.mono, color = { colors.onScrim })
         }
         starting.what?.let {
             Spacer(Modifier.height(WhatAbove))
-            BasicText(it, style = typography.player.starting.copy(textAlign = TextAlign.Center), maxLines = 1)
+            BasicText(
+                it,
+                style = type.body.copy(textAlign = TextAlign.Center),
+                color = { colors.onScrim },
+                maxLines = 1,
+            )
         }
         starting.release?.let {
             // Under the episode it is a caption (6); with no episode it takes the episode's place (16).
@@ -91,12 +103,13 @@ private const val PERCENT = 100f
 /** The release's badges, then "· RealDebrid". */
 @Composable
 private fun ReleaseLine(release: ReleaseUi) {
+    val colors = VelvetTheme.colors
     Row(
         Modifier.testTag(RELEASE_TAG),
         horizontalArrangement = Arrangement.spacedBy(FromGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        release.badges.forEach { QualityBadge(it) }
-        release.source?.let { BasicText("· $it", style = VelvetTheme.typography.player.source) }
+        release.badges.forEach { QualityTag(it, ink = colors.onScrim) }
+        release.source?.let { BasicText("· $it", style = VelvetTheme.type.caption, color = { colors.fgDim }) }
     }
 }

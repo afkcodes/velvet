@@ -3,7 +3,9 @@ package codes.afk.velvet.feature.detail.preview
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.MetaPreview
@@ -22,12 +24,12 @@ import codes.afk.velvet.feature.detail.ui.tv.DetailTvScreen
     heightDp = 540,
     uiMode = Configuration.UI_MODE_TYPE_TELEVISION,
     showBackground = true,
-    backgroundColor = 0xFF0C0D0F,
+    backgroundColor = 0xFF000000,
 )
 private annotation class PreviewTv
 
-/** The POCO, the phone the Title mock is drawn for: 393 x 873 dp. */
-@Preview(name = "Phone", widthDp = 393, heightDp = 873, showBackground = true, backgroundColor = 0xFF0C0D0F)
+/** The phone canvas the phone title mock is drawn on: 412 x 915 dp. */
+@Preview(name = "Phone", widthDp = 412, heightDp = 915, showBackground = true, backgroundColor = 0xFF000000)
 private annotation class PreviewPhone
 
 /** Leads nowhere, as a preview does. */
@@ -63,23 +65,43 @@ internal object NoDetailActions : DetailActions, TitleLinks by NoTitleLinks {
 @PreviewPhone
 @Composable
 private fun DetailPhoneMoviePreview() {
-    VelvetTheme(FormFactor.Phone) { DetailPhoneScreen(DetailSamples.movie, NoDetailActions) }
+    VelvetTheme(FormFactor.Phone, Paper.Ink, Accent.Scarlet) {
+        DetailPhoneScreen(DetailSamples.movieResuming, NoDetailActions)
+    }
+}
+
+@PreviewPhone
+@Composable
+private fun DetailPhoneMoviePaperPreview() {
+    VelvetTheme(FormFactor.Phone, Paper.Paper, Accent.Azure) {
+        DetailPhoneScreen(DetailSamples.movieResuming, NoDetailActions)
+    }
 }
 
 @PreviewPhone
 @Composable
 private fun DetailPhoneCastPreview() {
-    VelvetTheme(FormFactor.Phone) { DetailPhoneScreen(CastSamples.series, NoDetailActions) }
+    VelvetTheme(FormFactor.Phone, Paper.Charcoal, Accent.Amber) {
+        DetailPhoneScreen(CastSamples.series, NoDetailActions)
+    }
 }
 
 @PreviewPhone
 @Composable
 private fun DetailPhoneSeriesPreview() {
-    VelvetTheme(FormFactor.Phone) { DetailPhoneScreen(DetailSamples.series, NoDetailActions) }
+    VelvetTheme(FormFactor.Phone, Paper.Ink, Accent.Scarlet) {
+        DetailPhoneScreen(DetailSamples.series, NoDetailActions)
+    }
 }
 
 @PreviewTv
 @Composable
 private fun DetailTvSeriesPreview() {
-    VelvetTheme(FormFactor.Tv) { DetailTvScreen(DetailSamples.series, NoDetailActions) }
+    VelvetTheme(FormFactor.Tv, Paper.Ink, Accent.Scarlet) { DetailTvScreen(DetailSamples.series, NoDetailActions) }
+}
+
+@PreviewTv
+@Composable
+private fun DetailTvSeriesPaperPreview() {
+    VelvetTheme(FormFactor.Tv, Paper.Paper, Accent.Azure) { DetailTvScreen(DetailSamples.series, NoDetailActions) }
 }

@@ -1,19 +1,16 @@
 package codes.afk.velvet.core.ui.sources
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +21,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -34,31 +30,30 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.Spinner
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.hanji.SegmentsSize
+import codes.afk.velvet.core.designsystem.hanji.TvFocusRow
+import codes.afk.velvet.core.designsystem.hanji.TvSegmentedChoice
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvLiftSurface
-import codes.afk.velvet.core.designsystem.tv.TvListRow
+import codes.afk.velvet.core.designsystem.tv.TvPanelEnd
+import codes.afk.velvet.core.designsystem.tv.TvPanelStart
 import codes.afk.velvet.core.ui.R
+import kotlinx.collections.immutable.toImmutableList
 
-// The TV mock's `.panel`: its words 32 in; the releases 16 in, 4 apart, each 12 by 16 inside.
-private val PanelSide = 32.dp
-private val LineTop = 4.dp
-private val FiltersPadding = PaddingValues(start = PanelSide, end = PanelSide, top = 16.dp, bottom = 10.dp)
-private val ListSide = 16.dp
-private val RowGap = 4.dp
-private val RowPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
-private val EyebrowGap = 7.dp
-private val FileTop = 7.dp
-private val StatusTop = 6.dp
+// The TV mock's `.panel` (`tv-sources`): the subtitle 3 under the title; the filters 14 under it and 8 over the first
+// release; a release 12 over and 13 under its words and 14 to either side, reaching 14 past the panel's words, its file
+// name 6 and its status 8 under what is above them. 4 of the 8 over the first release are inside the list, so a focused
+// row's ring there is never cut by the list's edge, which clips.
+private val SubTop = 3.dp
+private val FiltersTop = 14.dp
+private val RingRoom = 4.dp
+private val FiltersFoot = 8.dp - RingRoom
+private val RowBleed = 14.dp
+private val RowPadding = PaddingValues(start = RowBleed, end = RowBleed, top = 12.dp, bottom = 13.dp)
+private val PanelGaps = SourceGaps(name = 6.dp, status = 8.dp)
 private val ListFoot = 24.dp
-private val SegmentHeight = 28.dp
-private val SegmentSide = 13.dp
-private val CountGap = 5.dp
 private val WaitSize = 24.dp
 
 /**
@@ -72,10 +67,11 @@ public class TvSourcesActions(
 )
 
 /**
- * The sources in the TV's panel (a `TvSidePanel`): "Sources", what they are for and how many, the resolutions, and the
- * releases. [entry] is the requester of where focus enters: the release in the card (Play's pick, or the one playing),
- * else the first. While the panel is [open] focus follows what it shows: from the spinner to the releases as they
- * arrive, or to Try again.
+ * The sources in the TV's panel (a `TvSidePanel`), the TV mock's `tv-sources`: "Sources", what they are for and how
+ * many, the resolutions with their counts, and the releases, each a row that takes the accent's ring and the title's
+ * colour (`ProvideTitleTint`) in focus. [entry] is the requester of where focus enters: the release in the card (Play's
+ * pick, or the one playing), else the first. While the panel is [open] focus follows what it shows: from the spinner to
+ * the releases as they arrive, or to Try again.
  */
 @Composable
 public fun TvSourcesPanel(
@@ -91,42 +87,56 @@ public fun TvSourcesPanel(
         when (val content = sources.content) {
             SourcesContent.Searching ->
                 // The panel keeps focus while there is nothing to choose yet.
-                Box(Modifier.focusRequester(entry).focusable().padding(PanelSide).testTag("sources:searching")) {
-                    Spinner(size = WaitSize, color = VelvetColors.fg2)
+                Box(
+                    Modifier.focusRequester(entry)
+                        .focusable()
+                        .padding(start = TvPanelStart, top = FiltersTop)
+                        .testTag("sources:searching")
+                ) {
+                    Spinner(size = WaitSize, color = VelvetTheme.colors.fgDim)
                 }
             is SourcesContent.Found -> {
                 if (content.filters.isNotEmpty()) TvFilters(content, actions.onFilter)
                 FoundList(content, entry, actions.onChoose)
             }
-            else ->
-                TvListRow(actions.onRetry, Modifier.focusRequester(entry).padding(ListSide).testTag("btn:retry")) {
-                    BasicText(
-                        "${stringResource(R.string.sources_nobody_has_it)} · " +
-                            stringResource(R.string.sources_try_again),
-                        Modifier.padding(RowPadding),
-                        style = VelvetTheme.typography.resumeLine,
-                    )
-                }
+            else -> TryAgain(actions.onRetry, entry)
         }
     }
 }
 
-/** "Sources", and what they are for and how many. */
+/** "Sources", and what they are for and how many (`.ttl`, `.sub`). */
 @Composable
-private fun ColumnScope.Heading(sources: SourcesUi) {
-    val type = VelvetTheme.typography
-    BasicText(
-        stringResource(R.string.sources_title),
-        Modifier.padding(horizontal = PanelSide),
-        style = type.sectionTitle,
-    )
+private fun Heading(sources: SourcesUi) {
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
+    val sides = Modifier.padding(start = TvPanelStart, end = TvPanelEnd)
+    BasicText(stringResource(R.string.sources_title), sides, style = type.title, color = { colors.fg }, maxLines = 1)
     BasicText(
         sourcesLine(sources),
-        Modifier.padding(start = PanelSide, end = PanelSide, top = LineTop),
-        style = type.sheetSubtitle,
+        sides.padding(top = SubTop),
+        style = type.caption,
+        color = { colors.fgDim },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** No add-on has it, or none answered: that, as a row that asks again. */
+@Composable
+private fun TryAgain(onRetry: () -> Unit, entry: FocusRequester) {
+    TvFocusRow(
+        onRetry,
+        Modifier.padding(start = TvPanelStart - RowBleed, end = TvPanelEnd - RowBleed, top = FiltersTop)
+            .focusRequester(entry)
+            .testTag("btn:retry"),
+    ) { inks ->
+        BasicText(
+            "${stringResource(R.string.sources_nobody_has_it)} · ${stringResource(R.string.sources_try_again)}",
+            Modifier.padding(RowPadding),
+            style = VelvetTheme.type.sub,
+            color = inks.fg,
+        )
+    }
 }
 
 /** The kind of content focus was last in. Plain: an effect writes it. */
@@ -149,17 +159,34 @@ private fun FollowWhatArrives(content: SourcesContent, open: Boolean, entry: Foc
 @Composable
 private fun ColumnScope.FoundList(found: SourcesContent.Found, entry: FocusRequester, onChoose: (String) -> Unit) {
     val enters = found.rows.firstOrNull()?.key
+    val line = VelvetTheme.colors.line
     LazyColumn(
         Modifier.weight(1f).focusRestorer().testTag("sources:list"),
-        contentPadding = PaddingValues(start = ListSide, end = ListSide, bottom = ListFoot),
-        verticalArrangement = Arrangement.spacedBy(RowGap),
+        contentPadding =
+            PaddingValues(
+                start = TvPanelStart - RowBleed,
+                end = TvPanelEnd - RowBleed,
+                top = RingRoom,
+                bottom = ListFoot,
+            ),
     ) {
         items(found.rows, key = { it.key }, contentType = { "source" }) { row ->
-            TvSourceRow(
-                row,
+            TvFocusRow(
                 { onChoose(row.key) },
-                if (row.key == enters) Modifier.focusRequester(entry) else Modifier,
-            )
+                Modifier.fillMaxWidth()
+                    .then(if (row.key == enters) Modifier.focusRequester(entry) else Modifier)
+                    .testTag("source:${row.key}"),
+            ) { inks ->
+                SourceWords(
+                    row,
+                    rememberRowInks(inks),
+                    PanelGaps,
+                    Modifier.fillMaxWidth()
+                        .semantics { if (row.isPlaying) selected = true }
+                        .hairlineUnder(line)
+                        .padding(RowPadding),
+                )
+            }
         }
     }
 }
@@ -179,61 +206,23 @@ private class KeepRoom(private val room: Float) : BringIntoViewSpec {
 }
 
 // A title offered in every resolution has more filters than the panel is wide: they scroll, and focus brings each into
-// view with the panel's side beyond it (inside the scroll), so a pill's light is never cut at the panel's edge.
+// view with the panel's side beyond it (inside the scroll), so a segment's ring is never cut at the panel's edge.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TvFilters(found: SourcesContent.Found, onFilter: (SourceFilter) -> Unit) {
-    val room = with(LocalDensity.current) { PanelSide.toPx() }
+    val room = with(LocalDensity.current) { TvPanelEnd.toPx() }
     val keepRoom = remember(room) { KeepRoom(room) }
+    val filters = found.filters
+    val labels = remember(filters) { filters.map { it.segmentLabel }.toImmutableList() }
+    val chosen = filters.indexOfFirst { it.selected }.coerceAtLeast(0)
     CompositionLocalProvider(LocalBringIntoViewSpec provides keepRoom) {
         Row(
             Modifier.fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(FiltersPadding)
+                .padding(start = TvPanelStart, end = TvPanelEnd, top = FiltersTop, bottom = FiltersFoot)
                 .testTag("sources:filters")
         ) {
-            found.filters.forEachIndexed { index, filter ->
-                TvFilter(filter, { onFilter(filter.filter) }, Modifier.testTag("segment:$index"))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TvFilter(filter: SourceFilterUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TvLiftSurface(onClick = onClick, shape = VelvetShapes.pill, modifier = modifier) {
-        val type = VelvetTheme.typography.segment
-        Row(
-            Modifier.then(
-                    if (filter.selected) Modifier.background(VelvetColors.chromeOn, VelvetShapes.pill) else Modifier
-                )
-                .height(SegmentHeight)
-                .padding(horizontal = SegmentSide),
-            horizontalArrangement = Arrangement.spacedBy(CountGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                filter.label,
-                style =
-                    if (filter.selected) type.copy(color = VelvetColors.chrome, fontWeight = FontWeight.SemiBold)
-                    else type,
-            )
-            BasicText(filter.count.toString(), style = type.copy(color = VelvetColors.fg3))
-        }
-    }
-}
-
-/** `.src` on TV: badges and size, the file on one line, and whether it is ready; "Playing now" over the one playing. */
-@Composable
-private fun TvSourceRow(row: SourceRowUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TvListRow(onClick, modifier.fillMaxWidth().testTag("source:${row.key}")) {
-        Column(Modifier.padding(RowPadding).semantics { if (row.isPlaying) selected = true }) {
-            row.card
-                ?.takeIf { it == SourceCard.PlayingNow }
-                ?.let { SourceEyebrow(it, Modifier.padding(bottom = EyebrowGap)) }
-            SourceFacts(row)
-            SourceName(row, maxLines = 1, Modifier.padding(top = FileTop))
-            SourceStatusLine(row, Modifier.padding(top = StatusTop))
+            TvSegmentedChoice(labels, chosen, { onFilter(filters[it].filter) }, size = SegmentsSize.Small)
         }
     }
 }

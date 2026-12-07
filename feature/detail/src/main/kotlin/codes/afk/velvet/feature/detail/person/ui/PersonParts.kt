@@ -9,9 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
-import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.person.PersonActions
@@ -20,8 +19,10 @@ import codes.afk.velvet.feature.detail.person.PersonProblem
 import kotlinx.coroutines.delay
 
 private const val PROBLEM_MILLIS = 4_000L
+private val NoticeMargin = 16.dp
+private val NoticePadding = 16.dp
 
-/** Why a title did not open, at the foot of the page; it goes by itself after a few seconds. */
+/** Why a title did not open, at the foot of the page on the paper's raised surface; it goes by itself after a while. */
 @Composable
 internal fun PersonNotice(problem: PersonProblem?, actions: PersonActions, modifier: Modifier = Modifier) {
     if (problem == null) return
@@ -29,14 +30,16 @@ internal fun PersonNotice(problem: PersonProblem?, actions: PersonActions, modif
         delay(PROBLEM_MILLIS)
         actions.onProblemShown()
     }
+    val colors = VelvetTheme.colors
     BasicText(
         stringResource(problem.words),
         modifier
-            .padding(VelvetSpacing.lg)
-            .background(VelvetColors.card, VelvetShapes.group)
-            .padding(VelvetSpacing.lg)
+            .padding(NoticeMargin)
+            .background(colors.surface2, VelvetShapes.md)
+            .padding(NoticePadding)
             .testTag("person:problem"),
-        style = VelvetTheme.typography.body.copy(color = VelvetColors.fg),
+        style = VelvetTheme.type.body,
+        color = { colors.fg },
     )
 }
 

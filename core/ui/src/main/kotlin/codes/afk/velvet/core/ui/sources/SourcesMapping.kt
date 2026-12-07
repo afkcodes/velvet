@@ -2,6 +2,7 @@ package codes.afk.velvet.core.ui.sources
 
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.addons.releaseSourceOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.Resolution
@@ -9,9 +10,11 @@ import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.ui.fileSizeOf
 import codes.afk.velvet.core.ui.label
 import codes.afk.velvet.core.ui.releaseBadges
+import codes.afk.velvet.core.ui.releaseLine
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** A release's row key: the add-on's key (a hash, never its address) and its place in the add-on's answer. */
@@ -110,19 +113,10 @@ private fun SourceFilter.admits(release: Release): Boolean =
 
 /** The row of [release], whose row [key] is worked out already. */
 private fun rowOf(release: Release, key: String, marks: SourceMarks): SourceRowUi {
-    val status =
-        when (release.availability.cached) {
-            true -> SourceStatus.Ready
-            false -> SourceStatus.NotCached
-            null -> SourceStatus.Unknown
-        }
-    val card =
-        when (key) {
-            marks.playing -> SourceCard.PlayingNow
-            marks.pick -> SourceCard.PlayPicks
-            else -> null
-        }
+    val status = statusOf(release)
+    val card = cardOf(key, marks)
     val service = release.availability.service?.takeIf { status == SourceStatus.Ready }?.let(::serviceName)
+    val picked = card == SourceCard.PlayPicks
     return SourceRowUi(
         key = if (card == SourceCard.PlayingNow) PLAYING_KEY else key,
         badges = releaseBadges(release.quality),
@@ -133,8 +127,26 @@ private fun rowOf(release: Release, key: String, marks: SourceMarks): SourceRowU
         card = card,
         stall = stallOf(release.bitrateBps, marks.speedBps),
         clip = marks.clipOf(release),
+        // The title page says these of what Play picks alone: one release's name read, not every row's.
+        pickLine = if (picked) releaseLine(release.quality) else persistentListOf(),
+        made = if (picked) releaseSourceOf(release.name)?.label else null,
     )
 }
+
+private fun statusOf(release: Release): SourceStatus =
+    when (release.availability.cached) {
+        true -> SourceStatus.Ready
+        false -> SourceStatus.NotCached
+        null -> SourceStatus.Unknown
+    }
+
+/** The card the row of [key] stands in: the one playing, Play's pick, or none. */
+private fun cardOf(key: String, marks: SourceMarks): SourceCard? =
+    when (key) {
+        marks.playing -> SourceCard.PlayingNow
+        marks.pick -> SourceCard.PlayPicks
+        else -> null
+    }
 
 /**
  * What a release that may stall says of it: the megabits a second it needs and the connection gives, about. Only a

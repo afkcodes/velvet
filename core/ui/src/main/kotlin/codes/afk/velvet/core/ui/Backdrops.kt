@@ -35,9 +35,11 @@ import coil3.size.Scale
 import coil3.size.Size
 import coil3.toBitmap
 import coil3.transform.Transformation
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 
 /**
  * On a lean device a backdrop is made at most this large for a screen of 1920 x 1080 pixels (and in proportion for any
@@ -123,11 +125,31 @@ public fun rememberBackdropArt(url: String?, width: Dp, height: Dp, arrives: Boo
  * tint costs no read of its own.
  */
 @Composable
-public fun rememberBakedBackdrop(url: String, pixels: IntSize, look: BackdropLook): State<BakedBackdrop?> {
+public fun rememberBakedBackdrop(
+    url: String,
+    pixels: IntSize,
+    look: BackdropLook,
+    baking: CoroutineContext = BackdropBaking,
+): State<BakedBackdrop?> {
     val context = LocalPlatformContext.current
     val key = remember(url, pixels, look) { BakeKey(url, pixels, look) }
-    return produceState(BakedBackdrops.kept(key), key) {
-        if (value == null) value = BakedBackdrops.bake(context, key)
+    return produceState(BakedBackdrops.kept(key), key, baking) {
+        if (value == null) value = BakedBackdrops.bake(context, key, baking)
+    }
+}
+
+/** Where backdrops are baked: off the main thread. A test passes its own. */
+public val BackdropBaking: CoroutineContext = Dispatchers.Default
+
+/**
+ * Where a screen's backdrops are baked, as a screen parameter: a [CoroutineContext] is an interface, so Compose can't
+ * tell it is stable; this holder never changes, so a screen that takes it keeps only stable parameters.
+ */
+@Immutable
+public class BackdropBaker(public val context: CoroutineContext) {
+    public companion object {
+        /** Off the main thread, [BackdropBaking]. */
+        public val Default: BackdropBaker = BackdropBaker(BackdropBaking)
     }
 }
 
@@ -141,10 +163,11 @@ private object BakedBackdrops {
 
     /**
      * The art read in software at the size it is baked (never larger), from the disk cache when it is there, and baked
-     * by the image loader as it comes ([StageBake]): traced as `art.backdrop.read`, the bake as `art.backdrop.bake`.
+     * by the image loader as it comes ([StageBake]), on [baking]: traced as `art.backdrop.read`, the bake as
+     * `art.backdrop.bake`.
      * The art is never kept in the memory cache, nor drawn: only the baked stage is, which is in graphics memory.
      */
-    suspend fun bake(context: PlatformContext, key: BakeKey): BakedBackdrop {
+    suspend fun bake(context: PlatformContext, key: BakeKey, baking: CoroutineContext): BakedBackdrop {
         val request =
             ImageRequest.Builder(context)
                 .data(key.url)
@@ -154,6 +177,7 @@ private object BakedBackdrops {
                 .allowHardware(false)
                 .memoryCachePolicy(CachePolicy.DISABLED)
                 .transformations(StageBake(key))
+                .decoderCoroutineContext(baking)
                 .build()
         val result = tracedAsync("art.backdrop.read") { SingletonImageLoader.get(context).execute(request) }
         val baked = (result as? SuccessResult)?.image?.toBitmap() ?: return BakedBackdrop(null)

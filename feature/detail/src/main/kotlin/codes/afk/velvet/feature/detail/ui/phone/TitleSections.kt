@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,64 +18,58 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.SectionHeader
-import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.frost.Backdrop
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.CircleButton
+import codes.afk.velvet.core.designsystem.hanji.ProgressBar
+import codes.afk.velvet.core.designsystem.hanji.SectionHeader
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
-import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
-import codes.afk.velvet.core.designsystem.phone.phoneCardHeight
 import codes.afk.velvet.core.designsystem.phone.pressable
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.theme.mockHeight
+import codes.afk.velvet.core.model.MetaPreview
 import codes.afk.velvet.core.ui.PhoneArtTile
 import codes.afk.velvet.core.ui.rememberArtwork
-import codes.afk.velvet.feature.detail.AboutUi
-import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.EpisodeProgress
 import codes.afk.velvet.feature.detail.EpisodeUi
+import codes.afk.velvet.feature.detail.FactUi
 import codes.afk.velvet.feature.detail.MoreUi
 import codes.afk.velvet.feature.detail.R
+import kotlinx.collections.immutable.ImmutableList
 
-// `.about`: 18 under the hero, 20 to the sides; the story clamped to three lines, "More" 4 under it, the facts 16
-// under.
-private val AboutTop = 18.dp
-private val AboutSide = 20.dp
-private const val OVERVIEW_LINES = 3
-private val MoreGap = 4.dp
-private val FactsTop = 16.dp
-private val FactGap = 7.dp
-private val FactLabel = 72.dp
-private val FactLabelGap = 12.dp
+// `.pt-facts` and `.vv-facts`: 20 under the story, a hairline over them and under each, the label 92 wide and 12 from
+// what it names, 11 over and under each line.
+private val FactsTop = 20.dp
+private val FactLabel = 92.dp
+private val FactGap = 12.dp
+private val FactPadding = 11.dp
 
-// `.sec` and `.eps`: a section 32 under the last, 16 to the sides; the episodes 16 under it, 16 apart.
-internal val SectionTop = 32.dp
-internal val SectionSide = 16.dp
-private val EpisodesTop = 16.dp
+// A section 30 under what is above it (`.pt-sec`), 20 in; a rail 14 under its heading, its tiles 12 apart.
+internal val SectionTop = 30.dp
+private val RailTop = 14.dp
+private val RailGap = 12.dp
+
+// An episode: a 140 x 79 still at Hanji's art radius, its words 12 to its right; a tick 20 across 6 in for one watched,
+// the accent's bar 8 in for one under way; Sources a 36 dp circle with an 18 dp glyph, centred on the still, in a 48 dp
+// target. Episodes stand 16 apart, 16 under their heading.
 internal val EpisodeGap = 16.dp
+private val EpisodesTop = 16.dp
 private val StillWidth = 140.dp
 private val StillHeight = 79.dp
 private val StillToWords = 12.dp
@@ -86,78 +79,80 @@ private val MetaTop = 2.dp
 private val StoryTop = 3.dp
 private const val STORY_LINES = 2
 private val BarInset = 8.dp
-private val BarHeight = 3.dp
-private val SeenInset = 6.dp
-private val Seen = 20.dp
-private const val WATCHED_STILL = .5f
-// `.ep .epsrc`: 36 across with an 18 glyph, centred on the 79 dp still, in a 48 dp target.
+private val TickInset = 6.dp
+private val Tick = 20.dp
+private val TickGlyph = 12.dp
 private val SourcesSize = 36.dp
 private val SourcesGlyph = 18.dp
 private val SourcesBleed = (MinimumTouchTarget - SourcesSize) / 2
-private val RailTop = 14.dp
-private val RailGap = 12.dp
 
-/** `.about`: the story, "More" to read all of it, and the facts in two columns. */
+/** `.vv-facts`: the people and the genres, a label and what it names on each line, hairlines between. */
 @Composable
-internal fun About(about: AboutUi, modifier: Modifier = Modifier) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    var clamped by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().padding(start = AboutSide, end = AboutSide, top = AboutTop)) {
-        about.overview?.let { story ->
-            BasicText(
-                story,
-                Modifier.testTag("detail:overview"),
-                style = VelvetTheme.typography.overview,
-                maxLines = if (open) Int.MAX_VALUE else OVERVIEW_LINES,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (!open) clamped = it.hasVisualOverflow },
-            )
-            if (clamped) {
+internal fun Facts(facts: ImmutableList<FactUi>, modifier: Modifier = Modifier) {
+    if (facts.isEmpty()) return
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
+    // The label's column grows with the font, so a larger font never breaks "Director" in two.
+    val labelWidth = FactLabel * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Column(modifier.fillMaxWidth().padding(start = PageSide, end = PageSide, top = FactsTop).testTag("detail:facts")) {
+        facts.forEachIndexed { index, fact ->
+            Row(
+                Modifier.fillMaxWidth()
+                    .then(if (index == 0) Modifier.hairlines(colors.line) else Modifier.hairlineUnder(colors.line))
+                    .padding(vertical = FactPadding)
+            ) {
                 BasicText(
-                    stringResource(if (open) R.string.detail_read_less else R.string.detail_read_more),
-                    Modifier.padding(top = MoreGap).pressable({ open = !open }).testTag("btn:read"),
-                    style = VelvetTheme.typography.link,
+                    fact.label,
+                    Modifier.width(labelWidth).alignByBaseline(),
+                    style = type.factLabel,
+                    color = {
+                        colors.fgDim
+                    },
+                )
+                Spacer(Modifier.width(FactGap))
+                BasicText(
+                    fact.value,
+                    Modifier.weight(1f).alignByBaseline(),
+                    style = type.factValue,
+                    color = {
+                        colors.fg
+                    },
                 )
             }
         }
-        if (about.facts.isNotEmpty()) {
-            // The label's column grows with the font, so a larger font never breaks "Director" in two.
-            val labelWidth = FactLabel * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            Column(Modifier.padding(top = FactsTop), verticalArrangement = Arrangement.spacedBy(FactGap)) {
-                about.facts.forEach { fact ->
-                    Row {
-                        BasicText(fact.label, Modifier.width(labelWidth), style = VelvetTheme.typography.factLabel)
-                        Spacer(Modifier.width(FactLabelGap))
-                        BasicText(fact.value, Modifier.weight(1f), style = VelvetTheme.typography.factValue)
-                    }
-                }
-            }
-        }
     }
+}
+
+/** A hairline under what this draws, across it. */
+private fun Modifier.hairlineUnder(color: Color): Modifier = drawBehind {
+    val line = 1.dp.toPx()
+    val y = size.height - line / 2f
+    drawLine(color, Offset(0f, y), Offset(size.width, y), line)
 }
 
 /** The space between the heading and the first episode. */
 @Composable internal fun EpisodesTopGap() = Spacer(Modifier.height(EpisodesTop))
 
 /**
- * `.ep`: an episode as Uta's track rows, a still instead of a sleeve. Watched: the still at half and a check; under
- * way: a bar on the still and the time left in place of its date; [notice] (no add-on has it) in place of either.
+ * An episode: its still with a tick when watched and the accent's bar when under way, its number and title, the time
+ * left or when it came out and how long it is ([notice], no add-on has it, in place of either), two lines of its story,
+ * and its Sources at the end. A tap plays it, a long press raises its sources.
  */
 @Composable
 internal fun EpisodeRow(
     episode: EpisodeUi,
     notice: String?,
-    stage: Backdrop?,
     onPlay: () -> Unit,
     onSources: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The button's 48 dp target takes 6 dp each side of its 36 dp drawing out of the words' gap and the row's end.
     val bleed = if (episode.isOut) SourcesBleed else 0.dp
+    val colors = VelvetTheme.colors
     Row(
         modifier
             .fillMaxWidth()
-            .padding(start = SectionSide, end = SectionSide - bleed)
+            .padding(start = PageSide, end = PageSide - bleed)
             .pressable(onPlay, scale = PressScale.TRACK, enabled = episode.isOut, onLongClick = onSources)
             .testTag("episode:${episode.videoId}")
     ) {
@@ -170,25 +165,25 @@ internal fun EpisodeRow(
                 BasicText(
                     it,
                     Modifier.padding(top = StoryTop),
-                    style = VelvetTheme.typography.episodeOverview,
+                    style = VelvetTheme.type.sub,
+                    color = { colors.fgDim },
                     maxLines = STORY_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        // `.epsrc`: centred on the still's middle, whatever the words need beneath it; an episode not out has nothing.
+        // Centred on the still's middle, whatever the words need beneath it; an episode not out has nothing.
         if (episode.isOut) {
             Spacer(Modifier.width(StillToWords - SourcesBleed))
-            GlassCircleButton(
+            CircleButton(
                 VelvetGlyph.Layers,
                 stringResource(R.string.detail_episode_sources, episode.number),
                 onSources,
-                stage,
                 Modifier.padding(top = (StillHeight - MinimumTouchTarget) / 2)
                     .testTag("episode:sources:${episode.videoId}"),
+                kind = ButtonKind.Secondary,
                 diameter = SourcesSize,
                 glyph = SourcesGlyph,
-                touchTarget = MinimumTouchTarget,
             )
         }
     }
@@ -196,53 +191,48 @@ internal fun EpisodeRow(
 
 @Composable
 private fun EpisodeStill(episode: EpisodeUi) {
-    Box(Modifier.size(StillWidth, StillHeight).clip(VelvetShapes.art).background(VelvetColors.card)) {
-        val watched = episode.progress == EpisodeProgress.Watched
+    val colors = VelvetTheme.colors
+    Box(Modifier.size(StillWidth, StillHeight).clip(VelvetShapes.sm).background(colors.surface)) {
         episode.still?.let { still ->
             Image(
                 rememberArtwork(still, StillWidth, StillHeight, arrives = true),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().alpha(if (watched) WATCHED_STILL else 1f),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
         }
-        (episode.progress as? EpisodeProgress.InProgress)?.let {
-            StillBar(it.fraction, Modifier.align(Alignment.BottomCenter))
+        when (val progress = episode.progress) {
+            is EpisodeProgress.InProgress ->
+                ProgressBar(
+                    { progress.fraction },
+                    Modifier.align(Alignment.BottomCenter).padding(BarInset).fillMaxWidth(),
+                    onPicture = true,
+                )
+            EpisodeProgress.Watched ->
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(TickInset).size(Tick).drawBehind {
+                        drawCircle(colors.over)
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    VelvetIcon(VelvetGlyph.Check, null, Modifier.size(TickGlyph), tint = colors.onScrim)
+                }
+            EpisodeProgress.Unwatched -> Unit
         }
-        if (watched) {
-            VelvetIcon(
-                VelvetGlyph.Watched,
-                null,
-                Modifier.align(Alignment.TopEnd).padding(SeenInset).size(Seen),
-                tint = VelvetColors.fg,
-            )
-        }
-    }
-}
-
-@Composable
-private fun StillBar(fraction: Float, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .padding(BarInset)
-            .fillMaxWidth()
-            .height(BarHeight)
-            .clip(VelvetShapes.pill)
-            .background(VelvetColors.track)
-    ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(VelvetColors.fg))
     }
 }
 
 @Composable
 private fun EpisodeTitle(episode: EpisodeUi) {
-    val number = VelvetColors.fg3
-    Row {
-        BasicText(episode.number.toString(), style = VelvetTheme.typography.episodeTitle.copy(color = number))
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicText(episode.number.toString(), style = type.number, color = { colors.fgDim })
         Spacer(Modifier.width(NumberGap))
         BasicText(
             episode.title,
-            style = VelvetTheme.typography.episodeTitle,
+            style = type.cardTitle,
+            color = { colors.fg },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -251,39 +241,52 @@ private fun EpisodeTitle(episode: EpisodeUi) {
 
 @Composable
 private fun EpisodeMeta(episode: EpisodeUi, notice: String?, modifier: Modifier = Modifier) {
-    val meta = VelvetTheme.typography.meta
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type.sub
     val left = (episode.progress as? EpisodeProgress.InProgress)?.timeLeft
-    val text =
-        when {
-            notice != null -> buildAnnotatedString { append(notice) }
-            left != null ->
-                buildAnnotatedString {
-                    withStyle(SpanStyle(color = VelvetColors.fg, fontWeight = FontWeight.SemiBold)) { append(left) }
-                }
-            else -> buildAnnotatedString { append(episode.meta.orEmpty()) }
-        }
-    if (text.isNotEmpty()) BasicText(text, modifier, style = meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    when {
+        notice != null -> BasicText(notice, modifier, style = type, color = { colors.fgDim }, maxLines = 1)
+        left != null ->
+            BasicText(left, modifier, style = type.copy(fontWeight = FontWeight.SemiBold), color = { colors.fg })
+        else ->
+            episode.meta?.let {
+                BasicText(
+                    it,
+                    modifier,
+                    style = type,
+                    color = { colors.fgDim },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+    }
 }
 
-/** "More Drama": the posters of the genre, in a row that scrolls sideways; "See all" when the app has the page. */
+/**
+ * "More like this": the genre's tiles (Home's, as they are), in a row that scrolls sideways; "See all" ([onSeeAll])
+ * when the app has the page.
+ */
 @Composable
-internal fun MoreRail(more: MoreUi, actions: DetailActions, seeAll: Boolean, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().mockHeight(SectionTop + SectionHeadingLine + RailTop + CardKind.Poster.phoneCardHeight)
-    ) {
+internal fun MoreRail(
+    more: MoreUi,
+    onOpen: (MetaPreview) -> Unit,
+    onSeeAll: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth()) {
         SectionHeader(
             more.heading,
-            Modifier.padding(start = SectionSide, end = SectionSide, top = SectionTop),
-            seeAllLabel = stringResource(R.string.detail_see_all).takeIf { seeAll },
-            onSeeAll = { actions.onSeeAll(more.seeAll) }.takeIf { seeAll },
+            Modifier.padding(start = PageSide, end = PageSide, top = SectionTop),
+            action = stringResource(R.string.detail_see_all).takeIf { onSeeAll != null },
+            onAction = { onSeeAll?.invoke() },
         )
         LazyRow(
             Modifier.padding(top = RailTop).testTag("detail:more"),
-            contentPadding = PaddingValues(horizontal = SectionSide),
+            contentPadding = PaddingValues(horizontal = PageSide),
             horizontalArrangement = Arrangement.spacedBy(RailGap),
         ) {
             items(more.titles, key = { it.id }, contentType = { CardKind.Poster }) { title ->
-                PhoneArtTile(title, onClick = { actions.onOpenTitle(title) })
+                PhoneArtTile(title, onClick = { onOpen(title) })
             }
         }
     }

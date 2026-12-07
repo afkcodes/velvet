@@ -7,8 +7,8 @@ import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.isInProgress
 import codes.afk.velvet.core.model.isWatched
 import codes.afk.velvet.core.ui.continueFraction
-import codes.afk.velvet.core.ui.continueLabel
 import codes.afk.velvet.core.ui.episodeOf
+import codes.afk.velvet.core.ui.timeLeftLabel
 import java.time.Instant
 
 /** Season 0 holds a series' specials. */
@@ -95,27 +95,39 @@ private class Episodes(
 }
 
 /**
- * The Play button for [target]: "Resume" with the line "S2, E3 · 31 min left" (or "31 min left" for a movie) and how
- * far in, or "Play" with "Up next · S2, E4" when the episode it plays is not the series' start.
+ * The Play button for [target], as the TV series mock words it: "Resume" with the episode as its value ("S1 · E4") and
+ * under it the episode's title and the time left ("Twice Born · 38 min left"; a movie "31 min left") and how far in; or
+ * "Play" with the episode and "Up next · Twice Born" under it when the episode it plays is not the series' start.
  */
 internal fun playUiOf(target: PlayTarget): PlayUi {
     val progress = target.progress
     if (progress != null && target.resumes) {
+        val left = timeLeftLabel(progress.position, progress.duration)
         return PlayUi(
             videoId = target.videoId,
             label = RESUME,
-            line = continueLabel(progress).ifEmpty { null },
+            line = listOfNotNull(target.episode?.title, left).joinToString(" · ").ifEmpty { null },
             progress = continueFraction(progress).takeIf { progress.duration.isPositive() },
+            episode = target.episode?.place,
         )
     }
     val episode = target.episode?.takeUnless { target.isStart }
     return PlayUi(
         target.videoId,
         PLAY,
-        line = episode?.let { "$UP_NEXT · S${it.season}, E${it.number}" },
+        line = episode?.let { listOfNotNull(UP_NEXT, it.title).joinToString(" · ") },
         progress = null,
+        episode = episode?.place,
     )
 }
+
+/** "S1 · E4", as a button's value says which episode it plays. */
+private val Numbered.place: String
+    get() = "S$season · E$number"
+
+/** The episode's own title, when the add-on gave one (not its id again). */
+private val Numbered.title: String?
+    get() = video.title.trim().takeIf { it.isNotEmpty() && it != video.id }
 
 private const val PLAY = "Play"
 private const val RESUME = "Resume"

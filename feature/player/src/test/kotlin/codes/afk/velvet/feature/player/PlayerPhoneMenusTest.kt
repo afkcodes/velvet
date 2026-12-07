@@ -42,8 +42,9 @@ class PlayerPhoneMenusTest : PhonePlayerTouchTest() {
         val screen = compose.onRoot().getBoundsInRoot()
         val panel = compose.onNodeWithTag("sheet").getBoundsInRoot()
         assertEquals(360f, (panel.right - panel.left).value, 0.5f)
-        assertEquals(screen.right.value, panel.right.value, 0.5f)
-        assertEquals(screen.bottom.value, panel.bottom.value, 0.5f)
+        // Hanji's sheet floats 8 dp in from the window's end and foot (ADR 0020).
+        assertEquals(screen.right.value - SHEET_INSET, panel.right.value, 0.5f)
+        assertEquals(screen.bottom.value - SHEET_INSET, panel.bottom.value, 0.5f)
         // The film keeps the whole screen: the panel stands over it, nothing moves it aside.
         assertEquals(screen, compose.onNodeWithTag("screen:player").getBoundsInRoot())
     }
@@ -196,5 +197,10 @@ class PlayerPhoneMenusTest : PhonePlayerTouchTest() {
         show(PhoneSamples.speed)
 
         compose.onNodeWithTag("sheet:back").assertDoesNotExist()
+    }
+
+    private companion object {
+        /** How far Hanji's sheet floats in from the window's edges. */
+        const val SHEET_INSET = 8f
     }
 }

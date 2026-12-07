@@ -229,6 +229,11 @@ internal data class PlayerUiState(
     val cast: PlayerCastUi? = null,
     /** The phone's top row: the episode's title over "Severance · S2, E3", or the film's name; null until known. */
     val headline: Headline? = null,
+    /**
+     * The title's picture (its backdrop), once known, for as long as the player is up: TV focus takes the title's
+     * colour from it. Null until the add-on has said, and for a title with none.
+     */
+    val art: String? = null,
     /** How the viewer wants subtitles to look (Settings, Subtitle style). */
     val subtitleStyle: SubtitleStyle = SubtitleStyle(),
     /** The picture's width over its height, once known: the picture-in-picture window takes its shape. */

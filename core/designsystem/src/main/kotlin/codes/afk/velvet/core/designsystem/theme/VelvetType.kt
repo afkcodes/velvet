@@ -126,21 +126,63 @@ public class VelvetType private constructor(formFactor: FormFactor) {
     /** Hanji's mono: a count beside a heading, a size in a line: DM Mono 12.5/17 medium, +0.2 dp. */
     public val mono: TextStyle = role(MEDIUM, 12.5f, line = 17f, tracking = 0.2f, family = DmMono)
 
-    /** The player's times ("38:12"): DM Mono medium, +0.2 dp; TV 13, phone 12.5/17. */
+    /** The player's times ("38:12"): DM Mono medium, +0.2 dp, on lines of 17 (`.vv-time`); TV 13, phone 12.5. */
     public val time: TextStyle =
         pick(
-            role(MEDIUM, 13f, tracking = 0.2f, family = DmMono),
+            role(MEDIUM, 13f, line = 17f, tracking = 0.2f, family = DmMono),
             role(MEDIUM, 12.5f, line = 17f, tracking = 0.2f, family = DmMono),
         )
 
     /** The chapter over the seek bar ("Chapter 6"): 13/18 semibold. */
     public val chapter: TextStyle = role(SEMI_BOLD, 13f, line = 18f)
 
+    /** How many chapters there are, after the chapter ("of 12"): 13/18 regular. */
+    public val chapterCount: TextStyle = role(REGULAR, 13f, line = 18f)
+
+    /**
+     * What plays, in formats, under the phone player's title ("2160P · DOLBY VISION · ATMOS"): DM Mono 12/16 medium,
+     * +0.3 dp, uppercased by the caller; held upright 11.5/16 ([playerFormatsUpright]).
+     */
+    public val playerFormats: TextStyle = role(MEDIUM, 12f, line = 16f, tracking = 0.3f, family = DmMono)
+
+    /** The same held upright: DM Mono 11.5/16 medium, +0.3 dp. */
+    public val playerFormatsUpright: TextStyle = role(MEDIUM, 11.5f, line = 16f, tracking = 0.3f, family = DmMono)
+
+    /** A pill of the phone player's (Subtitles, Audio, Speed): 14 semibold, -0.01 em. */
+    public val playerButton: TextStyle = role(SEMI_BOLD, 14f, spacingEm = -0.01f)
+
+    /** What such a pill is set to, after its name ("English", `.hj-btn.over .val`): 14 regular, -0.01 em. */
+    public val playerButtonValue: TextStyle = role(REGULAR, 14f, spacingEm = -0.01f)
+
+    /** A control of the phone player held upright, under its glyph ("Subtitles"): 11/13 semibold. */
+    public val playerOption: TextStyle = role(SEMI_BOLD, 11f, line = 13f)
+
+    /** What it is set to, under it ("English"): 11/13 medium. */
+    public val playerOptionValue: TextStyle = role(MEDIUM, 11f, line = 13f)
+
     /** A release's size ("9.6 GB"): DM Mono 15/20 medium. */
     public val size: TextStyle = role(MEDIUM, 15f, line = 20f, family = DmMono)
 
+    /** The unit after a release's size (`.size u`): DM Mono 12 medium. */
+    public val sizeUnit: TextStyle = role(MEDIUM, 12f, family = DmMono)
+
     /** A release's file name: DM Mono 12/17, +0.1 dp. */
     public val fileName: TextStyle = role(REGULAR, 12f, line = 17f, tracking = 0.1f, family = DmMono)
+
+    /** What is off about a release ("Not the real episode · 0:30 clip", `.warnline`): 12.5/17 semibold. */
+    public val notice: TextStyle = role(SEMI_BOLD, 12.5f, line = 17f)
+
+    /** What Play picks ("2160p · Dolby Vision · Atmos", `.pt-rel .what`): 15/20 semibold, -0.01 em. */
+    public val release: TextStyle = role(SEMI_BOLD, 15f, line = 20f, spacingEm = -0.01f)
+
+    /** A number that counts beside words (an episode's, the sources found): DM Mono 13/18 medium. */
+    public val number: TextStyle = role(MEDIUM, 13f, line = 18f, family = DmMono)
+
+    /** A fact's name in a title's facts (`.vv-facts dt`, "Director"): 13 medium. */
+    public val factLabel: TextStyle = role(MEDIUM, 13f)
+
+    /** A fact itself (`.vv-facts dd`, "Denis Villeneuve"): 14/19. */
+    public val factValue: TextStyle = role(REGULAR, 14f, line = 19f)
 
     public companion object {
         private val tvType = VelvetType(FormFactor.Tv)

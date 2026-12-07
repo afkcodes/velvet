@@ -56,7 +56,7 @@ class PlayTargetTest {
     }
 
     @Test
-    fun `a series resumes the episode the viewer was last in, with its season, episode and time left`() {
+    fun `a series resumes the episode last watched, with its season and episode, its title and time left`() {
         val target =
             checkNotNull(
                 targetOf(
@@ -70,7 +70,8 @@ class PlayTargetTest {
         assertEquals("tt5:2:3", target.videoId)
         val play = playUiOf(target)
         assertEquals("Resume", play.label)
-        assertEquals("S2, E3 · 32 min left", play.line)
+        assertEquals("S2 · E3", play.episode)
+        assertEquals("Episode title 2.3 · 32 min left", play.line)
         assertEquals(0.36f, checkNotNull(play.progress), 0.0001f)
     }
 
@@ -86,7 +87,10 @@ class PlayTargetTest {
             )
 
         assertEquals("tt5:2:2", target.videoId)
-        assertEquals(PlayUi("tt5:2:2", "Play", line = "Up next · S2, E2", progress = null), playUiOf(target))
+        assertEquals(
+            PlayUi("tt5:2:2", "Play", line = "Up next · Episode title 2.2", progress = null, episode = "S2 · E2"),
+            playUiOf(target),
+        )
     }
 
     @Test
@@ -119,14 +123,20 @@ class PlayTargetTest {
     fun `an episode opened but not started plays from the start, saying which`() {
         val target = checkNotNull(targetOf(series(), seriesProgress("tt5:2:1", position = Duration.ZERO)))
 
-        assertEquals(PlayUi("tt5:2:1", "Play", line = "Up next · S2, E1", progress = null), playUiOf(target))
+        assertEquals(
+            PlayUi("tt5:2:1", "Play", line = "Up next · Episode title 2.1", progress = null, episode = "S2 · E1"),
+            playUiOf(target),
+        )
     }
 
     @Test
     fun `resuming a video of unknown length draws no progress`() {
         val target = checkNotNull(targetOf(series(), seriesProgress("tt5:1:2", 10.minutes, duration = Duration.ZERO)))
 
-        assertEquals(PlayUi("tt5:1:2", "Resume", line = "S1, E2", progress = null), playUiOf(target))
+        assertEquals(
+            PlayUi("tt5:1:2", "Resume", line = "Episode title 1.2", progress = null, episode = "S1 · E2"),
+            playUiOf(target),
+        )
     }
 
     @Test

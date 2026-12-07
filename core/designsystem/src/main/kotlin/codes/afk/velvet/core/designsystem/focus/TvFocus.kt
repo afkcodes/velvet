@@ -47,7 +47,7 @@ private const val FOCUS_STIFFNESS = 380f
  * which greys the warm white; on Ink and Charcoal a black shadow is lost in the ground, so it is not drawn at all.
  */
 private val TintGlow = SoftShadow(offsetX = 0.dp, offsetY = 8.dp, blur = 26.dp, spread = 0.dp)
-private const val TINT_GLOW_ALPHA = 0.6f
+internal const val TINT_GLOW_ALPHA = 0.6f
 private val PlainShadow = SoftShadow(offsetX = 0.dp, offsetY = 6.dp, blur = 14.dp, spread = 0.dp)
 private const val PLAIN_SHADOW_ALPHA = 0.14f
 
@@ -67,11 +67,14 @@ public class TvFocusProgress {
 /**
  * What a TV control looks like at rest and in focus, the one treatment (ADR 0020): it grows to [scale] and takes a ring
  * in [ring] (the accent). Its fill goes from [rest] (and its [restLine] hairline, over a picture) to the title's colour
- * where it may take one ([tint]), and otherwise to [plain]: the lighter surface where there is no picture. [corner] is
- * its corner radius, or null for a pill or a circle.
+ * where it may take one ([tint]), and otherwise to [plain]: the lighter surface where there is no picture. A row takes
+ * the title's colour mixed into its surface instead ([tintMix]: the colour's share, over [ground]) under a softer glow
+ * ([glow], the glow's strength). [corner] is its corner radius, or null for a pill or a circle. Two looks are the same
+ * when their values are and their [tint] is the same holder ([TitleTint] is known by identity: its colour may come
+ * later).
  */
 @Stable
-internal class FocusLook(
+internal data class FocusLook(
     val rest: Color,
     val restLine: Color,
     val plain: Color,
@@ -79,26 +82,12 @@ internal class FocusLook(
     val tint: TitleTint?,
     val corner: Dp? = null,
     val scale: Float = TV_FOCUS_SCALE,
+    val tintMix: Float = 1f,
+    val ground: Color = Color.Transparent,
+    val glow: Float = TINT_GLOW_ALPHA,
 ) {
-    override fun equals(other: Any?): Boolean =
-        other is FocusLook &&
-            rest == other.rest &&
-            restLine == other.restLine &&
-            plain == other.plain &&
-            ring == other.ring &&
-            tint === other.tint &&
-            corner == other.corner &&
-            scale == other.scale
-
-    override fun hashCode(): Int {
-        var result = rest.hashCode()
-        result = 31 * result + restLine.hashCode()
-        result = 31 * result + plain.hashCode()
-        result = 31 * result + ring.hashCode()
-        result = 31 * result + (tint?.hashCode() ?: 0)
-        result = 31 * result + (corner?.hashCode() ?: 0)
-        return 31 * result + scale.hashCode()
-    }
+    /** The fill in focus on the title's [color]: the colour itself, or for a row mixed into its [ground]. */
+    fun tinted(color: Color): Color = if (tintMix >= 1f) color else lerp(ground, color, tintMix)
 }
 
 /**
@@ -177,7 +166,7 @@ private class TvFocusNode(
         val tint = look.tint?.color?.takeIf { it.isSpecified }
         val corner = look.corner?.toPx() ?: (size.minDimension / 2f)
         if (shown > 0f) drawGlow(tint, corner, shown)
-        val fill = lerp(look.rest, tint ?: look.plain, shown)
+        val fill = lerp(look.rest, if (tint != null) look.tinted(tint) else look.plain, shown)
         if (fill.alpha > 0f) drawRoundRect(fill, cornerRadius = CornerRadius(corner))
         if (shown < 1f) drawHairline(look.restLine, corner, 1f - shown)
         if (shown > 0f) drawRing(look.ring, corner, shown)
@@ -189,7 +178,7 @@ private class TvFocusNode(
      */
     private fun ContentDrawScope.drawGlow(tint: Color?, corner: Float, shown: Float) {
         val cornerDp = corner.toDp()
-        if (tint != null) with(TintGlow) { drawShadow(shown * TINT_GLOW_ALPHA, cornerDp, color = tint) }
+        if (tint != null) with(TintGlow) { drawShadow(shown * look.glow, cornerDp, color = tint) }
         else if (!currentValueOf(LocalVelvetColors).isDark) {
             with(PlainShadow) { drawShadow(shown * PLAIN_SHADOW_ALPHA, cornerDp) }
         }

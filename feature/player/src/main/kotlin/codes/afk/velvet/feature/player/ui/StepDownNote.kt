@@ -9,13 +9,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.fog.glassOverVideo
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.TvPillButton
+import codes.afk.velvet.core.designsystem.hanji.overFill
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.feature.player.PlaceholderNoteUi
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.StepDownUi
@@ -34,7 +33,7 @@ internal fun StepDownUi.words(): String =
     )
 
 /**
- * The step down on TV: the notice on its glass, as "Getting ready" stands, or the offer, a button as the controls' own
+ * The step down on TV: the notice in a note, as "Getting ready" stands, or the offer, a button as the controls' own
  * are, which [focus] reaches from the controls (Up from the buttons under it) and OK takes ([onTake]).
  */
 @Composable
@@ -45,11 +44,11 @@ internal fun StepDownNote(
     modifier: Modifier = Modifier,
 ) {
     if (stepDown.offered) {
-        TvButton(
+        TvPillButton(
             stepDown.words(),
             onTake,
             modifier.focusRequester(focus).testTag("player:step-down"),
-            style = ButtonStyle.OverVideo,
+            kind = ButtonKind.Over,
             icon = VelvetGlyph.Layers,
         )
     } else {
@@ -62,12 +61,11 @@ internal fun StepDownNote(
 internal fun PlaceholderNoteUi.words(): String =
     stringResource(if (episode) R.string.player_not_the_episode else R.string.player_not_the_film)
 
-/** Words over the film on TV that only say something, on the glass "Getting ready" stands on. */
+/** Words over the film on TV that only say something, in a pill carrying its own dark ("Getting ready"). */
 @Composable
 internal fun TvNote(words: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier.glassOverVideo(VelvetShapes.pill).padding(horizontal = VelvetSpacing.xl, vertical = VelvetSpacing.md)
-    ) {
-        BasicText(words, style = VelvetTheme.typography.cardTitle)
+    val ink = VelvetTheme.colors.onScrim
+    Box(modifier.overFill().padding(horizontal = VelvetSpacing.s5, vertical = VelvetSpacing.s3)) {
+        BasicText(words, style = VelvetTheme.type.body, color = { ink })
     }
 }

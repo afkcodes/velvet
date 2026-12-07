@@ -18,17 +18,18 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import codes.afk.velvet.core.designsystem.component.ShadeStop
 import kotlin.math.roundToInt
 
 /**
- * How TV Home's stage is baked (`.th-stage`), in the mock's dp, which the bake scales to its pixels: a [stage] of
- * [ground] (the paper's own on Ink and Charcoal; Ink's on the light paper, where the stage is Ink's), and in it the
- * title's picture in its box [art], cut to fill it at [alignment], under two shades of the ground: [left] across the
- * box from its left edge and [foot] up from [footAt] over [footHeight]; then across the whole stage under the top bar,
- * [top] in black over [topHeight]. Each shade's stops are a share of its run from its edge and the ground's opacity
- * there.
+ * How a TV page's picture is baked with its shades (TV Home's `.th-stage`, a title page's `.ts .art`), in the mock's
+ * dp, which the bake scales to its pixels: a [stage] of [ground] (the paper's own on Ink and Charcoal; Ink's on the
+ * light paper, where the stage is Ink's), and in it the title's picture in its box [art], cut to fill it at
+ * [alignment], under two shades of the ground: [left] across the box from its left edge and [foot] up from [footAt]
+ * over [footHeight]; then across the whole stage, under a top bar, [top] in black over [topHeight] (none without
+ * stops). Each shade's stops are a share of its run from its edge and the ground's opacity there.
  */
 @Immutable
 public data class BackdropLook(
@@ -40,8 +41,8 @@ public data class BackdropLook(
     val foot: List<ShadeStop>,
     val footAt: Dp,
     val footHeight: Dp,
-    val top: List<ShadeStop>,
-    val topHeight: Dp,
+    val top: List<ShadeStop> = emptyList(),
+    val topHeight: Dp = 0.dp,
 )
 
 /**
@@ -61,17 +62,22 @@ public fun bakeStage(art: Bitmap, width: Int, height: Int, look: BackdropLook): 
     canvas.clipRect(box)
     canvas.drawBitmap(art, null, cut(art, box, look.alignment), Paint(Paint.FILTER_BITMAP_FLAG))
     val shade = Paint()
-    val left = box.width() * reach(look.left)
-    shade.shader = gradient(box.left, 0f, box.right, 0f, look.ground, look.left)
-    canvas.drawRect(box.left, box.top, box.left + left, box.bottom, shade)
-    val footAt = px(look.footAt)
-    val footRun = px(look.footHeight)
-    shade.shader = gradient(0f, footAt, 0f, footAt - footRun, look.ground, look.foot)
-    canvas.drawRect(box.left, footAt - footRun * reach(look.foot), box.right, footAt, shade)
+    if (look.left.isNotEmpty()) {
+        shade.shader = gradient(box.left, 0f, box.right, 0f, look.ground, look.left)
+        canvas.drawRect(box.left, box.top, box.left + box.width() * reach(look.left), box.bottom, shade)
+    }
+    if (look.foot.isNotEmpty()) {
+        val footAt = px(look.footAt)
+        val footRun = px(look.footHeight)
+        shade.shader = gradient(0f, footAt, 0f, footAt - footRun, look.ground, look.foot)
+        canvas.drawRect(box.left, footAt - footRun * reach(look.foot), box.right, footAt, shade)
+    }
     canvas.restore()
-    val top = px(look.topHeight)
-    shade.shader = gradient(0f, 0f, 0f, top, Color.Black, look.top)
-    canvas.drawRect(0f, 0f, width.toFloat(), top * reach(look.top), shade)
+    if (look.top.isNotEmpty()) {
+        val top = px(look.topHeight)
+        shade.shader = gradient(0f, 0f, 0f, top, Color.Black, look.top)
+        canvas.drawRect(0f, 0f, width.toFloat(), top * reach(look.top), shade)
+    }
     // Every pixel is opaque: the GPU need not blend what it draws.
     baked.setHasAlpha(false)
     return baked

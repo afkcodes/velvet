@@ -19,7 +19,6 @@
     <string name="detail_episode_sources">Sources for episode %d</string>
     <string name="detail_cast">Cast</string>
     <string name="detail_see_all">See all</string>
-    <string name="detail_close">Close</string>
     <string name="detail_all">All</string>
     <string name="detail_watch_trailer">Watch trailer</string>
     <string name="detail_start_over">Start over</string>
@@ -27,6 +26,15 @@
     <string name="detail_mark_unwatched">Mark unwatched</string>
     <string name="detail_mark_season_watched">Mark this season watched</string>
     <string name="detail_remove_from_continue">Remove from Continue Watching</string>
+    <!-- Beside how much is left: Start over is one of what "⋯" offers. -->
+    <string name="detail_start_over_in_menu">Start over in ⋯</string>
+    <!-- The row under Play that says what it plays, and how many sources there are at its end ("7 sources"). -->
+    <string name="detail_play_picks">Play picks</string>
+    <string name="detail_looking_for_sources">Looking for sources</string>
+    <plurals name="detail_sources">
+        <item quantity="one">source</item>
+        <item quantity="other">sources</item>
+    </plurals>
     <!-- A person's page. -->
     <string name="person_titles">Films and shows</string>
     <string name="person_no_titles">No films or shows are listed for them.</string>

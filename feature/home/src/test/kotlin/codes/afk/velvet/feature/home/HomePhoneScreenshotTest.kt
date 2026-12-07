@@ -87,7 +87,6 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
                         persistentListOf(TopDestination.Home, TopDestination.Search, TopDestination.Library),
                         TopDestination.Home,
                         {},
-                        pages,
                         Modifier.align(Alignment.BottomCenter),
                     )
                     SheetHost(sheet, pages)

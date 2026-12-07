@@ -26,11 +26,10 @@ internal enum class Moment {
 
 /**
  * What the phone shows over the picture for [PlayerUiState]: whether the controls are up, which moment holds the
- * middle, whether the up-next card is there, the buffer's glass and how far the picture is dimmed. Decided in one
- * place, so the layers never disagree.
+ * middle, whether the up-next card is there, the buffer's disc and how far the picture is dimmed. Decided in one place,
+ * so the layers never disagree.
  *
- * @property buffering the buffer's fill while it shows in its own glass (the controls show it in play's place).
- * @property glass whether any glass is over the film, so a copy of its picture is wanted for it to blur.
+ * @property buffering the buffer's fill while it shows on its own disc (the controls show it in play's place).
  * @property pinches whether a pinch takes the film between Fit and Fill: it stands as one of them, and nothing takes
  *   the screen from it.
  */
@@ -41,7 +40,6 @@ internal data class PhoneLook(
     val upNext: Boolean,
     val buffering: Int?,
     val dim: Float,
-    val glass: Boolean,
     val pinches: Boolean = false,
 )
 
@@ -51,8 +49,8 @@ private const val MOMENT_DIM = .45f
 /** Brightness .6 while the credits roll under the up-next card. */
 private const val CREDITS_DIM = .4f
 
-/** In the picture-in-picture window there is the picture and its subtitles: nothing over them, no glass. */
-private val PictureInPicture = PhoneLook(false, null, upNext = false, buffering = null, dim = 0f, glass = false)
+/** In the picture-in-picture window there is the picture and its subtitles: nothing over them. */
+private val PictureInPicture = PhoneLook(false, null, upNext = false, buffering = null, dim = 0f)
 
 internal fun phoneLookOf(state: PlayerUiState): PhoneLook = if (state.pip) PictureInPicture else fullScreenLookOf(state)
 
@@ -62,8 +60,7 @@ private fun fullScreenLookOf(state: PlayerUiState): PhoneLook {
     val controls = state.controlsVisible && free
     val upNext = state.upNext != null && !state.controlsVisible && free
     val buffering = (state.playback as? PlaybackUi.Buffering)?.percent?.takeIf { !controls && moment == null }
-    val glass = controls || moment != null || upNext || buffering != null || state.hasGlassOfItsOwn
-    return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), glass, free && state.isFitOrFill)
+    return PhoneLook(controls, moment, upNext, buffering, dimOf(moment, upNext), free && state.isFitOrFill)
 }
 
 /** The moments whose "Choose another" opens the sources: they step away while the panel is up, as the controls do. */
@@ -83,20 +80,6 @@ private val PlayerUiState.isFitOrFill: Boolean
  */
 private fun PlayerUiState.leavesTheControlsTheirPlace(moment: Moment?): Boolean =
     moment == null && !lock.locked && sheetPanel == null
-
-/**
- * Glass that shows whatever the controls do: a menu's sheet, the stats, a gesture, the lock's hint, a skip, the step
- * down's pill, the note about a placeholder.
- */
-private val PlayerUiState.hasGlassOfItsOwn: Boolean
-    get() =
-        panel != PlayerPanel.None ||
-            stats != null ||
-            gesture != null ||
-            lock.hintVisible ||
-            skip != null ||
-            stepDown != null ||
-            placeholderNote != null
 
 /** How far the picture is dimmed: behind a moment's card, and a little under the up-next card. */
 private fun dimOf(moment: Moment?, upNext: Boolean): Float =

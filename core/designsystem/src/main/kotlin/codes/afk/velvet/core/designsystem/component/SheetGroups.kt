@@ -16,13 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.phone.rowPress
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlinx.collections.immutable.ImmutableList
 
@@ -36,7 +36,7 @@ public fun SheetActionGroup(actions: ImmutableList<SheetAction>, modifier: Modif
     SheetActionRows(actions, onAction = { it.onClick() }, modifier)
 }
 
-/** The actions straight on the sheet's glass, a hairline between rows from where the words start. */
+/** The actions straight on the sheet, a hairline between rows from where the words start (Hanji's List rows). */
 @Composable
 internal fun SheetActionRows(
     actions: ImmutableList<SheetAction>,
@@ -50,7 +50,8 @@ internal fun SheetActionRows(
 
 @Composable
 private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
-    val type = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
     val detail = action.detail
     Row(
         Modifier.fillMaxWidth()
@@ -58,7 +59,7 @@ private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
             .then(
                 if (detail == null) Modifier.height(SheetDims.RowHeight) else Modifier.heightIn(SheetDims.PickMinHeight)
             )
-            .then(if (ruled) Modifier.sheetRule(SheetDims.RowRuleStart) else Modifier)
+            .then(if (ruled) Modifier.sheetRule(SheetDims.RowRuleStart, colors.line) else Modifier)
             .rowPress(onClick, contentDescription = action.label, contentInset = SheetDims.RowSide)
             .padding(horizontal = SheetDims.RowSide)
             .then(if (detail == null) Modifier else Modifier.padding(vertical = SheetDims.PickPaddingVertical))
@@ -71,32 +72,35 @@ private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
             BasicText(
                 action.label,
                 Modifier.weight(1f),
-                style = type.sheetAction,
+                style = type.body,
+                color = { colors.fg },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         } else {
             Column(Modifier.weight(1f)) {
-                BasicText(action.label, style = type.sheetAction)
+                BasicText(action.label, style = type.body, color = { colors.fg })
                 BasicText(
                     detail,
                     Modifier.padding(top = SheetDims.PickMeaningGap),
-                    style = type.rowDetail.copy(color = SheetInk.quiet),
+                    style = type.sub,
+                    color = { colors.fgDim },
                 )
             }
         }
-        action.value?.let { BasicText(it, style = type.sheetValue.copy(color = SheetInk.quiet), maxLines = 1) }
+        action.value?.let { BasicText(it, style = type.sub, color = { colors.fgDim }, maxLines = 1) }
     }
 }
 
 /**
- * An action's glyph. The outline at rest, as the mock draws every row, even for an icon that is a fact elsewhere (Mark
- * watched's check is solid on a watched episode but an outline here); the primary row (Play, a solid transport glyph)
- * keeps its solid.
+ * An action's glyph. The outline at rest, as every row: even a glyph that is a fact elsewhere (Mark watched's check is
+ * solid on a watched episode but an outline here); the primary row (Play, a solid transport glyph) keeps its solid, in
+ * the ink, the others dim.
  */
 @Composable
 private fun RowGlyph(action: SheetAction) {
-    val tint = if (action.primary) VelvetColors.fg else VelvetColors.fg2
+    val colors = VelvetTheme.colors
+    val tint = if (action.primary) colors.fg else colors.fgDim
     val colorFilter = remember(tint) { ColorFilter.tint(tint) }
     Image(
         imageVector = if (action.primary) action.icon.activeVector else action.icon.restVector,
@@ -107,10 +111,10 @@ private fun RowGlyph(action: SheetAction) {
 }
 
 /**
- * The hairline over a row of a sheet, from where its words start ([start]) to as far from the other side as its words
- * stand from the sheet's edge.
+ * The hairline in [color] over a row of a sheet, from where its words start ([start]) to as far from the other side as
+ * its words stand from the sheet's edge.
  */
-internal fun Modifier.sheetRule(start: Dp): Modifier = drawBehind {
+internal fun Modifier.sheetRule(start: Dp, color: Color): Modifier = drawBehind {
     val end = size.width - SheetDims.RowSide.toPx()
-    drawLine(SheetDims.RowRule, Offset(start.toPx(), 0f), Offset(end, 0f), 1.dp.toPx())
+    drawLine(color, Offset(start.toPx(), 0f), Offset(end, 0f), 1.dp.toPx())
 }

@@ -4,6 +4,7 @@ import codes.afk.velvet.core.model.DolbyVisionProfile
 import codes.afk.velvet.core.model.DolbyVisionTrait
 import codes.afk.velvet.core.model.DynamicRange
 import codes.afk.velvet.core.model.QualitySummary
+import codes.afk.velvet.core.model.ReleaseSource
 import codes.afk.velvet.core.model.ReleaseTraits
 import codes.afk.velvet.core.model.SearchResult
 import codes.afk.velvet.core.model.Stream
@@ -55,6 +56,14 @@ private val WebWords by
     part("webWords") {
         word("""WEB[ ._-]?DL|WEB[ ._-]?Rip|WEB""", anyOf("web", ignoringCase = true))
     }
+private val RemuxWords by
+    part("remuxWords") {
+        word("""REMUX|BD[ ._-]?Remux""", anyOf("remux", ignoringCase = true))
+    }
+private val WebRipWords by
+    part("webRipWords") {
+        word("""WEB[ ._-]?Rip""", anyOf("rip", ignoringCase = true))
+    }
 private val HdrWords by
     part("hdrWords") {
         Regex("${Hdr10Words.regex.pattern}|${Hdr10PlusWords.regex.pattern}", RegexOption.IGNORE_CASE)
@@ -94,6 +103,21 @@ private fun dolbyVisionIn(text: String): DolbyVisionTrait {
             else -> DolbyVisionProfile.Profile8
         }
     return DolbyVisionTrait(profile, stated = false)
+}
+
+/**
+ * How the release called [name] was made, as its name says (a remux, a BluRay re-encoded, a WEB-DL or a WEBRip); null
+ * when it says none of them, or there is no name. A list asks this of one release (what Play picks), not of them all.
+ */
+public fun releaseSourceOf(name: String?): ReleaseSource? {
+    val text = name ?: return null
+    return when {
+        RemuxWords.containsMatchIn(text) -> ReleaseSource.Remux
+        BluRayWords.containsMatchIn(text) -> ReleaseSource.BluRay
+        WebRipWords.containsMatchIn(text) -> ReleaseSource.WebRip
+        WebWords.containsMatchIn(text) -> ReleaseSource.WebDl
+        else -> null
+    }
 }
 
 /**

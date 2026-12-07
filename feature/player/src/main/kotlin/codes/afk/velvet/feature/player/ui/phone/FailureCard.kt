@@ -16,12 +16,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.QualityBadge
-import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.frost.frostGlass
+import codes.afk.velvet.core.designsystem.hanji.QualityTag
+import codes.afk.velvet.core.designsystem.hanji.overFill
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.phone.FrostPill
-import codes.afk.velvet.core.designsystem.phone.LightPill
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.player.AlternativeUi
 import codes.afk.velvet.feature.player.FailureKind
@@ -33,7 +31,7 @@ import codes.afk.velvet.feature.player.failureMessage
 
 // `.alt`: 14 below the words, as wide as the card, radius 16, padding 12 by 14, 10 between the words and the size.
 private val AltAbove = 14.dp
-private val AltRadius = 16.dp
+private val AltRadius = VelvetRadius.md
 private val AltPadV = 12.dp
 private val AltPadH = 14.dp
 private val AltGap = 10.dp
@@ -52,9 +50,9 @@ internal fun FailureCard(
     kind: FailureKind,
     failure: FailureUi?,
     actions: PlayerActions,
-    picture: Backdrop?,
     modifier: Modifier = Modifier,
 ) {
+    val colors = VelvetTheme.colors
     val next = failure?.next
     ChoiceCard(modifier.testTag("player:error")) {
         WarningGlyph()
@@ -66,20 +64,25 @@ internal fun FailureCard(
         when {
             next != null -> {
                 Spacer(Modifier.height(AltAbove))
-                Alternative(next, picture)
+                Alternative(next)
             }
             failure?.searching == true -> {
                 Spacer(Modifier.height(AltAbove))
-                BasicText(stringResource(R.string.player_looking), style = VelvetTheme.typography.player.momentNote)
+                BasicText(
+                    stringResource(R.string.player_looking),
+                    style = VelvetTheme.type.sub,
+                    color = { colors.fgDim },
+                )
             }
         }
-        FailurePills(kind, next != null, actions, picture)
+        FailurePills(kind, next != null, actions)
         val resumeAt = failure?.resumeAt
         if (resumeAt != null && (next != null || kind.canRetry)) {
             Spacer(Modifier.height(NoteAbove))
             BasicText(
                 stringResource(R.string.player_picks_up, resumeAt),
-                style = VelvetTheme.typography.player.momentNote,
+                style = VelvetTheme.type.sub,
+                color = { colors.fgDim },
             )
         }
     }
@@ -91,79 +94,60 @@ internal fun FailureCard(
  * this video.
  */
 @Composable
-internal fun SoundNoticeCard(
-    notice: SoundNoticeUi,
-    actions: PlayerActions,
-    picture: Backdrop?,
-    modifier: Modifier = Modifier,
-) {
+internal fun SoundNoticeCard(notice: SoundNoticeUi, actions: PlayerActions, modifier: Modifier = Modifier) {
     ChoiceCard(modifier.testTag("player:no-sound")) {
         WarningGlyph()
         Spacer(Modifier.height(HeadingAbove))
         Heading(stringResource(R.string.player_no_sound), notice.message)
         Pills {
-            LightPill(
+            InkPill(
                 stringResource(R.string.player_choose_another),
                 actions::openSources,
-                Modifier.testTag("player:another"),
-                VelvetGlyph.Layers,
+                "player:another",
+                icon = VelvetGlyph.Layers,
             )
-            FrostPill(
+            OverPill(
                 stringResource(R.string.player_keep_watching),
                 actions.moments::onKeepWatchingSilent,
-                picture,
-                Modifier.testTag("player:keep-silent"),
+                "player:keep-silent",
             )
         }
     }
 }
 
 @Composable
-private fun FailurePills(kind: FailureKind, hasNext: Boolean, actions: PlayerActions, picture: Backdrop?) {
+private fun FailurePills(kind: FailureKind, hasNext: Boolean, actions: PlayerActions) {
     val another = stringResource(R.string.player_choose_another)
     Pills {
         when {
             hasNext -> {
-                LightPill(
+                InkPill(
                     stringResource(R.string.player_play_this_one),
                     actions.moments::onPlayAlternative,
-                    Modifier.testTag("player:play-alternative"),
+                    "player:play-alternative",
                     icon = VelvetGlyph.Play,
                 )
-                FrostPill(
-                    another,
-                    actions::openSources,
-                    picture,
-                    Modifier.testTag("player:another"),
-                    VelvetGlyph.Layers,
-                )
+                OverPill(another, actions::openSources, "player:another", icon = VelvetGlyph.Layers)
             }
             kind.canRetry -> {
-                LightPill(
-                    stringResource(R.string.player_retry),
-                    actions.transport::onRetry,
-                    Modifier.testTag("player:retry"),
-                )
-                FrostPill(
-                    another,
-                    actions::openSources,
-                    picture,
-                    Modifier.testTag("player:another"),
-                    VelvetGlyph.Layers,
-                )
+                InkPill(stringResource(R.string.player_retry), actions.transport::onRetry, "player:retry")
+                OverPill(another, actions::openSources, "player:another", icon = VelvetGlyph.Layers)
             }
-            else -> LightPill(another, actions::openSources, Modifier.testTag("player:another"), VelvetGlyph.Layers)
+            else -> InkPill(another, actions::openSources, "player:another", icon = VelvetGlyph.Layers)
         }
     }
 }
 
-/** The next best release in a card of glass: its badges, its file name in DM Mono, its size. Never its link. */
+/**
+ * The next best release on a card carrying its own dark: its tags, its file name in DM Mono, its size. Never its link.
+ */
 @Composable
-private fun Alternative(next: AlternativeUi, picture: Backdrop?) {
-    val typography = VelvetTheme.typography.player
+private fun Alternative(next: AlternativeUi) {
+    val type = VelvetTheme.type
+    val colors = VelvetTheme.colors
     Row(
         Modifier.fillMaxWidth()
-            .frostGlass(picture, radius = AltRadius)
+            .overFill(AltRadius, hairline = true)
             .padding(horizontal = AltPadH, vertical = AltPadV)
             .testTag("player:alternative"),
         horizontalArrangement = Arrangement.spacedBy(AltGap),
@@ -171,18 +155,24 @@ private fun Alternative(next: AlternativeUi, picture: Backdrop?) {
     ) {
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(BadgeGap)) {
-                next.release.badges.forEach { QualityBadge(it) }
+                next.release.badges.forEach { QualityTag(it, ink = colors.onScrim) }
             }
             next.fileName?.let {
                 Spacer(Modifier.height(FileAbove))
-                BasicText(it, style = typography.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(
+                    it,
+                    style = type.fileName,
+                    color = { colors.fgDim },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         next.size?.let { size ->
             Row {
-                BasicText(size.value, Modifier.alignByBaseline(), style = typography.size)
+                BasicText(size.value, Modifier.alignByBaseline(), style = type.size, color = { colors.onScrim })
                 Spacer(Modifier.width(UnitGap))
-                BasicText(size.unit, Modifier.alignByBaseline(), style = typography.sizeUnit)
+                BasicText(size.unit, Modifier.alignByBaseline(), style = type.mono, color = { colors.fgDim })
             }
         }
     }

@@ -17,9 +17,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.moveTo
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -200,12 +198,12 @@ class PlayerChaptersPhoneTest : ScreenshotTest() {
         state = PhoneSamples.manyChapters
         compose.waitForIdle()
 
-        // Scrolled to their end, the last stands its foot's 10 dp over the window's foot, not cut by it.
-        val screen = compose.onAllNodes(isRoot()).onFirst().getBoundsInRoot()
+        // Scrolled to their end, the last stands its foot's 10 dp over the sheet's foot, not cut by it.
+        val sheet = compose.onNodeWithTag("sheet").getBoundsInRoot()
         compose.onNodeWithTag("sheet").performTouchInput { repeat(3) { swipeUp() } }
         compose.waitForIdle()
         val last = compose.onNodeWithTag("sheet:choice:End Credits").getBoundsInRoot()
-        assertEquals(screen.bottom.value - FOOT_DP, last.bottom.value, 1f)
+        assertEquals(sheet.bottom.value - FOOT_DP, last.bottom.value, 1f)
     }
 
     @Test

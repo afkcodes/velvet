@@ -16,9 +16,10 @@ import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetHead
-import codes.afk.velvet.core.designsystem.frost.Backdrop
+import codes.afk.velvet.core.designsystem.component.sheetHeadArtSize
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.CircleButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.detail.DetailActions
@@ -29,38 +30,44 @@ import codes.afk.velvet.feature.detail.ui.rememberMenuItems
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-// The mock's `.topbar`: 44 dp circles of frost, 4 under the status bar, 16 in from the sides. They answer in 48 dp, so
-// the padding is the mock's less the 2 dp that adds each side.
+// The phone title mock's `.pt-bar`: 44 dp circles 4 under the status bar, 16 in from the sides, each carrying its own
+// dark over the picture. They answer in 48 dp, so the padding is the mock's less the 2 dp that adds each side.
 private val TopCircle = 44.dp
+private val TopGlyph = 22.dp
 private val BarBleed = (MinimumTouchTarget - TopCircle) / 2
 private val BarTop = 4.dp - BarBleed
 private val BarSide = 16.dp - BarBleed
-private val HeadPosterWidth = 54.dp
-private val HeadPosterHeight = 80.dp
 
 /**
- * The top row over the hero: Back, and "⋯" when there is something it offers. They frost [backdrop], the page, and
- * float over it as it scrolls.
+ * The top row: Back, and "⋯" when there is something it offers. They float over the page as it scrolls, each carrying
+ * its own dark over the picture ([kind] [ButtonKind.Over]; a page with no picture under them passes Secondary).
  */
 @Composable
-internal fun TitleTopBar(backdrop: Backdrop, onBack: () -> Unit, onMore: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun TitleTopBar(
+    onBack: () -> Unit,
+    onMore: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    kind: ButtonKind = ButtonKind.Over,
+) {
     Box(modifier.fillMaxWidth().statusBarsPadding().padding(start = BarSide, end = BarSide, top = BarTop)) {
-        GlassCircleButton(
+        CircleButton(
             VelvetGlyph.ChevronLeft,
             stringResource(R.string.detail_back),
             onBack,
-            backdrop,
             Modifier.align(Alignment.CenterStart).testTag("btn:back"),
+            kind = kind,
             diameter = TopCircle,
+            glyph = TopGlyph,
         )
         onMore?.let {
-            GlassCircleButton(
+            CircleButton(
                 VelvetGlyph.More,
                 stringResource(R.string.detail_more_actions),
                 it,
-                backdrop,
                 Modifier.align(Alignment.CenterEnd).testTag("btn:more"),
+                kind = kind,
                 diameter = TopCircle,
+                glyph = TopGlyph,
             )
         }
     }
@@ -74,7 +81,8 @@ internal fun TitleTopBar(backdrop: Backdrop, onBack: () -> Unit, onMore: (() -> 
 internal fun rememberShowMenu(title: TitleUi, menu: ImmutableList<TitleAction>, actions: DetailActions): (() -> Unit)? {
     val sheet = LocalSheet.current
     val items = rememberMenuItems(menu)
-    val poster = rememberArtwork(title.poster, HeadPosterWidth, HeadPosterHeight)
+    val size = sheetHeadArtSize(wide = false)
+    val poster = rememberArtwork(title.poster, size.width, size.height)
     val rows =
         rememberUpdatedState(
             items.map { SheetAction(it.icon, it.label, onClick = { actions.onAction(it.action) }) }.toImmutableList()
