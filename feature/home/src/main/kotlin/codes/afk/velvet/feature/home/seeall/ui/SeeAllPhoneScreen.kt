@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.home.seeall.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,28 +22,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.data.toSubject
-import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
-import codes.afk.velvet.core.designsystem.frost.StripUnderTopBar
-import codes.afk.velvet.core.designsystem.frost.backdropSource
-import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
-import codes.afk.velvet.core.designsystem.frost.rememberStripShown
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.PillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
 import codes.afk.velvet.core.designsystem.phone.EmptyState
-import codes.afk.velvet.core.designsystem.phone.GlassPillButton
-import codes.afk.velvet.core.designsystem.phone.PageGlow
 import codes.afk.velvet.core.designsystem.phone.PageTopBar
 import codes.afk.velvet.core.designsystem.phone.Placeholder
-import codes.afk.velvet.core.designsystem.phone.followPage
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.CardMenuSheet
 import codes.afk.velvet.core.ui.PhoneGridArtTile
@@ -59,10 +52,8 @@ import codes.afk.velvet.feature.home.seeall.SeeAllUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 
-/** `.grid3s`: three posters a line, 12 dp apart, 18 dp between lines; each picture 176 dp tall. */
-// `.grid3v`: three tiles a line, 12 dp apart and 18 dp between lines, 2:3.
+// Three tiles a line, 12 dp apart and 18 dp between lines, 2:3, the page's gutter at each side.
 private const val COLUMNS = 3
-internal val Gutter = 16.dp
 private val ColumnGap = 12.dp
 private val RowGap = 18.dp
 private const val ART_ASPECT = 2f / 3f
@@ -70,42 +61,35 @@ private const val SKELETONS = 12
 private const val HEADER_KEY = "header"
 
 /**
- * One catalog in full on the phone, the mock's `m-seeall.html`: Back of frost over the page, the catalog's name and
- * add-on, its genres as chips (All first, unless the add-on lists the catalog only by genre), then its titles three a
- * line, the next page asked for as the last lines come into view. It is opened over Home and keeps its tab bar, which
- * the grid scrolls under. A long press on a poster raises its menu as the sheet ([CardMenuSheet]).
+ * One catalog in full on the phone: Back on the paper's top bar, the catalog's name and add-on, its genres as a picker,
+ * then its titles three a line as Home's tiles, the next page asked for as the last lines come into view. It is opened
+ * over Home and keeps its tab bar, which the grid scrolls under. A long press on a tile raises its menu as the sheet
+ * ([CardMenuSheet]).
  */
 @Composable
 internal fun SeeAllPhoneScreen(state: SeeAllUiState, actions: SeeAllActions, modifier: Modifier = Modifier) {
     CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
     VelvetTheme(FormFactor.Phone) {
+        val colors = VelvetTheme.colors
         val grid = rememberLazyGridState()
-        val page = rememberBackdrop()
-        val stage = rememberBackdrop()
-        Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:seeall")) {
-            Box(Modifier.fillMaxSize().backdropSource(page)) {
-                PageGlow(Modifier.followPage { grid.headerScroll() }.backdropSource(stage))
-                when (state.content) {
-                    SeeAllContent.Loading,
-                    is SeeAllContent.Loaded -> TitlesGrid(state, actions, grid, stage)
-                    else -> Message(state, actions, stage)
-                }
+        Box(modifier.fillMaxSize().drawBehind { drawRect(colors.bg) }.testTag("screen:seeall")) {
+            when (state.content) {
+                SeeAllContent.Loading,
+                is SeeAllContent.Loaded -> TitlesGrid(state, actions, grid)
+                else -> Message(state, actions)
             }
-            StatusBarStrip(
-                page,
-                shown = rememberStripShown { grid.headerScroll() ?: Int.MAX_VALUE },
-                below = StripUnderTopBar,
+            PageTopBar(
+                stringResource(R.string.see_all_back),
+                actions::onBack,
+                Modifier.testTag("seeall:top"),
+                scrolled = { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 0 },
             )
-            PageTopBar(stringResource(R.string.see_all_back), actions::onBack, Modifier.testTag("seeall:top"))
         }
     }
 }
 
-/** How far the page has moved while its header is on screen; null once the header has gone. */
-private fun LazyGridState.headerScroll(): Int? = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset else null
-
 @Composable
-private fun TitlesGrid(state: SeeAllUiState, actions: SeeAllActions, grid: LazyGridState, stage: Backdrop) {
+private fun TitlesGrid(state: SeeAllUiState, actions: SeeAllActions, grid: LazyGridState) {
     val arrived = rememberArrivedAfter(state.content == SeeAllContent.Loading)
     // The header is the grid's first item: the titles' own index is one less.
     LaunchedEffect(grid, actions) {
@@ -118,11 +102,11 @@ private fun TitlesGrid(state: SeeAllUiState, actions: SeeAllActions, grid: LazyG
         columns = GridCells.Fixed(COLUMNS),
         modifier = Modifier.fillMaxSize().testTag("seeall:grid"),
         state = grid,
-        contentPadding = PaddingValues(horizontal = Gutter),
+        contentPadding = PaddingValues(horizontal = VelvetSpacing.gutter),
         horizontalArrangement = Arrangement.spacedBy(ColumnGap),
     ) {
         item(key = HEADER_KEY, span = { GridItemSpan(COLUMNS) }, contentType = HEADER_KEY) {
-            SeeAllHeader(state, actions, stage)
+            SeeAllHeader(state, actions)
         }
         titles(state.content, actions, arrived)
         item(key = "end", span = { GridItemSpan(COLUMNS) }, contentType = "end") {
@@ -154,7 +138,7 @@ private fun LazyGridScope.titles(content: SeeAllContent, actions: SeeAllActions,
         }
         else ->
             items(SKELETONS, key = { "skeleton$it" }, contentType = { "skeleton" }) {
-                Placeholder(Modifier.padding(bottom = RowGap).fillMaxWidth().aspectRatio(ART_ASPECT), VelvetShapes.art)
+                Placeholder(Modifier.padding(bottom = RowGap).fillMaxWidth().aspectRatio(ART_ASPECT), VelvetShapes.sm)
             }
     }
 }
@@ -163,42 +147,47 @@ private fun LazyGridScope.titles(content: SeeAllContent, actions: SeeAllActions,
 @Composable
 private fun MoreFailed(actions: SeeAllActions) {
     Box(Modifier.fillMaxWidth().padding(bottom = RowGap), contentAlignment = Alignment.Center) {
-        GlassPillButton(
+        PillButton(
             stringResource(R.string.see_all_more_failed),
-            VelvetGlyph.Refresh,
             actions::onRetry,
-            null,
             Modifier.testTag("seeall:more"),
+            kind = ButtonKind.Secondary,
+            icon = VelvetGlyph.Refresh,
         )
     }
 }
 
 /** The catalog is gone, did not answer, or has nothing: its name, then one calm sentence and the way on. */
 @Composable
-private fun Message(state: SeeAllUiState, actions: SeeAllActions, stage: Backdrop) {
+private fun Message(state: SeeAllUiState, actions: SeeAllActions) {
     Column(Modifier.fillMaxSize()) {
-        SeeAllHeader(state, actions, stage, Modifier.padding(horizontal = Gutter))
+        SeeAllHeader(state, actions, Modifier.padding(horizontal = VelvetSpacing.gutter))
         val (title, body) =
             when (state.content) {
                 SeeAllContent.Gone -> R.string.see_all_gone_title to R.string.see_all_gone_body
                 SeeAllContent.Failed -> R.string.see_all_failed_title to R.string.see_all_failed_body
                 else -> R.string.see_all_empty_title to R.string.see_all_empty_body
             }
+        val failed = state.content == SeeAllContent.Failed
         EmptyState(
-            if (state.content == SeeAllContent.Failed) VelvetGlyph.Offline else VelvetGlyph.Movies,
+            if (failed) VelvetGlyph.Offline else VelvetGlyph.Movies,
             stringResource(title),
             stringResource(body),
             Modifier.weight(1f).testTag("seeall:message"),
-        ) {
-            if (state.content == SeeAllContent.Failed) {
-                GlassPillButton(
-                    stringResource(R.string.home_retry),
-                    VelvetGlyph.Refresh,
-                    actions::onRetry,
-                    stage,
-                    Modifier.testTag("seeall:retry"),
-                )
-            }
-        }
+            action =
+                if (failed) {
+                    {
+                        PillButton(
+                            stringResource(R.string.home_retry),
+                            actions::onRetry,
+                            Modifier.testTag("seeall:retry"),
+                            kind = ButtonKind.Primary,
+                            icon = VelvetGlyph.Refresh,
+                        )
+                    }
+                } else {
+                    null
+                },
+        )
     }
 }
