@@ -81,9 +81,9 @@ class LibraryTvFrameCostTest : TvScreenshotTest() {
 
     private companion object {
         /**
-         * Posters cover most of the screen, each its picture over its card's colour, and the focused one's light around
-         * it (ADR 0020's one TV focus): about the screen once over (1.25 measured).
+         * Posters cover most of the screen, each its picture once (its ground only until the picture comes), and the
+         * focused one's light around it (ADR 0020's one TV focus): under the screen once over (0.74 measured).
          */
-        const val SCREENS = 1.3f
+        const val SCREENS = 0.8f
     }
 }
