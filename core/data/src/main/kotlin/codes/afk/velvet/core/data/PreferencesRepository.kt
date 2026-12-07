@@ -3,10 +3,10 @@ package codes.afk.velvet.core.data
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.datastore.PreferencesStore
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.Appearance
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleStyle
-import codes.afk.velvet.core.model.TvFocusStyle
 import java.util.Locale
 import java.util.MissingResourceException
 import javax.inject.Inject
@@ -20,8 +20,8 @@ public interface PreferencesRepository {
     /** Changes the playback choices to what [change] makes of the current ones. */
     public suspend fun updatePlayback(change: (PlaybackPreferences) -> PlaybackPreferences): Outcome<Unit>
 
-    /** Chooses how a focused card looks on TV. */
-    public suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit>
+    /** Changes how Velvet looks (its paper and accent) to what [change] makes of the current appearance. */
+    public suspend fun updateAppearance(change: (Appearance) -> Appearance): Outcome<Unit>
 
     /** Changes how subtitles look to what [change] makes of the current style. */
     public suspend fun updateSubtitleStyle(change: (SubtitleStyle) -> SubtitleStyle): Outcome<Unit>
@@ -35,8 +35,8 @@ internal class DefaultPreferencesRepository @Inject constructor(private val stor
         store.update { it.copy(playback = change(it.playback)) }
     }
 
-    override suspend fun setFocusStyle(style: TvFocusStyle): Outcome<Unit> = storage {
-        store.update { it.copy(focusStyle = style) }
+    override suspend fun updateAppearance(change: (Appearance) -> Appearance): Outcome<Unit> = storage {
+        store.update { it.copy(appearance = change(it.appearance)) }
     }
 
     override suspend fun updateSubtitleStyle(change: (SubtitleStyle) -> SubtitleStyle): Outcome<Unit> = storage {

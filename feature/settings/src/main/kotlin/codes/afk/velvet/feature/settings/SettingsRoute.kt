@@ -10,7 +10,6 @@ import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.settings.cast.CastKeyActions
 import codes.afk.velvet.feature.settings.ui.phone.SettingsPhoneScreen
@@ -85,8 +84,6 @@ internal fun SettingsHost(
                 override fun onParallelDownloading(choice: ParallelDownloading) = viewModel.onPlayback {
                     it.copy(parallelDownloading = choice)
                 }
-
-                override fun onFocusStyle(style: TvFocusStyle) = viewModel.onFocusStyle(style)
 
                 override fun onProblemShown() = viewModel.onProblemShown()
 

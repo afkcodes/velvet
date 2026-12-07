@@ -8,13 +8,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import codes.afk.velvet.core.designsystem.focus.DepthFocusStyle
-import codes.afk.velvet.core.designsystem.focus.FocusStyle
-import codes.afk.velvet.core.designsystem.focus.LoupeFocusStyle
-import codes.afk.velvet.core.designsystem.focus.ProjectorFocusStyle
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
@@ -40,7 +35,7 @@ import codes.afk.velvet.feature.setup.SetupTvRoute
  * when one screen is left. Each screen draws its own top navigation over its artwork.
  */
 @Composable
-internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusStyle, hasAddons: Boolean) {
+internal fun TvApp(start: NavKey, launcher: PlayLauncher, hasAddons: Boolean) {
     val backStack = rememberAppBackStack(start)
     val navigator = remember(backStack) { TvNavigator(backStack) }
     // Add-ons from Settings take the viewer off the first run.
@@ -51,7 +46,7 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
     val libraryNavigation = rememberLibraryNavigation(navigator, launcher)
     val settingsNavigation = rememberSettingsNavigation(navigator, phone = false)
     val backupNavigation = rememberBackupNavigation(navigator)
-    VelvetTheme(FormFactor.Tv, focusStyle = focusStyle.toStyle()) {
+    VelvetTheme(FormFactor.Tv) {
         NavDisplay(
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },
@@ -84,11 +79,3 @@ internal fun TvApp(start: NavKey, launcher: PlayLauncher, focusStyle: TvFocusSty
         )
     }
 }
-
-/** The focus look the viewer chose in Settings, as the design system draws it. */
-internal fun TvFocusStyle.toStyle(): FocusStyle =
-    when (this) {
-        TvFocusStyle.Projector -> ProjectorFocusStyle
-        TvFocusStyle.Loupe -> LoupeFocusStyle
-        TvFocusStyle.Depth -> DepthFocusStyle
-    }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -63,6 +64,7 @@ import codes.afk.velvet.feature.settings.ui.content
 import codes.afk.velvet.feature.settings.ui.rememberSettingsTexts
 import codes.afk.velvet.feature.settings.ui.rowsOf
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
 private val NavTop = 19.dp
@@ -103,6 +105,10 @@ internal fun SettingsTvScreen(
                 firstCategory.requestFocus()
             }
         }
+        val rows =
+            remember(group, state, actions, texts) {
+                rowsOf(group, state, actions, texts) { choice = it }.toImmutableList()
+            }
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:settings")) {
             Categories(
                 group,
@@ -112,13 +118,12 @@ internal fun SettingsTvScreen(
                 },
                 firstCategory,
                 nav,
+                paneHasRows = rows.isNotEmpty(),
                 Modifier.padding(start = VelvetSpacing.tvEdge, top = PanesTop),
             )
             Pane(
                 group,
-                state,
-                actions,
-                { choice = it },
+                rows,
                 paneFocus,
                 Modifier.padding(start = PaneStart, top = PanesTop, end = VelvetSpacing.tvEdge),
             )
@@ -159,8 +164,11 @@ private fun Categories(
     onFocus: (SettingsGroup) -> Unit,
     first: FocusRequester,
     nav: FocusRequester,
+    paneHasRows: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // Right enters the rows of the category in focus; with none, spatial search would find the top bar, so it stays.
+    val right = if (paneHasRows) Modifier else Modifier.focusProperties { right = FocusRequester.Cancel }
     Column(
         modifier.width(CategoriesWidth).testTag("settings:categories"),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -170,7 +178,12 @@ private fun Categories(
             val up =
                 if (index == 0) Modifier.focusRequester(first).onPreviewKeyEvent { it.isUp() && nav.requestFocus() }
                 else Modifier
-            Category(group.label(), group == current, { onFocus(group) }, up.testTag("settings:category:${group.name}"))
+            Category(
+                group.label(),
+                group == current,
+                { onFocus(group) },
+                up.then(right).testTag("settings:category:${group.name}"),
+            )
         }
     }
 }
@@ -209,9 +222,7 @@ private fun Category(label: String, current: Boolean, onFocus: () -> Unit, modif
 @Composable
 private fun Pane(
     group: SettingsGroup,
-    state: SettingsUiState,
-    actions: SettingsActions,
-    open: (Choice) -> Unit,
+    rows: ImmutableList<SettingsRow>,
     paneFocus: PaneFocus,
     modifier: Modifier = Modifier,
 ) {
@@ -221,7 +232,6 @@ private fun Pane(
             Modifier.padding(start = 4.dp, bottom = 10.dp),
             style = VelvetTheme.typography.eyebrow.copy(color = VelvetColors.fg3),
         )
-        val rows = rowsOf(group, state, actions, rememberSettingsTexts(), open)
         LazyColumn(
             Modifier.fillMaxWidth().background(VelvetColors.card, VelvetShapes.group).testTag("settings:pane"),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),

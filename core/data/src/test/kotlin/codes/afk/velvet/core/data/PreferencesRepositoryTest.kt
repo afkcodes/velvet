@@ -1,13 +1,15 @@
 package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.common.DomainError
+import codes.afk.velvet.core.model.AccentChoice
+import codes.afk.velvet.core.model.Appearance
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.SubtitleEdge
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleSize
 import codes.afk.velvet.core.model.SubtitleStyle
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.core.testing.FakePreferencesStore
 import java.io.IOException
 import java.util.Locale
@@ -33,11 +35,15 @@ class PreferencesRepositoryTest {
     }
 
     @Test
-    fun `the focus style is kept apart from playback`() = runBlocking {
-        repository.setFocusStyle(TvFocusStyle.Depth)
+    fun `changing the accent keeps the paper and the rest of the preferences`() = runBlocking {
+        repository.updateAppearance { it.copy(paper = PaperChoice.Paper) }
+        repository.updateAppearance { it.copy(accent = AccentChoice.Cobalt) }
 
-        assertEquals(TvFocusStyle.Depth, repository.preferences.first().focusStyle)
-        assertEquals(PlaybackPreferences(), repository.preferences.first().playback)
+        val preferences = repository.preferences.first()
+
+        assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Cobalt), preferences.appearance)
+        assertEquals(PlaybackPreferences(), preferences.playback)
+        assertEquals(SubtitleStyle(), preferences.subtitleStyle)
     }
 
     @Test
@@ -62,7 +68,7 @@ class PreferencesRepositoryTest {
     fun `a write that fails is a storage error`() = runBlocking {
         store.failWith = IOException("disk full")
 
-        assertEquals(DomainError.Storage, repository.setFocusStyle(TvFocusStyle.Loupe).error())
+        assertEquals(DomainError.Storage, repository.updateAppearance { it.copy(accent = AccentChoice.Lime) }.error())
     }
 
     @Test

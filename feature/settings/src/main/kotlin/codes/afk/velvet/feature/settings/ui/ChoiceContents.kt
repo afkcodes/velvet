@@ -7,7 +7,6 @@ import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.feature.settings.LanguageTags
 import codes.afk.velvet.feature.settings.Licences
 import codes.afk.velvet.feature.settings.R
@@ -33,13 +32,6 @@ internal fun Choice.content(
         Choice.SubtitleLanguage,
         Choice.SubtitleMode,
         Choice.StepDown -> playbackChoice(state, actions, texts, ::pick)
-        Choice.FocusStyle ->
-            ChoiceContent(
-                texts.string(R.string.settings_focus_style),
-                TvFocusStyle.entries.map {
-                    Option(it.label(texts), null, it == state.focusStyle, pick { actions.onFocusStyle(it) })
-                },
-            )
         Choice.Quality -> qualityContent(playback.quality, actions, texts, ::pick)
         Choice.StorageBuffer -> storageContent(playback.storageBuffer, actions, texts, ::pick)
         Choice.ParallelDownloading -> parallelChoice(state, actions, texts, ::pick)

@@ -64,12 +64,39 @@ public enum class ParallelDownloading {
     Off,
 }
 
-/** How a focused card looks on TV (docs/adr/0013): the three styles the design system offers. */
-public enum class TvFocusStyle {
-    Projector,
-    Loupe,
-    Depth,
+/** The ground every screen is drawn on (docs/adr/0020): Hanji's three papers, Ink by default. */
+public enum class PaperChoice {
+    /** Black. */
+    Ink,
+
+    /** A near-black grey. */
+    Charcoal,
+
+    /** Warm white: the one light paper. */
+    Paper,
 }
+
+/**
+ * The one colour that marks focus on TV, what is chosen and progress (docs/adr/0020): Hanji's twelve accents, Scarlet
+ * by default. Listed in the order the picker shows them.
+ */
+public enum class AccentChoice {
+    Scarlet,
+    Rose,
+    Ember,
+    Amber,
+    Lime,
+    Moss,
+    Teal,
+    Azure,
+    Cobalt,
+    Iris,
+    Violet,
+    Mono,
+}
+
+/** How Velvet looks, as the viewer chose it in Settings: the [paper] it is drawn on and its [accent]. */
+public data class Appearance(val paper: PaperChoice = PaperChoice.Ink, val accent: AccentChoice = AccentChoice.Scarlet)
 
 /**
  * What the viewer chose for playback. A null language means "the device's language". Languages are BCP 47 tags such as
@@ -95,6 +122,6 @@ public data class PlaybackPreferences(
 /** Everything the viewer can set in Settings and that is not a secret. */
 public data class AppPreferences(
     val playback: PlaybackPreferences = PlaybackPreferences(),
-    val focusStyle: TvFocusStyle = TvFocusStyle.Projector,
+    val appearance: Appearance = Appearance(),
     val subtitleStyle: SubtitleStyle = SubtitleStyle(),
 )

@@ -6,9 +6,12 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.model.AccentChoice
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
+import codes.afk.velvet.core.model.Appearance
+import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.ParallelDownloading
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.PreferredQuality
@@ -16,7 +19,6 @@ import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
 import codes.afk.velvet.core.model.SubtitleStyle
-import codes.afk.velvet.core.model.TvFocusStyle
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -79,7 +81,6 @@ internal data class StoredPreferences(
     val matchFrameRate: Boolean = true,
     /** Stored as `resume` since the setting began, so a file written then reads as it was set. */
     @SerialName("resume") val askBeforeResuming: Boolean = true,
-    val focusStyle: String = "",
     /** Absent from files written before the intro timings choice: they read as on. */
     val findIntroTimings: Boolean = true,
     /** Absent from files written before the step-down choice: they read as switching automatically. */
@@ -90,6 +91,10 @@ internal data class StoredPreferences(
     val storageBuffer: String = "",
     /** Absent from files written before parallel downloading: they read as its default. */
     val parallelDownloading: String = "",
+    /** Absent from files written before Hanji: they read as Ink. */
+    val paper: String = "",
+    /** Absent from files written before Hanji: they read as Scarlet. */
+    val accent: String = "",
 )
 
 /** The subtitle style by its choices' names, so a choice that no longer exists reads as its default. */
@@ -123,7 +128,7 @@ internal fun StoredPreferences.toModel(): AppPreferences =
                 storageBuffer = storageBuffer.asEnum(StorageBufferSize.Two),
                 parallelDownloading = parallelDownloading.asEnum(ParallelDownloading.Automatic),
             ),
-        focusStyle = focusStyle.asEnum(TvFocusStyle.Projector),
+        appearance = Appearance(paper.asEnum(PaperChoice.Ink), accent.asEnum(AccentChoice.Scarlet)),
         subtitleStyle = subtitleStyle.toModel(),
     )
 
@@ -152,10 +157,11 @@ internal fun AppPreferences.toStored(): StoredPreferences =
         askBeforeResuming = playback.askBeforeResuming,
         findIntroTimings = playback.findIntroTimings,
         stepDown = playback.stepDown.name,
-        focusStyle = focusStyle.name,
         subtitleStyle = subtitleStyle.toStored(),
         storageBuffer = playback.storageBuffer.name,
         parallelDownloading = playback.parallelDownloading.name,
+        paper = appearance.paper.name,
+        accent = appearance.accent.name,
     )
 
 internal class DataStorePreferencesStore(private val store: DataStore<StoredPreferences>) : PreferencesStore {

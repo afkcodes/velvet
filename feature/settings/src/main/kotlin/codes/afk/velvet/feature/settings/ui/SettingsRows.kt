@@ -6,7 +6,6 @@ import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.model.TvFocusStyle
 import codes.afk.velvet.feature.settings.AddonRow
 import codes.afk.velvet.feature.settings.AddonStatus
 import codes.afk.velvet.feature.settings.Licences
@@ -82,8 +81,6 @@ internal sealed interface Choice {
     /** "When the connection can't keep up": switch automatically, ask, or never. */
     data object StepDown : Choice
 
-    data object FocusStyle : Choice
-
     data object StorageBuffer : Choice
 
     data object ParallelDownloading : Choice
@@ -132,15 +129,6 @@ internal fun PreferredQuality.label(texts: SettingsTexts): String =
 internal fun SubtitleMode.label(texts: SettingsTexts): String =
     texts.string(
         if (this == SubtitleMode.Off) R.string.settings_subtitles_off else R.string.settings_subtitles_when_needed
-    )
-
-internal fun TvFocusStyle.label(texts: SettingsTexts): String =
-    texts.string(
-        when (this) {
-            TvFocusStyle.Projector -> R.string.settings_focus_projector
-            TvFocusStyle.Loupe -> R.string.settings_focus_loupe
-            TvFocusStyle.Depth -> R.string.settings_focus_depth
-        }
     )
 
 /** The language's own name in the device's language ("English"), or "Device language" for none. */
@@ -202,7 +190,7 @@ internal fun rowsOf(
                 castKeyRow(state, texts, open)
         SettingsGroup.Playback -> playbackRows(state, actions, texts, open)
         SettingsGroup.Subtitles -> subtitleRows(state, texts, open)
-        SettingsGroup.Appearance -> appearanceRows(state, texts, open)
+        SettingsGroup.Appearance -> emptyList()
         SettingsGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
 
@@ -224,18 +212,6 @@ private fun subtitleRows(state: SettingsUiState, texts: SettingsTexts, open: (Ch
         ) {
             open(Choice.SubtitleLanguage)
         },
-    )
-
-private fun appearanceRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
-    listOf(
-        SettingsRow.Value(
-            "focus-style",
-            texts.string(R.string.settings_focus_style),
-            null,
-            state.focusStyle.label(texts),
-        ) {
-            open(Choice.FocusStyle)
-        }
     )
 
 private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choice) -> Unit): List<SettingsRow> =
