@@ -84,14 +84,9 @@ public fun TvSegmentedChoice(
 ) {
     val colors = VelvetTheme.colors
     val chosenSegment = remember { FocusRequester() }
-    val entersChosen =
-        Modifier.focusProperties {
-                onEnter = {
-                    chosenSegment.requestFocus()
-                    cancelFocusChange()
-                }
-            }
-            .focusGroup()
+    // Asking for the chosen segment from `onEnter` redirects the move there; cancelling it as well would cancel the
+    // move outright, and the D-pad would pass the segments by.
+    val entersChosen = Modifier.focusProperties { onEnter = { chosenSegment.requestFocus() } }.focusGroup()
     Segments(options.size, chosen, size, modifier.then(entersChosen)) { index ->
         val isChosen = index == chosen
         val progress = remember { TvFocusProgress() }
