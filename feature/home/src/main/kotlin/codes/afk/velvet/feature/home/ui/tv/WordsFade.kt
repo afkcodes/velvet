@@ -51,8 +51,20 @@ private class WordsFadeState<T>(initial: T) {
 
     val shown = mutableStateListOf(Words(initial, Animatable(1f)))
 
-    /** Fades [target]'s words in (adding them if they are not on screen) and every other's out, then drops those. */
+    /** Whether words have been shown: until then there is nothing to fade from. */
+    private var started = initial != null
+
+    /**
+     * Fades [target]'s words in (adding them if they are not on screen) and every other's out, then drops those. The
+     * first words to come in over none (a null target) are simply there, as the first stage is.
+     */
     suspend fun to(target: T) {
+        if (!started) {
+            if (target == null) return
+            started = true
+            shown[0] = Words(target, Animatable(1f))
+            return
+        }
         if (shown.none { it.target == target }) shown += Words(target, Animatable(0f))
         coroutineScope {
             for (words in shown.toList()) {

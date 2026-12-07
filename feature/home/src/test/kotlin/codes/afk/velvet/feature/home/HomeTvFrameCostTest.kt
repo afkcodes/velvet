@@ -63,6 +63,7 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
                     RecordingActions(),
                     {},
                     null,
+                    baker = BakedHere,
                 )
             }
         }

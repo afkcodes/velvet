@@ -34,6 +34,7 @@ class HomeTvScreenshotTest : TvScreenshotTest() {
                     RecordingActions(),
                     {},
                     null,
+                    baker = BakedHere,
                 )
             }
         }
