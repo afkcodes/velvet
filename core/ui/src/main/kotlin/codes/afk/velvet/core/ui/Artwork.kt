@@ -10,6 +10,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.designsystem.focus.HaloArt
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import coil3.PlatformContext
@@ -148,11 +149,13 @@ public fun rememberHaloArt(url: String?): HaloArt? {
     return remember(context, url) { url?.let { CoilHaloArt(context, it) } }
 }
 
+/** A card's small copy for its halo, traced as `art.halo`. */
 private class CoilHaloArt(private val context: PlatformContext, private val url: String) : HaloArt {
-    override suspend fun small(widthPx: Int, heightPx: Int): ImageBitmap? {
-        val result = SingletonImageLoader.get(context).execute(haloRequest(context, url, widthPx, heightPx))
-        return (result as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
-    }
+    override suspend fun small(widthPx: Int, heightPx: Int): ImageBitmap? =
+        tracedAsync("art.halo") {
+            val result = SingletonImageLoader.get(context).execute(haloRequest(context, url, widthPx, heightPx))
+            (result as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
+        }
 }
 
 /** The request for a card's small, readable copy ([rememberHaloArt]): cut to fill [widthPx] by [heightPx]. */

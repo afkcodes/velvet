@@ -7,6 +7,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.designsystem.frost.bakeRoomPicture
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
@@ -48,9 +49,10 @@ private suspend fun roomPicture(context: Context, url: String): ImageBitmap? {
     return (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
 }
 
-/** The art, baked into the room's light: what the image loader caches for a room. */
+/** The art, baked into the room's light: what the image loader caches for a room. Traced as `art.room.bake`. */
 private object RoomBake : Transformation() {
     override val cacheKey: String = "velvet.room.v1"
 
-    override suspend fun transform(input: Bitmap, size: Size): Bitmap = bakeRoomPicture(input)
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap =
+        traced("art.room.bake") { bakeRoomPicture(input) }
 }

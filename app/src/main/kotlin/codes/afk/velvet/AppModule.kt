@@ -88,7 +88,7 @@ internal object AppModule {
 /**
  * Artwork loading: one loader for the app, on the app's one HTTP client (taken lazily: Coil asks for it on its own IO
  * dispatcher, so building it never happens on the main thread), fitted to the device ([ArtworkBudget]: its memory cache
- * and how much it decodes at once), and what is learned from the pictures.
+ * and how much it decodes at once), its requests traced ([ImageTracing]), and what is learned from the pictures.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -101,6 +101,7 @@ internal object ImageModule {
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { client.get() })) }
             .artwork(ArtworkBudget.of(context))
+            .eventListenerFactory(ImageTracing)
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("artwork").toOkioPath())

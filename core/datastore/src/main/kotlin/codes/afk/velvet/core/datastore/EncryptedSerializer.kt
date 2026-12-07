@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import codes.afk.velvet.core.common.traced
 import com.google.crypto.tink.Aead
 import java.io.File
 import java.io.InputStream
@@ -24,6 +25,9 @@ private val json = Json { ignoreUnknownKeys = true }
  *
  * A file that can't be decrypted or decoded (tampered with, or written under a Keystore key that no longer exists)
  * throws [CorruptionException], and [encryptedDataStore] recovers by starting empty.
+ *
+ * Traced as `store.secret.read` and `store.secret.write` with the type the file holds (never what is in it); opening
+ * the Keystore the first time is inside the first read.
  */
 internal class EncryptedSerializer<T>(
     private val serializer: KSerializer<T>,
@@ -31,22 +35,25 @@ internal class EncryptedSerializer<T>(
     private val aead: Lazy<Aead>,
     private val associatedData: ByteArray,
 ) : Serializer<T> {
-    override suspend fun readFrom(input: InputStream): T {
-        val bytes = input.readBytes()
-        if (bytes.isEmpty()) return defaultValue
-        try {
-            val plain = aead.value.decrypt(bytes, associatedData)
-            return json.decodeFromString(serializer, plain.decodeToString())
-        } catch (e: GeneralSecurityException) {
-            throw CorruptionException("The file can't be decrypted", e)
-        } catch (e: SerializationException) {
-            throw CorruptionException("The decrypted file can't be read", e)
+    override suspend fun readFrom(input: InputStream): T =
+        traced({ "store.secret.read ${serializer.traceName}" }) {
+            val bytes = input.readBytes()
+            if (bytes.isEmpty()) return defaultValue
+            try {
+                val plain = aead.value.decrypt(bytes, associatedData)
+                json.decodeFromString(serializer, plain.decodeToString())
+            } catch (e: GeneralSecurityException) {
+                throw CorruptionException("The file can't be decrypted", e)
+            } catch (e: SerializationException) {
+                throw CorruptionException("The decrypted file can't be read", e)
+            }
         }
-    }
 
     override suspend fun writeTo(t: T, output: OutputStream) {
-        val plain = json.encodeToString(serializer, t).encodeToByteArray()
-        output.write(aead.value.encrypt(plain, associatedData))
+        traced({ "store.secret.write ${serializer.traceName}" }) {
+            val plain = json.encodeToString(serializer, t).encodeToByteArray()
+            output.write(aead.value.encrypt(plain, associatedData))
+        }
     }
 }
 

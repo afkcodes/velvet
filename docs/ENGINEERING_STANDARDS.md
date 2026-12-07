@@ -15,7 +15,8 @@ each other, choose the simpler design that keeps the module seams intact.
 
 - The main thread only renders. No disk, network, JSON parsing, image decoding, palette extraction
   or sorting on it; StrictMode catches violations in debug builds.
-- `Application.onCreate` builds the DI graph and nothing else; everything else starts lazily.
+- `Application.onCreate` builds the DI graph and installs the system tracer, nothing else; everything else starts
+  lazily.
 - Compose: screen-level composables are skippable (no unstable parameters), lazy items have keys
   and content types, fast-changing values are read in layout or draw lambdas, and nothing allocates
   inside animation or draw code.
@@ -280,6 +281,84 @@ only, so the sample add-on (`tools/dev-addon`) is reachable over `adb reverse`.
   the focus-move budget (p90 at most 16 ms, no frame over 33 ms).
 - Report profile numbers, not debug ones, in PRs that claim a frame cost. Debug runs about 2x slower.
 - Before measuring a new screen, add its journey to the script and walk it once by hand.
+
+### Tracing on a device
+
+Velvet names its work in the system trace, so a trace says what a busy thread is doing. The facade is `:core:common`'s
+`Tracing.kt`, usable from every module, pure JVM ones included: `traced(label) { }` for work that doesn't suspend (a
+slice on its thread), `tracedAsync(label) { }` for work that suspends and moves between threads (an async slice on the
+process), and `Flow.tracedUntil(label) { reached }` for what a screen waits for (from collection to the first value it
+waits for). The app installs `SystemTracer` (androidx.tracing over `android.os.Trace`) in `VelvetApplication.onCreate`;
+until then, and in tests, sections go nowhere. While no trace is recorded a section costs one boolean read: no label is
+made, nothing is begun. Android 9 answers whether a trace is on through reflection, so the answer is kept a quarter of a
+second there. Before Android 12 the platform drops an app's own sections unless the app is debuggable (or, from Android
+10, profileable); the tracer lets them in at start-up, so the release build and the profile build both show them.
+
+Record on the device (the profile build is `codes.afk.velvet.profile`; any build works, release included), then open the
+file in [ui.perfetto.dev](https://ui.perfetto.dev):
+
+```sh
+adb shell atrace -a codes.afk.velvet -b 65536 -t 20 -o /data/local/tmp/velvet.trace \
+  sched freq idle gfx view input dalvik am wm binder_driver
+adb pull /data/local/tmp/velvet.trace
+```
+
+In the Perfetto UI's query page, Velvet's sections, the costliest first (wall time; `async` for async sections):
+
+```sql
+WITH velvet AS (SELECT upid FROM process WHERE name GLOB 'codes.afk.velvet*'),
+sections AS (
+  SELECT s.ts, s.dur, s.name, t.name AS thread
+  FROM slice s JOIN thread_track tt ON s.track_id = tt.id JOIN thread t USING (utid)
+  WHERE t.upid IN (SELECT upid FROM velvet)
+  UNION ALL
+  SELECT s.ts, s.dur, s.name, 'async' AS thread
+  FROM slice s JOIN process_track pt ON s.track_id = pt.id
+  WHERE pt.upid IN (SELECT upid FROM velvet)
+),
+ours AS (
+  SELECT * FROM sections
+  WHERE substr(name, 1, instr(name, '.') - 1) IN ('addon', 'aio', 'art', 'cast', 'catalog', 'db', 'home', 'http',
+    'image', 'intro', 'media', 'meta', 'placeholder', 'placeholders', 'player', 'releases', 'sources', 'store',
+    'streams', 'title', 'tmdb', 'warm')
+)
+SELECT name, thread, COUNT(*) AS n, ROUND(SUM(dur) / 1e6, 1) AS total_ms, ROUND(MAX(dur) / 1e6, 1) AS max_ms
+FROM ours
+GROUP BY name, thread
+ORDER BY total_ms DESC;
+```
+
+For them in time order, end it with `SELECT ts, ROUND(dur / 1e6, 1) AS ms, name, thread FROM ours ORDER BY ts;` in
+place of the last four lines. The CPU each of Velvet's thread sections kept its thread running (a nested section counts
+in its parent too), which tells work from waiting:
+
+```sql
+SELECT s.name, t.name AS thread, COUNT(DISTINCT s.id) AS n,
+  ROUND(SUM(MIN(s.ts + s.dur, ss.ts + ss.dur) - MAX(s.ts, ss.ts)) / 1e6, 1) AS cpu_ms
+FROM slice s
+JOIN thread_track tt ON s.track_id = tt.id
+JOIN thread t USING (utid)
+JOIN process p USING (upid)
+JOIN sched_slice ss ON ss.utid = tt.utid AND ss.ts < s.ts + s.dur AND ss.ts + ss.dur > s.ts
+WHERE p.name GLOB 'codes.afk.velvet*'
+  AND substr(s.name, 1, instr(s.name, '.') - 1) IN ('addon', 'aio', 'art', 'cast', 'catalog', 'db', 'home', 'http',
+    'image', 'intro', 'media', 'meta', 'placeholder', 'placeholders', 'player', 'releases', 'sources', 'store',
+    'streams', 'title', 'tmdb', 'warm')
+GROUP BY s.name, thread
+ORDER BY cpu_ms DESC;
+```
+
+Labelling rules:
+
+- A label is `area.thing`, a step after another dot (`addon.stream.decode`), short and lower camel case
+  (`releases.stepDown`). The area is one of those in the query above; a new area goes into that list in the same change.
+- Never anything of the viewer's: no title, id, link, host, file or add-on name, query or token. A count, a size, a
+  depth, a type's name or a MIME type may follow after a space, as `key=value` (`streams.read n=120`).
+- A label that carries a value is made in a lambda (`traced({ "streams.read n=${part.size}" }) { }`), so nothing is
+  built while no trace is recorded; a constant needs none.
+- Label the cost where it is, once: a shared function labels itself (`rankReleases` is `releases.rank` for every
+  caller), and a loop is labelled as a whole with its count, never per item.
+- `traced` never wraps a suspension: a slice ends on the thread it began on. Work that suspends is `tracedAsync`.
 
 ### Release builds
 

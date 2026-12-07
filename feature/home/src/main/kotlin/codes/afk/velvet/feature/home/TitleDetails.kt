@@ -1,5 +1,6 @@
 package codes.afk.velvet.feature.home
 
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.data.MetaRepository
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaSummary
@@ -31,26 +32,31 @@ constructor(private val meta: MetaRepository, private val analysis: ArtworkAnaly
     /** What the card of [progress] shows of its title if it has been looked up already, without asking anyone. */
     fun knownCard(progress: WatchProgress): MetaSummary? = cards[cardKey(progress)]
 
-    /** What the card of [progress] shows of its title and its episode; null when no add-on can say. */
+    /**
+     * What the card of [progress] shows of its title and its episode; null when no add-on can say. A look-up is traced
+     * as `home.continue.card`.
+     */
     suspend fun card(progress: WatchProgress): MetaSummary? {
         val key = cardKey(progress)
         return cards[key]
-            ?: meta.summary(progress.title.type, progress.title.id, episodeId(progress.videoId))?.also {
-                cards[key] = it
-            }
+            ?: tracedAsync("home.continue.card") {
+                    meta.summary(progress.title.type, progress.title.id, episodeId(progress.videoId))
+                }
+                ?.also { cards[key] = it }
     }
 
     /**
      * What a hero about [target] needs: its title's summary and whether its logo is dark; null when no add-on can say.
+     * A look-up is traced as `home.hero.info`.
      */
     suspend fun info(target: HeroTarget): TitleInfo? {
         val video = videoOf(target)
         val key = key(target.type, target.id, video)
         return heroes[key]
-            ?: meta
-                .summary(target.type, target.id, video)
-                ?.let { summary ->
-                    TitleInfo(summary, logoIsDark = summary.logo?.let { analysis.isDarkLogo(it) } ?: false)
+            ?: tracedAsync("home.hero.info") {
+                    meta.summary(target.type, target.id, video)?.let { summary ->
+                        TitleInfo(summary, logoIsDark = summary.logo?.let { analysis.isDarkLogo(it) } ?: false)
+                    }
                 }
                 ?.also { heroes[key] = it }
     }

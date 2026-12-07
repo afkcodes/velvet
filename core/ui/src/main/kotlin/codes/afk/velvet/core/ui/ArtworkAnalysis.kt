@@ -3,6 +3,8 @@ package codes.afk.velvet.core.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.common.tracedAsync
 import coil3.Canvas
 import coil3.Image
 import coil3.ImageLoader
@@ -48,12 +50,13 @@ public class CoilArtworkAnalysis(private val context: Context, private val image
     override suspend fun isDarkLogo(url: String): Boolean =
         darkLogos.get(url) ?: luminance(url)?.let { it < DARK_LOGO_BELOW }?.also { darkLogos.put(url, it) } ?: false
 
-    /** The logo's mean luminance (0 to 1); null when it cannot be loaded. */
-    private suspend fun luminance(url: String): Float? {
-        val image = (imageLoader.execute(luminanceRequest(context, url)) as? SuccessResult)?.image ?: return null
-        // A fetcher that hands over a picture already decoded (a test's) is measured here instead.
-        return (image as? Luminance)?.value ?: meanLogoLuminance(image.toBitmap().argb())
-    }
+    /** The logo's mean luminance (0 to 1); null when it cannot be loaded. Traced as `art.logoDarkness`. */
+    private suspend fun luminance(url: String): Float? =
+        tracedAsync("art.logoDarkness") {
+            val image = (imageLoader.execute(luminanceRequest(context, url)) as? SuccessResult)?.image ?: return null
+            // A fetcher that hands over a picture already decoded (a test's) is measured here instead.
+            (image as? Luminance)?.value ?: meanLogoLuminance(image.toBitmap().argb())
+        }
 }
 
 /** The request [CoilArtworkAnalysis] makes: a copy fitted into [SAMPLE_PX] square, read in software, never kept. */
@@ -72,7 +75,7 @@ internal fun luminanceRequest(context: Context, url: String): ImageRequest =
 private class LuminanceDecoder(private val decoder: Decoder) : Decoder {
     override suspend fun decode(): DecodeResult? {
         val decoded = decoder.decode() ?: return null
-        val luminance = meanLogoLuminance(decoded.image.toBitmap().argb())
+        val luminance = traced("art.logoLuminance") { meanLogoLuminance(decoded.image.toBitmap().argb()) }
         return DecodeResult(Luminance(luminance), isSampled = decoded.isSampled)
     }
 

@@ -9,6 +9,7 @@ import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.PlaybackRequest
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -99,7 +100,11 @@ internal class StorageWarmer(
         val startedMs = SystemClock.elapsedRealtime()
         val mediaUs = if (depth == WarmDepth.Start) StartDryRun.MEDIA_US else 0
         return try {
-            val outcome = run.run(request.startPositionMs * US_PER_MS, mediaUs)
+            // Traced with how deep it reads: the subtitles it parses on the way (`media.subtitle.parse`) are inside.
+            val outcome =
+                traced({ "warm.dryRun ${depth.name.lowercase(Locale.ROOT)}" }) {
+                    run.run(request.startPositionMs * US_PER_MS, mediaUs)
+                }
             if (job.isActive) logger.debug(TAG, readyWords(outcome, SystemClock.elapsedRealtime() - startedMs))
             Warmed.Ready
         } catch (e: IOException) {

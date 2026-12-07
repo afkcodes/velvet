@@ -3,6 +3,7 @@ package codes.afk.velvet.core.ui.sources
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.ui.fileSizeOf
@@ -41,27 +42,29 @@ public class SourceMarks(
 /**
  * The list of sources: [answers] is what the add-ons have said so far (null until the first answers) and [releases] the
  * playable ones among it, best first, an order the list keeps. It shows [filter]'s rows, and of each what [marks] says;
- * a filter whose resolution is no longer offered shows every release instead.
+ * a filter whose resolution is no longer offered shows every release instead. Traced as `sources.content` with the
+ * number of releases, on the thread that makes it.
  */
 public fun sourcesContentOf(
     answers: AddonResponses<*>?,
     releases: List<Release>,
     filter: SourceFilter,
     marks: SourceMarks,
-): SourcesContent {
-    val answered = answers?.answered ?: return SourcesContent.Searching
-    val notices =
-        answered
-            .filter { it.outcome is Outcome.Failure }
-            .map { "No answer from ${it.addon.manifest.name}" }
-            .toImmutableList()
-    return when {
-        releases.isNotEmpty() -> found(releases, filter, marks, notices, isSearching = !answers.isComplete)
-        !answers.isComplete -> SourcesContent.Searching
-        answered.isNotEmpty() && notices.size == answered.size -> SourcesContent.Failed(notices)
-        else -> SourcesContent.NoneFound(notices)
+): SourcesContent =
+    traced({ "sources.content n=${releases.size}" }) {
+        val answered = answers?.answered ?: return SourcesContent.Searching
+        val notices =
+            answered
+                .filter { it.outcome is Outcome.Failure }
+                .map { "No answer from ${it.addon.manifest.name}" }
+                .toImmutableList()
+        when {
+            releases.isNotEmpty() -> found(releases, filter, marks, notices, isSearching = !answers.isComplete)
+            !answers.isComplete -> SourcesContent.Searching
+            answered.isNotEmpty() && notices.size == answered.size -> SourcesContent.Failed(notices)
+            else -> SourcesContent.NoneFound(notices)
+        }
     }
-}
 
 private fun found(
     releases: List<Release>,

@@ -2,6 +2,7 @@ package codes.afk.velvet.core.data
 
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.opensWithoutFetching
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.PlayedRelease
 import codes.afk.velvet.core.model.key
 import javax.inject.Inject
@@ -70,13 +71,14 @@ private fun PlayedRelease.names(release: Release): Boolean =
 /**
  * Those of these releases (best first) that Play may start when it passes over the placeholders [seen]: all of them in
  * their order when the first isn't one, else only those whose opening makes no service fetch anything, as Play never
- * falls to one that may start a download. May be empty.
+ * falls to one that may start a download. May be empty. Traced as `placeholders.without` with the number of releases.
  */
-public fun List<Release>.without(seen: SeenPlaceholders): List<Release> {
-    val real = filterNot { it in seen }
-    val passesOver = firstOrNull()?.let { it in seen } == true
-    return if (passesOver) real.filter { it.opensWithoutFetching } else real
-}
+public fun List<Release>.without(seen: SeenPlaceholders): List<Release> =
+    traced({ "placeholders.without n=$size" }) {
+        val real = filterNot { it in seen }
+        val passesOver = firstOrNull()?.let { it in seen } == true
+        if (passesOver) real.filter { it.opensWithoutFetching } else real
+    }
 
 /**
  * What Play chooses among of these releases (best first): those [without] the placeholders [seen]; when that leaves

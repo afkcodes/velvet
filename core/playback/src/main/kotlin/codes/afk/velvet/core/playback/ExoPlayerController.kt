@@ -11,6 +11,7 @@ import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.PlaybackRequest
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -61,9 +62,11 @@ internal class ExoPlayerController(
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val ownScope = CoroutineScope(scope.coroutineContext + job)
     // Media3 refuses a second live session with the same id, so a controller that was never released can't take the
-    // next one down with it.
+    // next one down with it. Its metadata is the title alone: no artwork, so the session never encodes a picture.
     internal val session =
-        MediaSession.Builder(context, player).setId("velvet-${sessionCount.incrementAndGet()}").build()
+        traced("player.session") {
+            MediaSession.Builder(context, player).setId("velvet-${sessionCount.incrementAndGet()}").build()
+        }
     private val dolbyVisionDecoderNames by lazy {
         DolbyVisionFallback.decodersOf(HardwareFirstSelector).map { it.name }.toSet()
     }
@@ -177,41 +180,43 @@ internal class ExoPlayerController(
 
     override fun currentPositionMs(): Long = if (released) positionAtRelease else player.currentPosition
 
-    override fun prepare(request: PlaybackRequest) {
-        logger.debug(
-            TAG,
-            "prepare: ${request.subtitles.size} external subtitles, ${request.requestHeaders.size} headers",
-        )
-        streamHeaders.use(request)
-        clearKeyDrm.scope = request.clearKey
-        tracks.reset(request)
-        preparedAtMs = player.clock.elapsedRealtime()
-        playsFile = Util.inferContentTypeForUriAndMimeType(request.url.toUri(), null) == C.CONTENT_TYPE_OTHER
-        collector.reset(request, atMs = preparedAtMs)
-        cueTracker.reset()
-        pictureWatch.onNewMedia()
-        link = request.url.toUri()
-        val item = MediaItems.of(request)
-        val key = item.localConfiguration?.customCacheKey
-        storageKey = key
-        // A warm-up of this media stops now: the player reads what it stored, and fetches the rest itself.
-        key?.let { warmer?.yieldTo(it) }
-        if (ExoPlayers.canPlay(item)) {
-            player.setMediaItem(item, request.startPositionMs)
-            player.prepare()
-            machine.onNewMedia()
-            answers?.start()
-            readAhead?.follow(ownScope, key, request.url, machine.state)
-        } else {
-            // Never the link itself: it carries credentials.
-            logger.warn(TAG, "prepare: the player has no module for this kind of link")
-            answers?.cancel()
-            player.clearMediaItems()
-            readAhead?.stop()
-            machine.onNewMedia()
-            machine.onRefused(PlaybackError.UnsupportedFormat)
+    /** Traced as `player.prepare`: what the main thread does to hand the media to the player. */
+    override fun prepare(request: PlaybackRequest): Unit =
+        traced("player.prepare") {
+            logger.debug(
+                TAG,
+                "prepare: ${request.subtitles.size} external subtitles, ${request.requestHeaders.size} headers",
+            )
+            streamHeaders.use(request)
+            clearKeyDrm.scope = request.clearKey
+            tracks.reset(request)
+            preparedAtMs = player.clock.elapsedRealtime()
+            playsFile = Util.inferContentTypeForUriAndMimeType(request.url.toUri(), null) == C.CONTENT_TYPE_OTHER
+            collector.reset(request, atMs = preparedAtMs)
+            cueTracker.reset()
+            pictureWatch.onNewMedia()
+            link = request.url.toUri()
+            val item = MediaItems.of(request)
+            val key = item.localConfiguration?.customCacheKey
+            storageKey = key
+            // A warm-up of this media stops now: the player reads what it stored, and fetches the rest itself.
+            key?.let { warmer?.yieldTo(it) }
+            if (ExoPlayers.canPlay(item)) {
+                player.setMediaItem(item, request.startPositionMs)
+                player.prepare()
+                machine.onNewMedia()
+                answers?.start()
+                readAhead?.follow(ownScope, key, request.url, machine.state)
+            } else {
+                // Never the link itself: it carries credentials.
+                logger.warn(TAG, "prepare: the player has no module for this kind of link")
+                answers?.cancel()
+                player.clearMediaItems()
+                readAhead?.stop()
+                machine.onNewMedia()
+                machine.onRefused(PlaybackError.UnsupportedFormat)
+            }
         }
-    }
 
     override fun play() = player.play()
 

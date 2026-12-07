@@ -1,5 +1,7 @@
 package codes.afk.velvet.core.database
 
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonManifest
 import codes.afk.velvet.core.model.CacheFreshness
@@ -23,13 +25,15 @@ public class ManifestStore internal constructor(private val dao: ManifestDao) {
     /** Every cached manifest by add-on, re-emitted whenever one changes. */
     public fun observeAll(): Flow<Map<AddonKey, Cached<AddonManifest>>> =
         dao.observeAll().map { rows ->
-            buildMap {
-                for (row in rows) {
-                    val manifest = decodeOrNull(ManifestPayload.serializer(), row.json)?.toModel() ?: continue
-                    put(
-                        AddonKey(row.addonKey),
-                        Cached(manifest, Instant.ofEpochMilli(row.fetchedAt), CacheFreshness.Unspecified),
-                    )
+            traced({ "db.manifests.decode n=${rows.size}" }) {
+                buildMap {
+                    for (row in rows) {
+                        val manifest = decodeOrNull(ManifestPayload.serializer(), row.json)?.toModel() ?: continue
+                        put(
+                            AddonKey(row.addonKey),
+                            Cached(manifest, Instant.ofEpochMilli(row.fetchedAt), CacheFreshness.Unspecified),
+                        )
+                    }
                 }
             }
         }
@@ -53,13 +57,18 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
     /**
      * Every cached page of every catalog, grouped by catalog and in page order, re-emitted whenever one changes. Each
      * collection reads and decodes a page once while it stays as it was: when one catalog is written, only its pages
-     * are read again, and every other page is the very same object as before.
+     * are read again, and every other page is the very same object as before. Traced as `db.catalog.pages` with the
+     * number of pages, each page read anew as `db.catalog.read` and `db.catalog.decode`.
      */
     public fun observeAll(): Flow<List<CachedCatalogPage>> = flow {
         var decoded = emptyMap<CatalogPageHeader, CachedCatalogPage>()
         dao.observeHeaders().collect { headers ->
-            val next = HashMap<CatalogPageHeader, CachedCatalogPage>(headers.size)
-            for (header in headers) (decoded[header] ?: read(header))?.let { next[header] = it }
+            val next =
+                tracedAsync({ "db.catalog.pages n=${headers.size}" }) {
+                    HashMap<CatalogPageHeader, CachedCatalogPage>(headers.size).also { next ->
+                        for (header in headers) (decoded[header] ?: read(header))?.let { next[header] = it }
+                    }
+                }
             decoded = next
             emit(headers.mapNotNull(next::get))
         }
@@ -67,7 +76,11 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
 
     /** The cached first page of [catalog], or null when none is stored (or it cannot be read). */
     public suspend fun firstPage(catalog: CatalogKey): Cached<List<MetaPreview>>? =
-        dao.firstPage(catalog.addon.value, catalog.type.value, catalog.catalogId)?.toPage()?.page
+        tracedAsync("db.catalog.firstPage") {
+                dao.firstPage(catalog.addon.value, catalog.type.value, catalog.catalogId)
+            }
+            ?.toPage()
+            ?.page
 
     /** How many titles of [catalog] are cached, which is the `skip` of the next page. */
     public suspend fun itemCount(catalog: CatalogKey): Int =
@@ -75,7 +88,8 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
 
     /** Stores the first page of [catalog] and forgets its later pages, which a refreshed first page makes stale. */
     public suspend fun replaceCatalog(catalog: CatalogKey, page: Cached<List<MetaPreview>>) {
-        dao.replaceCatalog(page.toRow(catalog, skip = 0))
+        val row = page.toRow(catalog, skip = 0)
+        tracedAsync("db.catalog.write") { dao.replaceCatalog(row) }
     }
 
     internal suspend fun removeAddon(addon: AddonKey) {
@@ -84,7 +98,8 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
 
     /** Stores the page of [catalog] that starts after [skip] titles. */
     public suspend fun putPage(catalog: CatalogKey, skip: Int, page: Cached<List<MetaPreview>>) {
-        dao.upsert(page.toRow(catalog, skip))
+        val row = page.toRow(catalog, skip)
+        tracedAsync("db.catalog.write") { dao.upsert(row) }
     }
 
     private fun Cached<List<MetaPreview>>.toRow(catalog: CatalogKey, skip: Int) =
@@ -94,7 +109,10 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
             catalogId = catalog.catalogId,
             skip = skip,
             itemCount = value.size,
-            json = encode(previewsSerializer(), value.map { it.toPayload() }),
+            json =
+                traced({ "db.catalog.encode n=${value.size}" }) {
+                    encode(previewsSerializer(), value.map { it.toPayload() })
+                },
             fetchedAt = fetchedAt.toEpochMilli(),
             cacheMaxAge = freshness.maxAge.toSeconds(),
             staleRevalidate = freshness.staleRevalidate.toSeconds(),
@@ -105,7 +123,7 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
      * The page [header] names, or null when it was written again meanwhile (the next emission has it) or is unreadable.
      */
     private suspend fun read(header: CatalogPageHeader): CachedCatalogPage? =
-        dao.json(header.version)?.let { json -> pageOf(header, json) }
+        tracedAsync("db.catalog.read") { dao.json(header.version) }?.let { json -> pageOf(header, json) }
 
     private fun CatalogPageRow.toPage(): CachedCatalogPage? =
         pageOf(
@@ -125,15 +143,17 @@ public class CatalogStore internal constructor(private val dao: CatalogPageDao) 
         )
 
     private fun pageOf(header: CatalogPageHeader, json: String): CachedCatalogPage? =
-        with(header) {
-            val items = decodeOrNull(previewsSerializer(), json)?.map { it.toModel() } ?: return null
-            val freshness =
-                CacheFreshness(cacheMaxAge.toDuration(), staleRevalidate.toDuration(), staleError.toDuration())
-            CachedCatalogPage(
-                CatalogKey(AddonKey(addonKey), ContentType(type), catalogId),
-                skip,
-                Cached(items, Instant.ofEpochMilli(fetchedAt), freshness),
-            )
+        traced({ "db.catalog.decode chars=${json.length}" }) {
+            with(header) {
+                val items = decodeOrNull(previewsSerializer(), json)?.map { it.toModel() } ?: return null
+                val freshness =
+                    CacheFreshness(cacheMaxAge.toDuration(), staleRevalidate.toDuration(), staleError.toDuration())
+                CachedCatalogPage(
+                    CatalogKey(AddonKey(addonKey), ContentType(type), catalogId),
+                    skip,
+                    Cached(items, Instant.ofEpochMilli(fetchedAt), freshness),
+                )
+            }
         }
 }
 
@@ -148,7 +168,8 @@ public class MetaStore internal constructor(private val dao: MetaDao) {
      * in a form of its own is none: the title is fetched again.
      */
     public suspend fun get(type: ContentType, id: String): Cached<String>? {
-        val row = dao.get(type.value, id)?.takeIf { it.json.startsWith(META_FORMAT) } ?: return null
+        val row = tracedAsync("db.meta.get") { dao.get(type.value, id) }?.takeIf { it.json.startsWith(META_FORMAT) }
+        if (row == null) return null
         val freshness =
             CacheFreshness(row.cacheMaxAge.toDuration(), row.staleRevalidate.toDuration(), row.staleError.toDuration())
         return Cached(row.json, Instant.ofEpochMilli(row.fetchedAt), freshness)
@@ -160,7 +181,7 @@ public class MetaStore internal constructor(private val dao: MetaDao) {
 
     /** Stores [meta], the JSON object of title [id]'s detail as [addon] wrote it. */
     public suspend fun put(addon: AddonKey, type: ContentType, id: String, meta: Cached<String>) {
-        dao.upsert(
+        val row =
             MetaRow(
                 type = type.value,
                 id = id,
@@ -171,7 +192,7 @@ public class MetaStore internal constructor(private val dao: MetaDao) {
                 staleRevalidate = meta.freshness.staleRevalidate.toSeconds(),
                 staleError = meta.freshness.staleError.toSeconds(),
             )
-        )
+        tracedAsync("db.meta.put") { dao.upsert(row) }
     }
 }
 

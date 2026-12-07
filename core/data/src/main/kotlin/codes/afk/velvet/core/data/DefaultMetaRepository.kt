@@ -8,6 +8,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.flatMap
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.database.MetaStore
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.Cacheable
@@ -76,7 +77,7 @@ constructor(
 
     override suspend fun summary(type: ContentType, id: String, videoId: String?): MetaSummary? {
         val key = SummaryKey(type, id, videoId)
-        return summaries.get(key) { loadSummary(key) }
+        return summaries.get(key) { tracedAsync("meta.summary.load") { loadSummary(key) } }
     }
 
     override suspend fun knownSummary(type: ContentType, id: String, videoId: String?): MetaSummary? {

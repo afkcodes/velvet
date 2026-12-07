@@ -2,6 +2,7 @@ package codes.afk.velvet.core.playback
 
 import android.content.Context
 import codes.afk.velvet.core.common.Logger
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.PlaybackRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -134,6 +135,8 @@ internal class StorageFill(
  * where the link last led, as the process remembers it ([redirects]).
  *
  * @param scope owns the controller's coroutines; its dispatcher must be the main one. The controller never outlives it.
+ *
+ * Traced as `player.create`, its media session as `player.session` within it.
  */
 internal fun createPlayerController(
     context: Context,
@@ -141,27 +144,28 @@ internal fun createPlayerController(
     logger: Logger,
     fill: StorageFill? = null,
     redirects: RedirectMemory = RedirectMemory(),
-): PlayerController {
-    val appContext = context.applicationContext
-    val headers = StreamHeaders()
-    val clearKeyDrm = ClearKeyDrmProvider()
-    val tuning = PlaybackTuning()
-    val parts = EngineParts(start = StartTrace(logger))
-    val readAhead = fill?.let {
-        ReadAhead(it.storage, ExoPlayers.upstream(headers, parts, redirects, logger), parts, it.parallel, logger)
+): PlayerController =
+    traced("player.create") {
+        val appContext = context.applicationContext
+        val headers = StreamHeaders()
+        val clearKeyDrm = ClearKeyDrmProvider()
+        val tuning = PlaybackTuning()
+        val parts = EngineParts(start = StartTrace(logger))
+        val readAhead = fill?.let {
+            ReadAhead(it.storage, ExoPlayers.upstream(headers, parts, redirects, logger), parts, it.parallel, logger)
+        }
+        ExoPlayerController(
+            appContext,
+            ExoPlayers.create(appContext, headers, clearKeyDrm, logger, tuning, parts, fill?.storage, redirects),
+            headers,
+            clearKeyDrm,
+            scope,
+            logger,
+            tuning,
+            parts,
+            readAhead,
+            redirects,
+            fill?.warmer,
+            answerWithinMs = ExoPlayerController.NO_ANSWER_MS,
+        )
     }
-    return ExoPlayerController(
-        appContext,
-        ExoPlayers.create(appContext, headers, clearKeyDrm, logger, tuning, parts, fill?.storage, redirects),
-        headers,
-        clearKeyDrm,
-        scope,
-        logger,
-        tuning,
-        parts,
-        readAhead,
-        redirects,
-        fill?.warmer,
-        answerWithinMs = ExoPlayerController.NO_ANSWER_MS,
-    )
-}

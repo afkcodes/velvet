@@ -1,6 +1,8 @@
 package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.QualitySummary
 import codes.afk.velvet.core.model.ReleaseAvailability
@@ -58,7 +60,8 @@ public class StreamReader internal constructor(private val read: (Stream, Search
      * [details] for AIOStreams' answers), in chunks read at once on [dispatcher], at most [parallelism] at a time: a
      * television's four slow cores read an answer of hundreds of streams in about a quarter of the time one does.
      * Ranking them afterwards reads nothing. What is read is what ranking would read, so reading ahead, and in which
-     * order, changes nothing it ranks.
+     * order, changes nothing it ranks. Traced as `streams.readAhead` with the streams due and the chunks, each chunk as
+     * `streams.read` on the thread that reads it.
      */
     public suspend fun readAhead(
         answers: List<AddonResponse<List<Stream>>>,
@@ -71,9 +74,19 @@ public class StreamReader internal constructor(private val read: (Stream, Search
         val lanes = parallelism.coerceAtLeast(1)
         val chunk = maxOf(SMALLEST_CHUNK, (due.size + lanes * CHUNKS_PER_THREAD - 1) / (lanes * CHUNKS_PER_THREAD))
         val lane = dispatcher.limitedParallelism(lanes)
-        val read = coroutineScope {
-            due.chunked(chunk).map { part -> async(lane) { part.map { it to freshReading(it) } } }.awaitAll()
-        }
+        val chunks = due.chunked(chunk)
+        val read =
+            tracedAsync({ "streams.readAhead n=${due.size} chunks=${chunks.size}" }) {
+                coroutineScope {
+                    chunks
+                        .map { part ->
+                            async(lane) {
+                                traced({ "streams.read n=${part.size}" }) { part.map { it to freshReading(it) } }
+                            }
+                        }
+                        .awaitAll()
+                }
+            }
         synchronized(readings) { read.forEach { part -> part.forEach { (it, reading) -> keep(it, reading) } } }
     }
 

@@ -2,6 +2,9 @@ package codes.afk.velvet.feature.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.common.tracedAsync
+import codes.afk.velvet.core.common.tracedUntil
 import codes.afk.velvet.core.data.ResumeMatch
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.PlayedRelease
@@ -86,12 +89,18 @@ constructor(
     private val remembered: StateFlow<Map<String, PlayedRelease>> =
         sources.playedReleases().stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    // The page's stages are traced (ENGINEERING_STANDARDS.md, "Tracing on a device"), each from when the page asks to
+    // when it has its answer: `title.meta`, `title.resume` (the viewer's progress), `title.sources.first` and
+    // `title.sources` (every add-on answered), `title.cast`, `title.more`; the states as `title.state`,
+    // `title.sourcesPart` and `title.page`.
     private val title: Flow<TitleState> =
         combine(
-                titleAttempt.flatMapLatest { titles.title(request.type, request.id) },
-                marks.progressOf(request.type, request.id),
+                titleAttempt.flatMapLatest {
+                    titles.title(request.type, request.id).tracedUntil("title.meta") { it !is TitleLoad.Loading }
+                },
+                marks.progressOf(request.type, request.id).tracedUntil("title.resume"),
             ) { load, watched ->
-                titleStateOf(load, watched, clock.instant())
+                traced("title.state") { titleStateOf(load, watched, clock.instant()) }
             }
             // Known before the page's first state, and once for each video: the hero's words never move for it.
             .mapLatest { state ->
@@ -131,7 +140,9 @@ constructor(
                 } else {
                     flow {
                         emit(null)
-                        emit(moreOf(genre, titles.inGenre(request.type, genre), request.id))
+                        emit(
+                            moreOf(genre, tracedAsync("title.more") { titles.inGenre(request.type, genre) }, request.id)
+                        )
                     }
                 }
             }
@@ -158,11 +169,18 @@ constructor(
     private val live: Flow<LiveParts> =
         combine(
             combine(shownSources, filter, dead, target, remembered) { found, chosen, gone, played, memory ->
-                val shown = chosen.filter.takeIf { chosen.videoId == found?.videoId } ?: SourceFilter.All
-                val pick = found?.let { warming.pick(it, gone, sources.resumeOf(it, played, memory)) }
-                SourcesPart(found?.videoId, sourcesContentOf(found, shown, pick?.key))
+                traced("title.sourcesPart") {
+                    val shown = chosen.filter.takeIf { chosen.videoId == found?.videoId } ?: SourceFilter.All
+                    val pick = found?.let { warming.pick(it, gone, sources.resumeOf(it, played, memory)) }
+                    SourcesPart(found?.videoId, sourcesContentOf(found, shown, pick?.key))
+                }
             },
-            combine(targetSources, titles.cast(request.type, request.id), more, ::Triple),
+            combine(
+                targetSources,
+                titles.cast(request.type, request.id).tracedUntil("title.cast") { it !is CastUi.Loading },
+                more,
+                ::Triple,
+            ),
             marks.onMyList(request.type, request.id),
             starts.state,
             warmingPlay,
@@ -172,7 +190,9 @@ constructor(
 
     val state: StateFlow<DetailUiState> =
         combine(title, chosenSeason, sourcesFor, live) { titled, season, asked, parts ->
-                withLive(pageOf(titled, season, request.opening.copy(sourcesFor = asked), clock.instant()), parts)
+                traced("title.page") {
+                    withLive(pageOf(titled, season, request.opening.copy(sourcesFor = asked), clock.instant()), parts)
+                }
             }
             .stateIn(
                 viewModelScope,
@@ -260,7 +280,16 @@ constructor(
     private fun releasesFlow(videoIds: Flow<String?>): Flow<VideoSources?> =
         combine(videoIds, sourcesAttempt) { videoId, tries -> videoId to tries }
             .distinctUntilChanged()
-            .flatMapLatest { (videoId, _) -> if (videoId == null) flowOf(null) else sources.of(request.type, videoId) }
+            .flatMapLatest { (videoId, _) ->
+                if (videoId == null) {
+                    flowOf(null)
+                } else {
+                    sources
+                        .of(request.type, videoId)
+                        .tracedUntil("title.sources.first") { it.releases.isNotEmpty() || it.isComplete }
+                        .tracedUntil("title.sources") { it.isComplete }
+                }
+            }
 
     /**
      * [videoId]'s releases: those the page already holds (for what Play plays, the very rows of its sources list), else

@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.detail
 
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.addons.opensWithoutFetching
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.data.ChosenStream
 import codes.afk.velvet.core.data.NetworkMonitor
 import codes.afk.velvet.core.data.NotResumed
@@ -100,19 +101,21 @@ constructor(
 
     /**
      * Gets [start] of the title called [title] ready, and returns once it is done or stopped: true when its release
-     * turned out dead (its link refused, or silent), and Play should pass it over.
+     * turned out dead (its link refused, or silent), and Play should pass it over. Traced as `title.warm`, around the
+     * start's own (`warm.dryRun`).
      */
-    suspend fun warm(type: ContentType, title: String, start: PlayStart): Boolean {
-        val choice = choiceOf(start.release, start.videoId, title)
-        lookups.warm(type, choice)
-        val request =
-            playbackRequestOf(choice, null, start.startMs)?.takeIf {
-                start.release.opensWithoutFetching && warmer.keeps(it)
-            } ?: return false
-        val depth = if (network.isMetered.first()) WarmDepth.Index else WarmDepth.Start
-        val warmed = warmer.warm(request, depth)
-        return warmed == Warmed.Refused || warmed == Warmed.Silent
-    }
+    suspend fun warm(type: ContentType, title: String, start: PlayStart): Boolean =
+        tracedAsync("title.warm") {
+            val choice = choiceOf(start.release, start.videoId, title)
+            lookups.warm(type, choice)
+            val request =
+                playbackRequestOf(choice, null, start.startMs)?.takeIf {
+                    start.release.opensWithoutFetching && warmer.keeps(it)
+                } ?: return false
+            val depth = if (network.isMetered.first()) WarmDepth.Index else WarmDepth.Start
+            val warmed = warmer.warm(request, depth)
+            warmed == Warmed.Refused || warmed == Warmed.Silent
+        }
 
     // The viewer's languages don't change what is fetched or where it is stored: the default ones stand in for them.
     private fun choiceOf(release: Release, videoId: String, title: String): ChosenStream =
