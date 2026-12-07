@@ -1,8 +1,8 @@
 package codes.afk.velvet.feature.settings.ui
 
 import androidx.compose.runtime.Composable
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
 import codes.afk.velvet.core.designsystem.icon.TmdbLogo
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
@@ -123,7 +123,7 @@ private fun Choice.Addon.addonChoice(
                     null,
                     false,
                     run { actions.onMoveAddon(key, true) },
-                    icon = RemixIcon.ArrowUp,
+                    icon = VelvetGlyph.ArrowUp,
                 )
             )
         }
@@ -134,7 +134,7 @@ private fun Choice.Addon.addonChoice(
                     null,
                     false,
                     run { actions.onMoveAddon(key, false) },
-                    icon = RemixIcon.ArrowDown,
+                    icon = VelvetGlyph.ArrowDown,
                 )
             )
         }
@@ -144,7 +144,7 @@ private fun Choice.Addon.addonChoice(
                 null,
                 false,
                 run { actions.onRemoveAddon(key) },
-                icon = RemixIcon.Delete,
+                icon = VelvetGlyph.Delete,
             )
         )
     }

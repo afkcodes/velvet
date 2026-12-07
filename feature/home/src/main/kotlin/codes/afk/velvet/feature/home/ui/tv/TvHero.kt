@@ -27,7 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -147,18 +147,18 @@ private fun Actions(
             },
             modifier = Modifier.focusRequester(play).testTag("home:play"),
             style = ButtonStyle.Primary,
-            icon = RemixIcon.Play,
+            icon = VelvetGlyph.Play,
             detail = hero.timeLeft,
         )
         TvButton(
             text = stringResource(R.string.home_details),
             onClick = { actions.onOpenTitle(hero.type, hero.titleId) },
             modifier = Modifier.testTag("home:details"),
-            icon = RemixIcon.Info,
+            icon = VelvetGlyph.Info,
         )
         actions.onToggleWatchlist?.let { toggle ->
             TvCircleIconButton(
-                if (hero.onWatchlist) RemixIcon.Check else RemixIcon.Plus,
+                if (hero.onWatchlist) VelvetGlyph.Check else VelvetGlyph.Plus,
                 stringResource(
                     if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist
                 ),

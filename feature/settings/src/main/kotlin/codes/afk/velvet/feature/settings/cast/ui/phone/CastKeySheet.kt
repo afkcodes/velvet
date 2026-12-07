@@ -31,7 +31,7 @@ import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.component.sheetFoot
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PassphraseField
 import codes.afk.velvet.core.designsystem.phone.PassphraseReveal
@@ -105,7 +105,7 @@ private fun CastKeyBody(token: TextFieldState, state: () -> CastKeyUi, actions: 
             SheetActionGroup(
                 persistentListOf(
                     SheetAction(
-                        RemixIcon.Delete,
+                        VelvetGlyph.Delete,
                         stringResource(R.string.cast_key_remove),
                         actions::onForgetCastKey,
                     )
@@ -143,7 +143,7 @@ private fun Entry(token: TextFieldState, state: CastKeyUi, actions: CastKeyActio
                 Modifier.fillMaxWidth().testTag("cast-key:save"),
                 busy = state.checking,
                 size = PlayPillSize.Wide,
-                icon = RemixIcon.Check,
+                icon = VelvetGlyph.Check,
             )
             Spacer(Modifier.height(ActionFoot + sheetFoot()))
         }
@@ -159,7 +159,7 @@ private fun Problem(state: CastKeyUi) {
         horizontalArrangement = Arrangement.spacedBy(HintGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
+        VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
         BasicText(stringResource(sentence), style = VelvetTheme.typography.note.copy(color = VelvetColors.fg))
     }
 }

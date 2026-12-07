@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.FrostPill
 import codes.afk.velvet.core.designsystem.phone.LightPill
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -106,7 +106,7 @@ internal fun SoundNoticeCard(
                 stringResource(R.string.player_choose_another),
                 actions::openSources,
                 Modifier.testTag("player:another"),
-                RemixIcon.Layers,
+                VelvetGlyph.Layers,
             )
             FrostPill(
                 stringResource(R.string.player_keep_watching),
@@ -128,14 +128,14 @@ private fun FailurePills(kind: FailureKind, hasNext: Boolean, actions: PlayerAct
                     stringResource(R.string.player_play_this_one),
                     actions.moments::onPlayAlternative,
                     Modifier.testTag("player:play-alternative"),
-                    icon = RemixIcon.Play,
+                    icon = VelvetGlyph.Play,
                 )
                 FrostPill(
                     another,
                     actions::openSources,
                     picture,
                     Modifier.testTag("player:another"),
-                    RemixIcon.Layers,
+                    VelvetGlyph.Layers,
                 )
             }
             kind.canRetry -> {
@@ -149,10 +149,10 @@ private fun FailurePills(kind: FailureKind, hasNext: Boolean, actions: PlayerAct
                     actions::openSources,
                     picture,
                     Modifier.testTag("player:another"),
-                    RemixIcon.Layers,
+                    VelvetGlyph.Layers,
                 )
             }
-            else -> LightPill(another, actions::openSources, Modifier.testTag("player:another"), RemixIcon.Layers)
+            else -> LightPill(another, actions::openSources, Modifier.testTag("player:another"), VelvetGlyph.Layers)
         }
     }
 }

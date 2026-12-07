@@ -27,7 +27,7 @@ import codes.afk.velvet.core.designsystem.component.SheetActionGroup
 import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -82,13 +82,13 @@ internal fun MoreActions(state: PlayerUiState, actions: PlayerActions) {
             chaptersAction(state.chapters, open),
             castAction(state.cast, open),
             SheetAction(
-                RemixIcon.PictureFit,
+                VelvetGlyph.PictureFit,
                 stringResource(R.string.player_picture),
                 { open(PlayerPanel.Fit) },
                 value = fitName(tuning.fit),
             ),
             SheetAction(
-                RemixIcon.Timer,
+                VelvetGlyph.Timer,
                 stringResource(R.string.player_sleep),
                 { open(PlayerPanel.Sleep) },
                 value =
@@ -96,19 +96,19 @@ internal fun MoreActions(state: PlayerUiState, actions: PlayerActions) {
                         ?: sleepName(tuning.sleep),
             ),
             SheetAction(
-                RemixIcon.Clock,
+                VelvetGlyph.Clock,
                 stringResource(R.string.player_audio_delay),
                 { open(PlayerPanel.AudioDelay) },
                 value = delayLabel(tuning.audioDelayMs),
             ),
             SheetAction(
-                RemixIcon.Captions,
+                VelvetGlyph.Captions,
                 stringResource(R.string.player_subtitle_delay),
                 { open(PlayerPanel.SubtitleDelay) },
                 value = delayLabel(tuning.subtitleDelayMs),
             ),
             SheetAction(
-                RemixIcon.Stats,
+                VelvetGlyph.Stats,
                 stringResource(R.string.player_stats),
                 // The stats stand where the transport does (the mock's `stats` state has the controls hidden): choosing
                 // them puts the sheet and the controls away, so they show at once.
@@ -119,7 +119,7 @@ internal fun MoreActions(state: PlayerUiState, actions: PlayerActions) {
                 value = stringResource(R.string.player_info_on).takeIf { state.stats != null },
             ),
             state.about?.let {
-                SheetAction(RemixIcon.Info, stringResource(R.string.player_about), { open(PlayerPanel.About) })
+                SheetAction(VelvetGlyph.Info, stringResource(R.string.player_about), { open(PlayerPanel.About) })
             },
         )
     val scroll = rememberScrollState()
@@ -135,7 +135,7 @@ private fun chaptersAction(chapters: ChaptersUi, open: (PlayerPanel) -> Unit): S
     if (chapters.list.isEmpty()) return null
     val count = chapters.list.size
     return SheetAction(
-        RemixIcon.Chapters,
+        VelvetGlyph.Chapters,
         stringResource(R.string.player_chapters),
         { open(PlayerPanel.Chapters) },
         value = chapters.current?.let { stringResource(R.string.player_chapter_of, it + 1, count) } ?: count.toString(),
@@ -151,20 +151,20 @@ internal fun DelayStepper(audio: Boolean, delayMs: Int, actions: PlayerActions) 
             Modifier.fillMaxWidth().padding(horizontal = SheetWordsSide - StepBleed),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Step(RemixIcon.Minus, stringResource(R.string.player_earlier), { nudge(-1) }, { nudge(-BIG_STEP) })
+            Step(VelvetGlyph.Minus, stringResource(R.string.player_earlier), { nudge(-1) }, { nudge(-BIG_STEP) })
             BasicText(
                 delayLabel(delayMs),
                 Modifier.weight(1f).testTag("player:delay"),
                 style = VelvetTheme.typography.sheetHeadTitle.copy(textAlign = TextAlign.Center),
             )
-            Step(RemixIcon.Plus, stringResource(R.string.player_later), { nudge(1) }, { nudge(BIG_STEP) })
+            Step(VelvetGlyph.Plus, stringResource(R.string.player_later), { nudge(1) }, { nudge(BIG_STEP) })
         }
         Spacer(Modifier.height(sheetFoot()))
     }
 }
 
 @Composable
-private fun Step(icon: RemixIcon, description: String, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun Step(icon: VelvetGlyph, description: String, onClick: () -> Unit, onLongClick: () -> Unit) {
     Box(
         Modifier.pressable(onClick, onLongClick = onLongClick, contentDescription = description)
             .padding(StepBleed)
@@ -202,7 +202,7 @@ internal fun AboutRelease(about: ReleaseAboutUi?, actions: PlayerActions) {
         }
         SheetActionGroup(
             persistentListOf(
-                SheetAction(RemixIcon.Layers, stringResource(R.string.player_streams), actions::openSources)
+                SheetAction(VelvetGlyph.Layers, stringResource(R.string.player_streams), actions::openSources)
             ),
             Modifier.padding(top = GroupGap),
         )

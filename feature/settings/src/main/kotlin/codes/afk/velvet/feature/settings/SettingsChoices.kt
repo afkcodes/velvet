@@ -81,11 +81,12 @@ internal val Licences: List<Licence> =
         Licence("Dagger and Hilt", "Apache-2.0"),
         Licence("DM Sans and DM Mono", "SIL Open Font Licence 1.1"),
         Licence("FFmpeg (AC-3, E-AC-3, TrueHD and DTS decoders)", "LGPL-2.1-or-later"),
+        // Velvet's glyphs (ADR 0020): CC BY 4.0 asks for the drawings' makers to be credited.
+        Licence("Hanji icons, reshaped from Solar by 480 Design", "CC BY 4.0"),
         Licence("Kotlin, kotlinx.coroutines, kotlinx.serialization and kotlinx.collections.immutable", "Apache-2.0"),
         Licence("libdovi and its Rust crates (Dolby Vision profile 7 to 8.1)", "MIT"),
         Licence("Media3 (ExoPlayer)", "Apache-2.0"),
         Licence("OkHttp and Okio", "Apache-2.0"),
-        Licence("Remix Icon", "Apache-2.0"),
         Licence("Tink", "Apache-2.0"),
         // TMDB's own words, which its terms ask for (ADR 0019).
         Licence(

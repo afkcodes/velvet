@@ -25,7 +25,7 @@ import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.ui.PersonPhoto
@@ -46,7 +46,7 @@ private val MessageTop = 4.dp
 @Composable
 internal fun castAction(cast: PlayerCastUi?, open: (PlayerPanel) -> Unit): SheetAction? {
     if (cast == null) return null
-    return SheetAction(RemixIcon.Cast, stringResource(R.string.player_cast), { open(PlayerPanel.Cast) })
+    return SheetAction(VelvetGlyph.Cast, stringResource(R.string.player_cast), { open(PlayerPanel.Cast) })
 }
 
 /**

@@ -32,7 +32,10 @@ Sizes and weights are the mocks' (TV laid out at 960 x 540 dp, phone at 412 dp w
 
 **Icons are Hanji's** (reshaped from Solar, CC BY 4.0; the licences page credits it), generated as path data from a
 pinned hanji-web commit by a script, never hand-copied: the outline glyph at rest, the solid glyph when active. They
-replace Remix Icon.
+replace Remix Icon. (Amended 2026-12-07, with the icons: Play, Pause and the marks that state a fact are always the
+solid, and the 10-second jumps are the outline at rest, as the player mocks draw them; Hanji's solid magnifier is a
+filled disc, which reads as a dot, so the active Search is its outline drawn 1.35 times as thick, as Velvet's active
+Search has been since 0015 and as Hanji's own tab bar thickens a chosen tab's outline.)
 
 **Shapes.** Buttons, chips, tags' ends and tab pills are fully round; icon buttons are circles; art uses Hanji's small
 radius.

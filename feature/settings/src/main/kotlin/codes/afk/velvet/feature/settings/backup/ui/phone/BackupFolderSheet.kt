@@ -17,7 +17,7 @@ import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetActionGroup
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.backup.BackupUiState
@@ -62,7 +62,7 @@ private fun FolderRows(backups: ImmutableList<FolderBackupLine>, onChoose: (Stri
         Spacer(Modifier.height(ListTop))
         SheetActionGroup(
             backups
-                .map { SheetAction(RemixIcon.Archive, it.name, { onChoose(it.document) }, detail = it.at) }
+                .map { SheetAction(VelvetGlyph.Archive, it.name, { onChoose(it.document) }, detail = it.at) }
                 .toImmutableList()
         )
         Spacer(Modifier.height(sheetFoot()))
@@ -81,7 +81,7 @@ private fun Retry(text: String, folder: String, onLookAgain: () -> Unit) {
             Modifier.padding(start = Side, end = Side, top = PathTop).testTag("backup:folder-path"),
             style = VelvetTheme.typography.note,
         )
-        Action(R.string.backup_folder_again, RemixIcon.Refresh, busy = false, onLookAgain, tag = "backup:look-again")
+        Action(R.string.backup_folder_again, VelvetGlyph.Refresh, busy = false, onLookAgain, tag = "backup:look-again")
     }
 }
 

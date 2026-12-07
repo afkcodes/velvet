@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -44,7 +44,7 @@ public fun LightPill(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     size: PillSize = PillSize.Large,
     filled: (() -> Float)? = null,
 ) {
@@ -78,7 +78,7 @@ public fun FrostPill(
     onClick: () -> Unit,
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     size: PillSize = PillSize.Large,
 ) {
     val source = remember { PressSource() }

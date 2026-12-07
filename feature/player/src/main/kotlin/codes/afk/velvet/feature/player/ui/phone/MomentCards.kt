@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.FrostPill
 import codes.afk.velvet.core.designsystem.phone.LightPill
@@ -131,14 +131,14 @@ internal fun ResumeCard(
                 stringResource(R.string.player_resume_from, prompt.position),
                 actions.transport::onResume,
                 Modifier.testTag("player:resume-from"),
-                icon = RemixIcon.Play,
+                icon = VelvetGlyph.Play,
             )
             FrostPill(
                 stringResource(R.string.player_start_over),
                 actions.transport::onStartOver,
                 picture,
                 Modifier.testTag("player:start-over"),
-                icon = RemixIcon.Replay10,
+                icon = VelvetGlyph.Replay10,
             )
         }
     }
@@ -167,7 +167,7 @@ internal fun StillWatchingCard(
                 stringResource(R.string.player_keep_watching),
                 actions.moments::onKeepWatching,
                 Modifier.testTag("player:keep-watching"),
-                icon = RemixIcon.Play,
+                icon = VelvetGlyph.Play,
             )
             FrostPill(
                 stringResource(R.string.player_done),
@@ -182,10 +182,10 @@ internal fun StillWatchingCard(
     }
 }
 
-/** The warning over a failed release's card: the fill glyph, 30 dp, in Bone. */
+/** The warning over a failed release's card: the solid glyph, 30 dp, in Bone. */
 @Composable
 internal fun WarningGlyph() {
-    VelvetIcon(RemixIcon.Warning, null, Modifier.size(WarningSize), active = true, tint = VelvetColors.fg)
+    VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(WarningSize), active = true, tint = VelvetColors.fg)
 }
 
 private val WarningSize = 30.dp

@@ -10,7 +10,7 @@ import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetHead
 import codes.afk.velvet.core.designsystem.component.sheetHeadArtSize
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CardMenu
 import codes.afk.velvet.core.model.VideoUnderWay
@@ -95,7 +95,7 @@ private fun CardMenuHead(menu: CardMenu) {
 /** One row of a card's menu: its glyph, its words, what it is about at its end, and the action it chooses. */
 internal data class CardMenuRow(
     val action: CardAction,
-    val icon: RemixIcon,
+    val icon: VelvetGlyph,
     val label: String,
     val value: String? = null,
     val primary: Boolean = false,
@@ -120,16 +120,16 @@ private fun goRow(action: CardAction.Go, menu: CardMenu, resources: Resources): 
             val label =
                 episodeLabel(action.videoId)?.let { resources.getString(R.string.card_menu_resume_episode, it) }
                     ?: resources.getString(R.string.card_menu_resume)
-            CardMenuRow(action, RemixIcon.Play, label, primary = true)
+            CardMenuRow(action, VelvetGlyph.Play, label, primary = true)
         }
         is CardAction.Play ->
-            CardMenuRow(action, RemixIcon.Play, resources.getString(R.string.card_menu_play), primary = true)
+            CardMenuRow(action, VelvetGlyph.Play, resources.getString(R.string.card_menu_play), primary = true)
         is CardAction.GoToTitle ->
-            CardMenuRow(action, RemixIcon.Info, resources.getString(R.string.card_menu_go_to, menu.title.name))
+            CardMenuRow(action, VelvetGlyph.Info, resources.getString(R.string.card_menu_go_to, menu.title.name))
         is CardAction.PlayNext ->
             CardMenuRow(
                 action,
-                RemixIcon.NextEpisode,
+                VelvetGlyph.NextEpisode,
                 resources.getString(R.string.card_menu_play_next),
                 value = nextEpisodeValue(action.videoId, menu.underWay?.videoId),
             )
@@ -138,20 +138,20 @@ private fun goRow(action: CardAction.Go, menu: CardMenu, resources: Resources): 
 private fun editRow(action: CardAction.Edit, resources: Resources): CardMenuRow =
     when (action) {
         is CardAction.MarkWatched ->
-            CardMenuRow(action, RemixIcon.Watched, resources.watchedLabel(action.videoId, watched = true))
+            CardMenuRow(action, VelvetGlyph.Watched, resources.watchedLabel(action.videoId, watched = true))
         is CardAction.MarkUnwatched ->
-            CardMenuRow(action, RemixIcon.EyeOff, resources.watchedLabel(action.videoId, watched = false))
+            CardMenuRow(action, VelvetGlyph.EyeOff, resources.watchedLabel(action.videoId, watched = false))
         is CardAction.RemoveFromList ->
             CardMenuRow(
                 action,
-                RemixIcon.Check,
+                VelvetGlyph.Check,
                 resources.getString(R.string.card_menu_in_list),
                 value = resources.getString(R.string.card_menu_remove),
             )
         is CardAction.AddToList ->
-            CardMenuRow(action, RemixIcon.Plus, resources.getString(R.string.card_menu_add_to_list))
+            CardMenuRow(action, VelvetGlyph.Plus, resources.getString(R.string.card_menu_add_to_list))
         is CardAction.RemoveFromContinue ->
-            CardMenuRow(action, RemixIcon.Close, resources.getString(R.string.card_menu_remove_from_continue))
+            CardMenuRow(action, VelvetGlyph.Close, resources.getString(R.string.card_menu_remove_from_continue))
     }
 
 /** "Mark this episode watched" for an episode, "Mark watched" for a movie; and the same for unwatched. */

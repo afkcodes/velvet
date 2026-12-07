@@ -13,7 +13,7 @@ import android.util.Rational
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.toBitmap
 import codes.afk.velvet.feature.player.R
 import kotlin.math.roundToInt
@@ -47,15 +47,15 @@ internal fun pipAspectOf(aspect: Float?): Rational? {
 /** The window's glyphs are drawn this big, at the screen's density; the platform shows them at about 24 dp. */
 private val PipIconSize = 32.dp
 
-/** The window's buttons as the platform draws them, drawn once: the transport's glyphs, white, always the fill. */
+/** The window's buttons as the platform draws them, drawn once: the transport's glyphs, white, always the solid. */
 internal class PipIcons(context: Context) {
     private val size = with(Density(context)) { PipIconSize.roundToPx() }
-    val seekBack: Icon = icon(RemixIcon.Replay10)
-    val play: Icon = icon(RemixIcon.Play)
-    val pause: Icon = icon(RemixIcon.Pause)
-    val seekForward: Icon = icon(RemixIcon.Forward10)
+    val seekBack: Icon = icon(VelvetGlyph.Replay10)
+    val play: Icon = icon(VelvetGlyph.Play)
+    val pause: Icon = icon(VelvetGlyph.Pause)
+    val seekForward: Icon = icon(VelvetGlyph.Forward10)
 
-    private fun icon(glyph: RemixIcon): Icon = Icon.createWithBitmap(glyph.toBitmap(size, Color.White, active = true))
+    private fun icon(glyph: VelvetGlyph): Icon = Icon.createWithBitmap(glyph.toBitmap(size, Color.White, active = true))
 }
 
 /** What [PipControlReceiver] hears: one of the window's buttons, named by [EXTRA_CONTROL]. */

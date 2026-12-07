@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -57,7 +57,7 @@ public fun SheetHeading(title: String, closeLabel: String, modifier: Modifier = 
                 .testTag("sheet:close"),
             contentAlignment = Alignment.Center,
         ) {
-            VelvetIcon(RemixIcon.Close, null, Modifier.size(CloseGlyph), tint = VelvetColors.chrome)
+            VelvetIcon(VelvetGlyph.Close, null, Modifier.size(CloseGlyph), tint = VelvetColors.chrome)
         }
     }
 }

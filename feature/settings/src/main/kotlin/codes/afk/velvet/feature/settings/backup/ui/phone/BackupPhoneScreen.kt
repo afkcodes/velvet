@@ -37,7 +37,7 @@ import codes.afk.velvet.core.designsystem.frost.StripUnderTopBar
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.frost.rememberStripShown
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.GroupCard
@@ -136,10 +136,10 @@ private fun BackupPage(state: BackupUiState, sheets: BackupSheets, scroll: Scrol
         BackupActionsGroup(state, sheets, Modifier.pagePart(2))
         // With no picker, where the backups are (the folder on a line of its own), with the actions that use it.
         state.folder?.let {
-            Note("${stringResource(R.string.backup_folder_note)}\n$it", RemixIcon.Archive, Modifier.pagePart(2))
+            Note("${stringResource(R.string.backup_folder_note)}\n$it", VelvetGlyph.Archive, Modifier.pagePart(2))
         }
         state.last?.let { LastBackupGroup(it, Modifier.pagePart(PART_LAST)) }
-        Note(stringResource(R.string.backup_note), RemixIcon.Info, Modifier.pagePart(PART_NOTE))
+        Note(stringResource(R.string.backup_note), VelvetGlyph.Info, Modifier.pagePart(PART_NOTE))
         Spacer(Modifier.navigationBarsPadding().height(EndSpace))
     }
 }
@@ -161,7 +161,7 @@ private fun BackupActionsGroup(state: BackupUiState, sheets: BackupSheets, modif
             GroupRow(
                 stringResource(if (task == BackupTask.Saving) R.string.backup_saving else R.string.backup_create),
                 Modifier.testTag("backup:create"),
-                icon = RemixIcon.Download,
+                icon = VelvetGlyph.Download,
                 detail = stringResource(state.createDetail),
                 onClick = sheets.showLock.takeIf { idle },
             ) {
@@ -171,7 +171,7 @@ private fun BackupActionsGroup(state: BackupUiState, sheets: BackupSheets, modif
             GroupRow(
                 stringResource(R.string.backup_restore),
                 Modifier.testTag("backup:restore"),
-                icon = RemixIcon.Refresh,
+                icon = VelvetGlyph.Refresh,
                 detail = stringResource(R.string.backup_restore_detail),
                 ruled = true,
                 onClick = sheets.chooseBackup.takeIf { idle },
@@ -195,14 +195,14 @@ private fun LastBackupGroup(last: LastBackupLine, modifier: Modifier = Modifier)
     Column(modifier.padding(start = GroupSide, end = GroupSide)) {
         GroupHead(stringResource(R.string.backup_last).uppercase(), GroupTop)
         GroupCard {
-            GroupRow(last.at, Modifier.testTag("backup:last"), icon = RemixIcon.Shield, detail = detail)
+            GroupRow(last.at, Modifier.testTag("backup:last"), icon = VelvetGlyph.Shield, detail = detail)
         }
     }
 }
 
 /** `.note2`: a note beside its glyph; what nobody can do for a lost passphrase, or where the backups are kept. */
 @Composable
-private fun Note(text: String, icon: RemixIcon, modifier: Modifier = Modifier) {
+private fun Note(text: String, icon: VelvetGlyph, modifier: Modifier = Modifier) {
     Row(
         modifier.padding(start = TextSide, end = TextSide, top = BlockTop),
         horizontalArrangement = Arrangement.spacedBy(NoteGap),

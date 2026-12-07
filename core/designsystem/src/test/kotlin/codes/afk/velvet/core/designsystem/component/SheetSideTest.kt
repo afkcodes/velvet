@@ -37,7 +37,7 @@ import androidx.core.view.WindowInsetsCompat
 import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.testing.ScreenshotTest
@@ -67,12 +67,12 @@ class SheetSideTest : ScreenshotTest() {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     SheetActionGroup(
                         persistentListOf(
-                            SheetAction(RemixIcon.Timer, "Sleep timer", {}, value = "Off"),
-                            SheetAction(RemixIcon.Clock, "Audio delay", {}, value = "0 ms"),
-                            SheetAction(RemixIcon.Captions, "Subtitle delay", {}, value = "+120 ms"),
-                            SheetAction(RemixIcon.Stats, "Stats for nerds", {}),
-                            SheetAction(RemixIcon.Info, "About this release", {}),
-                            SheetAction(RemixIcon.Layers, "Choose another release", {}),
+                            SheetAction(VelvetGlyph.Timer, "Sleep timer", {}, value = "Off"),
+                            SheetAction(VelvetGlyph.Clock, "Audio delay", {}, value = "0 ms"),
+                            SheetAction(VelvetGlyph.Captions, "Subtitle delay", {}, value = "+120 ms"),
+                            SheetAction(VelvetGlyph.Stats, "Stats for nerds", {}),
+                            SheetAction(VelvetGlyph.Info, "About this release", {}),
+                            SheetAction(VelvetGlyph.Layers, "Choose another release", {}),
                         )
                     )
                     Spacer(Modifier.height(sheetFoot()).testTag("foot"))

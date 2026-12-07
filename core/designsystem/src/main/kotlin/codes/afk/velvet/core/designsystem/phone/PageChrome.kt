@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlin.math.roundToInt
@@ -54,7 +54,7 @@ public fun PageTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassCircleButton(RemixIcon.ChevronLeft, backLabel, onBack, backdrop, diameter = TopBarCircle)
+        GlassCircleButton(VelvetGlyph.ChevronLeft, backLabel, onBack, backdrop, diameter = TopBarCircle)
         end()
     }
 }
@@ -75,7 +75,7 @@ private val ActionTop = 21.dp
  */
 @Composable
 public fun EmptyState(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     title: String,
     body: String,
     backdrop: Backdrop?,

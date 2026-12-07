@@ -43,7 +43,7 @@ import codes.afk.velvet.core.designsystem.component.SwitchSize
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.rowPress
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -96,7 +96,7 @@ internal fun TracksSheet(state: PlayerUiState, actions: PlayerActions, opensAtAu
             actions.transport.onSelectSubtitle(it.id)
         }
         DelayRow(
-            RemixIcon.Captions,
+            VelvetGlyph.Captions,
             R.string.player_subtitle_delay,
             state.tuning.subtitleDelayMs,
             { actions.controls.onOpenPanel(PlayerPanel.SubtitleDelay) },
@@ -107,7 +107,7 @@ internal fun TracksSheet(state: PlayerUiState, actions: PlayerActions, opensAtAu
             }
             SoundSwitches(state.sound, actions.tuning)
             DelayRow(
-                RemixIcon.Clock,
+                VelvetGlyph.Clock,
                 R.string.player_audio_delay,
                 state.tuning.audioDelayMs,
                 { actions.controls.onOpenPanel(PlayerPanel.AudioDelay) },
@@ -144,7 +144,7 @@ private fun TrackList(
 
 /** A list's delay, the row that opens its stepper in this sheet's place, with the delay set at its end. */
 @Composable
-private fun DelayRow(icon: RemixIcon, @StringRes name: Int, delayMs: Int, open: () -> Unit) {
+private fun DelayRow(icon: VelvetGlyph, @StringRes name: Int, delayMs: Int, open: () -> Unit) {
     SheetActionGroup(
         persistentListOf(SheetAction(icon, stringResource(name), open, value = delayLabel(delayMs))),
         Modifier.padding(top = GroupGap),

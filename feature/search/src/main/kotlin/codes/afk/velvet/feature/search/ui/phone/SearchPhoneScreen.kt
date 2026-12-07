@@ -44,7 +44,7 @@ import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.frostGlass
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.frost.rememberStripShown
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.arrival
 import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
@@ -175,7 +175,7 @@ private fun Field(query: String, actions: SearchActions, stage: Backdrop) {
         horizontalArrangement = Arrangement.spacedBy(FieldGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(RemixIcon.Search, null, Modifier.size(FieldGlyph), tint = VelvetColors.fg3)
+        VelvetIcon(VelvetGlyph.Search, null, Modifier.size(FieldGlyph), tint = VelvetColors.fg3)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (field.text.isEmpty()) {
                 BasicText(
@@ -212,7 +212,7 @@ private fun ClearButton(field: TextFieldState, actions: SearchActions) {
         contentAlignment = Alignment.Center,
     ) {
         // `ico('clear')`: the filled glyph, always.
-        VelvetIcon(RemixIcon.ClearField, null, Modifier.size(FieldGlyph), active = true, tint = VelvetColors.fg2)
+        VelvetIcon(VelvetGlyph.ClearField, null, Modifier.size(FieldGlyph), active = true, tint = VelvetColors.fg2)
     }
 }
 

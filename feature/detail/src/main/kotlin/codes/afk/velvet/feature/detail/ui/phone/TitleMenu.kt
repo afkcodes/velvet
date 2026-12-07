@@ -17,7 +17,7 @@ import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetHead
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.ui.rememberArtwork
@@ -46,7 +46,7 @@ private val HeadPosterHeight = 80.dp
 internal fun TitleTopBar(backdrop: Backdrop, onBack: () -> Unit, onMore: (() -> Unit)?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().statusBarsPadding().padding(start = BarSide, end = BarSide, top = BarTop)) {
         GlassCircleButton(
-            RemixIcon.ChevronLeft,
+            VelvetGlyph.ChevronLeft,
             stringResource(R.string.detail_back),
             onBack,
             backdrop,
@@ -55,7 +55,7 @@ internal fun TitleTopBar(backdrop: Backdrop, onBack: () -> Unit, onMore: (() -> 
         )
         onMore?.let {
             GlassCircleButton(
-                RemixIcon.More,
+                VelvetGlyph.More,
                 stringResource(R.string.detail_more_actions),
                 it,
                 backdrop,

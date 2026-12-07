@@ -271,10 +271,14 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the licences list every family and the font`() {
+    fun `the licences list every family, the fonts and the glyphs`() {
         assertTrue(Licences.any { it.library.contains("DM Sans") && it.licence.contains("Open Font") })
         assertTrue(Licences.any { it.library.startsWith("FFmpeg") && it.licence == "LGPL-2.1-or-later" })
         assertTrue(Licences.any { it.library.startsWith("libdovi") && it.licence == "MIT" })
+        assertTrue(
+            Licences.any { it.library == "Hanji icons, reshaped from Solar by 480 Design" && it.licence == "CC BY 4.0" }
+        )
+        assertTrue("Remix Icon is no longer shipped", Licences.none { it.library.startsWith("Remix") })
         assertEquals(Licences.size, Licences.map { it.library }.toSet().size)
     }
 }

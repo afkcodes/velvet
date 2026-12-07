@@ -15,7 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -44,7 +44,7 @@ private val PillGlyph = 20.dp
 @Composable
 internal fun SkipPill(skip: SkipUi, actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
     FilmPill(
-        RemixIcon.NextEpisode,
+        VelvetGlyph.NextEpisode,
         stringResource(if (skip.kind == SkipKind.Recap) R.string.player_skip_recap else R.string.player_skip_intro),
         actions.moments::onSkip,
         picture,
@@ -65,7 +65,7 @@ internal fun StepDownPill(
     modifier: Modifier = Modifier,
 ) {
     FilmPill(
-        RemixIcon.Layers,
+        VelvetGlyph.Layers,
         stepDown.words(),
         if (stepDown.offered) actions.moments::onStepDown else null,
         picture,
@@ -77,7 +77,7 @@ internal fun StepDownPill(
 /** "That source wasn't the real film. Playing the next one.", in the step down's pill: it only says. */
 @Composable
 internal fun PlaceholderPill(note: PlaceholderNoteUi, picture: Backdrop?, modifier: Modifier = Modifier) {
-    FilmPill(RemixIcon.Layers, note.words(), null, picture, "player:placeholder-note", modifier)
+    FilmPill(VelvetGlyph.Layers, note.words(), null, picture, "player:placeholder-note", modifier)
 }
 
 /**
@@ -85,7 +85,7 @@ internal fun PlaceholderPill(note: PlaceholderNoteUi, picture: Backdrop?, modifi
  */
 @Composable
 private fun FilmPill(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     words: String,
     onClick: (() -> Unit)?,
     picture: Backdrop?,

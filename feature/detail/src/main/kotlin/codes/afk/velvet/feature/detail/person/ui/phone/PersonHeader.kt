@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.EmptyState
 import codes.afk.velvet.core.designsystem.phone.GlassPillButton
@@ -138,7 +138,7 @@ internal fun PersonFailed(
     modifier: Modifier = Modifier,
 ) {
     EmptyState(
-        RemixIcon.Offline,
+        VelvetGlyph.Offline,
         stringResource(R.string.person_failed_title),
         stringResource(failed.words),
         stage,
@@ -146,7 +146,7 @@ internal fun PersonFailed(
     ) {
         GlassPillButton(
             stringResource(UiR.string.sources_try_again),
-            RemixIcon.Refresh,
+            VelvetGlyph.Refresh,
             actions::onRetry,
             stage,
             Modifier.testTag("btn:retry"),

@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.ActionPill
@@ -105,7 +105,7 @@ internal fun SetupPhoneScreen(
         }
         if (onOpenSettings != null) {
             GlassCapsuleButton(
-                RemixIcon.Settings,
+                VelvetGlyph.Settings,
                 stringResource(R.string.setup_settings),
                 onOpenSettings,
                 stage,

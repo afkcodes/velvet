@@ -1,6 +1,6 @@
 package codes.afk.velvet.feature.settings.ui
 
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.feature.settings.R
@@ -16,7 +16,7 @@ internal fun stepDownRow(
     playback: PlaybackPreferences,
     texts: SettingsTexts,
     open: (Choice) -> Unit,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
 ): SettingsRow =
     SettingsRow.Value(
         "step-down",

@@ -39,7 +39,7 @@ import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
 import codes.afk.velvet.core.designsystem.phone.Segment
@@ -190,7 +190,7 @@ private fun EpisodeStill(row: EpisodeRowUi) {
         }
         if (watched) {
             VelvetIcon(
-                RemixIcon.Watched,
+                VelvetGlyph.Watched,
                 null,
                 Modifier.align(Alignment.TopEnd).padding(TickInset).size(TickSize),
                 active = true,
