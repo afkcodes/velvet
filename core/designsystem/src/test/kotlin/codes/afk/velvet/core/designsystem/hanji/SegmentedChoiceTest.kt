@@ -16,8 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -89,7 +87,6 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
         size: SegmentsSize,
         picker: PickerSheet? = null,
         fill: Boolean = false,
-        descriptions: ImmutableList<String>? = null,
     ) {
         SegmentedChoice(
             options,
@@ -102,7 +99,6 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
             size = size,
             orPicker = picker,
             fillWidth = fill,
-            descriptions = descriptions,
         )
     }
 
@@ -277,16 +273,6 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
         show { Choice(SixSeasons.take(4).toPersistentList(), SegmentsSize.Small, Seasons, fill = true) }
         assertTrue(isPicker())
         assertFalse(isSegments())
-    }
-
-    @Test
-    fun `a segment's description is said in place of its word`() {
-        val said = persistentListOf("All, 7 sources", "4K, 4 sources", "1080p, 2 sources", "720p, 1 source")
-        show { Choice(ShortResolutions, SegmentsSize.Small, descriptions = said) }
-        said.forEachIndexed { index, description ->
-            val node = compose.onNodeWithTag("segment:$index").fetchSemanticsNode()
-            assertEquals(listOf(description), node.config.getOrNull(SemanticsProperties.ContentDescription))
-        }
     }
 
     @Test

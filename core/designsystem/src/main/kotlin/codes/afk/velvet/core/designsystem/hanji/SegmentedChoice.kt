@@ -310,9 +310,9 @@ private fun Segments(
             } else {
                 null
             }
-        val placeables = measurables.mapIndexed { index, it ->
+        val placeables = measurables.mapIndexed { index, measurable ->
             val width = shared?.get(index)
-            it.measure(
+            measurable.measure(
                 Constraints(
                     minWidth = width ?: least,
                     maxWidth = width ?: Constraints.Infinity,
@@ -339,10 +339,9 @@ private fun Segments(
  * leave, the odd pixels to the first ones. Null where the words take all of it, and each is as wide as its word.
  */
 private fun sharedWidths(measurables: List<Measurable>, height: Int, least: Int, room: Int): IntArray? {
-    if (measurables.isEmpty()) return null
     val widths = IntArray(measurables.size) { max(measurables[it].maxIntrinsicWidth(height), least) }
     val left = room - widths.sum()
-    if (left <= 0) return null
+    if (widths.isEmpty() || left <= 0) return null
     val share = left / widths.size
     val odd = left % widths.size
     for (index in widths.indices) widths[index] += share + if (index < odd) 1 else 0

@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetHost
@@ -120,6 +121,35 @@ class SourceFiltersTest : PocoScreenshotTest() {
         return results.single()
     }
 
+    /** Each of [parts] stands inside the sheet's words. */
+    private fun assertContained(case: String, parts: List<String>) {
+        val room = content()
+        for (part in parts) {
+            val drawn = bounds(part)
+            assertTrue("$case: $part starts at ${drawn.left}, before ${room.left}", drawn.left >= room.left - DP.dp)
+            assertTrue("$case: $part ends at ${drawn.right}, past ${room.right}", drawn.right <= room.right + DP.dp)
+        }
+    }
+
+    /** Every word shown is one line, not ellipsized, has its whole width, and stands inside the sheet's words. */
+    private fun assertWordsWhole(case: String) {
+        val room = content()
+        val shown = words()
+        assertTrue("$case: some words are shown", shown.isNotEmpty())
+        val density = compose.density.density
+        for (word in shown) {
+            val layout = word.layout()
+            val text = word.config[SemanticsProperties.Text].joinToString()
+            assertEquals("$case: \"$text\" is one line", 1, layout.lineCount)
+            assertFalse("$case: \"$text\" is ellipsized", layout.isLineEllipsized(0))
+            val whole = ceil(layout.multiParagraph.intrinsics.maxIntrinsicWidth).toInt()
+            assertTrue("$case: \"$text\" needs $whole px, has ${layout.size.width}", whole <= layout.size.width)
+            val at = word.boundsInRoot
+            assertTrue("$case: \"$text\" starts outside", at.left / density >= room.left.value - DP)
+            assertTrue("$case: \"$text\" ends outside", at.right / density <= room.right.value + DP)
+        }
+    }
+
     /**
      * Every case on [phone], [width] dp wide: the filters inside the sheet's words, whole, never scrolled; up to four
      * short words fit at every scale, and five are the picker (ADR 0020: a few is up to four).
@@ -144,38 +174,10 @@ class SourceFiltersTest : PocoScreenshotTest() {
                         .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
                         .fetchSemanticsNodes()
                 assertTrue("$case: nothing scrolls sideways", scrolls.isEmpty())
-
-                val room = content()
-                val parts = if (isPicker()) listOf("segments:picker") else set.indices.map { "segment:$it" }
-                for (part in parts) {
-                    val drawn = bounds(part)
-                    assertTrue(
-                        "$case: $part starts at ${drawn.left}, before ${room.left}",
-                        drawn.left.value >= room.left.value - DP,
-                    )
-                    assertTrue(
-                        "$case: $part ends at ${drawn.right}, past ${room.right}",
-                        drawn.right.value <= room.right.value + DP,
-                    )
-                }
-                val shown = words()
-                assertTrue("$case: some words are shown", shown.isNotEmpty())
-                for (word in shown) {
-                    val layout = word.layout()
-                    val text = word.config[SemanticsProperties.Text].joinToString()
-                    assertEquals("$case: \"$text\" is one line", 1, layout.lineCount)
-                    assertFalse("$case: \"$text\" is ellipsized", layout.isLineEllipsized(0))
-                    // Its whole width is in what it is laid out, and that is inside the sheet's words.
-                    val whole = ceil(layout.multiParagraph.intrinsics.maxIntrinsicWidth).toInt()
-                    assertTrue("$case: \"$text\" needs $whole px, has ${layout.size.width}", whole <= layout.size.width)
-                    val at = word.boundsInRoot
-                    val density = compose.density.density
-                    assertTrue("$case: \"$text\" starts outside", at.left / density >= room.left.value - DP)
-                    assertTrue("$case: \"$text\" ends outside", at.right / density <= room.right.value + DP)
-                }
-
                 val segments = set.size <= MOST
                 assertEquals("$case: ${if (segments) "segments" else "the picker"}", !segments, isPicker())
+                assertContained(case, if (segments) set.indices.map { "segment:$it" } else listOf("segments:picker"))
+                assertWordsWhole(case)
             }
         }
     }
