@@ -65,10 +65,26 @@ internal fun rememberAsyncArtwork(
     arrives: Boolean = false,
     kind: ArtworkKind = ArtworkKind.Picture,
 ): AsyncImagePainter {
-    val context = LocalPlatformContext.current
     val density = LocalDensity.current
-    val widthPx = with(density) { width.roundToPx() }
-    val heightPx = with(density) { height.roundToPx() }
+    return rememberAsyncArtworkAt(
+        url,
+        with(density) { width.roundToPx() },
+        with(density) { height.roundToPx() },
+        arrives,
+        kind,
+    )
+}
+
+/** [rememberAsyncArtwork] decoded for [widthPx] by [heightPx] pixels, whatever size it is drawn at. */
+@Composable
+internal fun rememberAsyncArtworkAt(
+    url: String?,
+    widthPx: Int,
+    heightPx: Int,
+    arrives: Boolean = false,
+    kind: ArtworkKind = ArtworkKind.Picture,
+): AsyncImagePainter {
+    val context = LocalPlatformContext.current
     val request =
         remember(url, widthPx, heightPx, arrives, kind) {
             artworkRequest(context, url, widthPx, heightPx, arrives, kind)

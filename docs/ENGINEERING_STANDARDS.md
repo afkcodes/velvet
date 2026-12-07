@@ -20,13 +20,19 @@ each other, choose the simpler design that keeps the module seams intact.
   and content types, fast-changing values are read in layout or draw lambdas, and nothing allocates
   inside animation or draw code.
 - Images are decoded at display size; one OkHttp client with caching and connection reuse.
-- A television's GPU fills pixels slowly (a 1080p Android 9 TV spent 19 ms a frame on Home when it painted the
-  screen five times over), and every frame repaints the whole window. So on a full-screen surface: nothing is
-  painted under an opaque picture; shades over art are one `artShades` pass over only what they darken; a picture
-  fades by being painted at an alpha (`HeroArt`'s `alpha`), never under `graphicsLayer { alpha }` with the default
-  compositing, which the platform draws through an offscreen buffer as large as the content; words and other parts
-  that do not overlap fade with `CompositingStrategy.ModulateAlpha`. A screen that changes this keeps a
-  `frameCost()` test (`HomeTvFrameCostTest`): screens of pixels painted per frame, full-screen draws and buffers.
+- A television's GPU fills pixels slowly (a 1080p Android 9 TV spent 19 ms a frame on Home when it painted the screen
+  five times over), and every frame repaints the whole window. So on a full-screen surface: nothing is painted under
+  an opaque picture; shades over art are one `artShades` pass over only what they darken; a picture fades by being
+  painted at an alpha (`HeroArt`'s `alpha`), never under `graphicsLayer { alpha }` with the default compositing,
+  which the platform draws through an offscreen buffer as large as the content; words and other parts that do not
+  overlap fade with `CompositingStrategy.ModulateAlpha`. Below Android 12 a screen-filling picture and its shades are
+  baked off the main thread into one opaque bitmap in graphics memory (`rememberBakedBackdrop`, once focus has rested
+  on a title, the latest few kept), so TV Home at rest paints the screen once; the window's background costs nothing
+  (the GPU makes a whole-screen fill of one colour the frame's clear). A TV's backdrops are made at the size
+  `backdropPixels` decides, the one place for it, by what the device can do and not its Android version: on a lean
+  one (32-bit only, low on memory, or under 2.5 GB) 1280 x 720 of a 1080p screen, drawn scaled. A screen that changes
+  this keeps a `frameCost()` test (`HomeTvFrameCostTest`): screens of pixels painted per frame, full-screen draws,
+  clears and buffers.
 - *Gates:* Compose compiler stability reports in `check`; the budgets below, measured with
   macrobenchmarks on the Fire TV Stick for every performance-sensitive change; a regression of
   more than 10% against the last recorded run needs a fix or the owner's sign-off.

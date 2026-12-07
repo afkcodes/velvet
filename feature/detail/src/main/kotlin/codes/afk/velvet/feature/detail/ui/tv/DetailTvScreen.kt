@@ -43,7 +43,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.designsystem.tv.TvSidePanel
 import codes.afk.velvet.core.ui.R as UiR
-import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.rememberBackdropArt
 import codes.afk.velvet.core.ui.sources.SourcesContent
 import codes.afk.velvet.core.ui.sources.TvSourcesActions
 import codes.afk.velvet.core.ui.sources.TvSourcesPanel
@@ -193,7 +193,10 @@ private fun rememberEpisodeAsk(shown: String?, raise: () -> Unit): EpisodeAsk {
     return ask
 }
 
-/** The art at the top right, fading into the page to its left and at its foot, behind the words. */
+/**
+ * The art at the top right, fading into the page to its left and at its foot, behind the words: decoded at the size
+ * this device makes backdrops (`rememberBackdropArt`), drawn at its own.
+ */
 @Composable
 private fun TvTitleArt(url: String?) {
     if (url == null) return
@@ -205,7 +208,7 @@ private fun TvTitleArt(url: String?) {
                 .artShades(Shade(ShadeEdge.Left, ArtShades.TvLeft), Shade(ShadeEdge.Bottom, ArtShades.TvBottom))
         ) {
             HeroArt(
-                rememberArtwork(url, maxWidth, maxHeight, arrives = true),
+                rememberBackdropArt(url, maxWidth, maxHeight, arrives = true),
                 soft = ArtShades.TvSoft,
                 modifier = Modifier.fillMaxSize(),
                 alignment = ArtAlignment,

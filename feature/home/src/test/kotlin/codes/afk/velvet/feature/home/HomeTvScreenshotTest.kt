@@ -16,6 +16,7 @@ import codes.afk.velvet.feature.home.ui.tv.HomeTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /** Every state of Home on TV (960 x 540 dp), with made-up artwork and the real focus effects. */
 class HomeTvScreenshotTest : TvScreenshotTest() {
@@ -49,6 +50,14 @@ class HomeTvScreenshotTest : TvScreenshotTest() {
     fun fullWithSomethingToContinue() {
         show(HomeSamples.full)
         capture("tv-home-full")
+    }
+
+    /** The same below Android 12, a television like the Sony and Fire OS: the art has no soft focus there. */
+    @Test
+    @Config(sdk = [28])
+    fun fullBelowAndroid12() {
+        show(HomeSamples.full)
+        capture("tv-home-full-api28")
     }
 
     /**
