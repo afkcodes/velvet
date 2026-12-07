@@ -86,7 +86,9 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   label. **What has a picture or rich content does not fill:** a card (`TvCard`) grows to 1.08 about 50 %, 40 % of its
   height under the Projector light (its own picture, blurred and saturated) and its name turns the exact accent: the
   `label` slot is a `TvCardScope`, pass `remember(ink) { nameInk(ink) }` to the name's `BasicText(color = …)`, or
-  `CardCaption(…, card = this)`. A
+  `CardCaption(…, card = this)`. `TvCard` draws its art with no clip: give it `rememberCardArtwork(url, width, height)`
+  (`:core:ui`), its picture cut to the corners with the hairline (and a `FootShade`) in it where it is decoded, and keep
+  what stands on it inside the corners (`footShade` for a shade). A
   release in the sources (`TvFocusRow` with `TvRowFocus.Raise`) grows 1.02 onto `focusSurface`, its tags and size
   (`TvRowInks.fg`) in the exact accent; `TvPaperChoiceCard` grows 1.06 onto `focusSurface`, its name in the accent;
   the accent picker's swatch keeps its colour and grows, its name in the accent; `TvFocusCircle` (a cast photo) grows,
