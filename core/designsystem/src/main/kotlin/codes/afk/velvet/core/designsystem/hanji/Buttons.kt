@@ -8,7 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -27,7 +27,7 @@ public fun PillButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Secondary,
     size: ButtonSize = ButtonSize.Regular,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     value: String? = null,
     haptic: Boolean = false,
 ) {
@@ -62,7 +62,7 @@ public fun PillButton(
  */
 @Composable
 public fun CircleButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

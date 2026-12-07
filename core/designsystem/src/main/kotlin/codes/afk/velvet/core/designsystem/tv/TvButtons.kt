@@ -24,7 +24,7 @@ import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.component.container
 import codes.afk.velvet.core.designsystem.component.content
 import codes.afk.velvet.core.designsystem.focus.tvFocusLift
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -50,7 +50,7 @@ public fun TvButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Secondary,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     detail: String? = null,
     active: Boolean = false,
     busy: Boolean = false,
@@ -84,7 +84,7 @@ public fun TvButton(
  */
 @Composable
 public fun TvCircleIconButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,7 +114,7 @@ public fun TvCircleIconButton(
 /** A round icon button for TV, 40 dp over artwork by default. The icon is the fill while the button is focused. */
 @Composable
 public fun TvRoundButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

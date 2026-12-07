@@ -10,7 +10,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.width
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.preview.PreviewSurface
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -27,9 +27,9 @@ import org.junit.Test
 class TabBarTest : PhoneScreenshotTest() {
     private val items =
         persistentListOf(
-            TabBarItem(RemixIcon.Home, "Home", "tab:home"),
-            TabBarItem(RemixIcon.Search, "Search", "tab:search"),
-            TabBarItem(RemixIcon.Library, "Library", "tab:library"),
+            TabBarItem(VelvetGlyph.Home, "Home", "tab:home"),
+            TabBarItem(VelvetGlyph.Search, "Search", "tab:search"),
+            TabBarItem(VelvetGlyph.Library, "Library", "tab:library"),
         )
     private val selected = mutableIntStateOf(0)
 
@@ -68,7 +68,7 @@ class TabBarTest : PhoneScreenshotTest() {
         assertTrue(width("tab:search") > 50f)
     }
 
-    /** The active Search is Velvet's bolder outline of the lens, not Remix's blob. */
+    /** The active Search is its outline drawn bolder, not Hanji's solid disc. */
     @Test
     fun searchActive() {
         selected.intValue = 1

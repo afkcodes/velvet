@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -76,21 +76,27 @@ internal fun OptionsBar(
     val speed = remember(state.tuning.speed) { speedLabel(state.tuning.speed) }
     OptionsRow(modifier.frostGlass(backdrop).height(BarHeight).padding(start = BarInset).testTag("player:options")) {
         if (state.episode != null) {
-            PanelOption(buttons, PlayerPanel.Episodes, RemixIcon.Episodes, stringResource(R.string.player_episodes))
+            PanelOption(buttons, PlayerPanel.Episodes, VelvetGlyph.Episodes, stringResource(R.string.player_episodes))
         }
         PanelOption(
             buttons,
             PlayerPanel.Subtitles,
-            RemixIcon.Captions,
+            VelvetGlyph.Captions,
             stringResource(R.string.player_subtitles),
             state.subtitleWord,
         )
-        PanelOption(buttons, PlayerPanel.Audio, RemixIcon.Audio, stringResource(R.string.player_audio), state.audioWord)
-        PanelOption(buttons, PlayerPanel.Speed, RemixIcon.Speed, stringResource(R.string.player_speed), speed)
-        PanelOption(buttons, PlayerPanel.Sources, RemixIcon.Layers, stringResource(UiR.string.sources_title))
+        PanelOption(
+            buttons,
+            PlayerPanel.Audio,
+            VelvetGlyph.Audio,
+            stringResource(R.string.player_audio),
+            state.audioWord,
+        )
+        PanelOption(buttons, PlayerPanel.Speed, VelvetGlyph.Speed, stringResource(R.string.player_speed), speed)
+        PanelOption(buttons, PlayerPanel.Sources, VelvetGlyph.Layers, stringResource(UiR.string.sources_title))
         state.nextEpisode?.let { next ->
             Option(
-                RemixIcon.NextEpisode,
+                VelvetGlyph.NextEpisode,
                 stringResource(R.string.player_next),
                 null,
                 lit = false,
@@ -98,7 +104,7 @@ internal fun OptionsBar(
                 Modifier.testTag("player:next"),
             )
         }
-        PanelOption(buttons, PlayerPanel.Menu, RemixIcon.More, label = null)
+        PanelOption(buttons, PlayerPanel.Menu, VelvetGlyph.More, label = null)
     }
 }
 
@@ -110,7 +116,7 @@ private class PanelButtons(val lit: OptionKey?, val open: (PlayerPanel) -> Unit)
 private fun PanelOption(
     buttons: PanelButtons,
     panel: PlayerPanel,
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     label: String?,
     value: String? = null,
 ) {
@@ -131,7 +137,7 @@ private fun PanelOption(
  */
 @Composable
 private fun Option(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     label: String?,
     value: String?,
     lit: Boolean,

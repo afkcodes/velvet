@@ -68,7 +68,7 @@ private const val CARD_TYPE = "art"
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
     val arrived = rememberArrivedAfter(state.content == LibraryContent.Loading)
     CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val grid = rememberLazyGridState()
         val page = rememberBackdrop()
         val stage = rememberBackdrop()

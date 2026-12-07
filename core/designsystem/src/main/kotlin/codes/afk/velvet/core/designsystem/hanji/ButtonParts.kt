@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetType
@@ -125,7 +125,7 @@ internal fun PillContent(
     size: ButtonSize,
     ink: ColorProducer,
     modifier: Modifier = Modifier,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     value: String? = null,
     valueInk: ColorProducer = ink,
     overPicture: Boolean = false,
@@ -153,7 +153,7 @@ internal class GlyphInk(val rest: Color, val focused: Color = rest, val progress
 
 /** A glyph in its [ink], cross-faded between two inks while focus moves when they differ. */
 @Composable
-internal fun Glyph(icon: RemixIcon, size: Dp, ink: GlyphInk) {
+internal fun Glyph(icon: VelvetGlyph, size: Dp, ink: GlyphInk) {
     val progress = ink.progress
     if (progress == null || ink.rest == ink.focused) {
         VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(size), tint = ink.rest)

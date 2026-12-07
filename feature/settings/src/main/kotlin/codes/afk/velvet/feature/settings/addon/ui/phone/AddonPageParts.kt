@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.GlassTag
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -153,14 +153,14 @@ private val AddonOffer.label: Int
             AddonOffer.Search -> R.string.addon_offers_search
         }
 
-private val AddonOffer.icon: RemixIcon
+private val AddonOffer.icon: VelvetGlyph
     get() =
         when (this) {
-            AddonOffer.Streams -> RemixIcon.Play
-            AddonOffer.Catalogs -> RemixIcon.Movies
-            AddonOffer.Details -> RemixIcon.Info
-            AddonOffer.Subtitles -> RemixIcon.Captions
-            AddonOffer.Search -> RemixIcon.Search
+            AddonOffer.Streams -> VelvetGlyph.Play
+            AddonOffer.Catalogs -> VelvetGlyph.Movies
+            AddonOffer.Details -> VelvetGlyph.Info
+            AddonOffer.Subtitles -> VelvetGlyph.Captions
+            AddonOffer.Search -> VelvetGlyph.Search
         }
 
 private const val TENTHS_UNDER_SECONDS = 10

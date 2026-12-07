@@ -22,7 +22,7 @@ import codes.afk.velvet.core.designsystem.component.ButtonLabel
 import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.component.container
 import codes.afk.velvet.core.designsystem.component.content
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -48,7 +48,7 @@ public fun PhoneButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Secondary,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     detail: String? = null,
     active: Boolean = false,
 ) {
@@ -77,7 +77,7 @@ public fun PhoneButton(
  */
 @Composable
 public fun PhoneIconButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -106,7 +106,7 @@ public fun PhoneIconButton(
  */
 @Composable
 public fun PhoneRoundButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -134,7 +134,7 @@ public fun PhoneRoundButton(
  */
 @Composable
 public fun PhoneCircleIconButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -163,7 +163,7 @@ public fun PhoneCircleIconButton(
  */
 @Composable
 public fun PhoneRoundAction(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

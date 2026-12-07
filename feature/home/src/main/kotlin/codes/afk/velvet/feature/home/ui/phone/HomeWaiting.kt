@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.EmptyState
 import codes.afk.velvet.core.designsystem.phone.GlassPillButton
 import codes.afk.velvet.core.designsystem.phone.PageGlow
@@ -139,7 +139,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
         when (content) {
             HomeContent.Offline ->
                 EmptyState(
-                    RemixIcon.Offline,
+                    VelvetGlyph.Offline,
                     stringResource(R.string.home_offline_title),
                     stringResource(R.string.home_offline_body),
                     stage,
@@ -147,7 +147,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                 ) {
                     GlassPillButton(
                         stringResource(R.string.home_retry),
-                        RemixIcon.Refresh,
+                        VelvetGlyph.Refresh,
                         actions::onRetry,
                         stage,
                         Modifier.testTag("home:retry"),
@@ -155,7 +155,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                 }
             is HomeContent.Empty ->
                 EmptyState(
-                    RemixIcon.Movies,
+                    VelvetGlyph.Movies,
                     stringResource(R.string.home_empty_title),
                     stringResource(R.string.home_empty_body),
                     stage,
@@ -164,7 +164,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         GlassPillButton(
                             stringResource(R.string.home_retry),
-                            RemixIcon.Refresh,
+                            VelvetGlyph.Refresh,
                             actions::onRetry,
                             stage,
                             Modifier.testTag("home:retry"),
@@ -175,7 +175,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
             is HomeContent.NoCatalogs -> NoCatalogs(content, actions, stage)
             else ->
                 EmptyState(
-                    RemixIcon.Addons,
+                    VelvetGlyph.Addons,
                     stringResource(R.string.home_no_addons_title),
                     stringResource(R.string.home_no_addons_body),
                     stage,
@@ -183,7 +183,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                 ) {
                     GlassPillButton(
                         stringResource(R.string.home_add_addon),
-                        RemixIcon.Plus,
+                        VelvetGlyph.Plus,
                         actions::onAddAddon,
                         stage,
                         Modifier.testTag("home:add"),
@@ -198,7 +198,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
 @Composable
 private fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions, stage: Backdrop) {
     EmptyState(
-        RemixIcon.Addons,
+        VelvetGlyph.Addons,
         stringResource(R.string.home_no_catalogs_title),
         stringResource(R.string.home_no_catalogs_body),
         stage,
@@ -209,7 +209,7 @@ private fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions, st
                 stringResource(
                     if (content.add == CinemetaAdd.Adding) R.string.home_adding_cinemeta else R.string.home_add_cinemeta
                 ),
-                RemixIcon.Plus,
+                VelvetGlyph.Plus,
                 actions::onAddCinemeta,
                 stage,
                 Modifier.testTag("home:add-cinemeta"),

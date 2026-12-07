@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.preview.PaperSurface
 import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -55,14 +55,14 @@ class PhoneControlsTest : PhoneScreenshotTest() {
 
     @Test
     fun aButtonAnswersItsTap() {
-        show { PillButton("Play", { chosen += "play" }, kind = ButtonKind.Primary, icon = RemixIcon.Play) }
+        show { PillButton("Play", { chosen += "play" }, kind = ButtonKind.Primary, icon = VelvetGlyph.Play) }
         compose.onNodeWithText("Play").performClick()
         assertEquals(listOf<Any>("play"), chosen)
     }
 
     @Test
     fun aSmallCircleIsStillLaidOutForAFinger() {
-        show { CircleButton(RemixIcon.Plus, "Add to My List", {}, Modifier.testTag("add"), diameter = 40.dp) }
+        show { CircleButton(VelvetGlyph.Plus, "Add to My List", {}, Modifier.testTag("add"), diameter = 40.dp) }
         compose.onNodeWithContentDescription("Add to My List").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
     }
 }

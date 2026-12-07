@@ -2,7 +2,7 @@ package codes.afk.velvet.feature.settings.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.core.model.SubtitleMode
@@ -46,7 +46,7 @@ internal sealed interface SettingsRow {
         val dot: Dot? = null,
         val chevron: Boolean = true,
         /** The phone's glyph for the row. */
-        val icon: RemixIcon? = null,
+        val icon: VelvetGlyph? = null,
         /** What holding the row opens on the phone (an add-on's order and removal), if anything. */
         val menu: Choice? = null,
         val onClick: () -> Unit = {},
@@ -60,7 +60,7 @@ internal sealed interface SettingsRow {
         val on: Boolean,
         val onToggle: (Boolean) -> Unit,
         /** The phone's glyph for the row. */
-        val icon: RemixIcon? = null,
+        val icon: VelvetGlyph? = null,
     ) : SettingsRow
 
     /** "Add an add-on", with a plus. */
@@ -105,7 +105,7 @@ internal data class Option(
     val selected: Boolean,
     val onPick: (() -> Unit)?,
     val tag: String? = null,
-    val icon: RemixIcon? = null,
+    val icon: VelvetGlyph? = null,
     /** A service's own logo under its notice. */
     val mark: (@Composable () -> Unit)? = null,
 )

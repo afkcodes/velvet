@@ -41,7 +41,7 @@ import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
@@ -180,7 +180,7 @@ internal fun EpisodeRow(
         if (episode.isOut) {
             Spacer(Modifier.width(StillToWords - SourcesBleed))
             GlassCircleButton(
-                RemixIcon.Layers,
+                VelvetGlyph.Layers,
                 stringResource(R.string.detail_episode_sources, episode.number),
                 onSources,
                 stage,
@@ -211,7 +211,7 @@ private fun EpisodeStill(episode: EpisodeUi) {
         }
         if (watched) {
             VelvetIcon(
-                RemixIcon.Watched,
+                VelvetGlyph.Watched,
                 null,
                 Modifier.align(Alignment.TopEnd).padding(SeenInset).size(Seen),
                 tint = VelvetColors.fg,

@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -152,7 +152,7 @@ private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit, onLongClick: 
     ) {
         if (watched) {
             Box(Modifier.matchParentSize().background(VelvetColors.overArt))
-            VelvetIcon(RemixIcon.Watched, null, Modifier.align(Alignment.TopEnd).padding(SeenInset).size(Seen))
+            VelvetIcon(VelvetGlyph.Watched, null, Modifier.align(Alignment.TopEnd).padding(SeenInset).size(Seen))
         }
         (episode.progress as? EpisodeProgress.InProgress)?.let { going ->
             Box(

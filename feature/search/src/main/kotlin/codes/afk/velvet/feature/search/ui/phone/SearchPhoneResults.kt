@@ -32,7 +32,7 @@ import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
@@ -209,7 +209,7 @@ private fun MetaLine(title: MetaPreview, runtime: String?, modifier: Modifier = 
                 horizontalArrangement = Arrangement.spacedBy(RatingGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                VelvetIcon(RemixIcon.Star, null, Modifier.size(RatingGlyph), active = true, tint = VelvetColors.fg)
+                VelvetIcon(VelvetGlyph.Star, null, Modifier.size(RatingGlyph), active = true, tint = VelvetColors.fg)
                 BasicText(rating, style = style.copy(color = VelvetColors.fg, fontWeight = FontWeight.SemiBold))
             }
         }
@@ -231,7 +231,7 @@ private fun TopActions(top: TopResult, actions: SearchActions, stage: Backdrop, 
             size = PlayPillSize.Result,
         )
         GlassCircleButton(
-            if (top.onList) RemixIcon.Check else RemixIcon.Plus,
+            if (top.onList) VelvetGlyph.Check else VelvetGlyph.Plus,
             stringResource(if (top.onList) R.string.search_remove_from_list else R.string.search_add_to_list),
             actions::onToggleTopList,
             stage,

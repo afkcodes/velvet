@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.GlassChip
 import codes.afk.velvet.core.designsystem.phone.Placeholder
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -103,7 +103,7 @@ private fun Recents(recent: ImmutableList<String>, actions: SearchActions, stage
                 style = typography.seeAll,
             )
         }
-        Chips(recent, RemixIcon.History, actions::onRecent, actions::onForgetRecent, stage, "search:recent:")
+        Chips(recent, VelvetGlyph.History, actions::onRecent, actions::onForgetRecent, stage, "search:recent:")
     }
 }
 
@@ -111,7 +111,7 @@ private fun Recents(recent: ImmutableList<String>, actions: SearchActions, stage
 @Composable
 private fun Chips(
     texts: ImmutableList<String>,
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     onClick: (String) -> Unit,
     onLongClick: ((String) -> Unit)?,
     stage: Backdrop,
@@ -174,7 +174,7 @@ internal fun NothingFound(query: String, content: SearchContent.Empty, actions: 
                 Modifier.padding(start = Gutter, top = SubTop),
                 style = VelvetTheme.typography.subheading,
             )
-            Chips(content.suggestions, RemixIcon.Search, actions::onQueryChange, null, stage, "search:suggestion:")
+            Chips(content.suggestions, VelvetGlyph.Search, actions::onQueryChange, null, stage, "search:suggestion:")
         }
         ResultNotes(
             content.lines,

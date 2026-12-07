@@ -18,7 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -81,7 +81,7 @@ public fun StatusPill(
     text: String,
     status: Status,
     modifier: Modifier = Modifier,
-    icon: RemixIcon? = if (status == Status.Ready) RemixIcon.Bolt else null,
+    icon: VelvetGlyph? = if (status == Status.Ready) VelvetGlyph.Bolt else null,
 ) {
     val colors = VelvetTheme.colors
     val ink = status.ink(colors)

@@ -66,7 +66,7 @@ internal fun SubtitleStylePhoneScreen(
     actions: SubtitleStyleActions,
     modifier: Modifier = Modifier,
 ) {
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val scroll = rememberScrollState()
         val page = rememberBackdrop()
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:subtitle-style")) {

@@ -21,7 +21,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.component.SheetInk
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -70,7 +70,7 @@ internal fun SourceEyebrow(card: SourceCard, modifier: Modifier = Modifier) {
         BasicText(stringResource(words).uppercase(), style = VelvetTheme.typography.smallEyebrow)
         if (card == SourceCard.PlayingNow) {
             Spacer(Modifier.weight(1f))
-            VelvetIcon(RemixIcon.Check, null, Modifier.size(TickSize), tint = VelvetColors.chrome)
+            VelvetIcon(VelvetGlyph.Check, null, Modifier.size(TickSize), tint = VelvetColors.chrome)
         }
     }
 }
@@ -130,13 +130,18 @@ internal fun SourceStatusLine(row: SourceRowUi, modifier: Modifier = Modifier) {
         if (clip != null) {
             val notReal = if (clip.episode) R.string.sources_not_the_episode else R.string.sources_not_the_film
             val length = stringResource(R.string.sources_clip, clip.length)
-            StatusWords(RemixIcon.Warning, stringResource(notReal), length, VelvetColors.fg2)
+            StatusWords(VelvetGlyph.Warning, stringResource(notReal), length, VelvetColors.fg2)
         } else {
             when (row.status) {
                 SourceStatus.Ready ->
-                    StatusWords(RemixIcon.Bolt, stringResource(R.string.sources_ready), row.via, VelvetColors.fg2)
+                    StatusWords(VelvetGlyph.Bolt, stringResource(R.string.sources_ready), row.via, VelvetColors.fg2)
                 SourceStatus.NotCached ->
-                    StatusWords(RemixIcon.Clock, stringResource(R.string.sources_not_cached), row.via, SheetInk.quiet)
+                    StatusWords(
+                        VelvetGlyph.Hourglass,
+                        stringResource(R.string.sources_not_cached),
+                        row.via,
+                        SheetInk.quiet,
+                    )
                 SourceStatus.Unknown ->
                     StatusWords(null, stringResource(R.string.sources_from, row.via), null, SheetInk.quiet)
             }
@@ -147,7 +152,7 @@ internal fun SourceStatusLine(row: SourceRowUi, modifier: Modifier = Modifier) {
 
 /** "Ready to play · RealDebrid" after its glyph: what is [said] in [tone], and [after] it in the quiet ink. */
 @Composable
-private fun StatusWords(icon: RemixIcon?, said: String, after: String?, tone: Color) {
+private fun StatusWords(icon: VelvetGlyph?, said: String, after: String?, tone: Color) {
     val type = VelvetTheme.typography.sourceStatus
     val quiet = SheetInk.quiet
     Row(horizontalArrangement = Arrangement.spacedBy(StatusGap), verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +170,7 @@ private fun StatusWords(icon: RemixIcon?, said: String, after: String?, tone: Co
 private fun SourceStallLine(stall: SourceStall) {
     Row(horizontalArrangement = Arrangement.spacedBy(StatusGap)) {
         VelvetIcon(
-            RemixIcon.Warning,
+            VelvetGlyph.Warning,
             null,
             Modifier.padding(top = StallGlyphTop).size(StatusIcon),
             tint = VelvetColors.warn,

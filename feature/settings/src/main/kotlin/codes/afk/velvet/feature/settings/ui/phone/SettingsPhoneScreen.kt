@@ -78,7 +78,7 @@ internal fun SettingsPhoneScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         var choice by remember { mutableStateOf<Choice?>(null) }
         val texts = rememberSettingsTexts()
         val scroll = rememberScrollState()

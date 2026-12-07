@@ -222,9 +222,13 @@ a change of its own, verified on the Fire TV.
 - Tokens are Hanji's (ADR 0020): the paper (Ink, Charcoal or Paper) and the accent come from the
   user's settings through `VelvetTheme`; nothing hard-codes either. The accent marks only the TV focus
   ring, what is chosen and progress; status keeps its own colours with every accent.
-- Icons: Hanji's, through one icon API, the outline glyph at rest and the solid glyph when active (current,
-  saved, pressed, focused); transport glyphs always solid. The path data is generated from a pinned
-  hanji-web commit by a script.
+- Icons: Hanji's, through one icon API (`VelvetIcon` drawing a `VelvetGlyph`), the outline glyph at rest
+  and the solid glyph when active (current, saved, pressed, focused); Play, Pause and the marks that state
+  a fact (star, bolt, watched) always solid; the 10-second jumps outline at rest, as the player mocks draw
+  them. The one exception is the active Search, whose solid is a filled disc: it is the outline drawn 1.35
+  times as thick. The path data is generated from a pinned hanji-web commit by
+  `tools/generate-hanji-icons.py`, never hand-copied; a new glyph is a `VelvetGlyph` entry and a run of
+  the script. Velvet's own marks (the Velvet mark, the TMDB logo) stay as they are.
 - Buttons are pills; icon-only buttons are circles. Art uses Hanji's small radius.
 - TV focus: the element grows, takes a ring in the accent, and its fill or glow comes from the title's own
   picture (colour picked off the main thread, cached); with no picture, the ring on a lighter surface.

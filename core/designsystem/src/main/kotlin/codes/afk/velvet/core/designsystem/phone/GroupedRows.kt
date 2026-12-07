@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SwitchSize
 import codes.afk.velvet.core.designsystem.component.VelvetSwitch
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -115,7 +115,7 @@ public fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnS
 public fun GroupRow(
     label: String,
     modifier: Modifier = Modifier,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     detail: String? = null,
     detailStyle: TextStyle? = null,
     ruled: Boolean = false,
@@ -177,7 +177,7 @@ public fun GroupValue(
         if (chevron) {
             // Tertiary, not the mock's 25 %: an icon needs 3:1 on the card.
             VelvetIcon(
-                RemixIcon.ChevronRight,
+                VelvetGlyph.ChevronRight,
                 null,
                 Modifier.padding(start = RowGap).size(ChevronSize),
                 tint = VelvetColors.fg3,

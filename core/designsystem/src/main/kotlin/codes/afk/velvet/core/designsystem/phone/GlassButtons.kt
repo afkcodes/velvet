@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.motion.popOnChange
@@ -57,7 +57,7 @@ private const val LIKE_POP_FROM = .6f
  */
 @Composable
 public fun GlassCircleButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     backdrop: Backdrop?,
@@ -104,7 +104,7 @@ public fun GlassCircleButton(
  */
 @Composable
 public fun GlassCapsuleButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     backdrop: Backdrop?,
@@ -141,7 +141,7 @@ private val GlassPillGlyph = 20.dp
 @Composable
 public fun GlassPillButton(
     text: String,
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     onClick: () -> Unit,
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
@@ -167,7 +167,7 @@ private val BadgeGlyph = 28.dp
 
 /** A circle of frost that shows what a page's message is about (`.badge2`: offline). It only says something. */
 @Composable
-public fun GlassBadge(icon: RemixIcon, backdrop: Backdrop?, modifier: Modifier = Modifier) {
+public fun GlassBadge(icon: VelvetGlyph, backdrop: Backdrop?, modifier: Modifier = Modifier) {
     Box(modifier.size(BadgeSize).frostGlass(backdrop), contentAlignment = Alignment.Center) {
         VelvetIcon(icon, null, Modifier.size(BadgeGlyph), tint = VelvetColors.chrome)
     }

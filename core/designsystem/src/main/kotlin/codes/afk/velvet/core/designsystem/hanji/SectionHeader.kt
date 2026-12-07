@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -66,6 +66,6 @@ private fun SeeAll(action: String, onAction: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(action, style = VelvetTheme.type.action, color = { ink }, maxLines = 1)
-        VelvetIcon(RemixIcon.ChevronRight, contentDescription = null, modifier = Modifier.size(Chevron), tint = ink)
+        VelvetIcon(VelvetGlyph.ChevronRight, contentDescription = null, modifier = Modifier.size(Chevron), tint = ink)
     }
 }

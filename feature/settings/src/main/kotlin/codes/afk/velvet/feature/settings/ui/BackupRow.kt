@@ -1,6 +1,6 @@
 package codes.afk.velvet.feature.settings.ui
 
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
 
@@ -16,6 +16,6 @@ internal fun backupRow(actions: SettingsActions, texts: SettingsTexts): Settings
             null,
             "",
             onClick = openBackup,
-            icon = RemixIcon.Archive,
+            icon = VelvetGlyph.Archive,
         )
     }

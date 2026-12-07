@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.GlassSegments
 import codes.afk.velvet.core.designsystem.phone.Segment
@@ -156,7 +156,7 @@ private fun Bar(state: LibraryUiState, actions: LibraryActions, stage: Backdrop)
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            VelvetIcon(RemixIcon.ChevronDown, null, Modifier.size(SortGlyph), tint = VelvetColors.fg2)
+            VelvetIcon(VelvetGlyph.ChevronDown, null, Modifier.size(SortGlyph), tint = VelvetColors.fg2)
         }
     }
 }

@@ -71,7 +71,7 @@ internal fun LibraryTvScreen(
     onSelect: (TopDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Tv) {
         val nav = remember { FocusRequester() }
         val pills = remember { FocusRequester() }
         val first = remember { FocusRequester() }

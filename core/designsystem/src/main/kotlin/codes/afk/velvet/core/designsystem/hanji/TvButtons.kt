@@ -26,7 +26,7 @@ import codes.afk.velvet.core.designsystem.focus.LocalTitleTint
 import codes.afk.velvet.core.designsystem.focus.TitleTint
 import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
 import codes.afk.velvet.core.designsystem.focus.tvFocus
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -50,7 +50,7 @@ public fun TvPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Secondary,
-    icon: RemixIcon? = null,
+    icon: VelvetGlyph? = null,
     value: String? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -88,7 +88,7 @@ public fun TvPillButton(
  */
 @Composable
 public fun TvCircleButton(
-    icon: RemixIcon,
+    icon: VelvetGlyph,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

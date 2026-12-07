@@ -88,7 +88,7 @@ internal fun SettingsTvScreen(
     onSelect: (TopDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Tv) {
         // Kept with the screen's saved state, so a page opened from a row comes back to the same pane and row.
         var group by rememberSaveable { mutableStateOf(SettingsGroup.Addons) }
         val paneFocus = rememberPaneFocus()

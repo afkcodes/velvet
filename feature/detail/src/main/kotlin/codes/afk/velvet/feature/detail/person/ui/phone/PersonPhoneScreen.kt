@@ -62,7 +62,7 @@ private const val HEADER = "header"
  */
 @Composable
 internal fun PersonPhoneScreen(state: PersonUiState, actions: PersonActions, modifier: Modifier = Modifier) {
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val grid = rememberLazyGridState()
         val page = rememberBackdrop()
         val stage = rememberBackdrop()

@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.PageDots
 import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.motion.arrival
@@ -261,7 +261,7 @@ private fun Actions(hero: HeroUi, actions: HomeActions, place: HeroPlace, modifi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlassCircleButton(
-            RemixIcon.Info,
+            VelvetGlyph.Info,
             stringResource(R.string.home_details),
             { place.openTitle(hero, actions) },
             place.stage,
@@ -271,7 +271,7 @@ private fun Actions(hero: HeroUi, actions: HomeActions, place: HeroPlace, modifi
         PlayPill(hero.resumeLabel ?: stringResource(R.string.home_play), play, Modifier.testTag("home:play"))
         actions.onToggleWatchlist?.let { toggle ->
             GlassCircleButton(
-                if (hero.onWatchlist) RemixIcon.Check else RemixIcon.Plus,
+                if (hero.onWatchlist) VelvetGlyph.Check else VelvetGlyph.Plus,
                 stringResource(
                     if (hero.onWatchlist) R.string.home_remove_from_watchlist else R.string.home_add_to_watchlist
                 ),

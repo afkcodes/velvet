@@ -90,9 +90,9 @@ private fun SheetRow(action: SheetAction, ruled: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * An action's glyph. Remix's line at rest, as the mock draws every row, even for an icon that is a fact elsewhere (Mark
- * watched's check is solid on a watched episode but a line here); the primary row (Play, a solid transport glyph) keeps
- * its fill.
+ * An action's glyph. The outline at rest, as the mock draws every row, even for an icon that is a fact elsewhere (Mark
+ * watched's check is solid on a watched episode but an outline here); the primary row (Play, a solid transport glyph)
+ * keeps its solid.
  */
 @Composable
 private fun RowGlyph(action: SheetAction) {

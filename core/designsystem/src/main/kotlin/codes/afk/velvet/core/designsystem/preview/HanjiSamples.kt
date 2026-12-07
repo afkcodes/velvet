@@ -43,7 +43,7 @@ import codes.afk.velvet.core.designsystem.hanji.TvCircleButton
 import codes.afk.velvet.core.designsystem.hanji.TvPaperChoiceCard
 import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.hanji.TvSegmentedChoice
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.StageTheme
@@ -80,9 +80,9 @@ internal fun HanjiPhoneSample(modifier: Modifier = Modifier) {
                     listOf("4K", "Dolby Vision", "Atmos").forEach { QualityTag(it, ink = VelvetTheme.colors.onScrim) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton("Play", {}, Modifier.weight(1f), ButtonKind.Primary, ButtonSize.Large, RemixIcon.Play)
-                    CircleButton(RemixIcon.Plus, "Add to My List", {}, diameter = 52.dp, glyph = 24.dp)
-                    CircleButton(RemixIcon.Info, "Details", {}, diameter = 52.dp, glyph = 24.dp)
+                    PillButton("Play", {}, Modifier.weight(1f), ButtonKind.Primary, ButtonSize.Large, VelvetGlyph.Play)
+                    CircleButton(VelvetGlyph.Plus, "Add to My List", {}, diameter = 52.dp, glyph = 24.dp)
+                    CircleButton(VelvetGlyph.Info, "Details", {}, diameter = 52.dp, glyph = 24.dp)
                 }
                 PageDots(5, position = { 2f }, Modifier.align(Alignment.CenterHorizontally))
             }
@@ -90,8 +90,8 @@ internal fun HanjiPhoneSample(modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionHeader("Continue watching", count = "4", action = "See all")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("Resume", {}, kind = ButtonKind.Primary, icon = RemixIcon.Play, value = "S1 · E4")
-                PillButton("Trailer", {}, icon = RemixIcon.Trailer)
+                PillButton("Resume", {}, kind = ButtonKind.Primary, icon = VelvetGlyph.Play, value = "S1 · E4")
+                PillButton("Trailer", {}, icon = VelvetGlyph.Trailer)
                 PillButton("Small", {}, size = ButtonSize.Small)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,10 +159,10 @@ internal fun HanjiTvSample(modifier: Modifier = Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TvPillButton("Play", {}, Modifier.testTag("button:play"), ButtonKind.Over, RemixIcon.Play)
-                    TvPillButton("Resume", {}, Modifier.testTag("button:resume"), ButtonKind.Primary, RemixIcon.Play, "S1 · E4")
-                    TvCircleButton(RemixIcon.Plus, "Add to My List", {}, Modifier.testTag("button:add"))
-                    TvCircleButton(RemixIcon.Pause, "Pause", {}, Modifier.testTag("button:pause"), diameter = 52.dp, glyph = 24.dp)
+                    TvPillButton("Play", {}, Modifier.testTag("button:play"), ButtonKind.Over, VelvetGlyph.Play)
+                    TvPillButton("Resume", {}, Modifier.testTag("button:resume"), ButtonKind.Primary, VelvetGlyph.Play, "S1 · E4")
+                    TvCircleButton(VelvetGlyph.Plus, "Add to My List", {}, Modifier.testTag("button:add"))
+                    TvCircleButton(VelvetGlyph.Pause, "Pause", {}, Modifier.testTag("button:pause"), diameter = 52.dp, glyph = 24.dp)
                 }
             }
         }
@@ -170,7 +170,7 @@ internal fun HanjiTvSample(modifier: Modifier = Modifier) {
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 SectionHeader("Episodes")
                 TvSegmentedChoice(Seasons, season, { season = it }, Modifier.testTag("seasons"))
-                TvPillButton("Settings", {}, Modifier.testTag("button:plain"), icon = RemixIcon.Settings)
+                TvPillButton("Settings", {}, Modifier.testTag("button:plain"), icon = VelvetGlyph.Settings)
             }
             TvSegmentedChoice(Resolutions, resolution, { resolution = it }, Modifier.testTag("resolutions"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -33,7 +33,7 @@ import codes.afk.velvet.core.designsystem.frost.StripUnderTopBar
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.frost.rememberStripShown
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
 import codes.afk.velvet.core.designsystem.phone.EmptyState
@@ -78,7 +78,7 @@ private const val HEADER_KEY = "header"
 @Composable
 internal fun SeeAllPhoneScreen(state: SeeAllUiState, actions: SeeAllActions, modifier: Modifier = Modifier) {
     CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         val grid = rememberLazyGridState()
         val page = rememberBackdrop()
         val stage = rememberBackdrop()
@@ -165,7 +165,7 @@ private fun MoreFailed(actions: SeeAllActions) {
     Box(Modifier.fillMaxWidth().padding(bottom = RowGap), contentAlignment = Alignment.Center) {
         GlassPillButton(
             stringResource(R.string.see_all_more_failed),
-            RemixIcon.Refresh,
+            VelvetGlyph.Refresh,
             actions::onRetry,
             null,
             Modifier.testTag("seeall:more"),
@@ -185,7 +185,7 @@ private fun Message(state: SeeAllUiState, actions: SeeAllActions, stage: Backdro
                 else -> R.string.see_all_empty_title to R.string.see_all_empty_body
             }
         EmptyState(
-            if (state.content == SeeAllContent.Failed) RemixIcon.Offline else RemixIcon.Movies,
+            if (state.content == SeeAllContent.Failed) VelvetGlyph.Offline else VelvetGlyph.Movies,
             stringResource(title),
             stringResource(body),
             stage,
@@ -194,7 +194,7 @@ private fun Message(state: SeeAllUiState, actions: SeeAllActions, stage: Backdro
             if (state.content == SeeAllContent.Failed) {
                 GlassPillButton(
                     stringResource(R.string.home_retry),
-                    RemixIcon.Refresh,
+                    VelvetGlyph.Refresh,
                     actions::onRetry,
                     stage,
                     Modifier.testTag("seeall:retry"),

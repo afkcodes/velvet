@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.frost.Backdrop
 import codes.afk.velvet.core.designsystem.frost.frostGlass
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.Css
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.motion.rememberEased
@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 
 /** One destination in a [TabBar]: its glyph, its name, and the tag tests find it by. */
-@Immutable public data class TabBarItem(val icon: RemixIcon, val label: String, val testTag: String)
+@Immutable public data class TabBarItem(val icon: VelvetGlyph, val label: String, val testTag: String)
 
 internal object TabBarSizes {
     // 52 and 44, not Uta's 48 and 40: the owner, 2026-11-23, "increase the height of the bottom nav a bit".
@@ -61,7 +61,7 @@ internal object TabBarSizes {
  * The phone's floating tab bar: a capsule of frost with a glyph for each page, and only the chosen one says its name.
  * It moves as Uta's does: one highlight travels between the tabs on `Feels.Snap`, x and width together; the chosen
  * tab's label opens on the same spring and the old one's closes, while the label's opacity goes over .22 s and the
- * glyph's ink over .25 s. The glyph goes from Remix's line to its fill on that same .25 s, a cross-fade, and fills
+ * glyph's ink over .25 s. The glyph goes from its outline to its solid on that same .25 s, a cross-fade, and fills
  * under the finger too (ADR 0015).
  *
  * **Only this bar re-lays out, and only while a choice lands**: what a finger can press follows a tab's width, so the
@@ -183,11 +183,11 @@ private fun TabItem(item: TabBarItem, selected: Boolean, open: () -> Float, onCl
 }
 
 /**
- * The glyph: Remix's line and fill, cross-faded by [fill], in the chrome's warm bone at the strength [ink] says. Both
- * read while drawing, with one colour filter made once.
+ * The glyph: its outline and its solid, cross-faded by [fill], in the chrome's warm bone at the strength [ink] says.
+ * Both read while drawing, with one colour filter made once.
  */
 @Composable
-private fun TabGlyph(icon: RemixIcon, ink: () -> Float, fill: () -> Float) {
+private fun TabGlyph(icon: VelvetGlyph, ink: () -> Float, fill: () -> Float) {
     val line = rememberVectorPainter(icon.restVector)
     val solid = rememberVectorPainter(icon.activeVector)
     val tint = remember { ColorFilter.tint(VelvetColors.chrome) }

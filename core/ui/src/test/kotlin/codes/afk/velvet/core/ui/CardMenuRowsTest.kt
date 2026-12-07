@@ -2,7 +2,7 @@ package codes.afk.velvet.core.ui
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CardMenu
 import codes.afk.velvet.core.model.ContentType
@@ -41,12 +41,12 @@ class CardMenuRowsTest {
         assertEquals(listOf(null, null, "E4", null, "Remove", null), rows.map { it.value })
         assertEquals(
             listOf(
-                RemixIcon.Play,
-                RemixIcon.Info,
-                RemixIcon.NextEpisode,
-                RemixIcon.Watched,
-                RemixIcon.Check,
-                RemixIcon.Close,
+                VelvetGlyph.Play,
+                VelvetGlyph.Info,
+                VelvetGlyph.NextEpisode,
+                VelvetGlyph.Watched,
+                VelvetGlyph.Check,
+                VelvetGlyph.Close,
             ),
             rows.map { it.icon },
         )
@@ -59,7 +59,7 @@ class CardMenuRowsTest {
         val rows = rows(CardMenuSamples.filmNotBegun)
 
         assertEquals(listOf("Play", "Go to Harbour Lights", "Mark watched", "Add to My List"), rows.map { it.label })
-        assertEquals(RemixIcon.Plus, rows.last().icon)
+        assertEquals(VelvetGlyph.Plus, rows.last().icon)
         assertEquals(listOf(true, false, false, false), rows.map { it.primary })
     }
 
@@ -69,7 +69,7 @@ class CardMenuRowsTest {
         val menu = CardMenu(film, listOf(CardAction.Resume(ContentType.Movie, "tt1"), CardAction.MarkUnwatched("tt1")))
 
         assertEquals(listOf("Resume", "Mark unwatched"), rows(menu).map { it.label })
-        assertEquals(RemixIcon.EyeOff, rows(menu).last().icon)
+        assertEquals(VelvetGlyph.EyeOff, rows(menu).last().icon)
     }
 
     @Test

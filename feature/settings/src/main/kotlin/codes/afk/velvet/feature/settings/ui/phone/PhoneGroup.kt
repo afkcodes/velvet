@@ -1,7 +1,7 @@
 package codes.afk.velvet.feature.settings.ui.phone
 
 import androidx.annotation.StringRes
-import codes.afk.velvet.core.designsystem.icon.RemixIcon
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.model.ResourceKind
 import codes.afk.velvet.feature.settings.AddonRow
@@ -52,9 +52,9 @@ internal fun phoneRowsOf(
                     null,
                     "",
                     onClick = actions::onAddAddon,
-                    icon = RemixIcon.Plus,
+                    icon = VelvetGlyph.Plus,
                 ) +
-                castKeyRow(state, texts, open, RemixIcon.Cast)
+                castKeyRow(state, texts, open, VelvetGlyph.Cast)
         PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
         PhoneGroup.Subtitles -> subtitleRows(state, actions, texts, open)
         PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
@@ -83,12 +83,12 @@ private fun AddonRow.toPhoneRow(texts: SettingsTexts, open: (Choice) -> Unit): S
 }
 
 /** What an add-on is for, as a glyph: streams, else catalogs and details, else subtitles. */
-private fun addonIcon(offers: List<ResourceKind>): RemixIcon =
+private fun addonIcon(offers: List<ResourceKind>): VelvetGlyph =
     when {
-        ResourceKind.Stream in offers -> RemixIcon.Addons
-        ResourceKind.Catalog in offers || ResourceKind.Meta in offers -> RemixIcon.Movies
-        ResourceKind.Subtitles in offers -> RemixIcon.Captions
-        else -> RemixIcon.Addons
+        ResourceKind.Stream in offers -> VelvetGlyph.Addons
+        ResourceKind.Catalog in offers || ResourceKind.Meta in offers -> VelvetGlyph.Movies
+        ResourceKind.Subtitles in offers -> VelvetGlyph.Captions
+        else -> VelvetGlyph.Addons
     }
 
 private fun playbackRows(
@@ -105,7 +105,7 @@ private fun playbackRows(
             null,
             playback.quality.label(texts),
             onClick = { open(Choice.Quality) },
-            icon = RemixIcon.Hd,
+            icon = VelvetGlyph.Hd,
         ),
         SettingsRow.Value(
             "audio-language",
@@ -113,11 +113,11 @@ private fun playbackRows(
             null,
             playback.audioLanguage.languageLabel(texts),
             onClick = { open(Choice.AudioLanguage) },
-            icon = RemixIcon.Audio,
+            icon = VelvetGlyph.Audio,
         ),
     ) +
         playbackSwitchRows(playback, actions, texts) +
-        stepDownRow(playback, texts, open, RemixIcon.Layers) +
+        stepDownRow(playback, texts, open, VelvetGlyph.Layers) +
         storageRows(state, actions, texts, open)
 }
 
@@ -133,7 +133,7 @@ private fun playbackSwitchRows(
             null,
             playback.askBeforeResuming,
             { actions.onPlaybackSwitch(PlaybackSwitch.AskBeforeResuming, it) },
-            icon = RemixIcon.Clock,
+            icon = VelvetGlyph.Clock,
         ),
         SettingsRow.Toggle(
             "frame-rate",
@@ -141,7 +141,7 @@ private fun playbackSwitchRows(
             texts.string(R.string.settings_frame_rate_detail),
             playback.matchFrameRate,
             { actions.onPlaybackSwitch(PlaybackSwitch.MatchFrameRate, it) },
-            icon = RemixIcon.Speed,
+            icon = VelvetGlyph.Speed,
         ),
         SettingsRow.Toggle(
             "intro-timings",
@@ -149,7 +149,7 @@ private fun playbackSwitchRows(
             texts.string(R.string.settings_intro_timings_detail),
             playback.findIntroTimings,
             { actions.onPlaybackSwitch(PlaybackSwitch.FindIntroTimings, it) },
-            icon = RemixIcon.Timer,
+            icon = VelvetGlyph.Timer,
         ),
     )
 
@@ -166,7 +166,7 @@ private fun subtitleRows(
             null,
             state.playback.subtitles.label(texts),
             onClick = { open(Choice.SubtitleMode) },
-            icon = RemixIcon.Captions,
+            icon = VelvetGlyph.Captions,
         ),
         SettingsRow.Value(
             "subtitle-language",
@@ -174,7 +174,7 @@ private fun subtitleRows(
             null,
             state.playback.subtitleLanguage.languageLabel(texts),
             onClick = { open(Choice.SubtitleLanguage) },
-            icon = RemixIcon.Language,
+            icon = VelvetGlyph.Language,
         ),
         actions.onOpenSubtitleStyle?.let { openStyle ->
             SettingsRow.Value(
@@ -183,7 +183,7 @@ private fun subtitleRows(
                 null,
                 styleSummary(state, texts),
                 onClick = openStyle,
-                icon = RemixIcon.Palette,
+                icon = VelvetGlyph.Palette,
             )
         },
     )
@@ -204,7 +204,7 @@ private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choic
             null,
             state.version,
             chevron = false,
-            icon = RemixIcon.Info,
+            icon = VelvetGlyph.Info,
         ),
         SettingsRow.Value(
             "licences",
@@ -212,6 +212,6 @@ private fun aboutRows(state: SettingsUiState, texts: SettingsTexts, open: (Choic
             null,
             "",
             onClick = { open(Choice.Licences) },
-            icon = RemixIcon.Shield,
+            icon = VelvetGlyph.Shield,
         ),
     )

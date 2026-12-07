@@ -61,7 +61,7 @@ internal fun HomeTvScreen(
     modifier: Modifier = Modifier,
     backdropBaker: BackdropBaker = BackdropBaker.Default,
 ) {
-    VelvetTheme(FormFactor.Tv, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Tv) {
         HomeTvContent(state, destinations, actions, onSelect, restoreKey, modifier, backdropBaker)
     }
 }

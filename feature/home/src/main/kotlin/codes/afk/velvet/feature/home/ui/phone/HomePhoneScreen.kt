@@ -49,7 +49,7 @@ private const val HERO_KEY = "hero"
 internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
     val arrived = rememberArrivedAfter(state.content is HomeContent.Loading)
     CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
-    VelvetTheme(FormFactor.Phone, VelvetTheme.focusStyle) {
+    VelvetTheme(FormFactor.Phone) {
         Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:home")) {
             // The still blocks stay under what took their place until it has faded in over them.
             if (state.content is HomeContent.Loading || rememberStillFading(arrived)) PhoneLoading(actions)

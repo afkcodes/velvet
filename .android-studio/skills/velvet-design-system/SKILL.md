@@ -1,6 +1,6 @@
 ---
 name: velvet-design-system
-description: Velvet's visual system, the video sibling of Uta (ADR 0015), for Jetpack Compose on TV and phone - Uta's Ink, Bone and chrome colour tokens, Figtree type laid out as CSS lays lines, Remix icons (line at rest, fill when active), frost glass on chrome and buttons (Backdrop, frostGlass, the status bar strip, the solid fallback below Android 12), the Home room, the floating phone tab bar and the TV top bar, TV focus by size and shadow (and the card focus styles), shapes, logos and contrast. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. The approved reference is the phone Home mock; measure against it, never eyeball.
+description: Velvet's visual system, the video sibling of Uta (ADR 0015), for Jetpack Compose on TV and phone - Uta's Ink, Bone and chrome colour tokens, Figtree type laid out as CSS lays lines, Hanji's icons (outline at rest, solid when active; ADR 0020), frost glass on chrome and buttons (Backdrop, frostGlass, the status bar strip, the solid fallback below Android 12), the Home room, the floating phone tab bar and the TV top bar, TV focus by size and shadow (and the card focus styles), shapes, logos and contrast. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. The approved reference is the phone Home mock; measure against it, never eyeball.
 ---
 
 # Velvet design system: Uta's video sibling
@@ -37,11 +37,17 @@ button 16 bold -0.01 em; tab label 13 medium; "See all" 14 medium fg3.
 
 ## Icons
 
-Remix Icon (Apache-2.0), one API: `VelvetIcon(icon: RemixIcon, contentDescription, modifier, active = false, tint)`.
-The **line** glyph at rest, the **fill** glyph when `active`: the current tab, a saved title, a control under the
-finger, TV focus. Transport glyphs (Play, Pause, seek) are always the fill. Search's fill is a blob, so active Search is
-Velvet's own `VelvetSearchBold`: `search-line`'s geometry, ring and handle 1.35 times as thick. A new icon is a new `RemixIcon` entry plus a run of `tools/generate-remix-icons.py`. Never Material
-Symbols, never Phosphor.
+Hanji's icons (ADR 0020; reshaped from Solar by 480 Design, CC BY 4.0, credited on the licences page), one API:
+`VelvetIcon(icon: VelvetGlyph, contentDescription, modifier, active = false, tint)`. Each `VelvetGlyph` is named by
+what it means in Velvet and drawn from one Hanji icon (`Search` is `minimalistic-magnifier`, `Home` is `home-2`; the
+mocks' `#o-…` and `#s-…` name them). Hanji's **outline** at rest, its **solid** when `active`: the current tab, a saved
+title, a control under the finger, TV focus. Play, Pause and the marks that state a fact (a rating's star, a ready
+release's bolt, a watched check) are always the solid; the 10-second jumps are the outline at rest, as the player mocks
+draw them. Hanji's solid magnifier is a filled disc, so the active Search is its outline drawn 1.35 times as thick
+(`activeIsBolder`). Lines are strokes with round caps and joins, as Hanji draws them. A new glyph is a new
+`VelvetGlyph` entry plus a run of `tools/generate-hanji-icons.py <hanji-web checkout>`, which reads the pinned commit;
+never hand-copy path data. Velvet's own marks (`VelvetMark`, the TMDB logo) are not glyphs. Never Material Symbols,
+Phosphor or Remix.
 
 ## Frost (`frost/`)
 
@@ -148,8 +154,8 @@ away. The TV keeps its side panels.
   (`videoFrame`); only the viewer's size scales them, Large keeping the file's own. Picture cues are the file's.
 - The preview (`.preview`): 16 in, 18 under the title, 196 tall, radius 16, a .5 dp white 12 % rim, the frame at
   brightness .8; the title watched last, else the bundled neutral frame.
-- Picture-in-picture: only the film and its subtitles, scaled with the window; its buttons are the transport's fill
-  glyphs in white, drawn once into bitmaps (`RemixIcon.toBitmap`).
+- Picture-in-picture: only the film and its subtitles, scaled with the window; its buttons are the transport's solid
+  glyphs in white, drawn once into bitmaps (`VelvetGlyph.toBitmap`, the very vector `VelvetIcon` draws).
 
 ## The Home room
 
