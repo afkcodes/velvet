@@ -32,7 +32,7 @@ public fun TvContinueCard(
         kind = CardKind.Wide,
         onLongClick = onLongClick,
         halo = rememberHaloArt(model.artwork),
-        label = { CardCaption(model.name, model.label) },
+        label = { CardCaption(model.name, model.label, card = this) },
     ) {
         StillProgress(model.fraction)
     }

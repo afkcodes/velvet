@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
 import codes.afk.velvet.core.designsystem.hanji.TvFocusCircle
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
@@ -88,7 +90,8 @@ public fun PhoneCastTile(member: CastMember, onClick: () -> Unit, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         PersonPhoto(member.photo, TilePhoto, arrives = true)
-        CastWords(member, tileWidth())
+        val colors = VelvetTheme.colors
+        CastWords(member, tileWidth(), remember(colors) { ColorProducer { colors.fg } })
     }
 }
 
@@ -101,12 +104,18 @@ public fun PhoneCastPlaceholder(modifier: Modifier = Modifier) {
     }
 }
 
-/** Someone in the cast on TV: the circle takes focus, grows and takes the accent's ring. OK calls [onClick]. */
+/**
+ * Someone in the cast on TV: the circle takes focus and grows, and the name under it turns the exact accent. OK calls
+ * [onClick].
+ */
 @Composable
 public fun TvCastTile(member: CastMember, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // The circle alone takes focus, so the page is asked to show the words under it too.
     val whole = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
+    val colors = VelvetTheme.colors
+    val progress = remember { TvFocusProgress() }
+    val name = remember(colors, progress) { progress.ink(colors.fg, colors.accent) }
     Column(
         modifier
             .width(TvTileWidth)
@@ -115,8 +124,8 @@ public fun TvCastTile(member: CastMember, onClick: () -> Unit, modifier: Modifie
             .semantics { contentDescription = member.spoken },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TvFocusCircle(onClick) { PersonPhoto(member.photo, TvTilePhoto) }
-        CastWords(member, TvTileWidth, Modifier.clearAndSetSemantics {})
+        TvFocusCircle(onClick, progress = progress) { PersonPhoto(member.photo, TvTilePhoto) }
+        CastWords(member, TvTileWidth, name, Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -128,12 +137,12 @@ private val CastMember.spoken: String
     get() = listOfNotNull(name, character).joinToString(", ")
 
 /**
- * The name, then the character in the quiet ink, in [WORD_LINES] lines whatever they need: a long name leaves the
- * character less, and every tile of a row is as tall as the next. No line breaks inside a word: one too long for a line
- * of [width] ends with an ellipsis ([wholeWords]).
+ * The name in [name], then the character in the quiet ink, in [WORD_LINES] lines whatever they need: a long name leaves
+ * the character less, and every tile of a row is as tall as the next. No line breaks inside a word: one too long for a
+ * line of [width] ends with an ellipsis ([wholeWords]).
  */
 @Composable
-private fun CastWords(member: CastMember, width: Dp, modifier: Modifier = Modifier) {
+private fun CastWords(member: CastMember, width: Dp, name: ColorProducer, modifier: Modifier = Modifier) {
     val type = VelvetTheme.type
     val colors = VelvetTheme.colors
     val measurer = rememberTextMeasurer()
@@ -157,7 +166,7 @@ private fun CastWords(member: CastMember, width: Dp, modifier: Modifier = Modifi
         words,
         modifier.padding(top = WordsTop).fillMaxWidth(),
         style = style,
-        color = { colors.fg },
+        color = name,
         minLines = WORD_LINES,
         maxLines = WORD_LINES,
         overflow = TextOverflow.Ellipsis,

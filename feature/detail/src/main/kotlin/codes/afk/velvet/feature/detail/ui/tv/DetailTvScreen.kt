@@ -65,11 +65,11 @@ private enum class Panel {
 /**
  * A title's page on TV, the TV series mock (`tv-series`): the picture at the top right, fading into the page, under the
  * words and the buttons (Sources before Play; focus starts on Play), then the episodes of a series, the cast and more
- * of the genre, in a column that scrolls as focus moves down. What has focus takes the accent's ring and the colour of
- * the title's picture. Sources and "⋯" open a panel from the right; Back closes it and focus returns to the button that
- * opened it. [openSources] opens the sources at once (the player's "Choose another"). The picture and its shades are
- * baked into one picture off the main thread, on [baker]. The title's colour is taken from its picture off the main
- * thread, unless it is known already ([tint]: a preview's, a screenshot's).
+ * of the genre, in a column that scrolls as focus moves down. A focused control fills with the exact accent under a
+ * glow of the colour of the title's picture. Sources and "⋯" open a panel from the right; Back closes it and focus
+ * returns to the button that opened it. [openSources] opens the sources at once (the player's "Choose another"). The
+ * picture and its shades are baked into one picture off the main thread, on [baker]. The title's colour is taken from
+ * its picture off the main thread, unless it is known already ([tint]: a preview's, a screenshot's).
  */
 @Composable
 internal fun DetailTvScreen(

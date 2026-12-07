@@ -60,7 +60,9 @@ class TvCardsScreenshotTest : TvScreenshotTest() {
         capture("tv-cards-wide-focused")
     }
 
-    /** Part way into focus: the card growing, its ring coming in, its light starting (no glint since ADR 0020). */
+    /**
+     * Part way into focus: the card growing, its light starting (no glint since ADR 0020, no ring since 2026-12-07).
+     */
     @Test
     fun midArrival() {
         show()

@@ -93,6 +93,28 @@ class ColorSchemeTest {
         }
     }
 
+    /**
+     * The words on the TV focus's solid accent (ADR 0020, amended 2026-12-07): white wherever white reaches 3:1 on the
+     * accent, else the near-black ink. On the dark papers' bright stops only Scarlet (3.07:1) and Iris (3.36:1) are
+     * white; on Paper's deep stops every accent is (Amber, the least, 4.69:1).
+     */
+    @Test
+    fun theLabelOnAFocusedControlsAccentIsWhereverWhiteReadsAndTheNearBlackInkElsewhere() {
+        val white = setOf(Accent.Scarlet, Accent.Iris)
+        Paper.entries.forEach { paper ->
+            Accent.entries.forEach { accent ->
+                val scheme = VelvetColorScheme.of(paper, accent)
+                val expected = if (paper == Paper.Paper || accent in white) "#ffffff" else "#0b0a09"
+                assertEquals("$accent on $paper", expected, hex(scheme.onAccentFocus))
+                assertAtLeast(
+                    "$accent on $paper: the focus's label on its accent",
+                    3.0,
+                    ColorMath.contrast(scheme.onAccentFocus.toArgb(), scheme.accent.toArgb()),
+                )
+            }
+        }
+    }
+
     @Test
     fun secondaryWordsReadOnEverySurfaceAndTheFocusSurfaceKeepsTheInkReadable() {
         everyScheme { scheme, name ->

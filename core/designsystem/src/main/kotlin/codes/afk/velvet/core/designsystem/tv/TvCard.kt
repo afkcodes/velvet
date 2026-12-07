@@ -26,6 +26,7 @@ import codes.afk.velvet.core.designsystem.focus.CardSlot
 import codes.afk.velvet.core.designsystem.focus.HaloArt
 import codes.afk.velvet.core.designsystem.focus.LocalCardPlace
 import codes.afk.velvet.core.designsystem.focus.ReportFocus
+import codes.afk.velvet.core.designsystem.focus.TvCardScope
 import codes.afk.velvet.core.designsystem.focus.rememberCardFocus
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -41,8 +42,9 @@ public val CardKind.tvWidth: Dp
 /**
  * The base focusable card on TV: [artwork] in a rounded card of a [kind] (2:3 poster or 16:9), with [content] drawn
  * over it (progress, a badge) and an optional [label] below. Focus, click and [onLongClick] come from tv-material;
- * focus looks as ADR 0020 has it, the one treatment for every card: the card grows to 1.08, its art takes a 3 dp ring
- * in the accent, and its own picture glows behind it (the Projector light). Nothing on the screen dims.
+ * focus looks as ADR 0020 has it (amended 2026-12-07), the one treatment for every card: the card grows to 1.08, its
+ * own picture glows behind it (the Projector light) and its name turns the exact accent, with no ring. Nothing on the
+ * screen dims. The [label] draws the name in [TvCardScope.nameInk], which is read while drawing.
  *
  * Inside a `TvCardRow` the card knows its place in the row, which glides to it; the caller says nothing about it. Rows
  * leave room enough for the light around their cards. [contentDescription] is what a screen reader says. [artwork] in
@@ -58,7 +60,7 @@ public fun TvCard(
     kind: CardKind = CardKind.Poster,
     onLongClick: (() -> Unit)? = null,
     halo: HaloArt? = null,
-    label: (@Composable () -> Unit)? = null,
+    label: (@Composable TvCardScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -66,7 +68,7 @@ public fun TvCard(
     val focused = interactions.collectIsFocusedAsState()
     val slot = remember(place, focused) { CardSlot(place, focused) }
     ReportFocus(slot)
-    val focus = rememberCardFocus(kind, VelvetShapes.artRadius, artwork, halo, slot)
+    val focus = rememberCardFocus(kind, artwork, halo, slot)
     Box(modifier.then(focus.lift).width(kind.tvWidth)) {
         Column(focus.card) {
             Box(
@@ -84,7 +86,7 @@ public fun TvCard(
                 )
                 content()
             }
-            label?.invoke()
+            label?.invoke(focus)
         }
         TvFocusTarget(
             onClick = onClick,

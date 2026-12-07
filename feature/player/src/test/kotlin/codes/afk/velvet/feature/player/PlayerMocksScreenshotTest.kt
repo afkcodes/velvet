@@ -5,7 +5,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PhoneLandscapeScreenshotTest
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
@@ -37,22 +36,26 @@ class PlayerTvMocksTest : TvScreenshotTest() {
             VelvetTheme(FormFactor.Tv) { PlayerTvScreen(MockSamples.tv, MockSamples.tvLive(card), NoActions) }
         }
         compose.waitForIdle()
+        val unlit = underSources()
         compose.onNodeWithTag("player:open-sources").requestFocus()
         compose.waitForIdle()
-        waitForTheTitlesColour()
+        waitForTheTitlesGlow(unlit)
+    }
+
+    /** The colour [UNDER_PX] under the Sources pill, past where its focus grows it: its glow's, once it glows. */
+    private fun underSources(): Color {
+        val sources = compose.onNodeWithTag("player:open-sources").fetchSemanticsNode().boundsInRoot
+        val foot = sources.bottom + sources.height * FOCUS_GROWTH + UNDER_PX
+        return pixels().color(sources.center.x.toInt(), foot.toInt())
     }
 
     /**
-     * The title's colour is taken from its picture off the main thread: the focused Sources fills with it once it is
-     * known, until then with the lighter surface. Waits for it, so every capture shows the focus the mock does.
+     * The title's colour is taken from its picture off the main thread: the focused Sources (always the exact accent)
+     * glows with it once it is known, and not before. Waits for the glow, so every capture shows the focus the mock
+     * does.
      */
-    private fun waitForTheTitlesColour() {
-        val plain = VelvetColorScheme.Default.focusSurface
-        compose.waitUntil(TINT_WAIT_MS) {
-            val sources = compose.onNodeWithTag("player:open-sources").fetchSemanticsNode().boundsInRoot
-            val fill = pixels().color((sources.left + FILL_INSET_PX).toInt(), sources.center.y.toInt())
-            !fill.isCloseTo(plain)
-        }
+    private fun waitForTheTitlesGlow(unlit: Color) {
+        compose.waitUntil(TINT_WAIT_MS) { !underSources().isCloseTo(unlit) }
     }
 
     private fun Color.isCloseTo(other: Color): Boolean =
@@ -61,8 +64,11 @@ class PlayerTvMocksTest : TvScreenshotTest() {
     private companion object {
         const val TINT_WAIT_MS = 5_000L
 
-        /** Inside the pill, left of its glyph: 10 dp at 2x. */
-        const val FILL_INSET_PX = 20f
+        /** A focused button grows 1.06 about its middle: 3 % of its height past each edge. */
+        const val FOCUS_GROWTH = .03f
+
+        /** 4 dp at 2x. */
+        const val UNDER_PX = 8f
         const val CLOSE = .02f
     }
 

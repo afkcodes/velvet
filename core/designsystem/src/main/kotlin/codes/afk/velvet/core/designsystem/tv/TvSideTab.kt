@@ -10,8 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorProducer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -28,9 +26,10 @@ private val TabPadding = 14.dp
 /**
  * One of a page's sections in the list down its side (TV Settings: Add-ons, Playback, Subtitles, Appearance, About;
  * `.ta-side a`): a pill 40 dp tall with its [text]. The [chosen] one is the accent's soft tint with its words in the
- * accent's `-text` ink; the others' words are dim. Focus is the one TV focus where there is no picture: it grows and
- * takes the accent's ring, on the lighter surface, its words in the ink; the chosen one keeps its tint. OK calls
- * [onClick]. Moving focus recomposes nothing: the fill, ring and words' ink are read while drawing.
+ * accent's `-text` ink; the others' words are dim. Focus is the one TV focus for a control (ADR 0020, amended
+ * 2026-12-07): it grows and fills with the exact accent, its words in the scheme's `onAccentFocus`; the chosen one
+ * keeps its tint while focus is elsewhere. OK calls [onClick]. Moving focus recomposes nothing: the fill and the words'
+ * ink are read while drawing.
  */
 @Composable
 public fun TvSideTab(text: String, chosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -39,8 +38,7 @@ public fun TvSideTab(text: String, chosen: Boolean, onClick: () -> Unit, modifie
     val look = remember(colors, chosen) { sideTabLook(colors, chosen) }
     val ink =
         remember(colors, chosen, progress) {
-            if (chosen) ColorProducer { colors.accentText }
-            else ColorProducer { lerp(colors.fgDim, colors.fg, progress.value.coerceIn(0f, 1f)) }
+            progress.ink(if (chosen) colors.accentText else colors.fgDim, colors.onAccentFocus)
         }
     TvFocusSurface(
         onClick = onClick,
@@ -58,7 +56,6 @@ private fun sideTabLook(colors: VelvetColorScheme, chosen: Boolean): FocusLook =
     FocusLook(
         rest = if (chosen) colors.accentSoft else Color.Transparent,
         restLine = Color.Transparent,
-        plain = if (chosen) colors.accentSoft else colors.focusSurface,
-        ring = colors.accent,
+        focused = colors.accent,
         tint = null,
     )

@@ -27,10 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.RowGlyph
 import codes.afk.velvet.core.designsystem.hanji.SectionHeader
 import codes.afk.velvet.core.designsystem.hanji.TvPillButton
+import codes.afk.velvet.core.designsystem.hanji.TvRowInks
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.EmptyState
 import codes.afk.velvet.core.designsystem.phone.Placeholder
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
@@ -61,7 +62,7 @@ private val RingRoom = 4.dp
 private val Bleed = RowInset + RingRoom
 private val RowVertical = 11.dp
 private val RowGap = 12.dp
-private val RowGlyph = 18.dp
+private val RecentGlyph = 18.dp
 
 /** Room for a poster's growth and shadow above and below its row. */
 private val PosterRoom = 16.dp
@@ -220,32 +221,31 @@ private fun LazyListScope.recents(recent: ImmutableList<String>, actions: Search
             onClick = { actions.onRecent(text) },
             modifier = Modifier.fillMaxWidth().testTag("search:recent:$text"),
             onLongClick = { actions.onForgetRecent(text) },
-        ) {
-            RecentRow(text)
+        ) { inks ->
+            RecentRow(text, inks)
         }
     }
     item(key = "clear-recent", contentType = "clear") {
-        val colors = VelvetTheme.colors
-        TvListRow(onClick = actions::onClearRecent, Modifier.testTag("search:clear-recent")) {
+        TvListRow(onClick = actions::onClearRecent, Modifier.testTag("search:clear-recent")) { inks ->
             BasicText(
                 stringResource(R.string.search_clear_recent),
                 Modifier.padding(horizontal = RowInset, vertical = RowVertical),
                 style = VelvetTheme.type.rowTitle,
-                color = { colors.fgDim },
+                color = inks.dim,
             )
         }
     }
 }
 
 @Composable
-private fun RecentRow(text: String) {
+private fun RecentRow(text: String, inks: TvRowInks) {
     val colors = VelvetTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(horizontal = RowInset, vertical = RowVertical),
         horizontalArrangement = Arrangement.spacedBy(RowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(VelvetGlyph.Clock, null, Modifier.size(RowGlyph), tint = colors.fgDim)
-        BasicText(text, style = VelvetTheme.type.rowTitle, color = { colors.fg }, maxLines = 1)
+        RowGlyph(VelvetGlyph.Clock, colors.fgDim, inks, Modifier.size(RecentGlyph))
+        BasicText(text, style = VelvetTheme.type.rowTitle, color = inks.fg, maxLines = 1)
     }
 }

@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +26,7 @@ import codes.afk.velvet.feature.player.preview.NoActions
 import codes.afk.velvet.feature.player.preview.PlayerSamples
 import codes.afk.velvet.feature.player.preview.PreviewLive
 import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -32,7 +35,9 @@ import org.robolectric.annotation.Config
  * The TV player's controls over the brightest film there is, a frame of pure white, on Android 9 (the Sony Bravia and
  * Fire OS): every word on a control reads at WCAG AA (4.5:1) and every glyph at 3:1, against what is actually drawn
  * under it. Each control carries its own dark (ADR 0020): the buttons' fill, the times' and the chapter's pills. The
- * title has no box, only the soft shadow under its letters, which darkens the white beside them.
+ * focused one (Play, as the controls come up) is the exact accent with its words and glyph in the scheme's
+ * `onAccentFocus` (ADR 0020, amended 2026-12-07); it still stands out of the white. The title has no box, only the soft
+ * shadow under its letters, which darkens the white beside them.
  */
 @Config(sdk = [28])
 class PlayerTvOverWhiteTest : TvScreenshotTest() {
@@ -50,20 +55,34 @@ class PlayerTvOverWhiteTest : TvScreenshotTest() {
     /** A button's fill: inside its shape, left of its glyph, at its middle. */
     private fun Pixels.fillOf(tag: String): Color = bounds(tag).let { at(it.left + FILL_INSET, it.middle) }
 
+    /** A button's words and glyph: over the film at rest, the label's ink on the accent while it has focus. */
+    private fun inkOf(tag: String): Color {
+        val focused =
+            compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) {
+                false
+            }
+        return if (focused) VelvetColorScheme.Default.onAccentFocus else Ink
+    }
+
     @Test
     fun theButtonsWordsAndGlyphsReadOnTheirOwnFill() {
         show(PlayerSamples.withChapters)
         val screen = pixels()
-        for (tag in Labelled) assertContrast(BODY, Ink, screen.fillOf(tag), "$tag's words")
-        for (tag in Glyphs) assertContrast(LARGE, Ink, screen.fillOf(tag), "$tag's glyph")
-        // And each button stands out of the white beside it.
-        val play = bounds("player:play-pause")
-        assertContrast(LARGE, screen.fillOf("player:play-pause"), Color.White, "Play against the white")
+        for (tag in Labelled) assertContrast(BODY, inkOf(tag), screen.fillOf(tag), "$tag's words")
+        for (tag in Glyphs) assertContrast(LARGE, inkOf(tag), screen.fillOf(tag), "$tag's glyph")
+        // A button at rest carries its own dark and stands out of the white beside it; the focused one is the accent.
+        val back = bounds("player:seek-back")
+        assertContrast(LARGE, screen.fillOf("player:seek-back"), Color.White, "a button at rest against the white")
         assertContrast(
             LARGE,
-            screen.fillOf("player:play-pause"),
-            screen.at(play.right + EDGE_GAP, play.middle),
-            "Play against what is beside it",
+            screen.fillOf("player:seek-back"),
+            screen.at(back.left - EDGE_GAP, back.middle),
+            "a button at rest against what is beside it",
+        )
+        assertEquals(
+            "Play, focused",
+            VelvetColorScheme.Default.accent.toArgb(),
+            screen.fillOf("player:play-pause").toArgb(),
         )
     }
 

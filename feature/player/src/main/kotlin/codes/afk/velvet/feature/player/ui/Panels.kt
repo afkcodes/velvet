@@ -34,8 +34,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.hanji.RowGlyph
+import codes.afk.velvet.core.designsystem.hanji.TvRowInks
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
@@ -150,7 +151,9 @@ private fun PanelList(
             items(rows.size, key = { rows[it].key }, contentType = { "row" }) { index ->
                 val row = rows[index]
                 val focus = if (index == selected) Modifier.focusRequester(firstFocus) else Modifier
-                TvListRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
+                TvListRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { inks ->
+                    RowContent(row, inks)
+                }
             }
             footer()
         }
@@ -165,7 +168,7 @@ internal fun PanelTitle(title: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RowContent(row: PanelRow) {
+private fun RowContent(row: PanelRow, inks: TvRowInks) {
     val type = VelvetTheme.type
     val colors = VelvetTheme.colors
     Row(
@@ -180,13 +183,13 @@ private fun RowContent(row: PanelRow) {
             row.label,
             Modifier.weight(1f),
             style = type.rowTitle,
-            color = { if (row.selected) colors.fg else colors.fgDim },
+            color = if (row.selected) inks.fg else inks.dim,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        row.value?.let { BasicText(it, style = type.mono, color = { colors.fgDim }, maxLines = 1) }
+        row.value?.let { BasicText(it, style = type.mono, color = inks.dim, maxLines = 1) }
         if (row.selected) {
-            VelvetIcon(VelvetGlyph.Check, contentDescription = null, Modifier.size(CheckSize), tint = colors.accent)
+            RowGlyph(VelvetGlyph.Check, colors.accent, inks, Modifier.size(CheckSize))
         } else {
             Box(Modifier.size(CheckSize))
         }

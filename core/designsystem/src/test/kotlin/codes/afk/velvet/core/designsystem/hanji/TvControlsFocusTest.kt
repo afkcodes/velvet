@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -40,8 +41,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The one TV focus on Hanji's controls (ADR 0020), measured on the screen: a focused button grows to 1.06, takes the
- * accent's ring, and fills with its title's colour, or with the lighter surface where it has none; moving focus
+ * The one TV focus on Hanji's controls (ADR 0020, amended 2026-12-07), measured on the screen: a focused button grows
+ * to 1.06 and fills with the exact accent, with no ring, its words in the scheme's `onAccentFocus`; its title's colour
+ * glows behind it once known; a focused segment fills with the accent while the chosen one keeps its tint; moving focus
  * recomposes nothing; the accent picker is a D-pad grid and the segments a D-pad row.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -82,32 +84,97 @@ class TvControlsFocusTest : TvScreenshotTest() {
         return pixels().color(x - (width * scale / 2f).toInt() + dx, y)
     }
 
-    @Test
-    fun aFocusedButtonFillsWithItsTitlesColourInsideTheAccentsRing() {
-        show { Buttons(TitleTint.of(RUST)) }
-        focus("play")
-        assertClose("the fill", RUST, colorBesideLeftEdge("play", dx = 10))
-        assertClose("the ring", VelvetColorScheme.Default.accent, colorBesideLeftEdge("play", dx = -2))
+    /** The colour [dy] pixels under the bottom edge of [tag]'s grown bounds, on its middle line. */
+    private fun colorUnder(tag: String, dy: Int, scale: Float = 1.06f): Color {
+        val node = compose.onNodeWithTag(tag)
+        val (x, y) = node.centerPx()
+        val height = node.fetchSemanticsNode().size.height
+        return pixels().color(x, y + (height * scale / 2f).toInt() + dy)
+    }
+
+    /**
+     * How many pixels inside [tag] (away from its rounded ends) are within a small step of [ink]: its words' pixels.
+     */
+    private fun inkPixels(tag: String, ink: Color): Int {
+        val bounds = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val screen = pixels()
+        val inset = bounds.height / 2f
+        var count = 0
+        for (x in (bounds.left + inset).toInt() until (bounds.right - inset).toInt()) {
+            for (y in (bounds.top + 4).toInt() until (bounds.bottom - 4).toInt()) {
+                if (distance(ink, screen.color(x, y)) < INK_SLACK) count++
+            }
+        }
+        return count
     }
 
     @Test
-    fun withNoTitleColourFocusIsTheLighterSurfaceInsideTheRing() {
+    fun aFocusedButtonFillsWithTheExactAccentAndTakesNoRing() {
+        show { Buttons(TitleTint.of(RUST)) }
+        focus("play")
+        val accent = VelvetColorScheme.Default.accent
+        assertEquals("the fill is the accent itself", accent.toArgb(), colorBesideLeftEdge("play", dx = 10).toArgb())
+        assertTrue("no ring outside it", distance(accent, colorBesideLeftEdge("play", dx = -2)) > COLOR_SLACK)
+    }
+
+    @Test
+    fun withNoTitleColourTheFillIsStillTheExactAccent() {
         show(Paper.Paper, Accent.Azure) { Buttons(tint = null) }
         focus("play")
         val scheme = VelvetColorScheme.of(Paper.Paper, Accent.Azure)
-        assertClose("the fill", scheme.focusSurface, colorBesideLeftEdge("play", dx = 10))
-        assertClose("the ring", scheme.accent, colorBesideLeftEdge("play", dx = -2))
+        assertEquals(scheme.accent.toArgb(), colorBesideLeftEdge("play", dx = 10).toArgb())
     }
 
     @Test
-    fun aTitleWhoseColourIsNotKnownYetFallsBackThenTakesItWhenItArrives() {
+    fun theTitlesColourGlowsBehindTheFocusedButtonOnceItIsKnown() {
         val tint = TitleTint.of(Color.Unspecified)
         show { Buttons(tint) }
         focus("play")
-        assertClose("before", VelvetColorScheme.Default.focusSurface, colorBesideLeftEdge("play", dx = 10))
+        val ground = VelvetColorScheme.Default.bg
+        assertClose("no glow on Ink before the colour is known", ground, colorUnder("play", dy = 8))
+        assertEquals(VelvetColorScheme.Default.accent.toArgb(), colorBesideLeftEdge("play", dx = 10).toArgb())
         compose.runOnIdle { tint.color = RUST }
         compose.waitForIdle()
-        assertClose("after", RUST, colorBesideLeftEdge("play", dx = 10))
+        val glow = colorUnder("play", dy = 8)
+        assertTrue(
+            "the title's colour glows under it: $glow",
+            glow.red > glow.green + COLOR_SLACK && glow.red > ground.red,
+        )
+        assertEquals(
+            "the fill stays the accent",
+            VelvetColorScheme.Default.accent.toArgb(),
+            colorBesideLeftEdge("play", dx = 10).toArgb(),
+        )
+    }
+
+    @Test
+    fun theLabelOnScarletIsWhite() {
+        show(accent = Accent.Scarlet) { Buttons(tint = null) }
+        focus("play")
+        assertEquals(Color.White, VelvetColorScheme.Default.onAccentFocus)
+        assertTrue("white words on Scarlet", inkPixels("play", Color.White) > WORD_PIXELS)
+    }
+
+    @Test
+    fun theLabelOnAzureIsTheNearBlackInk() {
+        show(accent = Accent.Azure) { Buttons(tint = null) }
+        focus("play")
+        val azure = VelvetColorScheme.of(Paper.Ink, Accent.Azure)
+        assertTrue("near-black words on Azure", inkPixels("play", azure.onAccentFocus) > WORD_PIXELS)
+        assertEquals("and none white", 0, inkPixels("play", Color.White))
+    }
+
+    @Test
+    fun aFocusedSegmentFillsWithTheAccentAndTheChosenOneKeepsItsTint() {
+        show { TvSegmentedChoice(persistentListOf("All", "4K", "1080p"), 0, { chosen += it }) }
+        // Focus coming into the segments lands on the chosen one; two presses take it to the last.
+        focus("segment:2")
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        compose.onNodeWithTag("segment:2").assertIsFocused()
+        val scheme = VelvetColorScheme.Default
+        assertEquals("focused", scheme.accent.toArgb(), colorBesideLeftEdge("segment:2", dx = 8).toArgb())
+        assertClose("chosen", scheme.accentSoft, colorBesideLeftEdge("segment:0", dx = 8, scale = 1f))
     }
 
     @Test
@@ -133,7 +200,7 @@ class TvControlsFocusTest : TvScreenshotTest() {
                     val progress = remember { TvFocusProgress() }
                     TvFocusSurface(
                         onClick = {},
-                        look = plainLook(VelvetColorScheme.Default, Color.Transparent, 12.dp),
+                        look = raisedLook(VelvetColorScheme.Default, Color.Transparent, 12.dp),
                         progress = progress,
                         modifier = Modifier.size(80.dp).testTag("control:$index"),
                     ) {
@@ -193,14 +260,21 @@ class TvControlsFocusTest : TvScreenshotTest() {
         compose.onNodeWithTag("segment:1").assertIsFocused()
     }
 
+    private fun distance(expected: Color, actual: Color): Float =
+        maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
+
     private fun assertClose(message: String, expected: Color, actual: Color) {
-        val distance =
-            maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
-        assertTrue("$message: expected $expected, was $actual", distance < COLOR_SLACK)
+        assertTrue("$message: expected $expected, was $actual", distance(expected, actual) < COLOR_SLACK)
     }
 
     private companion object {
         val RUST = Color(0xFF9E482E)
         const val COLOR_SLACK = 0.05f
+
+        /** A word's pixels are its ink to within this, past its anti-aliased edges. */
+        const val INK_SLACK = 0.08f
+
+        /** "Play" at 2x draws a few hundred pixels of solid ink; a few dozen is a clear yes. */
+        const val WORD_PIXELS = 40
     }
 }

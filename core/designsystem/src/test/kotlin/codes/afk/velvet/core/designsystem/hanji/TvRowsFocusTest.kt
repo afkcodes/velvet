@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -37,29 +37,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A row of a TV panel in the one focus (the TV sources mock's `.tv-row-focus`): it does not grow, it takes the accent's
- * ring and its title's colour mixed 45 % into the panel's surface, its words turning white; with no title's colour, the
- * lighter surface. Moving focus between rows recomposes nothing.
+ * A row of a TV panel in the one focus (ADR 0020, amended 2026-12-07), with no ring: a row of words does not grow and
+ * fills with the exact accent, its words turning to the scheme's `onAccentFocus`, whether its title has a colour or
+ * not; a row of rich content rises a little onto the lighter surface and its main words turn the exact accent. Moving
+ * focus between rows recomposes nothing.
  */
 @OptIn(ExperimentalTestApi::class)
 class TvRowsFocusTest : TvScreenshotTest() {
     private var rowCompositions = 0
     private val inks = mutableListOf<TvRowInks>()
 
-    private fun show(tint: TitleTint?) {
+    private fun show(tint: TitleTint?, focus: TvRowFocus = TvRowFocus.Fill, accent: Accent = Accent.Scarlet) {
         compose.setContent {
-            PaperSurface(FormFactor.Tv, Paper.Ink, Accent.Scarlet) {
-                ProvideTitleTint(tint) { Rows() }
+            PaperSurface(FormFactor.Tv, Paper.Ink, accent) {
+                ProvideTitleTint(tint) { Rows(focus) }
             }
         }
         compose.waitForIdle()
     }
 
     @Composable
-    private fun Rows() {
+    private fun Rows(focus: TvRowFocus) {
         Column(Modifier.padding(48.dp).width(400.dp)) {
             repeat(3) { index ->
-                TvFocusRow({}, Modifier.fillMaxWidth().testTag("row:$index")) { rowInks ->
+                TvFocusRow({}, Modifier.fillMaxWidth().testTag("row:$index"), focus = focus) { rowInks ->
                     SideEffect {
                         rowCompositions++
                         inks += rowInks
@@ -84,22 +85,36 @@ class TvRowsFocusTest : TvScreenshotTest() {
     }
 
     @Test
-    fun aFocusedRowTakesItsTitlesColourMixedIntoTheSurfaceInsideTheAccentsRing() {
+    fun aFocusedRowOfWordsFillsWithTheExactAccentAndTakesNoRing() {
         show(TitleTint.of(BROWN))
         focus("row:0")
         val scheme = VelvetColorScheme.Default
-        assertClose("the fill", lerp(scheme.surface2, BROWN, .45f), colorInside("row:0", dx = 10))
-        assertClose("the ring", scheme.accent, colorInside("row:0", dx = -2))
-        assertEquals("its words are white", Color.White, inks.first().fg())
+        assertEquals("the fill is the accent itself", scheme.accent.toArgb(), colorInside("row:0", dx = 10).toArgb())
+        assertTrue("no ring outside it", distance(scheme.accent, colorInside("row:0", dx = -2)) > COLOR_SLACK)
+        assertEquals("its words are white on Scarlet", Color.White, inks.first().fg())
+        assertEquals("its quieter words at 80 %", Color.White.copy(alpha = .8f), inks.first().dim())
+        assertEquals("and a row at rest keeps the ink", scheme.fg, inks[1].fg())
     }
 
     @Test
-    fun withNoTitleColourARowLiesOnTheLighterSurfaceAndKeepsItsWords() {
-        show(tint = null)
+    fun withNoTitleColourARowOfWordsStillFillsWithTheAccentAndItsWordsTakeTheLabelsInk() {
+        show(tint = null, accent = Accent.Azure)
+        focus("row:0")
+        val scheme = VelvetColorScheme.of(Paper.Ink, Accent.Azure)
+        assertEquals(scheme.accent.toArgb(), colorInside("row:0", dx = 10).toArgb())
+        assertEquals("the near-black ink on Azure", scheme.onAccentFocus, inks.first().fg())
+    }
+
+    @Test
+    fun aFocusedRowOfRichContentRisesOntoTheLighterSurfaceAndItsMainWordsTurnTheExactAccent() {
+        show(TitleTint.of(BROWN), TvRowFocus.Raise)
         focus("row:0")
         val scheme = VelvetColorScheme.Default
-        assertClose("the fill", scheme.focusSurface, colorInside("row:0", dx = 10))
-        assertEquals(scheme.fg, inks.first().fg())
+        // A row grown 1.02 about its middle reaches 4 dp (8 px at 2x) past its left edge.
+        assertClose("the fill", scheme.focusSurface, colorInside("row:0", dx = 2))
+        assertClose("grown past its edge", scheme.focusSurface, colorInside("row:0", dx = -4))
+        assertEquals("its main words in the accent", scheme.accent, inks.first().fg())
+        assertEquals("the rest keep their ink", scheme.fgDim, inks.first().dim())
     }
 
     @Test
@@ -115,10 +130,11 @@ class TvRowsFocusTest : TvScreenshotTest() {
         assertEquals("and never again", before, rowCompositions)
     }
 
+    private fun distance(expected: Color, actual: Color): Float =
+        maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
+
     private fun assertClose(message: String, expected: Color, actual: Color) {
-        val distance =
-            maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
-        assertTrue("$message: expected $expected, was $actual", distance < COLOR_SLACK)
+        assertTrue("$message: expected $expected, was $actual", distance(expected, actual) < COLOR_SLACK)
     }
 
     private companion object {
