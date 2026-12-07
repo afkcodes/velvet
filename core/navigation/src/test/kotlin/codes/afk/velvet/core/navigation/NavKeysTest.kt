@@ -37,6 +37,7 @@ class NavKeysTest {
             AddonPage(addon = "9f86d081884c7d65"),
             SubtitleStylePage,
             AppearancePage,
+            AddonsPage,
             Player(type = "movie", videoId = "tt0111161", title = "The Shawshank Redemption"),
         )
 

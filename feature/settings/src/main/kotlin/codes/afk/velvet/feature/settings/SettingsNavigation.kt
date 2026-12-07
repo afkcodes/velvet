@@ -10,8 +10,11 @@ public class SettingsNavigation(
     public val onSelectDestination: (TopDestination) -> Unit,
     /** Leaves Settings, where it was opened over another page (the phone's Back). */
     public val onBack: () -> Unit = {},
-    /** Opens an add-on's own page by its key, or null while the app has no such page: its row then opens a choice. */
-    public val onOpenAddon: ((key: String) -> Unit)? = null,
+    /**
+     * Opens the Add-ons page, or null where the add-ons are a pane of Settings itself (the TV): each add-on's row then
+     * opens its choices there.
+     */
+    public val onOpenAddons: (() -> Unit)? = null,
     /** Opens the Backup page, or null where the app has none: no row offers it. */
     public val onOpenBackup: (() -> Unit)? = null,
     /** Opens the subtitle style page, or null while the app has none (the TV): there is no row for it then. */

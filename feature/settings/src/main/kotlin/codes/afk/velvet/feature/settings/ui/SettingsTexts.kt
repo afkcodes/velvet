@@ -1,6 +1,7 @@
 package codes.afk.velvet.feature.settings.ui
 
 import android.content.res.Resources
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -21,6 +22,9 @@ internal class SettingsTexts(private val resources: Resources) {
     fun string(@StringRes id: Int, number: Int): String = resources.getString(id, number)
 
     fun string(@StringRes id: Int, first: String, second: String): String = resources.getString(id, first, second)
+
+    /** The plural [id] said of [count] things ("1 needs setup", "2 need setup"), the count in it. */
+    fun count(@PluralsRes id: Int, count: Int): String = resources.getQuantityString(id, count, count)
 }
 
 @Composable
