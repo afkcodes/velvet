@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.designsystem.theme
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Hanji's colour arithmetic, case by case against `hanji_tokens.py` and hanji-web's `color.ts`. */
@@ -28,6 +29,31 @@ class ColorMathTest {
         assertEquals(ColorMath.NEAR_BLACK, ColorMath.bestInkOn(0xFF5A52))
         assertEquals(0xFFFFFF, ColorMath.bestInkOn(0xB81F18))
         assertEquals(ColorMath.NEAR_BLACK, ColorMath.bestInkOn(0xE8E6E2))
+    }
+
+    @Test
+    fun theFocusInkIsTheAccentsOwnHueDeepOrNearWhite() {
+        // Scarlet's light stop at HSL lightness .16, its hue and full saturation kept: 4.97:1, so no step further.
+        assertEquals(0x520400, ColorMath.focusInkOn(0xFF5A52, deep = true))
+        // Mono's, warm grey: its little saturation is kept too.
+        assertEquals(0x2E2A24, ColorMath.focusInkOn(0xE8E6E2, deep = true))
+        // Scarlet's deep stop at .97.
+        assertEquals(0xFDF2F1, ColorMath.focusInkOn(0xB81F18, deep = false))
+    }
+
+    @Test
+    fun theFocusInkMovesAwayFromItsAccentOnlyUntilItReads() {
+        // On a mid grey, .16 (#292929) is 3.25:1 and .03 (#080808) 4.47:1: the first that reads is .02.
+        assertEquals(0x050505, ColorMath.focusInkOn(0x777777, deep = true))
+        assertTrue(ColorMath.contrast(0x080808, 0x777777) < ColorMath.AA)
+        // Amber's deep stop already reads at .97 (4.51:1), so it stays there.
+        assertEquals(0xFFFAF0, ColorMath.focusInkOn(0x9A6B00, deep = false))
+    }
+
+    @Test
+    fun theFocusInkIsBlackOrWhiteWhenNothingShortOfThemReads() {
+        assertEquals(0x000000, ColorMath.focusInkOn(0x333333, deep = true))
+        assertEquals(0xFFFFFF, ColorMath.focusInkOn(0xCCCCCC, deep = false))
     }
 
     @Test

@@ -94,25 +94,29 @@ class ColorSchemeTest {
     }
 
     /**
-     * The words on the TV focus's solid accent (ADR 0020, amended 2026-12-07): white wherever white reaches 3:1 on the
-     * accent, else the near-black ink. On the dark papers' bright stops only Scarlet (3.07:1) and Iris (3.36:1) are
-     * white; on Paper's deep stops every accent is (Amber, the least, 4.69:1).
+     * The words on the TV focus's solid accent (ADR 0020, amended 2026-12-07): an ink in the accent's own hue, deep
+     * (HSL lightness .16) on the dark papers' light stops and near-white (.97) on Paper's deep ones, every one at 4.5:1
+     * or better on its accent. Ink and Charcoal share their stops, so they share their inks.
      */
     @Test
-    fun theLabelOnAFocusedControlsAccentIsWhereverWhiteReadsAndTheNearBlackInkElsewhere() {
-        val white = setOf(Accent.Scarlet, Accent.Iris)
-        Paper.entries.forEach { paper ->
-            Accent.entries.forEach { accent ->
-                val scheme = VelvetColorScheme.of(paper, accent)
-                val expected = if (paper == Paper.Paper || accent in white) "#ffffff" else "#0b0a09"
-                assertEquals("$accent on $paper", expected, hex(scheme.onAccentFocus))
-                assertAtLeast(
-                    "$accent on $paper: the focus's label on its accent",
-                    3.0,
-                    ColorMath.contrast(scheme.onAccentFocus.toArgb(), scheme.accent.toArgb()),
-                )
+    fun theLabelOnAFocusedControlsAccentIsAnInkInItsOwnHueThatReadsAtAa() {
+        FOCUS_INKS.lines()
+            .filter { it.isNotBlank() }
+            .forEach { line ->
+                // Accent, then the ink on the dark papers and on Paper.
+                val values = line.trim().split(" ")
+                val accent = Accent.valueOf(values[0])
+                Paper.entries.forEach { paper ->
+                    val scheme = VelvetColorScheme.of(paper, accent)
+                    val expected = if (paper == Paper.Paper) values[2] else values[1]
+                    assertEquals("$accent on $paper", expected, hex(scheme.onAccentFocus))
+                    assertAtLeast(
+                        "$accent on $paper: the focus's label on its accent",
+                        4.5,
+                        ColorMath.contrast(scheme.onAccentFocus.toArgb(), scheme.accent.toArgb()),
+                    )
+                }
             }
-        }
     }
 
     @Test
@@ -210,6 +214,23 @@ class ColorSchemeTest {
             Mono Ink #e8e6e2 #0b0a09 #e8e6e2 #202020
             Mono Charcoal #e8e6e2 #0b0a09 #e8e6e2 #2f2f31
             Mono Paper #2a2622 #ffffff #2a2622 #d4d0c8
+        """
+
+        /** Accent: the TV focus's label ink on its fill on Ink and Charcoal (deep), and on Paper (near-white). */
+        const val FOCUS_INKS =
+            """
+            Scarlet #520400 #fdf2f1
+            Rose #4c061c #fdf2f5
+            Ember #521500 #fdf4f1
+            Amber #4d3804 #fffaf0
+            Lime #37430e #fbfff0
+            Moss #143d25 #f3fcf7
+            Teal #11413c #f1fdfc
+            Azure #0a3747 #f1fafe
+            Cobalt #001252 #f2f4fc
+            Iris #130849 #f4f3fc
+            Violet #2f0d45 #f8f3fc
+            Mono #2e2a24 #f8f7f7
         """
 
         /** Status, paper: fill, text, soft tint. */

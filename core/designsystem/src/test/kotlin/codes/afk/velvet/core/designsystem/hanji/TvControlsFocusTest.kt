@@ -148,20 +148,32 @@ class TvControlsFocusTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theLabelOnScarletIsWhite() {
+    fun theLabelOnScarletIsScarletsOwnDeepInk() {
         show(accent = Accent.Scarlet) { Buttons(tint = null) }
         focus("play")
-        assertEquals(Color.White, VelvetColorScheme.Default.onAccentFocus)
-        assertTrue("white words on Scarlet", inkPixels("play", Color.White) > WORD_PIXELS)
+        val label = Color(0xFF520400)
+        assertEquals(label, VelvetColorScheme.Default.onAccentFocus)
+        assertTrue("deep red words on Scarlet", inkPixels("play", label) > WORD_PIXELS)
+        assertEquals("and none white", 0, inkPixels("play", Color.White))
     }
 
     @Test
-    fun theLabelOnAzureIsTheNearBlackInk() {
+    fun theLabelOnAzureIsAzuresOwnDeepInk() {
         show(accent = Accent.Azure) { Buttons(tint = null) }
         focus("play")
-        val azure = VelvetColorScheme.of(Paper.Ink, Accent.Azure)
-        assertTrue("near-black words on Azure", inkPixels("play", azure.onAccentFocus) > WORD_PIXELS)
-        assertEquals("and none white", 0, inkPixels("play", Color.White))
+        val label = Color(0xFF0A3747)
+        assertEquals(label, VelvetColorScheme.of(Paper.Ink, Accent.Azure).onAccentFocus)
+        assertTrue("deep blue words on Azure", inkPixels("play", label) > WORD_PIXELS)
+        assertEquals("and none near-black", 0, inkPixels("play", Color(0xFF0B0A09)))
+    }
+
+    @Test
+    fun theLabelOnPapersAzureIsANearWhiteInItsHue() {
+        show(Paper.Paper, Accent.Azure) { Buttons(tint = null) }
+        focus("play")
+        val label = Color(0xFFF1FAFE)
+        assertEquals(label, VelvetColorScheme.of(Paper.Paper, Accent.Azure).onAccentFocus)
+        assertTrue("near-white words on Paper's Azure", inkPixels("play", label) > WORD_PIXELS)
     }
 
     @Test

@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.search
 
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CardSubject
@@ -21,6 +21,7 @@ import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.search.ui.tv.SearchTvScreen
+import kotlin.math.abs
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
@@ -30,8 +31,8 @@ import org.junit.Test
 
 private const val IMG = "https://img.example.net"
 
-/** A pixel this light is the ink on a focused key (the lighter surface), not the key itself. */
-private const val LIGHT = 0.6f
+/** A pixel this close to the label's ink, channel by channel, is the glyph on a focused key, not the key itself. */
+private const val INK_SLACK = 0.08f
 
 /** Made-up results in every state the screens draw. */
 internal object SearchSamples {
@@ -332,7 +333,7 @@ class SearchTvTest : TvScreenshotTest() {
     }
 
     @Test
-    fun `the focused delete key shows its icon on the lighter surface`() {
+    fun `the focused delete key shows its icon in the label's ink on the accent`() {
         show(SearchSamples.found)
         repeat(6) { key(Key.DirectionDown) }
         key(Key.DirectionRight)
@@ -343,11 +344,16 @@ class SearchTvTest : TvScreenshotTest() {
         val half = pixels.height / 4
         val centreX = pixels.width / 2
         val centreY = pixels.height / 2
-        val light =
+        val ink = VelvetColorScheme.Default.onAccentFocus
+        val inked =
             (centreX - half until centreX + half).sumOf { x ->
-                (centreY - half until centreY + half).count { y -> pixels[x, y].luminance() > LIGHT }
+                (centreY - half until centreY + half).count { y ->
+                    val pixel = pixels[x, y]
+                    maxOf(abs(pixel.red - ink.red), abs(pixel.green - ink.green), abs(pixel.blue - ink.blue)) <
+                        INK_SLACK
+                }
             }
-        assertTrue("the icon is drawn in a colour that shows on the focused key", light > 0)
+        assertTrue("the icon is drawn in a colour that shows on the focused key", inked > 0)
     }
 
     @Test

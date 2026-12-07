@@ -54,11 +54,11 @@ public class VelvetColorScheme private constructor(internal val paper: Paper, in
     public val onAccent: Color = opaque(ColorMath.bestInkOn(accentChoice.stop(isDark)))
 
     /**
-     * The words and glyphs of a focused TV control on its solid [accent] fill: white wherever white reaches 3:1 on the
-     * accent, otherwise Hanji's near-black ink (ADR 0020, amended 2026-12-07). On Ink and Charcoal only Scarlet and
-     * Iris are white; on Paper, whose accents are the deep stops, every one is.
+     * The words and glyphs of a focused TV control on its solid [accent] fill: an ink in the accent's own hue, at 4.5:1
+     * or better on it (ADR 0020, amended 2026-12-07). On Ink and Charcoal, whose accents are the light stops, it is
+     * deep (Scarlet's `#520400`); on Paper, whose accents are the deep stops, it is near-white (Scarlet's `#FDF2F1`).
      */
-    public val onAccentFocus: Color = opaque(ColorMath.focusInkOn(accentChoice.stop(isDark)))
+    public val onAccentFocus: Color = opaque(ColorMath.focusInkOn(accentChoice.stop(isDark), deep = isDark))
 
     /** What is chosen (a tab, a season, a filter): the accent at 14 % in the ground. */
     public val accentSoft: Color = soft(accentChoice.stop(isDark))
