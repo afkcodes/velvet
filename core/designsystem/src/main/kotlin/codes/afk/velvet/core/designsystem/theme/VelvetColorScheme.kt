@@ -15,15 +15,12 @@ import androidx.compose.ui.graphics.Color
  */
 @Immutable
 public class VelvetColorScheme private constructor(internal val paper: Paper, internal val accentChoice: Accent) {
-    /** True on Ink and Charcoal: dark grounds, light words. */
-    public val isDark: Boolean = paper.isDark
-
     private val own = paperColors(paper)
 
     /** The page. */
     public val bg: Color = opaque(own.bg)
 
-    /** A ground a step lighter than [bg] (light paper: whiter). */
+    /** A ground a step lighter than [bg]. */
     public val bgSoft: Color = opaque(own.bgSoft)
 
     /** Cards and quiet fills (a segmented choice's capsule). */
@@ -33,7 +30,7 @@ public class VelvetColorScheme private constructor(internal val paper: Paper, in
     public val surface2: Color = opaque(own.surface2)
 
     /** Hairlines; they read on every surface step. */
-    public val line: Color = opaque(own.lineInk).copy(alpha = own.lineAlpha)
+    public val line: Color = Color.White.copy(alpha = own.lineAlpha)
 
     /** Words and glyphs. */
     public val fg: Color = opaque(own.fg)
@@ -48,43 +45,42 @@ public class VelvetColorScheme private constructor(internal val paper: Paper, in
      * The accent's fill: progress, a chosen radio, a focused TV control's solid fill and the words of a focused card or
      * rich row, always exactly this colour (ADR 0020, amended 2026-12-07).
      */
-    public val accent: Color = opaque(accentChoice.stop(isDark))
+    public val accent: Color = opaque(accentChoice.stop)
 
     /** Words on an [accent] fill: near-black or white, whichever reads better (hanji-web #1). */
-    public val onAccent: Color = opaque(ColorMath.bestInkOn(accentChoice.stop(isDark)))
+    public val onAccent: Color = opaque(ColorMath.bestInkOn(accentChoice.stop))
 
     /**
-     * The words and glyphs of a focused TV control on its solid [accent] fill: an ink in the accent's own hue, at 4.5:1
-     * or better on it (ADR 0020, amended 2026-12-07). On Ink and Charcoal, whose accents are the light stops, it is
-     * deep (Scarlet's `#520400`); on Paper, whose accents are the deep stops, it is near-white (Scarlet's `#FDF2F1`).
+     * The words and glyphs of a focused TV control on its solid [accent] fill: an ink in the accent's own hue, deep, at
+     * 4.5:1 or better on it (ADR 0020, amended 2026-12-07; Scarlet's `#520400`).
      */
-    public val onAccentFocus: Color = opaque(ColorMath.focusInkOn(accentChoice.stop(isDark), deep = isDark))
+    public val onAccentFocus: Color = opaque(ColorMath.focusInkOn(accentChoice.stop))
 
     /** What is chosen (a tab, a season, a filter): the accent at 14 % in the ground. */
-    public val accentSoft: Color = soft(accentChoice.stop(isDark))
+    public val accentSoft: Color = soft(accentChoice.stop)
 
     /** The accent as words: on [bg] and on [accentSoft], at 4.5:1 or better. */
-    public val accentText: Color = opaque(Ramp(accentChoice.light, accentChoice.dark).text(isDark))
+    public val accentText: Color = opaque(textOf(accentChoice.stop))
 
     /** Ready, connected: green with every accent. */
-    public val success: Color = opaque(StatusRamps.success.stop(isDark))
-    public val successText: Color = opaque(StatusRamps.success.text(isDark))
-    public val successSoft: Color = soft(StatusRamps.success.stop(isDark))
+    public val success: Color = opaque(StatusColors.success)
+    public val successText: Color = opaque(textOf(StatusColors.success))
+    public val successSoft: Color = soft(StatusColors.success)
 
     /** Not ready yet, something to know ("Downloads first"): blue. */
-    public val info: Color = opaque(StatusRamps.info.stop(isDark))
-    public val infoText: Color = opaque(StatusRamps.info.text(isDark))
-    public val infoSoft: Color = soft(StatusRamps.info.stop(isDark))
+    public val info: Color = opaque(StatusColors.info)
+    public val infoText: Color = opaque(textOf(StatusColors.info))
+    public val infoSoft: Color = soft(StatusColors.info)
 
     /** Something is off (a fake, a clip): amber. */
-    public val warning: Color = opaque(StatusRamps.warning.stop(isDark))
-    public val warningText: Color = opaque(StatusRamps.warning.text(isDark, StatusRamps.WARNING_SOFT))
-    public val warningSoft: Color = soft(StatusRamps.warning.stop(isDark), StatusRamps.WARNING_SOFT)
+    public val warning: Color = opaque(StatusColors.warning)
+    public val warningText: Color = opaque(textOf(StatusColors.warning, StatusColors.WARNING_SOFT))
+    public val warningSoft: Color = soft(StatusColors.warning, StatusColors.WARNING_SOFT)
 
     /** It failed. Hanji's danger is the paper's own, not the accent's. */
-    public val danger: Color = opaque(StatusRamps.danger.stop(isDark))
-    public val dangerText: Color = opaque(ColorMath.readable(StatusRamps.danger.stop(isDark), intArrayOf(own.bg)))
-    public val dangerSoft: Color = soft(StatusRamps.danger.stop(isDark))
+    public val danger: Color = opaque(StatusColors.DANGER)
+    public val dangerText: Color = opaque(ColorMath.readable(StatusColors.DANGER, intArrayOf(own.bg)))
+    public val dangerSoft: Color = soft(StatusColors.DANGER)
 
     /** Black, on every paper: what darkens a picture. */
     public val scrim: Color = Color.Black
@@ -115,13 +111,6 @@ public class VelvetColorScheme private constructor(internal val paper: Paper, in
      * surface, the ink at 12 % in [surface2], opaque.
      */
     public val focusSurface: Color = opaque(ColorMath.blend(own.surface2, own.fg, FOCUS_SURFACE_INK))
-
-    /**
-     * The scheme for a stage (pictures, the TV hero, the player): this one on a dark paper, Ink with the same accent on
-     * the light one. Hanji's `data-stage` scope.
-     */
-    public val stage: VelvetColorScheme
-        get() = if (isDark) this else of(Paper.Ink, accentChoice)
 
     private fun soft(color: Int, amount: Double = ColorMath.ACCENT_SOFT): Color =
         opaque(ColorMath.blend(own.bg, color, amount))

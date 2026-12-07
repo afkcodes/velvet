@@ -24,7 +24,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -38,7 +37,7 @@ import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.subtitles.PreviewFrame
 import kotlinx.collections.immutable.persistentListOf
 
-// `.preview`: 18 under the title, a gutter in from each side, 196 tall, at art's radius under the stage's hairline;
+// `.preview`: 18 under the title, a gutter in from each side, 196 tall, at art's radius under the paper's hairline;
 // the frame at brightness .8 (black at 20 % over it).
 private val PreviewTop = 18.dp
 private val PreviewHeight = 196.dp
@@ -59,20 +58,19 @@ private val PreviewScale = 19.sp.value / (subtitleBaseSize(FormFactor.Phone).val
 internal fun SubtitlePreview(frame: PreviewFrame, style: SubtitleStyle, modifier: Modifier = Modifier) {
     val sample = stringResource(R.string.subtitle_style_sample)
     val lines = remember(sample) { persistentListOf(SubtitleLine(AnnotatedString(sample))) }
-    // A picture stays dark on every paper: the preview's ground and edge are the stage's.
-    val stage: VelvetColorScheme = VelvetTheme.colors.stage
+    val colors = VelvetTheme.colors
     Box(
         modifier
             .padding(start = VelvetSpacing.gutter, end = VelvetSpacing.gutter, top = PreviewTop)
             .fillMaxWidth()
             .height(PreviewHeight)
             .clip(VelvetShapes.sm)
-            .background(stage.surface2)
+            .background(colors.surface2)
             .testTag("subtitle-style:preview")
     ) {
         FramePicture(frame)
         Subtitles(lines, style, FormFactor.Phone, scale = PreviewScale)
-        Box(Modifier.fillMaxSize().border(PreviewRim, stage.line, VelvetShapes.sm))
+        Box(Modifier.fillMaxSize().border(PreviewRim, colors.line, VelvetShapes.sm))
     }
 }
 

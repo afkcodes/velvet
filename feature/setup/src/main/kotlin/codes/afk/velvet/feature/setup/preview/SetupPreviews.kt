@@ -3,9 +3,7 @@ package codes.afk.velvet.feature.setup.preview
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.setup.SetupProblem
 import codes.afk.velvet.feature.setup.ui.SetupPhoneScreen
@@ -48,18 +46,4 @@ private fun SetupPhoneEmptyPreview() {
 @Composable
 private fun SetupPhoneErrorPreview() {
     VelvetTheme(FormFactor.Phone) { SetupPhoneScreen(SetupSamples.failed(SetupProblem.NotAnAddon), {}, {}, {}, {}) }
-}
-
-@PreviewTv
-@Composable
-private fun SetupTvPaperPreview() {
-    VelvetTheme(FormFactor.Tv, Paper.Paper, Accent.Azure) { SetupTvScreen(SetupSamples.addedTwo, {}, {}, {}, {}) }
-}
-
-@PreviewPhone
-@Composable
-private fun SetupPhonePaperPreview() {
-    VelvetTheme(FormFactor.Phone, Paper.Paper, Accent.Azure) {
-        SetupPhoneScreen(SetupSamples.walled, {}, {}, {}, {}, onOpenSettings = {}, onRestore = {})
-    }
 }

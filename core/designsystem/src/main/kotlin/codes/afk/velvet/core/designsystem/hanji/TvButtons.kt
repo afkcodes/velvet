@@ -34,10 +34,9 @@ import codes.afk.velvet.core.designsystem.tv.noGlow
  * A pill button on TV (Hanji's `.hj-btn`, 44 dp, ADR 0020): [text] with an optional [icon] before it and a [value]
  * after it ("S1 · E4"), in the fill of [kind]. Focus is the one TV treatment (amended 2026-12-07): it grows to 1.06 and
  * fills with the exact accent, its words and glyph in the scheme's `onAccentFocus`, with no ring. Behind it glows the
- * colour of the title whose page it is on (`ProvideTitleTint`); with none, Hanji's paper shadow on the light paper and
- * nothing on the dark ones. Click and [onLongClick] come from tv-material. Moving focus recomposes nothing: the fill,
- * growth, glow and words' ink are read while drawing. While [busy] (saving, checking) the spinner turns where the glyph
- * stands and OK does nothing.
+ * colour of the title whose page it is on (`ProvideTitleTint`); with none, nothing. Click and [onLongClick] come from
+ * tv-material. Moving focus recomposes nothing: the fill, growth, glow and words' ink are read while drawing. While
+ * [busy] (saving, checking) the spinner turns where the glyph stands and OK does nothing.
  */
 @Composable
 public fun TvPillButton(

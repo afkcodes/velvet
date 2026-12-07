@@ -48,7 +48,6 @@ import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.hanji.TvSegmentedChoice
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.Paper
-import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import kotlinx.collections.immutable.persistentListOf
 
@@ -64,21 +63,19 @@ private const val HERO_PAGE = 2f
 private val Seasons = persistentListOf("Season 1", "Specials")
 private val Resolutions = persistentListOf("All 6", "4K 3", "1080p 2", "720p 1")
 private val Chapters = persistentListOf(.07f, .16f, .24f, .34f, .43f, .51f, .62f, .70f, .79f, .86f, .94f)
-private val Papers = listOf(Paper.Ink to "Black · default", Paper.Charcoal to "Soft black", Paper.Paper to "Warm white")
+private val Papers = listOf(Paper.Ink to "Black · default", Paper.Charcoal to "Soft black")
 
-/** A stage of made-up art [height] tall, with [content] over it, dark on every paper. */
+/** A stage of made-up art [height] tall, with [content] over it. */
 @Composable
 private fun Stage(height: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    StageTheme {
-        Box(modifier.fillMaxWidth().height(height)) {
-            Image(
-                rememberSampleArtwork(0, width = 640, height = 360),
-                null,
-                Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-            )
-            content()
-        }
+    Box(modifier.fillMaxWidth().height(height)) {
+        Image(
+            rememberSampleArtwork(0, width = 640, height = 360),
+            null,
+            Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop,
+        )
+        content()
     }
 }
 
@@ -129,7 +126,7 @@ internal fun HanjiPhoneSample(modifier: Modifier = Modifier) {
     }
 }
 
-/** Settings › Appearance's parts on the phone: the three papers and the accents. */
+/** Settings › Appearance's parts on the phone: the two papers and the accents. */
 @Composable
 internal fun HanjiPhoneAppearanceSample(modifier: Modifier = Modifier) {
     val colors = VelvetTheme.colors

@@ -53,8 +53,8 @@ public val CardKind.tvGap: Dp
  * [content] keeps inside those corners. Focus, click and [onLongClick] come from tv-material; focus looks as ADR 0020
  * has it (amended 2026-12-07), the one treatment for every card: the card grows to 1.08, its own picture glows behind
  * it (the Projector light) and its name turns the exact accent, with no ring. Nothing on the screen dims. The [label]
- * draws the name in [TvCardScope.nameInk], which is read while drawing. On the light paper the art stands on a soft
- * shadow; on a dark one that shadow would not be seen, so none is drawn.
+ * draws the name in [TvCardScope.nameInk], which is read while drawing. The art has no shadow: on the dark papers it
+ * would not be seen.
  *
  * It is [width] wide, its kind's in a row; a grid passes [Dp.Unspecified] and sizes it with [modifier]. Inside a
  * `TvCardRow` the card knows its place in the row, which glides to it; the caller says nothing about it. Rows leave

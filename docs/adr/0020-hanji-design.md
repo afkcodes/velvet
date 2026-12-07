@@ -17,12 +17,13 @@ and about 24 ms even with the backdrop switched off. The redesign is the chance 
 ## Decision
 
 **Tokens are Hanji's.** Three papers, chosen in Settings: Ink (`#000000`, the default), Charcoal (`#111114`) and Paper
-(warm white `#F0ECE3`), each with its own ink, dims, surfaces and hairlines from `packages/tokens`. Twelve accents
-(Scarlet the default; Rose, Ember, Amber, Lime, Moss, Teal, Azure, Cobalt, Iris, Violet, Mono), each a pair for light
-and dark papers, with a soft tint and a `-text` stop nudged to 4.5:1 on its grounds (Hanji's `css.ts` text ramp, with
-the readable-label fix of hanji-web pull request #1). Status keeps its own colours with every accent: Ready is green,
-"Downloads first" blue, warnings amber. Pictures, the TV hero, the player and anything over a picture stay dark on
-every paper (they use Hanji's `scrim` and `on-scrim`).
+(warm white `#F0ECE3`; removed by the amendment of 2026-12-08 below, which leaves Ink and Charcoal), each with its own
+ink, dims, surfaces and hairlines from `packages/tokens`. Twelve accents (Scarlet the default; Rose, Ember, Amber,
+Lime, Moss, Teal, Azure, Cobalt, Iris, Violet, Mono), each a pair for light and dark papers, with a soft tint and a
+`-text` stop nudged to 4.5:1 on its grounds (Hanji's `css.ts` text ramp, with the readable-label fix of hanji-web pull
+request #1). Status keeps its own colours with every accent: Ready is green, "Downloads first" blue, warnings amber.
+Pictures, the TV hero, the player and anything over a picture stay dark on every paper (they use Hanji's `scrim` and
+`on-scrim`).
 
 **The accent marks three things only:** TV focus (a ring until the amendment of 2026-12-07 below; now a solid fill of
 the exact accent), what is chosen (a tab, a season, a filter: accent-soft fill, `-text` label) and progress.
@@ -159,3 +160,31 @@ segments, and the title page and See all each drew a picker pill of their own.
   then may a narrow segment be less than 48 dp across, every one still 48 tall. No word is ever cut or ellipsized. The
   four-option rule above stays for the choices with a picker (the seasons, the genres). The TV panel keeps its mock's
   counts.
+
+## Amendment (2026-12-08): Paper is removed; two papers remain
+
+### Context
+The owner, on the light paper: "also remove paper theme as it looks weird".
+
+### Decision
+- **Two papers:** Ink (`#000000`, the default) and Charcoal (`#111114`). Paper, the warm white, is gone from Settings
+  (TV and phone), from `:core:model` (`PaperChoice`) and from `:core:designsystem` (`Paper`), with every path that
+  existed only for it: its colour roles, the accents' light-paper stops (each accent is now its one dark-paper stop,
+  and its `-text` stop is unchanged), the near-white `onAccentFocus` (`ColorMath.focusInkOn` is only ever deep), the
+  paper shadow under TV focus with no title colour and under art (`--vv-art-shadow`), the shorter heroes and stages
+  that ended straight (phone Home 552 dp, TV Home's 300 dp stage, the TV title's 304 dp art), the light status bar
+  over Home's hero, and the system bars' dark icons.
+- **No stage theme.** `StageTheme` drew pictures, the hero and the player in Ink on Paper and changed nothing on Ink
+  and Charcoal; with both papers dark it did nothing, and it is removed with its uses. Pictures and the player are dark
+  on both papers; Charcoal's stage is Charcoal, as it always was.
+- **A stored Paper reads as Ink.** A choice of Paper saved in DataStore, or in a backup, is a name no paper has any
+  more, and reads as the default, Ink, keeping the accent; nothing is migrated and Room is untouched.
+- **Settings › Appearance** shows the two papers as the mock's cards, across the room the mock's three took; each
+  preview's row of tiles runs on to its right edge as a row of cards does. The notes under them say what each is for
+  ("Black, for films and OLED screens." "Soft black, for a lit room.").
+
+### Consequences
+- The rest of this ADR stands for Ink and Charcoal; where it speaks of Paper (its values, its `onAccentFocus`, its
+  shadow, its stage) it describes what was removed.
+- `docs/design/hanji/` keeps the Paper mocks (`tv-home-card-paper.jpg`, `phone-home-paper.jpg`, the third card of the
+  Appearance mocks) as history; they are not built.

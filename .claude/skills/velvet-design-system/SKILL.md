@@ -1,6 +1,6 @@
 ---
 name: velvet-design-system
-description: Velvet's visual system for Jetpack Compose on TV and phone, moving from Uta's look (ADR 0015) to Hanji's (ADR 0020) - Hanji's papers and accents (VelvetColorScheme, StageTheme), Hanji's type (VelvetType: Figtree and DM Mono, laid out as CSS lays lines), radii and spacing, its components (pill and circle buttons, quality tag, status pill, segmented choice, progress bar, page dots, section header, paper choice card, accent picker, seek bar), the one TV focus (grow; controls fill with the exact accent, labels in onAccentFocus; cards and rich rows turn their words the accent; no ring; the title's own colour from TitleTint as a glow), Hanji's icons (outline at rest, solid when active), and Uta's tokens, frost, Home room and glass components that the screens still use until they move. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. Build to the approved mocks in docs/design/hanji; measure against them, never eyeball.
+description: Velvet's visual system for Jetpack Compose on TV and phone, moving from Uta's look (ADR 0015) to Hanji's (ADR 0020) - Hanji's two dark papers and twelve accents (VelvetColorScheme), Hanji's type (VelvetType: Figtree and DM Mono, laid out as CSS lays lines), radii and spacing, its components (pill and circle buttons, quality tag, status pill, segmented choice, progress bar, page dots, section header, paper choice card, accent picker, seek bar), the one TV focus (grow; controls fill with the exact accent, labels in onAccentFocus; cards and rich rows turn their words the accent; no ring; the title's own colour from TitleTint as a glow), Hanji's icons (outline at rest, solid when active), and Uta's tokens, frost, Home room and glass components that the screens still use until they move. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. Build to the approved mocks in docs/design/hanji; measure against them, never eyeball.
 ---
 
 # Velvet design system: Hanji, and Uta until the screens move
@@ -18,15 +18,16 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   accent once (`AppViewModel.appearance`, `PaperChoice.paper` and `AccentChoice.accent` in `:core:ui`) and passes them;
   a screen that wraps itself again (`VelvetTheme(FormFactor.Tv)`) inherits them. `VelvetTheme.colors` is the
   `VelvetColorScheme` of that paper and accent, made once and kept (`VelvetColorScheme.of`), so changing either swaps
-  one object and restyles everything at once. Pictures, the TV hero, the player and anything over a picture are a stage:
-  wrap them in `StageTheme { }` (Ink with the same accent on Paper; nothing changes on Ink and Charcoal).
+  one object and restyles everything at once. Two papers, both dark: Ink (the default) and Charcoal (ADR 0020, amended
+  2026-12-08: Paper, the light one, is removed, and a stored choice of it reads as Ink). Pictures, the TV hero and the
+  player are drawn in the current scheme; there is no stage theme and no light-paper branch: never test which paper it
+  is to draw something differently.
 - **Colours** (`VelvetColorScheme`, Hanji's `packages/tokens` maths in `ColorMath`, pinned to `hanji_tokens.py` by
   `ColorSchemeTest`): `bg`, `bgSoft`, `surface`, `surface2`, `line`; words `fg`, `fgDim` (4.5:1 on every surface),
   `fgMute` (3:1, never body text); the accent `accent` (fill: progress, a focused TV control, a chosen radio),
   `onAccent`, `onAccentFocus` (a focused TV control's words and glyphs on the accent: an ink in the accent's own
-  hue at 4.5:1 or better, `ColorMath.focusInkOn`; deep, HSL lightness .16 and darker only if needed, on Ink's and
-  Charcoal's light accents, Scarlet's `#520400`; near-white, .97 and lighter only if needed, on Paper's deep ones,
-  Scarlet's `#FDF2F1`; never white or black, only ever on the accent's fill), `accentSoft`
+  hue at 4.5:1 or better, `ColorMath.focusInkOn`; deep, HSL lightness .16 and darker only if needed, Scarlet's
+  `#520400`; never white or black, only ever on the accent's fill), `accentSoft`
   (what is chosen) and `accentText` (words in the accent, 4.5:1 on the ground and on `accentSoft`);
   status `success*` (Ready), `info*` (Downloads first), `warning*`, `danger*`, each with `Text` and `Soft`, the same with
   every accent; `scrim` and `onScrim`; Velvet's `over` (a control over a picture, the scrim at 60 %) and `overLine`,
@@ -42,7 +43,7 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
 - **Shapes and spacing.** Hanji's radii `VelvetRadius.xs` 8, `sm` 12 (art), `md` 16 (a choice card), `lg` 20 (a sheet),
   `xl` 28, as `VelvetShapes.xs` to `xl`; pills and circles fully round (`VelvetShapes.pill`, `circle`); quality tags 6.
   Spacing `VelvetSpacing.s1` to `s12` (4 to 48) and `gutter` (20).
-- **Components** (`hanji/`, our own Compose code; previews and Roborazzi on Ink, Charcoal and Paper with several
+- **Components** (`hanji/`, our own Compose code; previews and Roborazzi on Ink and Charcoal with several
   accents): `PillButton` / `TvPillButton` (`ButtonKind.Primary` Hanji's ink button, `Secondary`, `Over` with the scrim
   at 60 % and a hairline; `ButtonSize` 34, 44, 52; an icon and a `value` after the label), `CircleButton` /
   `TvCircleButton` (laid out 48 dp for a finger), `QualityTag` (DM Mono, outlined in its ink at 38 %), `StatusPill`
@@ -51,8 +52,9 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   the chosen word in `accentText`, the rest `fgDim`; see **Segmented choice** below), `ProgressBar` (4 dp, read in
   draw), `PageDots`, `SectionHeader` (title, a mono
   count, the accent's "See all" on the phone), `PaperChoiceCard` / `TvPaperChoiceCard` (a live preview of the paper
-  drawn in one pass), `AccentPicker` / `TvAccentPicker` (two rows of six, a D-pad grid on TV), `SeekBar` (chapters as
-  gaps, buffer, the accent's thumb, no keyline: a grey track and soft shadows under it; draw it in a `StageTheme`).
+  drawn in one pass, its row of tiles running on to its right edge; Appearance sets the two across the room the mock's
+  three took), `AccentPicker` / `TvAccentPicker` (two rows of six, a D-pad grid on TV), `SeekBar` (chapters as
+  gaps, buffer, the accent's thumb, no keyline: a grey track and soft shadows under it).
 - **Segmented choice, the one choice of a few** (the seasons on the title page and in the player, the sources'
   resolutions, Library's and Search's All / Movies / Series, the subtitle style's choices, See all's genres; ADR 0020,
   amended 2026-12-07 for the phone's heights). `SegmentsSize` measures each form factor apart. **Phone** (taller than
@@ -81,9 +83,8 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   is given (`fg`, `dim`, `turn(rest)`, `RowGlyph` for glyphs, and `VelvetSwitch(inks = …)`, which turns inside out on
   the fill); a row only to be read takes `rememberStillRowInks()`. Behind a focused control or row glows the colour of the title whose page it is on: `val
   tint = rememberTitleTint(backdropUrl, rememberHaloArt(backdropUrl))` and `ProvideTitleTint(tint) { … }` (`VividColor`:
-  the main vivid hue of a 32 x 18 copy, taken off the main thread and kept by link); with none, nothing on Ink and
-  Charcoal and Hanji's paper shadow on Paper. What is chosen and not focused keeps its accent-soft fill and `-text`
-  label. **What has a picture or rich content does not fill:** a card (`TvCard`) grows to 1.08 about 50 %, 40 % of its
+  the main vivid hue of a 32 x 18 copy, taken off the main thread and kept by link); with none, nothing. What is
+  chosen and not focused keeps its accent-soft fill and `-text` label. **What has a picture or rich content does not fill:** a card (`TvCard`) grows to 1.08 about 50 %, 40 % of its
   height under the Projector light (its own picture, blurred and saturated) and its name turns the exact accent: the
   `label` slot is a `TvCardScope`, pass `remember(ink) { nameInk(ink) }` to the name's `BasicText(color = …)`, or
   `CardCaption(…, card = this)`. `TvCard` draws its art with no clip: give it `rememberCardArtwork(url, width, height)`

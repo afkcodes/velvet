@@ -10,7 +10,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.ArtworkAsked
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
@@ -18,7 +17,6 @@ import codes.afk.velvet.core.testing.installFakeArtworkTelling
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.phone.HeroOrigins
 import codes.afk.velvet.feature.home.ui.phone.PhoneHero
-import codes.afk.velvet.feature.home.ui.phone.rememberHeroFrame
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -48,9 +46,7 @@ class PhoneHeroSwipeTest : PhoneScreenshotTest() {
             VelvetTheme(FormFactor.Phone) {
                 scope = rememberCoroutineScope()
                 pager = rememberPagerState { heroes.size }
-                StageTheme {
-                    PhoneHero(heroes, pager, RecordingActions(), remember { HeroOrigins() }, rememberHeroFrame())
-                }
+                PhoneHero(heroes, pager, RecordingActions(), remember { HeroOrigins() })
             }
         }
         compose.waitForIdle()

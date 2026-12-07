@@ -25,21 +25,17 @@ internal object ColorMath {
     /** How much of a colour its soft tint takes (`--accent-soft`): 14 %. */
     const val ACCENT_SOFT = 0.14
 
-    /** `readable` darkens or lightens in steps of 2 %, at most 50 of them. */
+    /** `readable` lightens in steps of 2 %, at most 50 of them. */
     private const val READABLE_STEP = 0.02
     private const val READABLE_STEPS = 50
 
-    /** Where the TV focus's ink starts in HSL lightness: deep on a light accent, near-white on a deep one. */
-    private const val DEEP_INK_LIGHTNESS = 0.16
-    private const val LIGHT_INK_LIGHTNESS = 0.97
+    /** Where the TV focus's ink starts in HSL lightness: deep, on the papers' light accents. */
+    private const val INK_LIGHTNESS = 0.16
 
     /** How far the focus's ink moves away from its accent per step while it does not read yet. */
     private const val INK_STEP = 0.01
 
-    /** A dark ground, for `readable`: Hanji's luminance under a half. */
-    private const val DARK_GROUND = 0.5
-
-    /** Rec. 709's weights, which both luminances use. */
+    /** Rec. 709's weights, which WCAG's relative luminance uses. */
     private const val RED_WEIGHT = 0.2126
     private const val GREEN_WEIGHT = 0.7152
     private const val BLUE_WEIGHT = 0.0722
@@ -66,10 +62,6 @@ internal object ColorMath {
         )
     }
 
-    /** Hanji's quick luminance, 0 to 1: Rec. 709 weights on the gamma-encoded channels. */
-    fun luminance(color: Int): Double =
-        (RED_WEIGHT * Rgb.red(color) + GREEN_WEIGHT * Rgb.green(color) + BLUE_WEIGHT * Rgb.blue(color)) / Rgb.MAX
-
     /** WCAG 2's relative luminance. */
     fun relativeLuminance(color: Int): Double =
         RED_WEIGHT * linear(Rgb.red(color)) +
@@ -84,17 +76,16 @@ internal object ColorMath {
     }
 
     /**
-     * Hanji's `readable`: [color] as text, nudged toward white on dark [grounds] (black on light ones) just far enough
-     * that it reaches [minimum] on each ground and on its own soft tint there ([soft], the tint's mix). Unchanged when
-     * it already reads, so a colour stays exact wherever it can; the ground's opposite when nothing between does.
+     * Hanji's `readable` on Velvet's dark [grounds]: [color] as text, nudged toward white just far enough that it
+     * reaches [minimum] on each ground and on its own soft tint there ([soft], the tint's mix). Unchanged when it
+     * already reads, so a colour stays exact wherever it can; white when nothing short of it does.
      */
     fun readable(color: Int, grounds: IntArray, soft: Double = ACCENT_SOFT, minimum: Double = AA): Int {
         val tints = grounds.flatMap { ground -> listOf(ground, blend(ground, color, soft)) }
-        val target = if (grounds.all { luminance(it) < DARK_GROUND }) WHITE else BLACK
         return (0..READABLE_STEPS)
             .asSequence()
-            .map { step -> blend(color, target, step * READABLE_STEP) }
-            .firstOrNull { candidate -> tints.all { contrast(candidate, it) >= minimum } } ?: target
+            .map { step -> blend(color, WHITE, step * READABLE_STEP) }
+            .firstOrNull { candidate -> tints.all { contrast(candidate, it) >= minimum } } ?: WHITE
     }
 
     /** The label ink for a fill of [color]: near-black or white, whichever has the higher contrast (hanji-web #1). */
@@ -102,18 +93,15 @@ internal object ColorMath {
 
     /**
      * The words and glyphs on the TV focus's solid fill of [color] (ADR 0020, amended 2026-12-07): an ink in [color]'s
-     * own hue and saturation, deep when [deep] (HSL lightness .16, for a dark paper's light accent), else near-white
-     * (.97, for the light paper's deep one), moved further from [color] a step of .01 at a time only until it reads at
-     * [AA] on it; black or white when nothing short of them does.
+     * own hue and saturation, deep (HSL lightness .16, on the papers' light accents), moved further from [color] a step
+     * of .01 at a time only until it reads at [AA] on it; black when nothing short of it does.
      */
-    fun focusInkOn(color: Int, deep: Boolean): Int {
-        val start = if (deep) DEEP_INK_LIGHTNESS else LIGHT_INK_LIGHTNESS
-        val end = if (deep) 0.0 else 1.0
-        val steps = (abs(end - start) / INK_STEP).roundToInt()
+    fun focusInkOn(color: Int): Int {
+        val steps = (INK_LIGHTNESS / INK_STEP).roundToInt()
         return (0..steps)
             .asSequence()
-            .map { step -> atLightness(color, start + (end - start) * step / steps) }
-            .firstOrNull { ink -> contrast(ink, color) >= AA } ?: if (deep) BLACK else WHITE
+            .map { step -> atLightness(color, INK_LIGHTNESS - INK_LIGHTNESS * step / steps) }
+            .firstOrNull { ink -> contrast(ink, color) >= AA } ?: BLACK
     }
 
     /**

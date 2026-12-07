@@ -73,7 +73,7 @@ class PlainStoresTest {
                     storageBuffer = StorageBufferSize.Four,
                     parallelDownloading = ParallelDownloading.Off,
                 ),
-                Appearance(PaperChoice.Paper, AccentChoice.Teal),
+                Appearance(PaperChoice.Charcoal, AccentChoice.Teal),
                 SubtitleStyle(
                     size = SubtitleSize.Huge,
                     color = SubtitleColor.Yellow,
@@ -135,6 +135,16 @@ class PlainStoresTest {
 
         file("q.json").writeText("""{"paper":"Charcoal","accent":"Neon"}""")
         assertEquals(Appearance(paper = PaperChoice.Charcoal), preferences("q.json").preferences.first().appearance)
+    }
+
+    @Test
+    fun `the light paper, removed on 2026-12-08, reads as Ink and keeps the accent`() = runTest {
+        file("p.json").writeText("""{"quality":"Uhd","paper":"Paper","accent":"Azure"}""")
+
+        val loaded = preferences().preferences.first()
+
+        assertEquals(Appearance(PaperChoice.Ink, AccentChoice.Azure), loaded.appearance)
+        assertEquals(PreferredQuality.Uhd, loaded.playback.quality)
     }
 
     @Test

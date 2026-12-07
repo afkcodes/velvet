@@ -11,8 +11,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /**
  * A fake is dimmed by colour, not opacity: the ink mixed into the surface in sRGB, as CSS's `color-mix` does
- * (`.src.fake`). The mock mixes half of each, which is 3.5:1 on Paper and 4.3 on Charcoal; 58 % of the ink is the least
- * that keeps 4.5:1 on every paper, still well under the dim words' 7 to 8.
+ * (`.src.fake`). The mock mixes half of each, which is 4.3:1 on Charcoal; 58 % of the ink keeps 4.5:1 on both papers
+ * with room (5.2 on Charcoal), still well under the dim words' 7 to 8.
  */
 internal const val FAKE_INK: Float = .58f
 

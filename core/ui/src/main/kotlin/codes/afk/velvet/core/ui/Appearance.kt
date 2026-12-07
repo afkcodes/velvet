@@ -11,7 +11,6 @@ public val PaperChoice.paper: Paper
         when (this) {
             PaperChoice.Ink -> Paper.Ink
             PaperChoice.Charcoal -> Paper.Charcoal
-            PaperChoice.Paper -> Paper.Paper
         }
 
 /** The design system's accent for what the viewer chose in Settings (ADR 0020). */

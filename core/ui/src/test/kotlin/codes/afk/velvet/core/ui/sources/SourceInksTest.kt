@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A fake's facts in a list of sources (`.src.fake`) are dimmed by colour, not opacity: on every paper they still read
+ * A fake's facts in a list of sources (`.src.fake`) are dimmed by colour, not opacity: on both papers they still read
  * at 4.5:1 on the sheet, and stand back from the dim words beside them.
  */
 class SourceInksTest {

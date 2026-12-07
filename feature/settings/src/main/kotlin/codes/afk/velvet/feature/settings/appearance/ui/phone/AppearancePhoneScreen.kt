@@ -58,7 +58,7 @@ private val PickerSide = VelvetSpacing.gutter - 6.dp
 private val EndSpace = 40.dp
 
 /**
- * Settings › Appearance on the phone (the mock's `phone-appearance`): Back; the large title; "Paper" with the three
+ * Settings › Appearance on the phone (the mock's `phone-appearance`): Back; the large title; "Paper" with the two
  * papers as live previews (the chosen one ringed in the ink with the accent's radio), a note on the chosen paper;
  * "Accent" with the twelve swatches and a note on what the accent marks. Choosing either calls [actions] and the whole
  * app, this page included, restyles at once.
@@ -107,7 +107,10 @@ private fun AppearanceTitle() {
     )
 }
 
-/** "Paper": the three papers side by side, as tall as the tallest, and what the chosen one is for. */
+/**
+ * "Paper": the two papers side by side across the page, where the mock's three stood, as tall as the taller, and what
+ * the chosen one is for.
+ */
 @Composable
 private fun Papers(chosen: PaperChoice, actions: AppearanceActions, modifier: Modifier = Modifier) {
     // Velvet's own neutral frame stands for the art on each preview's stage.

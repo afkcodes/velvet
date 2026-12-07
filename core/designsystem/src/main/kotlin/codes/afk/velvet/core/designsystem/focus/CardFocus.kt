@@ -40,9 +40,8 @@ private val CardPivot = TransformOrigin(0.5f, CARD_PIVOT_Y)
  */
 public val CardLightReach: Dp = 48.dp
 
-/** The light is the picture at 90 % on a dark paper and at 70 % on the light one (`.vv-halo`). */
-private const val HALO_OPACITY_DARK = 0.9f
-private const val HALO_OPACITY_LIGHT = 0.7f
+/** The light is the picture at 90 % (`.vv-halo`). */
+private const val HALO_OPACITY = 0.9f
 
 private const val HALO_DELAY_MILLIS = 50L
 private const val HALO_IN_MILLIS = 700
@@ -101,9 +100,7 @@ internal class CardFocus(
     /** On the art's box, outside its clip: the light behind it. */
     val art: Modifier = Modifier.drawBehind {
         val halo = glow.value
-        if (halo > 0f) {
-            with(light) { drawHalo(halo * if (colors.value.isDark) HALO_OPACITY_DARK else HALO_OPACITY_LIGHT) }
-        }
+        if (halo > 0f) with(light) { drawHalo(halo * HALO_OPACITY) }
     }
 
     override fun nameInk(rest: Color): ColorProducer = ColorProducer {

@@ -47,8 +47,7 @@ private const val THUMB_SHADOW_ALPHA = 0.4f
  * the accent, and a 14 dp accent thumb at its end. It has no keyline: soft shadows under it keep it seen over a white
  * frame. On TV it takes focus ([focus], 0 at rest to 1 in focus, as `TvFocusProgress` gives it): the line thickens to 6
  * dp and the thumb grows to 20. [position], [buffered] and [focus] are read while drawing, so playback and focus
- * recompose nothing; the thumb and the shadows are drawn beyond its 4 dp, so leave them room. Draw it in a
- * `StageTheme`: the player is a stage.
+ * recompose nothing; the thumb and the shadows are drawn beyond its 4 dp, so leave them room.
  */
 @Composable
 public fun SeekBar(

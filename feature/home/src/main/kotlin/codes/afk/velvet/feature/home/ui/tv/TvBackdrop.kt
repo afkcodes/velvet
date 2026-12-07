@@ -45,11 +45,10 @@ import kotlinx.coroutines.launch
 /** A picture that waits to come in makes the one coming in before it finish this fast (a button's focus change). */
 private const val HURRY_MILLIS = VelvetMotion.FastMillis
 
-// `.th-stage` and `.th .art` at 960 x 540: the stage is 440 tall (300 on the light paper, where it ends straight), the
-// art 780 x 439 at its top right, cut at `object-position: 60% 30%`.
+// `.th-stage` and `.th .art` at 960 x 540: the stage is 440 tall, the art 780 x 439 at its top right, cut at
+// `object-position: 60% 30%`.
 private val StageWidth = 960.dp
 private val StageHeight = 440.dp
-private val PaperStageHeight = 300.dp
 private val ArtBox = DpRect(left = 180.dp, top = 0.dp, right = 960.dp, bottom = 439.dp)
 private val ArtAlignment = BiasAlignment(horizontalBias = .2f, verticalBias = -.4f)
 private val TopFade = 120.dp
@@ -57,23 +56,19 @@ private val TopFade = 120.dp
 // `.art::before`, `.art::after` and `.topfade`, as shares of their runs and the ground's (or black's) opacity.
 private val LeftShade = listOf(ShadeStop(0f, 1f), ShadeStop(.18f, .82f), ShadeStop(.46f, .42f), ShadeStop(.72f, 0f))
 private val FootShade = listOf(ShadeStop(0f, 1f), ShadeStop(.26f, .6f), ShadeStop(.56f, 0f))
-private val PaperFootShade = listOf(ShadeStop(0f, 1f), ShadeStop(.22f, .7f), ShadeStop(.5f, 0f))
 private val TopShade = listOf(ShadeStop(0f, .8f), ShadeStop(.52f, .66f), ShadeStop(1f, 0f))
 
-/**
- * TV Home's stage as the mock draws it on [ground] (the stage's own colour): on a dark paper it is 440 dp tall and its
- * art fades into the page; on the light paper ([straight]) it is 300 dp tall and ends straight.
- */
-internal fun homeStageLook(ground: Color, straight: Boolean): BackdropLook =
+/** TV Home's stage as the mock draws it on [ground] (the paper's): 440 dp tall, its art fading into the page. */
+internal fun homeStageLook(ground: Color): BackdropLook =
     BackdropLook(
         ground = ground,
-        stage = DpSize(StageWidth, if (straight) PaperStageHeight else StageHeight),
+        stage = DpSize(StageWidth, StageHeight),
         art = ArtBox,
         alignment = ArtAlignment,
         left = LeftShade,
-        foot = if (straight) PaperFootShade else FootShade,
-        footAt = if (straight) PaperStageHeight else ArtBox.bottom,
-        footHeight = if (straight) PaperStageHeight else ArtBox.bottom,
+        foot = FootShade,
+        footAt = ArtBox.bottom,
+        footHeight = ArtBox.bottom,
         top = TopShade,
         topHeight = TopFade,
     )

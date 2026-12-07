@@ -24,7 +24,6 @@ import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.CardAction
 import codes.afk.velvet.core.model.CardSubject
@@ -117,14 +116,9 @@ class LibraryPhoneTest : PocoScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(
-        state: LibraryUiState,
-        name: String? = null,
-        paper: Paper = Paper.Ink,
-        accent: Accent = Accent.Scarlet,
-    ) {
+    private fun show(state: LibraryUiState, name: String? = null, accent: Accent = Accent.Scarlet) {
         showOnPoco {
-            VelvetTheme(FormFactor.Phone, paper, accent) {
+            VelvetTheme(FormFactor.Phone, accent = accent) {
                 val pages = rememberBackdrop()
                 Box(Modifier.fillMaxSize()) {
                     LibraryPhoneScreen(state, actions, Modifier.backdropSource(pages))
@@ -175,13 +169,6 @@ class LibraryPhoneTest : PocoScreenshotTest() {
     @Test fun emptyWhileWatching() = show(LibrarySamples.emptyMyListWhileWatching, "phone-library-empty-continue")
 
     @Test fun emptyBecauseOfTheFilter() = show(LibrarySamples.emptyFiltered, "phone-library-empty-filtered")
-
-    /** On the warm white paper with Azure: every word reads, the chosen filter is Azure's soft tint. */
-    @Test fun myListOnPaper() = show(LibrarySamples.phone, "phone-library-paper-azure", Paper.Paper, Accent.Azure)
-
-    @Test
-    fun emptyOnPaper() =
-        show(LibrarySamples.emptyFiltered, "phone-library-empty-filtered-paper-azure", Paper.Paper, Accent.Azure)
 
     /** On Ink with Teal: the chosen filter takes Teal's tint and its words. */
     @Test fun seriesOnlyWithTeal() = show(LibrarySamples.seriesOnly, "phone-library-series-teal", accent = Accent.Teal)
@@ -256,14 +243,9 @@ class LibraryTvTest : TvScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(
-        state: LibraryUiState,
-        name: String? = null,
-        paper: Paper = Paper.Ink,
-        accent: Accent = Accent.Scarlet,
-    ) {
+    private fun show(state: LibraryUiState, name: String? = null, accent: Accent = Accent.Scarlet) {
         compose.setContent {
-            VelvetTheme(FormFactor.Tv, paper, accent) { LibraryTvScreen(state, TvBar, actions, { selected += it }) }
+            VelvetTheme(FormFactor.Tv, accent = accent) { LibraryTvScreen(state, TvBar, actions, { selected += it }) }
         }
         compose.waitForIdle()
         if (name != null) capture(name)
@@ -295,14 +277,7 @@ class LibraryTvTest : TvScreenshotTest() {
 
     @Test fun emptyBecauseOfTheFilter() = show(LibrarySamples.emptyFiltered, "tv-library-empty-filtered")
 
-    /** On the warm white paper with Azure, and on Ink with Teal: the chosen list takes the accent's tint. */
-    @Test
-    fun watchlistOnPaper() =
-        show(LibrarySamples.watchlistFull, "tv-library-watchlist-paper-azure", Paper.Paper, Accent.Azure)
-
-    @Test
-    fun emptyOnPaper() = show(LibrarySamples.emptyWatchlist, "tv-library-empty-paper-azure", Paper.Paper, Accent.Azure)
-
+    /** On Ink with Teal: the chosen list takes the accent's tint. */
     @Test
     fun listsInFocusWithTeal() {
         show(LibrarySamples.continueWatching, accent = Accent.Teal)

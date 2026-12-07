@@ -18,30 +18,26 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.focus.SoftShadow
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 
-/** The art's shadow on the light paper (`--vv-art-shadow` there: `0 6px 14px rgba(0,0,0,.14)`). */
-private const val PAPER_SHADOW_ALPHA = 0.14f
 /** The art's hairline (`.vv-art::after`): this wide, in the scheme's `line`. */
 public val ArtHairline: Dp = 1.dp
 
 /**
  * Hanji's art (`.vv-art`) on a box, in [colors]: radius 12, the ground's second surface under a picture still on its
- * way, a hairline over what the box holds, and on the light paper a soft shadow under it. On a dark paper that shadow
- * would not be seen, so none is drawn: a row of cards on Ink costs no shadows. What the box holds is clipped to its
- * corners and drawn between the ground and the hairline. Nothing is allocated while it draws.
+ * way, and a hairline over what the box holds. Its shadow (`--vv-art-shadow`) would not be seen on the dark papers, so
+ * none is drawn: a row of cards costs no shadows. What the box holds is clipped to its corners and drawn between the
+ * ground and the hairline. Nothing is allocated while it draws.
  */
-public fun Modifier.art(colors: VelvetColorScheme): Modifier = artFrame(colors).artGround(colors).artRim(colors)
+public fun Modifier.art(colors: VelvetColorScheme): Modifier = artCorners().artGround(colors).artRim(colors)
 
 /**
- * The part of [art] that stays where the art stands: its shadow and its corners. A picture that flies (a phone tile
- * opening its title) takes its ground with it ([artGround] on the picture) and the hairline with what stands on it
- * ([artRim]), so nothing of it is left on the page while it is away.
+ * The part of [art] that stays where the art stands: its corners. A picture that flies (a phone tile opening its title)
+ * takes its ground with it ([artGround] on the picture) and the hairline with what stands on it ([artRim]), so nothing
+ * of it is left on the page while it is away.
  */
-public fun Modifier.artFrame(colors: VelvetColorScheme): Modifier =
-    this then ArtShadowElement(colors.isDark) then ArtCornersElement
+public fun Modifier.artCorners(): Modifier = this then ArtCornersElement
 
 /**
  * The art's corners: what the box holds is clipped to a rounded rectangle as a path, as a flyer's picture is
@@ -74,11 +70,10 @@ private class ArtCornersNode : Modifier.Node(), DrawModifierNode {
  * in it, where it is decoded (`rememberCardArtwork`), and whatever stands on it keeps inside those corners, because a
  * clip per card, every frame, is the costliest thing a television's GPU does on a screen of cards. While [picture] has
  * nothing to show (it has no size yet) the card draws the ground at the art's corners and the hairline over what the
- * box holds itself; once it has come, the card paints its pixels once, in one draw. On the light paper the shadow is
- * under it, as [art].
+ * box holds itself; once it has come, the card paints its pixels once, in one draw.
  */
 public fun Modifier.cardArt(colors: VelvetColorScheme, picture: Painter): Modifier =
-    this then ArtShadowElement(colors.isDark) then CardGroundElement(colors.surface2, colors.line, picture)
+    this then CardGroundElement(colors.surface2, colors.line, picture)
 
 private data class CardGroundElement(val ground: Color, val line: Color, val picture: Painter) :
     ModifierNodeElement<CardGroundNode>() {
@@ -111,23 +106,6 @@ public fun Modifier.artGround(colors: VelvetColorScheme): Modifier = this then A
 
 /** The art's hairline over what the box holds (`.vv-art::after`). */
 public fun Modifier.artRim(colors: VelvetColorScheme): Modifier = this then ArtRimElement(colors.line)
-
-private data class ArtShadowElement(val dark: Boolean) : ModifierNodeElement<ArtShadowNode>() {
-    override fun create() = ArtShadowNode(dark)
-
-    override fun update(node: ArtShadowNode) {
-        node.dark = dark
-    }
-}
-
-private class ArtShadowNode(var dark: Boolean) : Modifier.Node(), DrawModifierNode {
-    private val shadow = SoftShadow(offsetX = 0.dp, offsetY = 6.dp, blur = 14.dp, spread = 0.dp)
-
-    override fun ContentDrawScope.draw() {
-        if (!dark) with(shadow) { drawShadow(PAPER_SHADOW_ALPHA, VelvetRadius.sm) }
-        drawContent()
-    }
-}
 
 private data class ArtGroundElement(val ground: Color) : ModifierNodeElement<ArtGroundNode>() {
     override fun create() = ArtGroundNode(ground)

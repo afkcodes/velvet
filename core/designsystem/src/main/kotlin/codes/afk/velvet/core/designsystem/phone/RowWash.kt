@@ -26,8 +26,7 @@ import codes.afk.velvet.core.designsystem.theme.LocalVelvetColors
 import kotlinx.coroutines.launch
 
 /**
- * Uta's row wash: the paper's ink at .07 (white on the dark papers, near-black on the light one), in over 50 ms and out
- * over 320 ms, 2 dp inside the row's height, radius 10.
+ * Uta's row wash: the paper's ink at .07, in over 50 ms and out over 320 ms, 2 dp inside the row's height, radius 10.
  */
 internal object RowWash {
     const val INK_ALPHA: Float = .07f

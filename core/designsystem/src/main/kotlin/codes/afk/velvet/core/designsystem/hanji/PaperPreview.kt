@@ -36,13 +36,12 @@ internal class PaperPreview(
     val label: Dp,
     val row: Dp,
     val bar: Dp,
-    val tiles: Int,
     /** The phone's preview has a second, fainter label under the bar. */
     val secondLabel: Dp?,
 ) {
     companion object {
-        val Phone = PaperPreview(118.dp, 56.dp, 30.dp, 62.dp, 71.dp, 95.dp, tiles = 3, secondLabel = 102.dp)
-        val Tv = PaperPreview(96.dp, 46.dp, 24.dp, 52.dp, 60.dp, 84.dp, tiles = 4, secondLabel = null)
+        val Phone = PaperPreview(118.dp, 56.dp, 30.dp, 62.dp, 71.dp, 95.dp, secondLabel = 102.dp)
+        val Tv = PaperPreview(96.dp, 46.dp, 24.dp, 52.dp, 60.dp, 84.dp, secondLabel = null)
     }
 }
 
@@ -73,7 +72,8 @@ private val WordInk = Color(0xFFF4F2EF)
 
 /**
  * A paper's live preview: [scheme]'s Home in small, drawn in one pass (no child per part). [picture] is the stage's art
- * and [tiles] the row's; without them their boxes are the surface.
+ * and [tiles] the row's, repeated along it as it runs on past the preview's right edge, as a row of cards does; without
+ * pictures their boxes are the surface.
  */
 internal fun Modifier.paperPreview(
     scheme: VelvetColorScheme,
@@ -107,8 +107,7 @@ private fun CacheDrawScope.drawPreview(
             drawRect(Color.Black, size = stage)
             if (picture != null) drawCover(picture, Offset.Zero, stage)
             drawRect(shade, size = stage)
-            // On a dark paper the stage fades into the ground; on the light one it ends straight.
-            if (scheme.isDark) drawRect(fade, Offset(0f, fadeTop), Size(size.width, Fade.toPx()))
+            drawRect(fade, Offset(0f, fadeTop), Size(size.width, Fade.toPx()))
             drawParts(scheme, layout, tiles)
         }
         drawRoundRect(scheme.line, cornerRadius = corner, style = Stroke(HAIRLINE.toPx()))
@@ -123,11 +122,14 @@ private fun DrawScope.drawParts(scheme: VelvetColorScheme, layout: PaperPreview,
     drawRoundRect(scheme.fg, Offset(inset, layout.label.toPx()), label, small, alpha = LABEL_ALPHA)
     val tile = Size(TileWidth.toPx(), TileHeight.toPx())
     val tileCorner = CornerRadius(TileCorner.toPx())
-    repeat(layout.tiles) { i ->
-        val at = Offset(inset + i * (tile.width + TileGap.toPx()), layout.row.toPx())
+    val step = tile.width + TileGap.toPx()
+    var i = 0
+    while (inset + i * step < size.width) {
+        val at = Offset(inset + i * step, layout.row.toPx())
         drawRoundRect(scheme.surface2, at, tile, tileCorner)
-        tiles.getOrNull(i)?.let { drawCover(it, at, tile) }
+        if (tiles.isNotEmpty()) drawCover(tiles[i % tiles.size], at, tile)
         drawRoundRect(scheme.line, at, tile, tileCorner, style = Stroke(HAIRLINE.toPx()))
+        i++
     }
     val bar = Size(BarWidth.toPx(), BarHeight.toPx())
     val barAt = Offset(inset, layout.bar.toPx())

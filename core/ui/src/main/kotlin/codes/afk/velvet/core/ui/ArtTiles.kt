@@ -25,7 +25,7 @@ import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.hanji.CardLines
-import codes.afk.velvet.core.designsystem.hanji.artFrame
+import codes.afk.velvet.core.designsystem.hanji.artCorners
 import codes.afk.velvet.core.designsystem.hanji.artGround
 import codes.afk.velvet.core.designsystem.hanji.artRim
 import codes.afk.velvet.core.designsystem.motion.PressScale
@@ -112,7 +112,7 @@ public fun PhoneTopArtTile(
             .tapped(origin, title.art, onClick, onLongClick)
             .then(origin.cardModifier)
             .size(TopWidth, TopHeight)
-            .artFrame(VelvetTheme.colors)
+            .artCorners()
     ) {
         Box(
             Modifier.fillMaxSize()
@@ -187,7 +187,7 @@ private fun TilePicture(
 ) {
     val colors = VelvetTheme.colors
     // The ground flies with the picture and the hairline with what stands on it: nothing is left where the tile was.
-    Box(modifier.artFrame(colors)) {
+    Box(modifier.artCorners()) {
         Box(
             Modifier.fillMaxSize()
                 .then(origin.modifier)

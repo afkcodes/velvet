@@ -47,7 +47,7 @@ private const val FULL_TURN = 360f
  * quarters of it turning once in 850 ms, as the spinner does. It stands outside the circle, clear of its size in focus,
  * so the glyph and the focus's fill stay as they are, and the ring is drawn over the control (and its glow). [fill] is
  * read while drawing: nothing composes as it fills or turns, and it has no layer of its own. Put it on the box the
- * circle fills, in a `StageTheme`.
+ * circle fills.
  */
 public fun Modifier.waitRing(colors: VelvetColorScheme, fill: () -> Float?): Modifier =
     this then WaitRingElement(colors, fill)

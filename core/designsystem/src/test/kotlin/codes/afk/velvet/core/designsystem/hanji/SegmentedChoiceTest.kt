@@ -67,10 +67,10 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
     private val room = mutableStateOf<Dp?>(null)
     private val fontScale = mutableFloatStateOf(1f)
 
-    private fun show(paper: Paper = Paper.Ink, content: @Composable () -> Unit) {
+    private fun show(content: @Composable () -> Unit) {
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale.floatValue)) {
-                PaperSurface(FormFactor.Phone, paper, Accent.Scarlet) {
+                PaperSurface(FormFactor.Phone, Paper.Ink, Accent.Scarlet) {
                     CompositionLocalProvider(LocalSheet provides sheet) {
                         Box(Modifier.fillMaxSize().padding(Side)) { content() }
                         SheetHost(sheet, null)
@@ -341,12 +341,6 @@ class SegmentedChoiceTest : PocoScreenshotTest() {
     fun everyFormOnInk() {
         show { Every() }
         capture("phone-hanji-segments-ink")
-    }
-
-    @Test
-    fun everyFormOnPaper() {
-        show(Paper.Paper) { Every() }
-        capture("phone-hanji-segments-paper")
     }
 
     @Test

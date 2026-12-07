@@ -41,7 +41,6 @@ import codes.afk.velvet.core.designsystem.focus.ProvideTitleTint
 import codes.afk.velvet.core.designsystem.focus.rememberTitleTint
 import codes.afk.velvet.core.designsystem.hanji.PictureText
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -91,43 +90,41 @@ internal fun PlayerTvScreen(
     val targets = remember { FocusTargets() }
     val root = targets.root
     ControlsFocus(state, wantTracks, targets)
-    // The player is a stage: dark on every paper. Focus takes the title's colour from its picture.
-    StageTheme {
-        ProvideTitleTint(rememberTitleTint(state.art, rememberHaloArt(state.art))) {
-            Box(
-                modifier
-                    .fillMaxSize()
-                    .background(Color.Black)
-                    .testTag("screen:player")
-                    .focusRequester(root)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (val action = tvKeyAction(event.key, controlsShown, panelOpen)) {
-                            null -> {
-                                if (controlsShown && !panelOpen) actions.controls.onInteraction()
-                                false
-                            }
-                            else -> {
-                                wantTracks.value = action == TvKeyAction.ShowControlsOnTracks
-                                handle(action, actions)
-                                true
-                            }
+    // Focus takes the title's colour from its picture.
+    ProvideTitleTint(rememberTitleTint(state.art, rememberHaloArt(state.art))) {
+        Box(
+            modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .testTag("screen:player")
+                .focusRequester(root)
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (val action = tvKeyAction(event.key, controlsShown, panelOpen)) {
+                        null -> {
+                            if (controlsShown && !panelOpen) actions.controls.onInteraction()
+                            false
+                        }
+                        else -> {
+                            wantTracks.value = action == TvKeyAction.ShowControlsOnTracks
+                            handle(action, actions)
+                            true
                         }
                     }
-                    .focusable()
-            ) {
-                Box(Modifier.fillMaxSize().backLeavesFocusWhereItIs()) {
-                    live.Video(state.tuning.fit, Modifier.fillMaxSize())
-                    SubtitleOverlay(
-                        live,
-                        state.subtitleStyle,
-                        FormFactor.Tv,
-                        clearance = if (controlsShown) SubtitleClearance else 0.dp,
-                    )
-                    FadingControls(controlsShown) { fade -> TvControls(state, live, actions, targets, fade) }
-                    Overlays(state, actions, targets)
-                    TvSources(state, actions)
                 }
+                .focusable()
+        ) {
+            Box(Modifier.fillMaxSize().backLeavesFocusWhereItIs()) {
+                live.Video(state.tuning.fit, Modifier.fillMaxSize())
+                SubtitleOverlay(
+                    live,
+                    state.subtitleStyle,
+                    FormFactor.Tv,
+                    clearance = if (controlsShown) SubtitleClearance else 0.dp,
+                )
+                FadingControls(controlsShown) { fade -> TvControls(state, live, actions, targets, fade) }
+                Overlays(state, actions, targets)
+                TvSources(state, actions)
             }
         }
     }

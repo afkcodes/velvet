@@ -36,12 +36,12 @@ class PreferencesRepositoryTest {
 
     @Test
     fun `changing the accent keeps the paper and the rest of the preferences`() = runBlocking {
-        repository.updateAppearance { it.copy(paper = PaperChoice.Paper) }
+        repository.updateAppearance { it.copy(paper = PaperChoice.Charcoal) }
         repository.updateAppearance { it.copy(accent = AccentChoice.Cobalt) }
 
         val preferences = repository.preferences.first()
 
-        assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Cobalt), preferences.appearance)
+        assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Cobalt), preferences.appearance)
         assertEquals(PlaybackPreferences(), preferences.playback)
         assertEquals(SubtitleStyle(), preferences.subtitleStyle)
     }

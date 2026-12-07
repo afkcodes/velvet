@@ -19,8 +19,8 @@ import codes.afk.velvet.core.testing.TvScreenshotTest
 import org.junit.Test
 
 /**
- * Hanji's parts on TV (960 x 540 dp) on Ink, Charcoal and Paper with three accents, at rest and in the one focus: a
- * button on a title's colour, the ink button, a button with no picture, a segment, a paper and an accent.
+ * Hanji's parts on TV (960 x 540 dp) on Ink and Charcoal with three accents, at rest and in the one focus: a button on
+ * a title's colour, the ink button, a segment, a paper and an accent.
  */
 @OptIn(ExperimentalTestApi::class)
 class HanjiTvScreenshotTest : TvScreenshotTest() {
@@ -61,17 +61,10 @@ class HanjiTvScreenshotTest : TvScreenshotTest() {
     }
 
     @Test
-    fun aButtonWithNoPictureOnPaper() {
-        show(Paper.Paper, Accent.Azure) { HanjiTvSample() }
-        focus(compose.onNodeWithTag("button:plain"))
-        capture("tv-hanji-paper-azure-plain-focused")
-    }
-
-    @Test
-    fun aSegmentOnPaper() {
-        show(Paper.Paper, Accent.Azure) { HanjiTvSample() }
+    fun aSegmentOnCharcoal() {
+        show(Paper.Charcoal, Accent.Azure) { HanjiTvSample() }
         focus(compose.onAllNodesWithTag("segment:1")[1])
-        capture("tv-hanji-paper-azure-segment-focused")
+        capture("tv-hanji-charcoal-azure-segment-focused")
     }
 
     @Test
@@ -82,14 +75,14 @@ class HanjiTvScreenshotTest : TvScreenshotTest() {
     }
 
     @Test
-    fun appearanceOnPaperWithAnAccentInFocus() {
-        show(Paper.Paper, Accent.Azure) { HanjiTvAppearanceSample() }
+    fun appearanceOnCharcoalWithAnAccentInFocus() {
+        show(Paper.Charcoal, Accent.Azure) { HanjiTvAppearanceSample() }
         focus(compose.onNodeWithTag("accent:Teal"))
-        capture("tv-hanji-appearance-paper-teal-focused")
+        capture("tv-hanji-appearance-charcoal-teal-focused")
     }
 }
 
-/** Hanji's parts on the phone (412 x 915 dp) on Ink, Charcoal and Paper with three accents, and Appearance's. */
+/** Hanji's parts on the phone (412 x 915 dp) on Ink and Charcoal with two accents, and Appearance's. */
 class HanjiPhoneScreenshotTest : PhoneScreenshotTest() {
     private fun show(paper: Paper, accent: Accent, sample: @Composable () -> Unit) {
         compose.setContent { PaperSurface(FormFactor.Phone, paper, accent) { sample() } }
@@ -109,20 +102,8 @@ class HanjiPhoneScreenshotTest : PhoneScreenshotTest() {
     }
 
     @Test
-    fun paperAndAzure() {
-        show(Paper.Paper, Accent.Azure) { HanjiPhoneSample() }
-        capture("phone-hanji-paper-azure")
-    }
-
-    @Test
     fun appearanceOnInk() {
         show(Paper.Ink, Accent.Scarlet) { HanjiPhoneAppearanceSample() }
         capture("phone-hanji-appearance-ink-scarlet")
-    }
-
-    @Test
-    fun appearanceOnPaper() {
-        show(Paper.Paper, Accent.Moss) { HanjiPhoneAppearanceSample() }
-        capture("phone-hanji-appearance-paper-moss")
     }
 }

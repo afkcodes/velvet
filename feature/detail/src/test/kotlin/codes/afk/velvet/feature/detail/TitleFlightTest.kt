@@ -75,8 +75,8 @@ private val Shore =
     )
 
 /**
- * A title whose backdrop is all white, with no logo: on the light paper the tile's hairline (black at 10 %) is the one
- * thing on its picture that is not white, so a ghost of it in the air is plain to see.
+ * A title whose backdrop is all black, with no logo: on Ink the tile's hairline (white at 8 %) is the one thing on its
+ * picture that is not black, so a ghost of it in the air is plain to see.
  */
 private val Blank =
     MetaPreview(
@@ -87,7 +87,7 @@ private val Blank =
         "2024",
         7.0,
         listOf("Drama"),
-        background = "https://img.example.net/hero-white.jpg",
+        background = "https://img.example.net/hero-black.jpg",
     )
 
 /**
@@ -116,23 +116,23 @@ class TitleFlightTest : ScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    /** Home with [tile] on it, under the title page it opens, on [paper]. */
-    private fun show(tile: MetaPreview = Shore, paper: Paper = Paper.Ink) =
-        show(tile.background, tile.flightKey, paper) {
+    /** Home with [tile] on it, under the title page it opens. */
+    private fun show(tile: MetaPreview = Shore) =
+        show(tile.background, tile.flightKey) {
             Box(Modifier.fillMaxSize().background(HOME)) {
                 PhoneArtTile(tile, onClick = {}, Modifier.offset(TILE_X.dp, TILE_Y.dp).testTag(TILE))
             }
         }
 
     /** The stage: [under], and over it the title page of [flight] opened with [cover], where [titleAt] says. */
-    private fun show(cover: String?, flight: FlightKey, paper: Paper, under: @Composable () -> Unit) {
+    private fun show(cover: String?, flight: FlightKey, under: @Composable () -> Unit) {
         compose.setContent {
             scope = rememberCoroutineScope()
             flights = remember { CoverFlights(scope) }
             flights.density = LocalDensity.current
             home = remember { FlightPage("home", flights, arriving = { false }, moves = {}) }
             title = remember { FlightPage("title", flights, arriving = { false }, moves = { titleAt.floatValue }) }
-            VelvetTheme(FormFactor.Phone, paper, Accent.Scarlet) {
+            VelvetTheme(FormFactor.Phone, Paper.Ink, Accent.Scarlet) {
                 Box(Modifier.fillMaxSize().flightStage(flights)) {
                     CompositionLocalProvider(LocalFlightPage provides home) {
                         Box(Modifier.fillMaxSize().flightRoot(home)) { under() }
@@ -234,7 +234,7 @@ class TitleFlightTest : ScreenshotTest() {
     }
 
     /**
-     * The flyer on the row through its middle, over Home alone: its first and last pixels of the white picture (or the
+     * The flyer on the row through its middle, over Home alone: its first and last pixels of the black picture (or the
      * hero's look of it), and how far apart the shades between them are, in levels of 255. Null if it is not there.
      */
     private fun PixelMap.flyerRow(): FlyerRow? {
@@ -253,7 +253,7 @@ class TitleFlightTest : ScreenshotTest() {
 
     private class FlyerRow(val left: Int, val right: Int, val spread: Int)
 
-    /** Grey or near white: the picture, never Home's green or a shadow on it. */
+    /** Grey, black or near white: the picture, never Home's green or a shadow on it. */
     private fun Color.isPicture(): Boolean = abs(red - green) < GREY && abs(green - blue) < GREY
 
     private inline fun forEachIn(box: IntRect, each: (Int, Int) -> Unit) {
@@ -283,7 +283,7 @@ class TitleFlightTest : ScreenshotTest() {
     fun `in the air it carries no ghost of the tile's hairline, which leaves with what stands on the picture`() {
         // The page just pushed, still off to the right: all that is in the air is over Home.
         titleAt.floatValue = 1f
-        show(Blank, Paper.Paper)
+        show(Blank)
         takeOff()
         val tileWidth = TILE_W * compose.density.density
         var looked = 0
@@ -323,7 +323,7 @@ class TitleFlightTest : ScreenshotTest() {
         val film = (PersonSamples.loaded.content as PersonContent.Loaded).titles.first()
         val opens = OpenTitle(film.type, FOUND_ID, film.poster, film.key)
         val posters = PosterOrigins()
-        show(film.poster, FlightKey(film.type.value, FOUND_ID), Paper.Ink) {
+        show(film.poster, FlightKey(film.type.value, FOUND_ID)) {
             PersonPhoneScreen(PersonSamples.loaded, RecordingPersonActions(), posters)
         }
         val standing = screen()

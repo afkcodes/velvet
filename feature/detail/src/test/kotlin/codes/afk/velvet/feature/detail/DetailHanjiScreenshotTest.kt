@@ -25,8 +25,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The title page and its sources on TV (960 x 540 dp) as the approved mocks draw them (`tv-series`, `tv-sources`), on
- * Ink with Scarlet, Charcoal with Amber and Paper with Azure, focus where each opens: Resume (or Play), and the release
- * Play picks in the panel.
+ * Ink with Scarlet and Charcoal with Amber, focus where each opens: Resume (or Play), and the release Play picks in the
+ * panel.
  */
 class DetailTvHanjiScreenshotTest : TvScreenshotTest() {
     @Before
@@ -57,12 +57,6 @@ class DetailTvHanjiScreenshotTest : TvScreenshotTest() {
     }
 
     @Test
-    fun seriesOnPaperWithAzure() {
-        show(DetailSamples.series, Paper.Paper, Accent.Azure)
-        capture("tv-hanji-series-paper-azure")
-    }
-
-    @Test
     fun movieOnCharcoalWithAmber() {
         show(DetailSamples.movie, Paper.Charcoal, Accent.Amber)
         capture("tv-hanji-movie-charcoal-amber")
@@ -72,12 +66,6 @@ class DetailTvHanjiScreenshotTest : TvScreenshotTest() {
     fun sourcesOnInkWithScarlet() {
         show(DetailSamples.series, Paper.Ink, Accent.Scarlet, openSources = true)
         capture("tv-hanji-sources-ink-scarlet")
-    }
-
-    @Test
-    fun sourcesOnPaperWithAzure() {
-        show(DetailSamples.series, Paper.Paper, Accent.Azure, openSources = true)
-        capture("tv-hanji-sources-paper-azure")
     }
 
     @Test
@@ -96,7 +84,7 @@ class DetailTvHanjiScreenshotTest : TvScreenshotTest() {
 
 /**
  * The title page and its Sources sheet on the phone (412 x 915 dp), as the approved mocks draw them (`phone-title`,
- * `phone-title-amber`, `phone-sources-sheet`), on Ink with Scarlet and with Amber, and on Paper with Azure.
+ * `phone-title-amber`, `phone-sources-sheet`), on Ink with Scarlet and with Amber, and on Charcoal with Amber.
  */
 class DetailPhoneHanjiScreenshotTest : PhoneScreenshotTest() {
     @Before
@@ -127,12 +115,6 @@ class DetailPhoneHanjiScreenshotTest : PhoneScreenshotTest() {
         capture("phone-hanji-title-ink-amber", window())
     }
 
-    @Test
-    fun movieOnPaperWithAzure() {
-        show(DetailSamples.movieResuming, Paper.Paper, Accent.Azure)
-        capture("phone-hanji-title-paper-azure", window())
-    }
-
     /**
      * At 200 %, from Play down: Start over takes its own line under what is left, and Play picks reflows, the count
      * under its words.
@@ -142,13 +124,6 @@ class DetailPhoneHanjiScreenshotTest : PhoneScreenshotTest() {
     fun movieOnInkAtFont200() {
         showFromPlay(DetailSamples.movieResuming, Paper.Ink, Accent.Scarlet)
         capture("phone-hanji-title-ink-scarlet-font-200", window())
-    }
-
-    @Test
-    @Config(fontScale = 2f)
-    fun movieOnPaperAtFont200() {
-        showFromPlay(DetailSamples.movieResuming, Paper.Paper, Accent.Azure)
-        capture("phone-hanji-title-paper-azure-font-200", window())
     }
 
     private fun showFromPlay(state: DetailUiState, paper: Paper, accent: Accent) {
@@ -190,12 +165,6 @@ class DetailPhoneHanjiScreenshotTest : PhoneScreenshotTest() {
     fun sourcesSheetOnInkWithScarlet() {
         show(fourK, Paper.Ink, Accent.Scarlet, openSources = true)
         capture("phone-hanji-sources-ink-scarlet", window())
-    }
-
-    @Test
-    fun sourcesSheetOnPaperWithAzure() {
-        show(DetailSamples.movieResuming, Paper.Paper, Accent.Azure, openSources = true)
-        capture("phone-hanji-sources-paper-azure", window())
     }
 
     @Test
