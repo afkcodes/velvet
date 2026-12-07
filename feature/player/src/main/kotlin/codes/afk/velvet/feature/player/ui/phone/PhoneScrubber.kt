@@ -137,7 +137,7 @@ private fun Bar(reads: SeekReads, modifier: Modifier = Modifier) {
 private fun ScrubbedChapter(reads: SeekReads, chapters: ImmutableList<ChapterUi>, modifier: Modifier = Modifier) {
     val chapter by
         remember(reads, chapters) {
-            derivedStateOf { reads.dragged?.let { chapterTitleAt(chapters, reads.shownMs()) } }
+            derivedStateOf { reads.heldMs?.let { chapterTitleAt(chapters, it) } }
         }
     val name = chapter ?: return
     val ink = VelvetTheme.colors.onScrim
@@ -166,7 +166,7 @@ private fun Modifier.above(gap: Dp): Modifier = layout { measurable, constraints
 
 private fun SeekReads.heard(exact: Boolean): Heard {
     val now = now
-    val dragging = dragged != null
+    val dragging = heldMs != null
     return Heard(heardPositionMs(shownMs(), exact = exact || dragging), now.durationMs?.takeIf { it > 0 })
 }
 

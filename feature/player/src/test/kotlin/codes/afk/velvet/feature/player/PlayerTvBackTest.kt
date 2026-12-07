@@ -14,11 +14,13 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.PlaybackStatus
 import codes.afk.velvet.core.playback.PlayerState
 import codes.afk.velvet.core.testing.report
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,8 +137,47 @@ internal class PlayerTvBackTest : PlayerViewModelTestBase() {
         assertEquals(listOf("back"), left)
     }
 
+    @Test
+    fun backWhileScrubbingLetsTheScrubGoThenHidesTheControlsThenLeaves() {
+        show(PlaybackStatus.Playing)
+        controller.report(PlaybackProgress(SCRUB_FROM_MS, SCRUB_FROM_MS, 4_000_000))
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("player:scrub").assertIsFocused()
+        press(Key.DirectionRight)
+
+        back()
+        assertControls(shown = true)
+        compose.onNodeWithTag("player:scrub").assertIsFocused()
+        assertTrue(controller.commands.none { it.startsWith("seek") })
+
+        back()
+        assertControls(shown = false)
+        assertEquals(emptyList<String>(), left)
+
+        back()
+        assertEquals(listOf("back"), left)
+    }
+
+    @Test
+    fun okOnTheSeekBarSeeksWhereItWasMovedTo() {
+        show(PlaybackStatus.Playing)
+        controller.report(PlaybackProgress(SCRUB_FROM_MS, SCRUB_FROM_MS, 4_000_000))
+        press(Key.DirectionUp)
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+
+        press(Key.DirectionCenter)
+
+        assertEquals(
+            listOf("seekTo(${SCRUB_FROM_MS + 2 * SEEK_STEP_MS})"),
+            controller.commands.filter { it.startsWith("seek") },
+        )
+        assertControls(shown = true)
+    }
+
     private companion object {
         /** From the forward jump to Sources: subtitles, audio, info, sources. */
         const val SOURCES_FROM_PLAY = 4
+        const val SCRUB_FROM_MS = 600_000L
     }
 }

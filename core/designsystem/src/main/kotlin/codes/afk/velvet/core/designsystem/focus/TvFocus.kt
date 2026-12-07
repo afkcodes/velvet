@@ -6,6 +6,8 @@ import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusEventModifierNode
+import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -214,4 +216,31 @@ private class TvFocusNode(
     }
 
     private var made: Stroke? = null
+}
+
+/**
+ * Moves [progress] with this element's focus, on the spring every TV control grows on: for a focusable whose own
+ * drawing shows its focus (the player's seek bar), which reads [progress] while drawing, so moving focus recomposes
+ * nothing. Put it before the element's `focusable()`.
+ */
+public fun Modifier.followFocus(progress: TvFocusProgress): Modifier = this then FollowFocusElement(progress)
+
+private data class FollowFocusElement(val progress: TvFocusProgress) : ModifierNodeElement<FollowFocusNode>() {
+    override fun create() = FollowFocusNode(progress)
+
+    override fun update(node: FollowFocusNode) {
+        node.progress = progress
+    }
+}
+
+private class FollowFocusNode(var progress: TvFocusProgress) : Modifier.Node(), FocusEventModifierNode {
+    private var focused = false
+
+    override fun onFocusEvent(focusState: FocusState) {
+        if (focusState.isFocused == focused || !isAttached) return
+        focused = focusState.isFocused
+        val animatable = progress.animatable
+        val target = if (focused) 1f else 0f
+        coroutineScope.launch { animatable.animateTo(target, spring(FOCUS_DAMPING, FOCUS_STIFFNESS)) }
+    }
 }

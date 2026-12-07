@@ -34,7 +34,7 @@ internal fun StepDownUi.words(): String =
 
 /**
  * The step down on TV: the notice in a note, as "Getting ready" stands, or the offer, a button as the controls' own
- * are, which [focus] reaches from the controls (Up from the buttons under it) and OK takes ([onTake]).
+ * are, which [focus] reaches from the controls (Up from the seek bar under it) and OK takes ([onTake]).
  */
 @Composable
 internal fun StepDownNote(

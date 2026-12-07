@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.SoftShadow
@@ -23,6 +24,10 @@ import kotlinx.collections.immutable.persistentListOf
 private val Track = 4.dp
 private val ChapterGap = 3.dp
 private val Thumb = 14.dp
+
+/** In TV focus the line is half as thick again (6 dp) and the thumb 20 dp. */
+private const val FOCUSED_TRACK = 1.5f
+private val FocusedThumb = 20.dp
 
 /** The track is a grey that shows on a dark frame and on a white one; what is buffered a lighter grey (`.vv-scrub`). */
 private val TrackGrey = Color(red = 140, green = 140, blue = 140, alpha = (0.55f * 255).toInt())
@@ -40,8 +45,10 @@ private const val THUMB_SHADOW_ALPHA = 0.4f
  * The player's seek bar (Hanji's Scrubber as `.vv-scrub` draws it, ADR 0020): a 4 dp track cut by 3 dp gaps where
  * [chapters] start (fractions of the length, 0 to 1, in order), what is [buffered] in a lighter grey, the [position] in
  * the accent, and a 14 dp accent thumb at its end. It has no keyline: soft shadows under it keep it seen over a white
- * frame. [position] and [buffered] (0 to 1) are read while drawing, so playback recomposes nothing; the thumb and the
- * shadows are drawn beyond its 4 dp, so leave them room. Draw it in a `StageTheme`: the player is a stage.
+ * frame. On TV it takes focus ([focus], 0 at rest to 1 in focus, as `TvFocusProgress` gives it): the line thickens to 6
+ * dp and the thumb grows to 20. [position], [buffered] and [focus] are read while drawing, so playback and focus
+ * recompose nothing; the thumb and the shadows are drawn beyond its 4 dp, so leave them room. Draw it in a
+ * `StageTheme`: the player is a stage.
  */
 @Composable
 public fun SeekBar(
@@ -49,39 +56,48 @@ public fun SeekBar(
     buffered: () -> Float,
     modifier: Modifier = Modifier,
     chapters: ImmutableList<Float> = persistentListOf(),
+    focus: () -> Float = AtRest,
 ) {
     val accent = VelvetTheme.colors.accent
     Spacer(
         modifier.height(Track).drawWithCache {
             val bar = SeekGeometry(chapters, size.width, size.height, ChapterGap.toPx())
-            drawSeekBar(bar, accent, position, buffered)
+            drawSeekBar(bar, accent, BarReads(position, buffered, focus))
         }
     )
 }
 
-private fun CacheDrawScope.drawSeekBar(
-    bar: SeekGeometry,
-    accent: Color,
-    position: () -> Float,
-    buffered: () -> Float,
-): DrawResult = onDrawBehind {
-    val corner = size.height / 2f
-    with(WideShadow) { drawShadow(WIDE_SHADOW_ALPHA, corner.toDp()) }
-    with(NearShadow) { drawShadow(NEAR_SHADOW_ALPHA, corner.toDp()) }
-    val buffer = bar.x(buffered().coerceIn(0f, 1f))
-    val played = bar.x(position().coerceIn(0f, 1f))
-    // By index: an iterator would be an allocation every frame.
-    for (i in bar.segments.indices) {
-        val segment = bar.segments[i]
-        drawPath(segment, TrackGrey)
-        clipRect(right = buffer) { drawPath(segment, BufferGrey) }
-        clipRect(right = played) { drawPath(segment, accent) }
+/** A bar that never takes focus (the phone's). */
+private val AtRest: () -> Float = { 0f }
+
+/** What the bar reads while it draws. */
+private class BarReads(val position: () -> Float, val buffered: () -> Float, val focus: () -> Float)
+
+private fun CacheDrawScope.drawSeekBar(bar: SeekGeometry, accent: Color, reads: BarReads): DrawResult = onDrawBehind {
+    val focused = reads.focus().coerceIn(0f, 1f)
+    val thick = 1f + (FOCUSED_TRACK - 1f) * focused
+    val buffer = bar.x(reads.buffered().coerceIn(0f, 1f))
+    val played = bar.x(reads.position().coerceIn(0f, 1f))
+    val middle = size.height / 2f
+    // In focus the line thickens about its middle: the same shapes, drawn taller.
+    scale(scaleX = 1f, scaleY = thick, pivot = Offset(0f, middle)) {
+        val corner = size.height / 2f
+        with(WideShadow) { drawShadow(WIDE_SHADOW_ALPHA, corner.toDp()) }
+        with(NearShadow) { drawShadow(NEAR_SHADOW_ALPHA, corner.toDp()) }
+        // By index: an iterator would be an allocation every frame.
+        for (i in bar.segments.indices) {
+            val segment = bar.segments[i]
+            drawPath(segment, TrackGrey)
+            clipRect(right = buffer) { drawPath(segment, BufferGrey) }
+            clipRect(right = played) { drawPath(segment, accent) }
+        }
     }
-    val radius = Thumb.toPx() / 2f
-    translate(played - radius, size.height / 2f - radius) {
-        with(ThumbShadow) { drawShadowOf(radius * 2, radius * 2, THUMB_SHADOW_ALPHA, Thumb / 2) }
+    val thumb = Thumb + (FocusedThumb - Thumb) * focused
+    val radius = thumb.toPx() / 2f
+    translate(played - radius, middle - radius) {
+        with(ThumbShadow) { drawShadowOf(radius * 2, radius * 2, THUMB_SHADOW_ALPHA, thumb / 2) }
     }
-    drawCircle(accent, radius, Offset(played, size.height / 2f))
+    drawCircle(accent, radius, Offset(played, middle))
 }
 
 /**

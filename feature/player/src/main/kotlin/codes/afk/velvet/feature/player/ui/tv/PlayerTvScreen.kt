@@ -57,6 +57,7 @@ import codes.afk.velvet.feature.player.tvKeyAction
 import codes.afk.velvet.feature.player.ui.PlayerScrims
 import codes.afk.velvet.feature.player.ui.SubtitleOverlay
 import codes.afk.velvet.feature.player.ui.fading
+import codes.afk.velvet.feature.player.ui.rememberSeekReads
 
 // The TV mock (`tv-player`, 960 x 540): the title 36 from the top and 48 in; the deck 48 in from each side and 36 up,
 // its chapter's chip 12 over the seek row and the buttons 20 under it.
@@ -71,10 +72,11 @@ private val SubtitleClearance = DeckTop + VelvetSpacing.s2
 
 /**
  * The player on TV, driven by the remote. With the controls hidden every key shows them, Left and Right seek and OK
- * plays and pauses ([tvKeyAction]); with them shown the arrows move between the buttons, and holding OK on a jump goes
- * to the previous or next chapter. Up goes to the buttons that open the subtitles, the audio, the chapters, the
- * playback info and the sources. Back closes the panel, then the controls, then leaves (the route handles it). Focus is
- * explicit: on Play when the controls appear, on the screen itself when they go.
+ * plays and pauses ([tvKeyAction]); with them shown the arrows move between the buttons, holding OK on a jump goes to
+ * the previous or next chapter, and Up from the buttons reaches the seek bar, which Left and Right move ([TvSeekRow]).
+ * Up with the controls hidden goes to the buttons that open the subtitles, the audio, the chapters, the playback info
+ * and the sources. Back lets a scrub go, then closes the panel, then the controls, then leaves (the route handles it).
+ * Focus is explicit: on Play when the controls appear, on the screen itself when they go.
  */
 @Composable
 internal fun PlayerTvScreen(
@@ -181,8 +183,9 @@ private class WantTracks {
 
 /**
  * The places focus is sent to: the screen itself, Play and the first of the track buttons; the button that opens the
- * sources (the bottom row's, or the failure's "Choose another release" while that stands in its place); and the step
- * down's offer, which Up from the buttons reaches.
+ * sources (the bottom row's, or the failure's "Choose another release" while that stands in its place); the seek bar,
+ * which Up from any of the buttons reaches (spatial search would take a nearer middle over the bar's: the step down's
+ * offer, the stats); and the step down's offer, which Up from the seek bar reaches.
  */
 @Stable
 internal class FocusTargets {
@@ -190,6 +193,7 @@ internal class FocusTargets {
     val play = FocusRequester()
     val tracks = FocusRequester()
     val sources = FocusRequester()
+    val seekBar = FocusRequester()
     val stepDown = FocusRequester()
 }
 
@@ -245,6 +249,8 @@ private fun TvControls(
 ) {
     val failed = state.playback is PlaybackUi.Failed
     val hint = remember { ChapterHint() }
+    // The bar, its times and the chapter's chip read the same position, and where the remote holds the bar.
+    val reads = rememberSeekReads(live, state.chapters.list)
     Box(modifier.fillMaxSize().testTag("player:controls")) {
         PlayerScrims(FormFactor.Tv, foot = !failed)
         Title(state, Modifier.align(Alignment.TopStart).padding(start = PanelEdge, top = TitleTop))
@@ -255,10 +261,15 @@ private fun TvControls(
                     .padding(start = PanelEdge, end = PanelEdge, bottom = DeckFoot)
             ) {
                 if (state.chapters.list.isNotEmpty()) {
-                    TvChapterChip(state.chapters, hint)
+                    TvChapterChip(state.chapters, hint, reads)
                     Spacer(Modifier.height(ChipBelow))
                 }
-                TvSeekRow(live, state.chapters.list)
+                TvSeekRow(
+                    reads,
+                    actions.transport,
+                    targets.seekBar,
+                    up = targets.stepDown.takeIf { state.stepDown?.offered == true },
+                )
                 Spacer(Modifier.height(RowAbove))
                 TvBottomRow(state, actions, targets, hint)
             }

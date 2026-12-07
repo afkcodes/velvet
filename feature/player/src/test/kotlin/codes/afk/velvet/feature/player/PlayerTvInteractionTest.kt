@@ -141,10 +141,12 @@ class PlayerTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theStepDownOfferIsReachedWithUpFromPlayAndOkTakesIt() {
+    fun theStepDownOfferIsReachedWithUpFromPlayOverTheSeekBarAndOkTakesIt() {
         show(PlayerSamples.stepDownOffer)
 
         compose.onNodeWithTag("player:play-pause").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("player:scrub").assertIsFocused()
         press(Key.DirectionUp)
         compose.onNodeWithTag("player:step-down").assertIsFocused()
         press(Key.DirectionCenter)
@@ -153,11 +155,13 @@ class PlayerTvInteractionTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theStepDownOfferIsReachedWithUpFromTheTrackButtonsAndDownGoesBack() {
+    fun theStepDownOfferIsReachedWithUpFromTheTrackButtonsOverTheSeekBarAndDownGoesBack() {
         show(PlayerSamples.stepDownOffer)
 
         compose.onNodeWithTag("player:open-subtitles").requestFocus()
         compose.waitForIdle()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("player:scrub").assertIsFocused()
         press(Key.DirectionUp)
         compose.onNodeWithTag("player:step-down").assertIsFocused()
         press(Key.DirectionDown)
@@ -170,8 +174,10 @@ class PlayerTvInteractionTest : TvScreenshotTest() {
         show(PlayerSamples.steppedDown.copy(controlsVisible = true))
 
         press(Key.DirectionUp)
+        press(Key.DirectionUp)
 
-        compose.onNodeWithTag("player:play-pause").assertIsFocused()
+        // Up from the buttons stops at the seek bar: the notice over it is not a place focus goes.
+        compose.onNodeWithTag("player:scrub").assertIsFocused()
     }
 
     @Test
