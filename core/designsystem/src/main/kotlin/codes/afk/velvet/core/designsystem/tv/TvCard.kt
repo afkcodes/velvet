@@ -20,8 +20,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.focus.CardSlot
 import codes.afk.velvet.core.designsystem.focus.HaloArt
@@ -54,12 +54,12 @@ public val CardKind.tvGap: Dp
  * with [content] drawn over it (a tile's shade and logo) and an optional [label] below (a still's progress, name and
  * line). Focus, click and [onLongClick] come from tv-material; focus looks as ADR 0020 has it, the one treatment for
  * every card: the card grows to 1.08, its art takes a 3 dp ring in the accent, and its own picture glows behind it (the
- * Projector light). On the light paper the art stands on a soft shadow; on a dark one that shadow would not be seen,
- * so none is drawn.
+ * Projector light). On the light paper the art stands on a soft shadow; on a dark one that shadow would not be seen, so
+ * none is drawn.
  *
  * It is [width] wide, its kind's in a row; a grid passes [Dp.Unspecified] and sizes it with [modifier]. Inside a
- * `TvCardRow` the card knows its place in the row, which glides to it; the caller says nothing about it. Rows
- * leave room enough for the light around their cards. [contentDescription] is what a screen reader says. [artwork] in
+ * `TvCardRow` the card knows its place in the row, which glides to it; the caller says nothing about it. Rows leave
+ * room enough for the light around their cards. [contentDescription] is what a screen reader says. [artwork] in
  * graphics memory (a hardware bitmap, which software cannot read) comes with its [halo]: where the light gets its
  * colours.
  */

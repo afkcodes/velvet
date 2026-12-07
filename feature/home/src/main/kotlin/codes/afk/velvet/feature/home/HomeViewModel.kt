@@ -53,9 +53,9 @@ import kotlinx.coroutines.launch
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 /**
- * Focus moves fast; the TV's hero follows the card in focus only once focus has rested on it this long (the mock's
- * ~400 ms settle): the hero's words, its stage and the title's detail change once, for the card the viewer stopped on,
- * and never for the cards focus only passes over.
+ * Focus moves fast; the TV's hero follows the card in focus only once focus has rested on it this long (the mock's ~400
+ * ms settle): the hero's words, its stage and the title's detail change once, for the card the viewer stopped on, and
+ * never for the cards focus only passes over.
  */
 internal const val HERO_FOLLOW_MILLIS = 400L
 
@@ -349,16 +349,21 @@ private fun <T : Any> Flow<T>.keptIn(scope: CoroutineScope): StateFlow<T?> =
     stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
 /**
- * The TV's hero for [focused]: once focus has rested on it ([HERO_FOLLOW_MILLIS]; the title the hero is about while
- * nothing has focus, at once), with what is known of it, then with what its detail says if that was not known; then the
- * cards beside it are looked up, so a step to one shows it whole. A focus that moves on cancels all of it.
+ * The TV's hero for [focused]: a card focus brought once focus has rested on it ([HERO_FOLLOW_MILLIS]), with what is
+ * known of it, then with what its detail says if that was not known. The title the hero is about while nothing has
+ * focus shows at once with what is known, and its detail is asked once that rest has passed too, so a Home left at once
+ * asks nothing. Then the cards beside it are looked up, so a step to one shows it whole. A focus that moves on cancels
+ * all of it.
  */
 private fun TitleDetails.heroFor(focused: Focused): Flow<HeroUi> = flow {
     if (focused.moved) delay(HERO_FOLLOW_MILLIS)
     val target = focused.target
     val known = known(target)
     emit(heroOf(target, known))
-    if (known == null) emit(heroOf(target, info(target)))
+    if (known == null) {
+        if (!focused.moved) delay(HERO_FOLLOW_MILLIS)
+        emit(heroOf(target, info(target)))
+    }
     focused.neighbours.forEach { info(it) }
 }
 

@@ -24,8 +24,8 @@ import dagger.hilt.android.AndroidEntryPoint
 /**
  * The one activity. It decides the form factor once, when it starts, and hosts the TV or the phone app; each has its
  * own navigation. Until the app knows whether an add-on is installed and which paper and accent the viewer chose (a
- * moment), the screen is the ground colour the window already has. The paper and accent are read once here and given
- * to the theme, so a change in Settings restyles the app at once: its ground and the system bars' icons with it.
+ * moment), the screen is the ground colour the window already has. The paper and accent are read once here and given to
+ * the theme, so a change in Settings restyles the app at once: its ground and the system bars' icons with it.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

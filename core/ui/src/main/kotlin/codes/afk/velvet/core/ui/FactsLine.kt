@@ -21,8 +21,8 @@ private const val SEPARATOR = " · "
 private const val DOT_ALPHA = 0.6f
 
 /**
- * The line under a title ("2026 · 2 h 55 min · Documentary, Biography · IMDb 7.9"): the [facts] in [style] and
- * [color], a small dot of the same ink between them. One line, one text: cut short at its end if it must be.
+ * The line under a title ("2026 · 2 h 55 min · Documentary, Biography · IMDb 7.9"): the [facts] in [style] and [color],
+ * a small dot of the same ink between them. One line, one text: cut short at its end if it must be.
  */
 @Composable
 public fun FactsLine(

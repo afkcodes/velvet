@@ -106,7 +106,13 @@ private fun CatalogSection(row: RowUi, actions: HomeActions, top: Dp, modifier: 
         )
         if (row.isWaiting) {
             val skeleton = Modifier.padding(top = RailTop)
-            SkeletonRow(CardKind.Poster, CardKind.Poster.phoneWidth, VelvetSpacing.gutter, skeleton, withHeading = false)
+            SkeletonRow(
+                CardKind.Poster,
+                CardKind.Poster.phoneWidth,
+                VelvetSpacing.gutter,
+                skeleton,
+                withHeading = false,
+            )
         } else {
             CatalogRail(row, actions)
         }

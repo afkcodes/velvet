@@ -57,8 +57,8 @@ private const val INK_MS = 250
 /**
  * The phone's tab bar (Hanji's `TabBar`, ADR 0020): the paper itself with a hairline on top, no frost, across the foot
  * of the screen and under the navigation bar, a column for each page with its glyph and its name. The current one is in
- * the accent's `-text` with its solid glyph; the others are the dim ink with their outline. A choice turns the inks over
- * .25 s, read while drawing: nothing recomposes.
+ * the accent's `-text` with its solid glyph; the others are the dim ink with their outline. A choice turns the inks
+ * over .25 s, read while drawing: nothing recomposes.
  *
  * @param onSelect the item tapped, whether or not it is already current: what a second tap means is the caller's.
  */

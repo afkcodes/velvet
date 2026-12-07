@@ -80,8 +80,8 @@ internal fun homeStageLook(ground: Color, straight: Boolean): BackdropLook =
 /**
  * The stage of the TV's Home (`.th-stage`): the title's backdrop at the top right of the screen, under its shades into
  * the ground, and the top fade under the bar, baked with them into one opaque bitmap off the main thread
- * ([rememberBakedBackdrop]), so a frame paints the stage once. A new title's stage comes in over the old one once it
- * is baked ([BackdropFade]); with no [url], or a picture that cannot be had, the stage is its ground. Below it is the
+ * ([rememberBakedBackdrop]), so a frame paints the stage once. A new title's stage comes in over the old one once it is
+ * baked ([BackdropFade]); with no [url], or a picture that cannot be had, the stage is its ground. Below it is the
  * window's own ground, which costs nothing.
  *
  * It is a layer of its own, so a fade redraws only it, and nothing else on Home redraws it: two pictures while one

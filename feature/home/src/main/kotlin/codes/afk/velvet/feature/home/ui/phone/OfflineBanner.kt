@@ -21,26 +21,21 @@ import codes.afk.velvet.feature.home.R
 private val BannerTop = 58.dp
 
 /**
- * Offline, with Home showing what it remembers: one small pill under the top row says so, with Retry after it, which
- * it answers. It is on the hero's picture, so it carries its own dark as every control there does, and scrolls away
- * with the top row.
+ * Offline, with Home showing what it remembers: one small pill under the top row says so, with Retry after it, which it
+ * answers. It is on the hero's picture, so it carries its own dark as every control there does, and scrolls away with
+ * the top row.
  */
 @Composable
 internal fun OfflineBanner(actions: HomeActions, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(top = BannerTop)
-            .testTag("home:offline-banner")
-    ) {
-    PillButton(
-        text = stringResource(R.string.home_offline_banner),
-        onClick = actions::onRetry,
-        modifier = Modifier.testTag("home:retry"),
-        kind = ButtonKind.Over,
-        size = ButtonSize.Small,
-        icon = VelvetGlyph.Offline,
-        value = stringResource(R.string.home_offline_retry),
-    )
+    Box(modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = BannerTop).testTag("home:offline-banner")) {
+        PillButton(
+            text = stringResource(R.string.home_offline_banner),
+            onClick = actions::onRetry,
+            modifier = Modifier.testTag("home:retry"),
+            kind = ButtonKind.Over,
+            size = ButtonSize.Small,
+            icon = VelvetGlyph.Offline,
+            value = stringResource(R.string.home_offline_retry),
+        )
     }
 }

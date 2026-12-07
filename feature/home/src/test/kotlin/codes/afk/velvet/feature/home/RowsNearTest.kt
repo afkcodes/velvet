@@ -100,11 +100,11 @@ class RowsNearTest {
             assertEquals("at rest, near the first row", listOf(0, 1, 2).map(::catalog), catalogs.near.value)
 
             tv.onTitleFocused(tv.rows()[1], tv.rows()[1].titles.single())
-            expectMostRecentItem()
+            testScheduler.runCurrent() // the hero waits for focus to rest: nothing on screen changes yet
             assertEquals(listOf(1, 0, 2, 3).map(::catalog), catalogs.near.value)
 
             tv.onTitleFocused(tv.rows()[2], tv.rows()[2].titles.single())
-            expectMostRecentItem()
+            testScheduler.runCurrent()
             assertEquals(listOf(2, 1, 3, 0, 4).map(::catalog), catalogs.near.value)
             cancelAndIgnoreRemainingEvents()
         }

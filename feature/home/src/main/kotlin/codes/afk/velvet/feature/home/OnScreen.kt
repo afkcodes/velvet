@@ -41,9 +41,9 @@ internal interface OnScreenControls {
 }
 
 /**
- * What is on screen. The phone's rows on it ([rowsOnScreen]) say which catalogs to load. A tile lacking its art
- * that stays on it [ART_REST_MILLIS] asks its add-on for the art, and stops asking when it leaves first: only what is
- * on screen is ever asked for, never a whole row.
+ * What is on screen. The phone's rows on it ([rowsOnScreen]) say which catalogs to load. A tile lacking its art that
+ * stays on it [ART_REST_MILLIS] asks its add-on for the art, and stops asking when it leaves first: only what is on
+ * screen is ever asked for, never a whole row.
  */
 internal class OnScreen(private val art: TitleArtRepository) : OnScreenControls {
     /** The tiles lacking their art that are on screen, by [artKey]. */

@@ -7,9 +7,9 @@ import codes.afk.velvet.core.model.WatchedTitle
 
 /**
  * What a continue-watching card shows. [videoId] is the movie or episode to resume (and the card's key in a list);
- * [titleId] and [type] are the title it belongs to. [label] is "S2 · E5 · 31 min left" (see [continueLabel]), [timeLeft]
- * is its last part alone ("31 min left", null when unknown), [fraction] how far in (0 to 1). [artwork] is a wide
- * picture, when the add-on has one.
+ * [titleId] and [type] are the title it belongs to. [label] is "S2 · E5 · 31 min left" (see [continueLabel]),
+ * [timeLeft] is its last part alone ("31 min left", null when unknown), [fraction] how far in (0 to 1). [artwork] is a
+ * wide picture, when the add-on has one.
  */
 @Immutable
 public data class ContinueCardModel(

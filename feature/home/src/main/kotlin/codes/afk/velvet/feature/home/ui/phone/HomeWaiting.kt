@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.PillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.phone.EmptyState
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.Placeholder
 import codes.afk.velvet.core.designsystem.phone.phoneHeight
 import codes.afk.velvet.core.designsystem.phone.phoneWidth
@@ -125,7 +127,12 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                 }
             is HomeContent.NoCatalogs -> NoCatalogs(content, actions)
             else ->
-                Message(VelvetGlyph.Addons, R.string.home_no_addons_title, R.string.home_no_addons_body, "home:no-addons") {
+                Message(
+                    VelvetGlyph.Addons,
+                    R.string.home_no_addons_title,
+                    R.string.home_no_addons_body,
+                    "home:no-addons",
+                ) {
                     Way(R.string.home_add_addon, VelvetGlyph.Plus, actions::onAddAddon, "home:add")
                 }
         }
@@ -161,8 +168,10 @@ private fun Message(glyph: VelvetGlyph, title: Int, body: Int, tag: String, way:
     EmptyState(glyph, stringResource(title), stringResource(body), Modifier.fillMaxSize().testTag(tag), way)
 }
 
-/** A message's one way on: Hanji's ink pill. */
+/** A message's one way on: Hanji's ink pill, 44 tall, laid out in a 48 dp target for the thumb. */
 @Composable
 private fun Way(label: Int, glyph: VelvetGlyph, onClick: () -> Unit, tag: String) {
-    PillButton(stringResource(label), onClick, Modifier.testTag(tag), kind = ButtonKind.Primary, icon = glyph)
+    Box(Modifier.heightIn(min = MinimumTouchTarget).testTag(tag), contentAlignment = Alignment.Center) {
+        PillButton(stringResource(label), onClick, kind = ButtonKind.Primary, icon = glyph)
+    }
 }

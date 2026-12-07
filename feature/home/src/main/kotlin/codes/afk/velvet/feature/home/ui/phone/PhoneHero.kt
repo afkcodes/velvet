@@ -61,7 +61,8 @@ private val PaperFoot = 14.dp
 private val DotsHeight = 6.dp
 internal val DotsGap = 18.dp
 
-// `.top`: 132 dp of black at 55 % fading out; `.foot`: the lower 68 %, black at .8, .78 at 36 %, .6 at 62 %, then clear;
+// `.top`: 132 dp of black at 55 % fading out; `.foot`: the lower 68 %, black at .8, .78 at 36 %, .6 at 62 %, then
+// clear;
 // `.ground-fade` (not on the light paper): the lower 22 %, the ground to 22 % of it, then clear.
 private val TopShade = 132.dp
 private const val TOP_SHADE = .55f

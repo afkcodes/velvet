@@ -73,14 +73,14 @@ class ArtworkRequestsTest : TvScreenshotTest() {
     @Test
     fun aPosterIsDecodedForItsCardIntoGraphicsMemory() {
         show { TvPosterCard(metaPreview("tt1"), onClick = {}) }
-        only(POSTER).assertPicture(212, 318)
+        only(POSTER).assertPicture(224, 336)
     }
 
     @Test
     fun aContinueCardIsDecodedForItsCard() {
         val card = ContinueCardModel("tt5:1:1", "tt5", ContentType.Series, "Severance", "S1 · E1", null, .3f, STILL)
         show { TvContinueCard(card, onClick = {}, onLongClick = {}) }
-        only(STILL).assertPicture(440, 248)
+        only(STILL).assertPicture(400, 225)
     }
 
     @Test
@@ -111,7 +111,7 @@ class ArtworkRequestsTest : TvScreenshotTest() {
         compose.onNodeWithContentDescription("Title tt1").requestFocus()
         compose.waitForIdle()
 
-        val copy = asked.single { it.url == POSTER && it.size != Size(212, 318) }
+        val copy = asked.single { it.url == POSTER && it.size != Size(224, 336) }
         assertEquals(Size(7, 10), copy.size)
         assertFalse("read in software", copy.request.allowHardware)
         assertEquals("7x10", copy.request.memoryCacheKeyExtras[DECODED_FOR])

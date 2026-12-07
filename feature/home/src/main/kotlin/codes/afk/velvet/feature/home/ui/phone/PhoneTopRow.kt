@@ -1,11 +1,13 @@
 package codes.afk.velvet.feature.home.ui.phone
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
@@ -20,17 +22,19 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.CircleButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
 
 // `.ph-bar`: 44 tall, 4 dp under the status bar (the mock's 36 under its 32 dp bar), 20 dp in at the left and 16 at the
-// right; Settings a circle of 40 with a 22 dp glyph.
+// right; Settings a circle of 40 with a 22 dp glyph, in a 48 dp target for the thumb (4 dp round the circle, so the row
+// ends 12 dp in for the circle to stand 16 in).
 private val BarGap = 4.dp
 private val BarHeight = 44.dp
-private val BarEnd = 16.dp
 private val SettingsSize = 40.dp
+private val BarEnd = 16.dp - (MinimumTouchTarget - SettingsSize) / 2
 private val SettingsGlyph = 22.dp
 
 /** While Home waits, the wordmark stands at half strength where the loaded Home puts it, so nothing moves. */
@@ -67,15 +71,20 @@ internal fun PhoneTopRow(
             style = VelvetTheme.type.brand,
             color = { shown },
         )
-        CircleButton(
-            VelvetGlyph.Settings,
-            stringResource(R.string.home_settings),
-            actions::onOpenSettings,
+        Box(
             // The waiting blocks lie under the page as it fades in: only the page's own Settings has the page's tag.
-            Modifier.testTag(if (waiting) "home:settings-waiting" else "home:settings"),
-            kind = if (onPicture) ButtonKind.Over else ButtonKind.Secondary,
-            diameter = SettingsSize,
-            glyph = SettingsGlyph,
-        )
+            Modifier.requiredSize(MinimumTouchTarget)
+                .testTag(if (waiting) "home:settings-waiting" else "home:settings"),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircleButton(
+                VelvetGlyph.Settings,
+                stringResource(R.string.home_settings),
+                actions::onOpenSettings,
+                kind = if (onPicture) ButtonKind.Over else ButtonKind.Secondary,
+                diameter = SettingsSize,
+                glyph = SettingsGlyph,
+            )
+        }
     }
 }

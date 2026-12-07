@@ -50,8 +50,8 @@ public val CardKind.phoneCardHeight: Dp
     get() = phoneHeight + captionHeight
 
 /**
- * The base tappable card on the phone: [artwork] in Hanji's art (`.vv-art`: radius 12, a hairline, a soft shadow on
- * the light paper) of a [kind] (2:3 tile or 16:9 still), cut to fill it at [alignment], with [content] drawn over it (a
+ * The base tappable card on the phone: [artwork] in Hanji's art (`.vv-art`: radius 12, a hairline, a soft shadow on the
+ * light paper) of a [kind] (2:3 tile or 16:9 still), cut to fill it at [alignment], with [content] drawn over it (a
  * logo, a tag) and an optional [label] below (`CardLines`). It goes down to 96.5 % while pressed, as Uta's tiles do; a
  * long press calls [onLongClick] (its menu). There is no focus effect: that is the TV's language. [contentDescription]
  * is what a screen reader says.

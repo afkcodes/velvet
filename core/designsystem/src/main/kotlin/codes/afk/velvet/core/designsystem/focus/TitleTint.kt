@@ -43,8 +43,8 @@ public class TitleTint internal constructor(color: Color) {
  * The tint of the title whose picture is [art], known by [key] (its picture's link), remembered for the screen: taken
  * once per picture off the main thread from a small readable copy ([HaloArt]) and kept in a small cache by link, so a
  * title seen again has its colour at once. A null [key] is a title with no picture: no tint. With no [art], the colour
- * is the one a screen that reads the picture anyway gives ([keepTitleTint], as TV Home's backdrop is baked), as soon
- * as it is given.
+ * is the one a screen that reads the picture anyway gives ([keepTitleTint], as TV Home's backdrop is baked), as soon as
+ * it is given.
  */
 @Composable
 public fun rememberTitleTint(key: String?, art: HaloArt?): TitleTint {

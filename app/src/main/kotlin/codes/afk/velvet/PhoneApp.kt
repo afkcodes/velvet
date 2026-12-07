@@ -55,9 +55,9 @@ import codes.afk.velvet.feature.settings.subtitles.SubtitleStylePhoneRoute
 import codes.afk.velvet.feature.setup.SetupPhoneRoute
 
 /**
- * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, on the paper's ground, and over it, on the tabs'
- * roots, Hanji's tab bar: the paper with a hairline on top across the foot of the screen (ADR 0020). Pages push in
- * from the right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a
+ * The phone app: Uta's page stage (ADR 0016) over a back stack per tab, on the paper's ground, and over it, on the
+ * tabs' roots, Hanji's tab bar: the paper with a hairline on top across the foot of the screen (ADR 0020). Pages push
+ * in from the right, pop back, cross-fade between tabs and follow the finger on the back gesture; a page opened over a
  * tab's root takes the tab bar under with the root. Pages are portrait and the player landscape ([PhoneOrientation]).
  * Edge to edge: the pages draw under the status bar and the tab bar themselves and end with room to scroll clear of it.
  * Over everything is the one sheet ([SheetHost]), which a page raises through `LocalSheet`.

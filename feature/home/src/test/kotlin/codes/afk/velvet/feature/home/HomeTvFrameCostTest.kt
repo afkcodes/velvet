@@ -159,12 +159,14 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         /** The stage's share of the screen: 440 of 540 dp. */
         const val STAGE_SHARE = 440f / 540f
 
-        /** The stage once, and the rows and words over it. */
-        const val AT_REST_SCREENS = 1.25f
-        const val BROWSING_SCREENS = 1.3f
+        /** The stage once (.81 of the screen), and the rows and words over it (1.28 measured). */
+        const val AT_REST_SCREENS = 1.3f
 
-        /** On Paper the stage is 300 of 540 dp. */
-        const val PAPER_SCREENS = 1.0f
+        /** The same, with the focused card's light around it (1.64 measured). */
+        const val BROWSING_SCREENS = 1.7f
+
+        /** On Paper the stage is 300 of 540 dp, and the tiles stand on their shadows (1.19 measured). */
+        const val PAPER_SCREENS = 1.25f
 
         /** The same with the next stage coming in over it. */
         const val FADING_SCREENS = 2.1f

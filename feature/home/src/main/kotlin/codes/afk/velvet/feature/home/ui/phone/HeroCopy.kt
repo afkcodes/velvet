@@ -109,8 +109,8 @@ private fun Tags(hero: HeroUi, modifier: Modifier = Modifier) {
 }
 
 /**
- * Play (or Resume, with the episode), Hanji's ink pill as wide as the row lets it be; My List, a circle that carries its
- * own dark and is on once saved; Details, the same.
+ * Play (or Resume, with the episode), Hanji's ink pill as wide as the row lets it be; My List, a circle that carries
+ * its own dark and is on once saved; Details, the same.
  */
 @Composable
 private fun Actions(hero: HeroUi, actions: HomeActions, open: () -> Unit, modifier: Modifier = Modifier) {

@@ -102,9 +102,9 @@ internal data class CardMenuRow(
 )
 
 /**
- * The rows of [menu] in its order, as the mock words them: Resume "S2 · E3" or Play (the first, whole), Go to the title,
- * Play the next episode with "E4", Mark (this episode) watched or unwatched, In My List with "Remove" or Add to My
- * List, Remove from Continue Watching.
+ * The rows of [menu] in its order, as the mock words them: Resume "S2 · E3" or Play (the first, whole), Go to the
+ * title, Play the next episode with "E4", Mark (this episode) watched or unwatched, In My List with "Remove" or Add to
+ * My List, Remove from Continue Watching.
  */
 internal fun cardMenuRows(menu: CardMenu, resources: Resources): List<CardMenuRow> =
     menu.actions.map { action ->

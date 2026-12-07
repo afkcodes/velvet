@@ -173,4 +173,3 @@ public fun PosterSkeleton(modifier: Modifier = Modifier) {
         }
     )
 }
-

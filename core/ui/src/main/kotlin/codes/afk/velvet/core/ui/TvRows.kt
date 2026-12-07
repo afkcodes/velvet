@@ -28,7 +28,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import kotlinx.coroutines.flow.collectLatest
 
@@ -44,7 +46,9 @@ private val PinRowsOnly =
  * the screen: focus moving to another row glides it there, and the rows above it fade out, so they never cross the
  * hero's words. While focus is on the hero ([TvRowsState.rest]) the first row stands there. Up from the first row calls
  * [navRequester] to reach the hero; [contentRequester] puts focus back on the card the viewer left. The stack is as
- * tall as the screen so that the light of a focused card is never clipped.
+ * tall as the screen so that the light of a focused card is never clipped, and it lays out rows a little past the
+ * screen's foot ([BelowTheFoot]): the row under the focused one is off the screen, but there, so Down goes into it onto
+ * the card it remembers, as into any row (a row only composed as focus searches for it comes up empty).
  *
  * [row] draws row `index`; it is a `TvCardRow` (so it keeps its own place) or any other focusable content.
  */
@@ -74,7 +78,8 @@ public fun TvRows(
                     }
                     .onFocusChanged { if (it.hasFocus) state.browse() }
                     .focusRequester(contentRequester)
-                    .focusRestorer(),
+                    .focusRestorer()
+                    .reachBelowTheFoot(),
             state = state.list,
             contentPadding = PaddingValues(top = top),
         ) {
@@ -85,6 +90,16 @@ public fun TvRows(
             item(key = END_KEY, contentType = END_KEY) { Spacer(Modifier.fillParentMaxHeight()) }
         }
     }
+}
+
+/** How far past the screen's foot the stack lays out rows: past the gap under the shortest focused row. */
+private val BelowTheFoot = 120.dp
+
+/** The stack's rows are laid out [BelowTheFoot] past its foot, which it reports as its own. */
+private fun Modifier.reachBelowTheFoot(): Modifier = layout { measurable, constraints ->
+    val below = if (constraints.hasBoundedHeight) BelowTheFoot.roundToPx() else 0
+    val stack = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight + below))
+    layout(stack.width, (stack.height - below).coerceAtLeast(constraints.minHeight)) { stack.place(0, 0) }
 }
 
 private const val END_KEY = "tv-rows:end"
@@ -114,4 +129,3 @@ private fun FocusTracked(index: Int, state: TvRowsState, content: @Composable ()
         content()
     }
 }
-

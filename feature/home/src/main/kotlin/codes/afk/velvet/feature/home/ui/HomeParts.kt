@@ -66,8 +66,7 @@ internal fun SkeletonRow(
     }
 }
 
-private fun DrawScope.drawPill(color: Color) =
-    drawRoundRect(color, cornerRadius = CornerRadius(size.height / 2f))
+private fun DrawScope.drawPill(color: Color) = drawRoundRect(color, cornerRadius = CornerRadius(size.height / 2f))
 
 /** The catalogs that did not answer, one line each, each with a small dot in the warning's colour. */
 @Composable

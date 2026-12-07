@@ -50,8 +50,8 @@ internal val CardLogoRoom: Dp = ShadowSigma * 3 + ShadowDrop
  * A tile's logo, fitted into [maxWidth] by [maxHeight] at its own shape and drawn centred at its foot, with its soft
  * shadow; a dark logo is light lettering (the mock's `.sil`, `brightness(0) invert(.95)`). Both are baked into the
  * picture once, off the main thread, by the image loader ([CardLogoBake]) and kept in its cache, so a row of cards
- * draws one bitmap each and nothing is blurred again as it scrolls. Lay it out [CardLogoRoom] bigger on every side
- * than the logo's box: the baked picture carries its shadow's room around the logo.
+ * draws one bitmap each and nothing is blurred again as it scrolls. Lay it out [CardLogoRoom] bigger on every side than
+ * the logo's box: the baked picture carries its shadow's room around the logo.
  */
 @Composable
 internal fun CardLogo(
@@ -74,11 +74,10 @@ internal fun CardLogo(
 /**
  * A hero's title logo on Home (TV and phone): as large as fits in [maxWidth] by [maxHeight] at its own shape and no
  * larger, at the box's left and in the middle of its height (as the mocks' logos stand), with its soft shadow and, when
- * it is dark, its light lettering baked in
- * once as a tile's are ([CardLogo]): drawn, it is one bitmap and nothing is blurred again. The box is always
- * [maxWidth] by [maxHeight], so the words under it never move. A title with no logo ([url] null), or whose logo cannot
- * be loaded, shows [name] in its place, in the caller's style; while the picture loads, the name does not show.
- * [contentDescription] is the title.
+ * it is dark, its light lettering baked in once as a tile's are ([CardLogo]): drawn, it is one bitmap and nothing is
+ * blurred again. The box is always [maxWidth] by [maxHeight], so the words under it never move. A title with no logo
+ * ([url] null), or whose logo cannot be loaded, shows [name] in its place, in the caller's style; while the picture
+ * loads, the name does not show. [contentDescription] is the title.
  */
 @Composable
 public fun HomeLogo(
@@ -169,7 +168,9 @@ internal class CardLogoBake(private val roomPx: Int, private val dropPx: Float, 
         shape.recycle()
         val paint =
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                if (dark) colorFilter = PorterDuffColorFilter(VelvetColorScheme.Default.onScrim.toArgb(), PorterDuff.Mode.SRC_IN)
+                if (dark)
+                    colorFilter =
+                        PorterDuffColorFilter(VelvetColorScheme.Default.onScrim.toArgb(), PorterDuff.Mode.SRC_IN)
             }
         canvas.drawBitmap(logo, roomPx.toFloat(), roomPx.toFloat(), paint)
         return out

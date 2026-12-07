@@ -70,11 +70,11 @@ class RowMotionTest : RowHarness() {
 
     @Test
     fun theRowStopsScrollingWhenItsLastCardIsInView() {
-        show(count = 8)
-        focus(7)
-        val right = leftOf(7) + CARD_WIDTH_PX
+        show(count = 7)
+        focus(6)
+        val right = leftOf(6) + CARD_WIDTH_PX
         assertTrue("the last card is on screen, inside the edge ($right)", right <= SCREEN_PX - EDGE_PX)
-        assertTrue("and the row did not scroll further than it had to (${leftOf(7)})", leftOf(7) > EDGE_PX + EXTENT_PX)
+        assertTrue("and the row did not scroll further than it had to (${leftOf(6)})", leftOf(6) > EDGE_PX + EXTENT_PX)
     }
 
     @Test
@@ -142,7 +142,7 @@ class RowMotionTest : RowHarness() {
     private companion object {
         const val FRAMES = 40
         const val SETTLE_MILLIS = 450
-        const val CARD_WIDTH_PX = 212f
+        const val CARD_WIDTH_PX = 224f
         const val SCREEN_PX = 1920f
     }
 }

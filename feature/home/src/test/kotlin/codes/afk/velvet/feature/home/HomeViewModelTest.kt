@@ -38,7 +38,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -286,7 +285,7 @@ class HomeViewModelTest {
             testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS / 2)
             viewModel.onTitleFocused(row, row.titles[2])
             testScheduler.advanceTimeBy(HERO_FOLLOW_MILLIS - 1)
-            assertEquals("not yet: focus has not rested", "Title tt1", expectMostRecentItem().hero?.name)
+            expectNoEvents() // not yet: focus has not rested, and the hero is still tt1
             assertTrue("nobody is asked about a card focus passes over", "tt2" !in meta.summaryRequests)
 
             testScheduler.advanceTimeBy(2)

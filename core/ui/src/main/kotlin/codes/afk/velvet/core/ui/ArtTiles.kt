@@ -24,7 +24,9 @@ import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.flight.rememberCoverOrigin
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.hanji.CardLines
-import codes.afk.velvet.core.designsystem.hanji.art
+import codes.afk.velvet.core.designsystem.hanji.artFrame
+import codes.afk.velvet.core.designsystem.hanji.artGround
+import codes.afk.velvet.core.designsystem.hanji.artRim
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.phoneHeight
@@ -109,12 +111,19 @@ public fun PhoneTopArtTile(
             .tapped(origin, title.art, onClick, onLongClick)
             .then(origin.cardModifier)
             .size(TopWidth, TopHeight)
-            .art(VelvetTheme.colors)
+            .artFrame(VelvetTheme.colors)
     ) {
         Box(
             Modifier.fillMaxSize()
                 .then(origin.modifier)
-                .paint(picture, sizeToIntrinsics = false, alignment = HeroArtAlignment, contentScale = ContentScale.Crop)
+                .artGround(VelvetTheme.colors)
+                .artRim(VelvetTheme.colors)
+                .paint(
+                    picture,
+                    sizeToIntrinsics = false,
+                    alignment = HeroArtAlignment,
+                    contentScale = ContentScale.Crop,
+                )
         )
     }
 }
@@ -158,11 +167,11 @@ private fun rememberPrewarmingPress(art: TitleArt): PressSource {
 
 /**
  * The picture of a tile, [width] wide, in Hanji's art: the backdrop cut as the hero cuts it, under the shade at its
- * foot with the logo there, or the poster with the name ([TileFoot]). The picture flies ([CoverOrigin.modifier]),
- * drawn uncut so the flyer opens from the tile's cut to the hero's, and turns into the hero's look; the shade and the
- * logo fly with it ([CoverOrigin.overlayModifier]) and leave it sooner, coming back as it nears the tile home: none of
- * it pops in or out as the flyer leaves or lands, and no ghost of the logo follows the picture up. [content] (a tag)
- * stays where it is.
+ * foot with the logo there, or the poster with the name ([TileFoot]). The picture flies ([CoverOrigin.modifier]), drawn
+ * uncut so the flyer opens from the tile's cut to the hero's, and turns into the hero's look; the shade and the logo
+ * fly with it ([CoverOrigin.overlayModifier]) and leave it sooner, coming back as it nears the tile home: none of it
+ * pops in or out as the flyer leaves or lands, and no ghost of the logo follows the picture up. [content] (a tag) stays
+ * where it is.
  */
 @Composable
 private fun TilePicture(
@@ -173,13 +182,22 @@ private fun TilePicture(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    Box(modifier.art(VelvetTheme.colors)) {
+    val colors = VelvetTheme.colors
+    // The ground and the hairline fly with the picture: nothing is left where the tile was.
+    Box(modifier.artFrame(colors)) {
         Box(
             Modifier.fillMaxSize()
                 .then(origin.modifier)
-                .paint(picture, sizeToIntrinsics = false, alignment = HeroArtAlignment, contentScale = ContentScale.Crop)
+                .artGround(colors)
+                .artRim(colors)
+                .paint(
+                    picture,
+                    sizeToIntrinsics = false,
+                    alignment = HeroArtAlignment,
+                    contentScale = ContentScale.Crop,
+                )
         )
-        TileFoot(art, width, Modifier.then(origin.overlayModifier))
+        TileFoot(art, width, Modifier.fillMaxSize().then(origin.overlayModifier))
         content()
     }
 }

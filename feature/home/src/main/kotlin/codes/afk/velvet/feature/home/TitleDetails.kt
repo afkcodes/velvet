@@ -15,13 +15,11 @@ internal data class TitleInfo(val summary: MetaSummary)
  * Looks titles up for the heroes and the continue-watching cards, each read without its episodes
  * ([MetaRepository.summary]: a series' episodes are the bulk of its detail, and only its page shows them), with the
  * episode being watched where there is one. No logo is read here: a hero's logo is baked once as it is drawn, with its
- * light lettering when it is dark (`HomeLogo`), and a card shows none. What
- * has been looked up is kept for the life of the screen's ViewModel, so focus or a screen coming back shows it at once
- * and asks nobody; the repository keeps the summaries for the whole app.
+ * light lettering when it is dark (`HomeLogo`), and a card shows none. What has been looked up is kept for the life of
+ * the screen's ViewModel, so focus or a screen coming back shows it at once and asks nobody; the repository keeps the
+ * summaries for the whole app.
  */
-internal class TitleDetails
-@Inject
-constructor(private val meta: MetaRepository) {
+internal class TitleDetails @Inject constructor(private val meta: MetaRepository) {
     private val heroes = mutableMapOf<String, TitleInfo>()
     private val cards = mutableMapOf<String, MetaSummary>()
 

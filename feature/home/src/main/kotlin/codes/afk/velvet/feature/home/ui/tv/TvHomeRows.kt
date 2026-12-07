@@ -31,8 +31,8 @@ import codes.afk.velvet.feature.home.RowUi
 import codes.afk.velvet.feature.home.ui.SkeletonRow
 
 /**
- * Where the row focus is in stands (`.th-rows`, 310 dp down a 540 dp screen): under the hero's buttons while focus is on
- * them, and where the first row stood once focus is in the rows, the rows above it gone.
+ * Where the row focus is in stands (`.th-rows`, 310 dp down a 540 dp screen): under the hero's buttons while focus is
+ * on them, and where the first row stood once focus is in the rows, the rows above it gone.
  */
 internal val RowsTop = 310.dp
 

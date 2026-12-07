@@ -120,9 +120,9 @@ public fun rememberBackdropArt(url: String?, width: Dp, height: Dp, arrives: Boo
 /**
  * TV Home's stage at [url] baked to [look] ([bakeStage]) at [pixels], off the main thread, into graphics memory: one
  * opaque picture to draw where the ground, the art and its shades were four passes. Null until it is baked. One baked a
- * moment ago (the latest [BACKDROPS_KEPT], by address, size and look) is there at once; an asker that goes away
- * cancels its bake. The title's colour is taken from the same pixels as it is baked ([keepTitleTint]), so the buttons'
- * tint costs no read of its own.
+ * moment ago (the latest [BACKDROPS_KEPT], by address, size and look) is there at once; an asker that goes away cancels
+ * its bake. The title's colour is taken from the same pixels as it is baked ([keepTitleTint]), so the buttons' tint
+ * costs no read of its own.
  */
 @Composable
 public fun rememberBakedBackdrop(
@@ -164,8 +164,8 @@ private object BakedBackdrops {
     /**
      * The art read in software at the size it is baked (never larger), from the disk cache when it is there, and baked
      * by the image loader as it comes ([StageBake]), on [baking]: traced as `art.backdrop.read`, the bake as
-     * `art.backdrop.bake`.
-     * The art is never kept in the memory cache, nor drawn: only the baked stage is, which is in graphics memory.
+     * `art.backdrop.bake`. The art is never kept in the memory cache, nor drawn: only the baked stage is, which is in
+     * graphics memory.
      */
     suspend fun bake(context: PlatformContext, key: BakeKey, baking: CoroutineContext): BakedBackdrop {
         val request =

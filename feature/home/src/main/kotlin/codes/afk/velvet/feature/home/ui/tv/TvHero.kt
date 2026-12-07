@@ -41,7 +41,8 @@ import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.ui.eyebrowOrResume
 
 // `.th-words`: 48 in, 80 down, 440 wide. Its eyebrow (14), the logo's box 12 under it (52, at most 300 wide), the
-// facts 10 under that (18), two lines of plot 8 under those (40): a fixed height, so the buttons 14 under it never move.
+// facts 10 under that (18), two lines of plot 8 under those (40): a fixed height, so the buttons 14 under it never
+// move.
 private val WordsTop = 80.dp
 private val WordsWidth = 440.dp
 private val EyebrowHeight = 14.dp
@@ -52,8 +53,7 @@ private val FactsTop = 10.dp
 private val FactsHeight = 18.dp
 private val PlotTop = 8.dp
 private val PlotHeight = 40.dp
-private val WordsHeight =
-    EyebrowHeight + LogoTop + LogoHeight + FactsTop + FactsHeight + PlotTop + PlotHeight
+private val WordsHeight = EyebrowHeight + LogoTop + LogoHeight + FactsTop + FactsHeight + PlotTop + PlotHeight
 private val ActionsTop = 14.dp
 private val ActionGap = 12.dp
 private val CircleGlyph = 22.dp

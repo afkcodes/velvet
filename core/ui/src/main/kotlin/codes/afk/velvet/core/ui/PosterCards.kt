@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import codes.afk.velvet.core.designsystem.component.HeroArtAlignment
@@ -35,7 +36,7 @@ public fun TvPosterCard(
         halo = rememberHaloArt(art.cover),
         alignment = HeroArtAlignment,
     ) {
-        TileFoot(art, width)
+        TileFoot(art, width, Modifier.fillMaxSize())
     }
 }
 

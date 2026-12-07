@@ -58,7 +58,8 @@ internal object LibrarySamples {
             type = type,
             name = name,
             label = label,
-            timeLeft = null,
+            // What is left, as the label ends with it: the phone's card says it after the episode.
+            timeLeft = label.substringAfterLast(" · "),
             fraction = fraction,
             artwork = "$IMG/$id-still.jpg",
         )

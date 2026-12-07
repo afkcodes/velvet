@@ -47,8 +47,8 @@ public data class BackdropLook(
 
 /**
  * [look] baked over [art] into one opaque picture [width] by [height] pixels (the stage's size scaled): the ground, the
- * art cut into its box as an `Image` with `ContentScale.Crop` cuts it, and each shade painted once over only the part it
- * darkens. Drawn, it is one textured pass where the ground, the art and three shades were five. A new bitmap in
+ * art cut into its box as an `Image` with `ContentScale.Crop` cuts it, and each shade painted once over only the part
+ * it darkens. Drawn, it is one textured pass where the ground, the art and three shades were five. A new bitmap in
  * software: call it off the main thread. [art] must be readable and is left as it was.
  */
 public fun bakeStage(art: Bitmap, width: Int, height: Int, look: BackdropLook): Bitmap {

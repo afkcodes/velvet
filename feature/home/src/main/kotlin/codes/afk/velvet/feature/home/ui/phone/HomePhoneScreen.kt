@@ -40,11 +40,11 @@ private const val HERO_KEY = "hero"
 
 /**
  * Home on the phone, the mock's `phone-home`: the hero pager full bleed from the top of the screen (its picture, its
- * words and buttons at the foot, the wordmark and Settings over it), dark on every paper; then Continue watching and the
- * catalog rows on the paper, each a row that scrolls sideways, in one list that scrolls down above the app's tab bar.
- * Rows and cards have stable keys and content types, so scrolling reuses what it can. A long press on a card raises its
- * menu as the sheet ([CardMenuSheet]). On the light paper the status bar's icons are light while the hero is under
- * them.
+ * words and buttons at the foot, the wordmark and Settings over it), dark on every paper; then Continue watching and
+ * the catalog rows on the paper, each a row that scrolls sideways, in one list that scrolls down above the app's tab
+ * bar. Rows and cards have stable keys and content types, so scrolling reuses what it can. A long press on a card
+ * raises its menu as the sheet ([CardMenuSheet]). On the light paper the status bar's icons are light while the hero is
+ * under them.
  */
 @Composable
 internal fun HomePhoneScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {

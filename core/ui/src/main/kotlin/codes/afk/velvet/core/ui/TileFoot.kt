@@ -2,7 +2,6 @@ package codes.afk.velvet.core.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -32,14 +31,15 @@ private const val SHADE_SHARE = .55f
 private const val SHADE_FOOT = .72f
 
 /**
- * What a title's tile shows over its picture (`.vv-tile`), [width] wide: the shade at its foot and the title's logo
- * there, centred, at most 34 dp tall (in light lettering when it is dark, with its soft shadow baked in: [CardLogo]),
- * or the title's name in words where it has no backdrop or no logo. The words are the scrim's, as on any picture.
+ * What a title's tile shows over its picture (`.vv-tile`), [width] wide and as large as [modifier] makes it: the shade
+ * at its foot and the title's logo there, centred, at most 34 dp tall (in light lettering when it is dark, with its
+ * soft shadow baked in: [CardLogo]), or the title's name in words where it has no backdrop or no logo. The words are
+ * the scrim's, as on any picture.
  */
 @Composable
 internal fun TileFoot(art: TitleArt, width: Dp, modifier: Modifier = Modifier) {
     val words = VelvetTheme.colors.onScrim
-    Box(modifier.fillMaxSize().footShade()) {
+    Box(modifier.footShade()) {
         val logo = art.logo
         if (art.background != null && logo != null) {
             TileLogo(logo, art.name, width - LogoSide * 2)
