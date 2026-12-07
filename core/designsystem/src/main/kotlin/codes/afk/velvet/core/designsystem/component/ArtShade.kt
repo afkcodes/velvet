@@ -93,7 +93,7 @@ private class ArtShadesNode(private var shades: List<Shade>) : Modifier.Node(), 
 }
 
 /** [shades] as one shader for a box of [size]: each gradient laid over the ones before it, the first lowest. */
-private fun shadeShader(shades: List<Shade>, size: Size): Shader =
+internal fun shadeShader(shades: List<Shade>, size: Size): Shader =
     shades.map { it.gradient(size) }.reduce { under, over -> ComposeShader(under, over, PorterDuff.Mode.SRC_OVER) }
 
 private fun Shade.gradient(size: Size): Shader {
