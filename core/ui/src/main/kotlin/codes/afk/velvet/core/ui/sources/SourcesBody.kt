@@ -1,6 +1,5 @@
 package codes.afk.velvet.core.ui.sources
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
+import codes.afk.velvet.core.designsystem.hanji.PickerSheet
 import codes.afk.velvet.core.designsystem.hanji.SegmentedChoice
 import codes.afk.velvet.core.designsystem.hanji.SegmentsSize
 import codes.afk.velvet.core.designsystem.phone.pressable
@@ -147,8 +147,9 @@ private fun FoundList(
 }
 
 /**
- * The resolutions with how many each holds ("All 7", "4K 4"), Hanji's small segmented choice, the one shown on the
- * accent's tint. More than the sheet is wide scroll sideways, 20 in at each end.
+ * The resolutions ("All", "4K"), Hanji's small segmented choice across the sheet's words (20 in at each side), the one
+ * shown on the accent's tint. How many each holds is said, not shown: a screen reader hears "4K, 4 sources", and the
+ * picker's sheet lists it. It never scrolls: where the segments do not fit, they are the picker.
  */
 @Composable
 private fun SourceFilters(
@@ -156,16 +157,25 @@ private fun SourceFilters(
     onFilter: (SourceFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val labels = remember(filters) { filters.map { it.segmentLabel }.toImmutableList() }
+    val resources = LocalResources.current
+    val labels = remember(filters) { filters.map { it.label }.toImmutableList() }
+    val counts =
+        remember(filters, resources) {
+            filters.map { resources.getQuantityString(R.plurals.sources_count, it.count, it.count) }.toImmutableList()
+        }
+    val descriptions = remember(labels, counts) { labels.zip(counts) { l, c -> "$l, $c" }.toImmutableList() }
     val chosen = filters.indexOfFirst { it.selected }.coerceAtLeast(0)
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Side)) {
-        SegmentedChoice(labels, chosen, { onFilter(filters[it].filter) }, size = SegmentsSize.Small)
-    }
+    SegmentedChoice(
+        labels,
+        chosen,
+        { onFilter(filters[it].filter) },
+        modifier.padding(horizontal = Side),
+        size = SegmentsSize.Small,
+        orPicker = PickerSheet(stringResource(R.string.sources_quality), counts),
+        fillWidth = true,
+        descriptions = descriptions,
+    )
 }
-
-/** A filter as its segment says it: its resolution and how many there are ("4K 3"). */
-internal val SourceFilterUi.segmentLabel: String
-    get() = "$label $count"
 
 /** No add-on has it, or none answered: that, and Try again. */
 @Composable
