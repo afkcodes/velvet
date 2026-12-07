@@ -22,6 +22,25 @@
     <string name="settings_addon_move_up">Move up</string>
     <string name="settings_addon_move_down">Move down</string>
     <string name="settings_addon_remove">Remove</string>
+    <!-- The phone's one Add-ons row in Settings: what needs attention, else how many are connected. -->
+    <plurals name="settings_addons_connected">
+        <item quantity="one">%d connected</item>
+        <item quantity="other">%d connected</item>
+    </plurals>
+    <plurals name="settings_addons_needs_setup">
+        <item quantity="one">%d needs setup</item>
+        <item quantity="other">%d need setup</item>
+    </plurals>
+    <plurals name="settings_addons_not_answering">
+        <item quantity="one">%d not answering</item>
+        <item quantity="other">%d not answering</item>
+    </plurals>
+    <string name="settings_addons_none">None yet</string>
+    <string name="settings_addons_all_off">All off</string>
+    <!-- The phone's Add-ons page. -->
+    <string name="addons_note">Velvet asks them in this order. Hold one to move it or remove it.</string>
+    <string name="addons_empty_title">No add-ons yet</string>
+    <string name="addons_empty_body">Add your AIOStreams link to see your catalogs and the shows you are watching.</string>
     <string name="settings_quality">Preferred quality</string>
     <string name="settings_quality_best">Best available</string>
     <string name="settings_quality_uhd">4K</string>

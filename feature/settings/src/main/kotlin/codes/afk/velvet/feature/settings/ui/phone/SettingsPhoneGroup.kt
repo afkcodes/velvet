@@ -14,9 +14,10 @@ import codes.afk.velvet.feature.settings.ui.SettingsRow
 import codes.afk.velvet.feature.settings.ui.glyph
 
 /**
- * One row of the phone's settings (Hanji's settings row): its title and the line under it, and at its end its value (a
- * status pill where it says one) and the chevron, or its switch. A tap opens its choice or flips its switch; holding a
- * row with a menu (an add-on's order and removal) opens it with [onMenu].
+ * One row of the phone's settings (Hanji's settings row): its glyph where it has one, its title and the line under it,
+ * and at its end its value (a status pill where it says one, or words in a status's ink) and the chevron, or its
+ * switch. A tap opens its choice or flips its switch; holding a row with a menu (an add-on's order and removal) opens
+ * it with [onMenu].
  */
 @Composable
 internal fun PhoneRow(row: SettingsRow, onMenu: (Choice) -> Unit, modifier: Modifier = Modifier) {
@@ -26,12 +27,13 @@ internal fun PhoneRow(row: SettingsRow, onMenu: (Choice) -> Unit, modifier: Modi
             GroupRow(
                 row.title,
                 tagged,
+                icon = row.icon,
                 detail = row.detail,
                 onClick = row.onClick.takeIf { row.chevron },
                 onLongClick = row.menu?.let { menu -> { onMenu(menu) } },
             ) {
                 if (row.status != null) StatusPill(row.value, row.status, icon = row.status.glyph)
-                else GroupValue(row.value, swatch = row.swatch, chevron = row.chevron)
+                else GroupValue(row.value, swatch = row.swatch, chevron = row.chevron, tone = row.tone)
             }
         is SettingsRow.Toggle -> {
             // The switch's knob stretches while its row is pressed, as Hanji's does under the finger.

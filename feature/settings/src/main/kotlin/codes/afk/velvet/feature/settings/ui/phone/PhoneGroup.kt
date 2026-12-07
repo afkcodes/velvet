@@ -1,11 +1,14 @@
 package codes.afk.velvet.feature.settings.ui.phone
 
 import androidx.annotation.StringRes
+import codes.afk.velvet.core.designsystem.hanji.Status
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.model.PlaybackPreferences
 import codes.afk.velvet.core.ui.accent
 import codes.afk.velvet.core.ui.paper
 import codes.afk.velvet.feature.settings.AddonRow
+import codes.afk.velvet.feature.settings.AddonStatus
 import codes.afk.velvet.feature.settings.PlaybackSwitch
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.SettingsActions
@@ -20,8 +23,6 @@ import codes.afk.velvet.feature.settings.ui.backupRow
 import codes.afk.velvet.feature.settings.ui.castKeyRow
 import codes.afk.velvet.feature.settings.ui.label
 import codes.afk.velvet.feature.settings.ui.languageLabel
-import codes.afk.velvet.feature.settings.ui.offerLine
-import codes.afk.velvet.feature.settings.ui.statusValue
 import codes.afk.velvet.feature.settings.ui.stepDownRow
 import codes.afk.velvet.feature.settings.ui.storageRows
 import kotlinx.collections.immutable.persistentListOf
@@ -36,10 +37,9 @@ internal enum class PhoneGroup(@StringRes val title: Int) {
 }
 
 /**
- * The rows of [group] on the phone: an add-on's says what it is for (streams, catalogs, subtitles) and whether it is
- * connected, the others what they set. A tap on a value calls [open] with its choice; an add-on's row also holds its
- * order and removal for a long press. Appearance is one row that opens its page, its value the paper and the accent
- * with the accent's swatch.
+ * The rows of [group] on the phone, each saying what it sets. A tap on a value calls [open] with its choice. The
+ * add-ons are one row that opens their page, its value what they say together (`summary`); Appearance is one row that
+ * opens its page, its value the paper and the accent with the accent's swatch.
  */
 internal fun phoneRowsOf(
     group: PhoneGroup,
@@ -49,35 +49,44 @@ internal fun phoneRowsOf(
     open: (Choice) -> Unit,
 ): List<SettingsRow> =
     when (group) {
-        PhoneGroup.Addons ->
-            state.addons.map { it.toPhoneRow(texts, open) } +
-                SettingsRow.Value(
-                    "add",
-                    texts.string(R.string.settings_add_addon),
-                    null,
-                    "",
-                    onClick = actions::onAddAddon,
-                ) +
-                castKeyRow(state, texts, open)
+        PhoneGroup.Addons -> listOfNotNull(addonsRow(state, actions, texts)) + castKeyRow(state, texts, open)
         PhoneGroup.Playback -> playbackRows(state, actions, texts, open)
         PhoneGroup.Subtitles -> subtitleRows(state, actions, texts, open)
         PhoneGroup.Appearance -> listOfNotNull(appearanceRow(state, actions, texts))
         PhoneGroup.About -> aboutRows(state, texts, open) + listOfNotNull(backupRow(actions, texts))
     }
 
-/** The phone says "Connected" of every add-on that answered, in green. */
-private fun AddonRow.toPhoneRow(texts: SettingsTexts, open: (Choice) -> Unit): SettingsRow {
-    val (value, status) = statusValue(texts, connectedForAll = true)
-    val offered = offers.offerLine(texts)
-    return SettingsRow.Value(
-        key = "addon/$key",
-        title = name,
-        detail = if (isAiostreams) texts.string(R.string.settings_offers_home_server, offered) else offered,
-        value = value,
-        status = status,
-        onClick = { open(Choice.Addon(key)) },
-        menu = Choice.Addon(key),
-    )
+/** "Add-ons", with their glyph and what they say together: the row that opens the Add-ons page, where there is one. */
+private fun addonsRow(state: SettingsUiState, actions: SettingsActions, texts: SettingsTexts): SettingsRow? =
+    actions.onOpenAddons?.let { openAddons ->
+        val (value, tone) = state.addons.summary(texts)
+        SettingsRow.Value(
+            "addons",
+            texts.string(R.string.settings_group_addons),
+            null,
+            value,
+            tone = tone,
+            icon = VelvetGlyph.Addons,
+            onClick = openAddons,
+        )
+    }
+
+/**
+ * What the add-ons say together, on Settings' Add-ons row: what needs attention first, in amber ("1 not answering",
+ * then "2 need setup"); else how many are connected ("3 connected"), "All off" when the viewer switched every one off,
+ * and "None yet" before the first. The second is the status whose ink the words take; null keeps the row's own.
+ */
+internal fun List<AddonRow>.summary(texts: SettingsTexts): Pair<String, Status?> {
+    val notAnswering = count { it.status == AddonStatus.NotAnswering }
+    val needsSetup = count { it.status == AddonStatus.NeedsSetup }
+    val connected = count { it.status == AddonStatus.Ready }
+    return when {
+        isEmpty() -> texts.string(R.string.settings_addons_none) to null
+        notAnswering > 0 -> texts.count(R.plurals.settings_addons_not_answering, notAnswering) to Status.Warning
+        needsSetup > 0 -> texts.count(R.plurals.settings_addons_needs_setup, needsSetup) to Status.Warning
+        connected == 0 -> texts.string(R.string.settings_addons_all_off) to null
+        else -> texts.count(R.plurals.settings_addons_connected, connected) to null
+    }
 }
 
 private fun playbackRows(

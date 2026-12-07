@@ -88,8 +88,9 @@ internal object SettingsSamples {
 }
 
 /**
- * [addonPages]: the app has add-on pages (the phone), so an add-on's row opens one. [backupPage]: it has the Backup
- * page (the phone), so About offers it. [appearancePage]: Appearance is a page of its own (the phone), not a pane.
+ * [addonPages]: the app has the Add-ons and subtitle style pages (the phone), so Settings' Add-ons and Subtitle style
+ * rows open them. [backupPage]: it has the Backup page (the phone), so About offers it. [appearancePage]: Appearance is
+ * a page of its own (the phone), not a pane.
  */
 internal class RecordingActions(
     addonPages: Boolean = false,
@@ -98,7 +99,7 @@ internal class RecordingActions(
 ) : SettingsActions {
     val calls = mutableListOf<String>()
 
-    override val onOpenAddon: ((String) -> Unit)? = if (addonPages) { key: String -> calls += "addon:$key" } else null
+    override val onOpenAddons: (() -> Unit)? = if (addonPages) ({ calls += "addons" }) else null
 
     override val onOpenBackup: (() -> Unit)? = if (backupPage) ({ calls += "backup" }) else null
 

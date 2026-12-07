@@ -33,8 +33,9 @@ internal sealed interface SettingsRow {
 
     /**
      * A title with an optional line under it and a value at the right: opens a choice, or a page. A [status] says the
-     * value as a status pill (an add-on connected, or in need of setup); a [swatch] stands before the value (the
-     * accent).
+     * value as a status pill (an add-on connected, or in need of setup); a [tone] sets the value's words in a status's
+     * ink instead, beside the chevron (the phone's Add-ons row: "1 not answering"); a [swatch] stands before the value
+     * (the accent). An [icon] stands before the title (the phone's Add-ons row).
      */
     data class Value(
         override val key: String,
@@ -46,6 +47,8 @@ internal sealed interface SettingsRow {
         val chevron: Boolean = true,
         /** What holding the row opens on the phone (an add-on's order and removal), if anything. */
         val menu: Choice? = null,
+        val tone: Status? = null,
+        val icon: VelvetGlyph? = null,
         val onClick: () -> Unit = {},
     ) : SettingsRow
 

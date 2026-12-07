@@ -7,27 +7,19 @@ import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.PreferencesRepository
 import codes.afk.velvet.core.data.TmdbKeyRepository
 import codes.afk.velvet.core.model.AccentChoice
-import codes.afk.velvet.core.model.Addon
-import codes.afk.velvet.core.model.AddonUrl
 import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.model.PlaybackPreferences
-import codes.afk.velvet.core.model.key
-import codes.afk.velvet.core.model.offeredKinds
 import codes.afk.velvet.core.network.AppVersion
 import codes.afk.velvet.core.playback.StorageBuffer
 import codes.afk.velvet.feature.settings.cast.CastKeyActions
 import codes.afk.velvet.feature.settings.cast.CastKeyModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -43,7 +35,6 @@ private data class Session(
     val problem: SettingsProblem? = null,
 )
 
-@OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: a changed add-on list replaces the health it was watching
 @HiltViewModel
 internal class SettingsViewModel
 @Inject
@@ -56,40 +47,20 @@ constructor(
 ) : ViewModel() {
     private val session = MutableStateFlow(Session())
     private val castKeyModel = CastKeyModel(castKeys, viewModelScope)
+    private val addonList = AddonList(addons)
 
     /** What the viewer does with their TMDB token. */
     val castKey: CastKeyActions = castKeyModel
 
-    /** The links of the listed add-ons by key. They are secrets, so they stay here and never reach the state. */
-    @Volatile private var urls: Map<String, AddonUrl> = emptyMap()
-
-    /** How each installed add-on last answered, by key; an add-on never asked is not in it. */
-    private val answering: Flow<Map<String, Boolean>> =
-        addons.installed.flatMapLatest { installed ->
-            if (installed.isEmpty()) flowOf(emptyMap())
-            else
-                combine(installed.map { addon -> addons.health(addon.key).map { addon.key.value to it.connected } }) {
-                    pairs ->
-                    pairs.mapNotNull { (key, connected) -> connected?.let { key to it } }.toMap()
-                }
-        }
-
     val state: StateFlow<SettingsUiState> =
         combine(
-                addons.installed,
+                addonList.rows(session.map { it.noAnswers }.distinctUntilChanged()),
                 preferences.preferences,
                 session,
-                answering,
                 combine(storage.state, castKeyModel.state, ::Pair),
-            ) { installed, chosen, session, answers, (stored, castKey) ->
-                urls = installed.associate { it.key.value to it.url }
+            ) { rows, chosen, session, (stored, castKey) ->
                 SettingsUiState(
-                    addons =
-                        installed
-                            .mapIndexed { index, addon ->
-                                addon.toRow(index, installed.size, session, answers[addon.key.value])
-                            }
-                            .toImmutableList(),
+                    addons = rows,
                     isRefreshing = session.isRefreshing,
                     playback = chosen.playback,
                     appearance = chosen.appearance,
@@ -107,7 +78,8 @@ constructor(
             )
 
     init {
-        // Opening the add-on list asks every add-on again, so what it says about them is current.
+        // Opening Settings asks every add-on again, so what it says of them (the phone's Add-ons row, the TV's pane)
+        // is current. The phone's Add-ons page, opened from here, does not ask again.
         viewModelScope.launch {
             session.update { it.copy(isRefreshing = true) }
             val outcome = addons.refreshManifests(force = true)
@@ -117,15 +89,12 @@ constructor(
     }
 
     fun onRemoveAddon(key: String) {
-        val url = urls[key] ?: return
-        changeAddons { addons.remove(url) }
+        changeAddons { addonList.remove(key) }
     }
 
     /** Moves the add-on one place up (toward the first, whose streams are asked first) or down. */
     fun onMoveAddon(key: String, up: Boolean) {
-        val url = urls[key] ?: return
-        val index = urls.keys.indexOf(key)
-        changeAddons { addons.reorder(url, if (up) index - 1 else index + 1) }
+        changeAddons { addonList.move(key, up) }
     }
 
     /**
@@ -161,28 +130,12 @@ constructor(
         session.update { it.copy(problem = null) }
     }
 
-    private fun changeAddons(change: suspend () -> Outcome<Unit>) {
-        viewModelScope.launch { report(change(), SettingsProblem.CouldNotChangeAddons) }
+    /** Runs [change]: null when the add-on is no longer listed, which changes nothing and says nothing. */
+    private fun changeAddons(change: suspend () -> Outcome<Unit>?) {
+        viewModelScope.launch { change()?.let { report(it, SettingsProblem.CouldNotChangeAddons) } }
     }
 
     private fun report(outcome: Outcome<Unit>, problem: SettingsProblem) {
         if (outcome is Outcome.Failure) session.update { it.copy(problem = problem) }
     }
-
-    private fun Addon.toRow(index: Int, count: Int, session: Session, answered: Boolean?) =
-        AddonRow(
-            key = key.value,
-            name = manifest.name,
-            offers = manifest.offeredKinds().toImmutableList(),
-            status =
-                when {
-                    !isEnabled -> AddonStatus.Off
-                    session.noAnswers || answered == false -> AddonStatus.NotAnswering
-                    manifest.behaviorHints.configurationRequired -> AddonStatus.NeedsSetup
-                    else -> AddonStatus.Ready
-                },
-            isAiostreams = isAiostreams,
-            canMoveUp = index > 0,
-            canMoveDown = index < count - 1,
-        )
 }

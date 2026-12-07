@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import codes.afk.velvet.core.model.ContentType
+import codes.afk.velvet.core.navigation.AddonPage
+import codes.afk.velvet.core.navigation.AddonsPage
 import codes.afk.velvet.core.navigation.Backup
 import codes.afk.velvet.core.navigation.Detail
 import codes.afk.velvet.core.navigation.Home
@@ -120,6 +122,32 @@ class PhoneNavigatorTest {
         navigator.openHome()
         assertEquals(listOf(Home), home.toList())
         assertEquals(Home, navigator.stacks.current)
+    }
+
+    @Test
+    fun `the Add-ons page opens over Settings, an add-on's page over it, and Back returns to each`() {
+        val navigator = navigator()
+        navigator.select(TopDestination.Settings)
+        navigator.push(AddonsPage)
+        navigator.push(AddonPage("9f86d081884c7d65"))
+        assertEquals(listOf(Home, Settings, AddonsPage, AddonPage("9f86d081884c7d65")), home.toList())
+
+        navigator.back()
+        assertEquals(AddonsPage, navigator.stacks.top)
+        navigator.back()
+        assertEquals(Settings, navigator.stacks.top)
+    }
+
+    @Test
+    fun `adding an add-on from the Add-ons page goes through Setup and returns to Home's root`() {
+        val navigator = navigator()
+        navigator.select(TopDestination.Settings)
+        navigator.push(AddonsPage)
+        navigator.openSetup()
+        assertEquals(listOf(Home, Settings, AddonsPage, Setup(another = true)), home.toList())
+
+        navigator.openHome()
+        assertEquals(listOf(Home), home.toList())
     }
 
     @Test

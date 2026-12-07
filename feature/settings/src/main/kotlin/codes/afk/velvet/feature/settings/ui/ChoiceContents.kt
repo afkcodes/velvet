@@ -7,6 +7,8 @@ import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.StepDownMode
 import codes.afk.velvet.core.model.StorageBufferSize
 import codes.afk.velvet.core.model.SubtitleMode
+import codes.afk.velvet.feature.settings.AddonListActions
+import codes.afk.velvet.feature.settings.AddonRow
 import codes.afk.velvet.feature.settings.LanguageTags
 import codes.afk.velvet.feature.settings.Licences
 import codes.afk.velvet.feature.settings.R
@@ -37,7 +39,7 @@ internal fun Choice.content(
         Choice.ParallelDownloading -> parallelChoice(state, actions, texts, ::pick)
         Choice.CastKey -> ChoiceContent(texts.string(R.string.cast_key_title), emptyList())
         Choice.Licences -> licencesContent(texts)
-        is Choice.Addon -> addonChoice(state, actions, texts, close)
+        is Choice.Addon -> menu(state.addons, actions, texts, close)
     }
 }
 
@@ -96,13 +98,17 @@ private fun languageOptions(texts: SettingsTexts, current: String?, onPick: (Str
         Option(tag.languageLabel(texts), null, tag == current, onPick(tag))
     }
 
-private fun Choice.Addon.addonChoice(
-    state: SettingsUiState,
-    actions: SettingsActions,
+/**
+ * What can be done to this add-on, one of [addons]: Move up and Move down where it can move that way, and Remove. The
+ * TV's Settings shows it as a dialog, the phone's Add-ons page as the action sheet of a held row.
+ */
+internal fun Choice.Addon.menu(
+    addons: List<AddonRow>,
+    actions: AddonListActions,
     texts: SettingsTexts,
     close: () -> Unit,
 ): ChoiceContent {
-    val addon = state.addons.firstOrNull { it.key == key }
+    val addon = addons.firstOrNull { it.key == key }
     fun run(action: () -> Unit): () -> Unit = {
         action()
         close()

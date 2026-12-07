@@ -68,6 +68,12 @@ public data class SeeAll(val addon: String, val type: String, val catalogId: Str
 @Serializable public data object AppearancePage : NavKey
 
 /**
+ * Every installed add-on with its status, and Add an add-on, pushed over Settings from its Add-ons row (the phone; on
+ * TV the add-ons are a pane of Settings).
+ */
+@Serializable public data object AddonsPage : NavKey
+
+/**
  * Playing one video: [videoId] is a movie id or an episode id such as `tt0903747:1:1`. The release Play picked (or the
  * one chosen in a title's sources) is handed over in memory, not through this key. [resume] is set when the viewer
  * tapped something that said it resumes (a Resume button, a continue-watching card): that tap was the answer, so the

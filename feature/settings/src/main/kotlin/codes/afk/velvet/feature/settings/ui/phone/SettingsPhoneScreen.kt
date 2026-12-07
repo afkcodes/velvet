@@ -59,9 +59,9 @@ private const val PROBLEM_MILLIS = 4_000L
 /**
  * Settings on the phone: Back over the page; the large title; then the groups (add-ons, playback, subtitles,
  * appearance, about) as Hanji's settings rows under their labels, and a line at the foot. It is one lazy list, so only
- * the rows on screen are built. It opens from Home's top row over Home, with no tab bar. An add-on's row opens its page
- * (holding it offers its order and removal); Appearance opens its page; a value raises its choices as the app's one
- * sheet, or as a dialog where there is no sheet; a switch flips.
+ * the rows on screen are built. It opens from Home's top row over Home, with no tab bar. The add-ons are one row, which
+ * says what they say together and opens their page; Appearance opens its page; a value raises its choices as the app's
+ * one sheet, or as a dialog where there is no sheet; a switch flips.
  */
 @Composable
 internal fun SettingsPhoneScreen(
@@ -85,16 +85,8 @@ internal fun SettingsPhoneScreen(
                     show?.invoke() ?: run { choice = next }
                 }
             }
-        // An add-on's row opens its page where the app has one; anything else its choice.
-        val open =
-            remember(actions, raise) {
-                { next: Choice ->
-                    val addonPage = actions.onOpenAddon
-                    if (next is Choice.Addon && addonPage != null) addonPage(next.key) else raise(next)
-                }
-            }
         Box(modifier.fillMaxSize().drawBehind { drawRect(colors.bg) }.testTag("screen:settings")) {
-            SettingsPage(state, actions, texts, list, raise, open)
+            SettingsPage(state, actions, texts, list, raise)
             PageTopBar(
                 stringResource(R.string.settings_back),
                 onBack,
@@ -109,14 +101,13 @@ internal fun SettingsPhoneScreen(
     }
 }
 
-/** The title, the groups and the line at the foot, in one lazy list. */
+/** The title, the groups and the line at the foot, in one lazy list. [open] raises a row's choice. */
 @Composable
 private fun SettingsPage(
     state: SettingsUiState,
     actions: SettingsActions,
     texts: SettingsTexts,
     list: LazyListState,
-    onMenu: (Choice) -> Unit,
     open: (Choice) -> Unit,
 ) {
     val still = remember(state) { state.withoutAddons() }
@@ -130,7 +121,7 @@ private fun SettingsPage(
     LazyColumn(Modifier.fillMaxSize().testTag("settings:list"), state = list) {
         item(key = "title", contentType = "title") { Title() }
         PhoneGroup.entries.forEachIndexed { index, group ->
-            group(group, labels[index], groups[index], part = index + 1, onMenu)
+            group(group, labels[index], groups[index], part = index + 1, open)
         }
         item(key = "foot", contentType = "foot") { Foot(Modifier.pagePart(PhoneGroup.entries.size + 1)) }
     }

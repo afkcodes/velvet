@@ -11,13 +11,11 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTouchInput
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SheetHost
 import codes.afk.velvet.core.designsystem.component.SheetState
@@ -35,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /**
  * Every state of Settings on the phone at the size its mock is drawn for (the POCO: 393 x 873 dp, its insets), on Ink
@@ -315,37 +314,41 @@ class SettingsPhoneTest : PocoScreenshotTest() {
     }
 
     @Test
-    fun `an add-on's row opens its page`() {
+    fun `the add-ons are one row, which says how many are connected and opens their page`() {
         show(SettingsSamples.default)
 
-        compose.onNodeWithTag("settings:addon/k2").performClick()
+        compose.onNodeWithTag("settings:addons").assertIsDisplayed()
+        compose.onNodeWithText("3 connected").assertIsDisplayed()
+        compose.onNodeWithTag("settings:addon/k1").assertDoesNotExist()
+        compose.onNodeWithTag("settings:add").assertDoesNotExist()
+        compose.onNodeWithTag("settings:cast-key").assertIsDisplayed()
 
-        assertEquals(listOf("addon:k2"), actions.calls)
-        compose.onNodeWithTag("settings:dialog").assertDoesNotExist()
+        compose.onNodeWithTag("settings:addons").performClick()
+
+        assertEquals(listOf("addons"), actions.calls)
+        assertFalse(sheet.isOpen)
     }
 
     @Test
-    fun `an add-on can be moved or removed by holding it, and a new one is added`() {
-        show(SettingsSamples.default)
+    fun `the Add-ons row says what needs attention instead`() {
+        show(SettingsSamples.trouble)
 
-        compose.onNodeWithTag("settings:addon/k2").performTouchInput { longClick() }
-        compose.onNodeWithTag("sheet:action:Move up").performClick()
-        compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
-        compose.onNodeWithTag("sheet:action:Remove").performClick()
-        compose.onNodeWithTag("settings:add").performClick()
-
-        assertEquals(listOf("move:k2:up", "remove:k1", "add"), actions.calls)
+        compose.onNodeWithText("2 not answering").assertIsDisplayed()
+        compose.onNodeWithText("3 connected").assertDoesNotExist()
     }
 
     @Test
-    fun `the ends of the list cannot move further`() {
-        show(SettingsSamples.default)
+    fun `with no add-on the row says none yet, and still opens their page`() {
+        show(SettingsSamples.noAddons)
 
-        compose.onNodeWithTag("settings:addon/k1").performTouchInput { longClick() }
+        compose.onNodeWithText("None yet").assertIsDisplayed()
+        compose.onNodeWithTag("settings:addons").performClick()
 
-        compose.onNodeWithTag("sheet:action:Move up").assertDoesNotExist()
-        compose.onNodeWithTag("sheet:action:Move down").assertIsDisplayed()
+        assertEquals(listOf("addons"), actions.calls)
     }
+
+    /** At twice the type, the Add-ons row and its amber summary still fit their line. */
+    @Test @Config(fontScale = 2f) fun largeType() = show(SettingsSamples.trouble, "phone-settings-font-200")
 
     @Test
     fun `Subtitle style says the size and colour, and opens its page`() {
