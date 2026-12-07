@@ -27,7 +27,6 @@ import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.frost.GlassStyle
 import codes.afk.velvet.core.designsystem.motion.Feels
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.PanelAtEnd
 import codes.afk.velvet.feature.player.PlayerActions
@@ -71,38 +70,35 @@ internal fun PlayerPhoneScreen(
     val pinch = rememberPinchZoom(live.zoom, state.tuning.fit, actions.tuning::onSetFit)
     // The picture-in-picture window has the film as its fit says, whatever the fingers were doing.
     LaunchedEffect(pinch, state.pip) { if (state.pip) pinch.drop() }
-    // The player is a stage: dark on every paper.
-    StageTheme {
-        CompositionLocalProvider(LocalSheet provides sheet) {
-            Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
-                live.Video(state.tuning.fit, Modifier.fillMaxSize())
-                if (state.pip) {
-                    SubtitleOverlay(
-                        live,
-                        state.subtitleStyle,
-                        FormFactor.Phone,
-                        clearance = 0.dp,
-                        scale = windowScale(),
-                    )
-                    return@Box
-                }
-                Darkening(state, look) { dim.value }
-                val clearance = if (look.controls) SubtitleClearance else 0.dp
-                SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance, beside = beside)
-                TouchLayer(state, levels, actions, pinch.takeIf { look.pinches })
-                Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
-                    // Going, they are already gone for a screen reader: a menu over them is all there is to read.
-                    val going = !look.controls
-                    PhoneControls(
-                        state,
-                        live,
-                        actions,
-                        Modifier.fading(shown).then(if (going) Modifier.clearAndSetSemantics {} else Modifier),
-                    )
-                }
-                Moments(state, look, live, actions)
-                SheetHost(sheet, backdrop = null, placement = menuPlacement())
+    CompositionLocalProvider(LocalSheet provides sheet) {
+        Box(modifier.fillMaxSize().background(Color.Black).testTag("screen:player")) {
+            live.Video(state.tuning.fit, Modifier.fillMaxSize())
+            if (state.pip) {
+                SubtitleOverlay(
+                    live,
+                    state.subtitleStyle,
+                    FormFactor.Phone,
+                    clearance = 0.dp,
+                    scale = windowScale(),
+                )
+                return@Box
             }
+            Darkening(state, look) { dim.value }
+            val clearance = if (look.controls) SubtitleClearance else 0.dp
+            SubtitleOverlay(live, state.subtitleStyle, FormFactor.Phone, clearance, beside = beside)
+            TouchLayer(state, levels, actions, pinch.takeIf { look.pinches })
+            Appearing(Unit.takeIf { look.controls }, Feels.Fade) { _, shown ->
+                // Going, they are already gone for a screen reader: a menu over them is all there is to read.
+                val going = !look.controls
+                PhoneControls(
+                    state,
+                    live,
+                    actions,
+                    Modifier.fading(shown).then(if (going) Modifier.clearAndSetSemantics {} else Modifier),
+                )
+            }
+            Moments(state, look, live, actions)
+            SheetHost(sheet, backdrop = null, placement = menuPlacement())
         }
     }
 }

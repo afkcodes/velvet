@@ -35,7 +35,7 @@ import kotlin.math.max
  * Over a picture or the film a control carries its own dark (ADR 0020, `--vv-over`): the scheme's scrim at 60 % in a
  * pill, or in a rounded rectangle of [radius], with its hairline (`--vv-over-line`) where [hairline] says (buttons and
  * cards; the times and the chapter's chip have none). Drawn behind the content in one pass, with nothing allocated and
- * no layer; the colours are the current scheme's (use it in a `StageTheme`: the player is a stage).
+ * no layer; the colours are the current scheme's.
  */
 public fun Modifier.overFill(radius: Dp? = null, hairline: Boolean = false): Modifier =
     this then OverFillElement(radius, hairline)

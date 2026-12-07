@@ -46,8 +46,8 @@ private val TvPadding = PaddingValues(start = 2.dp, end = 2.dp, top = 8.dp, bott
 
 /**
  * Hanji's accent picker on the phone (`.acc-set`): the twelve accents in two rows of six, each a 28 dp swatch in its
- * stop for the current paper over its name ([label]); the [chosen] one has the ink's ring around it and its name in the
- * ink. A tap chooses ([onChoose]).
+ * stop over its name ([label]); the [chosen] one has the ink's ring around it and its name in the ink. A tap chooses
+ * ([onChoose]).
  */
 @Composable
 public fun AccentPicker(
@@ -128,7 +128,7 @@ private fun AccentGrid(modifier: Modifier = Modifier, option: @Composable (Accen
 @Composable
 private fun AccentOption(accent: Accent, label: String, chosen: Boolean, padding: PaddingValues, name: ColorProducer) {
     val colors = VelvetTheme.colors
-    val swatch = remember(accent, colors) { accent.swatch(colors.isDark) }
+    val swatch = remember(accent) { Color(accent.stop).copy(alpha = 1f) }
     Column(
         Modifier.fillMaxWidth().padding(padding),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -155,6 +155,3 @@ private fun AccentOption(accent: Accent, label: String, chosen: Boolean, padding
         )
     }
 }
-
-/** An accent's swatch: its stop on a dark or the light paper. */
-private fun Accent.swatch(dark: Boolean): Color = Color(stop(dark)).copy(alpha = 1f)

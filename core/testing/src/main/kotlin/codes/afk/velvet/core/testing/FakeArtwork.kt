@@ -33,6 +33,9 @@ private const val MISSING = "missing"
 /** An address whose name holds this (and is not a logo) is a backdrop of pure white. */
 private const val WHITE = "white"
 
+/** An address whose name holds this (and is not a logo) is a backdrop of pure black. */
+private const val BLACK = "black"
+
 private const val POSTER_WIDTH = 212
 private const val POSTER_HEIGHT = 318
 private const val WIDE_WIDTH = 480
@@ -72,11 +75,11 @@ private val DARK_LETTERING = AndroidColor.rgb(20, 20, 24)
  * `logo.png` are lettering on a clear background, white unless the name contains `dark`; 4:1 unless it contains `wide`
  * (5:1) or `tall` (1:2); the lettering fills the picture edge to edge, except in `margins`: 4:1 lettering with a clear
  * band of 45 px above and below it, as the real logos have. Any other address whose name contains `white` is a backdrop
- * of pure white, the worst picture for what stands over it. An address whose name contains `missing` fails to load, as
- * one metahub answers with a 404 does (`missing-logo.png`). Loading is immediate (no dispatcher hop) and answered as
- * from the memory cache, so a picture paints on its first frame with no arrival fade and a screenshot taken after the
- * first frame shows it whole. An [interceptor] sees every request on its way in, before the memory cache: what a test
- * that records what is asked for needs.
+ * of pure white, the worst picture for what stands over it, and `black` one of pure black. An address whose name
+ * contains `missing` fails to load, as one metahub answers with a 404 does (`missing-logo.png`). Loading is immediate
+ * (no dispatcher hop) and answered as from the memory cache, so a picture paints on its first frame with no arrival
+ * fade and a screenshot taken after the first frame shows it whole. An [interceptor] sees every request on its way in,
+ * before the memory cache: what a test that records what is asked for needs.
  */
 @OptIn(DelicateCoilApi::class) // setUnsafe: a test swaps the singleton loader on purpose
 public fun installFakeArtwork(context: Context, interceptor: Interceptor? = null) {
@@ -125,7 +128,8 @@ private fun artwork(url: String): Bitmap {
     val name = url.substringAfterLast('/')
     return when {
         name.endsWith("logo.png") -> namedLogo(name)
-        WHITE in name -> white(BACKDROP_WIDTH, BACKDROP_HEIGHT)
+        WHITE in name -> plain(AndroidColor.WHITE)
+        BLACK in name -> plain(AndroidColor.BLACK)
         "still" in name || name.startsWith("hero") ->
             picture(
                 url,
@@ -173,9 +177,11 @@ private fun picture(seed: String, width: Int, height: Int): Bitmap {
     return bitmap
 }
 
-/** The lightest picture there is: what a shade must hold text and controls readable over. */
-private fun white(width: Int, height: Int): Bitmap =
-    createBitmap(width, height).apply { eraseColor(AndroidColor.WHITE) }
+/**
+ * A backdrop of one [color]: white, the lightest picture there is, what a shade must hold text and controls readable
+ * over; or black, where anything light drawn on it shows.
+ */
+private fun plain(color: Int): Bitmap = createBitmap(BACKDROP_WIDTH, BACKDROP_HEIGHT).apply { eraseColor(color) }
 
 private fun logo(dark: Boolean, width: Int, height: Int, marginY: Int = 0): Bitmap {
     val w = width.toFloat()

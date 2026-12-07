@@ -63,10 +63,10 @@ class SourceFiltersTest : PocoScreenshotTest() {
     private val fontScale = mutableFloatStateOf(1f)
     private val chosen = mutableListOf<SourceFilter>()
 
-    private fun show(paper: Paper = Paper.Ink) {
+    private fun show() {
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale.floatValue)) {
-                VelvetTheme(FormFactor.Phone, paper, Accent.Scarlet) {
+                VelvetTheme(FormFactor.Phone, Paper.Ink, Accent.Scarlet) {
                     sheet = rememberSheetState()
                     CompositionLocalProvider(LocalSheet provides sheet) {
                         Box(Modifier.fillMaxSize().background(VelvetTheme.colors.bg))
@@ -233,23 +233,10 @@ class SourceFiltersTest : PocoScreenshotTest() {
     }
 
     @Test
-    fun fourOnPaper() {
-        show(Paper.Paper)
-        captureWindow("phone-sources-filters-paper")
-    }
-
-    @Test
     fun sixOnInk() {
         filters.value = Six
         show()
         captureWindow("phone-sources-filters-six-ink")
-    }
-
-    @Test
-    fun sixOnPaper() {
-        filters.value = Six
-        show(Paper.Paper)
-        captureWindow("phone-sources-filters-six-paper")
     }
 
     /** Six at the largest type: the room beside each word at its least, the smaller words. */

@@ -72,14 +72,6 @@ private fun DetailPhoneMoviePreview() {
 
 @PreviewPhone
 @Composable
-private fun DetailPhoneMoviePaperPreview() {
-    VelvetTheme(FormFactor.Phone, Paper.Paper, Accent.Azure) {
-        DetailPhoneScreen(DetailSamples.movieResuming, NoDetailActions)
-    }
-}
-
-@PreviewPhone
-@Composable
 private fun DetailPhoneCastPreview() {
     VelvetTheme(FormFactor.Phone, Paper.Charcoal, Accent.Amber) {
         DetailPhoneScreen(CastSamples.series, NoDetailActions)
@@ -98,10 +90,4 @@ private fun DetailPhoneSeriesPreview() {
 @Composable
 private fun DetailTvSeriesPreview() {
     VelvetTheme(FormFactor.Tv, Paper.Ink, Accent.Scarlet) { DetailTvScreen(DetailSamples.series, NoDetailActions) }
-}
-
-@PreviewTv
-@Composable
-private fun DetailTvSeriesPaperPreview() {
-    VelvetTheme(FormFactor.Tv, Paper.Paper, Accent.Azure) { DetailTvScreen(DetailSamples.series, NoDetailActions) }
 }

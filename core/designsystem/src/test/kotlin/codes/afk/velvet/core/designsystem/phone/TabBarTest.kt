@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.width
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import kotlinx.collections.immutable.persistentListOf
@@ -23,8 +22,8 @@ import org.junit.Test
 
 /**
  * Hanji's tab bar: a column for each page across the foot of the screen, the paper with a hairline on top; a tap
- * chooses, and the chosen one is in the accent's words with its solid glyph. Stills on Ink and on Paper, and the active
- * Search, whose solid is its outline drawn bolder.
+ * chooses, and the chosen one is in the accent's words with its solid glyph. Stills on Ink, and the active Search,
+ * whose solid is its outline drawn bolder.
  */
 class TabBarTest : PhoneScreenshotTest() {
     private val items =
@@ -35,9 +34,9 @@ class TabBarTest : PhoneScreenshotTest() {
         )
     private val selected = mutableIntStateOf(0)
 
-    private fun start(paper: Paper = Paper.Ink) {
+    private fun start() {
         compose.setContent {
-            VelvetTheme(FormFactor.Phone, paper = paper) {
+            VelvetTheme(FormFactor.Phone) {
                 val ground = VelvetTheme.colors.bg
                 Box(Modifier.fillMaxSize().drawBehind { drawRect(ground) }) {
                     TabBar(items, selected.intValue, { selected.intValue = it }, Modifier.align(Alignment.BottomCenter))
@@ -58,12 +57,6 @@ class TabBarTest : PhoneScreenshotTest() {
         val bar = compose.onNodeWithTag("nav:bar").getBoundsInRoot().width.value
         assertEquals(bar / 3f, compose.onNodeWithTag("tab:library").getBoundsInRoot().width.value, .5f)
         capture("phone-tabbar-ink")
-    }
-
-    @Test
-    fun onPaper() {
-        start(Paper.Paper)
-        capture("phone-tabbar-paper")
     }
 
     /** The active Search is its outline drawn bolder, not Hanji's solid disc. */

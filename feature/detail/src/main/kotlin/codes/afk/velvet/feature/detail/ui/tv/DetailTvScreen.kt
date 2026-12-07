@@ -35,7 +35,6 @@ import codes.afk.velvet.core.designsystem.focus.TitleTint
 import codes.afk.velvet.core.designsystem.focus.rememberTitleTint
 import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.TvPillButton
-import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvSidePanel
@@ -163,9 +162,8 @@ private fun PanelFocus(panels: TitlePanels, play: FocusRequester) {
 }
 
 /**
- * The top of the page: the picture at the top right and the words over it, on the stage, which stays dark on every
- * paper (on Paper a band of the stage's ink, ending straight, as TV Home's does). The words have the room the mock
- * gives them over the episodes, or more if a larger font needs it.
+ * The top of the page: the picture at the top right and the words over it, on the paper. The words have the room the
+ * mock gives them over the episodes, or more if a larger font needs it.
  */
 @Composable
 private fun TvTitleTop(
@@ -176,17 +174,9 @@ private fun TvTitleTop(
     onMore: (() -> Unit)?,
     baker: BackdropBaker,
 ) {
-    val onPaper = !VelvetTheme.colors.isDark
-    StageTheme {
-        val ground = VelvetTheme.colors.bg
-        Box(
-            Modifier.fillMaxWidth()
-                .heightIn(min = WordsRoom)
-                .then(if (onPaper) Modifier.background(ground) else Modifier)
-        ) {
-            TvTitleArt(page.title.art, onPaper, baker, Modifier.align(Alignment.TopEnd))
-            TvTitleCopy(page, actions, focus, onSources, onMore, Modifier.padding(start = VelvetSpacing.tvEdge))
-        }
+    Box(Modifier.fillMaxWidth().heightIn(min = WordsRoom)) {
+        TvTitleArt(page.title.art, baker, Modifier.align(Alignment.TopEnd))
+        TvTitleCopy(page, actions, focus, onSources, onMore, Modifier.padding(start = VelvetSpacing.tvEdge))
     }
 }
 

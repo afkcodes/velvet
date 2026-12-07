@@ -74,9 +74,9 @@ private const val LOOKS = 2
 
 /**
  * A title page's hero as it is drawn on the phone, over the art at [url] at [size] pixels: the art cut to fill it as
- * Home's tiles cut it ([HeroArtAlignment]), the top shade and the foot fading into [ground] (the stage's ink), baked
- * whole into one opaque picture in software ([bakeShadedArt]) on [baking], and moved into graphics memory. Null until
- * it is baked. A card pressed a moment ago has read the art already ([rememberHeroLookPrewarm]); then it takes a few
+ * Home's tiles cut it ([HeroArtAlignment]), the top shade and the foot fading into [ground] (the paper's), baked whole
+ * into one opaque picture in software ([bakeShadedArt]) on [baking], and moved into graphics memory. Null until it is
+ * baked. A card pressed a moment ago has read the art already ([rememberHeroLookPrewarm]); then it takes a few
  * milliseconds. The same picture is the hero's and the flight's: a card's picture flying in turns into it and lands on
  * it pixel for pixel.
  */

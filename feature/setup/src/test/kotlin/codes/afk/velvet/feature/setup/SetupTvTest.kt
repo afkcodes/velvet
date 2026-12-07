@@ -15,9 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextRange
-import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.feature.setup.preview.SetupSamples
@@ -37,15 +35,10 @@ class SetupTvTest : TvScreenshotTest() {
 
     private var view: View? = null
 
-    private fun show(
-        state: SetupUiState,
-        firstRun: Boolean = false,
-        paper: Paper = Paper.Ink,
-        accent: Accent = Accent.Scarlet,
-    ) {
+    private fun show(state: SetupUiState, firstRun: Boolean = false) {
         compose.setContent {
             view = LocalView.current
-            VelvetTheme(FormFactor.Tv, paper, accent) {
+            VelvetTheme(FormFactor.Tv) {
                 SetupTvScreen(
                     state,
                     { added += it },
@@ -105,6 +98,7 @@ class SetupTvTest : TvScreenshotTest() {
     @Test
     fun adding() {
         show(SetupSamples.adding)
+        compose.onNodeWithTag("setup:checking").assertExists()
         capture("tv-setup-adding")
     }
 
@@ -250,41 +244,12 @@ class SetupTvTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theFirstRunOnPaper() {
-        show(SetupSamples.empty, firstRun = true, paper = Paper.Paper, accent = Accent.Azure)
-        capture("tv-setup-paper-first-run")
-    }
-
-    @Test
-    fun addedOnPaperWithContinueInFocus() {
-        show(SetupSamples.addedTwo, paper = Paper.Paper, accent = Accent.Azure)
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("setup:continue").assertIsFocused()
-        capture("tv-setup-paper-continue-focused")
-    }
-
-    @Test
     fun theAiostreamsPillOnAndInFocus() {
         show(SetupSamples.marked)
         press(Key.DirectionDown)
         press(Key.DirectionLeft)
         compose.onNodeWithTag("setup:aiostreams").assertIsFocused()
         capture("tv-setup-aiostreams-focused")
-    }
-
-    @Test
-    fun whileALinkIsCheckedOnPaperAPillSaysSo() {
-        show(SetupSamples.adding, paper = Paper.Paper, accent = Accent.Azure)
-        compose.onNodeWithTag("setup:checking").assertExists()
-        capture("tv-setup-paper-checking")
-    }
-
-    @Test
-    fun whatWentWrongOnPaper() {
-        show(SetupSamples.failed(SetupProblem.Unreachable), paper = Paper.Paper, accent = Accent.Azure)
-        capture("tv-setup-paper-error")
     }
 
     @Test

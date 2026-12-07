@@ -49,10 +49,16 @@ class PhoneControlsTest : PhoneScreenshotTest() {
     @Test
     fun aTapOnAPaperChoosesIt() {
         show {
-            PaperChoiceCard(Paper.Paper, "Paper", "Warm white", chosen = false, onChoose = { chosen += Paper.Paper })
+            PaperChoiceCard(
+                Paper.Charcoal,
+                "Charcoal",
+                "Soft black",
+                chosen = false,
+                onChoose = { chosen += Paper.Charcoal },
+            )
         }
-        compose.onNodeWithText("Paper").performClick()
-        assertEquals(listOf<Any>(Paper.Paper), chosen)
+        compose.onNodeWithText("Charcoal").performClick()
+        assertEquals(listOf<Any>(Paper.Charcoal), chosen)
     }
 
     @Test

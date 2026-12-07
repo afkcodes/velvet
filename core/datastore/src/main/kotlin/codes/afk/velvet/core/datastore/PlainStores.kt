@@ -91,7 +91,10 @@ internal data class StoredPreferences(
     val storageBuffer: String = "",
     /** Absent from files written before parallel downloading: they read as its default. */
     val parallelDownloading: String = "",
-    /** Absent from files written before Hanji: they read as Ink. */
+    /**
+     * Absent from files written before Hanji: they read as Ink. So does `Paper`, the light paper removed on 2026-12-08:
+     * a name no longer among the papers reads as the default.
+     */
     val paper: String = "",
     /** Absent from files written before Hanji: they read as Scarlet. */
     val accent: String = "",

@@ -267,27 +267,27 @@ class SettingsViewModelTest {
         viewModel.state.test {
             assertEquals(Appearance(PaperChoice.Ink, AccentChoice.Teal), expectMostRecentItem().appearance)
 
-            viewModel.onPaper(PaperChoice.Paper)
-            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Teal), awaitItem().appearance)
-
             viewModel.onPaper(PaperChoice.Charcoal)
             assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Teal), awaitItem().appearance)
+
+            viewModel.onPaper(PaperChoice.Ink)
+            assertEquals(Appearance(PaperChoice.Ink, AccentChoice.Teal), awaitItem().appearance)
             expectNoEvents()
         }
     }
 
     @Test
     fun `an accent is saved and the state follows it, the paper kept`() = runTest {
-        preferences.update { it.copy(appearance = Appearance(paper = PaperChoice.Paper)) }
+        preferences.update { it.copy(appearance = Appearance(paper = PaperChoice.Charcoal)) }
 
         viewModel.state.test {
-            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Scarlet), expectMostRecentItem().appearance)
+            assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Scarlet), expectMostRecentItem().appearance)
 
             viewModel.onAccent(AccentChoice.Moss)
-            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Moss), awaitItem().appearance)
+            assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Moss), awaitItem().appearance)
 
             viewModel.onAccent(AccentChoice.Mono)
-            assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Mono), awaitItem().appearance)
+            assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Mono), awaitItem().appearance)
             expectNoEvents()
         }
     }
@@ -299,7 +299,7 @@ class SettingsViewModelTest {
         viewModel.state.test {
             assertNull(expectMostRecentItem().problem)
 
-            viewModel.onPaper(PaperChoice.Paper)
+            viewModel.onPaper(PaperChoice.Charcoal)
             val failed = awaitItem()
 
             assertEquals(SettingsProblem.CouldNotSave, failed.problem)

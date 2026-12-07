@@ -24,7 +24,6 @@ import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.focus.ProvideTitleTint
 import codes.afk.velvet.core.designsystem.focus.rememberTitleTint
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -56,9 +55,9 @@ private val NoticesTop = 72.dp
  * follows the card focus rests on, showing its words without the buttons. Back first returns to the Home tab, then to
  * the first row, and only then leaves.
  *
- * The stage, the hero and the top bar are drawn dark on every paper (`StageTheme`); the rows stand on the paper. What
- * has focus fills with the colour of the hero's title (`ProvideTitleTint`), taken as its stage is baked. [baker] bakes
- * the stages and lays out the hero's words, off the main thread.
+ * The stage, the hero and the top bar stand on the paper, as the rows do. Behind what has focus glows the colour of the
+ * hero's title (`ProvideTitleTint`), taken as its stage is baked. [baker] bakes the stages and lays out the hero's
+ * words, off the main thread.
  */
 @Composable
 internal fun HomeTvScreen(
@@ -91,24 +90,22 @@ private fun HomeTvContent(
         if (state.tab != HomeTab.All) onSelect(TopDestination.Home) else targets.firstRow.requestFocus()
     }
     val colors = VelvetTheme.colors
-    val look = remember(colors) { homeStageLook(colors.stage.bg, straight = !colors.isDark) }
+    val look = remember(colors) { homeStageLook(colors.bg) }
     val backdrop = if (loaded != null) state.hero?.backdrop else null
     ProvideTitleTint(rememberTitleTint(backdrop, null)) {
         // The page's paper under the stage and the rows: one colour over the whole screen, the frame's clear.
         Box(modifier.fillMaxSize().background(colors.bg).testTag("screen:home")) {
             if (loaded != null) {
-                StageTheme {
-                    TvBackdrop(backdrop, look, baker)
-                    TvHero(
-                        state.hero,
-                        actions,
-                        targets.play,
-                        targets.content,
-                        browsing = rows.isBrowsing,
-                        baker = baker,
-                        modifier = Modifier.onFocusChanged { if (it.hasFocus) rows.rest() },
-                    )
-                }
+                TvBackdrop(backdrop, look, baker)
+                TvHero(
+                    state.hero,
+                    actions,
+                    targets.play,
+                    targets.content,
+                    browsing = rows.isBrowsing,
+                    baker = baker,
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) rows.rest() },
+                )
             }
             TvStates(state.content, rows, actions, targets, restoreKey)
             TopBar(state.tab.destination, destinations, onSelect, targets, onStage = loaded != null)
@@ -116,7 +113,7 @@ private fun HomeTvContent(
     }
 }
 
-/** The top bar, on the stage drawn in its colours, and over a page that has none in the page's. */
+/** The top bar, over the stage's picture once Home has loaded ([onStage]). */
 @Composable
 private fun TopBar(
     current: TopDestination,
@@ -125,20 +122,16 @@ private fun TopBar(
     targets: RowFocusTargets,
     onStage: Boolean,
 ) {
-    val bar =
-        @Composable {
-            TvTopBar(
-                brand = stringResource(R.string.home_brand),
-                destinations = destinations,
-                current = current,
-                onSelect = onSelect,
-                navRequester = targets.nav,
-                contentRequester = targets.play,
-                modifier = Modifier.padding(top = NavTop),
-                onPicture = onStage,
-            )
-        }
-    if (onStage) StageTheme(bar) else bar()
+    TvTopBar(
+        brand = stringResource(R.string.home_brand),
+        destinations = destinations,
+        current = current,
+        onSelect = onSelect,
+        navRequester = targets.nav,
+        contentRequester = targets.play,
+        modifier = Modifier.padding(top = NavTop),
+        onPicture = onStage,
+    )
 }
 
 /** Focus is on the top bar until the hero arrives, then moves to where it was, or to Play. */

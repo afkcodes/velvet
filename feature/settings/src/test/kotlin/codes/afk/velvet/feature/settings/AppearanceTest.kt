@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -48,9 +47,9 @@ class AppearanceTvTest : TvScreenshotTest() {
     private val actions = RecordingActions()
     private var backs = 0
 
-    private fun show(state: SettingsUiState, paper: Paper = Paper.Ink, accent: Accent = Accent.Scarlet) {
+    private fun show(state: SettingsUiState) {
         compose.setContent {
-            VelvetTheme(FormFactor.Tv, paper, accent) {
+            VelvetTheme(FormFactor.Tv) {
                 // What Back reaches once nothing on the screen takes it: the app's navigation, which leaves Settings.
                 Box(
                     Modifier.onKeyEvent {
@@ -79,14 +78,6 @@ class AppearanceTvTest : TvScreenshotTest() {
         key(Key.DirectionRight)
         compose.onNodeWithTag("paper:Charcoal").assertIsFocused()
         capture("tv-settings-appearance-charcoal-focused")
-    }
-
-    @Test
-    fun onPaperWithTeal() {
-        show(SettingsSamples.default.copy(appearance = Appearance(PaperChoice.Paper, AccentChoice.Teal)), Paper.Paper)
-        key(Key.DirectionRight)
-        key(Key.DirectionDown)
-        capture("tv-settings-appearance-paper-teal")
     }
 
     @Test
@@ -132,7 +123,10 @@ class AppearanceTvTest : TvScreenshotTest() {
         show(SettingsSamples.default)
         key(Key.DirectionRight)
 
+        // Down from Ink, the left of the two papers, lands on the swatch under the card's middle.
         key(Key.DirectionDown)
+        compose.onNodeWithTag("accent:Rose").assertIsFocused()
+        key(Key.DirectionLeft)
         compose.onNodeWithTag("accent:Scarlet").assertIsFocused()
         key(Key.DirectionRight)
         compose.onNodeWithTag("accent:Rose").assertIsFocused()
@@ -174,7 +168,7 @@ class AppearanceTvTest : TvScreenshotTest() {
     }
 }
 
-/** Settings › Appearance on the phone (the mock's `phone-appearance`), on each paper, and touch. */
+/** Settings › Appearance on the phone (the mock's `phone-appearance`), on both papers, and touch. */
 class AppearancePhoneTest : PocoScreenshotTest() {
     private val calls = mutableListOf<String>()
     private val actions =
@@ -200,10 +194,6 @@ class AppearancePhoneTest : PocoScreenshotTest() {
     @Test fun inkScarlet() = show(Appearance(), "phone-appearance-ink-scarlet")
 
     @Test
-    fun paperAzure() =
-        show(Appearance(PaperChoice.Paper, AccentChoice.Azure), "phone-appearance-paper-azure", Paper.Paper)
-
-    @Test
     fun charcoalAmber() =
         show(Appearance(PaperChoice.Charcoal, AccentChoice.Amber), "phone-appearance-charcoal-amber", Paper.Charcoal)
 
@@ -214,19 +204,17 @@ class AppearancePhoneTest : PocoScreenshotTest() {
         compose.onNodeWithTag("paper:Charcoal").assertIsSelected()
         compose.onNodeWithTag("paper:Ink").assertIsNotSelected()
         compose.onNodeWithTag("accent:Moss").assertIsSelected()
-        compose
-            .onNodeWithText("Soft black, for a lit room. Art and the player stay dark on every paper.")
-            .assertIsDisplayed()
+        compose.onNodeWithText("Soft black, for a lit room.").assertIsDisplayed()
     }
 
     @Test
     fun `a tap on a paper or an accent chooses it`() {
         show(Appearance())
 
-        compose.onNodeWithTag("paper:Paper").performClick()
+        compose.onNodeWithTag("paper:Charcoal").performClick()
         compose.onNodeWithTag("accent:Teal").performClick()
 
-        assertEquals(listOf("paper:Paper", "accent:Teal"), calls)
+        assertEquals(listOf("paper:Charcoal", "accent:Teal"), calls)
     }
 
     @Test
@@ -255,14 +243,14 @@ class AppearanceRouteTest : PocoScreenshotTest() {
     fun `choosing a paper and an accent goes through the ViewModel to the preferences`() {
         showOnPoco { AppearanceHost(AppearanceNavigation(onBack = {}), viewModel = viewModel) }
 
-        compose.onNodeWithTag("paper:Paper").performClick()
+        compose.onNodeWithTag("paper:Charcoal").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("accent:Iris").performClick()
         compose.waitForIdle()
 
         val saved = runBlocking { preferences.preferences.first().appearance }
-        assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Iris), saved)
-        compose.onNodeWithTag("paper:Paper").assertIsSelected()
+        assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Iris), saved)
+        compose.onNodeWithTag("paper:Charcoal").assertIsSelected()
         compose.onNodeWithTag("accent:Iris").assertIsSelected()
     }
 }

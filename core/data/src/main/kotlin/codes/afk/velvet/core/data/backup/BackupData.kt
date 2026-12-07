@@ -109,7 +109,10 @@ internal data class PreferencesJson(
     val storageBuffer: String = StorageBufferSize.Two.name,
     /** Optional within version 1: a backup made before parallel downloading restores its default. */
     val parallelDownloading: String = ParallelDownloading.Automatic.name,
-    /** Optional within version 1: a backup made before Hanji restores Ink. */
+    /**
+     * Optional within version 1: a backup made before Hanji restores Ink, and so does one made on `Paper`, the light
+     * paper removed on 2026-12-08.
+     */
     val paper: String = PaperChoice.Ink.name,
     /** Optional within version 1: a backup made before Hanji restores Scarlet. */
     val accent: String = AccentChoice.Scarlet.name,

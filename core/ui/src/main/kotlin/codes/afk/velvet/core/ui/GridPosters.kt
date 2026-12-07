@@ -33,7 +33,7 @@ import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.flight.CoverOrigin
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.hanji.CardLines
-import codes.afk.velvet.core.designsystem.hanji.artFrame
+import codes.afk.velvet.core.designsystem.hanji.artCorners
 import codes.afk.velvet.core.designsystem.hanji.artGround
 import codes.afk.velvet.core.designsystem.hanji.artRim
 import codes.afk.velvet.core.designsystem.motion.PressScale
@@ -121,7 +121,7 @@ public fun PhoneGridPoster(
     val colors = VelvetTheme.colors
     val press = rememberPrewarmingPress(poster, logo = null)
     Column(modifier.pressable(onClick, scale = PressScale.TILE, contentDescription = name, source = press)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT).artFrame(colors)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(POSTER_ASPECT).artCorners()) {
             Box(
                 Modifier.fillMaxSize()
                     .then(origin?.modifier ?: Modifier)

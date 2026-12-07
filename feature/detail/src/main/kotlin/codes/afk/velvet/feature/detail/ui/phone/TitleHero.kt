@@ -29,7 +29,6 @@ import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.flight.rememberCoverTarget
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.motion.arrivesWhen
-import codes.afk.velvet.core.designsystem.theme.StageTheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.HeroLogo
 import codes.afk.velvet.core.ui.TitleHeroHeight
@@ -59,11 +58,11 @@ private val TagsTop = 10.dp
 private const val SOFT = .8f
 
 /**
- * The phone title page's hero, the stage at the top of the list (dark on every paper): the picture, full bleed from the
- * top of the screen, with its top shade and its foot fading into the stage's ink baked into it ([HeroPicture]); and
- * over it, at its foot and left, the eyebrow, the logo, the facts and the quality tags. Until the title has loaded it
- * shows [cover], the card that opened it, with no words. [flight] is the title's: a card's picture flying in, drawn in
- * [bed] (the page's, behind its list), lands on the hero's look. Its look is baked on [baking].
+ * The phone title page's hero, the stage at the top of the list: the picture, full bleed from the top of the screen,
+ * with its top shade and its foot fading into the paper baked into it ([HeroPicture]); and over it, at its foot and
+ * left, the eyebrow, the logo, the facts and the quality tags. Until the title has loaded it shows [cover], the card
+ * that opened it, with no words. [flight] is the title's: a card's picture flying in, drawn in [bed] (the page's,
+ * behind its list), lands on the hero's look. Its look is baked on [baking].
  */
 @Composable
 internal fun TitleHero(
@@ -74,11 +73,9 @@ internal fun TitleHero(
     baking: CoroutineContext,
     modifier: Modifier = Modifier,
 ) {
-    StageTheme {
-        Box(modifier.fillMaxWidth().height(HeroHeight)) {
-            HeroPicture(cover ?: page?.title?.art, flight, bed, baking, Modifier.fillMaxSize())
-            page?.let { HeroWords(it, Modifier.align(Alignment.BottomStart)) }
-        }
+    Box(modifier.fillMaxWidth().height(HeroHeight)) {
+        HeroPicture(cover ?: page?.title?.art, flight, bed, baking, Modifier.fillMaxSize())
+        page?.let { HeroWords(it, Modifier.align(Alignment.BottomStart)) }
     }
 }
 

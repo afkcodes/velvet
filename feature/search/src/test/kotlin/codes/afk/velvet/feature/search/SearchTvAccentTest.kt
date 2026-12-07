@@ -19,11 +19,11 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Search on TV on the warm white paper with Azure, and on Ink with Teal: every word reads, and focus is the accent's
- * ring on the lighter surface (a key grows with it; a row never does).
+ * Search on TV with an accent other than the default, Teal: every word reads, and focus fills with the exact accent (a
+ * key grows with it; a row never does).
  */
 @OptIn(ExperimentalTestApi::class)
-class SearchTvPaperTest : TvScreenshotTest() {
+class SearchTvAccentTest : TvScreenshotTest() {
     private val bar = persistentListOf(TopDestination.Home, TopDestination.Library, TopDestination.Search)
 
     @Before
@@ -31,9 +31,9 @@ class SearchTvPaperTest : TvScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(state: SearchUiState, paper: Paper, accent: Accent) {
+    private fun show(state: SearchUiState, accent: Accent) {
         compose.setContent {
-            VelvetTheme(FormFactor.Tv, paper, accent) { SearchTvScreen(state, bar, RecordingActions(), {}) }
+            VelvetTheme(FormFactor.Tv, Paper.Ink, accent) { SearchTvScreen(state, bar, RecordingActions(), {}) }
         }
         compose.waitForIdle()
     }
@@ -44,27 +44,8 @@ class SearchTvPaperTest : TvScreenshotTest() {
     }
 
     @Test
-    fun foundOnPaper() {
-        show(SearchSamples.foundWithSeries, Paper.Paper, Accent.Azure)
-        capture("tv-search-found-paper-azure")
-    }
-
-    @Test
-    fun nothingFoundOnPaper() {
-        show(SearchSamples.empty, Paper.Paper, Accent.Azure)
-        capture("tv-search-empty-paper-azure")
-    }
-
-    @Test
-    fun recentInFocusOnPaper() {
-        show(SearchSamples.recent, Paper.Paper, Accent.Azure)
-        right(RESULTS)
-        capture("tv-search-recent-focused-paper-azure")
-    }
-
-    @Test
     fun recentInFocusWithTeal() {
-        show(SearchSamples.recent, Paper.Ink, Accent.Teal)
+        show(SearchSamples.recent, Accent.Teal)
         right(RESULTS)
         capture("tv-search-recent-focused-teal")
     }

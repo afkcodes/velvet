@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.data.artKey
 import codes.afk.velvet.core.data.lacksArt
@@ -37,29 +36,27 @@ import codes.afk.velvet.feature.home.ui.SkeletonRow
 private const val CONTINUE_TYPE = "continue"
 private const val ART_TYPE = "art"
 
-// `.ph-sec` and `.ph-rail`: 24 dp above a heading (16 on the light paper), 14 from it to the cards, the 20 dp gutter,
-// 12 between cards.
+// `.ph-sec` and `.ph-rail`: 24 dp above a heading, 14 from it to the cards, the 20 dp gutter, 12 between cards.
 internal val SectionTop = 24.dp
-internal val PaperSectionTop = 16.dp
 private val HeadingLine = 24.dp
 private val RailTop = 14.dp
 private val CardGap = Arrangement.spacedBy(12.dp)
 private val RailPadding = PaddingValues(horizontal = VelvetSpacing.gutter)
 
 /**
- * A section of the phone's stack (`.ph-sec`): [top] of space, a heading (its title, Continue watching's count, a
+ * A section of the phone's stack (`.ph-sec`): [SectionTop] of space, a heading (its title, Continue watching's count, a
  * catalog's "See all"), and a row of cards that scrolls sideways.
  */
 @Composable
-internal fun PhoneSection(item: RowItem, actions: HomeActions, top: Dp, modifier: Modifier = Modifier) {
+internal fun PhoneSection(item: RowItem, actions: HomeActions, modifier: Modifier = Modifier) {
     // A section on screen (or about to be) says so: the catalogs near it are loaded.
     DisposableEffect(item.key) {
         actions.onRowShown(item.key)
         onDispose { actions.onRowHidden(item.key) }
     }
     when (item) {
-        is RowItem.Continue -> ContinueSection(item, actions, top, modifier)
-        is RowItem.Catalog -> CatalogSection(item.row, actions, top, modifier)
+        is RowItem.Continue -> ContinueSection(item, actions, modifier)
+        is RowItem.Catalog -> CatalogSection(item.row, actions, modifier)
     }
 }
 
@@ -71,12 +68,12 @@ internal fun RowItem.contentType(): String =
     }
 
 /** A section exactly as tall as the mock's: its space, heading, gap and cards (see [mockHeight]). */
-private fun Modifier.sectionOf(kind: CardKind, top: Dp): Modifier =
-    mockHeight(top + HeadingLine + RailTop + kind.phoneCardHeight).padding(top = top)
+private fun Modifier.sectionOf(kind: CardKind): Modifier =
+    mockHeight(SectionTop + HeadingLine + RailTop + kind.phoneCardHeight).padding(top = SectionTop)
 
 @Composable
-private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, top: Dp, modifier: Modifier = Modifier) {
-    Column(modifier.sectionOf(CardKind.Wide, top).testTag("row:continue")) {
+private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, modifier: Modifier = Modifier) {
+    Column(modifier.sectionOf(CardKind.Wide).testTag("row:continue")) {
         SectionHeader(
             stringResource(R.string.home_continue_watching),
             Modifier.padding(horizontal = VelvetSpacing.gutter),
@@ -95,9 +92,9 @@ private fun ContinueSection(item: RowItem.Continue, actions: HomeActions, top: D
 }
 
 @Composable
-private fun CatalogSection(row: RowUi, actions: HomeActions, top: Dp, modifier: Modifier = Modifier) {
+private fun CatalogSection(row: RowUi, actions: HomeActions, modifier: Modifier = Modifier) {
     val seeAll = actions.onSeeAll
-    Column(modifier.sectionOf(CardKind.Poster, top).testTag("row:${row.key}")) {
+    Column(modifier.sectionOf(CardKind.Poster).testTag("row:${row.key}")) {
         SectionHeader(
             row.heading,
             Modifier.padding(horizontal = VelvetSpacing.gutter),

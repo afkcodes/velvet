@@ -40,10 +40,11 @@ private val CardGap = 16.dp
 private val PickerOutset = 4.dp
 
 /**
- * Settings › Appearance on TV (the mock's `tv-appearance`), the pane right of the sections: "Paper" with the three
- * papers as live previews (the chosen one ringed in the ink with the accent's radio), then "Accent" with the twelve
- * swatches as a D-pad grid. [entry] is the chosen paper's: focus comes into the pane there. OK on either calls
- * [actions], and the whole app, this pane included, restyles at once; focus stays where it was.
+ * Settings › Appearance on TV (the mock's `tv-appearance`), the pane right of the sections: "Paper" with the two papers
+ * as live previews across the pane, where the mock's three stood (the chosen one ringed in the ink with the accent's
+ * radio), then "Accent" with the twelve swatches as a D-pad grid. [entry] is the chosen paper's: focus comes into the
+ * pane there. OK on either calls [actions], and the whole app, this pane included, restyles at once; focus stays where
+ * it was.
  */
 @Composable
 internal fun AppearanceTvPane(

@@ -23,8 +23,7 @@ import kotlinx.coroutines.withContext
 /**
  * The colour a title lends what has focus on its page (ADR 0020, amended 2026-12-07): a focused TV button or row glows
  * with it behind its fill, which is always the viewer's exact accent; only the glow is the title's. [color] is
- * [Color.Unspecified] while it is unknown (or the picture has nothing vivid), and focus then has no glow (Hanji's paper
- * shadow on the light paper).
+ * [Color.Unspecified] while it is unknown (or the picture has nothing vivid), and focus then has no glow.
  *
  * Read [color] while drawing: a screen keeps one tint and its colour changes as its title does, which redraws the
  * buttons that use it and recomposes nothing.

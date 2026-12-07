@@ -205,15 +205,27 @@ class BackupPayloadTest {
                "data":{"preferences":{"paper":"Sepia","accent":"Teal"}}}"""
         val unknownAccent =
             """{"format":"velvet-backup","version":1,"created":"2026-11-24T16:40:00Z",
-               "data":{"preferences":{"paper":"Paper","accent":"Chartreuse"}}}"""
+               "data":{"preferences":{"paper":"Charcoal","accent":"Chartreuse"}}}"""
 
         assertEquals(
             Appearance(accent = AccentChoice.Teal),
             (decode(unknownPaper) as Outcome.Success).value.preferences.appearance,
         )
         assertEquals(
-            Appearance(paper = PaperChoice.Paper),
+            Appearance(paper = PaperChoice.Charcoal),
             (decode(unknownAccent) as Outcome.Success).value.preferences.appearance,
+        )
+    }
+
+    @Test
+    fun `a backup made on the light paper, removed on 2026-12-08, restores Ink and keeps the accent`() {
+        val onPaper =
+            """{"format":"velvet-backup","version":1,"created":"2026-12-01T16:40:00Z",
+               "data":{"preferences":{"paper":"Paper","accent":"Azure"}}}"""
+
+        assertEquals(
+            Appearance(PaperChoice.Ink, AccentChoice.Azure),
+            (decode(onPaper) as Outcome.Success).value.preferences.appearance,
         )
     }
 

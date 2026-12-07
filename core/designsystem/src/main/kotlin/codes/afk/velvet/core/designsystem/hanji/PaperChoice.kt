@@ -83,7 +83,7 @@ public fun PaperChoiceCard(
 /**
  * The same on TV, at the TV mock's size: OK chooses it. A paper's card is rich content (a picture of the paper), so
  * focus does not fill it with the accent (ADR 0020, amended 2026-12-07): the card grows to 1.06 onto the lighter
- * surface, under Hanji's paper shadow on the light paper, and its name turns the exact accent.
+ * surface and its name turns the exact accent.
  */
 @Composable
 public fun TvPaperChoiceCard(

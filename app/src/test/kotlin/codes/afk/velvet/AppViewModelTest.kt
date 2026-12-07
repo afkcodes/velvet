@@ -34,7 +34,7 @@ class AppViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val preferences =
-        FakePreferencesRepository(AppPreferences(appearance = Appearance(PaperChoice.Paper, AccentChoice.Iris)))
+        FakePreferencesRepository(AppPreferences(appearance = Appearance(PaperChoice.Charcoal, AccentChoice.Iris)))
     private val meta = FakeMetaRepository()
     private val holder = ChosenStreamHolder()
     private val launcher =
@@ -63,10 +63,10 @@ class AppViewModelTest {
         assertNull(app.appearance.value)
 
         main.dispatcher.scheduler.runCurrent()
-        assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Iris), app.appearance.value)
+        assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Iris), app.appearance.value)
 
         preferences.update { it.copy(appearance = it.appearance.copy(accent = AccentChoice.Lime)) }
         main.dispatcher.scheduler.runCurrent()
-        assertEquals(Appearance(PaperChoice.Paper, AccentChoice.Lime), app.appearance.value)
+        assertEquals(Appearance(PaperChoice.Charcoal, AccentChoice.Lime), app.appearance.value)
     }
 }
