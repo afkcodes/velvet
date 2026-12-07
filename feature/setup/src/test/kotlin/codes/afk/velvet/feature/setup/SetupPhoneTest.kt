@@ -12,7 +12,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
@@ -41,9 +43,15 @@ class SetupPhoneTest : PocoScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(state: SetupUiState, firstRun: Boolean = false, keyboardPx: Int = 0) {
+    private fun show(
+        state: SetupUiState,
+        firstRun: Boolean = false,
+        keyboardPx: Int = 0,
+        paper: Paper = Paper.Ink,
+        accent: Accent = Accent.Scarlet,
+    ) {
         showOnPoco(keyboardPx) {
-            VelvetTheme(FormFactor.Phone) {
+            VelvetTheme(FormFactor.Phone, paper, accent) {
                 SetupPhoneScreen(
                     state,
                     { added += it },
@@ -243,6 +251,55 @@ class SetupPhoneTest : PocoScreenshotTest() {
     fun addedAddonsSayWhatTheirManifestsOffer() {
         show(SetupSamples.addedByOffer)
         captureWindow("phone-setup-added-offers")
+    }
+
+    @Test
+    fun theFirstRunOnPaper() {
+        show(SetupSamples.empty, firstRun = true, paper = Paper.Paper, accent = Accent.Azure)
+        captureWindow("phone-setup-paper-first-run")
+    }
+
+    @Test
+    fun theWallOnPaperFadesIntoThePaper() {
+        show(SetupSamples.walled, firstRun = true, paper = Paper.Paper, accent = Accent.Azure)
+        captureWindow("phone-setup-paper-wall")
+    }
+
+    @Test
+    fun aLinkMarkedAsAiostreamsOnPaperTurnsTheSwitchToTheAccent() {
+        show(SetupSamples.marked, paper = Paper.Paper, accent = Accent.Azure)
+        typeLink()
+        compose.waitForIdle()
+        captureWindow("phone-setup-paper-marked")
+    }
+
+    @Test
+    fun addedAddonsOnPaper() {
+        show(SetupSamples.added, paper = Paper.Paper, accent = Accent.Azure)
+        captureWindow("phone-setup-paper-added")
+    }
+
+    @Test
+    fun whileALinkIsCheckedOnPaperAPillSaysSo() {
+        show(SetupSamples.adding, paper = Paper.Paper, accent = Accent.Azure)
+        typeLink()
+        compose.waitForIdle()
+        compose.onNodeWithTag("setup:checking").assertExists()
+        captureWindow("phone-setup-paper-checking")
+    }
+
+    @Test
+    fun aLinkMarkedAsAiostreamsOnInkWithMoss() {
+        show(SetupSamples.marked, paper = Paper.Ink, accent = Accent.Moss)
+        typeLink()
+        compose.waitForIdle()
+        captureWindow("phone-setup-ink-moss-marked")
+    }
+
+    @Test
+    fun whatWentWrongOnPaper() {
+        show(SetupSamples.failed(SetupProblem.Unreachable), paper = Paper.Paper, accent = Accent.Azure)
+        captureWindow("phone-setup-paper-error")
     }
 
     private companion object {
