@@ -290,10 +290,15 @@ only, so the sample add-on (`tools/dev-addon`) is reachable over `adb reverse`.
   flings, hero swipes, tab switches, Settings push and back swipe, the title page, and the player in three parts: its
   start (the screen turns), its controls shown and hidden over the playing film, and leaving it. Serve the sample
   add-on first (`tools/dev-addon/serve.sh`); the phone is a real one (1080x2400 coordinates), never an emulator.
-- `tools/tv-home-measure.sh [--no-build] <adb-serial>` does the same on a television with the remote's keys, keeping
+- `tools/tv-home-measure.sh [--no-build] [--apk FILE] [--runs N] <adb-serial>` does the same on a television, keeping
   the profile package's data (set it up once on the TV by restoring a backup): Home browsed along a row (15 presses,
-  each settled), down three rows and back, and twelve presses each way as fast as the remote sends them, each held to
-  the focus-move budget (p90 at most 16 ms, no frame over 33 ms).
+  each settled), down three rows and back, and twelve presses each way 90 ms apart, driven by the fixed monkey scripts
+  in `benchmark/tv-home/` (one process sends every key, so presses keep their timing; never `input keyevent` for
+  timing, which starts a JVM per key). It polls `dumpsys gfxinfo framestats` through each journey and prints, per run
+  and their median, the frames whose deadline was missed and the app's own work per frame, UI thread and RenderThread
+  (`benchmark/tv-home/frames.py`). Some televisions' display pipelines block every animated frame's swap about a
+  vsync (the 2018 Sony: gfxinfo's frame times never fall under ~24 ms there), so compare those, three runs each, before
+  and after a change; `--apk` measures another build (the base of a branch) the same way.
 - Report profile numbers, not debug ones, in PRs that claim a frame cost. Debug runs about 2x slower.
 - Before measuring a new screen, add its journey to the script and walk it once by hand.
 
