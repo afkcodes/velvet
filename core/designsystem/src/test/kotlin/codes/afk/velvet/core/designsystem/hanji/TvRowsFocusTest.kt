@@ -91,8 +91,9 @@ class TvRowsFocusTest : TvScreenshotTest() {
         val scheme = VelvetColorScheme.Default
         assertEquals("the fill is the accent itself", scheme.accent.toArgb(), colorInside("row:0", dx = 10).toArgb())
         assertTrue("no ring outside it", distance(scheme.accent, colorInside("row:0", dx = -2)) > COLOR_SLACK)
-        assertEquals("its words are white on Scarlet", Color.White, inks.first().fg())
-        assertEquals("its quieter words too, in full", Color.White, inks.first().dim())
+        val label = Color(0xFF520400)
+        assertEquals("its words are Scarlet's own deep ink", label, inks.first().fg())
+        assertEquals("its quieter words too, in full", label, inks.first().dim())
         assertEquals("and a row at rest keeps the ink", scheme.fg, inks[1].fg())
     }
 
@@ -102,7 +103,8 @@ class TvRowsFocusTest : TvScreenshotTest() {
         focus("row:0")
         val scheme = VelvetColorScheme.of(Paper.Ink, Accent.Azure)
         assertEquals(scheme.accent.toArgb(), colorInside("row:0", dx = 10).toArgb())
-        assertEquals("the near-black ink on Azure", scheme.onAccentFocus, inks.first().fg())
+        assertEquals("Azure's own deep ink", Color(0xFF0A3747), scheme.onAccentFocus)
+        assertEquals("on its words", scheme.onAccentFocus, inks.first().fg())
     }
 
     @Test

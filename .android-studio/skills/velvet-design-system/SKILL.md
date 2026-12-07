@@ -23,8 +23,10 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
 - **Colours** (`VelvetColorScheme`, Hanji's `packages/tokens` maths in `ColorMath`, pinned to `hanji_tokens.py` by
   `ColorSchemeTest`): `bg`, `bgSoft`, `surface`, `surface2`, `line`; words `fg`, `fgDim` (4.5:1 on every surface),
   `fgMute` (3:1, never body text); the accent `accent` (fill: progress, a focused TV control, a chosen radio),
-  `onAccent`, `onAccentFocus` (a focused TV control's words and glyphs on the accent: white where white reaches 3:1,
-  else the near-black ink; on Ink and Charcoal only Scarlet and Iris are white, on Paper all twelve), `accentSoft`
+  `onAccent`, `onAccentFocus` (a focused TV control's words and glyphs on the accent: an ink in the accent's own
+  hue at 4.5:1 or better, `ColorMath.focusInkOn`; deep, HSL lightness .16 and darker only if needed, on Ink's and
+  Charcoal's light accents, Scarlet's `#520400`; near-white, .97 and lighter only if needed, on Paper's deep ones,
+  Scarlet's `#FDF2F1`; never white or black, only ever on the accent's fill), `accentSoft`
   (what is chosen) and `accentText` (words in the accent, 4.5:1 on the ground and on `accentSoft`);
   status `success*` (Ready), `info*` (Downloads first), `warning*`, `danger*`, each with `Text` and `Soft`, the same with
   every accent; `scrim` and `onScrim`; Velvet's `over` (a control over a picture, the scrim at 60 %) and `overLine`,
@@ -54,7 +56,8 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   anywhere.** A control (`TvPillButton`, `TvCircleButton`, the top bar's `TvNavLabel` and `TvNavIcon`,
   `TvSegmentedChoice`'s segments, `TvSideTab`, `TvChoicePill`, `TvKey`) grows to `TV_FOCUS_SCALE` (1.06) and fills
   with the exact `accent` (no mix, no alpha); every word and glyph on it turns to the full `onAccentFocus` (a value on
-  a pill, "S1 · E4", is set apart only by its weight, a row's second line by size and weight; never dimmed). A row of words (`TvListRow`, `TvFocusRow` with `TvRowFocus.Fill`:
+  a pill, "S1 · E4", is set apart only by its weight, a row's second line by size and weight; never dimmed, and no weight changes with focus, which would
+  lay the text out again on every move). A row of words (`TvListRow`, `TvFocusRow` with `TvRowFocus.Fill`:
   Settings, menus, the player's panels) fills the same way and does not grow; its content draws in the `TvRowInks` it
   is given (`fg`, `dim`, `turn(rest)`, `RowGlyph` for glyphs, and `VelvetSwitch(inks = …)`, which turns inside out on
   the fill); a row only to be read takes `rememberStillRowInks()`. Behind a focused control or row glows the colour of the title whose page it is on: `val
