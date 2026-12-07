@@ -77,7 +77,7 @@ internal fun PersonPhoneScreen(state: PersonUiState, actions: PersonActions, mod
                 shown = rememberStripShown { grid.headerScroll() ?: Int.MAX_VALUE },
                 below = StripUnderTopBar,
             )
-            PageTopBar(stringResource(R.string.detail_back), actions::onBack, page, Modifier.testTag("person:top"))
+            PageTopBar(stringResource(R.string.detail_back), actions::onBack, Modifier.testTag("person:top"))
             PersonNotice(
                 state.problem,
                 actions,

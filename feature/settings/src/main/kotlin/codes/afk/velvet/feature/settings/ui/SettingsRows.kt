@@ -2,6 +2,8 @@ package codes.afk.velvet.feature.settings.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import codes.afk.velvet.core.designsystem.hanji.Status
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.model.PreferredQuality
 import codes.afk.velvet.core.model.ResourceKind
@@ -24,29 +26,23 @@ internal enum class SettingsGroup {
     About,
 }
 
-/** The dot before a status: green when all is well, amber when it is not. */
-internal enum class Dot {
-    Ok,
-    Warn,
-}
-
 /** One row of a settings list, with what it says already worked out. */
 @Immutable
 internal sealed interface SettingsRow {
     val key: String
 
-    /** A title with an optional line under it and a value at the right: opens a choice, or a page. */
+    /**
+     * A title with an optional line under it and a value at the right: opens a choice, or a page. A [status] says the
+     * value as a status pill (an add-on connected, or in need of setup); a [swatch] stands before the value (the accent).
+     */
     data class Value(
         override val key: String,
         val title: String,
         val detail: String?,
         val value: String,
-        val tile: String? = null,
-        val lightTile: Boolean = false,
-        val dot: Dot? = null,
+        val status: Status? = null,
+        val swatch: Color? = null,
         val chevron: Boolean = true,
-        /** The phone's glyph for the row. */
-        val icon: VelvetGlyph? = null,
         /** What holding the row opens on the phone (an add-on's order and removal), if anything. */
         val menu: Choice? = null,
         val onClick: () -> Unit = {},
@@ -59,13 +55,26 @@ internal sealed interface SettingsRow {
         val detail: String?,
         val on: Boolean,
         val onToggle: (Boolean) -> Unit,
-        /** The phone's glyph for the row. */
-        val icon: VelvetGlyph? = null,
     ) : SettingsRow
 
     /** "Add an add-on", with a plus. */
     data class Add(override val key: String, val title: String, val onClick: () -> Unit) : SettingsRow
 }
+
+/**
+ * What an add-on's row says of it: "Connected" (green) for the AIOStreams add-on that answered, or for every one that
+ * did when [connectedForAll] (the phone says so of each); "Needs setup" and "Not answering" in amber; "On" and "Off"
+ * plainly.
+ */
+internal fun AddonRow.statusValue(texts: SettingsTexts, connectedForAll: Boolean): Pair<String, Status?> =
+    when (status) {
+        AddonStatus.Ready ->
+            if (isAiostreams || connectedForAll) texts.string(R.string.settings_status_connected) to Status.Ready
+            else texts.string(R.string.settings_status_on) to null
+        AddonStatus.NeedsSetup -> texts.string(R.string.settings_status_needs_setup) to Status.Warning
+        AddonStatus.NotAnswering -> texts.string(R.string.settings_status_not_answering) to Status.Warning
+        AddonStatus.Off -> texts.string(R.string.settings_status_off) to null
+    }
 
 /** What a tap on a value row opens. */
 @Immutable
@@ -154,23 +163,13 @@ internal fun List<ResourceKind>.offerLine(texts: SettingsTexts): String {
 }
 
 private fun AddonRow.toRow(texts: SettingsTexts, open: (Choice) -> Unit): SettingsRow {
-    val (value, dot) =
-        when (status) {
-            AddonStatus.Ready ->
-                if (isAiostreams) texts.string(R.string.settings_status_connected) to Dot.Ok
-                else texts.string(R.string.settings_status_on) to null
-            AddonStatus.NeedsSetup -> texts.string(R.string.settings_status_needs_setup) to Dot.Warn
-            AddonStatus.NotAnswering -> texts.string(R.string.settings_status_not_answering) to Dot.Warn
-            AddonStatus.Off -> texts.string(R.string.settings_status_off) to null
-        }
+    val (value, status) = statusValue(texts, connectedForAll = false)
     return SettingsRow.Value(
         key = "addon/$key",
         title = name,
         detail = offers.offerLine(texts),
         value = value,
-        tile = if (isAiostreams) "AI" else name.take(1).uppercase(),
-        lightTile = isAiostreams,
-        dot = dot,
+        status = status,
         onClick = { open(Choice.Addon(key)) },
     )
 }

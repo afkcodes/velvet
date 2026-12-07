@@ -164,7 +164,8 @@ private class ButtonInks(
 /**
  * The tv-material `Surface` every Hanji TV control shares: focus, click and long-press from the library, and how focus
  * looks from [look] (`tvFocus`), drawn outside the surface so its clip cuts neither the ring nor the glow. The surface
- * itself draws nothing.
+ * itself draws nothing. [interactions] is where its focus is reported: a field passes its own, so focus inside it (the
+ * editor, while typing) can keep the focused look.
  */
 @Composable
 internal fun TvFocusSurface(
@@ -174,9 +175,9 @@ internal fun TvFocusSurface(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     contentDescription: String? = null,
+    interactions: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val interactions = remember { MutableInteractionSource() }
     val shape = look.corner?.let { RoundedCornerShape(it) } ?: RoundedCornerShape(percent = 50)
     Surface(
         onClick = onClick,
