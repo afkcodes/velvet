@@ -44,10 +44,6 @@ if [ -z "$apk" ]; then
   if [ "$build" = 1 ]; then (cd "$root" && ./gradlew --max-workers=4 :app:assembleProfile -q); fi
   apk="$root/app/build/outputs/apk/profile/app-profile.apk"
 fi
-adb_ install -r "$apk" >/dev/null
-adb_ shell cmd package compile -m speed -f "$pkg" >/dev/null
-for script in "$scripts"/*.monkey; do adb_ push "$script" /data/local/tmp/ >/dev/null; done
-
 foreground() { adb_ shell dumpsys window | grep -m1 mCurrentFocus || true; }
 playing() { adb_ shell dumpsys media_session | grep -c "state=3," || true; }
 
@@ -68,6 +64,11 @@ guard() { # stop if another app took the foreground
     exit 1
   fi
 }
+
+wait_for_idle_tv
+adb_ install -r "$apk" >/dev/null
+adb_ shell cmd package compile -m speed -f "$pkg" >/dev/null
+for script in "$scripts"/*.monkey; do adb_ push "$script" /data/local/tmp/ >/dev/null; done
 
 journey() { # name, run directory
   local name="$1" dir="$2" n=0 monkey
