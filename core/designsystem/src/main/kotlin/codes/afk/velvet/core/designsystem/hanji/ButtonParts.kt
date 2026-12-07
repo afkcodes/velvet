@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetType
 
@@ -70,27 +71,44 @@ public enum class ButtonSize(
  * other places"), for the thumb; the TV keeps the TV mocks' (`tv-series`, `tv-sources`), where nothing is touched.
  */
 public enum class SegmentsSize(internal val phone: SegmentsMeasure, internal val tv: SegmentsMeasure) {
-    /** The page's choice (All / Movies / Series): phone 46 tall, 4 in, 16 beside each word; TV Hanji's 40, 4, 14. */
-    Regular(phone = SegmentsMeasure(46.dp, inset = 4.dp, padding = 16.dp), tv = SegmentsMeasure(40.dp, 4.dp, 14.dp)),
+    /**
+     * The page's choice (All / Movies / Series): phone 46 tall, 4 in, 16 beside each word, each at least a finger's 48
+     * across; TV Hanji's 40, 4, 14.
+     */
+    Regular(
+        phone = SegmentsMeasure(46.dp, inset = 4.dp, padding = 16.dp, least = MinimumTouchTarget),
+        tv = SegmentsMeasure(40.dp, 4.dp, 14.dp),
+    ),
 
     /**
-     * In a sheet or beside a heading (the resolutions, the seasons): phone 40 tall, 4 in, 14 beside each word; TV
-     * Hanji's `.sm`, 32, 3, 11.
+     * In a sheet or beside a heading (the resolutions, the seasons): phone 40 tall, 4 in, 14 beside each word, each at
+     * least 48 across; TV Hanji's `.sm`, 32, 3, 11.
      */
-    Small(phone = SegmentsMeasure(40.dp, inset = 4.dp, padding = 14.dp), tv = SegmentsMeasure(32.dp, 3.dp, 11.dp)),
+    Small(
+        phone = SegmentsMeasure(40.dp, inset = 4.dp, padding = 14.dp, least = MinimumTouchTarget),
+        tv = SegmentsMeasure(32.dp, 3.dp, 11.dp),
+    ),
 }
 
 /**
  * A segmented control's measures: the capsule [height] tall, the chosen one's fill [inset] in from it on every side (so
- * its radius is half its own height and its curve follows the capsule's), [padding] beside each word.
+ * its radius is half its own height and its curve follows the capsule's), [padding] beside each word, and each segment
+ * at least [least] wide.
  */
-@Immutable internal class SegmentsMeasure(val height: Dp, val inset: Dp, val padding: Dp)
+@Immutable internal data class SegmentsMeasure(val height: Dp, val inset: Dp, val padding: Dp, val least: Dp = 0.dp)
 
 /** A segmented control's words at [size]. */
 internal fun SegmentsSize.label(type: VelvetType): TextStyle =
     when (this) {
         SegmentsSize.Regular -> type.segment
         SegmentsSize.Small -> type.segmentSmall
+    }
+
+/** A segmented control's words at [size] where the usual ones do not fit their room at a large font. */
+internal fun SegmentsSize.smallerLabel(type: VelvetType): TextStyle =
+    when (this) {
+        SegmentsSize.Regular -> type.segmentSmall
+        SegmentsSize.Small -> type.segmentTight
     }
 
 /** A button's fill at rest. */
