@@ -1,9 +1,11 @@
 package codes.afk.velvet.core.designsystem.theme
 
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * Hanji's colour arithmetic (ADR 0020), ported from hanji-web's `packages/tokens/src/color.ts` so Velvet derives the
@@ -20,15 +22,19 @@ internal object ColorMath {
     /** WCAG's floor for body text. */
     const val AA = 4.5
 
-    /** WCAG's floor for large text and glyphs. */
-    const val AA_LARGE = 3.0
-
     /** How much of a colour its soft tint takes (`--accent-soft`): 14 %. */
     const val ACCENT_SOFT = 0.14
 
     /** `readable` darkens or lightens in steps of 2 %, at most 50 of them. */
     private const val READABLE_STEP = 0.02
     private const val READABLE_STEPS = 50
+
+    /** Where the TV focus's ink starts in HSL lightness: deep on a light accent, near-white on a deep one. */
+    private const val DEEP_INK_LIGHTNESS = 0.16
+    private const val LIGHT_INK_LIGHTNESS = 0.97
+
+    /** How far the focus's ink moves away from its accent per step while it does not read yet. */
+    private const val INK_STEP = 0.01
 
     /** A dark ground, for `readable`: Hanji's luminance under a half. */
     private const val DARK_GROUND = 0.5
@@ -95,10 +101,40 @@ internal object ColorMath {
     fun bestInkOn(color: Int): Int = if (contrast(color, NEAR_BLACK) >= contrast(color, WHITE)) NEAR_BLACK else WHITE
 
     /**
-     * The label ink on the TV focus's solid fill of [color] (ADR 0020, amended 2026-12-07): white wherever white on it
-     * reaches [AA_LARGE] (a focused control's words are large and bold), otherwise the near-black ink.
+     * The words and glyphs on the TV focus's solid fill of [color] (ADR 0020, amended 2026-12-07): an ink in [color]'s
+     * own hue and saturation, deep when [deep] (HSL lightness .16, for a dark paper's light accent), else near-white
+     * (.97, for the light paper's deep one), moved further from [color] a step of .01 at a time only until it reads at
+     * [AA] on it; black or white when nothing short of them does.
      */
-    fun focusInkOn(color: Int): Int = if (contrast(color, WHITE) >= AA_LARGE) WHITE else NEAR_BLACK
+    fun focusInkOn(color: Int, deep: Boolean): Int {
+        val start = if (deep) DEEP_INK_LIGHTNESS else LIGHT_INK_LIGHTNESS
+        val end = if (deep) 0.0 else 1.0
+        val steps = (abs(end - start) / INK_STEP).roundToInt()
+        return (0..steps)
+            .asSequence()
+            .map { step -> atLightness(color, start + (end - start) * step / steps) }
+            .firstOrNull { ink -> contrast(ink, color) >= AA } ?: if (deep) BLACK else WHITE
+    }
+
+    /**
+     * [color]'s hue and saturation (capped at 1) at HSL [lightness]: each channel keeps its place between the colour's
+     * lowest and highest channel, which is its hue, and the spread between them follows the saturation.
+     */
+    private fun atLightness(color: Int, lightness: Double): Int {
+        val red = Rgb.red(color)
+        val green = Rgb.green(color)
+        val blue = Rgb.blue(color)
+        val high = maxOf(red, green, blue)
+        val low = minOf(red, green, blue)
+        val own = (high + low) / Rgb.MAX * HALF
+        val saturation = if (high == low) 0.0 else min(1.0, (high - low) / Rgb.MAX / (1 - abs(2 * own - 1)))
+        val chroma = (1 - abs(2 * lightness - 1)) * saturation
+        fun at(value: Int): Int {
+            val place = if (high == low) 0.0 else (value - low).toDouble() / (high - low)
+            return channel((lightness + chroma * (place - HALF)) * Rgb.MAX)
+        }
+        return Rgb.of(at(red), at(green), at(blue))
+    }
 
     /** JavaScript's `Math.round` (halves go up), then into a channel's range. */
     private fun channel(value: Double): Int = floor(value + HALF).toInt().coerceIn(0, Rgb.MAX.toInt())

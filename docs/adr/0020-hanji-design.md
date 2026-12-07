@@ -85,7 +85,9 @@ lettering. **TV Home's** hero follows the card in focus once focus has rested ab
 The owner saw the ring on their TV and said: "this focus ring does not look good on tv", "the focus or highlight
 should use accent exactly and not the some shade", and "we need solid accent and the text i dont know why its black".
 The ring was thin at ten feet, a control's fill was the title's colour rather than the accent, and on the bright
-accents of the dark papers the label on an accent fill was the near-black ink.
+accents of the dark papers the label on an accent fill was the near-black ink. The first answer (white where white
+reached 3:1 on the accent, else the near-black ink) then drew: "the accessibility of texts over button is not good fix
+that too": white on Scarlet was 3.07:1, and the near-black ink was the black the owner had turned down.
 
 ### Decision
 - **No ring anywhere.** No TV focus draws a ring: buttons, circles, tabs, segments, side tabs, list rows, choice
@@ -97,11 +99,15 @@ accents of the dark papers the label on an accent fill was the near-black ink.
   the title's colour where it has one (`rememberTitleTint`); with none, nothing on Ink and Charcoal and Hanji's paper
   shadow on Paper. What is chosen and not focused keeps its accent-soft fill and `-text` label, so focus and chosen
   still differ.
-- **The label on the accent** is `VelvetColorScheme.onAccentFocus`, made once per paper and accent: white (`#FFFFFF`;
-  the on-scrim `#F4F2EF` would be 2.75:1 on Scarlet) where white on the accent is at least 3:1 (a focused control's
-  words are large and bold), otherwise Hanji's near-black ink `#0B0A09`. On Ink and Charcoal (the bright stops) only
-  Scarlet (3.07:1) and Iris (3.36:1) are white; on Paper (the deep stops) all twelve are. `ColorSchemeTest` pins every
-  accent on every paper. Every word and glyph on the fill takes the label's ink in full: a value on a pill ("S1 · E4")
+- **The label on the accent** is `VelvetColorScheme.onAccentFocus`, made once per paper and accent
+  (`ColorMath.focusInkOn`): an ink in the accent's own hue, never white or black. On Ink and Charcoal, whose accents
+  are the light stops, it is deep: the accent's hue and saturation (capped at 1) at HSL lightness .16, darkened a
+  step of .01 at a time only if it does not yet reach 4.5:1 on the accent (Scarlet `#520400` 5.0:1, Iris `#130849`
+  5.4, Amber `#4D3804` 6.6, Azure `#0A3747` 6.4, Mono `#2E2A24` 11.4; none needs a step). On Paper, whose accents are
+  the deep stops, the rule turns round: a near-white in the accent's hue at lightness .97, lightened if needed
+  (Scarlet `#FDF2F1` 5.9:1, Amber, the least, `#FFFAF0` 4.5). It is drawn only on the accent's fill, never on its soft
+  tint (what is chosen keeps its `-text` label). `ColorSchemeTest` pins every accent on every paper at 4.5:1 or
+  better. Every word and glyph on the fill takes the label's ink in full: a value on a pill ("S1 · E4")
   is set apart only by its weight (the mocks' `.val`), a row's second line by its size and weight. A switch that is
   on, in a focused row, turns inside out (its track in the label's ink, its knob in the accent), so it does not vanish
   into the fill.
@@ -121,5 +127,6 @@ accents of the dark papers the label on an accent fill was the near-black ink.
   in them. Card composables pass `nameInk` to their name (`CardCaption(…, card = this)`); `TvGridPoster` (Library,
   Search, a person's page) is still on Uta's lift and is moved to `TvCard` with Home's rebuild.
 - A glyph that changes ink with focus is its cached picture drawn twice at an alpha, never a graphics layer.
-- White on Scarlet is 3.07:1: enough for the large, bold words of a focused control, not for body text. Nothing on the
-  fill is dimmed below the label's ink (white at 80 % on the dark papers' Scarlet would be about 2.4:1).
+- Every label on the fill reads at 4.5:1, body text's floor, so a value or a second line in a lighter weight reads
+  too; font weights do not change with focus (that would lay text out again on every focus move). Nothing on the fill
+  is dimmed below the label's ink.
