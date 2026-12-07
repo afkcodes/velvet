@@ -58,6 +58,25 @@ internal class PlayerMomentsTest : MomentsTestBase() {
     }
 
     @Test
+    fun `the title's picture stays once the film plays, for TV focus to take the title's colour from`() =
+        runPlayerTest {
+            val episode = Video("tt5:2:3", "Who Is Alive?", 2, 3, null, null, null)
+            val detail =
+                metaDetail("tt5", "Severance", ContentType.Series)
+                    .copy(background = "https://img/bg.jpg", videos = listOf(episode))
+            meta.respond(ContentType.Series, "tt5", Outcome.Success(detail))
+            chooseWithOrigin("tt5:2:3")
+
+            viewModel(PlayerRequest(ContentType.Series, "tt5:2:3", "Severance")).state.observe {
+                assertEquals("https://img/bg.jpg", expectMostRecentItem().art)
+                playing()
+                val state = expectMostRecentItem()
+                assertNull(state.starting)
+                assertEquals("https://img/bg.jpg", state.art)
+            }
+        }
+
+    @Test
     fun `the top row names the episode over its series and number, and a film by its name`() = runPlayerTest {
         val episode = Video("tt5:2:3", "Who Is Alive?", 2, 3, null, null, null)
         val detail = metaDetail("tt5", "Severance", ContentType.Series).copy(videos = listOf(episode))

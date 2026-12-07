@@ -3,11 +3,8 @@ package codes.afk.velvet.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import codes.afk.velvet.core.designsystem.component.ArtShades
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
 import codes.afk.velvet.core.designsystem.component.ShadeStop
 import codes.afk.velvet.core.designsystem.component.SheetDims
-import codes.afk.velvet.core.designsystem.component.container
-import codes.afk.velvet.core.designsystem.component.content
 import codes.afk.velvet.core.designsystem.frost.Frost
 import kotlin.math.pow
 import org.junit.Assert.assertEquals
@@ -71,13 +68,12 @@ class ContrastTest {
     }
 
     @Test
-    fun aButtonOverVideoHoldsItsWordsAndItsEdgeOverAWhiteFrameOnItsFillAlone() {
-        val fill = ButtonStyle.OverVideo.container().compositeOver(Color.White)
-        assertContrast(BODY, ButtonStyle.OverVideo.content(), fill, "words on a button over a white frame")
-        assertContrast(LARGE, fill, Color.White, "a button's edge against a white frame")
-        // Over a dark frame it is the secondary button it stands for.
-        val overInk = ButtonStyle.OverVideo.container().compositeOver(VelvetColors.page)
-        assertContrast(BODY, VelvetColors.fg, overInk, "words on a button over a dark frame")
+    fun aControlOverThePictureHoldsItsWordsAndItsEdgeOverAWhiteFrameOnItsFillAlone() {
+        val scheme = VelvetColorScheme.Default
+        val fill = scheme.over.compositeOver(Color.White)
+        assertContrast(BODY, scheme.onScrim, fill, "words on a control over a white frame")
+        assertContrast(LARGE, fill, Color.White, "a control's edge against a white frame")
+        assertContrast(BODY, scheme.onScrim, scheme.over.compositeOver(Color.Black), "over a dark frame")
     }
 
     @Test
@@ -185,7 +181,6 @@ class ContrastTest {
         // The worst place: the glass's top, under the sheen's brightest, over a frame that is all white, dimmed under
         // the sheet (`sheetDim`) and frosted (blur and saturation leave white white). A typical frame passes with room.
         val type = VelvetTypography(FormFactor.Phone)
-        val player = type.player
         // The sheet's quiet ink over the film (`SheetInk.quiet`, `SheetInk.segmentRest`): secondary.
         val quiet = VelvetColors.fg2
         for ((name, frame) in mapOf("a white frame" to Color.White, "a typical frame" to TypicalFrame)) {
@@ -201,11 +196,11 @@ class ContrastTest {
                     "a switch that can't act (sheetAction, quiet)" to quiet,
                     "a list's name (eyebrow)" to type.eyebrow.color,
                     "a release's badge (badge)" to type.badge.color,
-                    "an episode's title (episodeTitle)" to player.episodeTitle.color,
-                    "an episode's number (episodeNumber)" to quiet,
-                    "an episode's length (episodeMeta)" to quiet,
-                    "a fact's name (statName)" to quiet,
-                    "a fact (statValue)" to player.statValue.color,
+                    "an episode's title" to VelvetColors.fg,
+                    "an episode's number" to quiet,
+                    "an episode's length" to quiet,
+                    "a fact's name" to quiet,
+                    "a fact" to VelvetColors.fg,
                 )
             for ((what, ink) in words) assertContrast(BODY, ink, glass, "$what over $name")
             val inlay = VelvetColors.chromeInlay.compositeOver(glass)
@@ -215,7 +210,7 @@ class ContrastTest {
             val lit = VelvetColors.chromeOnGlass.compositeOver(inlay)
             assertContrast(BODY, VelvetColors.fg, lit, "the chosen one's count over $name")
             val playing = VelvetColors.chrome.copy(alpha = PLAYING_ROW).compositeOver(glass)
-            assertContrast(BODY, player.episodeMetaOn.color, playing, "the episode playing's line over $name")
+            assertContrast(BODY, VelvetColors.fg, playing, "the episode playing's line over $name")
             assertContrast(BODY, VelvetColors.fg, playing, "its number and title over $name")
             // Glyphs, at 3:1: a row's, the seasons' picker's, the way back's on its circle.
             assertContrast(LARGE, VelvetColors.fg2, glass, "a row's glyph over $name")

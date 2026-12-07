@@ -79,7 +79,7 @@ class PhoneLookTest {
     }
 
     @Test
-    fun `the buffer has its own glass only while the controls are away`() {
+    fun `the buffer has its own disc only while the controls are away`() {
         assertEquals(43, phoneLookOf(PhoneSamples.buffering).buffering)
         assertNull(phoneLookOf(PhoneSamples.bufferingWithControls).buffering)
     }
@@ -99,7 +99,6 @@ class PhoneLookTest {
 
         assertFalse(look.controls)
         assertFalse(look.upNext)
-        assertTrue("the menu's glass wants the film", look.glass)
         // Back as it goes.
         assertTrue(phoneLookOf(PhoneSamples.speed.copy(panel = PlayerPanel.None)).controls)
     }

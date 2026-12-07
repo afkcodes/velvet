@@ -49,14 +49,16 @@ private const val MOCK_BUFFERED_MS = MOCK_DURATION_MS * 52 / 100
 private const val CREDITS_POSITION_MS = MOCK_DURATION_MS * 92 / 100
 
 /**
- * The phone's made-up film, where the mock has it (or [inTheCredits]): lit, so the glass has something to blur. With
- * [bars], encoded with black bars around its picture in a 16:9 frame; [bright], a sunlit frame, nearly white.
+ * The phone's made-up film, where the mock has it (or [inTheCredits]), with its lamps lit. With [bars], encoded with
+ * black bars around its picture in a 16:9 frame; [bright], a sunlit frame, nearly white; a [card], the mocks' white
+ * frame or colour bars in its place.
  */
 internal fun phoneLive(
     vararg cues: SubtitleCue,
     inTheCredits: Boolean = false,
     bars: PictureArea? = null,
     bright: Boolean = false,
+    card: TestCard? = null,
 ): PreviewLive =
     PreviewLive(
         if (inTheCredits) CREDITS_POSITION_MS else MOCK_POSITION_MS,
@@ -66,6 +68,7 @@ internal fun phoneLive(
         lamps = true,
         bars = bars,
         bright = bright,
+        card = card,
     )
 
 /**

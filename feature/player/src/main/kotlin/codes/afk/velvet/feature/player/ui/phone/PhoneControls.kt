@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player.ui.phone
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,18 +14,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.frost.Backdrop
+import androidx.compose.ui.unit.em
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.CircleButton
+import codes.afk.velvet.core.designsystem.hanji.PictureText
+import codes.afk.velvet.core.designsystem.hanji.inkLift
+import codes.afk.velvet.core.designsystem.hanji.overFill
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.PressScale
-import codes.afk.velvet.core.designsystem.phone.GlassCircleButton
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
+import codes.afk.velvet.core.designsystem.phone.pressable
+import codes.afk.velvet.core.designsystem.phone.touchTarget
+import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
@@ -32,61 +45,119 @@ import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SEEK_STEP_MS
+import codes.afk.velvet.feature.player.ui.PlayerScrims
+import java.util.Locale
 
-// `.ptop`: 18 from the top, 44 from the left and 32 from the right, its parts 14 apart; picture-in-picture and the lock
-// 10 apart at its end (`.ptop .r`).
-internal val TopRowTop = 18.dp
-internal val EdgeStart = 44.dp
-internal val EdgeEnd = 32.dp
-private val TopGap = 14.dp
-private val TopEndGap = 10.dp
-internal val TopButton = 40.dp
-internal val TopGlyph = 21.dp
+/** The top row's circles: 44 across, glyph 22 (`.pp-top`, `.pu-top`). */
+internal val TopButton = 44.dp
+private val TopGlyph = 22.dp
 
 /**
- * The 4 dp a 40 dp button's 48 dp target adds each side. The top row's padding and gaps are the mock's less this, so
- * the circles and the words stand where the mock puts them.
+ * The 2 dp a 44 dp circle's 48 dp target adds each side. The rows' padding and gaps are the mock's less this, so the
+ * circles and the words stand where the mock puts them.
  */
 internal val TopBleed = (MinimumTouchTarget - TopButton) / 2
 
-// `.pmid`: centred 178 from the top; the jumps 56 (glyph 28), play 76 (glyph 36), 44 apart.
-private val TransportCentre = 178.dp
-private val JumpSize = 56.dp
-private val JumpGlyph = 28.dp
-internal val PlaySize = 76.dp
-private val PlayGlyph = 36.dp
-private val TransportGap = 44.dp
-
-// `.pbot`: 44 in from each side and 12 up from the bottom; the bar 12 below the scrub bar.
-private val BottomSide = 44.dp
-private val BottomFoot = 12.dp
-private val BarAbove = 12.dp
-
-/** How far up the screen the controls' bottom reaches: subtitles, the skip pill and the up-next card stay above it. */
-internal val ControlsFoot = 112.dp
-
-/** What the controls' glass reads. */
-@Stable internal class PhoneChrome(val picture: Backdrop?)
+/** The same for the 44 dp pills, laid out 48 tall. */
+private val PillBleed = (MinimumTouchTarget - TopButton) / 2
 
 /**
- * The controls over the picture (the mock's `player.html`): back, the title, picture-in-picture (where the device has
- * it) and the lock along the top; the two jumps and play in the middle; the times, the scrub bar and the options bar at
- * the foot. Every button is glass over the picture. While a menu is up they are away ([PhoneLook.controls]).
+ * Where the controls stand: the mocks' numbers held sideways (`phone-player`, 915 x 412) and upright (`phone-upright`,
+ * 412 x 915).
+ */
+private class PhoneLayout(
+    /** The top row: this far down, this far in at each side, its parts this far apart. */
+    val top: Dp,
+    val edge: Dp,
+    val topGap: Dp,
+    /** The transport: its jumps and Pause across, their glyphs, and how far apart. */
+    val jump: Dp,
+    val jumpGlyph: Dp,
+    val play: Dp,
+    val playGlyph: Dp,
+    val transportGap: Dp,
+    /** How far above the screen's middle the transport's middle stands (sideways `translate(-50%, -56%)`). */
+    val transportLift: Dp,
+    /** The deck at the foot: this far in at each side and up from the foot. */
+    val deckSide: Dp,
+    val deckFoot: Dp,
+    /** From the seek bar's room to the options under it. */
+    val optionsAbove: Dp,
+)
+
+/** `.pp`: top row 20 down and 40 in, 14 apart; jumps 56 (28), Pause 72 (32), 40 apart; deck 40 in and 16 up. */
+private val Sideways =
+    PhoneLayout(
+        top = 20.dp,
+        edge = 40.dp,
+        topGap = 14.dp,
+        jump = 56.dp,
+        jumpGlyph = 28.dp,
+        play = 72.dp,
+        playGlyph = 32.dp,
+        transportGap = 40.dp,
+        transportLift = (72f * .06f).dp,
+        deckSide = 40.dp,
+        deckFoot = 16.dp - PillBleed,
+        // The seek row is 40 tall about its middle (the times' 23), 14 over the pills drawn 44 in their 48.
+        optionsAbove = 14.dp - (40.dp - 23.dp) / 2 - PillBleed,
+    )
+
+/** `.pu`: top row 44 down and 16 in, 12 apart; jumps 52 (28), Pause 64 (28), 30 apart; deck 20 in and 36 up. */
+private val Upright =
+    PhoneLayout(
+        top = 44.dp,
+        edge = 16.dp,
+        topGap = 12.dp,
+        jump = 52.dp,
+        jumpGlyph = 28.dp,
+        play = 64.dp,
+        playGlyph = 28.dp,
+        transportGap = 30.dp,
+        transportLift = 0.dp,
+        deckSide = 20.dp,
+        deckFoot = 36.dp,
+        // 26 from the bar to the controls; the bar is drawn 10 down its 24 dp room.
+        optionsAbove = 26.dp - 10.dp,
+    )
+
+/** How far up the screen the controls' foot reaches sideways: subtitles and the moments' pills stay above it. */
+internal val ControlsFoot = 106.dp
+
+/** And held upright: the times over the bar. */
+internal val UprightControlsFoot = 160.dp
+
+/** Whether the window is taller than it is wide: the phone held upright. */
+@Composable
+internal fun isUpright(): Boolean {
+    val window = LocalWindowInfo.current.containerSize
+    return window.height > window.width
+}
+
+/**
+ * The controls over the picture: back, the title with what plays in formats, picture-in-picture (where the device has
+ * it) and the lock along the top; the two jumps and Pause in the middle; the seek bar and its times, and the options at
+ * the foot. Sideways (`phone-player`) they stand over the film under light scrims, the options a row of pills; upright
+ * (`phone-upright`) the film is in the middle of black, and the options are five labelled controls with their values.
+ * Over the film every control carries its own dark. While a menu is up they are away ([PhoneLook.controls]).
  */
 @Composable
 internal fun PhoneControls(
     state: PlayerUiState,
     live: PlayerLive,
     actions: PlayerActions,
-    chrome: PhoneChrome,
     modifier: Modifier = Modifier,
 ) {
+    val upright = isUpright()
+    val layout = if (upright) Upright else Sideways
     Box(modifier.fillMaxSize().testTag("player:controls")) {
-        TopRow(state, actions, chrome.picture)
-        Transport(state, actions, chrome.picture)
-
+        if (!upright) PlayerScrims(FormFactor.Phone, foot = true)
+        TopRow(state, actions, layout, upright)
+        Transport(state, actions, layout)
         Column(
-            Modifier.align(Alignment.BottomCenter).padding(start = BottomSide, end = BottomSide, bottom = BottomFoot),
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = layout.deckSide, end = layout.deckSide, bottom = layout.deckFoot),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PhoneScrubber(
@@ -95,132 +166,207 @@ internal fun PhoneControls(
                 state.isPlaying,
                 actions.transport::onScrubStart,
                 actions.transport::onScrubEnd,
+                upright,
                 Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(BarAbove))
-            OptionsBar(state, actions, chrome.picture)
+            Spacer(Modifier.height(layout.optionsAbove))
+            if (upright) UprightOptions(state, actions) else OptionsBar(state, actions)
         }
     }
 }
 
 @Composable
-private fun TopRow(state: PlayerUiState, actions: PlayerActions, picture: Backdrop?) {
-    val typography = VelvetTheme.typography.player
+private fun TopRow(state: PlayerUiState, actions: PlayerActions, layout: PhoneLayout, upright: Boolean) {
+    val type = VelvetTheme.type
+    val colors = VelvetTheme.colors
     val headline = state.headline
+    val title = headline?.title ?: state.title
+    val formats = remember(headline, state.about) { formatsLine(headline?.subtitle, state.about?.badges) }
     Row(
         Modifier.fillMaxWidth()
-            .padding(start = EdgeStart - TopBleed, end = EdgeEnd - TopBleed, top = TopRowTop - TopBleed),
+            .padding(start = layout.edge - TopBleed, end = layout.edge - TopBleed, top = layout.top - TopBleed),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BackButton(actions, picture)
-        // The title's own 4 dp above and below keep it where it stood when it is taller than the 48 dp buttons.
-        Column(Modifier.weight(1f).padding(horizontal = TopGap - TopBleed, vertical = TopBleed)) {
-            BasicText(
-                headline?.title ?: state.title,
-                style = typography.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            headline?.subtitle?.let {
-                BasicText(it, style = typography.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BackButton(actions)
+        Column(Modifier.weight(1f).padding(horizontal = layout.topGap - TopBleed)) {
+            if (upright) {
+                BasicText(title, style = type.playerTitle, color = { colors.onScrim }, maxLines = 1)
+                formats?.let {
+                    BasicText(
+                        it,
+                        style = type.playerFormatsUpright,
+                        color = { colors.onScrim.copy(alpha = UPRIGHT_FORMATS_ALPHA) },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                PictureText(title, type.playerTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                formats?.let {
+                    PictureText(
+                        tight(it),
+                        type.playerFormats,
+                        Modifier.padding(top = FormatsAbove),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        EndButtons(actions, picture)
+        EndButtons(actions, layout.topGap)
     }
 }
 
-/** Picture-in-picture (where the device has it) and the lock, at the top row's end. */
-@Composable
-private fun EndButtons(actions: PlayerActions, picture: Backdrop?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TopEndGap - TopBleed * 2)) {
-        actions.window?.let { window ->
-            GlassCircleButton(
-                VelvetGlyph.PictureInPicture,
-                stringResource(R.string.player_pip),
-                window::onPictureInPicture,
-                picture,
-                Modifier.testTag("player:pip"),
-                diameter = TopButton,
-                glyph = TopGlyph,
-            )
-        }
-        GlassCircleButton(
-            VelvetGlyph.Lock,
-            stringResource(R.string.player_lock),
-            actions.controls::onLock,
-            picture,
-            Modifier.testTag("player:lock"),
-            diameter = TopButton,
-            glyph = TopGlyph,
-        )
-    }
-}
+/** `.pu-top .s`: the formats at 80 % of the words' ink, on black. */
+private const val UPRIGHT_FORMATS_ALPHA = .8f
+
+/** `.pp-top .s`: 2 under the title. */
+private val FormatsAbove = 2.dp
 
 /**
- * The top row's Back (`.gcirc` 40, a 48 dp target), also on its own over the moments that keep the controls away
- * (`.backonly`).
+ * What plays, as the top row says it under the title, uppercase in DM Mono: an episode's series and number, then the
+ * release's formats ("SEVERANCE · S2, E3 · 4K · DOLBY VISION · ATMOS"); a film's formats alone. Null with neither.
  */
+internal fun formatsLine(episode: String?, badges: List<String>?): String? =
+    listOfNotNull(episode, badges?.takeIf { it.isNotEmpty() }?.joinToString(SEPARATOR))
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(SEPARATOR)
+        ?.uppercase(Locale.ROOT)
+
+private const val SEPARATOR = " · "
+
+/**
+ * [line] with its separators drawn close (sideways, `.sep`: a dot 6 from each word), where DM Mono's spaces would set
+ * them a whole figure apart: the spaces beside each dot are drawn narrower.
+ */
+private fun tight(line: String): AnnotatedString = buildAnnotatedString {
+    append(line)
+    var at = line.indexOf(SEPARATOR)
+    while (at >= 0) {
+        addStyle(TightSpace, at, at + 1)
+        addStyle(TightSpace, at + SEPARATOR.length - 1, at + SEPARATOR.length)
+        at = line.indexOf(SEPARATOR, at + SEPARATOR.length)
+    }
+}
+
+/** A space beside a separator, narrower by .29 em: the dot stands 6 from each word, as `.sep`'s margins put it. */
+private val TightSpace = SpanStyle(letterSpacing = (-0.29).em)
+
+/** Picture-in-picture (where the device has it) and the lock, at the top row's end, [gap] apart. */
 @Composable
-internal fun BackButton(actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
-    GlassCircleButton(
-        VelvetGlyph.ChevronLeft,
-        stringResource(R.string.player_back),
-        actions.leave::onBack,
-        picture,
-        modifier.testTag("player:back"),
+private fun EndButtons(actions: PlayerActions, gap: Dp) {
+    Row(horizontalArrangement = Arrangement.spacedBy(gap - TopBleed * 2)) {
+        actions.window?.let { window ->
+            TopCircle(VelvetGlyph.PictureInPicture, R.string.player_pip, window::onPictureInPicture, "player:pip")
+        }
+        TopCircle(VelvetGlyph.Lock, R.string.player_lock, actions.controls::onLock, "player:lock")
+    }
+}
+
+@Composable
+private fun TopCircle(icon: VelvetGlyph, description: Int, onClick: () -> Unit, tag: String) {
+    CircleButton(
+        icon,
+        stringResource(description),
+        onClick,
+        Modifier.testTag(tag),
+        kind = ButtonKind.Over,
         diameter = TopButton,
         glyph = TopGlyph,
     )
 }
 
-/** Back 10 seconds, play or pause, forward 10 seconds; while the film waits for data, play shows the buffer's ring. */
+/**
+ * The top row's Back (44, a 48 dp target), also on its own over the moments that keep the controls away (`.backonly`).
+ */
 @Composable
-private fun Transport(state: PlayerUiState, actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
+internal fun BackButton(actions: PlayerActions, modifier: Modifier = Modifier) {
+    CircleButton(
+        VelvetGlyph.ChevronLeft,
+        stringResource(R.string.player_back),
+        actions.leave::onBack,
+        modifier.testTag("player:back"),
+        kind = ButtonKind.Over,
+        diameter = TopButton,
+        glyph = TopGlyph,
+    )
+}
+
+/** Where the moments' Back stands: where the top row's does, sideways or [upright]. */
+internal fun Modifier.backPlace(upright: Boolean): Modifier {
+    val layout = if (upright) Upright else Sideways
+    return padding(start = layout.edge - TopBleed, top = layout.top - TopBleed)
+}
+
+/**
+ * Back 10 seconds, play or pause (the ink button, standing out of the film), forward 10 seconds, about the screen's
+ * middle (upright, the film's); while the film waits for data, play shows the buffer's ring.
+ */
+@Composable
+private fun BoxScope.Transport(state: PlayerUiState, actions: PlayerActions, layout: PhoneLayout) {
     val buffering = (state.playback as? PlaybackUi.Buffering)?.percent
-    Box(modifier.fillMaxWidth().offset(y = TransportCentre - PlaySize / 2), Alignment.TopCenter) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(TransportGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GlassCircleButton(
-                VelvetGlyph.Replay10,
-                stringResource(R.string.player_seek_back),
-                { actions.transport.onSeekBy(-SEEK_STEP_MS) },
-                picture,
-                Modifier.testTag("player:seek-back"),
-                diameter = JumpSize,
-                glyph = JumpGlyph,
+    Row(
+        Modifier.align(Alignment.Center).offset(y = -layout.transportLift),
+        horizontalArrangement = Arrangement.spacedBy(layout.transportGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircleButton(
+            VelvetGlyph.Replay10,
+            stringResource(R.string.player_seek_back),
+            { actions.transport.onSeekBy(-SEEK_STEP_MS) },
+            Modifier.testTag("player:seek-back"),
+            kind = ButtonKind.Over,
+            diameter = layout.jump,
+            glyph = layout.jumpGlyph,
+        )
+        val label = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play)
+        if (buffering != null) {
+            BufferDisc(
+                buffering,
+                layout.play,
+                Modifier.pressable(
+                        actions.transport::onTogglePlayPause,
+                        scale = PressScale.PLAY,
+                        haptic = true,
+                        contentDescription = label,
+                    )
+                    .testTag("player:play-pause"),
             )
-            GlassCircleButton(
+        } else {
+            CircleButton(
                 if (state.isPlaying) VelvetGlyph.Pause else VelvetGlyph.Play,
-                stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
+                label,
                 actions.transport::onTogglePlayPause,
-                picture,
-                Modifier.testTag("player:play-pause"),
+                Modifier.inkLift().testTag("player:play-pause"),
+                kind = ButtonKind.Primary,
+                diameter = layout.play,
+                glyph = layout.playGlyph,
                 haptic = true,
-                diameter = PlaySize,
-                glyph = PlayGlyph,
-                scale = PressScale.PLAY,
-                content = buffering?.let { percent -> { BufferRing(percent) } },
-            )
-            GlassCircleButton(
-                VelvetGlyph.Forward10,
-                stringResource(R.string.player_seek_forward),
-                { actions.transport.onSeekBy(SEEK_STEP_MS) },
-                picture,
-                Modifier.testTag("player:seek-forward"),
-                diameter = JumpSize,
-                glyph = JumpGlyph,
             )
         }
+        CircleButton(
+            VelvetGlyph.Forward10,
+            stringResource(R.string.player_seek_forward),
+            { actions.transport.onSeekBy(SEEK_STEP_MS) },
+            Modifier.testTag("player:seek-forward"),
+            kind = ButtonKind.Over,
+            diameter = layout.jump,
+            glyph = layout.jumpGlyph,
+        )
     }
 }
 
-/** The buffer's ring and its fill in figures, inside a 76 dp circle of glass (`.buffering`). */
+/**
+ * The film waits for data: the buffer's fill in the accent's ring and in figures, on a disc of [size] of its own dark.
+ */
 @Composable
-internal fun BufferRing(percent: Int) {
-    Box(Modifier.size(PlaySize).ring(RingSpec.Buffer) { percent / PERCENT }, Alignment.Center) {
-        BasicText("$percent%", style = VelvetTheme.typography.player.bufferPercent)
+internal fun BufferDisc(percent: Int, size: Dp, modifier: Modifier = Modifier) {
+    val colors = VelvetTheme.colors
+    Box(
+        modifier.touchTarget().size(size).overFill().ring(RingSpec.buffer(size), colors) { percent / PERCENT },
+        Alignment.Center,
+    ) {
+        BasicText("$percent%", style = VelvetTheme.type.mono, color = { colors.onScrim })
     }
 }
 

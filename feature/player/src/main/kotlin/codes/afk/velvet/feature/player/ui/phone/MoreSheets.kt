@@ -21,12 +21,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.QualityBadge
 import codes.afk.velvet.core.designsystem.component.SheetAction
 import codes.afk.velvet.core.designsystem.component.SheetActionGroup
 import codes.afk.velvet.core.designsystem.component.SheetInk
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
+import codes.afk.velvet.core.designsystem.hanji.QualityTag
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
@@ -192,7 +192,7 @@ internal fun AboutRelease(about: ReleaseAboutUi?, actions: PlayerActions) {
         ) {
             if (about.badges.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(BadgeGap)) {
-                    about.badges.forEach { QualityBadge(it) }
+                    about.badges.forEach { QualityTag(it) }
                 }
             }
             about.fileName?.let { Fact(stringResource(R.string.player_file), it) }
@@ -212,9 +212,10 @@ internal fun AboutRelease(about: ReleaseAboutUi?, actions: PlayerActions) {
 
 @Composable
 private fun Fact(name: String, value: String) {
-    val typography = VelvetTheme.typography.player
+    val type = VelvetTheme.type
+    val quiet = SheetInk.quiet
     Row(horizontalArrangement = Arrangement.spacedBy(FactGap)) {
-        BasicText(name, Modifier.width(FactName), style = typography.statName.copy(color = SheetInk.quiet))
-        BasicText(value, style = typography.statValue)
+        BasicText(name, Modifier.width(FactName), style = type.sub, color = { quiet })
+        BasicText(value, style = type.fileName, color = { VelvetColors.fg })
     }
 }

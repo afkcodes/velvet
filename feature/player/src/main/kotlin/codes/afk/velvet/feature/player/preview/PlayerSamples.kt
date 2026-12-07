@@ -1,28 +1,10 @@
 package codes.afk.velvet.feature.player.preview
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.testTag
 import codes.afk.velvet.core.model.PictureFit
 import codes.afk.velvet.core.playback.Chapter
-import codes.afk.velvet.core.playback.FittedFrame
 import codes.afk.velvet.core.playback.PictureArea
-import codes.afk.velvet.core.playback.PictureZoom
-import codes.afk.velvet.core.playback.PlaybackProgress
 import codes.afk.velvet.core.playback.StyledRun
 import codes.afk.velvet.core.playback.SubtitleCue
-import codes.afk.velvet.core.playback.SubtitleCues
 import codes.afk.velvet.core.playback.TrackId
 import codes.afk.velvet.core.ui.sources.SourceFilter
 import codes.afk.velvet.feature.player.ChapterJump
@@ -36,7 +18,6 @@ import codes.afk.velvet.feature.player.LockUi
 import codes.afk.velvet.feature.player.MomentActions
 import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
-import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.ResumePrompt
@@ -53,105 +34,17 @@ import codes.afk.velvet.feature.player.chapterRowsOf
 import codes.afk.velvet.feature.player.ui.phone.Level
 import codes.afk.velvet.feature.player.ui.phone.LevelControls
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 
 private const val SECOND = 1_000L
-private val FRAME_COLOURS = listOf(Color(0xFF1B3B4B), Color(0xFF2F5560), Color(0xFF0F1D26))
-
-/** A sunlit frame: warm light, a peach glow and a pale sky, about as bright as a film gets. */
-private val BRIGHT_FRAME_COLOURS = listOf(Color(0xFFFFF4D6), Color(0xFFFFD2B3), Color(0xFFBFE3F7))
 
 private const val MINUTE = 60 * SECOND
-private const val SAMPLE_POSITION_MS = 43 * MINUTE + 22 * SECOND
-private const val SAMPLE_BUFFERED_MS = 45 * MINUTE
-private const val SAMPLE_DURATION_MS = 46 * MINUTE + 12 * SECOND
+internal const val SAMPLE_POSITION_MS = 43 * MINUTE + 22 * SECOND
+internal const val SAMPLE_BUFFERED_MS = 45 * MINUTE
+internal const val SAMPLE_DURATION_MS = 46 * MINUTE + 12 * SECOND
 private const val SAMPLE_BUFFERING_PERCENT = 42
 private const val SAMPLE_BRIGHTNESS = 0.6f
 private const val SAMPLE_VOLUME = 0.4f
 private const val SAMPLE_CHAPTER = 4
-
-/** Two lights in the made-up frame, so that glass over it has something to blur. */
-private fun DrawScope.drawLamps() {
-    Lamps.forEach { (x, y, radius) ->
-        val centre = Offset(size.width * x, size.height * y)
-        drawCircle(
-            Brush.radialGradient(listOf(Lamp, Color.Transparent), centre, size.height * radius),
-            radius = size.height * radius,
-            center = centre,
-        )
-    }
-}
-
-private val Lamp = Color(0xFFE8F1F4).copy(alpha = .55f)
-private val Lamps =
-    listOf(Triple(.64f, .02f, .08f), Triple(.14f, .46f, .05f), Triple(.82f, .5f, .06f), Triple(.5f, .7f, .22f))
-
-/**
- * A player with nothing behind it: a fixed position and a made-up frame where the video would be, with a few [lamps]
- * lit in it for the phone, whose glass blurs what is under it. With [bars] the frame is a 16:9 one with black bars
- * around its picture, laid out as the player's surface lays the video ([FittedFrame]), so Fit takes them off a screen
- * of another shape.
- */
-internal class PreviewLive(
-    positionMs: Long = SAMPLE_POSITION_MS,
-    bufferedMs: Long = SAMPLE_BUFFERED_MS,
-    durationMs: Long = SAMPLE_DURATION_MS,
-    cues: List<SubtitleCue> = emptyList(),
-    private val lamps: Boolean = false,
-    private val bars: PictureArea? = null,
-    bright: Boolean = false,
-) : PlayerLive {
-    private val frame = if (bright) BRIGHT_FRAME_COLOURS else FRAME_COLOURS
-
-    override val progress: StateFlow<PlaybackProgress> =
-        MutableStateFlow(PlaybackProgress(positionMs, bufferedMs, durationMs))
-
-    override val cues: StateFlow<SubtitleCues> = MutableStateFlow(SubtitleCues(cues, videoAspectRatio = SAMPLE_ASPECT))
-
-    override val zoom = PictureZoom()
-
-    @Composable
-    override fun Video(fit: PictureFit, modifier: Modifier) {
-        val picture = bars
-        if (picture == null) {
-            Box(modifier.background(Brush.linearGradient(frame)).drawBehind { if (lamps) drawLamps() })
-        } else {
-            FittedFrame(SAMPLE_FRAME, picture, fit, modifier.background(Color.Black), zoom = zoom) {
-                Spacer(Modifier.fillMaxSize().testTag("preview:frame").drawBehind { drawBarredFrame(picture, lamps) })
-            }
-        }
-    }
-
-    /** The made-up frame is drawn by the screen itself, so its copy is simply the frame again. */
-    @Composable
-    override fun Still(wanted: Boolean, modifier: Modifier) {
-        Video(PictureFit.Fit, modifier)
-    }
-
-    override val stillReady: Boolean = true
-
-    /** The made-up frame is always there to copy. */
-    override fun prepareStill() = Unit
-
-    private companion object {
-        const val SAMPLE_ASPECT = 16f / 9f
-        val SAMPLE_FRAME = Size(1920f, 1080f)
-    }
-}
-
-/** A frame of black with its picture (the made-up film) inside [area], as a film with bars in its frame is encoded. */
-private fun DrawScope.drawBarredFrame(area: PictureArea, lamps: Boolean) {
-    drawRect(Color.Black)
-    val left = size.width * area.left
-    val top = size.height * area.top
-    val right = size.width * area.right
-    val bottom = size.height * area.bottom
-    clipRect(left, top, right, bottom) {
-        drawRect(Brush.linearGradient(FRAME_COLOURS, start = Offset(left, top), end = Offset(right, bottom)))
-        if (lamps) drawLamps()
-    }
-}
 
 /** A 2.39:1 film in a 16:9 frame: its picture is the middle 74 % of the frame's height. */
 internal val ScopeInSixteenNine = PictureArea(0f, .128f, 1f, .872f)

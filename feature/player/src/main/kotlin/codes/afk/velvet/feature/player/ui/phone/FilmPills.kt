@@ -13,15 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.frost.frostGlass
+import codes.afk.velvet.core.designsystem.hanji.overFill
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PressSource
 import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.phone.rememberPressed
 import codes.afk.velvet.core.designsystem.phone.touchTarget
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.player.PlaceholderNoteUi
 import codes.afk.velvet.feature.player.PlayerActions
@@ -39,15 +37,15 @@ private val PillGap = 8.dp
 private val PillGlyph = 20.dp
 
 /**
- * "Skip intro" or "Skip recap" (`.skip`): one pill of glass, its glyph the line at rest and the fill under the finger.
+ * "Skip intro" or "Skip recap" (`.skip`): one pill carrying its own dark, its glyph the outline at rest and the solid
+ * under the finger.
  */
 @Composable
-internal fun SkipPill(skip: SkipUi, actions: PlayerActions, picture: Backdrop?, modifier: Modifier = Modifier) {
+internal fun SkipPill(skip: SkipUi, actions: PlayerActions, modifier: Modifier = Modifier) {
     FilmPill(
         VelvetGlyph.NextEpisode,
         stringResource(if (skip.kind == SkipKind.Recap) R.string.player_skip_recap else R.string.player_skip_intro),
         actions.moments::onSkip,
-        picture,
         "player:skip",
         modifier,
     )
@@ -58,17 +56,11 @@ internal fun SkipPill(skip: SkipUi, actions: PlayerActions, picture: Backdrop?, 
  * to 1080p to keep playing", which switches. The glyph is the releases' (another release of the same film).
  */
 @Composable
-internal fun StepDownPill(
-    stepDown: StepDownUi,
-    actions: PlayerActions,
-    picture: Backdrop?,
-    modifier: Modifier = Modifier,
-) {
+internal fun StepDownPill(stepDown: StepDownUi, actions: PlayerActions, modifier: Modifier = Modifier) {
     FilmPill(
         VelvetGlyph.Layers,
         stepDown.words(),
         if (stepDown.offered) actions.moments::onStepDown else null,
-        picture,
         if (stepDown.offered) "player:step-down" else "player:stepped-down",
         modifier,
     )
@@ -76,22 +68,23 @@ internal fun StepDownPill(
 
 /** "That source wasn't the real film. Playing the next one.", in the step down's pill: it only says. */
 @Composable
-internal fun PlaceholderPill(note: PlaceholderNoteUi, picture: Backdrop?, modifier: Modifier = Modifier) {
-    FilmPill(VelvetGlyph.Layers, note.words(), null, picture, "player:placeholder-note", modifier)
+internal fun PlaceholderPill(note: PlaceholderNoteUi, modifier: Modifier = Modifier) {
+    FilmPill(VelvetGlyph.Layers, note.words(), null, "player:placeholder-note", modifier)
 }
 
 /**
- * The pill of glass over the film (`.skip`): a glyph and its words; with [onClick] it is pressed, else it only says.
+ * The pill over the film (`.skip`), carrying its own dark and its hairline: a glyph and its words; with [onClick] it is
+ * pressed, else it only says.
  */
 @Composable
 private fun FilmPill(
     icon: VelvetGlyph,
     words: String,
     onClick: (() -> Unit)?,
-    picture: Backdrop?,
     tag: String,
     modifier: Modifier = Modifier,
 ) {
+    val ink = VelvetTheme.colors.onScrim
     val source = remember { PressSource() }
     val pressed = rememberPressed(source)
     val press =
@@ -101,14 +94,14 @@ private fun FilmPill(
     Row(
         modifier
             .then(press)
-            .frostGlass(picture)
             .height(PillHeight)
+            .overFill(hairline = true)
             .padding(start = PillStart, end = PillEnd)
             .testTag(tag),
         horizontalArrangement = Arrangement.spacedBy(PillGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(icon, null, Modifier.size(PillGlyph), active = pressed.value, tint = VelvetColors.chrome)
-        BasicText(words, style = VelvetTheme.typography.player.skip)
+        VelvetIcon(icon, null, Modifier.size(PillGlyph), active = pressed.value, tint = ink)
+        BasicText(words, style = VelvetTheme.type.button, color = { ink })
     }
 }

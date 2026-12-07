@@ -26,6 +26,7 @@ import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.component.scrollFade
 import codes.afk.velvet.core.designsystem.component.sheetFoot
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.ui.PersonPhoto
@@ -79,7 +80,7 @@ private fun People(members: ImmutableList<CastMember>) {
 
 @Composable
 private fun PersonRow(member: CastMember) {
-    val typography = VelvetTheme.typography.player
+    val type = VelvetTheme.type
     Row(
         Modifier.fillMaxWidth()
             .semantics(mergeDescendants = true) {}
@@ -92,17 +93,14 @@ private fun PersonRow(member: CastMember) {
         Column(Modifier.weight(1f)) {
             BasicText(
                 member.name,
-                style = typography.episodeTitle,
+                style = type.cardTitle,
+                color = { VelvetColors.fg },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             member.character?.let {
-                BasicText(
-                    it,
-                    style = typography.episodeMeta.copy(color = SheetInk.quiet),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                val quiet = SheetInk.quiet
+                BasicText(it, style = type.sub, color = { quiet }, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

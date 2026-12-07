@@ -1,9 +1,12 @@
 package codes.afk.velvet.feature.player.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -32,31 +34,43 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.fog.glassOverVideo
+import codes.afk.velvet.core.designsystem.hanji.TvRow
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
+import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvListRow
 import codes.afk.velvet.feature.player.ChaptersUi
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SoundUi
 import codes.afk.velvet.feature.player.TrackRowUi
 import codes.afk.velvet.feature.player.TuningActions
+import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 private val PanelWidth = 320.dp
 private val PanelMaxHeight = 300.dp
 private val CheckSize = 20.dp
+private val Hairline = 1.dp
+
+/** The room a row's ring takes outside it, kept inside the list so the list never cuts it. */
+private val RingRoom = VelvetSpacing.s1
+
+/**
+ * A panel over the film on TV: Hanji's surface, opaque (surface-2 under its hairline, the large radius), as the sheets
+ * and side panels are. Nothing under it is read or blurred.
+ */
+internal fun Modifier.tvPanel(colors: VelvetColorScheme): Modifier =
+    background(colors.surface2, VelvetShapes.lg).border(Hairline, colors.line, VelvetShapes.lg)
 
 /** A row of a panel: what it says, what it shows at its end ([value]), and whether it is the current choice. */
 @Immutable private class PanelRow(val key: String, val label: String, val selected: Boolean, val value: String? = null)
 
 private fun TrackRowUi.panelRow() = PanelRow(id?.let { "${it.groupIndex}-${it.trackIndex}" } ?: "off", label, selected)
 
-/** The audio or subtitle picker: a fog-glass panel over the video with one row per track, the current one checked. */
+/** The audio or subtitle picker: a panel over the video with one row per track, the current one ticked. */
 @Composable
 internal fun TrackPanel(
     @StringRes title: Int,
@@ -119,53 +133,60 @@ private fun PanelList(
     val selected = rows.indexOfFirst { it.selected }.coerceAtLeast(0)
     // Starting the list at the current choice composes it, so that focus has something to land on.
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selected)
+    val colors = VelvetTheme.colors
     Column(
-        modifier.width(PanelWidth).glassOverVideo().padding(vertical = VelvetSpacing.md).testTag("player:panel"),
-        verticalArrangement = Arrangement.spacedBy(VelvetSpacing.xs),
+        modifier
+            .width(PanelWidth)
+            .tvPanel(colors)
+            .padding(vertical = VelvetSpacing.s3 - RingRoom)
+            .testTag("player:panel")
     ) {
-        BasicText(
-            title.uppercase(),
-            Modifier.padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.xs),
-            style = VelvetTheme.typography.eyebrow,
-        )
-        LazyColumn(Modifier.heightIn(max = PanelMaxHeight).focusRestorer(), listState) {
+        PanelTitle(title, Modifier.padding(horizontal = VelvetSpacing.s4, vertical = VelvetSpacing.s2))
+        LazyColumn(
+            Modifier.heightIn(max = PanelMaxHeight).focusRestorer(),
+            listState,
+            contentPadding = PaddingValues(horizontal = VelvetSpacing.s2, vertical = RingRoom),
+        ) {
             items(rows.size, key = { rows[it].key }, contentType = { "row" }) { index ->
                 val row = rows[index]
                 val focus = if (index == selected) Modifier.focusRequester(firstFocus) else Modifier
-                TvListRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
+                TvRow({ onChoose(index) }, focus.fillMaxWidth().testTag("panel:${row.key}")) { RowContent(row) }
             }
             footer()
         }
     }
 }
 
+/** A panel's name over its list ("SUBTITLES"): Hanji's small eyebrow, uppercase, in the quieter ink. */
+@Composable
+internal fun PanelTitle(title: String, modifier: Modifier = Modifier) {
+    val ink = VelvetTheme.colors.fgDim
+    BasicText(title.uppercase(Locale.ROOT), modifier, style = VelvetTheme.type.smallEyebrow, color = { ink })
+}
+
 @Composable
 private fun RowContent(row: PanelRow) {
-    val typography = VelvetTheme.typography
+    val type = VelvetTheme.type
+    val colors = VelvetTheme.colors
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.md).semantics {
+        Modifier.fillMaxWidth().padding(horizontal = VelvetSpacing.s3, vertical = VelvetSpacing.s3).semantics {
             selected = row.selected
             contentDescription = row.label
         },
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.s3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(
             row.label,
             Modifier.weight(1f),
-            style = typography.cardTitle.copy(color = if (row.selected) VelvetColors.fg else VelvetColors.fg2),
+            style = type.rowTitle,
+            color = { if (row.selected) colors.fg else colors.fgDim },
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        row.value?.let { BasicText(it, style = typography.meta, maxLines = 1) }
+        row.value?.let { BasicText(it, style = type.mono, color = { colors.fgDim }, maxLines = 1) }
         if (row.selected) {
-            VelvetIcon(
-                VelvetGlyph.Check,
-                contentDescription = null,
-                Modifier.size(CheckSize),
-                active = true,
-                tint = VelvetColors.fg,
-            )
+            VelvetIcon(VelvetGlyph.Check, contentDescription = null, Modifier.size(CheckSize), tint = colors.accent)
         } else {
             Box(Modifier.size(CheckSize))
         }
