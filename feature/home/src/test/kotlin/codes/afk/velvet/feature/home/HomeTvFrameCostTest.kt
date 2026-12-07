@@ -18,6 +18,7 @@ import codes.afk.velvet.core.testing.FrameCost
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.frameCost
 import codes.afk.velvet.core.testing.installFakeArtworkTelling
+import codes.afk.velvet.core.ui.BackdropBaker
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.home.preview.HomeSamples
 import codes.afk.velvet.feature.home.ui.tv.HomeTvScreen
@@ -63,7 +64,7 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
                     RecordingActions(),
                     {},
                     null,
-                    backdropBaking = Dispatchers.Unconfined,
+                    backdropBaker = BackdropBaker(Dispatchers.Unconfined),
                 )
             }
         }

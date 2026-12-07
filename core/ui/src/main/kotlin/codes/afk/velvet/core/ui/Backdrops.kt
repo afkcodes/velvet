@@ -129,6 +129,18 @@ public fun rememberBackdropArt(url: String?, width: Dp, height: Dp, arrives: Boo
 /** Where backdrops are baked: off the main thread. A test passes its own. */
 public val BackdropBaking: CoroutineContext = Dispatchers.Default
 
+/**
+ * Where a screen's backdrops are baked, as a screen parameter: a [CoroutineContext] is an interface, so Compose can't
+ * tell it is stable; this holder never changes, so a screen that takes it keeps only stable parameters.
+ */
+@Immutable
+public class BackdropBaker(public val context: CoroutineContext) {
+    public companion object {
+        /** Off the main thread, [BackdropBaking]. */
+        public val Default: BackdropBaker = BackdropBaker(BackdropBaking)
+    }
+}
+
 /** How a backdrop is baked: where its art is anchored ([alignment], as its `HeroArt`'s) and its [shades]. */
 @Immutable public data class BackdropLook(val alignment: Alignment, val shades: List<Shade>)
 
