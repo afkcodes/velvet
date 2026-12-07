@@ -132,7 +132,8 @@ private fun Status.fill(colors: VelvetColorScheme): Color =
         Status.Warning -> colors.warningSoft
     }
 
-private fun Status.ink(colors: VelvetColorScheme): Color =
+/** The status's readable ink: its words on its soft tint, and on the paper (a row's value, `GroupValue`'s `tone`). */
+internal fun Status.ink(colors: VelvetColorScheme): Color =
     when (this) {
         Status.Ready -> colors.successText
         Status.Waiting -> colors.infoText
