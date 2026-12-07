@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.motion.CoverShadow
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 
 /**
  * A card's side of a flight: [modifier] goes on its picture's box, inside the clip that rounds it, and what that box
@@ -30,9 +30,16 @@ internal constructor(
     public val modifier: Modifier,
     public val overlayModifier: Modifier,
     public val cardModifier: Modifier,
-    private val onTake: () -> Unit,
+    private val onTake: (opens: FlightKey?) -> Unit,
 ) {
-    public fun take(): Unit = onTake()
+    /** The card opens the page it was made for: its picture is taken for the flight there. */
+    public fun take(): Unit = onTake(null)
+
+    /**
+     * The card opens [opens]'s page, which it learns only once tapped ([rememberLateCoverOrigin]: a person's film,
+     * whose id is looked up): its picture is taken for the flight there. Call it just before that page opens.
+     */
+    public fun take(opens: FlightKey): Unit = onTake(opens)
 }
 
 private val NoOrigin = CoverOrigin(Modifier, Modifier, Modifier) {}
@@ -41,7 +48,7 @@ private val NoOrigin = CoverOrigin(Modifier, Modifier, Modifier) {}
  * The picture on a card that opens [key]'s page: tapped, it flies into that page's hero, and back to this very card on
  * a pop. Off a stage (the TV, a preview) or with no [key], it does nothing.
  *
- * @param radius the picture's corner where it stands.
+ * @param radius the picture's corner where it stands: Hanji's art's ([VelvetRadius.sm]) unless said.
  * @param shadow the shadow it has where it stands, for the flyer to carry (Search's top poster).
  * @param keepsPlace the picture is its page's ground, with words on it (Home's hero): it stays where it is and is seen
  *   flying only over the page it opens.
@@ -53,14 +60,33 @@ private val NoOrigin = CoverOrigin(Modifier, Modifier, Modifier) {}
 @Composable
 public fun rememberCoverOrigin(
     key: FlightKey?,
-    radius: Dp = VelvetShapes.artRadius,
+    radius: Dp = VelvetRadius.sm,
+    shadow: CoverShadow? = null,
+    keepsPlace: Boolean = false,
+    crop: BiasAlignment? = null,
+    pictureAspect: () -> Float = { 0f },
+): CoverOrigin = if (key == null) NoOrigin else rememberOrigin(key, radius, shadow, keepsPlace, crop, pictureAspect)
+
+/**
+ * The picture on a card that learns which page it opens only once it is tapped (a person's film, whose id is looked up
+ * after the tap): [CoverOrigin.take] it with that page's key just before the page opens, and it flies there as a card
+ * of [rememberCoverOrigin] does. Off a stage it does nothing.
+ */
+@Composable
+public fun rememberLateCoverOrigin(radius: Dp = VelvetRadius.sm): CoverOrigin =
+    rememberOrigin(key = null, radius = radius)
+
+/** A card's side of a flight to [key]'s page, or to the page it is given as it is taken when [key] is null. */
+@Composable
+private fun rememberOrigin(
+    key: FlightKey?,
+    radius: Dp,
     shadow: CoverShadow? = null,
     keepsPlace: Boolean = false,
     crop: BiasAlignment? = null,
     pictureAspect: () -> Float = { 0f },
 ): CoverOrigin {
-    val page = LocalFlightPage.current
-    if (page == null || key == null) return NoOrigin
+    val page = LocalFlightPage.current ?: return NoOrigin
     val flights = page.flights
     // Which card this is: its place in the composition, which a page composed again from its saved state has again.
     val identity = currentCompositeKeyHashCode
@@ -75,7 +101,9 @@ public fun rememberCoverOrigin(
         val picture = if (pressed) Modifier.flightEnd(end, page.root) else Modifier
         val overlay = if (pressed) Modifier.flightOverlay(end) else Modifier
         val whole = if (pressed) Modifier.drawWithContent { if (!end.hidden) drawContent() } else Modifier
-        CoverOrigin(picture, overlay, whole) { flights.take(page.key, identity, key, end) }
+        CoverOrigin(picture, overlay, whole) { opens ->
+            (opens ?: key)?.let { flights.take(page.key, identity, it, end) }
+        }
     }
 }
 
