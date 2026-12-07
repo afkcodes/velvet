@@ -2,6 +2,8 @@ package codes.afk.velvet.core.addons
 
 import java.util.Locale
 import java.util.MissingResourceException
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 
 // The languages of a release's sound, as release names and the add-ons' descriptions say them. Ranking reads them to
 // keep the viewer's language when the connection makes it choose another release (see ConnectionOrder.kt), and to put
@@ -91,32 +93,44 @@ private val BibliographicCodes =
  * for. Each is one word, so a release's text names a language where one of its whole words is one of these, in any case
  * (see [languagesNamedIn]).
  */
-internal val LanguageWords: Map<String, String> =
-    KnownLanguages.flatMap { code ->
-            val locale = Locale.forLanguageTag(code)
-            listOf(
-                locale.getDisplayLanguage(Locale.ENGLISH).lowercase(Locale.ROOT) to code,
-                locale.isO3Language to code,
-            )
-        }
-        .filter { (word, _) -> word !in AmbiguousCodes }
-        .toMap() + BibliographicCodes
+internal val LanguageWords: Map<String, String> by
+    part("languageWords") {
+        KnownLanguages.flatMap { code ->
+                val locale = Locale.forLanguageTag(code)
+                listOf(
+                    locale.getDisplayLanguage(Locale.ENGLISH).lowercase(Locale.ROOT) to code,
+                    locale.isO3Language to code,
+                )
+            }
+            .filter { (word, _) -> word !in AmbiguousCodes }
+            .toMap() + BibliographicCodes
+    }
 
 /** The longest word of [LanguageWords]. */
-private val LongestLanguageWord = LanguageWords.keys.maxOf { it.length }
+private val LongestLanguageWord by
+    part("longestLanguageWord") {
+        LanguageWords.keys.maxOf { it.length }
+    }
 
 /**
  * Each word of [LanguageWords] by its first letter and its length, as a table: a word whose first letter, in lowercase,
  * and length are not among them is none of them, and is not looked up (see [mayBeLanguageWord]).
  */
-private val LanguageWordShapes: Array<BooleanArray> =
-    Array('z' - 'a' + 1) { BooleanArray(LongestLanguageWord + 1) }
-        .also { shapes ->
-            LanguageWords.keys.filter { it.first() in 'a'..'z' }.forEach { shapes[it.first() - 'a'][it.length] = true }
-        }
+private val LanguageWordShapes: Array<BooleanArray> by
+    part("languageWordShapes") {
+        Array('z' - 'a' + 1) { BooleanArray(LongestLanguageWord + 1) }
+            .also { shapes ->
+                LanguageWords.keys
+                    .filter { it.first() in 'a'..'z' }
+                    .forEach { shapes[it.first() - 'a'][it.length] = true }
+            }
+    }
 
 /** The first letters of [LanguageWords] outside a to z, should a language's English name begin with one. */
-private val OtherFirstLetters = LanguageWords.keys.map { it.first() }.filter { it !in 'a'..'z' }.toSet()
+private val OtherFirstLetters by
+    part("otherFirstLetters") {
+        LanguageWords.keys.map { it.first() }.filter { it !in 'a'..'z' }.toSet()
+    }
 
 /** Whether a word beginning with [first] and [length] long may be one of [LanguageWords]. */
 private fun mayBeLanguageWord(first: Char, length: Int): Boolean {
@@ -128,11 +142,16 @@ private fun mayBeLanguageWord(first: Char, length: Int): Boolean {
 private const val REGIONAL_A = 0x1F1E6
 
 /** Two regional indicators, a flag; every one of them begins with the same high surrogate. */
-private val Flag = Regex("""[\x{1F1E6}-\x{1F1FF}]{2}""").screenedBy { '\uD83C' in it }
+private val Flag by
+    part("flag") {
+        Regex("""[\x{1F1E6}-\x{1F1FF}]{2}""").screenedBy { '\uD83C' in it }
+    }
 
 /** "MULTi", "DUAL", "Multi Audio": more languages than the text lists, usually the film's own among them. */
-private val ManyLanguages =
-    word("""Multi(?:[ ._-]?Audio)?|Dual(?:[ ._-]?Audio)?""", anyOf("multi", "dual", ignoringCase = true))
+private val ManyLanguages by
+    part("manyLanguages") {
+        word("""Multi(?:[ ._-]?Audio)?|Dual(?:[ ._-]?Audio)?""", anyOf("multi", "dual", ignoringCase = true))
+    }
 
 private fun countryOf(flag: String): String =
     flag.codePoints().toArray().joinToString("") { (it - REGIONAL_A + 'A'.code).toChar().toString() }
@@ -196,9 +215,17 @@ internal class SpokenIn(val text: String) {
 }
 
 /** Every language the device knows, by its three-letter codes (`hin`, and `fre` beside `fra`), as two letters. */
-private val TwoLetterCodes: Map<String, String> by lazy {
-    Locale.getISOLanguages().mapNotNull { two -> threeLetterOf(two)?.let { it to two } }.toMap() + BibliographicCodes
-}
+private val TwoLetterCodes: Map<String, String> by
+    part("languageCodes") {
+        Locale.getISOLanguages().mapNotNull { two -> threeLetterOf(two)?.let { it to two } }.toMap() +
+            BibliographicCodes
+    }
+
+/**
+ * Each language asked for ([SpokenLanguage.of]), by the code it was asked by: ranking asks for the title's language
+ * every time it ranks, and making one looks names up and builds a pattern.
+ */
+private val SpokenLanguages = ConcurrentHashMap<String, Optional<SpokenLanguage>>()
 
 private fun threeLetterOf(two: String): String? =
     try {
@@ -221,8 +248,14 @@ internal class SpokenLanguage private constructor(private val code: String, priv
     fun isNamedIn(spoken: SpokenIn): Boolean = code in spoken.named || words?.containsMatchIn(spoken.text) == true
 
     companion object {
-        /** [language] as a two- or three-letter code (`hi`, `hin`, `fre`); null for one the device doesn't know. */
-        fun of(language: String): SpokenLanguage? {
+        /**
+         * [language] as a two- or three-letter code (`hi`, `hin`, `fre`); null for one the device doesn't know. Made
+         * once for each code.
+         */
+        fun of(language: String): SpokenLanguage? =
+            SpokenLanguages.getOrPut(language) { Optional.ofNullable(made(language)) }.orElse(null)
+
+        private fun made(language: String): SpokenLanguage? {
             val lower = language.lowercase(Locale.ROOT)
             val code = if (lower.length == 2) lower else TwoLetterCodes[lower] ?: return null
             val name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH).takeIf { it.isNotBlank() }

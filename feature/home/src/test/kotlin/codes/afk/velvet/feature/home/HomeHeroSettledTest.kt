@@ -16,6 +16,7 @@ import codes.afk.velvet.core.testing.FakeCatalogRepository
 import codes.afk.velvet.core.testing.FakeMetaRepository
 import codes.afk.velvet.core.testing.FakeProgressRepository
 import codes.afk.velvet.core.testing.FakeQualityRepository
+import codes.afk.velvet.core.testing.FakeReadingWarmUp
 import codes.afk.velvet.core.testing.FakeTitleArtRepository
 import codes.afk.velvet.core.testing.FakeWatchlistRepository
 import codes.afk.velvet.core.testing.FixedClock
@@ -61,6 +62,7 @@ class HomeHeroSettledTest {
             TitleDetails(meta, analysis),
             HeroBadges(FakeQualityRepository(), VideoInfoLoader(meta)),
             CardActions(progress, watchlist, meta, FixedClock()),
+            FakeReadingWarmUp(),
         )
     }
 

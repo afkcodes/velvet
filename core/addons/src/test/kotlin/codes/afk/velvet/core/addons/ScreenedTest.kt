@@ -1,6 +1,5 @@
 package codes.afk.velvet.core.addons
 
-import codes.afk.velvet.core.common.Outcome
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,11 +58,8 @@ class ScreenedTest {
 
     @Test
     fun `every screened expression finds exactly what it finds unscreened`() {
-        // Reading a stream, its languages and its cut makes every screened expression there is.
-        readingOf(LargeAnswers.first().let { (it.outcome as Outcome.Success).value.first() }, null).also {
-            it.spoken.lacks(listOf("en"))
-            it.edition
-        }
+        // The warm-up builds every part of reading, and so makes every screened expression there is.
+        warmUpReading(PlaysEverything)
         val screened = Screened.all
         assertTrue("only ${screened.size} screened expressions", screened.size >= 30)
 

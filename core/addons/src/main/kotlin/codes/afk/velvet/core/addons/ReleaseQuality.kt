@@ -25,23 +25,42 @@ internal fun word(pattern: String) = Regex("$BEFORE(?:$pattern)$AFTER", RegexOpt
  * A height in pixels; it says more than "4K" or "UHD", which also tag 1080p encodes of a UHD source, and "8K", which
  * also tags 4K releases of an 8K master.
  */
-private val PixelHeights = word("4320p|2160p|1080p|720p|480p", anyOf("4320", "2160", "1080", "720", "480"))
-private val EightKWords = word("8k", anyOf("8"))
-private val UhdWords = word("4k|uhd", anyOf("4k", "uhd", ignoringCase = true))
+private val PixelHeights by
+    part("pixelHeights") {
+        word("4320p|2160p|1080p|720p|480p", anyOf("4320", "2160", "1080", "720", "480"))
+    }
+private val EightKWords by
+    part("eightKWords") {
+        word("8k", anyOf("8"))
+    }
+private val UhdWords by
+    part("uhdWords") {
+        word("4k|uhd", anyOf("4k", "uhd", ignoringCase = true))
+    }
 
-internal val DolbyVisionWords =
-    word("""(?:DV|DoVi)[578]?|Dolby[ ._-]?Vision""", anyOf("dv", "dovi", "dolby", ignoringCase = true))
-internal val Hdr10PlusWords =
-    Regex("""$BEFORE(?:HDR10\+|HDR10Plus$AFTER)""", RegexOption.IGNORE_CASE)
-        .screenedBy(anyOf("hdr10", ignoringCase = true))
+internal val DolbyVisionWords by
+    part("dolbyVisionWords") {
+        word("""(?:DV|DoVi)[578]?|Dolby[ ._-]?Vision""", anyOf("dv", "dovi", "dolby", ignoringCase = true))
+    }
+internal val Hdr10PlusWords by
+    part("hdr10PlusWords") {
+        Regex("""$BEFORE(?:HDR10\+|HDR10Plus$AFTER)""", RegexOption.IGNORE_CASE)
+            .screenedBy(anyOf("hdr10", ignoringCase = true))
+    }
 
 /**
  * A bare "HDR" counts as HDR10: release names use it for HDR10, the format every HDR video carries at least, and name
  * HDR10+ and Dolby Vision outright. "HLG" and "SDR" are not counted.
  */
-internal val Hdr10Words = word("HDR10|HDR", anyOf("hdr", ignoringCase = true))
+internal val Hdr10Words by
+    part("hdr10Words") {
+        word("HDR10|HDR", anyOf("hdr", ignoringCase = true))
+    }
 
-private val AtmosWords = word("Atmos", anyOf("atmos", ignoringCase = true))
+private val AtmosWords by
+    part("atmosWords") {
+        word("Atmos", anyOf("atmos", ignoringCase = true))
+    }
 
 /** The codecs a layout written with a space ("DDP5 1") follows. */
 private const val LAYOUT_CODECS = """DDP|DD\+?|E?AC3|AAC|TrueHD|DTS(?:-HD)?(?: MA)?|FLAC|L?PCM|Opus|Atmos"""
@@ -51,14 +70,16 @@ private const val LAYOUT_CODECS = """DDP|DD\+?|E?AC3|AAC|TrueHD|DTS(?:-HD)?(?: M
  * "DTS-HD MA 5.1"), but never a number in a size or a bitrate ("5.1 GB"); "DDP5 1" and "DD+ 7 1", where an indexer
  * turned the name's dots into spaces, only after a codec; and "6CH" (5.1) and "8CH" (7.1).
  */
-private val ChannelLayouts =
-    listOf(
-        Regex("""(?<!\p{N})([57])\.1(?!\p{N})(?!\s*(?:[KMGT]i?B|[KMG]bps|Mb/s))""", RegexOption.IGNORE_CASE)
-            .screenedBy(anyOf("5.1", "7.1")),
-        Regex("""$BEFORE(?:$LAYOUT_CODECS) ?([57]) 1(?!\p{N})""", RegexOption.IGNORE_CASE)
-            .screenedBy(anyOf("5 1", "7 1")),
-        word("""([68]) ?CH""", anyOf("6c", "6 c", "8c", "8 c", ignoringCase = true)),
-    )
+private val ChannelLayouts by
+    part("channelLayouts") {
+        listOf(
+            Regex("""(?<!\p{N})([57])\.1(?!\p{N})(?!\s*(?:[KMGT]i?B|[KMG]bps|Mb/s))""", RegexOption.IGNORE_CASE)
+                .screenedBy(anyOf("5.1", "7.1")),
+            Regex("""$BEFORE(?:$LAYOUT_CODECS) ?([57]) 1(?!\p{N})""", RegexOption.IGNORE_CASE)
+                .screenedBy(anyOf("5 1", "7 1")),
+            word("""([68]) ?CH""", anyOf("6c", "6 c", "8c", "8 c", ignoringCase = true)),
+        )
+    }
 
 // 8K is asked before 4K and UHD: it is sold as "8K UHD".
 private fun resolutionIn(text: String): Resolution? =

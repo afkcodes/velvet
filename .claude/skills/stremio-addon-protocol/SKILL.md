@@ -120,7 +120,11 @@ add-ons belong inside AIOStreams with Service Wrap); show `externalUrl` as "Open
   without a bound (signs side by side are read up to 6), every search of a text uses one matcher
   (`Screened.findAll`: Kotlin's `findAll` makes one per match, and each copies the text into ICU on
   Android), and reading reads at most a stream's first 2 KB and last 512 characters of description
-  (`forReading`); `ReadingScaleTest` holds every search to linear time on hard 16 KB texts. Large answers (3 add-ons x 400
+  (`forReading`); `ReadingScaleTest` holds every search to linear time on hard 16 KB texts. A pattern
+  or table of reading is a part (`by part("name") { … }`, built on first use and traced as
+  `streams.init part=name`), never a plain top-level value: `warmUpReading`, run by `ReadingWarmUp`
+  after Home's first content, builds every part, and `ReadingWarmUpTest` fails on a pattern built as its
+  file loads. Large answers (3 add-ons x 400
   streams) cost about 18 ms per 1,000 streams on one JVM thread for the title page's rankings, about a
   third of that read ahead on 4 (`RankingCostTest`, report in `core/addons/build/reports/ranking-cost.txt`);
   the golden file `fixtures/golden-ranking.txt` pins the order, Play's pick, the summary and the step down.

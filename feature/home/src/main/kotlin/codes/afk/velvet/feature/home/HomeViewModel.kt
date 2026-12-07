@@ -11,6 +11,7 @@ import codes.afk.velvet.core.data.CatalogRepository
 import codes.afk.velvet.core.data.CatalogSource
 import codes.afk.velvet.core.data.HomeRows
 import codes.afk.velvet.core.data.ProgressRepository
+import codes.afk.velvet.core.data.ReadingWarmUp
 import codes.afk.velvet.core.data.TitleArtRepository
 import codes.afk.velvet.core.data.WatchlistRepository
 import codes.afk.velvet.core.model.CatalogKey
@@ -99,6 +100,7 @@ constructor(
     private val titles: TitleDetails,
     private val badges: HeroBadges,
     cardActions: CardActions,
+    private val readingWarmUp: ReadingWarmUp,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -159,11 +161,14 @@ constructor(
             .keptIn(viewModelScope)
 
     // Traced (ENGINEERING_STANDARDS.md, "Tracing on a device"): the rows and cards made into the screen's form as
-    // `home.content`, the screen's state as `home.state`, the continue-watching cards as `home.continue.cards`.
+    // `home.content`, the screen's state as `home.state`, the continue-watching cards as `home.continue.cards`. Once
+    // Home has something to show, reading streams is warmed up behind it (ReadingWarmUp), so the first title opened
+    // doesn't pay for it.
     private val content: StateFlow<HomeContent> =
         combine(tab, addonSet, rows, cards, cinemeta) { tab, set, rows, cards, add ->
                 traced("home.content") { contentOf(tab, set, rows, cards, add, rowUis) }
             }
+            .onEach { if (it.isShown) readingWarmUp.afterFirstContent() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeContent.Loading)
 
     /** [content] as the viewer sees it: where they are tells the rows which catalogs are near, and so which to load. */
@@ -364,3 +369,7 @@ private fun <T> List<T>.besides(item: T): List<T> {
     val at = indexOf(item)
     return if (at < 0) emptyList() else listOfNotNull(getOrNull(at - 1), getOrNull(at + 1))
 }
+
+/** Whether this is what Home shows once it has asked: rows, or why there are none (not before, nor with no add-on). */
+private val HomeContent.isShown: Boolean
+    get() = this !is HomeContent.Loading && this !is HomeContent.NoAddons

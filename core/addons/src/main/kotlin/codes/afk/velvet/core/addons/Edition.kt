@@ -11,13 +11,15 @@ internal enum class Edition {
     Unrated,
 }
 
-private val Editions =
-    listOf(
-        Edition.DirectorsCut to word("""Director'?s[ ._-]?Cut""", anyOf("director", ignoringCase = true)),
-        Edition.Extended to word("Extended", anyOf("extended", ignoringCase = true)),
-        Edition.Imax to word("IMAX", anyOf("imax", ignoringCase = true)),
-        Edition.Unrated to word("Unrated", anyOf("unrated", ignoringCase = true)),
-    )
+private val Editions by
+    part("editions") {
+        listOf(
+            Edition.DirectorsCut to word("""Director'?s[ ._-]?Cut""", anyOf("director", ignoringCase = true)),
+            Edition.Extended to word("Extended", anyOf("extended", ignoringCase = true)),
+            Edition.Imax to word("IMAX", anyOf("imax", ignoringCase = true)),
+            Edition.Unrated to word("Unrated", anyOf("unrated", ignoringCase = true)),
+        )
+    }
 
 /** The cut [text] names; null for the theatrical one, which names none. */
 internal fun editionOf(text: String): Edition? =
