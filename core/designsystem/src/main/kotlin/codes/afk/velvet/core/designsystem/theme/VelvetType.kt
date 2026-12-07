@@ -105,6 +105,12 @@ public class VelvetType private constructor(formFactor: FormFactor) {
     /** A small segmented choice's segment: 12 semibold. */
     public val segmentSmall: TextStyle = role(SEMI_BOLD, 12f)
 
+    /**
+     * A small segment whose words would not fit its room at a large font (the phone's sources, six resolutions at 200
+     * %): 10.5 semibold.
+     */
+    public val segmentTight: TextStyle = role(SEMI_BOLD, 10.5f)
+
     /** An inline action in the accent's words ("See all"): 13.5 semibold. */
     public val action: TextStyle = role(SEMI_BOLD, 13.5f)
 

@@ -149,8 +149,13 @@ segments, and the title page and See all each drew a picker pill of their own.
 - One control everywhere: where up to four options do not fit their room (or there are more), the choice is Hanji's
   `PickerPill`, as tall as the segments it stands for, raising the options on the sheet. The player's and the title
   page's seasons and See all's genres use it; Uta's `GlassSegments`, its picker pill and `SegmentsSurface` are removed.
-- The phone's sources filter never scrolls (the owner: "the sources quality segment control is not contained and it
-  scrolls"). It shows the resolutions alone ("All", "4K", "1080p": the owner's word), across the sheet's words with
-  `SegmentedChoice(fillWidth = true)`: each segment its word's width and an equal share of what the words leave, so it
-  is segments whenever its words fit and otherwise the picker, titled "Quality". How many each holds is said ("4K, 4
-  sources") and listed on the picker's sheet. The TV panel keeps its mock's counts.
+- The phone's quality filter on the sources (the sheet and the player's panel) never scrolls (the owner: "the sources
+  quality segment control is not contained and it scrolls") and is always segments, whatever the count: one for each
+  resolution there is and All, never the picker ("for phone i asked you to have segment control only without the
+  count"). It shows the resolutions alone ("All", "4K", "1080p"); how many each holds is said ("4K, 4 sources"). It
+  spans the sheet's words with `SegmentedChoice(fillWidth = true)`: each segment its word's width and an equal share of
+  what the words leave. Where the words need more than that width (six at a large font), the first of these that fits:
+  the room beside each word narrows from 14 dp down to 6; the words take the smaller type (`segmentTight`, 10.5); only
+  then may a narrow segment be less than 48 dp across, every one still 48 tall. No word is ever cut or ellipsized. The
+  four-option rule above stays for the choices with a picker (the seasons, the genres). The TV panel keeps its mock's
+  counts.

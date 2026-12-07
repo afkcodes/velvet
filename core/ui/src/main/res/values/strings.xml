@@ -25,9 +25,7 @@
         <item quantity="one">%1$s · %2$d found</item>
         <item quantity="other">%1$s · %2$d found</item>
     </plurals>
-    <!-- The phone's resolution filters: what their picker chooses, and how many sources each holds (said, and listed
-         on the picker's sheet, not shown on the segment). -->
-    <string name="sources_quality">Quality</string>
+    <!-- How many sources a phone resolution filter holds: said by a screen reader, not shown on the segment. -->
     <plurals name="sources_count">
         <item quantity="one">%d source</item>
         <item quantity="other">%d sources</item>
