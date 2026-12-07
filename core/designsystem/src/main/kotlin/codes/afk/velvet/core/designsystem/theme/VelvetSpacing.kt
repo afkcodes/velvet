@@ -4,8 +4,24 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Velvet's spacing: a 4 dp scale, plus the layout constants of Marquee. */
+/**
+ * Velvet's spacing: Hanji's scale ([s1] to [s12], ADR 0020) and the TV's layout constants. [xs] to [xxl] are the same
+ * steps under Uta's names, kept until no screen uses them.
+ */
 public object VelvetSpacing {
+    public val s1: Dp = 4.dp
+    public val s2: Dp = 8.dp
+    public val s3: Dp = 12.dp
+    public val s4: Dp = 16.dp
+    public val s5: Dp = 20.dp
+    public val s6: Dp = 24.dp
+    public val s8: Dp = 32.dp
+    public val s10: Dp = 40.dp
+    public val s12: Dp = 48.dp
+
+    /** The phone's side margin (Hanji's gutter, `--s5`). */
+    public val gutter: Dp = s5
+
     public val xs: Dp = 4.dp
     public val sm: Dp = 8.dp
     public val md: Dp = 12.dp

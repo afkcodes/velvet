@@ -44,7 +44,7 @@ class ProjectorHaloCostTest : TvScreenshotTest() {
 
     private fun show() {
         compose.setContent {
-            VelvetTheme(FormFactor.Tv, focusStyle = ProjectorFocusStyle) {
+            VelvetTheme(FormFactor.Tv) {
                 Column(Modifier.fillMaxSize().background(VelvetColors.page).padding(top = 40.dp)) {
                     TvCardRow(CARDS, key = { it }, modifier = Modifier.testTag("row")) { index ->
                         TvCard(art[index], "Card $index", onClick = {})

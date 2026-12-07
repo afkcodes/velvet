@@ -19,9 +19,9 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import codes.afk.velvet.core.designsystem.focus.FocusStyle
-import codes.afk.velvet.core.designsystem.focus.ProjectorFocusStyle
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
@@ -40,16 +40,23 @@ internal annotation class PreviewTv
 @Preview(name = "Phone", widthDp = 412, heightDp = 915, showBackground = true, backgroundColor = 0xFF0E0E10)
 internal annotation class PreviewPhone
 
-/** The page colour of every screen, with the theme for [formFactor] around it. */
+/** Uta's page colour, with the theme for [formFactor] around it: the components that have not moved to Hanji yet. */
 @Composable
-internal fun PreviewSurface(
+internal fun PreviewSurface(formFactor: FormFactor, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    VelvetTheme(formFactor) { Box(modifier.fillMaxSize().background(VelvetColors.page)) { content() } }
+}
+
+/** [paper] with [accent], the theme for [formFactor] around it: Hanji's components as a screen draws them. */
+@Composable
+internal fun PaperSurface(
     formFactor: FormFactor,
+    paper: Paper,
+    accent: Accent,
     modifier: Modifier = Modifier,
-    focusStyle: FocusStyle = ProjectorFocusStyle,
     content: @Composable () -> Unit,
 ) {
-    VelvetTheme(formFactor, focusStyle = focusStyle) {
-        Box(modifier.fillMaxSize().background(VelvetColors.page)) { content() }
+    VelvetTheme(formFactor, paper, accent) {
+        Box(modifier.fillMaxSize().background(VelvetTheme.colors.bg)) { content() }
     }
 }
 

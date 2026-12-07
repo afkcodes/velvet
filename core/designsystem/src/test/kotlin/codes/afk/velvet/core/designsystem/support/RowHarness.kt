@@ -2,7 +2,6 @@ package codes.afk.velvet.core.designsystem.support
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,7 +26,6 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.focus.CardKind
-import codes.afk.velvet.core.designsystem.focus.FocusStyle
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -38,21 +36,21 @@ import codes.afk.velvet.core.testing.Track
 import codes.afk.velvet.core.testing.TvScreenshotTest
 
 /**
- * A screen with one row of flat grey cards and a button under it, in whichever focus style a test asks for, and the
- * D-pad moves to drive it. Cards are `card:<i>`, each holds a white `marker:<i>` at its top centre (so a test can
- * follow where the card is while it moves), and the button is `button`.
+ * A screen with one row of flat grey cards and a button under it, and the D-pad moves to drive it. Cards are
+ * `card:<i>`, each holds a white `marker:<i>` at its top centre (so a test can follow where the card is while it moves),
+ * and the button is `button`.
  */
 @OptIn(ExperimentalTestApi::class)
-abstract class RowHarness(private val style: FocusStyle) : TvScreenshotTest() {
+abstract class RowHarness : TvScreenshotTest() {
     /** How many times the card at an index was composed, so a test can tell that moving focus recomposes nothing. */
     protected val compositions = IntArray(MAX_CARDS)
 
     /** What a screen would use to put focus into the row. */
     protected val rowRequester = FocusRequester()
 
-    protected fun show(count: Int = 12, kind: CardKind = CardKind.Poster, withLogo: Boolean = false) {
+    protected fun show(count: Int = 12, kind: CardKind = CardKind.Poster) {
         compose.setContent {
-            VelvetTheme(FormFactor.Tv, focusStyle = style) {
+            VelvetTheme(FormFactor.Tv) {
                 Column(Modifier.fillMaxSize().background(VelvetColors.page).padding(top = 40.dp)) {
                     TvCardRow(
                         count,
@@ -61,7 +59,7 @@ abstract class RowHarness(private val style: FocusStyle) : TvScreenshotTest() {
                         kind = kind,
                         focusRequester = rowRequester,
                     ) { index ->
-                        Card(index, kind, withLogo)
+                        Card(index, kind)
                     }
                     TvButton("Streams", onClick = {}, modifier = Modifier.testTag("button"))
                 }
@@ -71,31 +69,18 @@ abstract class RowHarness(private val style: FocusStyle) : TvScreenshotTest() {
     }
 
     @Composable
-    private fun Card(index: Int, kind: CardKind, withLogo: Boolean) {
+    private fun Card(index: Int, kind: CardKind) {
         TvCard(
             artwork = ColorPainter(CARD_GREY),
             contentDescription = "Card $index",
             onClick = {},
             modifier = Modifier.testTag("card:$index"),
             kind = kind,
-            logo = if (withLogo) ({ floating -> Logo(index, floating) }) else null,
         ) {
             SideEffect { compositions[index]++ }
             Box(Modifier.fillMaxSize().testTag("fill:$index"))
             Marker(index)
         }
-    }
-
-    @Composable
-    private fun BoxScope.Logo(index: Int, modifier: Modifier = Modifier) {
-        Box(
-            Modifier.align(Alignment.BottomStart)
-                .padding(8.dp)
-                .then(modifier)
-                .size(LOGO_WIDTH_DP.dp, LOGO_HEIGHT_DP.dp)
-                .background(Color.White)
-                .testTag("logo:$index")
-        )
     }
 
     @Composable
@@ -160,8 +145,6 @@ abstract class RowHarness(private val style: FocusStyle) : TvScreenshotTest() {
         val CARD_GREY = Color(0xFF909090)
         const val MAX_CARDS = 40
         const val MARKER_DP = 4
-        const val LOGO_WIDTH_DP = 40
-        const val LOGO_HEIGHT_DP = 16
 
         /** 106 dp card and a 14 dp gap, at 2x. */
         const val EXTENT_PX = 240f

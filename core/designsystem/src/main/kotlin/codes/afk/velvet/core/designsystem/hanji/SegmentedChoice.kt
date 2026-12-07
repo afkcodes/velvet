@@ -1,0 +1,203 @@
+package codes.afk.velvet.core.designsystem.hanji
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import codes.afk.velvet.core.designsystem.focus.FocusLook
+import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
+import codes.afk.velvet.core.designsystem.motion.PressScale
+import codes.afk.velvet.core.designsystem.phone.pressable
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlinx.collections.immutable.ImmutableList
+
+/** Hanji's two segmented controls (`.hj-seg`): [height] tall, [inset] around the segments, [padding] beside each word. */
+public enum class SegmentsSize(internal val height: Dp, internal val inset: Dp, internal val padding: Dp) {
+    Regular(height = 40.dp, inset = 4.dp, padding = 14.dp),
+    Small(height = 32.dp, inset = 3.dp, padding = 11.dp),
+}
+
+/** The chosen segment's fill travels on Hanji's snappy spring, settled (damping 28, stiffness 380: no overshoot here). */
+private const val TRAVEL_DAMPING = 1f
+private const val TRAVEL_STIFFNESS = 380f
+
+/**
+ * Hanji's segmented choice on the phone (`.hj-seg`): a few [options] in a capsule of the surface with a hairline, the
+ * [chosen] one on the accent's soft tint with its word in the accent's `-text` ink, the others dim. One fill travels
+ * between choices while drawing. A tap chooses ([onChoose]) and presses the segment as a tab does.
+ */
+@Composable
+public fun SegmentedChoice(
+    options: ImmutableList<String>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    size: SegmentsSize = SegmentsSize.Regular,
+) {
+    Segments(options.size, chosen, size, modifier) { index ->
+        Box(
+            Modifier.fillMaxHeight()
+                .pressable(onClick = { onChoose(index) }, scale = PressScale.TAB, role = Role.Tab)
+                .semantics { selected = index == chosen }
+                .testTag("segment:$index"),
+            contentAlignment = Alignment.Center,
+        ) {
+            SegmentLabel(options[index], index == chosen, size)
+        }
+    }
+}
+
+/**
+ * The same on TV: each segment takes D-pad focus (Left and Right move along, OK chooses with [onChoose]). Focus is the
+ * one TV treatment with no picture to take a colour from: the segment grows a little and takes the accent's ring, on the
+ * lighter surface unless it is the chosen one, whose tint stays.
+ */
+@Composable
+public fun TvSegmentedChoice(
+    options: ImmutableList<String>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    size: SegmentsSize = SegmentsSize.Regular,
+) {
+    val colors = VelvetTheme.colors
+    Segments(options.size, chosen, size, modifier) { index ->
+        val isChosen = index == chosen
+        val progress = remember { TvFocusProgress() }
+        TvFocusSurface(
+            onClick = { onChoose(index) },
+            look =
+                FocusLook(
+                    rest = Color.Transparent,
+                    restLine = Color.Transparent,
+                    plain = if (isChosen) Color.Transparent else colors.focusSurface,
+                    ring = colors.accent,
+                    tint = null,
+                ),
+            progress = progress,
+            modifier = Modifier.fillMaxHeight().semantics { selected = isChosen }.testTag("segment:$index"),
+        ) {
+            Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+                SegmentLabel(options[index], isChosen, size)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SegmentLabel(text: String, chosen: Boolean, size: SegmentsSize) {
+    val colors = VelvetTheme.colors
+    val ink = if (chosen) colors.accentText else colors.fgDim
+    val type = VelvetTheme.type
+    BasicText(
+        text,
+        Modifier.padding(horizontal = size.padding),
+        style = if (size == SegmentsSize.Small) type.segmentSmall else type.segment,
+        color = { ink },
+        maxLines = 1,
+    )
+}
+
+/**
+ * The capsule and the travelling fill under [count] segments laid side by side, each as wide as its word: where each
+ * stands is noted as they are laid out, and the fill is drawn between the two nearest the animated choice.
+ */
+@Composable
+private fun Segments(
+    count: Int,
+    chosen: Int,
+    size: SegmentsSize,
+    modifier: Modifier,
+    segment: @Composable (Int) -> Unit,
+) {
+    val colors = VelvetTheme.colors
+    val track = remember(count) { SegmentTrack(count, chosen) }
+    LaunchedEffect(track, chosen) { track.at.animateTo(chosen.toFloat(), spring(TRAVEL_DAMPING, TRAVEL_STIFFNESS)) }
+    Layout(
+        content = { repeat(count) { segment(it) } },
+        modifier =
+            modifier.drawBehind {
+                val corner = CornerRadius(this.size.height / 2f)
+                drawRoundRect(colors.surface, cornerRadius = corner)
+                val half = HAIRLINE.toPx() / 2f
+                drawRoundRect(
+                    colors.line,
+                    topLeft = Offset(half, half),
+                    size = Size(this.size.width - 2 * half, this.size.height - 2 * half),
+                    cornerRadius = CornerRadius(corner.x - half),
+                    style = Stroke(HAIRLINE.toPx()),
+                )
+                val inset = size.inset.toPx()
+                val left = track.left()
+                val width = track.width()
+                if (width > 0f) {
+                    val height = this.size.height - 2 * inset
+                    drawRoundRect(colors.accentSoft, Offset(left, inset), Size(width, height), CornerRadius(height / 2f))
+                }
+            },
+    ) { measurables, constraints ->
+        val inset = size.inset.roundToPx()
+        val inner = size.height.roundToPx() - 2 * inset
+        val placeables = measurables.map { it.measure(Constraints.fixedHeight(inner)) }
+        val width = placeables.sumOf { it.width } + 2 * inset
+        layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), size.height.roundToPx()) {
+            var x = inset
+            placeables.forEachIndexed { index, placeable ->
+                track.note(index, x.toFloat(), placeable.width.toFloat())
+                placeable.place(x, inset)
+                x += placeable.width
+            }
+        }
+    }
+}
+
+/** Where each segment stands (noted as they are laid out) and where the fill is on its way to: [at], a segment index. */
+@Stable
+private class SegmentTrack(count: Int, chosen: Int) {
+    val at = Animatable(chosen.toFloat())
+    private val lefts = FloatArray(count)
+    private val widths = FloatArray(count)
+
+    fun note(index: Int, left: Float, width: Float) {
+        lefts[index] = left
+        widths[index] = width
+    }
+
+    /** The fill's left edge now, read while drawing. */
+    fun left(): Float = between(lefts)
+
+    /** The fill's width now, read while drawing. */
+    fun width(): Float = between(widths)
+
+    private fun between(values: FloatArray): Float {
+        val position = at.value.coerceIn(0f, (values.size - 1).toFloat())
+        val from = floor(position).toInt()
+        val to = ceil(position).toInt()
+        return lerp(values[from], values[to], position - from)
+    }
+}

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -25,8 +26,9 @@ import codes.afk.velvet.core.designsystem.focus.CardSlot
 import codes.afk.velvet.core.designsystem.focus.HaloArt
 import codes.afk.velvet.core.designsystem.focus.LocalCardPlace
 import codes.afk.velvet.core.designsystem.focus.ReportFocus
+import codes.afk.velvet.core.designsystem.focus.rememberCardFocus
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 
 /** The card's width on TV: from the Marquee mockups. */
 public val CardKind.tvWidth: Dp
@@ -37,16 +39,15 @@ public val CardKind.tvWidth: Dp
         }
 
 /**
- * The base focusable card on TV: [artwork] in a radius-10 card of a [kind] (2:3 poster or 16:9), with [content] drawn
- * over it (progress, a badge), an optional [logo] over that and an optional [label] below. A [logo] applies the
- * modifier it is given to the logo itself; in styles that float the logo (Depth) that is what lifts it off the artwork.
- * Focus, click and [onLongClick] come from tv-material; how focus looks comes from the theme's `FocusStyle` (Projector,
- * Loupe or Depth), and nothing is drawn as a border.
+ * The base focusable card on TV: [artwork] in a rounded card of a [kind] (2:3 poster or 16:9), with [content] drawn over
+ * it (progress, a badge) and an optional [label] below. Focus, click and [onLongClick] come from tv-material; focus
+ * looks as ADR 0020 has it, the one treatment for every card: the card grows to 1.08, its art takes a 3 dp ring in the
+ * accent, and its own picture glows behind it (the Projector light). Nothing on the screen dims.
  *
- * Inside a `TvCardRow` the card knows its place in the row and so how far it is from the focused card, and where it
- * grows from; the caller says nothing about it. Rows leave `FocusStyle.reach` of unclipped room around their cards.
- * [contentDescription] is what a screen reader says. [artwork] in graphics memory (a hardware bitmap, which software
- * cannot read) comes with its [halo]: where a focus style that lights the card with its colours gets them.
+ * Inside a `TvCardRow` the card knows its place in the row, which glides to it; the caller says nothing about it. Rows
+ * leave room enough for the light around their cards. [contentDescription] is what a screen reader says. [artwork] in
+ * graphics memory (a hardware bitmap, which software cannot read) comes with its [halo]: where the light gets its
+ * colours.
  */
 @Composable
 public fun TvCard(
@@ -58,7 +59,6 @@ public fun TvCard(
     onLongClick: (() -> Unit)? = null,
     halo: HaloArt? = null,
     label: (@Composable () -> Unit)? = null,
-    logo: (@Composable BoxScope.(floating: Modifier) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -66,14 +66,14 @@ public fun TvCard(
     val focused = interactions.collectIsFocusedAsState()
     val slot = remember(place, focused) { CardSlot(place, focused) }
     ReportFocus(slot)
-    val effect = VelvetTheme.focusStyle.rememberCardEffect(kind, artwork, halo, slot)
-    Box(modifier.then(effect.lift).width(kind.tvWidth)) {
-        Column {
+    val focus = rememberCardFocus(kind, VelvetShapes.artRadius, artwork, halo, slot)
+    Box(modifier.then(focus.lift).width(kind.tvWidth)) {
+        Column(focus.card) {
             Box(
                 Modifier.fillMaxWidth()
                     .aspectRatio(kind.aspectRatio)
-                    .then(effect.frame)
-                    .then(effect.surface)
+                    .then(focus.art)
+                    .clip(VelvetShapes.art)
                     .background(VelvetColors.card)
             ) {
                 Image(
@@ -83,9 +83,8 @@ public fun TvCard(
                     contentScale = ContentScale.Crop,
                 )
                 content()
-                if (logo != null) logo(effect.logo)
             }
-            if (label != null) Box(effect.label) { label() }
+            label?.invoke()
         }
         TvFocusTarget(
             onClick = onClick,
