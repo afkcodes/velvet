@@ -15,6 +15,8 @@ import codes.afk.velvet.core.testing.metaPreview
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -68,7 +70,12 @@ internal abstract class CatalogTestBase {
         else harness.database.catalogs.putPage(catalog, skip, cached)
     }
 
-    protected fun HomeRows.ids() = rows.map { row -> row.items.map { it.id } }
+    /** The rows with every catalog near the viewer, as when the whole of Home is on screen. */
+    protected fun DefaultCatalogRepository.homeRows(): Flow<HomeRows> =
+        homeRows(addons.addons.map { list -> list.homeSources().map { it.key } })
+
+    /** The titles of each row that has them (a row waiting for its titles has none to show). */
+    protected fun HomeRows.ids() = rows.filterNot { it.isWaiting }.map { row -> row.items.map { it.id } }
 
     protected fun route(
         addon: String,

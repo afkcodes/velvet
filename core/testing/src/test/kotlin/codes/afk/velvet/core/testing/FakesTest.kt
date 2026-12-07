@@ -187,7 +187,7 @@ class FakesTest {
         repository.rows.value = rows
         repository.loadMoreOutcome = Outcome.Success(20)
 
-        assertEquals(rows, repository.homeRows().first())
+        assertEquals(rows, repository.homeRows(flowOf(emptyList())).first())
         assertEquals(Outcome.Success(20), repository.loadMore(source))
         assertEquals(listOf(source), repository.loadMoreRequests)
     }

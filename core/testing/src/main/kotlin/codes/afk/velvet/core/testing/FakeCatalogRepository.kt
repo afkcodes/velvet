@@ -15,7 +15,9 @@ import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.MetaPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * A [CatalogRepository] that shows whatever [rows] holds, answers [titlesInGenre] from what the test registers with
@@ -64,9 +66,15 @@ public class FakeCatalogRepository(initial: HomeRows = HomeRows(emptyList(), emp
     public var homeRowsCollections: Int = 0
         private set
 
-    override fun homeRows(): Flow<HomeRows> {
+    /** The catalogs the screen last said were near the viewer (what the real one would load), nearest first. */
+    public val near: MutableStateFlow<List<CatalogKey>> = MutableStateFlow(emptyList())
+
+    override fun homeRows(near: Flow<List<CatalogKey>>): Flow<HomeRows> {
         homeRowsCollections++
-        return rows
+        return channelFlow {
+            launch { near.collect { this@FakeCatalogRepository.near.value = it } }
+            rows.collect { send(it) }
+        }
     }
 
     override suspend fun info(catalog: CatalogKey): CatalogInfo? = infos[catalog]

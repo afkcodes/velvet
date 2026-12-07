@@ -53,6 +53,17 @@ internal class RecordingActions : HomeActions {
         artOnScreen -= title.id
     }
 
+    override fun onRowShown(rowKey: String) {
+        rowsOnScreen += rowKey
+    }
+
+    override fun onRowHidden(rowKey: String) {
+        rowsOnScreen -= rowKey
+    }
+
+    /** The keys of the rows on screen (kept apart from [calls]). */
+    val rowsOnScreen = mutableSetOf<String>()
+
     override fun onOpenTitle(type: ContentType, titleId: String, cover: String?) {
         calls += "open:${type.value}:$titleId"
     }

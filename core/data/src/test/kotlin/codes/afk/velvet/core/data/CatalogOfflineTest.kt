@@ -58,7 +58,7 @@ internal class CatalogOfflineTest : CatalogTestBase() {
         repository.homeRows().test {
             val first = awaitItem()
             assertFalse(first.isOffline)
-            assertTrue(first.rows.isEmpty())
+            assertTrue("its old titles are not shown: the row waits for new ones", first.rows.single().isWaiting)
             cancelAndIgnoreRemainingEvents()
         }
     }

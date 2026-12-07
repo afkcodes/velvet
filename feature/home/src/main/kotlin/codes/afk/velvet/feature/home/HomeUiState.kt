@@ -30,6 +30,8 @@ internal data class RowUi(
     val canLoadMore: Boolean,
     /** The catalog this row shows, which "See all" opens in full. */
     val catalog: CatalogKey,
+    /** The row has no titles yet: it is loaded once it comes near what the viewer sees, and shows a skeleton until. */
+    val isWaiting: Boolean = false,
 )
 
 /**

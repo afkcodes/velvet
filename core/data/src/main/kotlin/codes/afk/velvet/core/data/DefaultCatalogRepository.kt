@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,12 +52,12 @@ constructor(
     private val browsing = GenreBrowsing(addons, network, client, store, clock)
 
     @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
-    override fun homeRows(): Flow<HomeRows> =
+    override fun homeRows(near: Flow<List<CatalogKey>>): Flow<HomeRows> =
         combine(addons.addons.map { it.homeSources() }.distinctUntilChanged(), network.isOnline) { sources, online ->
                 sources to online
             }
             .distinctUntilChanged()
-            .flatMapLatest { (sources, online) -> rowsOf(sources, online) }
+            .flatMapLatest { (sources, online) -> rowsOf(sources, online, near) }
 
     override fun cachedPosters(limit: Int): Flow<List<String>> =
         combine(addons.addons.map { it.homeSources() }.distinctUntilChanged(), store.observeAll()) { sources, pages ->
@@ -126,23 +127,31 @@ constructor(
         }
 
     /**
-     * The cache first, then each stale catalog's refresh as it lands: the rows are the cache seen through
-     * [RefreshStatus]. The database is the single source; refreshing only writes to it.
+     * The cache first, every row at once, then the refresh of each due catalog near the viewer as it lands: the rows
+     * are the cache seen through [RefreshStatus]. The database is the single source; refreshing only writes to it.
      */
-    private fun rowsOf(sources: List<Source>, online: Boolean): Flow<HomeRows> = channelFlow {
-        val status = MutableStateFlow(RefreshStatus())
-        val cached = store.observeAll().first()
-        // Offline nothing is asked: what is remembered is shown as it is, and coming back online starts this again.
-        val due = if (online) sources.filter { it.needsRefresh(cached, clock.instant()) } else emptyList()
-        status.value = RefreshStatus(due = due.mapTo(mutableSetOf()) { it.key })
-        launch { due.mapParallel { refresh(it, status) } }
-        combine(store.observeAll(), status) { pages, state ->
-                assemble(sources, pages, state, clock.instant(), offline = !online)
+    private fun rowsOf(sources: List<Source>, online: Boolean, near: Flow<List<CatalogKey>>): Flow<HomeRows> =
+        channelFlow {
+            val status = MutableStateFlow(RefreshStatus())
+            val pages = store.observeAll().stateIn(this)
+            val wanted = near.stateIn(this)
+            // Offline nothing is asked: what is remembered is shown as it is, and coming back online starts again.
+            if (online) {
+                launch {
+                    refreshNear(sources, wanted, { it.needsRefresh(pages.value, clock.instant()) }) { source ->
+                        status.update { it.copy(due = it.due + source.key) }
+                        refresh(source, status)
+                    }
+                }
             }
-            .distinctUntilChanged()
-            .conflate()
-            .collect { send(it) }
-    }
+            val memo = RowMemo()
+            combine(pages, status, wanted) { cached, state, nearKeys ->
+                    assemble(sources, cached, state, clock.instant(), !online, nearKeys.toSet(), memo)
+                }
+                .distinctUntilChanged()
+                .conflate()
+                .collect { send(it) }
+        }
         .flowOn(defaultDispatcher)
 
     private suspend fun refresh(source: Source, status: MutableStateFlow<RefreshStatus>) {

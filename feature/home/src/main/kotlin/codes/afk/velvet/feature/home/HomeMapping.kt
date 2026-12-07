@@ -9,6 +9,7 @@ import codes.afk.velvet.core.data.filledWith
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.ui.ContinueCardModel
+import java.util.IdentityHashMap
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -41,18 +42,41 @@ private fun CatalogRow.toUi(): RowUi =
         titles = items.toImmutableList(),
         canLoadMore = canLoadMore,
         catalog = source.catalog,
+        isWaiting = isWaiting,
     )
 
-/** These rows with the art [found] for titles that lack it, by their art key. */
+/**
+ * The rows' screen forms, kept by their very rows: the repository hands an unchanged row over again as the same object,
+ * so it keeps its very form, nothing reads it again, and its composables skip. Only the latest rows are kept.
+ */
+internal class RowUis {
+    private var kept = IdentityHashMap<CatalogRow, RowUi>()
+
+    fun of(rows: List<CatalogRow>): List<RowUi> {
+        val next = IdentityHashMap<CatalogRow, RowUi>(rows.size)
+        val shown = rows.map { row -> next.getOrPut(row) { kept[row] ?: row.toUi() } }
+        kept = next
+        return shown
+    }
+}
+
+/**
+ * These rows with the art [found] for titles that lack it, by their art key; a row it changes nothing in stays as it
+ * is.
+ */
 internal fun HomeRows.filledWith(found: Map<String, CardArt>): HomeRows =
-    if (found.isEmpty()) this
-    else copy(rows = rows.map { row -> row.copy(items = row.items.map { it.filledWith(found[it.artKey]) }) })
+    if (found.isEmpty()) this else copy(rows = rows.map { it.filledWith(found) })
+
+private fun CatalogRow.filledWith(found: Map<String, CardArt>): CatalogRow {
+    val filled = items.map { it.filledWith(found[it.artKey]) }
+    return if (filled.indices.all { filled[it] === items[it] }) this else copy(items = filled)
+}
 
 private fun HomeTab.admits(type: ContentType): Boolean = this.type == null || this.type == type
 
 /** The rows this tab shows, in the add-ons' order. */
-internal fun HomeRows.rowsFor(tab: HomeTab): List<RowUi> =
-    rows.filter { tab.admits(it.source.catalog.type) }.map { it.toUi() }
+internal fun HomeRows.rowsFor(tab: HomeTab, uis: RowUis = RowUis()): List<RowUi> =
+    uis.of(rows.filter { tab.admits(it.source.catalog.type) })
 
 /** "No answer from Cinemeta · Popular movies" for each catalog of this tab that failed to refresh. */
 internal fun HomeRows.noticesFor(tab: HomeTab): ImmutableList<String> =
@@ -94,11 +118,12 @@ internal fun contentOf(
     rows: HomeRows?,
     cards: List<ContinueCardModel>?,
     add: CinemetaAdd = CinemetaAdd.Idle,
+    uis: RowUis = RowUis(),
 ): HomeContent =
     when {
         set == AddonSet.None -> HomeContent.NoAddons
         set == null || rows == null || cards == null -> HomeContent.Loading
-        else -> loadedOrEmpty(tab, rows, cards, set, add)
+        else -> loadedOrEmpty(tab, rows, cards, set, add, uis)
     }
 
 private fun loadedOrEmpty(
@@ -107,8 +132,9 @@ private fun loadedOrEmpty(
     cards: List<ContinueCardModel>,
     set: AddonSet,
     add: CinemetaAdd,
+    uis: RowUis,
 ): HomeContent {
-    val shownRows = rows.rowsFor(tab)
+    val shownRows = rows.rowsFor(tab, uis)
     val shownCards = cards.admitted(tab)
     val notices = rows.noticesFor(tab)
     return when {

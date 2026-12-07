@@ -31,18 +31,26 @@ private val HeadingBar = VelvetSpacing.xl * 5
 private val NoticeDot = VelvetSpacing.sm - VelvetSpacing.xs / 2
 
 /**
- * Placeholders where a row will be while nothing has arrived: a heading bar and cards of [kind] in the card colour,
- * starting [edge] from the left. It says "loading" to a screen reader once, and shows nothing that moves (a shimmer
- * would redraw the screen all the time on a Fire TV Stick).
+ * Placeholders where a row will be while nothing has arrived: a heading bar (unless the row's own heading is shown,
+ * [withHeading] false) and cards of [kind] in the card colour, starting [edge] from the left. It says "loading" to a
+ * screen reader once, and shows nothing that moves (a shimmer would redraw the screen all the time on a Fire TV Stick).
  */
 @Composable
-internal fun SkeletonRow(kind: CardKind, cardWidth: Dp, edge: Dp, modifier: Modifier = Modifier) {
+internal fun SkeletonRow(
+    kind: CardKind,
+    cardWidth: Dp,
+    edge: Dp,
+    modifier: Modifier = Modifier,
+    withHeading: Boolean = true,
+) {
     val loading = stringResource(R.string.home_loading)
     Column(
         modifier.padding(start = edge).semantics { contentDescription = loading },
         verticalArrangement = Arrangement.spacedBy(VelvetSpacing.lg),
     ) {
-        Spacer(Modifier.size(HeadingBar, VelvetSpacing.lg).background(VelvetColors.card, VelvetShapes.pill))
+        if (withHeading) {
+            Spacer(Modifier.size(HeadingBar, VelvetSpacing.lg).background(VelvetColors.card, VelvetShapes.pill))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md)) {
             repeat(SKELETON_CARDS) {
                 Spacer(

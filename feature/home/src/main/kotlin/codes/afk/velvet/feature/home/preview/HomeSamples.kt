@@ -209,6 +209,15 @@ internal object HomeSamples {
     /** The same, with the front title on the watchlist. */
     val phoneSaved: HomeUiState = phone.copy(heroes = pagerOf(titleHero.copy(onWatchlist = true)))
 
+    /** The first catalog has not come yet (it loads as the viewer nears it): a skeleton under its heading. */
+    val waitingRow: HomeUiState =
+        loaded(
+            titleHero,
+            pagerOf(titleHero),
+            cards = false,
+            rows = listOf(movies.copy(titles = persistentListOf(), canLoadMore = false, isWaiting = true), series),
+        )
+
     /** One catalog answered, another did not: its row is missing and a line says so. */
     val partialFailure: HomeUiState =
         loaded(titleHero, pagerOf(titleHero), cards = false, rows = listOf(movies), notices = notices)

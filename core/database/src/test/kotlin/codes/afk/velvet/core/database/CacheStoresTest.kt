@@ -18,6 +18,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,6 +111,24 @@ class CacheStoresTest {
             val pages = awaitItem()
             assertEquals(listOf(0), pages.map { it.skip })
             assertEquals(listOf("tt9", "tt1"), pages.single().page.value.map { it.id })
+        }
+    }
+
+    @Test
+    fun `watching the pages reads again only the pages written, the others are the very same`() = runTest {
+        val a = catalog(keyOf("a"))
+        val b = catalog(keyOf("b"))
+        database.catalogs.replaceCatalog(a, page("tt1"))
+        database.catalogs.replaceCatalog(b, page("tt2"))
+
+        database.catalogs.observeAll().test {
+            val before = awaitItem()
+            // Written again at the very same instant with a page of the same size: still read anew.
+            database.catalogs.replaceCatalog(a, page("tt3"))
+            val after = awaitItem()
+
+            assertEquals(listOf("tt3"), after.first { it.catalog == a }.page.value.map { it.id })
+            assertSame(before.first { it.catalog == b }, after.first { it.catalog == b })
         }
     }
 

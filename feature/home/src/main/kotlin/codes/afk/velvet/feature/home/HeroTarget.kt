@@ -47,7 +47,7 @@ internal fun pagerTargets(content: HomeContent): List<HeroTarget> {
 
 /** The first titles of the first two rows in turn, each once, each saying where it ranks. */
 private fun rankedTargets(loaded: HomeContent.Loaded): List<HeroTarget> {
-    val rows = loaded.rows.take(PAGER_ROWS)
+    val rows = loaded.rows.filter { it.titles.isNotEmpty() }.take(PAGER_ROWS)
     val deepest = rows.maxOfOrNull { it.titles.size } ?: 0
     val resumes = loaded.continueWatching.associateBy { it.titleId }
     val seen = mutableSetOf<String>()
@@ -66,6 +66,6 @@ private fun rankedTargets(loaded: HomeContent.Loaded): List<HeroTarget> {
 internal fun restingTarget(content: HomeContent): HeroTarget? {
     val loaded = content as? HomeContent.Loaded ?: return null
     val resume = loaded.continueWatching.firstOrNull()?.let { HeroTarget.Resume(it) }
-    val row = loaded.rows.firstOrNull()
+    val row = loaded.rows.firstOrNull { it.titles.isNotEmpty() }
     return resume ?: row?.titles?.firstOrNull()?.let { HeroTarget.Title(it, eyebrow = "#1 in ${row.heading}") }
 }

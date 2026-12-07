@@ -24,7 +24,7 @@ private class RouteActions(private val viewModel: HomeViewModel, private val nav
         navigation.onPlayTitle,
         navigation.onResume,
     ),
-    TileArtControls by viewModel.tileArt {
+    PhoneScreenControls by viewModel.phoneScreen {
     override fun onContinueFocused(card: ContinueCardModel) = viewModel.onContinueFocused(card)
 
     override fun onTitleFocused(row: RowUi, title: MetaPreview) = viewModel.onTitleFocused(row, title)

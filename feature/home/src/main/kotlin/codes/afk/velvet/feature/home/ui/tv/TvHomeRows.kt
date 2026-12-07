@@ -1,5 +1,7 @@
 package codes.afk.velvet.feature.home.ui.tv
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +16,7 @@ import codes.afk.velvet.core.designsystem.component.SectionHeader
 import codes.afk.velvet.core.designsystem.focus.CardKind
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
+import codes.afk.velvet.core.designsystem.tv.tvWidth
 import codes.afk.velvet.core.ui.TvContinueCard
 import codes.afk.velvet.core.ui.TvPosterCard
 import codes.afk.velvet.core.ui.TvRows
@@ -23,6 +26,7 @@ import codes.afk.velvet.feature.home.HomeContent
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.RowItem
 import codes.afk.velvet.feature.home.RowUi
+import codes.afk.velvet.feature.home.ui.SkeletonRow
 
 /** Where the peeking row starts: its heading is 398 dp down a 540 dp screen, so the cards show about 100 dp of 124. */
 internal val RowsTop = 398.dp
@@ -58,7 +62,9 @@ internal fun TvHomeRows(
         val first = if (index == 0) targets.firstRow else null
         when (val item = items[index]) {
             is RowItem.Continue -> ContinueRow(item, actions, first, targets.restore, restoreKey)
-            is RowItem.Catalog -> CatalogRow(item.row, actions, first, targets.restore, restoreKey)
+            is RowItem.Catalog ->
+                if (item.row.isWaiting) WaitingRow(item.row)
+                else CatalogRow(item.row, actions, first, targets.restore, restoreKey)
         }
     }
 }
@@ -123,6 +129,15 @@ private fun CatalogRow(
                     .restoreTarget("${row.key}/${title.id}", restoreKey, restore),
             onLongClick = { actions.onPlayTitle(title.type, title.id) },
         )
+    }
+}
+
+/** A row whose titles have not come yet: a skeleton, with nothing to focus, until focus comes near and loads it. */
+@Composable
+private fun WaitingRow(row: RowUi) {
+    Column(Modifier.testTag("row:${row.key}"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.lg)) {
+        Heading(row.heading)
+        SkeletonRow(CardKind.Poster, CardKind.Poster.tvWidth, VelvetSpacing.tvEdge, withHeading = false)
     }
 }
 

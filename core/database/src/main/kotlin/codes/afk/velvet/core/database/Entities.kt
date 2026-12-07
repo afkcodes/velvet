@@ -26,6 +26,23 @@ internal data class CatalogPageRow(
     val staleError: Long?,
 )
 
+/**
+ * A catalog page without its titles ([CatalogPageRow] but its JSON): which page it is, when it was fetched, and its
+ * [version] (its rowid), which every write changes.
+ */
+internal data class CatalogPageHeader(
+    val version: Long,
+    val addonKey: String,
+    val type: String,
+    val catalogId: String,
+    val skip: Int,
+    val itemCount: Int,
+    val fetchedAt: Long,
+    val cacheMaxAge: Long?,
+    val staleRevalidate: Long?,
+    val staleError: Long?,
+)
+
 /** The meta that the first answering add-on gave; [addonKey] says which, so removing an add-on can drop its metas. */
 @Entity(tableName = "metas", primaryKeys = ["type", "id"], indices = [Index("addonKey")])
 internal data class MetaRow(

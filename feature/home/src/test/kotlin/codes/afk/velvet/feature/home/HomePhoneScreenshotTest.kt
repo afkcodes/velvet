@@ -186,6 +186,14 @@ class HomePhoneScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun aRowWaitingForItsTitles() {
+        show(HomeSamples.waitingRow)
+        compose.onNodeWithTag("home:list").performScrollToIndex(1)
+        compose.waitForIdle()
+        capture("phone-home-waiting-row", window())
+    }
+
+    @Test
     fun emptyBecauseNothingAnswered() {
         show(HomeSamples.empty)
         capture("phone-home-empty", window())

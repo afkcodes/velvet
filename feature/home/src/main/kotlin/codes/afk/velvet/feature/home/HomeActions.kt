@@ -12,7 +12,7 @@ import codes.afk.velvet.core.ui.ContinueCardModel
  * the screens' signatures short and the screens skippable.
  */
 @Stable
-internal interface HomeActions : CardMenuControls, TileArtControls {
+internal interface HomeActions : CardMenuControls, PhoneScreenControls {
     /** A continue-watching card has focus (TV): the hero is about it. */
     fun onContinueFocused(card: ContinueCardModel)
 
