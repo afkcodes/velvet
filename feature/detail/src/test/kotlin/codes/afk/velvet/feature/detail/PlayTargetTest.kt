@@ -56,7 +56,7 @@ class PlayTargetTest {
     }
 
     @Test
-    fun `a series resumes the episode the viewer was last in, with its season and episode, and its title and time left`() {
+    fun `a series resumes the episode last watched, with its season and episode, its title and time left`() {
         val target =
             checkNotNull(
                 targetOf(

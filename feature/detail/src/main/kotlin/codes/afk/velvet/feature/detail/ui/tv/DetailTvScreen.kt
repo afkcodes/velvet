@@ -14,11 +14,12 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -98,20 +99,9 @@ private fun TvTitlePage(
 ) {
     val tint = known ?: rememberTitleTint(page.title.art, rememberHaloArt(page.title.art))
     val focus = remember { TvTitleFocus() }
-    val panel = rememberSaveable { mutableStateOf(if (openSources) Panel.Sources else null) }
-    val returns = remember { FocusReturn() }
-    LaunchedEffect(Unit) {
-        withFrameNanos {}
-        if (panel.value == null) focus.play.requestFocus()
-    }
-    LaunchedEffect(returns.to) {
-        // Focus goes back to the button that opened a panel once the panel has let it go, a frame after it closes.
-        val target = returns.to ?: return@LaunchedEffect
-        withFrameNanos {}
-        target.requestFocus()
-        returns.to = null
-    }
-    val episode = rememberEpisodeAsk(page.sources.videoId) { panel.value = Panel.Sources }
+    val panels = rememberSaveable(saver = TitlePanels.Saver) { TitlePanels(Panel.Sources.takeIf { openSources }) }
+    PanelFocus(panels, focus.play)
+    val episode = rememberEpisodeAsk(page.sources.videoId) { panels.show(Panel.Sources) }
     val hasMenu = rememberMenuItems(page.menu).isNotEmpty()
     ProvideTitleTint(tint) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -119,8 +109,8 @@ private fun TvTitlePage(
                 page,
                 actions,
                 focus,
-                onSources = { panel.value = Panel.Sources },
-                onMore = { panel.value = Panel.Menu }.takeIf { hasMenu },
+                onSources = { panels.show(Panel.Sources) },
+                onMore = { panels.show(Panel.Menu) }.takeIf { hasMenu },
                 baker = baker,
             )
             page.episodes?.let { episodes ->
@@ -137,17 +127,38 @@ private fun TvTitlePage(
             TvCastRow(page.cast, actions, Modifier.padding(top = RowsTop))
             page.more?.let { TvMoreRow(it, actions, Modifier.padding(top = RowsTop)) }
         }
-        TvTitlePanels(page, actions, panel) { closing ->
-            panel.value = null
+        TvTitlePanels(page, actions, panels) { closing ->
             if (closing == Panel.Sources) actions.onSourcesOf(null)
-            returns.to =
-                when {
-                    closing != Panel.Sources -> focus.more
-                    episode.open -> focus.episodes
-                    else -> focus.sources
-                }
+            panels.close(focus.openerOf(closing, episode.open))
             episode.open = false
         }
+    }
+}
+
+/** What opened the [closing] panel, where focus goes back: "⋯", the episode held for its sources, or Sources. */
+private fun TvTitleFocus.openerOf(closing: Panel, byEpisode: Boolean): FocusRequester =
+    when {
+        closing != Panel.Sources -> more
+        byEpisode -> episodes
+        else -> sources
+    }
+
+/**
+ * Focus starts on [play] unless a panel is up, and goes back to what opened a panel once the panel has let it go, a
+ * frame after it closes. [TitlePanels.returnTo] is read here alone.
+ */
+@Composable
+private fun PanelFocus(panels: TitlePanels, play: FocusRequester) {
+    LaunchedEffect(Unit) {
+        withFrameNanos {}
+        if (panels.open == null) play.requestFocus()
+    }
+    val target = panels.returnTo
+    LaunchedEffect(target) {
+        if (target == null) return@LaunchedEffect
+        withFrameNanos {}
+        target.requestFocus()
+        panels.returnTo = null
     }
 }
 
@@ -180,17 +191,17 @@ private fun TvTitleTop(
 }
 
 /**
- * The panels over the page: the sources, and what "⋯" offers. [panel] is read here alone, so opening one recomposes
- * nothing behind it. [onClose] puts it away.
+ * The panels over the page: the sources, and what "⋯" offers. Which is up ([TitlePanels.open]) is read here alone, so
+ * opening one recomposes nothing behind it. [onClose] puts it away.
  */
 @Composable
 private fun TvTitlePanels(
     page: DetailUiState.Loaded,
     actions: DetailActions,
-    panel: MutableState<Panel?>,
+    panels: TitlePanels,
     onClose: (Panel) -> Unit,
 ) {
-    val open = panel.value
+    val open = panels.open
     val pick = remember { FocusRequester() }
     val found = page.sources.content as? SourcesContent.Found
     val close by rememberUpdatedState(onClose)
@@ -219,9 +230,33 @@ private fun TvTitlePanels(
     }
 }
 
-/** Where focus goes once a panel has let it go; plain state, written by a click, read by an effect. */
-private class FocusReturn {
-    var to by mutableStateOf<FocusRequester?>(null)
+/**
+ * Which panel is up over the page ([open], kept across a configuration change) and where focus goes once it has let
+ * focus go ([returnTo]); plain state, written by clicks.
+ */
+@Stable
+private class TitlePanels(open: Panel?) {
+    var open by mutableStateOf(open)
+        private set
+
+    var returnTo by mutableStateOf<FocusRequester?>(null)
+
+    fun show(panel: Panel) {
+        open = panel
+    }
+
+    /** Puts the panel away; focus then goes back to [opener]. */
+    fun close(opener: FocusRequester) {
+        open = null
+        returnTo = opener
+    }
+
+    companion object {
+        private const val NONE = -1
+
+        val Saver: Saver<TitlePanels, Int> =
+            Saver(save = { it.open?.ordinal ?: NONE }, restore = { TitlePanels(Panel.entries.getOrNull(it)) })
+    }
 }
 
 /** The episode whose sources a long press asked for until the page has them, and whether the panel is its. */

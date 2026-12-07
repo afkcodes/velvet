@@ -69,10 +69,12 @@ public class TvFocusProgress {
  * in [ring] (the accent). Its fill goes from [rest] (and its [restLine] hairline, over a picture) to the title's colour
  * where it may take one ([tint]), and otherwise to [plain]: the lighter surface where there is no picture. A row takes
  * the title's colour mixed into its surface instead ([tintMix]: the colour's share, over [ground]) under a softer glow
- * ([glow], the glow's strength). [corner] is its corner radius, or null for a pill or a circle.
+ * ([glow], the glow's strength). [corner] is its corner radius, or null for a pill or a circle. Two looks are the same
+ * when their values are and their [tint] is the same holder ([TitleTint] is known by identity: its colour may come
+ * later).
  */
 @Stable
-internal class FocusLook(
+internal data class FocusLook(
     val rest: Color,
     val restLine: Color,
     val plain: Color,
@@ -86,32 +88,6 @@ internal class FocusLook(
 ) {
     /** The fill in focus on the title's [color]: the colour itself, or for a row mixed into its [ground]. */
     fun tinted(color: Color): Color = if (tintMix >= 1f) color else lerp(ground, color, tintMix)
-
-    override fun equals(other: Any?): Boolean =
-        other is FocusLook &&
-            rest == other.rest &&
-            restLine == other.restLine &&
-            plain == other.plain &&
-            ring == other.ring &&
-            tint === other.tint &&
-            corner == other.corner &&
-            scale == other.scale &&
-            tintMix == other.tintMix &&
-            ground == other.ground &&
-            glow == other.glow
-
-    override fun hashCode(): Int {
-        var result = rest.hashCode()
-        result = 31 * result + restLine.hashCode()
-        result = 31 * result + plain.hashCode()
-        result = 31 * result + ring.hashCode()
-        result = 31 * result + (tint?.hashCode() ?: 0)
-        result = 31 * result + (corner?.hashCode() ?: 0)
-        result = 31 * result + scale.hashCode()
-        result = 31 * result + tintMix.hashCode()
-        result = 31 * result + ground.hashCode()
-        return 31 * result + glow.hashCode()
-    }
 }
 
 /**
