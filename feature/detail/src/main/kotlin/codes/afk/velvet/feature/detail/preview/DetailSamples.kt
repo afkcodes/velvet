@@ -334,7 +334,7 @@ internal object DetailSamples {
     /** The film on a connection that can't carry its remux (see [foundOnSlowConnection]). */
     val slowConnection = movie.copy(sources = SourcesUi("The Long Shore", foundOnSlowConnection))
 
-    /** The film part-watched, as the phone title mock shows it: Resume, how far in, and Start over in "⋯". */
+    /** The film part-watched, as the phone title mock shows it: Resume, how far in, and Start over after it. */
     val movieResuming =
         movie.copy(
             play = PlayUi("tt9000", "Resume", line = "1 h 12 min left", progress = .57f),
