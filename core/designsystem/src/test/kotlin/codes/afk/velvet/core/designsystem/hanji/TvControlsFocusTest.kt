@@ -175,7 +175,8 @@ class TvControlsFocusTest : TvScreenshotTest() {
     }
 
     private fun assertClose(message: String, expected: Color, actual: Color) {
-        val distance = maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
+        val distance =
+            maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
         assertTrue("$message: expected $expected, was $actual", distance < COLOR_SLACK)
     }
 

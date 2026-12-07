@@ -21,40 +21,62 @@ class ColorSchemeTest {
 
     @Test
     fun everyPaperHasHanjisRoles() {
-        PAPERS.lines().filter { it.isNotBlank() }.forEach { line ->
-            val values = line.trim().split(" ")
-            val scheme = VelvetColorScheme.of(Paper.valueOf(values[0]), Accent.Scarlet)
-            val actual =
-                listOf(scheme.bg, scheme.fg, scheme.bgSoft, scheme.surface, scheme.surface2, scheme.fgDim, scheme.fgMute)
-                    .map(::hex) + listOf(hex(scheme.danger), hex(scheme.dangerText), hex(scheme.dangerSoft))
-            assertEquals(values[0], values.drop(1), actual)
-        }
+        PAPERS.lines()
+            .filter { it.isNotBlank() }
+            .forEach { line ->
+                val values = line.trim().split(" ")
+                val scheme = VelvetColorScheme.of(Paper.valueOf(values[0]), Accent.Scarlet)
+                val actual =
+                    listOf(
+                            scheme.bg,
+                            scheme.fg,
+                            scheme.bgSoft,
+                            scheme.surface,
+                            scheme.surface2,
+                            scheme.fgDim,
+                            scheme.fgMute,
+                        )
+                        .map(::hex) + listOf(hex(scheme.danger), hex(scheme.dangerText), hex(scheme.dangerSoft))
+                assertEquals(values[0], values.drop(1), actual)
+            }
     }
 
     @Test
     fun everyAccentOnEveryPaperIsHanjisFillLabelTextAndTint() {
-        ACCENTS.lines().filter { it.isNotBlank() }.forEach { line ->
-            val (accent, paper, fill, on, text, soft) = line.trim().split(" ")
-            val scheme = VelvetColorScheme.of(Paper.valueOf(paper), Accent.valueOf(accent))
-            assertEquals("$accent on $paper", listOf(fill, on, text, soft), listOf(scheme.accent, scheme.onAccent, scheme.accentText, scheme.accentSoft).map(::hex))
-        }
+        ACCENTS.lines()
+            .filter { it.isNotBlank() }
+            .forEach { line ->
+                // Accent, paper, then the fill, the label on it, the text and the soft tint.
+                val values = line.trim().split(" ")
+                val scheme = VelvetColorScheme.of(Paper.valueOf(values[1]), Accent.valueOf(values[0]))
+                assertEquals(
+                    "${values[0]} on ${values[1]}",
+                    values.drop(2),
+                    listOf(scheme.accent, scheme.onAccent, scheme.accentText, scheme.accentSoft).map(::hex),
+                )
+            }
     }
 
     @Test
     fun statusKeepsItsOwnColoursWithEveryAccent() {
-        STATUS.lines().filter { it.isNotBlank() }.forEach { line ->
-            val (status, paper, fill, text, soft) = line.trim().split(" ")
-            Accent.entries.forEach { accent ->
-                val scheme = VelvetColorScheme.of(Paper.valueOf(paper), accent)
-                val actual =
-                    when (status) {
-                        "success" -> listOf(scheme.success, scheme.successText, scheme.successSoft)
-                        "warning" -> listOf(scheme.warning, scheme.warningText, scheme.warningSoft)
-                        else -> listOf(scheme.info, scheme.infoText, scheme.infoSoft)
-                    }
-                assertEquals("$status on $paper with $accent", listOf(fill, text, soft), actual.map(::hex))
+        STATUS.lines()
+            .filter { it.isNotBlank() }
+            .forEach { line ->
+                // Status, paper, then the fill, the text and the soft tint.
+                val values = line.trim().split(" ")
+                val status = values[0]
+                val paper = values[1]
+                Accent.entries.forEach { accent ->
+                    val scheme = VelvetColorScheme.of(Paper.valueOf(paper), accent)
+                    val actual =
+                        when (status) {
+                            "success" -> listOf(scheme.success, scheme.successText, scheme.successSoft)
+                            "warning" -> listOf(scheme.warning, scheme.warningText, scheme.warningSoft)
+                            else -> listOf(scheme.info, scheme.infoText, scheme.infoSoft)
+                        }
+                    assertEquals("$status on $paper with $accent", values.drop(2), actual.map(::hex))
+                }
             }
-        }
     }
 
     @Test
@@ -63,7 +85,11 @@ class ColorSchemeTest {
             val text = scheme.accentText.toArgb()
             assertAtLeast("$name: accent text on the ground", 4.5, ColorMath.contrast(text, scheme.bg.toArgb()))
             assertAtLeast("$name: accent text on its tint", 4.5, ColorMath.contrast(text, scheme.accentSoft.toArgb()))
-            assertAtLeast("$name: a label on the accent", 4.5, ColorMath.contrast(scheme.onAccent.toArgb(), scheme.accent.toArgb()))
+            assertAtLeast(
+                "$name: a label on the accent",
+                4.5,
+                ColorMath.contrast(scheme.onAccent.toArgb(), scheme.accent.toArgb()),
+            )
         }
     }
 
@@ -73,7 +99,11 @@ class ColorSchemeTest {
             listOf(scheme.bg, scheme.bgSoft, scheme.surface, scheme.surface2).forEach { ground ->
                 assertAtLeast("$name: dim words", 4.5, ColorMath.contrast(scheme.fgDim.toArgb(), ground.toArgb()))
             }
-            assertAtLeast("$name: words on focus", 4.5, ColorMath.contrast(scheme.fg.toArgb(), scheme.focusSurface.toArgb()))
+            assertAtLeast(
+                "$name: words on focus",
+                4.5,
+                ColorMath.contrast(scheme.fg.toArgb(), scheme.focusSurface.toArgb()),
+            )
             assertAtLeast("$name: quiet ink", 3.0, ColorMath.contrast(scheme.fgMute.toArgb(), scheme.bg.toArgb()))
         }
     }
@@ -110,18 +140,18 @@ class ColorSchemeTest {
     private fun assertAtLeast(message: String, floor: Double, actual: Double) =
         assertTrue("$message: %.2f:1".format(actual), actual >= floor)
 
-    private operator fun <T> List<T>.component6(): T = this[5]
-
     private companion object {
         /** Paper: bg, fg, bgSoft, surface, surface2, fgDim, fgMute, danger, dangerText, dangerSoft. */
-        const val PAPERS = """
+        const val PAPERS =
+            """
             Paper #f0ece3 #16130f #f7f5f0 #fbfaf8 #ffffff #5c5853 #838079 #c4321f #ac2c1b #ead2c8
             Ink #000000 #f4f2ef #080808 #0d0d0d #141414 #b0aeac #6e6d6c #ff6b5e #ff6b5e #240f0d
             Charcoal #111114 #f1efec #1b1b1d #222224 #2b2b2e #b7b5b4 #7d7c7c #ff6b5e #ff6b5e #321e1e
         """
 
         /** Accent, paper: fill, label on the fill, text, soft tint. */
-        const val ACCENTS = """
+        const val ACCENTS =
+            """
             Scarlet Ink #ff5a52 #0b0a09 #ff5a52 #240d0b
             Scarlet Charcoal #ff5a52 #0b0a09 #ff5a52 #321b1d
             Scarlet Paper #b81f18 #ffffff #b41e18 #e8cfc7
@@ -161,7 +191,8 @@ class ColorSchemeTest {
         """
 
         /** Status, paper: fill, text, soft tint. */
-        const val STATUS = """
+        const val STATUS =
+            """
             success Ink #6fcf97 #6fcf97 #101d15
             success Charcoal #6fcf97 #6fcf97 #1e2c26
             success Paper #237a46 #1f6b3e #d3dccd

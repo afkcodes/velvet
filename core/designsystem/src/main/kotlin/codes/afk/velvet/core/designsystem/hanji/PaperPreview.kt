@@ -29,7 +29,7 @@ import kotlin.math.max
  * Where the parts of a paper's live preview stand (`.pv`), phone and TV: a small Home in that paper, its stage of art,
  * the brand's bar, a label, a row of tiles and the accent's progress.
  */
-internal class PreviewLayout(
+internal class PaperPreview(
     val height: Dp,
     val stage: Dp,
     val word: Dp,
@@ -41,8 +41,8 @@ internal class PreviewLayout(
     val secondLabel: Dp?,
 ) {
     companion object {
-        val Phone = PreviewLayout(118.dp, 56.dp, 30.dp, 62.dp, 71.dp, 95.dp, tiles = 3, secondLabel = 102.dp)
-        val Tv = PreviewLayout(96.dp, 46.dp, 24.dp, 52.dp, 60.dp, 84.dp, tiles = 4, secondLabel = null)
+        val Phone = PaperPreview(118.dp, 56.dp, 30.dp, 62.dp, 71.dp, 95.dp, tiles = 3, secondLabel = 102.dp)
+        val Tv = PaperPreview(96.dp, 46.dp, 24.dp, 52.dp, 60.dp, 84.dp, tiles = 4, secondLabel = null)
     }
 }
 
@@ -77,14 +77,14 @@ private val WordInk = Color(0xFFF4F2EF)
  */
 internal fun Modifier.paperPreview(
     scheme: VelvetColorScheme,
-    layout: PreviewLayout,
+    layout: PaperPreview,
     picture: Painter?,
     tiles: List<Painter>,
 ): Modifier = fillMaxWidth().height(layout.height).drawWithCache { drawPreview(scheme, layout, picture, tiles) }
 
 private fun CacheDrawScope.drawPreview(
     scheme: VelvetColorScheme,
-    layout: PreviewLayout,
+    layout: PaperPreview,
     picture: Painter?,
     tiles: List<Painter>,
 ): DrawResult {
@@ -115,7 +115,7 @@ private fun CacheDrawScope.drawPreview(
     }
 }
 
-private fun DrawScope.drawParts(scheme: VelvetColorScheme, layout: PreviewLayout, tiles: List<Painter>) {
+private fun DrawScope.drawParts(scheme: VelvetColorScheme, layout: PaperPreview, tiles: List<Painter>) {
     val inset = Inset.toPx()
     val small = CornerRadius(SmallCorner.toPx())
     drawRoundRect(WordInk, Offset(inset, layout.word.toPx()), Size(WordWidth.toPx(), WordHeight.toPx()), small)

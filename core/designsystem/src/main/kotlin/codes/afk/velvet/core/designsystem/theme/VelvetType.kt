@@ -7,9 +7,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 
 /**
- * Hanji's type in Velvet (ADR 0020), number for number from the approved mocks (`docs/design/hanji/source`): Figtree for
- * words, DM Mono for data (quality tags, sizes, file names, times, counts). TV roles are the TV mocks' at 960 x 540 dp,
- * phone roles the phone mocks' at 412 dp wide; a role that differs is chosen here once. Sizes, line heights and
+ * Hanji's type in Velvet (ADR 0020), number for number from the approved mocks (`docs/design/hanji/source`): Figtree
+ * for words, DM Mono for data (quality tags, sizes, file names, times, counts). TV roles are the TV mocks' at 960 x 540
+ * dp, phone roles the phone mocks' at 412 dp wide; a role that differs is chosen here once. Sizes, line heights and
  * tracking are the stylesheets' (tracking written in dp there, kept as a share of the size here); lines are laid out as
  * CSS lays them (`cut`), and a role whose line is shorter than the font's own takes `cssLineBox` where it is drawn.
  *

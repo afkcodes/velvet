@@ -17,8 +17,8 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
 /**
  * A pill button on the phone (Hanji's `.hj-btn`, ADR 0020): [text] with an optional [icon] before it and a [value]
- * after it, in the fill of [kind] at [size]. A press scales it (`pressable`), never a ripple; [haptic] only for Play and
- * My List. Over a picture use [ButtonKind.Over], which carries its own dark.
+ * after it, in the fill of [kind] at [size]. A press scales it (`pressable`), never a ripple; [haptic] only for Play
+ * and My List. Over a picture use [ButtonKind.Over], which carries its own dark.
  */
 @Composable
 public fun PillButton(
@@ -80,6 +80,12 @@ public fun CircleButton(
             .pillFill(kind.fill(colors), kind.line(colors)),
         contentAlignment = Alignment.Center,
     ) {
-        VelvetIcon(icon, contentDescription = null, modifier = Modifier.size(glyph), active = active, tint = kind.ink(colors))
+        VelvetIcon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(glyph),
+            active = active,
+            tint = kind.ink(colors),
+        )
     }
 }

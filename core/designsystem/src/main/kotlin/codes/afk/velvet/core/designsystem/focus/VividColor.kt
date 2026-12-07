@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.designsystem.focus
 
 import codes.afk.velvet.core.designsystem.theme.ColorMath
+import codes.afk.velvet.core.designsystem.theme.Rgb
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -23,6 +24,7 @@ internal object VividColor {
     /** Where the search for a readable lightness starts: never a pale tint, whatever the picture's mean. */
     private const val START_LIGHTNESS = 0.5f
     private const val LIGHTNESS_STEP = 0.01f
+    private const val ALPHA_SHIFT = 24
     private const val HALF_OPAQUE = 128
     private const val HALF = 0.5f
     private const val DEGREES = 360f
@@ -30,22 +32,16 @@ internal object VividColor {
 
     /** The tint of [pixels] (ARGB, any order), as `0xRRGGBB`; null when nothing in it is vivid. */
     fun of(pixels: IntArray): Int? {
-        val weight = FloatArray(BUCKETS)
-        val sums = FloatArray(BUCKETS * 3)
+        val votes = Votes()
         for (argb in pixels) {
-            if (argb ushr 24 < HALF_OPAQUE) continue
             val hsl = Hsl.of(argb)
-            if (hsl.lightness !in MIN_LIGHTNESS..MAX_LIGHTNESS || hsl.saturation <= MIN_SATURATION) continue
-            val bucket = (hsl.hue / DEGREES * BUCKETS).toInt().coerceIn(0, BUCKETS - 1)
-            weight[bucket] += hsl.saturation
-            sums[bucket * 3] += ColorMath.red(argb) * hsl.saturation
-            sums[bucket * 3 + 1] += ColorMath.green(argb) * hsl.saturation
-            sums[bucket * 3 + 2] += ColorMath.blue(argb) * hsl.saturation
+            val counts =
+                argb ushr ALPHA_SHIFT >= HALF_OPAQUE &&
+                    hsl.lightness in MIN_LIGHTNESS..MAX_LIGHTNESS &&
+                    hsl.saturation > MIN_SATURATION
+            if (counts) votes.add((hsl.hue / DEGREES * BUCKETS).toInt().coerceIn(0, BUCKETS - 1), argb, hsl.saturation)
         }
-        val best = weight.indices.maxBy { weight[it] }
-        if (weight[best] <= 0f) return null
-        fun mean(channel: Int) = (sums[best * 3 + channel] / weight[best] + HALF).toInt().coerceIn(0, 255)
-        return readableUnderWhite(Hsl.of(ColorMath.rgb(mean(0), mean(1), mean(2))))
+        return votes.winner()?.let { readableUnderWhite(Hsl.of(it)) }
     }
 
     private fun readableUnderWhite(mean: Hsl): Int {
@@ -53,24 +49,50 @@ internal object VividColor {
         var lightness = min(mean.lightness, START_LIGHTNESS)
         var color = Hsl.rgb(mean.hue, saturation, lightness)
         while (ColorMath.contrast(WHITE, color) < ColorMath.AA && lightness > 0f) {
-            lightness -= LIGHTNESS_STEP
-            color = Hsl.rgb(mean.hue, saturation, max(lightness, 0f))
+            lightness = max(lightness - LIGHTNESS_STEP, 0f)
+            color = Hsl.rgb(mean.hue, saturation, lightness)
         }
         return color
+    }
+
+    /** Each bucket's weight and its weighted sums of red, green and blue. */
+    private class Votes {
+        private val weight = FloatArray(BUCKETS)
+        private val red = FloatArray(BUCKETS)
+        private val green = FloatArray(BUCKETS)
+        private val blue = FloatArray(BUCKETS)
+
+        fun add(bucket: Int, rgb: Int, saturation: Float) {
+            weight[bucket] += saturation
+            red[bucket] += Rgb.red(rgb) * saturation
+            green[bucket] += Rgb.green(rgb) * saturation
+            blue[bucket] += Rgb.blue(rgb) * saturation
+        }
+
+        /** The heaviest bucket's mean colour; null when no pixel voted. */
+        fun winner(): Int? {
+            val best = weight.indices.maxBy { weight[it] }
+            val total = weight[best]
+            if (total <= 0f) return null
+            fun mean(sums: FloatArray) = (sums[best] / total + HALF).toInt().coerceIn(0, Rgb.MAX.toInt())
+            return Rgb.of(mean(red), mean(green), mean(blue))
+        }
     }
 }
 
 /** A colour as hue (degrees), saturation and lightness (0 to 1), CSS's HSL. */
 internal class Hsl(val hue: Float, val saturation: Float, val lightness: Float) {
     companion object {
-        private const val CHANNEL = 255f
         private const val SEXTANT = 60f
         private const val SEXTANTS = 6f
+        private const val GREEN_SEXTANT = 2f
+        private const val BLUE_SEXTANT = 4f
+        private const val HALF = 0.5f
 
         fun of(rgb: Int): Hsl {
-            val r = ColorMath.red(rgb) / CHANNEL
-            val g = ColorMath.green(rgb) / CHANNEL
-            val b = ColorMath.blue(rgb) / CHANNEL
+            val r = Rgb.red(rgb) / Rgb.MAX.toFloat()
+            val g = Rgb.green(rgb) / Rgb.MAX.toFloat()
+            val b = Rgb.blue(rgb) / Rgb.MAX.toFloat()
             val high = max(r, max(g, b))
             val low = min(r, min(g, b))
             val lightness = (high + low) / 2f
@@ -80,8 +102,8 @@ internal class Hsl(val hue: Float, val saturation: Float, val lightness: Float) 
             val sextant =
                 when (high) {
                     r -> ((g - b) / chroma).mod(SEXTANTS)
-                    g -> (b - r) / chroma + 2f
-                    else -> (r - g) / chroma + 4f
+                    g -> (b - r) / chroma + GREEN_SEXTANT
+                    else -> (r - g) / chroma + BLUE_SEXTANT
                 }
             return Hsl(sextant * SEXTANT, saturation.coerceIn(0f, 1f), lightness)
         }
@@ -90,18 +112,25 @@ internal class Hsl(val hue: Float, val saturation: Float, val lightness: Float) 
             val chroma = (1f - abs(2f * lightness - 1f)) * saturation
             val sextant = (hue / SEXTANT).mod(SEXTANTS)
             val second = chroma * (1f - abs(sextant.mod(2f) - 1f))
-            val (r, g, b) =
-                when (sextant.toInt()) {
-                    0 -> Triple(chroma, second, 0f)
-                    1 -> Triple(second, chroma, 0f)
-                    2 -> Triple(0f, chroma, second)
-                    3 -> Triple(0f, second, chroma)
-                    4 -> Triple(second, 0f, chroma)
-                    else -> Triple(chroma, 0f, second)
-                }
             val m = lightness - chroma / 2f
-            fun channel(v: Float) = ((v + m) * CHANNEL + 0.5f).toInt().coerceIn(0, 255)
-            return ColorMath.rgb(channel(r), channel(g), channel(b))
+            fun channel(v: Float) = ((v + m) * Rgb.MAX.toFloat() + HALF).toInt().coerceIn(0, Rgb.MAX.toInt())
+            val levels = intArrayOf(channel(chroma), channel(second), channel(0f))
+            val order = Order[sextant.toInt().coerceIn(0, Order.size - 1)]
+            return Rgb.of(levels[order[0]], levels[order[1]], levels[order[2]])
         }
+
+        /**
+         * Round the wheel, sextant by sextant: which level (0 the strongest, 1 the second, 2 the weakest) red, green
+         * and blue each take.
+         */
+        private val Order =
+            arrayOf(
+                intArrayOf(0, 1, 2),
+                intArrayOf(1, 0, 2),
+                intArrayOf(2, 0, 1),
+                intArrayOf(2, 1, 0),
+                intArrayOf(1, 2, 0),
+                intArrayOf(0, 2, 1),
+            )
     }
 }

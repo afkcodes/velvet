@@ -17,15 +17,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import codes.afk.velvet.core.designsystem.focus.FocusLook
 import codes.afk.velvet.core.designsystem.focus.TvFocusProgress
@@ -36,13 +33,9 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlinx.collections.immutable.ImmutableList
 
-/** Hanji's two segmented controls (`.hj-seg`): [height] tall, [inset] around the segments, [padding] beside each word. */
-public enum class SegmentsSize(internal val height: Dp, internal val inset: Dp, internal val padding: Dp) {
-    Regular(height = 40.dp, inset = 4.dp, padding = 14.dp),
-    Small(height = 32.dp, inset = 3.dp, padding = 11.dp),
-}
-
-/** The chosen segment's fill travels on Hanji's snappy spring, settled (damping 28, stiffness 380: no overshoot here). */
+/**
+ * The chosen segment's fill travels on Hanji's snappy spring, settled (damping 28, stiffness 380: no overshoot here).
+ */
 private const val TRAVEL_DAMPING = 1f
 private const val TRAVEL_STIFFNESS = 380f
 
@@ -74,8 +67,8 @@ public fun SegmentedChoice(
 
 /**
  * The same on TV: each segment takes D-pad focus (Left and Right move along, OK chooses with [onChoose]). Focus is the
- * one TV treatment with no picture to take a colour from: the segment grows a little and takes the accent's ring, on the
- * lighter surface unless it is the chosen one, whose tint stays.
+ * one TV treatment with no picture to take a colour from: the segment grows a little and takes the accent's ring, on
+ * the lighter surface unless it is the chosen one, whose tint stays.
  */
 @Composable
 public fun TvSegmentedChoice(
@@ -132,7 +125,7 @@ private fun Segments(
     count: Int,
     chosen: Int,
     size: SegmentsSize,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     segment: @Composable (Int) -> Unit,
 ) {
     val colors = VelvetTheme.colors
@@ -141,23 +134,19 @@ private fun Segments(
     Layout(
         content = { repeat(count) { segment(it) } },
         modifier =
-            modifier.drawBehind {
-                val corner = CornerRadius(this.size.height / 2f)
-                drawRoundRect(colors.surface, cornerRadius = corner)
-                val half = HAIRLINE.toPx() / 2f
-                drawRoundRect(
-                    colors.line,
-                    topLeft = Offset(half, half),
-                    size = Size(this.size.width - 2 * half, this.size.height - 2 * half),
-                    cornerRadius = CornerRadius(corner.x - half),
-                    style = Stroke(HAIRLINE.toPx()),
-                )
+            // The capsule's shapes are made once; as the fill travels, only drawing happens.
+            modifier.pillFill(colors.surface, colors.line).drawBehind {
                 val inset = size.inset.toPx()
                 val left = track.left()
                 val width = track.width()
                 if (width > 0f) {
                     val height = this.size.height - 2 * inset
-                    drawRoundRect(colors.accentSoft, Offset(left, inset), Size(width, height), CornerRadius(height / 2f))
+                    drawRoundRect(
+                        colors.accentSoft,
+                        Offset(left, inset),
+                        Size(width, height),
+                        CornerRadius(height / 2f),
+                    )
                 }
             },
     ) { measurables, constraints ->
@@ -176,7 +165,9 @@ private fun Segments(
     }
 }
 
-/** Where each segment stands (noted as they are laid out) and where the fill is on its way to: [at], a segment index. */
+/**
+ * Where each segment stands (noted as they are laid out) and where the fill is on its way to: [at], a segment index.
+ */
 @Stable
 private class SegmentTrack(count: Int, chosen: Int) {
     val at = Animatable(chosen.toFloat())

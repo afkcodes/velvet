@@ -167,26 +167,30 @@ private class TvFocusNode(
         val shown = progress.value.coerceIn(0f, 1f)
         val tint = look.tint?.color?.takeIf { it.isSpecified }
         val corner = look.corner?.toPx() ?: (size.minDimension / 2f)
-        val cornerDp = look.corner ?: (size.minDimension / 2f).toDp()
-        if (shown > 0f) {
-            if (tint != null) with(TintGlow) { drawShadow(shown * TINT_GLOW_ALPHA, cornerDp, color = tint) }
-            else with(PlainShadow) { drawShadow(shown * PLAIN_SHADOW_ALPHA, cornerDp) }
-        }
+        if (shown > 0f) drawGlow(tint, corner, shown)
         val fill = lerp(look.rest, tint ?: look.plain, shown)
         if (fill.alpha > 0f) drawRoundRect(fill, cornerRadius = CornerRadius(corner))
-        if (look.restLine.alpha > 0f && shown < 1f) drawHairline(look.restLine, corner, 1f - shown)
+        if (shown < 1f) drawHairline(look.restLine, corner, 1f - shown)
         if (shown > 0f) drawRing(look.ring, corner, shown)
         drawContent()
     }
 
+    /** On the title's colour, a glow of it; with none, a soft shadow. */
+    private fun ContentDrawScope.drawGlow(tint: Color?, corner: Float, shown: Float) {
+        val cornerDp = corner.toDp()
+        if (tint != null) with(TintGlow) { drawShadow(shown * TINT_GLOW_ALPHA, cornerDp, color = tint) }
+        else with(PlainShadow) { drawShadow(shown * PLAIN_SHADOW_ALPHA, cornerDp) }
+    }
+
     private fun ContentDrawScope.drawHairline(color: Color, corner: Float, alpha: Float) {
+        if (color.alpha <= 0f) return
         val half = Hairline.toPx() / 2f
         drawRoundRect(
             color,
             topLeft = Offset(half, half),
             size = Size(size.width - 2 * half, size.height - 2 * half),
             cornerRadius = CornerRadius((corner - half).coerceAtLeast(0f)),
-            style = Stroke(Hairline.toPx()),
+            style = strokes().hairline,
             alpha = alpha,
         )
     }
@@ -198,8 +202,19 @@ private class TvFocusNode(
             topLeft = Offset(-half, -half),
             size = Size(size.width + 2 * half, size.height + 2 * half),
             cornerRadius = CornerRadius(corner + half),
-            style = Stroke(Ring.toPx()),
+            style = strokes().ring,
             alpha = alpha,
         )
     }
+
+    /** The two strokes, made once for the screen's density: nothing is allocated while focus animates. */
+    private fun ContentDrawScope.strokes(): Strokes =
+        made?.takeIf { it.density == density }
+            ?: Strokes(density, Stroke(Ring.toPx()), Stroke(Hairline.toPx())).also {
+                made = it
+            }
+
+    private var made: Strokes? = null
+
+    private class Strokes(val density: Float, val ring: Stroke, val hairline: Stroke)
 }

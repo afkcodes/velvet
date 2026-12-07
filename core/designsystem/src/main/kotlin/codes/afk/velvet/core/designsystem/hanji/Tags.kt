@@ -50,7 +50,13 @@ public fun QualityTag(text: String, modifier: Modifier = Modifier, ink: Color = 
         },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(words, Modifier.padding(horizontal = TagPadding), style = VelvetTheme.type.tag, color = { ink }, maxLines = 1)
+        BasicText(
+            words,
+            Modifier.padding(horizontal = TagPadding),
+            style = VelvetTheme.type.tag,
+            color = { ink },
+            maxLines = 1,
+        )
     }
 }
 
@@ -86,10 +92,13 @@ public fun StatusPill(
     val colors = VelvetTheme.colors
     val ink = status.ink(colors)
     Row(
-        modifier.height(StatusHeight).pillFill(status.fill(colors), Color.Transparent).padding(
-            start = if (icon != null) StatusStart else StatusEnd,
-            end = StatusEnd,
-        ),
+        modifier
+            .height(StatusHeight)
+            .pillFill(status.fill(colors), Color.Transparent)
+            .padding(
+                start = if (icon != null) StatusStart else StatusEnd,
+                end = StatusEnd,
+            ),
         horizontalArrangement = Arrangement.spacedBy(StatusGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

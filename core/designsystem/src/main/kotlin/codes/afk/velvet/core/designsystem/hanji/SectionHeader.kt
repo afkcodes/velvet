@@ -23,8 +23,8 @@ private val ChevronGap = 2.dp
 private val Chevron = 16.dp
 
 /**
- * A section's head (`.vv-sec`): its [title] (19/24 semibold), an optional [count] in DM Mono after it, dim ("4"), and on
- * the phone an optional [action] at the far end in the accent's words with a chevron ("See all"), which [onAction]
+ * A section's head (`.vv-sec`): its [title] (19/24 semibold), an optional [count] in DM Mono after it, dim ("4"), and
+ * on the phone an optional [action] at the far end in the accent's words with a chevron ("See all"), which [onAction]
  * answers. The title and the count share a baseline. On TV a section has no action: its rows are reached with the
  * D-pad.
  */
@@ -38,8 +38,12 @@ public fun SectionHeader(
 ) {
     val colors = VelvetTheme.colors
     val type = VelvetTheme.type
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(SideGap), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f, fill = false)) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(SideGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f)) {
             BasicText(
                 title,
                 Modifier.alignByBaseline().weight(1f, fill = false),

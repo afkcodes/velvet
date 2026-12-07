@@ -39,9 +39,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The one card focus (ADR 0020), measured on what the screen shows: the focused card grows to 1.08, its art takes a
- * 3 dp ring in the viewer's accent, and nothing else dims. Focus moves with D-pad key events. The cards are flat grey,
- * so a card's edges and brightness are easy to find.
+ * The one card focus (ADR 0020), measured on what the screen shows: the focused card grows to 1.08, its art takes a 3
+ * dp ring in the viewer's accent, and nothing else dims. Focus moves with D-pad key events. The cards are flat grey, so
+ * a card's edges and brightness are easy to find.
  */
 @OptIn(ExperimentalTestApi::class)
 class CardFocusTest : TvScreenshotTest() {
@@ -200,7 +200,8 @@ class CardFocusTest : TvScreenshotTest() {
         assertEquals(message, expected, actual, tolerance)
 
     private fun assertClose(message: String, expected: Color, actual: Color) {
-        val distance = maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
+        val distance =
+            maxOf(abs(expected.red - actual.red), abs(expected.green - actual.green), abs(expected.blue - actual.blue))
         assertTrue("$message: expected $expected, was $actual", distance < COLOR_SLACK)
     }
 

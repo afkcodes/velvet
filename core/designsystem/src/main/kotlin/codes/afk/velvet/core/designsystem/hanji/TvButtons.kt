@@ -38,8 +38,8 @@ private const val FOCUSED_VALUE_ALPHA = 0.82f
 
 /**
  * A pill button on TV (Hanji's `.hj-btn`, 44 dp, ADR 0020): [text] with an optional [icon] before it and a [value]
- * after it ("S1 · E4"), in the fill of [kind]. Focus is the one TV treatment: it grows to 1.06 and takes a 2 dp ring
- * in the accent, and it fills with the colour of the title whose page it is on (`ProvideTitleTint`), its words white,
+ * after it ("S1 · E4"), in the fill of [kind]. Focus is the one TV treatment: it grows to 1.06 and takes a 2 dp ring in
+ * the accent, and it fills with the colour of the title whose page it is on (`ProvideTitleTint`), its words white,
  * under a soft glow of that colour. Where there is no title, or its colour is not known yet, it takes the lighter
  * surface under its ring instead (the ink button keeps its own fill). Click and [onLongClick] come from tv-material.
  * Moving focus recomposes nothing: the fill, ring, growth and words' ink are read while drawing.
@@ -84,7 +84,7 @@ public fun TvPillButton(
 /**
  * A circle button on TV with only an [icon], [diameter] across (44 by default; the player's Pause is 52, the top bar's
  * 40) with a [glyph] glyph, in the fill of [kind]; [contentDescription] says what it does. Its focus is
- * [TvPillButton]'s. The glyph is the solid one when [active] (a title on My List); [onLongClick] is a held OK's.
+ *     [TvPillButton]'s. The glyph is the solid one when [active] (a title on My List); [onLongClick] is a held OK's.
  */
 @Composable
 public fun TvCircleButton(
@@ -126,7 +126,9 @@ public fun TvCircleButton(
     }
 }
 
-/** A button's focus: from its own fill to the title's colour, or to the lighter surface (the ink button keeps its own). */
+/**
+ * A button's focus: from its own fill to the title's colour, or to the lighter surface (the ink button keeps its own).
+ */
 private fun buttonLook(kind: ButtonKind, colors: VelvetColorScheme, tint: TitleTint?): FocusLook =
     FocusLook(
         rest = kind.fill(colors),
@@ -140,7 +142,12 @@ private fun buttonLook(kind: ButtonKind, colors: VelvetColorScheme, tint: TitleT
  * A TV button's inks: [rest] at rest, white on the title's colour once focused. Each is read while drawing, from the
  * focus [progress] and whether the title's colour is known, so nothing recomposes.
  */
-private class ButtonInks(kind: ButtonKind, colors: VelvetColorScheme, private val tint: TitleTint?, progress: TvFocusProgress) {
+private class ButtonInks(
+    kind: ButtonKind,
+    colors: VelvetColorScheme,
+    private val tint: TitleTint?,
+    progress: TvFocusProgress,
+) {
     val rest: Color = kind.ink(colors)
     val focused: Color = if (tint == null) rest else Color.White
     private val restValue = if (kind == ButtonKind.Over) rest else rest.copy(alpha = VALUE_ALPHA)

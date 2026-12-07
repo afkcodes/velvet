@@ -2,8 +2,8 @@ package codes.afk.velvet.core.designsystem.theme
 
 /**
  * The ground Velvet is drawn on (ADR 0020), chosen in Settings: Hanji's three papers. [Ink], pure black, is the
- * default; [Charcoal] a soft black for a lit room; [Paper] a warm white for the day. Pictures, the TV hero and the player
- * stay dark on every paper ([StageTheme]).
+ * default; [Charcoal] a soft black for a lit room; [Paper] a warm white for the day. Pictures, the TV hero and the
+ * player stay dark on every paper ([StageTheme]).
  */
 public enum class Paper(internal val isDark: Boolean) {
     Ink(isDark = true),
@@ -83,39 +83,39 @@ internal fun paperColors(paper: Paper): PaperColors =
         Paper.Ink ->
             PaperColors(
                 bg = INK_BG,
-                bgSoft = ColorMath.blend(INK_BG, WHITE, 0.03),
-                surface = ColorMath.blend(INK_BG, WHITE, 0.05),
-                surface2 = ColorMath.blend(INK_BG, WHITE, 0.08),
+                bgSoft = ColorMath.blend(INK_BG, WHITE, amount = 0.03),
+                surface = ColorMath.blend(INK_BG, WHITE, amount = 0.05),
+                surface2 = ColorMath.blend(INK_BG, WHITE, amount = 0.08),
                 lineInk = WHITE,
                 lineAlpha = 0.08f,
                 fg = INK_FG,
-                fgDim = ColorMath.blend(INK_BG, INK_FG, 0.72),
-                fgMute = ColorMath.blend(INK_BG, INK_FG, 0.45),
+                fgDim = ColorMath.blend(INK_BG, INK_FG, amount = 0.72),
+                fgMute = ColorMath.blend(INK_BG, INK_FG, amount = 0.45),
             )
         Paper.Charcoal ->
             PaperColors(
                 bg = CHARCOAL_BG,
-                bgSoft = ColorMath.blend(CHARCOAL_BG, WHITE, 0.04),
-                surface = ColorMath.blend(CHARCOAL_BG, WHITE, 0.07),
-                surface2 = ColorMath.blend(CHARCOAL_BG, WHITE, 0.11),
+                bgSoft = ColorMath.blend(CHARCOAL_BG, WHITE, amount = 0.04),
+                surface = ColorMath.blend(CHARCOAL_BG, WHITE, amount = 0.07),
+                surface2 = ColorMath.blend(CHARCOAL_BG, WHITE, amount = 0.11),
                 lineInk = WHITE,
                 lineAlpha = 0.1f,
                 fg = CHARCOAL_FG,
-                fgDim = ColorMath.blend(CHARCOAL_BG, CHARCOAL_FG, 0.74),
-                fgMute = ColorMath.blend(CHARCOAL_BG, CHARCOAL_FG, 0.48),
+                fgDim = ColorMath.blend(CHARCOAL_BG, CHARCOAL_FG, amount = 0.74),
+                fgMute = ColorMath.blend(CHARCOAL_BG, CHARCOAL_FG, amount = 0.48),
             )
         Paper.Paper ->
             PaperColors(
                 bg = PAPER_BG,
-                bgSoft = ColorMath.blend(PAPER_BG, WHITE, 0.45),
-                surface = ColorMath.blend(PAPER_BG, WHITE, 0.75),
+                bgSoft = ColorMath.blend(PAPER_BG, WHITE, amount = 0.45),
+                surface = ColorMath.blend(PAPER_BG, WHITE, amount = 0.75),
                 surface2 = WHITE,
                 lineInk = BLACK,
                 lineAlpha = 0.1f,
                 fg = PAPER_FG,
-                fgDim = ColorMath.blend(PAPER_BG, PAPER_FG, 0.68),
+                fgDim = ColorMath.blend(PAPER_BG, PAPER_FG, amount = 0.68),
                 // .50, not .42: Hanji's contrast linter's first catch (3.30:1 against a 3:1 floor).
-                fgMute = ColorMath.blend(PAPER_BG, PAPER_FG, 0.5),
+                fgMute = ColorMath.blend(PAPER_BG, PAPER_FG, amount = 0.5),
             )
     }
 

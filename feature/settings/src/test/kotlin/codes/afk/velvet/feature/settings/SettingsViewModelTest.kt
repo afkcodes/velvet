@@ -339,7 +339,10 @@ class SettingsViewModelTest {
 
     @Test
     fun `the licences list every family, the fonts and the glyphs`() {
-        assertTrue(Licences.any { it.library.contains("DM Sans") && it.licence.contains("Open Font") })
+        // The fonts Velvet ships (Figtree for words, DM Mono for data), and not DM Sans, which it no longer does.
+        assertTrue(Licences.any { it.library.contains("Figtree") && it.licence.contains("Open Font") })
+        assertTrue(Licences.any { it.library.contains("DM Mono") && it.licence.contains("Open Font") })
+        assertTrue("DM Sans is no longer shipped", Licences.none { it.library.contains("DM Sans") })
         assertTrue(Licences.any { it.library.startsWith("FFmpeg") && it.licence == "LGPL-2.1-or-later" })
         assertTrue(Licences.any { it.library.startsWith("libdovi") && it.licence == "MIT" })
         assertTrue(

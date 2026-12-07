@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import codes.afk.velvet.core.designsystem.focus.CARD_FOCUS_SCALE
 import codes.afk.velvet.core.designsystem.focus.CARD_PIVOT_Y
-import codes.afk.velvet.core.designsystem.focus.CardLightReach
 import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.focus.CardLightReach
 import codes.afk.velvet.core.designsystem.focus.CardPlace
 import codes.afk.velvet.core.designsystem.focus.LocalCardPlace
 import codes.afk.velvet.core.designsystem.focus.RowFocus

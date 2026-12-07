@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -37,7 +37,10 @@ public enum class ButtonKind {
     /** Everything else on the page: the ink at 8 %. */
     Secondary,
 
-    /** A control over a picture or the film (`.hj-btn.over`): it carries its own dark, the scrim at 60 %, and a hairline. */
+    /**
+     * A control over a picture or the film (`.hj-btn.over`): it carries its own dark, the scrim at 60 %, and a
+     * hairline.
+     */
     Over,
 }
 
@@ -56,6 +59,14 @@ public enum class ButtonSize(
 
     /** 52 tall (`.hj-btn.lg`): the phone's Play. */
     Large(height = 52.dp, padding = 26.dp, gap = 8.dp, glyph = 22.dp),
+}
+
+/**
+ * Hanji's two segmented controls (`.hj-seg`): [height] tall, [inset] around the segments, [padding] beside each word.
+ */
+public enum class SegmentsSize(internal val height: Dp, internal val inset: Dp, internal val padding: Dp) {
+    Regular(height = 40.dp, inset = 4.dp, padding = 14.dp),
+    Small(height = 32.dp, inset = 3.dp, padding = 11.dp),
 }
 
 /** A button's fill at rest. */
@@ -94,29 +105,31 @@ private val OverValueWeight = FontWeight(400)
 internal const val VALUE_ALPHA = 0.72f
 
 /** A pill's fill and, over a picture, its hairline, drawn behind it with nothing allocated. */
-internal fun Modifier.pillFill(fill: Color, line: Color): Modifier = drawBehind {
+internal fun Modifier.pillFill(fill: Color, line: Color): Modifier = drawWithCache {
     val corner = CornerRadius(size.height / 2f)
-    drawRoundRect(fill, cornerRadius = corner)
-    if (line.alpha > 0f) {
-        val half = HAIRLINE.toPx() / 2f
-        drawRoundRect(
-            line,
-            topLeft = Offset(half, half),
-            size = Size(size.width - 2 * half, size.height - 2 * half),
-            cornerRadius = CornerRadius(corner.x - half),
-            style = Stroke(HAIRLINE.toPx()),
-        )
+    val half = HAIRLINE.toPx() / 2f
+    val stroke = Stroke(HAIRLINE.toPx())
+    onDrawBehind {
+        drawRoundRect(fill, cornerRadius = corner)
+        if (line.alpha > 0f) {
+            drawRoundRect(
+                line,
+                topLeft = Offset(half, half),
+                size = Size(size.width - 2 * half, size.height - 2 * half),
+                cornerRadius = CornerRadius(corner.x - half),
+                style = stroke,
+            )
+        }
     }
 }
 
 internal val HAIRLINE = 1.dp
 
 /**
- * What is inside a pill button: an optional [icon], the [text] and an optional [value] after it ("S1 · E4",
- * "English"), in [ink] and, for the value, [valueInk]. The inks are read while drawing, so a TV button's words change
- * colour with its focus without composing again. [glyph] is the icon's ink: a TV button whose ink changes with focus
- * passes the focused ink in [focusedGlyph] and its [focus] so the two glyphs cross-fade, drawn at an alpha with no
- * layer.
+ * What is inside a pill button: an optional [icon], the [text] and an optional [value] after it ("S1 · E4", "English"),
+ * in [ink] and, for the value, [valueInk]. The inks are read while drawing, so a TV button's words change colour with
+ * its focus without composing again. [glyph] is the icon's ink: a TV button whose ink changes with focus passes the
+ * focused ink in [focusedGlyph] and its [focus] so the two glyphs cross-fade, drawn at an alpha with no layer.
  */
 @Composable
 internal fun PillContent(

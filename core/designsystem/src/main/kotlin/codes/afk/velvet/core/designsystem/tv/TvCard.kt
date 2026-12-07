@@ -39,10 +39,10 @@ public val CardKind.tvWidth: Dp
         }
 
 /**
- * The base focusable card on TV: [artwork] in a rounded card of a [kind] (2:3 poster or 16:9), with [content] drawn over
- * it (progress, a badge) and an optional [label] below. Focus, click and [onLongClick] come from tv-material; focus
- * looks as ADR 0020 has it, the one treatment for every card: the card grows to 1.08, its art takes a 3 dp ring in the
- * accent, and its own picture glows behind it (the Projector light). Nothing on the screen dims.
+ * The base focusable card on TV: [artwork] in a rounded card of a [kind] (2:3 poster or 16:9), with [content] drawn
+ * over it (progress, a badge) and an optional [label] below. Focus, click and [onLongClick] come from tv-material;
+ * focus looks as ADR 0020 has it, the one treatment for every card: the card grows to 1.08, its art takes a 3 dp ring
+ * in the accent, and its own picture glows behind it (the Projector light). Nothing on the screen dims.
  *
  * Inside a `TvCardRow` the card knows its place in the row, which glides to it; the caller says nothing about it. Rows
  * leave room enough for the light around their cards. [contentDescription] is what a screen reader says. [artwork] in

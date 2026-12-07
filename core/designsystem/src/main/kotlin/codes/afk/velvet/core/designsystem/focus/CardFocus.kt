@@ -134,8 +134,8 @@ internal class CardFocus(
 }
 
 /**
- * The focus of one card at [slot], remembered: its light reads [artwork] (or [halo], for art in graphics memory) and its
- * ring the theme's accent, both inside draw lambdas, so a new picture or a new accent redraws and never recomposes.
+ * The focus of one card at [slot], remembered: its light reads [artwork] (or [halo], for art in graphics memory) and
+ * its ring the theme's accent, both inside draw lambdas, so a new picture or a new accent redraws and never recomposes.
  */
 @Composable
 internal fun rememberCardFocus(

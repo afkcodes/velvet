@@ -38,8 +38,8 @@ private const val THUMB_SHADOW_ALPHA = 0.4f
 
 /**
  * The player's seek bar (Hanji's Scrubber as `.vv-scrub` draws it, ADR 0020): a 4 dp track cut by 3 dp gaps where
- * [chapters] start (fractions of the length, 0 to 1, in order), what is [buffered] in a lighter grey, the [position]
- * in the accent, and a 14 dp accent thumb at its end. It has no keyline: soft shadows under it keep it seen over a white
+ * [chapters] start (fractions of the length, 0 to 1, in order), what is [buffered] in a lighter grey, the [position] in
+ * the accent, and a 14 dp accent thumb at its end. It has no keyline: soft shadows under it keep it seen over a white
  * frame. [position] and [buffered] (0 to 1) are read while drawing, so playback recomposes nothing; the thumb and the
  * shadows are drawn beyond its 4 dp, so leave them room. Draw it in a `StageTheme`: the player is a stage.
  */
@@ -95,10 +95,11 @@ private class SeekGeometry(chapters: List<Float>, private val width: Float, heig
 
     init {
         val cuts = chapters.filter { it > 0f && it < 1f }
-        starts = FloatArray(cuts.size + 2).also { all ->
-            cuts.forEachIndexed { i, cut -> all[i + 1] = cut }
-            all[cuts.size + 1] = 1f
-        }
+        starts =
+            FloatArray(cuts.size + 2).also { all ->
+                cuts.forEachIndexed { i, cut -> all[i + 1] = cut }
+                all[cuts.size + 1] = 1f
+            }
         val usable = width - gap * cuts.size
         bounds = FloatArray(starts.size) { i -> usable * starts[i] + gap * i.coerceAtMost(cuts.size) }
         val round = CornerRadius(height / 2f)

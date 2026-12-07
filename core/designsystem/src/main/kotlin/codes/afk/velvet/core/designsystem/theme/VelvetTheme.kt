@@ -7,9 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * The entry point of Velvet's design system: provides the type of [formFactor] and the colours of [paper] and
- * [accent] (ADR 0020), which the viewer chooses in Settings and the app root reads once and passes here. Changing
- * either restyles everything under it at once: the scheme is one object, made once per paper and accent.
+ * The entry point of Velvet's design system: provides the type of [formFactor] and the colours of [paper] and [accent]
+ * (ADR 0020), which the viewer chooses in Settings and the app root reads once and passes here. Changing either
+ * restyles everything under it at once: the scheme is one object, made once per paper and accent.
  *
  * Wrap each app root once. A screen may wrap itself again for its form factor: the paper and the accent then default to
  * the ones around it, so they are never lost. Constant tokens ([VelvetShapes], [VelvetRadius], [VelvetSpacing],

@@ -68,13 +68,13 @@ public fun PaperChoiceCard(
         title,
         detail,
         chosen,
-        PreviewLayout.Phone,
+        PaperPreview.Phone,
+        picture,
+        tiles,
         modifier
             .pressable(onClick = onChoose, scale = PressScale.TILE, role = Role.RadioButton)
             .semantics { selected = chosen }
             .drawBehind { drawRoundRect(colors.surface2, cornerRadius = CornerRadius(VelvetRadius.md.toPx())) },
-        picture,
-        tiles,
     )
 }
 
@@ -101,7 +101,7 @@ public fun TvPaperChoiceCard(
         progress = progress,
         modifier = modifier.semantics { selected = chosen },
     ) {
-        PaperChoiceContent(paper, title, detail, chosen, PreviewLayout.Tv, Modifier, picture, tiles)
+        PaperChoiceContent(paper, title, detail, chosen, PaperPreview.Tv, picture, tiles)
     }
 }
 
@@ -122,10 +122,10 @@ private fun PaperChoiceContent(
     title: String,
     detail: String,
     chosen: Boolean,
-    layout: PreviewLayout,
-    modifier: Modifier,
+    layout: PaperPreview,
     picture: Painter?,
-    tiles: List<Painter>,
+    tiles: ImmutableList<Painter>,
+    modifier: Modifier = Modifier,
 ) {
     val colors = VelvetTheme.colors
     val type = VelvetTheme.type

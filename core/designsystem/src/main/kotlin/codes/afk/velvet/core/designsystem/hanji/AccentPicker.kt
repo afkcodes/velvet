@@ -91,11 +91,13 @@ public fun TvAccentPicker(
 }
 
 @Composable
-private fun AccentGrid(modifier: Modifier, option: @Composable (Accent) -> Unit) {
+private fun AccentGrid(modifier: Modifier = Modifier, option: @Composable (Accent) -> Unit) {
     Column(modifier) {
         Accent.entries.chunked(PER_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
-                row.forEach { accent -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { option(accent) } }
+                row.forEach { accent ->
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { option(accent) }
+                }
             }
         }
     }
@@ -115,13 +117,22 @@ private fun AccentOption(accent: Accent, label: String, chosen: Boolean, padding
                 drawCircle(swatch)
                 if (chosen) {
                     val ring = ChosenRing.toPx()
-                    drawCircle(colors.fg, radius = size.minDimension / 2f + ChosenRingOut.toPx() + ring / 2f, style = Stroke(ring))
+                    drawCircle(
+                        colors.fg,
+                        radius = size.minDimension / 2f + ChosenRingOut.toPx() + ring / 2f,
+                        style = Stroke(ring),
+                    )
                 }
             }
         )
-        BasicText(label, style = VelvetTheme.type.label, color = { if (chosen) colors.fg else colors.fgDim }, maxLines = 1)
+        BasicText(
+            label,
+            style = VelvetTheme.type.label,
+            color = { if (chosen) colors.fg else colors.fgDim },
+            maxLines = 1,
+        )
     }
 }
 
 /** An accent's swatch: its stop on a dark or the light paper. */
-private fun Accent.swatch(dark: Boolean): Color = Color(stop(dark) or (0xFF shl 24))
+private fun Accent.swatch(dark: Boolean): Color = Color(stop(dark)).copy(alpha = 1f)

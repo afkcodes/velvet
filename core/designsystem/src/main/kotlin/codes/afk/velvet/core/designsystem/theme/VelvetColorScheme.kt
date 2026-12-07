@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.Color
  * the few Velvet adds over pictures (`vv.css`). Read it with `VelvetTheme.colors`; never write a colour in a feature.
  *
  * A scheme is made once per paper and accent ([of]) and kept, so changing either swaps one object and nothing is
- * computed while drawing. Its words: [fg] on [bg] is the ink, [fgDim] secondary words (4.5:1 on every surface), [fgMute]
- * what may be quieter still (3:1: glyphs, disabled). The accent marks only the TV focus ring, what is chosen
+ * computed while drawing. Its words: [fg] on [bg] is the ink, [fgDim] secondary words (4.5:1 on every surface),
+ * [fgMute] what may be quieter still (3:1: glyphs, disabled). The accent marks only the TV focus ring, what is chosen
  * ([accentSoft] fill, [accentText] label) and progress ([accent]); status keeps its own colours with every accent.
  */
 @Immutable
@@ -100,8 +100,8 @@ public class VelvetColorScheme private constructor(internal val paper: Paper, in
     public val dot: Color = onScrim.copy(alpha = 0.34f)
 
     /**
-     * Where TV focus has no picture to take a colour from (Settings, menus), the lighter surface under its ring: the ink
-     * at 12 % in [surface2], opaque.
+     * Where TV focus has no picture to take a colour from (Settings, menus), the lighter surface under its ring: the
+     * ink at 12 % in [surface2], opaque.
      */
     public val focusSurface: Color = opaque(ColorMath.blend(own.surface2, own.fg, FOCUS_SURFACE_INK))
 

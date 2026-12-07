@@ -37,8 +37,8 @@ import codes.afk.velvet.core.testing.TvScreenshotTest
 
 /**
  * A screen with one row of flat grey cards and a button under it, and the D-pad moves to drive it. Cards are
- * `card:<i>`, each holds a white `marker:<i>` at its top centre (so a test can follow where the card is while it moves),
- * and the button is `button`.
+ * `card:<i>`, each holds a white `marker:<i>` at its top centre (so a test can follow where the card is while it
+ * moves), and the button is `button`.
  */
 @OptIn(ExperimentalTestApi::class)
 abstract class RowHarness : TvScreenshotTest() {

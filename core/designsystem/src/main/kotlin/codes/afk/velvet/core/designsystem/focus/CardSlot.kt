@@ -16,5 +16,4 @@ public enum class CardKind(public val aspectRatio: Float) {
  * Where a card is: its place in a row (so the row can follow the focused card) and whether it has focus. `TvCard` makes
  * one for every card; nothing else needs to.
  */
-@Stable
-public class CardSlot internal constructor(internal val place: CardPlace?, internal val focused: State<Boolean>)
+@Stable public class CardSlot internal constructor(internal val place: CardPlace?, internal val focused: State<Boolean>)

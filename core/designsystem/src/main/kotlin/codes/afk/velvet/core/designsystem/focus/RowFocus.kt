@@ -47,8 +47,8 @@ internal class RowScroller(private val state: LazyListState, private val extent:
 
 /**
  * Where focus is in one row. Each press of a D-pad key glides the row from where it is to where the focused card is
- * pinned, on one curve, so the scroll can neither overshoot nor reverse; a press during a glide starts the next one from
- * where the row is. Focus leaving the row leaves it where it is.
+ * pinned, on one curve, so the scroll can neither overshoot nor reverse; a press during a glide starts the next one
+ * from where the row is. Focus leaving the row leaves it where it is.
  */
 @Stable
 internal class RowFocus(private val scroller: RowScroller) {
