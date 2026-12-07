@@ -1,7 +1,6 @@
 package codes.afk.velvet.feature.search.ui.phone
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,18 +12,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.SectionHeader
-import codes.afk.velvet.core.designsystem.component.SectionHeadingLine
+import codes.afk.velvet.core.designsystem.hanji.SectionHeader
 import codes.afk.velvet.core.designsystem.phone.ArtTile
 import codes.afk.velvet.core.designsystem.phone.ArtTileHeight
-import codes.afk.velvet.core.designsystem.theme.mockHeight
 import codes.afk.velvet.core.ui.rememberArtwork
 import codes.afk.velvet.feature.search.BrowseTile
 import codes.afk.velvet.feature.search.R
 import codes.afk.velvet.feature.search.SearchActions
 import kotlinx.collections.immutable.ImmutableList
 
-// `.sec`: 32 dp above the heading; `.tiles`: 14 dp under it, two columns 16 dp in and 12 dp apart each way.
+// A section 32 dp under what is above it; the tiles 14 dp under its heading, two columns 12 dp apart each way.
 private val SectionTop = 32.dp
 private val TilesTop = 14.dp
 private val TileGap = 12.dp
@@ -34,18 +31,16 @@ private const val COLUMNS = 2
 private val TileWidth = 176.dp
 
 /**
- * "Browse", `search.html`'s `.sec` and `.tiles`: a genre's tile, two a line, on the backdrop of the first title its
- * catalog lists in it. A tap opens that catalog on the genre. At most eight, so a plain grid, not a lazy one.
+ * "Browse": a genre's tile, two a line, on the backdrop of the first title its catalog lists in it. A tap opens that
+ * catalog on the genre. At most eight, so a plain grid, not a lazy one.
  */
 @Composable
 internal fun BrowseGenres(tiles: ImmutableList<BrowseTile>, actions: SearchActions, modifier: Modifier = Modifier) {
     Column(modifier.testTag("search:browse")) {
-        Box(Modifier.mockHeight(SectionTop + SectionHeadingLine + TilesTop)) {
-            SectionHeader(
-                stringResource(R.string.search_browse),
-                Modifier.padding(start = Gutter, end = Gutter, top = SectionTop),
-            )
-        }
+        SectionHeader(
+            stringResource(R.string.search_browse),
+            Modifier.padding(start = Gutter, end = Gutter, top = SectionTop, bottom = TilesTop),
+        )
         Column(
             Modifier.padding(start = Gutter, end = Gutter),
             verticalArrangement = Arrangement.spacedBy(TileGap),
