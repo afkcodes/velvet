@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import codes.afk.velvet.core.model.Resolution
 import codes.afk.velvet.core.ui.FileSize
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 // A list of sources (a title's page, the player), as the screens draw it. Nothing here can carry a link or anything of
 // an add-on's address: the releases themselves stay in the ViewModel that made this.
@@ -68,6 +69,12 @@ public data class SourceRowUi(
     val stall: SourceStall? = null,
     /** Set when it opened a clip in place of the video: said in place of its [status], the rest of it dimmed. */
     val clip: SourceClip? = null,
+    /**
+     * Said only of the release Play picks, for the title page's line: what it is in words ("2160p", "Dolby Vision",
+     * "Atmos") and how it was made ("REMUX"), where its name says.
+     */
+    val pickLine: ImmutableList<String> = persistentListOf(),
+    val made: String? = null,
 ) {
     val isPick: Boolean
         get() = card == SourceCard.PlayPicks
@@ -101,10 +108,10 @@ public enum class SourceCard {
 
 /** Whether a release can start at once. */
 public enum class SourceStatus {
-    /** "Ready to play": a service already has the file. */
+    /** "Ready": a service already has the file. */
     Ready,
 
-    /** "Not cached, starts slower": a service must fetch the file first. */
+    /** "Downloads first": a service must fetch the file first. */
     NotCached,
 
     /** Nothing says. */

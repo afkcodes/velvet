@@ -2,6 +2,7 @@ package codes.afk.velvet.core.ui.sources
 
 import codes.afk.velvet.core.addons.AddonResponses
 import codes.afk.velvet.core.addons.Release
+import codes.afk.velvet.core.addons.releaseSourceOf
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.Resolution
@@ -9,9 +10,11 @@ import codes.afk.velvet.core.model.key
 import codes.afk.velvet.core.ui.fileSizeOf
 import codes.afk.velvet.core.ui.label
 import codes.afk.velvet.core.ui.releaseBadges
+import codes.afk.velvet.core.ui.releaseLine
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** A release's row key: the add-on's key (a hash, never its address) and its place in the add-on's answer. */
@@ -123,6 +126,7 @@ private fun rowOf(release: Release, key: String, marks: SourceMarks): SourceRowU
             else -> null
         }
     val service = release.availability.service?.takeIf { status == SourceStatus.Ready }?.let(::serviceName)
+    val picked = card == SourceCard.PlayPicks
     return SourceRowUi(
         key = if (card == SourceCard.PlayingNow) PLAYING_KEY else key,
         badges = releaseBadges(release.quality),
@@ -133,6 +137,9 @@ private fun rowOf(release: Release, key: String, marks: SourceMarks): SourceRowU
         card = card,
         stall = stallOf(release.bitrateBps, marks.speedBps),
         clip = marks.clipOf(release),
+        // The title page says these of what Play picks alone: one release's name read, not every row's.
+        pickLine = if (picked) releaseLine(release.quality) else persistentListOf(),
+        made = if (picked) releaseSourceOf(release.name)?.label else null,
     )
 }
 

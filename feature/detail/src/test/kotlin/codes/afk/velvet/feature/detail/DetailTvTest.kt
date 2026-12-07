@@ -56,7 +56,9 @@ class DetailTvTest : TvScreenshotTest() {
     private fun show(state: DetailUiState = DetailSamples.series, openSources: Boolean = false) {
         compose.setContent {
             backOwner = LocalContext.current as OnBackPressedDispatcherOwner
-            VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions, openSources = openSources) }
+            VelvetTheme(FormFactor.Tv) {
+                DetailTvScreen(state, actions, openSources = openSources, baker = BakedHere, tint = SeriesTint)
+            }
         }
         settle()
     }
@@ -139,7 +141,9 @@ class DetailTvTest : TvScreenshotTest() {
         var state by mutableStateOf<DetailUiState>(DetailSamples.series.copy(sources = looking))
         compose.setContent {
             backOwner = LocalContext.current as OnBackPressedDispatcherOwner
-            VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions, openSources = true) }
+            VelvetTheme(FormFactor.Tv) {
+                DetailTvScreen(state, actions, openSources = true, baker = BakedHere, tint = SeriesTint)
+            }
         }
         settle()
         compose.onNodeWithTag("sources:searching").assertIsFocused()
@@ -169,13 +173,13 @@ class DetailTvTest : TvScreenshotTest() {
         show()
         press(Key.DirectionDown)
         // The seasons first, then the stills.
-        compose.onNodeWithTag("segment:1").assertIsFocused()
+        compose.onNodeWithTag("segment:0").assertIsFocused()
         press(Key.DirectionDown)
         press(Key.DirectionRight)
         press(Key.DirectionRight)
         episode("Who Is Calling?").assertIsFocused()
         press(Key.DirectionUp)
-        compose.onNodeWithTag("segment:1").assertIsFocused()
+        compose.onNodeWithTag("segment:0").assertIsFocused()
         press(Key.DirectionDown)
         episode("Who Is Calling?").assertIsFocused()
         press(Key.DirectionCenter)
@@ -199,7 +203,7 @@ class DetailTvTest : TvScreenshotTest() {
         }
         compose.setContent {
             backOwner = LocalContext.current as OnBackPressedDispatcherOwner
-            VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions) }
+            VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions, baker = BakedHere, tint = SeriesTint) }
         }
         settle()
     }

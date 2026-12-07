@@ -112,6 +112,16 @@ class SourcesMappingTest {
     }
 
     @Test
+    fun `what Play picks says what it is in a line and how it was made, and no other row does`() {
+        val rows = found(everything).rows
+        val pick = rows.first()
+
+        assertEquals(listOf("2160p", "Dolby Vision", "Atmos"), pick.pickLine)
+        assertEquals("REMUX", pick.made)
+        assertTrue(rows.drop(1).all { it.pickLine.isEmpty() && it.made == null })
+    }
+
+    @Test
     fun `the Search API names the service of a ready release, and a release nothing describes says its add-on`() {
         val link = "https://cdn.example.net/fake/plain.mkv"
         val plain = release("AIOStreams", url = link)

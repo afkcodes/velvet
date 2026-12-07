@@ -197,7 +197,7 @@ private fun SegmentWords(
     modifier: Modifier = Modifier,
     readOut: Boolean = true,
 ) {
-    val countRest = SheetInk.quiet
+    val countRest = SheetInk.segmentCountRest
     val countChosen = SheetInk.segmentCountChosen
     Row(
         modifier.padding(horizontal = SegmentSizes.Side),

@@ -140,15 +140,16 @@ class SheetSideTest : ScreenshotTest() {
     }
 
     @Test
-    fun `it stands at the window's end its whole height, 360 dp wide, the dim over all of the window`() {
+    fun `it floats 8 dp in from the window's end, top and foot, 360 dp wide, the dim over all of the window`() {
         open()
 
         val window = window()
         val panel = panel()
-        assertEquals(window.right.value, panel.right.value, .5f)
+        val inset = SheetDims.Inset.value
+        assertEquals(window.right.value - inset, panel.right.value, .5f)
         assertEquals(SheetWidth.Side.value, (panel.right - panel.left).value, .5f)
-        assertEquals(SheetDims.PaddingTop.value, (panel.top - window.top).value, .5f)
-        assertEquals(window.bottom.value, panel.bottom.value, .5f)
+        assertEquals(inset + SheetDims.PaddingTop.value, (panel.top - window.top).value, .5f)
+        assertEquals(window.bottom.value - inset, panel.bottom.value, .5f)
         assertEquals(window, compose.onNodeWithTag("sheet:scrim").getBoundsInRoot())
     }
 
@@ -156,14 +157,14 @@ class SheetSideTest : ScreenshotTest() {
     fun `its words keep clear of a camera cutout at its end, as wide as ever`() {
         open(insets = cutout(Insets.of(0, 0, CUTOUT_PX, 0)))
         val cutout = CUTOUT_PX / DENSITY
-        assertEquals(window().right.value - cutout, panel().right.value, .5f)
+        assertEquals(window().right.value - cutout - SheetDims.Inset.value, panel().right.value, .5f)
         assertEquals(SheetWidth.Side.value, (panel().right - panel().left).value, .5f)
     }
 
     @Test
     fun `a camera cutout at the other side, the phone turned the other way, moves nothing`() {
         open(insets = cutout(Insets.of(CUTOUT_PX, 0, 0, 0)))
-        assertEquals(window().right.value, panel().right.value, .5f)
+        assertEquals(window().right.value - SheetDims.Inset.value, panel().right.value, .5f)
     }
 
     @Test
@@ -175,7 +176,7 @@ class SheetSideTest : ScreenshotTest() {
                 .build()
         open(insets = insets)
         val bar = BAR_PX / DENSITY
-        assertEquals(bar + SheetDims.PaddingTop.value, (panel().top - window().top).value, .5f)
+        assertEquals(bar + SheetDims.Inset.value + SheetDims.PaddingTop.value, (panel().top - window().top).value, .5f)
 
         compose.onNodeWithTag("foot").performScrollTo()
         val last = compose.onNodeWithTag("sheet:action:Choose another release").getBoundsInRoot()
@@ -219,7 +220,7 @@ class SheetSideTest : ScreenshotTest() {
     @Test
     fun `laid out right to left it stands at the left, and a pull leftwards puts it away`() {
         open(direction = LayoutDirection.Rtl)
-        assertEquals(window().left.value, panel().left.value, .5f)
+        assertEquals(window().left.value + SheetDims.Inset.value, panel().left.value, .5f)
 
         compose.onNodeWithTag("sheet").performTouchInput { swipeLeft(startX = right - 10f, endX = right - 500f) }
         compose.waitForIdle()

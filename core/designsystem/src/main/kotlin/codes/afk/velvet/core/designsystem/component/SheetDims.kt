@@ -1,11 +1,8 @@
 package codes.afk.velvet.core.designsystem.component
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.frost.GlassStyle
-import codes.afk.velvet.core.designsystem.motion.Poses
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 
 /** How wide a sheet stands where it is not as wide as the window. */
 public object SheetWidth {
@@ -21,33 +18,33 @@ public object SheetWidth {
 }
 
 /**
- * The sheet's numbers, from the mock's `.sheet`, `.sheet2`, `.shd`, `.acts3` and `.pick`, and Uta's drag thresholds.
+ * The sheet's numbers: Hanji's Sheet as the phone mocks draw it (`.pu-sheet`, `.grab`, `.sh-title`, ADR 0020), and
+ * Uta's drag thresholds, which stand.
  */
 internal object SheetDims {
-    val Radius: Dp = 28.dp
+    /** It floats this far in from the window's sides and foot; a panel at the side, from its top, end and foot. */
+    val Inset: Dp = 8.dp
+
+    /** Its corners: Hanji's large radius, all four, as it floats. */
+    val Radius: Dp = VelvetRadius.lg
     val PaddingTop: Dp = 8.dp
+
+    /** `.grab`: 36 by 4, the ink at 30 %, 14 over what the sheet shows. */
     val GrabWidth: Dp = 36.dp
-    val GrabHeight: Dp = 5.dp
+    val GrabHeight: Dp = 4.dp
+    const val GRAB_INK: Float = .3f
 
-    /** The tallest a sheet stands: the mock's sources sheet on the POCO... */
-    val MaxHeight: Dp = 652.dp
-
-    /** ...and never more than this share of the window. */
+    /** A sheet is as tall as what is on it, and never more than this share of the window (the mock's 686 of 915). */
     const val MOST_OF_WINDOW: Float = .75f
 
-    /** Under the actions, over the system's navigation: the mock's 34 is its 24 dp home bar and 10 more. */
+    /** Under the last row, over the system's navigation: the mock's 34 is its 24 dp home bar and 10 more. */
     val FootGap: Dp = 10.dp
 
-    /** `.scrim`: the page under a sheet. */
-    val Dim: Color = Color(0xFF050506)
-    const val DIM: Float = .5f
-
     /**
-     * The film under the player's sheet or panel ([GlassStyle.SheetOverFilm]): set back as Uta sets back a page under a
-     * push ([Poses.PUSH_DIM]), and no further. The controls step away while it is up, so nothing else on the film needs
-     * the dim to stand apart from the sheet, and the sheet's glass keeps its words' contrast with its own tint.
+     * The scrim under a sheet or a panel (`.pu-dim`): black at 55 %, over the pages and over the film alike. The
+     * sheet's surface is opaque, so nothing under it needs to be dimmed more or less for its words.
      */
-    const val FILM_DIM: Float = Poses.PUSH_DIM
+    const val DIM: Float = .55f
 
     /** How long the sheet takes no touch after it shows something: a little over its rise, which is at rest by then. */
     const val SETTLE_MILLIS: Long = 300L
@@ -61,46 +58,41 @@ internal object SheetDims {
     /** Pulled upward it follows at this share of the finger. */
     const val UPWARD_RUBBER: Float = .2f
 
-    // `.act`: the actions straight on the sheet's glass (the owner took away the card that grouped them, 2026-11-28),
-    // their words as far in as the sheet's title, a hairline between rows from where the words start to as far from
-    // the other side.
+    // The actions straight on the sheet (Hanji's List rows), their words as far in as the sheet's title, a hairline
+    // between rows from where the words start to as far from the other side.
     val GroupTop: Dp = 2.dp
     val RowHeight: Dp = 52.dp
     val RowSide: Dp = 20.dp
     val RowGap: Dp = 14.dp
     val RowIcon: Dp = 21.dp
     val RowRuleStart: Dp = RowSide + RowIcon + RowGap
-    val RowRule: Color = VelvetColors.rule
 
-    // `.shd`: the head, a picture and its name.
+    // A head with a picture: the picture and its name, a line and a progress bar under it.
     val HeadPaddingTop: Dp = 14.dp
     val HeadPaddingSide: Dp = 20.dp
     val HeadGap: Dp = 14.dp
     val HeadPoster: Pair<Dp, Dp> = 54.dp to 80.dp
     val HeadStill: Pair<Dp, Dp> = 96.dp to 54.dp
-    val HeadArtRadius: Dp = 6.dp
-    val HeadArtRim: Color = Color.White.copy(alpha = .12f)
     val HeadLineGap: Dp = 3.dp
     val HeadBarGap: Dp = 8.dp
     val HeadBarWidth: Dp = 120.dp
-    val HeadBarHeight: Dp = 3.dp
-    val HeadBarTrack: Color = Color(0xFFF5F3EE).copy(alpha = .26f)
 
-    // `.sheet2 h3` and `.sub`: a setting's name, 14 under the grab and 20 in, and what it does under it.
+    // `.sh-title` and `.sh-sub`: the sheet's name 14 under the grab and 20 in, what it shows 3 under it, and 14 to what
+    // follows (`.sh-seg`'s margin).
     val TitleTop: Dp = 14.dp
     val TitleSide: Dp = 20.dp
-    val TitleGap: Dp = 4.dp
-    val TitleFoot: Dp = 12.dp
+    val TitleGap: Dp = 3.dp
+    val TitleFoot: Dp = 14.dp
 
-    // The way back of a sheet shown in another's place: a 36 dp circle (the heading's close button), its 20 dp glyph
-    // over the rows' glyphs, and the title then as far in as the rows' words.
+    // The way back of a sheet shown in another's place: a 36 dp circle, its 20 dp glyph over the rows' glyphs, and the
+    // title then as far in as the rows' words.
     val BackSize: Dp = 36.dp
     val BackGlyph: Dp = 20.dp
     val BackStart: Dp = RowSide + RowIcon / 2 - BackSize / 2
     val BackTitleGap: Dp = RowRuleStart - BackStart - BackSize
 
-    // `.pick`: a choice, at least 62 tall, its words as far in as the actions' and 12 from the tick; a hairline over it
-    // from where its words start.
+    // A choice, at least 62 tall, its words as far in as the actions' and 12 from the tick; a hairline over it from
+    // where its words start.
     val PickMinHeight: Dp = 62.dp
     val PickPaddingVertical: Dp = 10.dp
     val PickGap: Dp = 12.dp
@@ -108,9 +100,8 @@ internal object SheetDims {
     val PickMarkGap = 8.dp
     val PickTick: Dp = 22.dp
 
-    // `.pick b em`: the "Default" tag, 18 tall, 6 in, radius 9, 8 after the name, on the chrome at 12 %.
+    // A word beside a choice's name ("Default"): 18 tall, 6 in, fully round, 8 after the name.
     val TagHeight: Dp = 18.dp
     val TagPadding: Dp = 6.dp
     val TagGap: Dp = 8.dp
-    val TagFill: Color = Color(0xFFF3EEE5).copy(alpha = .12f)
 }

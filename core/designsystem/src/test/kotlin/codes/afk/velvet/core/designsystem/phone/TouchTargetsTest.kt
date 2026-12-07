@@ -18,10 +18,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.LocalSheet
 import codes.afk.velvet.core.designsystem.component.SectionHeader
+import codes.afk.velvet.core.designsystem.component.SheetBack
 import codes.afk.velvet.core.designsystem.component.SheetContent
-import codes.afk.velvet.core.designsystem.component.SheetHeading
 import codes.afk.velvet.core.designsystem.component.SheetHost
 import codes.afk.velvet.core.designsystem.component.SheetState
+import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -153,24 +154,26 @@ class TouchTargetsTest : PocoScreenshotTest() {
     }
 
     @Test
-    fun aSheetsCloseCircleDrawn36AnswersIn48OnEverySide() {
+    fun aSheetsWayBackCircleDrawn36AnswersIn48OnEverySide() {
         show {}
         for (edge in Edge.entries) {
             compose.runOnIdle {
+                val back = SheetBack("Back") { sheet.dismiss() }
                 sheet.show(
                     SheetContent(
-                        head = { SheetHeading("Sources", "Close") },
+                        head = { SheetTitle("Sources", back = back) },
                         body = { Box(Modifier.height(200.dp)) },
                         tag = "t",
+                        back = back,
                     )
                 )
             }
             compose.mainClock.advanceTimeBy(SETTLED_MS)
             compose.waitForIdle()
-            compose.tapJustInsideTheTarget(node("sheet:close"), edge)
+            compose.tapJustInsideTheTarget(node("sheet:back"), edge)
             compose.mainClock.advanceTimeBy(SETTLED_MS)
             compose.waitForIdle()
-            assertFalse("the close circle answered a tap past its $edge", sheet.isShowing("t"))
+            assertFalse("the way back answered a tap past its $edge", sheet.isShowing("t"))
         }
     }
 

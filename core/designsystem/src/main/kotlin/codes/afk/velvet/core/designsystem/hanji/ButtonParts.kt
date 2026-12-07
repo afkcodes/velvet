@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
@@ -129,7 +130,8 @@ internal val HAIRLINE = 1.dp
  * What is inside a pill button: an optional [icon], the [text] and an optional [value] after it ("S1 · E4", "English"),
  * in [ink] and, for the value, [valueInk]. The inks are read while drawing, so a TV button's words change colour with
  * its focus without composing again. [glyph] is the icon's ink: a TV button whose ink changes with focus passes the
- * focused ink in [focusedGlyph] and its [focus] so the two glyphs cross-fade, drawn at an alpha with no layer.
+ * focused ink in [focusedGlyph] and its [focus] so the two glyphs cross-fade, drawn at an alpha with no layer. While
+ * [busy] (Play looking for a release) the spinner turns in the glyph's place, so the pill keeps its size.
  */
 @Composable
 internal fun PillContent(
@@ -143,13 +145,15 @@ internal fun PillContent(
     valueInk: ColorProducer = ink,
     overPicture: Boolean = false,
     glyph: GlyphInk? = null,
+    busy: Boolean = false,
 ) {
     Row(
         modifier.padding(horizontal = size.padding),
         horizontalArrangement = Arrangement.spacedBy(size.gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null && glyph != null) Glyph(icon, size.glyph, glyph)
+        if (busy && glyph != null) Spinner(size = size.glyph, color = glyph.rest)
+        else if (icon != null && glyph != null) Glyph(icon, size.glyph, glyph)
         BasicText(text, style = style, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (value != null) {
             val valueStyle =

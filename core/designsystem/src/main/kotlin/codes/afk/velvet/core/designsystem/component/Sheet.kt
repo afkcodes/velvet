@@ -26,6 +26,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -33,7 +34,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.min
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -93,23 +93,24 @@ public class SheetContent(
 
 /** Where the sheet stands. */
 public enum class SheetPlacement {
-    /** Rising from the window's foot, as wide as the window (Uta's sheet). */
+    /** Rising from the window's foot, 8 dp in from its sides and foot (Hanji's Sheet). */
     Bottom,
 
     /**
-     * A panel at the window's end, its whole height and [SheetWidth.Side] wide, coming in from that edge: the player's
-     * menus in landscape, so the film beside it stays where it is (the owner, 2026-11-28; ADR 0015).
+     * A panel at the window's end, its whole height less 8 dp at each end and [SheetWidth.Side] wide, coming in from
+     * that edge: the player's menus in landscape, so the film beside it stays where it is (the owner, 2026-11-28; ADR
+     * 0015).
      */
     Side,
 }
 
 /**
- * The one sheet in the app, and how anything under it asks for it (Uta's sheet). The app hosts one [SheetHost] above
- * the pages and the tab bar, so every sheet is the same sheet over the same dim; a screen asks with [show] from a
- * click, through [LocalSheet], and never composes a sheet of its own.
+ * The one sheet in the app, and how anything under it asks for it. The app hosts one [SheetHost] above the pages and
+ * the tab bar, so every sheet is the same sheet over the same dim; a screen asks with [show] from a click, through
+ * [LocalSheet], and never composes a sheet of its own.
  *
- * Its [glass] is the sheet's, or [GlassStyle.SheetOverFilm] for the player's over the film, which dims the film less
- * ([SheetDims.FILM_DIM]) and has the words on it take the quiet ink its lighter frost needs ([SheetInk]).
+ * Its [glass] said which frost it was before Hanji (ADR 0020), which has none: every sheet is the paper's surface over
+ * the same dim, the player's over its film too. It changes nothing now, and goes once the player no longer passes it.
  */
 @Stable
 public class SheetState internal constructor(internal val glass: GlassStyle = GlassStyle.Sheet) {
@@ -132,22 +133,24 @@ public class SheetState internal constructor(internal val glass: GlassStyle = Gl
     /** What [showOver] put [content] in place of: it comes back when [content] goes. */
     private var under: SheetContent? = null
 
-    /** The panel at the side's whole width and the part of it past the screen's edge, in pixels; 0 without one. */
+    /**
+     * How much of the window's end the panel at the side takes at rest, in pixels, from its far edge to the window's
+     * end (its inset and the system's bars on that side included); 0 without one.
+     */
     internal var sideWidthPx: Float by mutableFloatStateOf(0f)
-    internal var sidePastEdgePx: Float by mutableFloatStateOf(0f)
 
     /**
      * How much of the window's end the panel at the side ([SheetPlacement.Side]) stands over now, in pixels: none while
-     * it is away or the sheet rises from the foot, its width on the screen at rest, and between as it slides. Read it
-     * while laying out or drawing (the player's subtitles keep to the film beside it): it changes every frame the panel
-     * moves, and follows its edge exactly.
+     * it is away or the sheet rises from the foot, its extent from the window's end at rest, and between as it slides.
+     * Read it while laying out or drawing (the player's subtitles keep to the film beside it): it changes every frame
+     * the panel moves, and follows its edge exactly.
      */
     public val endCoverPx: Float
-        get() = (progress.value.coerceIn(0f, 1f) * sideWidthPx - sidePastEdgePx).coerceAtLeast(0f)
+        get() = progress.value.coerceIn(0f, 1f) * sideWidthPx
 
     /** How much of the window's end the panel at the side stands over at rest, in pixels: 0 while there is none. */
     public val endCoverAtRestPx: Float
-        get() = (sideWidthPx - sidePastEdgePx).coerceAtLeast(0f)
+        get() = sideWidthPx
 
     /** Raises the sheet with [content], over whatever sheet was up. */
     public fun show(content: SheetContent) {
@@ -229,7 +232,9 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
 }
 
 /**
- * The dim and the sheet, over everything, while one is up (Uta's sheet, the mock's `.sheet`).
+ * The dim and the sheet, over everything, while one is up: Hanji's Sheet (`.pu-sheet`, ADR 0020), the paper's
+ * `surface2` with a hairline, 8 dp in from the window's sides and foot, its corners Hanji's large radius, a grab at its
+ * top, over black at 55 %. No glass: nothing under it is read, so the pages and the film under it draw as they would.
  *
  * It comes up on [Feels.Sheet] from just below the screen and goes down on [Feels.SheetClose]; nothing recomposes as it
  * moves, its place is read in a layer's block. **Dragged down** it follows the finger; let go past
@@ -240,14 +245,14 @@ public val LocalSheet: androidx.compose.runtime.ProvidableCompositionLocal<Sheet
  * while it rises, after what it shows changes, and as it goes down, so a second tap that comes too soon chooses
  * nothing. While the keyboard is up (a field on the sheet) the sheet stands on it.
  *
- * Its glass reads [backdrop], which must not contain the sheet: the pages under it, or the player's copy of the film.
  * At the [SheetPlacement.Side] it is a panel at the window's end instead ([SideSurface]): it comes in from that edge on
  * the same springs, and a pull towards the edge does what a pull down does. The dim always takes the whole window.
+ * [backdrop] was what its frost read; Hanji has none, and it is not read (it goes once no screen passes it).
  */
 @Composable
 public fun SheetHost(
     state: SheetState,
-    backdrop: Backdrop?,
+    @Suppress("UnusedParameter") backdrop: Backdrop?,
     modifier: Modifier = Modifier,
     placement: SheetPlacement = SheetPlacement.Bottom,
 ) {
@@ -273,14 +278,13 @@ public fun SheetHost(
         // What is on the sheet finds it too (a heading's close button), wherever the app put the host.
         CompositionLocalProvider(LocalSheet provides state) {
             if (side) {
-                SideSurface(state, content, backdrop, Modifier.align(Alignment.CenterEnd).then(touch))
+                SideSurface(state, content, Modifier.align(Alignment.CenterEnd).then(touch))
             } else {
                 val window = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
                 SheetSurface(
                     state,
                     content,
-                    backdrop,
-                    tallest = min(SheetDims.MaxHeight, window * SheetDims.MOST_OF_WINDOW),
+                    tallest = window * SheetDims.MOST_OF_WINDOW,
                     modifier = Modifier.align(Alignment.BottomCenter).then(touch),
                 )
             }
@@ -332,16 +336,11 @@ private fun Modifier.sheetTouch(state: SheetState, pull: SheetPull, dragged: Dra
 
 /**
  * Dims what it draws as the sheet's dim does, as far as the sheet has risen ([state], read while drawing): the dim
- * [SheetHost] lays over the page under it, lighter over the player's film. Put it on a backdrop that the sheet's glass
- * reads (the player's copy of its film), so the glass frosts the stage dimmed under it, as the mock's `.sheet` frosts
- * its `.scrim`.
+ * [SheetHost] lays over what is under it, black at 55 % (`.pu-dim`).
  */
-public fun Modifier.sheetDim(state: SheetState): Modifier {
-    val dim = if (state.glass == GlassStyle.SheetOverFilm) SheetDims.FILM_DIM else SheetDims.DIM
-    return drawWithContent {
-        drawContent()
-        drawRect(SheetDims.Dim, alpha = state.progress.value.coerceIn(0f, 1f) * dim)
-    }
+public fun Modifier.sheetDim(state: SheetState): Modifier = drawWithContent {
+    drawContent()
+    drawRect(Color.Black, alpha = state.progress.value.coerceIn(0f, 1f) * SheetDims.DIM)
 }
 
 /**

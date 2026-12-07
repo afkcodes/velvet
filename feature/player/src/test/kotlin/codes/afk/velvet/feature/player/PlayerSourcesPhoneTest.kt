@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -74,7 +75,9 @@ class PlayerSourcesPhoneTest : PhonePlayerTouchTest() {
         show(SourcesSamples.phone)
         compose.onNodeWithTag("sources:list").performScrollToNode(hasTestTag("source:a/5"))
 
-        compose.onNodeWithText("Not cached, starts slower · TorBox").assertIsDisplayed()
+        compose
+            .onNode(hasTestTag("source:a/5") and hasText("Downloads first") and hasText("TorBox"))
+            .assertIsDisplayed()
     }
 
     @Test

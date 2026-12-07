@@ -1,34 +1,31 @@
 package codes.afk.velvet.feature.detail.ui.tv
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.ProgressBar
+import codes.afk.velvet.core.designsystem.hanji.TvCircleButton
+import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
-import codes.afk.velvet.core.designsystem.tv.TvCircleIconButton
 import codes.afk.velvet.core.ui.LogoImage
 import codes.afk.velvet.core.ui.R as UiR
 import codes.afk.velvet.core.ui.sources.SourceBadges
@@ -39,24 +36,31 @@ import codes.afk.velvet.feature.detail.PlayUi
 import codes.afk.velvet.feature.detail.R
 import codes.afk.velvet.feature.detail.TitleAction
 import codes.afk.velvet.feature.detail.TitleUi
+import codes.afk.velvet.feature.detail.ui.TitleFacts
 
-// The TV Title mock's `.tcopy`: 48 in, 52 down, 400 wide; the logo at most 300 by 90, anchored at its bottom left.
-private val CopyTop = 52.dp
-private val CopyWidth = 400.dp
-private val LogoWidth = 300.dp
-private val LogoHeight = 90.dp
-private val Gap = 12.dp
-private val BadgesTop = 10.dp
-private val ActionsTop = 18.dp
-private val ActionGap = 16.dp
-private val LineGap = 6.dp
-private val Star = 14.dp
-private const val OVERVIEW_LINES = 2
-private val ResumeGap = 10.dp
-private val ResumeBar = 70.dp
-private val ResumeBarHeight = 3.dp
+// The TV series mock's `.ts-words`: 48 in, 36 down, 640 wide; the logo 10 under the eyebrow in a 52 dp box, at most 280
+// wide, at its bottom left; the facts 12 under it with the tags 14 after them; the story 10 under, two lines in 440;
+// the buttons 14 under, 12 apart; what Play plays 12 under them, a 120 dp bar 10 before its words.
+private val WordsTop = 36.dp
+private val WordsWidth = 640.dp
+private val LogoTop = 10.dp
+private val LogoWidth = 280.dp
+private val LogoHeight = 52.dp
+private val FactsTop = 12.dp
+private val TagsGap = 14.dp
+private val StoryTop = 10.dp
+private val StoryWidth = 440.dp
+private const val STORY_LINES = 2
+private val ActionsTop = 14.dp
+private val ActionGap = 12.dp
+private val UnderTop = 12.dp
+private val UnderGap = 10.dp
+private val UnderBar = 120.dp
 
-/** The requesters of the hero's buttons: Play takes focus first, Sources and "⋯" get it back from their panels. */
+/** The words over the picture that are quieter (`.on-art .soft`): the words' ink at 80 %. */
+private const val SOFT = .8f
+
+/** The requesters of the page's buttons: Play takes focus first, Sources and "⋯" get it back from their panels. */
 internal class TvTitleFocus {
     val play: FocusRequester = FocusRequester()
     val sources: FocusRequester = FocusRequester()
@@ -67,8 +71,9 @@ internal class TvTitleFocus {
 }
 
 /**
- * The words of a title on TV, at the left over the shade: the kicker, the logo, the rating and facts, the badges, two
- * lines of the story, then Sources, Play, My List and "⋯", and what Play plays under them.
+ * The words of a title on TV over its picture (the TV series mock): the eyebrow, the logo, the rating and facts with
+ * the quality tags, two lines of the story, then Sources (before Play), Play or Resume with the episode it plays, My
+ * List and "⋯", each a control over the picture that carries its own dark; and what Play plays under them.
  */
 @Composable
 internal fun TvTitleCopy(
@@ -79,125 +84,152 @@ internal fun TvTitleCopy(
     onMore: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val type = VelvetTheme.typography
-    Column(modifier.padding(top = CopyTop).width(CopyWidth).testTag("detail:words")) {
-        BasicText(page.title.kicker.uppercase(), style = type.eyebrow)
-        TvLogo(page.title, Modifier.padding(top = Gap))
-        TvByLine(page.title, Modifier.padding(top = Gap))
-        if (page.badges.isNotEmpty()) SourceBadges(page.badges, Modifier.padding(top = BadgesTop))
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
+    val soft = colors.onScrim.copy(alpha = SOFT)
+    Column(modifier.padding(top = WordsTop).width(WordsWidth).testTag("detail:words")) {
+        BasicText(page.title.kicker.uppercase(), style = type.eyebrow, color = { soft }, maxLines = 1)
+        TvLogo(page.title, Modifier.padding(top = LogoTop))
+        Row(Modifier.padding(top = FactsTop), verticalAlignment = Alignment.CenterVertically) {
+            TitleFacts(page.title, ink = soft, star = colors.onScrim)
+            if (page.badges.isNotEmpty()) {
+                Spacer(Modifier.width(TagsGap))
+                SourceBadges(page.badges, ink = colors.onScrim)
+            }
+        }
         page.about.overview?.let {
             BasicText(
                 it,
-                Modifier.padding(top = Gap),
-                style = type.overview,
-                maxLines = OVERVIEW_LINES,
+                Modifier.padding(top = StoryTop).widthIn(max = StoryWidth),
+                style = type.story,
+                color = { soft },
+                maxLines = STORY_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Row(
-            Modifier.padding(top = ActionsTop),
-            horizontalArrangement = Arrangement.spacedBy(ActionGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TvCircleIconButton(
-                VelvetGlyph.Layers,
-                stringResource(UiR.string.sources_title),
-                onSources,
-                Modifier.focusRequester(focus.sources).testTag("btn:sources"),
-            )
-            TvPlayButton(page.play, actions, Modifier.focusRequester(focus.play).testTag("btn:play"))
-            TvCircleIconButton(
-                if (page.onMyList) VelvetGlyph.Check else VelvetGlyph.Plus,
-                stringResource(if (page.onMyList) R.string.detail_remove_from_list else R.string.detail_add_to_list),
-                { actions.onAction(TitleAction.ToggleMyList) },
-                Modifier.testTag("btn:list"),
-            )
-            onMore?.let {
-                TvCircleIconButton(
-                    VelvetGlyph.More,
-                    stringResource(R.string.detail_more_actions),
-                    it,
-                    Modifier.focusRequester(focus.more).testTag("btn:more"),
-                )
-            }
-        }
-        page.play?.let { TvUnderPlay(it, Modifier.padding(top = Gap)) }
+        TvActions(page, actions, focus, onSources, onMore, Modifier.padding(top = ActionsTop))
+        page.play?.let { TvUnderPlay(it, soft, Modifier.padding(top = UnderTop)) }
     }
 }
 
-/** The title's logo, or its name where it has none or it cannot be loaded. */
+/** `.ts-acts`: Sources, Play, My List and "⋯", 12 apart. */
 @Composable
-private fun TvLogo(title: TitleUi, modifier: Modifier = Modifier) {
-    LogoImage(
-        title.logo,
-        title.logoIsDark == true,
-        title.name,
-        LogoWidth,
-        LogoHeight,
-        name = { BasicText(title.name, style = VelvetTheme.typography.pageTitle, maxLines = 2) },
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun TvByLine(title: TitleUi, modifier: Modifier = Modifier) {
-    val meta = VelvetTheme.typography.heroMeta
+private fun TvActions(
+    page: DetailUiState.Loaded,
+    actions: DetailActions,
+    focus: TvTitleFocus,
+    onSources: () -> Unit,
+    onMore: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier,
-        horizontalArrangement = Arrangement.spacedBy(LineGap),
+        horizontalArrangement = Arrangement.spacedBy(ActionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        title.rating?.let { rating ->
-            VelvetIcon(VelvetGlyph.Star, null, Modifier.size(Star), tint = VelvetColors.fg)
-            BasicText(rating, style = meta.copy(color = VelvetColors.fg, fontWeight = FontWeight.SemiBold))
+        TvCircleButton(
+            VelvetGlyph.Layers,
+            stringResource(UiR.string.sources_title),
+            onSources,
+            Modifier.focusRequester(focus.sources).testTag("btn:sources"),
+        )
+        TvPlayButton(page.play, actions, Modifier.focusRequester(focus.play).testTag("btn:play"))
+        TvCircleButton(
+            if (page.onMyList) VelvetGlyph.Check else VelvetGlyph.Plus,
+            stringResource(if (page.onMyList) R.string.detail_remove_from_list else R.string.detail_add_to_list),
+            { actions.onAction(TitleAction.ToggleMyList) },
+            Modifier.testTag("btn:list"),
+            active = page.onMyList,
+        )
+        onMore?.let {
+            TvCircleButton(
+                VelvetGlyph.More,
+                stringResource(R.string.detail_more_actions),
+                it,
+                Modifier.focusRequester(focus.more).testTag("btn:more"),
+            )
         }
-        val facts = title.facts.joinToString(" · ")
-        if (facts.isNotEmpty()) BasicText(if (title.rating != null) "· $facts" else facts, style = meta, maxLines = 1)
     }
 }
 
-/** Play as its status says: looking (the spinner, then "Still looking…"), nothing to play (asks again), or ready. */
+/** The title's logo in its 52 dp box, or its name where it has none or it cannot be loaded. */
+@Composable
+private fun TvLogo(title: TitleUi, modifier: Modifier = Modifier) {
+    val colors = VelvetTheme.colors
+    Box(modifier.height(LogoHeight), contentAlignment = Alignment.BottomStart) {
+        LogoImage(
+            title.logo,
+            title.logoIsDark == true,
+            title.name,
+            LogoWidth,
+            LogoHeight,
+            name = {
+                BasicText(
+                    title.name,
+                    style = VelvetTheme.type.display,
+                    color = { colors.onScrim },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+        )
+    }
+}
+
+/**
+ * Play as its status says, Hanji's button over the picture: looking (the spinner in the glyph's place, then "Still
+ * looking…"), nothing to play (asks again), or ready, with the episode it plays as its value ("S1 · E4").
+ */
 @Composable
 private fun TvPlayButton(play: PlayUi?, actions: DetailActions, modifier: Modifier = Modifier) {
     val status = play?.status
     when {
         play == null || status == PlayStatus.NothingToPlay ->
-            TvButton(stringResource(R.string.detail_nothing_to_play), actions::onRetry, modifier)
+            TvPillButton(stringResource(R.string.detail_nothing_to_play), actions::onRetry, modifier, ButtonKind.Over)
         status is PlayStatus.Finding ->
-            TvButton(
+            TvPillButton(
                 if (status.slow) stringResource(R.string.detail_still_looking) else play.label,
                 onClick = {},
                 modifier = modifier,
-                style = ButtonStyle.Primary,
+                kind = ButtonKind.Over,
+                icon = VelvetGlyph.Play,
                 busy = true,
             )
-        else -> TvButton(play.label, actions::onPlay, modifier, style = ButtonStyle.Primary, icon = VelvetGlyph.Play)
+        else ->
+            TvPillButton(
+                play.label,
+                actions::onPlay,
+                modifier,
+                kind = ButtonKind.Over,
+                icon = VelvetGlyph.Play,
+                value = play.episode,
+            )
     }
 }
 
-/** How far in and what Play plays; with nothing to play, that no add-on has it (OK on the button asks again). */
+/**
+ * `.ts-resume`: how far in, on the accent's bar over the picture, and what Play plays ("Twice Born · 38 min left");
+ * with nothing to play, that no add-on has it (OK on the button asks again).
+ */
 @Composable
-private fun TvUnderPlay(play: PlayUi, modifier: Modifier = Modifier) {
-    val type = VelvetTheme.typography.resumeLine
+private fun TvUnderPlay(play: PlayUi, soft: Color, modifier: Modifier = Modifier) {
+    val type = VelvetTheme.type.sub
     if (play.status == PlayStatus.NothingToPlay) {
         BasicText(
             "${stringResource(UiR.string.sources_nobody_has_it)} · ${stringResource(UiR.string.sources_try_again)}",
             modifier,
             style = type,
+            color = { soft },
         )
         return
     }
     val line = play.line ?: return
     Row(
         modifier,
-        horizontalArrangement = Arrangement.spacedBy(ResumeGap),
+        horizontalArrangement = Arrangement.spacedBy(UnderGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        play.progress?.let { progress ->
-            Box(Modifier.size(ResumeBar, ResumeBarHeight).clip(VelvetShapes.pill).background(VelvetColors.track)) {
-                Box(Modifier.fillMaxHeight().width(ResumeBar * progress.coerceIn(0f, 1f)).background(VelvetColors.fg))
-            }
-        }
-        BasicText(line, style = type, maxLines = 1)
+        play.progress?.let { progress -> ProgressBar({ progress }, Modifier.width(UnderBar), onPicture = true) }
+        BasicText(line, style = type, color = { soft }, maxLines = 1)
     }
 }

@@ -25,6 +25,17 @@ public enum class DynamicRange {
     Hdr10,
 }
 
+/**
+ * How a release was made, as its name says: a disc's video whole (a remux), a disc re-encoded (a BluRay), or taken from
+ * a streaming service (whole, a WEB-DL, or captured, a WEBRip).
+ */
+public enum class ReleaseSource {
+    Remux,
+    BluRay,
+    WebDl,
+    WebRip,
+}
+
 /** What a release's sound offers beyond stereo: object-based Atmos, then surround by its channel layout. */
 public enum class AudioFormat {
     Atmos,

@@ -18,6 +18,12 @@ import kotlinx.collections.immutable.toImmutableList
 private val DayInYear = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH).withZone(ZoneOffset.UTC)
 private val DayAndYear = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH).withZone(ZoneOffset.UTC)
 
+/** The day an episode came out as a TV episode card says it (the TV series mock's "18 Nov 2024"). */
+private val AiredDay = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneOffset.UTC)
+
+/** "18 Nov 2024", whatever the year. */
+internal fun airedOf(day: Instant): String = AiredDay.format(day)
+
 /** "Jan 17" in the year of [now], "Feb 18, 2022" in another. */
 internal fun dateOf(day: Instant, now: Instant): String {
     val sameYear = day.atZone(ZoneOffset.UTC).year == now.atZone(ZoneOffset.UTC).year
@@ -63,6 +69,7 @@ private fun episodeUiOf(episode: Numbered, progress: WatchProgress?, runtime: St
         title = video.title.trim().takeIf { it.isNotEmpty() && it != video.id } ?: "Episode ${episode.number}",
         still = video.thumbnail,
         meta = listOfNotNull(video.released?.let { dateOf(it, now) }, runtime).joinToString(" · ").ifEmpty { null },
+        aired = video.released?.let(::airedOf),
         overview = video.overview?.trim()?.takeIf { it.isNotEmpty() },
         progress = progressOf(progress),
         isOut = episode.isOut(now),

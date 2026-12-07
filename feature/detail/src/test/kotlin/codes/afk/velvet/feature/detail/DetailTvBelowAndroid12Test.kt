@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.Pixels
 import codes.afk.velvet.core.testing.TvScreenshotTest
@@ -24,12 +24,14 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 /**
- * A title's page on a TV below Android 12 (the Sony Bravia and Fire OS are Android 9 to 11): no blur anywhere, so the
- * shades over the art are all that keeps the words and the buttons readable, and all that blends the art into the page.
+ * A title's page on a TV below Android 12 (the Sony Bravia and Fire OS are Android 9 to 11), the TV series mock's: no
+ * blur anywhere, so the shades baked into the art are all that keeps the words and the buttons readable, and all that
+ * blends the art into the page.
  */
 @Config(sdk = [28])
 class DetailTvBelowAndroid12Test : TvScreenshotTest() {
     private val actions = RecordingDetailActions()
+    private val ink = VelvetColorScheme.Default
 
     @Before
     fun fakeArtwork() {
@@ -37,7 +39,11 @@ class DetailTvBelowAndroid12Test : TvScreenshotTest() {
     }
 
     private fun show(state: DetailUiState) {
-        compose.setContent { VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions) } }
+        compose.setContent {
+            VelvetTheme(FormFactor.Tv) {
+                DetailTvScreen(state, actions, baker = BakedHere, tint = SeriesTint)
+            }
+        }
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         compose.waitForIdle()
     }
@@ -58,17 +64,17 @@ class DetailTvBelowAndroid12Test : TvScreenshotTest() {
         assertTrue("the art's left edge steps by $step", step < EDGE_STEP)
         // At its foot, right of the posters under it, where only the art and the page meet.
         val foot = screen.color(FOOT_X.px(), ART_FOOT.px() - 2)
-        assertTrue("the art's foot is $foot", foot.isNear(VelvetColors.page))
+        assertTrue("the art's foot is $foot", foot.isNear(ink.bg))
     }
 
     @Test
-    fun overAWhitePictureTheWordsHaveTheirShadeToTheirLastColumn() {
+    fun overAWhitePictureTheStoryHasItsShadeToItsLastColumn() {
         show(overWhite)
-        // The words' column ends 448 dp in; its last pixel over the art, above the kicker, is what their quietest line
-        // (the story, the by-line) stands on there.
-        val under = pixels().color((WORDS_RIGHT - 1.dp).px(), ABOVE_THE_WORDS.px())
-        val ratio = contrast(VelvetColors.fg2, under)
-        assertTrue("secondary words over $under are $ratio:1", ratio >= BODY)
+        // The story's lines end 488 dp in (48 in, at most 440 wide); its last pixel there, on its first line, is what
+        // its quietest words stand on.
+        val under = pixels().color((STORY_RIGHT - 1.dp).px(), STORY_LINE.px())
+        val ratio = contrast(ink.onScrim.copy(alpha = SOFT), under)
+        assertTrue("the story's words over $under are $ratio:1", ratio >= BODY)
     }
 
     @Test
@@ -76,7 +82,7 @@ class DetailTvBelowAndroid12Test : TvScreenshotTest() {
         show(overWhite)
         val screen = pixels()
         for (tag in listOf("btn:list", "btn:more")) {
-            val ratio = contrast(VelvetColors.fg, screen.fillOf(tag))
+            val ratio = contrast(ink.onScrim, screen.fillOf(tag))
             assertTrue("$tag's glyph is $ratio:1 on its fill", ratio >= LARGE)
         }
     }
@@ -114,14 +120,18 @@ class DetailTvBelowAndroid12Test : TvScreenshotTest() {
         const val DENSITY = 2f
         const val WHITE_ART = "https://img.example.net/hero-white.jpg"
 
-        // The TV Title mock's art is 760 by 470 at the top right of 960 by 540; its words 48 in, 52 down, 400 wide.
-        val ART_LEFT = 200.dp
-        val ART_FOOT = 470.dp
+        // The TV series mock's art is 740 by 416 at the top right of 960 by 540; the story 48 in, at most 440 wide, its
+        // first line about 166 dp down under the eyebrow, the logo and the facts.
+        val ART_LEFT = 220.dp
+        val ART_FOOT = 416.dp
         val FOOT_X = 900.dp
-        val WORDS_RIGHT = 448.dp
+        val STORY_RIGHT = 488.dp
+        val STORY_LINE = 166.dp
         val ABOVE_THE_WORDS = 30.dp
         val FILL_INSET = 6.dp
 
+        /** The words over the picture that are quieter: the words' ink at 80 % (`.on-art .soft`). */
+        const val SOFT = .8f
         const val EDGE_STEP = .02f
         const val NEAR = .02f
         const val BODY = 4.5f

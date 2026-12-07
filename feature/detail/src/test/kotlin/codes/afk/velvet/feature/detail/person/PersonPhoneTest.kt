@@ -113,7 +113,7 @@ class PersonPhoneTest : PocoScreenshotTest() {
     fun moreOpensTheWholeBiography() {
         show(PersonSamples.loaded)
         compose.onNodeWithTag("btn:read").performClick()
-        compose.onNodeWithText("Less").assertIsDisplayed()
+        compose.onNodeWithText("Less", substring = true).assertIsDisplayed()
     }
 
     @Test

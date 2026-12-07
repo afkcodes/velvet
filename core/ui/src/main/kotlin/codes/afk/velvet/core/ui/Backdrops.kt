@@ -11,6 +11,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
@@ -24,6 +25,7 @@ import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.designsystem.component.Shade
 import codes.afk.velvet.core.designsystem.component.bakeShadedArt
+import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
@@ -143,8 +145,16 @@ public class BackdropBaker(public val context: CoroutineContext) {
     }
 }
 
-/** How a backdrop is baked: where its art is anchored ([alignment], as its `HeroArt`'s) and its [shades]. */
-@Immutable public data class BackdropLook(val alignment: Alignment, val shades: List<Shade>)
+/**
+ * How a backdrop is baked: where its art is anchored ([alignment], as its `HeroArt`'s), its [shades], and the [ground]
+ * they fade it into (the paper's `bg`, or the stage's).
+ */
+@Immutable
+public data class BackdropLook(
+    val alignment: Alignment,
+    val shades: List<Shade>,
+    val ground: Color = VelvetColors.page,
+)
 
 /** A backdrop with its shades baked in ([picture]), or one whose art cannot be had ([picture] null). */
 @Immutable public class BakedBackdrop(public val picture: ImageBitmap?)
@@ -186,7 +196,16 @@ private object BakedBackdrops {
         val art = tracedAsync("art.backdrop.read") { read(context, key) } ?: return BakedBackdrop(null)
         return withContext(baking) {
             traced("art.backdrop.bake") {
-                val baked = bakeShadedArt(art, key.pixels.width, key.pixels.height, key.look.alignment, key.look.shades)
+                val look = key.look
+                val baked =
+                    bakeShadedArt(
+                        art,
+                        key.pixels.width,
+                        key.pixels.height,
+                        look.alignment,
+                        look.shades,
+                        ground = look.ground,
+                    )
                 BakedBackdrop(baked.inGraphicsMemory().asImageBitmap()).also { kept.put(key, it) }
             }
         }

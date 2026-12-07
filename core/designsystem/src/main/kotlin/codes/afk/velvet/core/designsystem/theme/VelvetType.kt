@@ -118,8 +118,26 @@ public class VelvetType private constructor(formFactor: FormFactor) {
     /** A release's size ("9.6 GB"): DM Mono 15/20 medium. */
     public val size: TextStyle = role(MEDIUM, 15f, line = 20f, family = DmMono)
 
+    /** The unit after a release's size (`.size u`): DM Mono 12 medium. */
+    public val sizeUnit: TextStyle = role(MEDIUM, 12f, family = DmMono)
+
     /** A release's file name: DM Mono 12/17, +0.1 dp. */
     public val fileName: TextStyle = role(REGULAR, 12f, line = 17f, tracking = 0.1f, family = DmMono)
+
+    /** What is off about a release ("Not the real episode · 0:30 clip", `.warnline`): 12.5/17 semibold. */
+    public val notice: TextStyle = role(SEMI_BOLD, 12.5f, line = 17f)
+
+    /** What Play picks ("2160p · Dolby Vision · Atmos", `.pt-rel .what`): 15/20 semibold, -0.01 em. */
+    public val release: TextStyle = role(SEMI_BOLD, 15f, line = 20f, spacingEm = -0.01f)
+
+    /** A number that counts beside words (an episode's, the sources found): DM Mono 13/18 medium. */
+    public val number: TextStyle = role(MEDIUM, 13f, line = 18f, family = DmMono)
+
+    /** A fact's name in a title's facts (`.vv-facts dt`, "Director"): 13 medium. */
+    public val factLabel: TextStyle = role(MEDIUM, 13f)
+
+    /** A fact itself (`.vv-facts dd`, "Denis Villeneuve"): 14/19. */
+    public val factValue: TextStyle = role(REGULAR, 14f, line = 19f)
 
     public companion object {
         private val tvType = VelvetType(FormFactor.Tv)

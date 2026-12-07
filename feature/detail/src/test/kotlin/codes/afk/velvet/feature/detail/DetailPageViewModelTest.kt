@@ -118,7 +118,10 @@ class DetailPageViewModelTest : DetailViewModelTestBase() {
             progress.record("tt5:2:3", seriesProgress("tt5:2:3", 18.minutes).title, 18.minutes, 50.minutes)
 
             val resumed = page()
-            assertEquals(PlayUi("tt5:2:3", "Resume", "S2, E3 · 32 min left", 0.36f), resumed.play)
+            assertEquals(
+                PlayUi("tt5:2:3", "Resume", "Episode title 2.3 · 32 min left", 0.36f, episode = "S2 · E3"),
+                resumed.play,
+            )
             assertEquals(2, resumed.episodes?.season)
             assertEquals("S2 · E3 · Episode title 2.3", resumed.sources.subject)
         }

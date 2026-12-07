@@ -30,12 +30,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.component.ButtonStyle
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.core.designsystem.tv.TvButton
 import codes.afk.velvet.core.model.PersonTitle
 import codes.afk.velvet.core.ui.PersonPhoto
 import codes.afk.velvet.core.ui.R as UiR
@@ -68,7 +67,7 @@ private val MessageTop = 12.dp
 @Composable
 internal fun PersonTvScreen(state: PersonUiState, actions: PersonActions, modifier: Modifier = Modifier) {
     VelvetTheme(FormFactor.Tv) {
-        Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:person")) {
+        Box(modifier.fillMaxSize().background(VelvetTheme.colors.bg).testTag("screen:person")) {
             Column(Modifier.fillMaxSize()) {
                 Who(state, Modifier.padding(start = VelvetSpacing.tvEdge, end = VelvetSpacing.tvEdge, top = 24.dp))
                 when (val content = state.content) {
@@ -89,16 +88,18 @@ internal fun PersonTvScreen(state: PersonUiState, actions: PersonActions, modifi
 
 @Composable
 private fun Who(state: PersonUiState, modifier: Modifier = Modifier) {
-    val typography = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
     Row(modifier, Arrangement.spacedBy(PhotoGap), Alignment.CenterVertically) {
         PersonPhoto(state.photo, PhotoSize)
         Column(Modifier.width(WordsWidth), Arrangement.spacedBy(WordsGap)) {
-            BasicText(state.name, Modifier.testTag("person:name"), style = typography.pageTitle)
+            BasicText(state.name, Modifier.testTag("person:name"), style = type.title, color = { colors.fg })
             (state.content as? PersonContent.Loaded)?.biography?.let {
                 BasicText(
                     it,
                     Modifier.testTag("person:biography"),
-                    style = typography.body,
+                    style = type.story,
+                    color = { colors.fgDim },
                     maxLines = BIOGRAPHY_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -120,7 +121,7 @@ private fun Titles(titles: ImmutableList<PersonTitle>, actions: PersonActions) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
         modifier = Modifier.fillMaxSize().focusRestorer().testTag("person:grid"),
-        contentPadding = PaddingValues(horizontal = VelvetSpacing.tvEdge, vertical = VelvetSpacing.xl),
+        contentPadding = PaddingValues(horizontal = VelvetSpacing.tvEdge, vertical = VelvetSpacing.s6),
         horizontalArrangement = Arrangement.spacedBy(ColumnGap),
         verticalArrangement = Arrangement.spacedBy(RowGap),
     ) {
@@ -149,15 +150,16 @@ private fun Message(body: Int, button: Int, onClick: () -> Unit) {
         focus.requestFocus()
     }
     Column(
-        Modifier.padding(start = VelvetSpacing.tvEdge, top = VelvetSpacing.xl).width(WordsWidth),
+        Modifier.padding(start = VelvetSpacing.tvEdge, top = VelvetSpacing.s6).width(WordsWidth),
         verticalArrangement = Arrangement.spacedBy(MessageTop),
     ) {
-        BasicText(stringResource(body), style = VelvetTheme.typography.body)
-        TvButton(
+        val colors = VelvetTheme.colors
+        BasicText(stringResource(body), style = VelvetTheme.type.story, color = { colors.fgDim })
+        TvPillButton(
             stringResource(button),
             onClick,
             Modifier.focusRequester(focus).testTag("btn:person"),
-            style = ButtonStyle.Primary,
+            kind = ButtonKind.Primary,
         )
     }
 }

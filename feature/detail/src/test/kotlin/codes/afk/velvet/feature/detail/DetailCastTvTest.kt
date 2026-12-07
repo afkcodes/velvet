@@ -49,7 +49,9 @@ class DetailCastTvTest : TvScreenshotTest() {
     private fun person(id: Int) = compose.onNode(hasClickAction() and hasAnyAncestor(hasTestTag("cast:$id")))
 
     private fun show(state: DetailUiState) {
-        compose.setContent { VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions) } }
+        compose.setContent {
+            VelvetTheme(FormFactor.Tv) { DetailTvScreen(state, actions, baker = BakedHere, tint = SeriesTint) }
+        }
         settle()
     }
 
@@ -91,7 +93,10 @@ class DetailCastTvTest : TvScreenshotTest() {
             // As the app's navigation does: the page leaves the composition, and its saved state is kept.
             val holder = rememberSaveableStateHolder()
             VelvetTheme(FormFactor.Tv) {
-                if (!away) holder.SaveableStateProvider("page") { DetailTvScreen(CastSamples.movie, actions) }
+                if (!away)
+                    holder.SaveableStateProvider("page") {
+                        DetailTvScreen(CastSamples.movie, actions, baker = BakedHere, tint = SeriesTint)
+                    }
             }
         }
         settle()

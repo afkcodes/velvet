@@ -179,9 +179,10 @@ internal class PlayerPhoneSheetRouteTest : PlayerViewModelTestBase() {
 
         val screen = compose.onRoot().getBoundsInRoot()
         val sheet = compose.onNodeWithTag("sheet").getBoundsInRoot()
-        assertEquals(screen.left, sheet.left)
-        assertEquals(screen.right, sheet.right)
-        assertEquals(screen.bottom.value, sheet.bottom.value, 0.5f)
+        // Hanji's sheet floats 8 dp in from the window's sides and foot (ADR 0020).
+        assertEquals(screen.left.value + SHEET_INSET, sheet.left.value, 0.5f)
+        assertEquals(screen.right.value - SHEET_INSET, sheet.right.value, 0.5f)
+        assertEquals(screen.bottom.value - SHEET_INSET, sheet.bottom.value, 0.5f)
         compose.onAllNodesWithTag("player:play-pause").assertCountEquals(0)
 
         back()
@@ -204,6 +205,9 @@ internal class PlayerPhoneSheetRouteTest : PlayerViewModelTestBase() {
     private companion object {
         /** Longer than the sheet's wait before it takes touches again. */
         const val SETTLE_MS = 400L
+
+        /** How far Hanji's sheet floats in from the window's edges. */
+        const val SHEET_INSET = 8f
 
         /** A few frames: the state has reached the screen, and the controls are still fading. */
         const val FRAMES_INTO_THE_FADE = 4
