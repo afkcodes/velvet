@@ -106,7 +106,13 @@ internal fun TvBackdrop(url: String?, look: BackdropLook, baker: BackdropBaker, 
  * the stage once it is [BackdropFade.shown] or coming in, or the stage's ground where there is no picture.
  */
 @Composable
-private fun BakedPicture(art: BackdropArt, fade: BackdropFade, pixels: IntSize, look: BackdropLook, baker: BackdropBaker) {
+private fun BakedPicture(
+    art: BackdropArt,
+    fade: BackdropFade,
+    pixels: IntSize,
+    look: BackdropLook,
+    baker: BackdropBaker,
+) {
     val url = art.url
     val backdrop = url?.let { rememberBakedBackdrop(it, pixels, look, baker.context) }
     if (url != null && backdrop?.value != null) {

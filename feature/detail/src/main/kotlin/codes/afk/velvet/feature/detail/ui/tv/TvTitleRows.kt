@@ -175,11 +175,19 @@ private fun Modifier.footShade(): Modifier = drawWithCache {
             endY = size.height,
         )
     val corner = CornerRadius(VelvetRadius.sm.toPx())
-    val foot = Path().apply {
-        addRoundRect(
-            RoundRect(0f, top, size.width, size.height, bottomRightCornerRadius = corner, bottomLeftCornerRadius = corner)
-        )
-    }
+    val foot =
+        Path().apply {
+            addRoundRect(
+                RoundRect(
+                    0f,
+                    top,
+                    size.width,
+                    size.height,
+                    bottomRightCornerRadius = corner,
+                    bottomLeftCornerRadius = corner,
+                )
+            )
+        }
     onDrawBehind { drawPath(foot, brush) }
 }
 

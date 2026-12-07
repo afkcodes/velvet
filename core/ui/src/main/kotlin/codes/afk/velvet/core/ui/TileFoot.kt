@@ -37,8 +37,8 @@ private const val NAME_LINES = 3
  * at its foot and the title's logo there, centred, at most 34 dp tall (in light lettering when it is dark, with its
  * soft shadow baked in: [CardLogo]), or the title's name in words where it has no backdrop or no logo. The words are
  * the scrim's, as on any picture. A TV tile's [shadedPicture] has the shade in it ([TileShade], cut where it is
- * decoded): the shade is then drawn only while that picture has nothing to show, its lower corners rounded as the art's,
- * since a TV card draws no clip.
+ * decoded): the shade is then drawn only while that picture has nothing to show, its lower corners rounded as the
+ * art's, since a TV card draws no clip.
  */
 @Composable
 internal fun TileFoot(art: TitleArt, width: Dp, modifier: Modifier = Modifier, shadedPicture: Painter? = null) {
@@ -92,11 +92,19 @@ private fun Modifier.footShade(shadedPicture: Painter?): Modifier = drawWithCach
         onDrawBehind { drawRect(shade, topLeft = Offset(0f, top)) }
     } else {
         val corner = CornerRadius(VelvetRadius.sm.toPx())
-        val foot = Path().apply {
-            addRoundRect(
-                RoundRect(0f, top, size.width, size.height, bottomRightCornerRadius = corner, bottomLeftCornerRadius = corner)
-            )
-        }
+        val foot =
+            Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        0f,
+                        top,
+                        size.width,
+                        size.height,
+                        bottomRightCornerRadius = corner,
+                        bottomLeftCornerRadius = corner,
+                    )
+                )
+            }
         // Read while drawing: the picture coming takes the shade away, and composes nothing.
         onDrawBehind { if (!shadedPicture.intrinsicSize.isSpecified) drawPath(foot, shade) }
     }

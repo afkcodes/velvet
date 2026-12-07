@@ -67,18 +67,19 @@ private class ArtCornersNode : Modifier.Node(), DrawModifierNode {
 }
 
 /**
- * Hanji's art on a TV card, drawn with no clip: a TV card's [picture] comes cut to the art's corners where it is decoded
- * (`rememberCardArtwork`), and whatever stands on it keeps inside them, because a clip per card, every frame, is the
- * costliest thing a television's GPU does on a screen of cards. The ground is drawn at the art's corners only while
- * [picture] has nothing to show (it has no size yet), so a card whose picture has come paints its pixels once; the
- * hairline is over what the box holds, and on the light paper the shadow under it, as [art].
+ * Hanji's art on a TV card, drawn with no clip: a TV card's [picture] comes cut to the art's corners where it is
+ * decoded (`rememberCardArtwork`), and whatever stands on it keeps inside them, because a clip per card, every frame,
+ * is the costliest thing a television's GPU does on a screen of cards. The ground is drawn at the art's corners only
+ * while [picture] has nothing to show (it has no size yet), so a card whose picture has come paints its pixels once;
+ * the hairline is over what the box holds, and on the light paper the shadow under it, as [art].
  */
 public fun Modifier.cardArt(colors: VelvetColorScheme, picture: Painter): Modifier =
-    this then ArtShadowElement(colors.isDark) then CardGroundElement(colors.surface2, picture) then
+    this then
+        ArtShadowElement(colors.isDark) then
+        CardGroundElement(colors.surface2, picture) then
         ArtRimElement(colors.line)
 
-private data class CardGroundElement(val ground: Color, val picture: Painter) :
-    ModifierNodeElement<CardGroundNode>() {
+private data class CardGroundElement(val ground: Color, val picture: Painter) : ModifierNodeElement<CardGroundNode>() {
     override fun create() = CardGroundNode(ground, picture)
 
     override fun update(node: CardGroundNode) {

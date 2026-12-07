@@ -39,18 +39,18 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * A shade over the lower [share] of a picture, black from [alpha] at its foot to clear (`.vv-scrim-foot`), so words or a
- * logo there read on any picture.
+ * A shade over the lower [share] of a picture, black from [alpha] at its foot to clear (`.vv-scrim-foot`), so words or
+ * a logo there read on any picture.
  */
 internal class FootShade(val share: Float, val alpha: Float)
 
 /**
  * A TV card's picture cut as `TvCard` draws it, which is with no clip: cropped to fill the size it is asked at
- * (`ContentScale.Crop` at [alignment], as the card would place it), its corners rounded to [radiusPx], and [foot]'s shade
- * drawn into it where a tile has one; then moved into graphics memory, so drawing it costs no upload. A clip per card,
- * every frame, was the costliest thing the 2018 Sony's GPU did on Home (some twenty cards, each picture, shade, logo and
- * hairline drawn through a clip: 2.4 ms of a frame's 7.3 on its RenderThread); cut once here, as the picture is decoded,
- * and kept in the memory cache cut, a card's picture is one draw. Traced as `art.card.cut`.
+ * (`ContentScale.Crop` at [alignment], as the card would place it), its corners rounded to [radiusPx], and [foot]'s
+ * shade drawn into it where a tile has one; then moved into graphics memory, so drawing it costs no upload. A clip per
+ * card, every frame, was the costliest thing the 2018 Sony's GPU did on Home (some twenty cards, each picture, shade,
+ * logo and hairline drawn through a clip: 2.4 ms of a frame's 7.3 on its RenderThread); cut once here, as the picture
+ * is decoded, and kept in the memory cache cut, a card's picture is one draw. Traced as `art.card.cut`.
  */
 internal class CardCut(private val radiusPx: Float, private val alignment: Alignment, private val foot: FootShade?) :
     Transformation() {
@@ -66,11 +66,17 @@ internal class CardCut(private val radiusPx: Float, private val alignment: Align
     private fun cut(input: Bitmap, width: Int, height: Int): Bitmap {
         val out = createBitmap(width, height)
         val canvas = Canvas(out)
-        val corners = Path().apply {
-            addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radiusPx, radiusPx, Path.Direction.CW)
-        }
+        val corners =
+            Path().apply {
+                addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radiusPx, radiusPx, Path.Direction.CW)
+            }
         canvas.clipPath(corners)
-        canvas.drawBitmap(input, null, cropped(input, width, height), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        canvas.drawBitmap(
+            input,
+            null,
+            cropped(input, width, height),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+        )
         foot?.let { canvas.drawShade(it, width, height) }
         return out
     }
@@ -99,7 +105,9 @@ internal class CardCut(private val radiusPx: Float, private val alignment: Align
         drawRect(0f, top, width.toFloat(), height.toFloat(), paint)
     }
 
-    /** The cut picture moved into graphics memory and the software one freed; where that cannot be, the software one. */
+    /**
+     * The cut picture moved into graphics memory and the software one freed; where that cannot be, the software one.
+     */
     private fun Bitmap.inGraphicsMemory(): Bitmap {
         val moved = copy(Bitmap.Config.HARDWARE, false) ?: return this
         recycle()
@@ -107,7 +115,9 @@ internal class CardCut(private val radiusPx: Float, private val alignment: Align
     }
 }
 
-/** The shade at a TV tile's foot (`.vv-tile`'s `.vv-scrim-foot`): its lower 55 %, black at 72 % at the foot to clear. */
+/**
+ * The shade at a TV tile's foot (`.vv-tile`'s `.vv-scrim-foot`): its lower 55 %, black at 72 % at the foot to clear.
+ */
 internal val TileShade: FootShade = FootShade(share = .55f, alpha = .72f)
 
 /**
@@ -115,12 +125,13 @@ internal val TileShade: FootShade = FootShade(share = .55f, alpha = .72f)
  * decoded ([CardCut]). The one way a TV card gets its picture.
  */
 @Composable
-public fun rememberCardArtwork(url: String?, width: Dp, height: Dp): Painter = rememberCardArtwork(url, DpSize(width, height))
+public fun rememberCardArtwork(url: String?, width: Dp, height: Dp): Painter =
+    rememberCardArtwork(url, DpSize(width, height))
 
 /**
- * [rememberCardArtwork] for a card [size] dp on screen, or, when null (a grid's), as large as the card draws it: cropped
- * at [alignment], its corners rounded to the art's, with [foot]'s shade in it, decoded for that size and never larger,
- * into graphics memory. While it loads, or when it fails, it draws nothing: the card shows its ground.
+ * [rememberCardArtwork] for a card [size] dp on screen, or, when null (a grid's), as large as the card draws it:
+ * cropped at [alignment], its corners rounded to the art's, with [foot]'s shade in it, decoded for that size and never
+ * larger, into graphics memory. While it loads, or when it fails, it draws nothing: the card shows its ground.
  */
 @OptIn(ExperimentalCoilApi::class) // the draw scope's size, for a card only its layout sizes
 @Composable

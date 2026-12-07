@@ -50,11 +50,11 @@ public val CardKind.tvGap: Dp
  * picture still on its way, a hairline over it) of a [kind] (2:3 tile or 16:9 still), with [content] drawn over it (a
  * tile's logo) and an optional [label] below (a still's progress, name and line). The art is drawn with no clip
  * ([cardArt]): [artwork] comes cut to fill the card at its corners where it is decoded (`rememberCardArtwork`), and
- * [content] keeps inside those corners. Focus, click and [onLongClick] come from tv-material; focus looks as ADR 0020 has it (amended 2026-12-07), the
- * one treatment for every card: the card grows to 1.08, its own picture glows behind it (the Projector light) and its
- * name turns the exact accent, with no ring. Nothing on the screen dims. The [label] draws the name in
- * [TvCardScope.nameInk], which is read while drawing. On the light paper the art stands on a soft shadow; on a dark one
- * that shadow would not be seen, so none is drawn.
+ * [content] keeps inside those corners. Focus, click and [onLongClick] come from tv-material; focus looks as ADR 0020
+ * has it (amended 2026-12-07), the one treatment for every card: the card grows to 1.08, its own picture glows behind
+ * it (the Projector light) and its name turns the exact accent, with no ring. Nothing on the screen dims. The [label]
+ * draws the name in [TvCardScope.nameInk], which is read while drawing. On the light paper the art stands on a soft
+ * shadow; on a dark one that shadow would not be seen, so none is drawn.
  *
  * It is [width] wide, its kind's in a row; a grid passes [Dp.Unspecified] and sizes it with [modifier]. Inside a
  * `TvCardRow` the card knows its place in the row, which glides to it; the caller says nothing about it. Rows leave

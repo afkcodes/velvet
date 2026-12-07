@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.Constraints
 public class PreparedText internal constructor(internal val picture: Picture, public val text: AnnotatedString)
 
 /**
- * Lays out and records words exactly as a `BasicText` lays them out and draws them, in this screen's fonts, density
- * and direction ([rememberTextPreparer]). [prepare] may be called off the main thread, and should be.
+ * Lays out and records words exactly as a `BasicText` lays them out and draws them, in this screen's fonts, density and
+ * direction ([rememberTextPreparer]). [prepare] may be called off the main thread, and should be.
  */
 @Stable
 public class TextPreparer internal constructor(private val measurer: TextMeasurer) {
@@ -81,5 +81,7 @@ public fun rememberTextPreparer(): TextPreparer {
 }
 
 /** Draws [words] at the top left of this box, as a `BasicText` there would, and tells accessibility what they say. */
-public fun Modifier.prepared(words: PreparedText): Modifier =
-    semantics { text = words.text }.drawBehind { drawIntoCanvas { it.nativeCanvas.drawPicture(words.picture) } }
+public fun Modifier.prepared(words: PreparedText): Modifier = semantics {
+    text = words.text
+}
+    .drawBehind { drawIntoCanvas { it.nativeCanvas.drawPicture(words.picture) } }

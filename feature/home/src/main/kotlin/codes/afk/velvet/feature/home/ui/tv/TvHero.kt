@@ -3,36 +3,26 @@ package codes.afk.velvet.feature.home.ui.tv
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.AnnotatedString
-import codes.afk.velvet.core.common.traced
-import codes.afk.velvet.core.designsystem.component.PreparedText
-import codes.afk.velvet.core.designsystem.component.TextPreparer
-import codes.afk.velvet.core.designsystem.component.prepared
-import codes.afk.velvet.core.designsystem.component.rememberTextPreparer
-import codes.afk.velvet.core.designsystem.theme.VelvetType
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.withContext
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -41,10 +31,17 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.designsystem.component.PreparedText
+import codes.afk.velvet.core.designsystem.component.TextPreparer
+import codes.afk.velvet.core.designsystem.component.prepared
+import codes.afk.velvet.core.designsystem.component.rememberTextPreparer
 import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.TvCircleButton
 import codes.afk.velvet.core.designsystem.hanji.TvPillButton
@@ -52,13 +49,16 @@ import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.theme.VelvetType
 import codes.afk.velvet.core.ui.BackdropBaker
-import codes.afk.velvet.core.ui.factsText
 import codes.afk.velvet.core.ui.HomeLogo
+import codes.afk.velvet.core.ui.factsText
 import codes.afk.velvet.feature.home.HeroUi
 import codes.afk.velvet.feature.home.HomeActions
 import codes.afk.velvet.feature.home.R
 import codes.afk.velvet.feature.home.ui.eyebrowOrResume
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.withContext
 
 // `.th-words`: 48 in, 80 down, 440 wide. Its eyebrow (14), the logo's box 12 under it (52, at most 300 wide), the
 // facts 10 under that (18), two lines of plot 8 under those (40): a fixed height, so the buttons 14 under it never
@@ -155,8 +155,8 @@ private class LaidOutWords(
 }
 
 /**
- * [hero]'s eyebrow, facts and plot, laid out and drawn by [baker] (off the main thread) in their rooms; the words before
- * stay until they are ready, a frame or two later, and null is no hero. Traced as `home.heroWords`.
+ * [hero]'s eyebrow, facts and plot, laid out and drawn by [baker] (off the main thread) in their rooms; the words
+ * before stay until they are ready, a frame or two later, and null is no hero. Traced as `home.heroWords`.
  */
 @Composable
 private fun rememberHeroWords(hero: HeroUi?, baker: BackdropBaker): State<LaidOutWords?> {
@@ -178,10 +178,9 @@ private fun rememberHeroWords(hero: HeroUi?, baker: BackdropBaker): State<LaidOu
             }
         }
     return produceState<LaidOutWords?>(null, words, ink, type, preparer, rooms, baker) {
-        value =
-            words?.let {
-                withContext(baker.context) { traced("home.heroWords") { preparer.layOut(it, type, ink, rooms) } }
-            }
+        value = words?.let {
+            withContext(baker.context) { traced("home.heroWords") { preparer.layOut(it, type, ink, rooms) } }
+        }
     }
 }
 

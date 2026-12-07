@@ -81,8 +81,8 @@ internal fun rememberSampleArtwork(index: Int, width: Int = 320, height: Int = 4
     remember(index, width, height) { BitmapPainter(sampleArtwork(index, width, height)) }
 
 /**
- * Made-up artwork for a TV card of [kind], cut to the art's corners as a TV card's picture comes (`TvCard` draws it with
- * no clip): its corners rounded so that, drawn at the card's width, they are the art's.
+ * Made-up artwork for a TV card of [kind], cut to the art's corners as a TV card's picture comes (`TvCard` draws it
+ * with no clip): its corners rounded so that, drawn at the card's width, they are the art's.
  */
 @Composable
 internal fun rememberSampleCardArtwork(index: Int, kind: CardKind, width: Int = 320, height: Int = 480): Painter {
@@ -91,7 +91,8 @@ internal fun rememberSampleCardArtwork(index: Int, kind: CardKind, width: Int = 
         val radius = with(density) { VelvetRadius.sm.toPx() / kind.tvWidth.toPx() } * width
         val sample = sampleArtwork(index, width, height)
         val cut = ImageBitmap(width, height)
-        val corners = Path().apply { addRoundRect(RoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius)) }
+        val corners =
+            Path().apply { addRoundRect(RoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius)) }
         Canvas(cut).apply {
             clipPath(corners)
             drawImage(sample, Offset.Zero, Paint())
