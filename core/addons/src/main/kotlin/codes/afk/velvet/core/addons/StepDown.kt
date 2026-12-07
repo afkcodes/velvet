@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.addons
 
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PlaybackFit
 import codes.afk.velvet.core.model.Resolution
@@ -33,7 +34,7 @@ public val Release.isBelowHd: Boolean
  * those that keep most of what this screen shows of it before the rest, then, when none fits, the nearest by S1's
  * nearness. So a 4K TV keeps 4K and Dolby Vision when a lighter 4K fits, and a phone keeps what its screen shows.
  * Whether to ask first is the caller's: below 720p it always asks ([isBelowHd]). The streams' words are read by
- * [reader] (see [StreamReader]).
+ * [reader] (see [StreamReader]). Traced as `releases.stepDown` with the number of streams.
  */
 public fun lighterRelease(
     playing: PlayingRelease,
@@ -45,16 +46,18 @@ public fun lighterRelease(
     reader: StreamReader = StreamReader(),
 ): Release? {
     val speed = viewing.speedBps ?: return null
-    val height = playing.release.quality.resolution?.height
-    val candidates =
-        answers
-            .flatMap { releasesOf(it, details, device, viewing, reader) }
-            .filter { it.canReplace(playing.bitrateBps, height, viewing.audioLanguages) && !without(it.release) }
-            .map { Ranked(it, distanceFrom(viewing.quality, it.height)) }
-            .sortedWith(compareBy({ it.described.availability.rank }, { it.distance }))
-    val kept = described(playing.release, details, device, reader)
-    val distance = distanceFrom(viewing.quality, kept.height)
-    return FitOrder(speed, viewing, device).around(Ranked(kept, distance), candidates).firstOrNull()?.described?.release
+    return traced({ "releases.stepDown n=${answers.streamCount}" }) {
+        val height = playing.release.quality.resolution?.height
+        val candidates =
+            answers
+                .flatMap { releasesOf(it, details, device, viewing, reader) }
+                .filter { it.canReplace(playing.bitrateBps, height, viewing.audioLanguages) && !without(it.release) }
+                .map { Ranked(it, distanceFrom(viewing.quality, it.height)) }
+                .sortedWith(compareBy({ it.described.availability.rank }, { it.distance }))
+        val kept = described(playing.release, details, device, reader)
+        val distance = distanceFrom(viewing.quality, kept.height)
+        FitOrder(speed, viewing, device).around(Ranked(kept, distance), candidates).firstOrNull()?.described?.release
+    }
 }
 
 /**

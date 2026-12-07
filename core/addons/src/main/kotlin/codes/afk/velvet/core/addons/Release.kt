@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.PlaybackCapabilities
 import codes.afk.velvet.core.model.PlaybackFit
@@ -105,7 +106,8 @@ internal val ReleaseAvailability.rank: Int
  * first, and a smaller one moved ahead could be one the service must download first, which doesn't play.
  *
  * Each stream's words are read once by [reader] (see [StreamReader]): ranking the same streams again with the same
- * reader, as each snapshot of a request is, reads only those it hasn't read.
+ * reader, as each snapshot of a request is, reads only those it hasn't read. Traced as `releases.rank` with the number
+ * of streams.
  */
 public fun rankReleases(
     answers: List<AddonResponse<List<Stream>>>,
@@ -113,25 +115,30 @@ public fun rankReleases(
     viewing: Viewing,
     device: PlaybackCapabilities,
     reader: StreamReader = StreamReader(),
-): List<Release> {
-    val titleLanguage = viewing.titleLanguage?.let(SpokenLanguage::of)
-    return answers
-        .flatMap { response -> releasesOf(response, details, device, viewing, reader) }
-        .map { Ranked(it, distanceFrom(viewing.quality, it.height), it.isIn(titleLanguage)) }
-        .sortedWith(
-            compareBy(
-                { it.described.tooSmall },
-                { it.described.availability.rank },
-                { it.described.fit.wontPlay },
-                { !it.described.statesSize },
-                { !it.inTitleLanguage },
-                { it.distance },
+): List<Release> =
+    traced({ "releases.rank n=${answers.streamCount}" }) {
+        val titleLanguage = viewing.titleLanguage?.let(SpokenLanguage::of)
+        answers
+            .flatMap { response -> releasesOf(response, details, device, viewing, reader) }
+            .map { Ranked(it, distanceFrom(viewing.quality, it.height), it.isIn(titleLanguage)) }
+            .sortedWith(
+                compareBy(
+                    { it.described.tooSmall },
+                    { it.described.availability.rank },
+                    { it.described.fit.wontPlay },
+                    { !it.described.statesSize },
+                    { !it.inTitleLanguage },
+                    { it.distance },
+                )
             )
-        )
-        .reducedBehindMadeOfTheirHeight()
-        .fittedTo(viewing, device)
-        .map { it.described.release }
-}
+            .reducedBehindMadeOfTheirHeight()
+            .fittedTo(viewing, device)
+            .map { it.described.release }
+    }
+
+/** How many streams these answers hold, for a trace label. */
+internal val List<AddonResponse<List<Stream>>>.streamCount: Int
+    get() = sumOf { (it.outcome as? Outcome.Success)?.value?.size ?: 0 }
 
 internal val PlaybackFit.wontPlay: Boolean
     get() = this == PlaybackFit.WontPlay

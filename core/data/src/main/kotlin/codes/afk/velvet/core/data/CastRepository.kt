@@ -4,6 +4,7 @@ import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.flatMap
 import codes.afk.velvet.core.common.map
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.datastore.TmdbTokenStore
 import codes.afk.velvet.core.model.CastMember
 import codes.afk.velvet.core.model.ContentType
@@ -74,19 +75,23 @@ constructor(private val tmdb: TmdbSource, private val tokens: TmdbTokenStore) : 
 
     private suspend fun token(): String? = tokens.token.first()?.reveal()
 
-    /** What [ask] says of the title, once TMDB's number for it is found; a title TMDB does not know has nobody. */
+    /**
+     * What [ask] says of the title, once TMDB's number for it is found; a title TMDB does not know has nobody. Traced
+     * as `cast.lookup`, around TMDB's `tmdb.find` and the ask.
+     */
     private suspend fun castOf(
         type: ContentType,
         titleId: String,
         ask: suspend (String, TmdbKind, Int) -> Outcome<List<TmdbCredit>>,
-    ): Outcome<List<CastMember>> {
-        val token = token()
-        val kind = kindOf(type)
-        if (token == null || kind == null) return Outcome.Success(emptyList())
-        val found = tmdb.find(token, kind, titleId).flatMap { ask(token, kind, it) }
-        return if (found == Outcome.Failure(DomainError.NotFound)) Outcome.Success(emptyList())
-        else found.map { credits -> credits.map { it.toModel() } }
-    }
+    ): Outcome<List<CastMember>> =
+        tracedAsync("cast.lookup") {
+            val token = token()
+            val kind = kindOf(type)
+            if (token == null || kind == null) return Outcome.Success(emptyList())
+            val found = tmdb.find(token, kind, titleId).flatMap { ask(token, kind, it) }
+            if (found == Outcome.Failure(DomainError.NotFound)) Outcome.Success(emptyList())
+            else found.map { credits -> credits.map { it.toModel() } }
+        }
 }
 
 private fun kindOf(type: ContentType): TmdbKind? =

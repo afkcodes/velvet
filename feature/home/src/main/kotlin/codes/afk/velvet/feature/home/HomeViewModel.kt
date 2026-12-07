@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.data.AddonRepository
 import codes.afk.velvet.core.data.CardActions
 import codes.afk.velvet.core.data.CardMenuHost
@@ -157,9 +158,11 @@ constructor(
             .let { if (layout == HomeLayout.Phone) phoneScreen.fill(it) else it }
             .keptIn(viewModelScope)
 
+    // Traced (ENGINEERING_STANDARDS.md, "Tracing on a device"): the rows and cards made into the screen's form as
+    // `home.content`, the screen's state as `home.state`, the continue-watching cards as `home.continue.cards`.
     private val content: StateFlow<HomeContent> =
         combine(tab, addonSet, rows, cards, cinemeta) { tab, set, rows, cards, add ->
-                contentOf(tab, set, rows, cards, add, rowUis)
+                traced("home.content") { contentOf(tab, set, rows, cards, add, rowUis) }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeContent.Loading)
 
@@ -189,12 +192,14 @@ constructor(
 
     val state: StateFlow<HomeUiState> =
         combine(tab, seen, hero, heroes, listed) { tab, content, hero, heroes, listed ->
-                HomeUiState(
-                    tab,
-                    content,
-                    hero?.copy(onWatchlist = hero.key in listed),
-                    heroes.map { it.copy(onWatchlist = it.key in listed) }.toImmutableList(),
-                )
+                traced("home.state") {
+                    HomeUiState(
+                        tab,
+                        content,
+                        hero?.copy(onWatchlist = hero.key in listed),
+                        heroes.map { it.copy(onWatchlist = it.key in listed) }.toImmutableList(),
+                    )
+                }
             }
             .combine(menu.menu) { state, open -> state.copy(menu = open) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeUiState())
@@ -322,7 +327,9 @@ constructor(
             .forEach { item ->
                 launch { titles.card(item)?.let { got -> known.update { it + (item.videoId to got) } } }
             }
-        known.collect { summaries -> send(items.map { continueCardOf(it, summaries[it.videoId]) }) }
+        known.collect { summaries ->
+            send(traced("home.continue.cards") { items.map { continueCardOf(it, summaries[it.videoId]) } })
+        }
     }
 }
 

@@ -28,6 +28,7 @@ public class AiostreamsSearchClient(
                     searchUrl(account, type, id),
                     SearchResponseDto.serializer(),
                     mapOf(AUTHORIZATION to basic(account)),
+                    label = "aio.search",
                 )
                 .flatMap { response ->
                     val data = response.data

@@ -9,6 +9,7 @@ import codes.afk.velvet.core.addons.protocol.toModel
 import codes.afk.velvet.core.common.DomainError
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.map
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AddonManifest
@@ -48,7 +49,7 @@ public class AddonClient(
     /** Fetches the manifest at [url], which is how an add-on is added and later refreshed. */
     public suspend fun manifest(url: AddonUrl): Outcome<AddonManifest> =
         observed(url, timeouts.manifest) {
-            fetcher.getJson(manifestUrl(url), ManifestDto.serializer()).map { it.toModel() }
+            fetcher.getJson(manifestUrl(url), ManifestDto.serializer(), label = "addon.manifest").map { it.toModel() }
         }
 
     /**
@@ -62,9 +63,13 @@ public class AddonClient(
         extras: Map<String, String> = emptyMap(),
     ): Outcome<Cacheable<List<MetaPreview>>> =
         observed(addon.url, timeouts.catalog) {
-            fetcher.getJson(catalogUrl(addon.url, type, catalogId, extras), CatalogResponseDto.serializer()).map {
-                it.toModel()
-            }
+            fetcher
+                .getJson(
+                    catalogUrl(addon.url, type, catalogId, extras),
+                    CatalogResponseDto.serializer(),
+                    label = "addon.catalog",
+                )
+                .map { traced("addon.catalog.model") { it.toModel() } }
         }
 
     /**
@@ -72,7 +77,9 @@ public class AddonClient(
      * [DomainError.NotFound] when the add-on answers without one.
      */
     public suspend fun meta(addon: Addon, type: ContentType, id: String): Outcome<Cacheable<MetaJson>> =
-        observed(addon.url, timeouts.meta) { fetcher.getText(metaUrl(addon.url, type, id), read = ::metaAnswerOf) }
+        observed(addon.url, timeouts.meta) {
+            fetcher.getText(metaUrl(addon.url, type, id), label = "addon.meta", read = ::metaAnswerOf)
+        }
 
     /**
      * The streams [addon] offers for [videoId] (a movie id or an episode id such as `tt0903747:1:1`), already filtered
@@ -124,9 +131,13 @@ public class AddonClient(
         extras: Map<String, String> = emptyMap(),
     ): Outcome<List<Subtitle>> =
         observed(addon.url, timeouts.subtitles) {
-            fetcher.getJson(subtitlesUrl(addon.url, type, videoId, extras), SubtitlesResponseDto.serializer()).map {
-                it.toModel()
-            }
+            fetcher
+                .getJson(
+                    subtitlesUrl(addon.url, type, videoId, extras),
+                    SubtitlesResponseDto.serializer(),
+                    label = "addon.subtitles",
+                )
+                .map { it.toModel() }
         }
 
     /** [block] under [timeout], reported to the observer with how long it took. */
@@ -142,9 +153,11 @@ public class AddonClient(
     }
 
     private suspend fun fetchStreams(addon: Addon, type: ContentType, videoId: String): Outcome<List<Stream>> =
-        fetcher.getJson(streamUrl(addon.url, type, videoId), StreamsResponseDto.serializer()).map {
-            it.toModel().shownFrom(addon)
-        }
+        fetcher
+            .getJson(streamUrl(addon.url, type, videoId), StreamsResponseDto.serializer(), label = "addon.stream")
+            .map {
+                traced("addon.stream.model") { it.toModel().shownFrom(addon) }
+            }
 }
 
 /**

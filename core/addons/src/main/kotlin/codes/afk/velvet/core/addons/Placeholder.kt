@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.addons
 
+import codes.afk.velvet.core.common.traced
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -81,12 +82,15 @@ internal fun isTooSmallFor(runtime: Duration?, sizeBytes: Long?): Boolean =
  * - An episode's runtime is only typical, and its stated size may be the whole season's, so neither is enough alone: a
  *   tenth of the runtime at most and a tenth of the stated size at most.
  * - A special, or anything else whose length nobody says, is judged by its own size alone.
+ *
+ * Traced as `placeholder.check`.
  */
-public fun isPlaceholder(opened: OpenedFile, statedBytes: Long?, said: SaidLength): Boolean {
-    val share = opened.shareOf(statedBytes)
-    val isOtherFile = share != null && share <= OTHER_FILE_SHARE
-    return opened.couldBeClip(share) && (opened.isTooSmallFor(said) || opened.isTooShortFor(said, isOtherFile))
-}
+public fun isPlaceholder(opened: OpenedFile, statedBytes: Long?, said: SaidLength): Boolean =
+    traced("placeholder.check") {
+        val share = opened.shareOf(statedBytes)
+        val isOtherFile = share != null && share <= OTHER_FILE_SHARE
+        opened.couldBeClip(share) && (opened.isTooSmallFor(said) || opened.isTooShortFor(said, isOtherFile))
+    }
 
 /** The file's size as a share of the stated one; null when either is unknown. */
 private fun OpenedFile.shareOf(statedBytes: Long?): Double? {

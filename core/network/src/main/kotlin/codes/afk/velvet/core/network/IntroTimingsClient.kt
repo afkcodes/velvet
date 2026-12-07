@@ -57,7 +57,7 @@ public class IntroTimingsClient(private val fetcher: HttpFetcher, private val ba
                 .addQueryParameter("season", season.toString())
                 .addQueryParameter("episode", episode.toString())
                 .build()
-        return fetcher.getJson(url.toString(), MediaJson.serializer()).map { it.toSegments() }
+        return fetcher.getJson(url.toString(), MediaJson.serializer(), label = "intro.timings").map { it.toSegments() }
     }
 }
 

@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.designsystem.component.HeroArtBase
 import codes.afk.velvet.core.designsystem.component.bakeLook
 import codes.afk.velvet.core.designsystem.component.prepareHeroArt
@@ -160,16 +162,24 @@ private object HeroLooks {
         return looks.get(wanted) ?: bake(context, wanted, baking)?.also { looks.put(wanted, it) }
     }
 
-    /** The look for [wanted], from its art: made ready already, being made (waited for), or made now. */
+    /**
+     * The look for [wanted], from its art: made ready already, being made (waited for), or made now. The bake is traced
+     * as `art.hero.bake`.
+     */
     private suspend fun bake(context: PlatformContext, wanted: LookKey, baking: CoroutineContext): Bitmap? {
         making[wanted.art]?.join()
         val base = bases.get(wanted.art) ?: make(context, wanted.art, baking)
-        return base?.let { withContext(baking) { it.bakeLook(wanted.blurTop.toFloat(), wanted.solidTo) } }
+        return base?.let {
+            withContext(baking) { traced("art.hero.bake") { it.bakeLook(wanted.blurTop.toFloat(), wanted.solidTo) } }
+        }
     }
 
+    /** The art read (`art.hero.read`) and made ready (`art.hero.prepare`). */
     private suspend fun make(context: PlatformContext, key: HeroArtKey, baking: CoroutineContext): HeroArtBase? {
-        val art = read(context, key) ?: return null
-        return withContext(baking) { prepareHeroArt(art.readable(), key.width, key.height, key.density) }
+        val art = tracedAsync("art.hero.read") { read(context, key) } ?: return null
+        return withContext(baking) {
+                traced("art.hero.prepare") { prepareHeroArt(art.readable(), key.width, key.height, key.density) }
+            }
             .also { bases.put(key, it) }
     }
 

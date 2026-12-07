@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.ui
 
 import android.graphics.Bitmap
+import codes.afk.velvet.core.common.traced
 import coil3.size.Size
 import coil3.transform.Transformation
 
@@ -72,9 +73,11 @@ internal fun Bitmap.trimmedTo(argb: IntArray): Bitmap {
 internal object TrimLogoMargins : Transformation() {
     override val cacheKey: String = "velvet.trimLogo.v1"
 
-    override suspend fun transform(input: Bitmap, size: Size): Bitmap {
-        val pixels = IntArray(input.width * input.height)
-        input.getPixels(pixels, 0, input.width, 0, 0, input.width, input.height)
-        return input.trimmedTo(pixels)
-    }
+    /** Traced as `art.logo.trim`. */
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap =
+        traced("art.logo.trim") {
+            val pixels = IntArray(input.width * input.height)
+            input.getPixels(pixels, 0, input.width, 0, 0, input.width, input.height)
+            input.trimmedTo(pixels)
+        }
 }

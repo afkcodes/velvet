@@ -85,16 +85,23 @@ internal class MatroskaChapterExtractor(
  * Media3's extractors as [extractors] makes them, but for Matroska, which is a [MatroskaChapterExtractor] set up as
  * Media3 sets up its own (the subtitle parser, whether subtitles are parsed while extracting, HAGC metadata): what
  * Media3 configures is passed on to [extractors] and kept for it. [viewerLanguage] is the language chapter names are
- * chosen in, a three-letter code: the device's, as the viewer reads the app in it.
+ * chosen in, a three-letter code: the device's, as the viewer reads the app in it. Subtitles are parsed by Media3's
+ * parsers with each parse traced ([TracedSubtitleParsers]), for Matroska and every other container alike.
  */
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 internal class ChapterReadingExtractorsFactory(
     private val extractors: ExtractorsFactory = DefaultExtractorsFactory(),
     private val viewerLanguage: () -> String? = { LanguageCodes.normalize(Locale.getDefault().language) },
 ) : ExtractorsFactory {
-    @Volatile private var subtitleParserFactory: SubtitleParser.Factory = DefaultSubtitleParserFactory()
+    @Volatile
+    private var subtitleParserFactory: SubtitleParser.Factory = TracedSubtitleParsers(DefaultSubtitleParserFactory())
     @Volatile private var transcodeText = true
     @Volatile private var parseHagcMetadata = true
+
+    // The parsers Media3's own factory starts with, traced.
+    init {
+        extractors.setSubtitleParserFactory(subtitleParserFactory)
+    }
 
     override fun createExtractors(): Array<Extractor> = withChapters(extractors.createExtractors())
 
@@ -110,8 +117,9 @@ internal class ChapterReadingExtractorsFactory(
         }
 
     override fun setSubtitleParserFactory(subtitleParserFactory: SubtitleParser.Factory): ExtractorsFactory = apply {
-        this.subtitleParserFactory = subtitleParserFactory
-        extractors.setSubtitleParserFactory(subtitleParserFactory)
+        val traced = TracedSubtitleParsers(subtitleParserFactory)
+        this.subtitleParserFactory = traced
+        extractors.setSubtitleParserFactory(traced)
     }
 
     override fun experimentalSetCodecsToParseWithinGopSampleDependencies(codecs: Int): ExtractorsFactory = apply {

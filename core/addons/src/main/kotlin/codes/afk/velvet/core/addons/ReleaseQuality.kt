@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.addons
 
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.AudioFormat
 import codes.afk.velvet.core.model.DynamicRange
 import codes.afk.velvet.core.model.PlaybackCapabilities
@@ -146,7 +147,7 @@ internal fun qualityOf(stream: Stream, detail: SearchResult?, text: String): Qua
  * where they name a part, every release otherwise by its own text (see [resolutionOf]; a bare "HDR" counts as HDR10).
  * Nothing is guessed: a part no release names is null. Whether subtitles exist is not in the streams, so the caller
  * passes [captions]. Null when no add-on offered a link; when none of them plays here, every part is null. The streams'
- * words are read by [reader] (see [StreamReader]).
+ * words are read by [reader] (see [StreamReader]). Traced as `releases.summary` with the number of streams.
  */
 public fun summarizeQuality(
     answers: List<AddonResponse<List<Stream>>>,
@@ -154,21 +155,25 @@ public fun summarizeQuality(
     captions: Boolean,
     device: PlaybackCapabilities,
     reader: StreamReader = StreamReader(),
-): QualitySummary? {
-    val links = answers.flatMap { response ->
-        val known = if (response.addon.isAiostreams) details else emptyList()
-        (response.outcome as? Outcome.Success)
-            ?.value
-            .orEmpty()
-            .filter { it.source is StreamSource.Url }
-            .map { reader.readingOf(it, known) }
+): QualitySummary? =
+    traced({ "releases.summary n=${answers.streamCount}" }) {
+        val links = answers.flatMap { response ->
+            val known = if (response.addon.isAiostreams) details else emptyList()
+            (response.outcome as? Outcome.Success)
+                ?.value
+                .orEmpty()
+                .filter { it.source is StreamSource.Url }
+                .map { reader.readingOf(it, known) }
+        }
+        if (links.isEmpty()) {
+            null
+        } else {
+            val releases = links.filter { fitOf(it.traits, device) != PlaybackFit.WontPlay }.map { it.quality }
+            QualitySummary(
+                resolution = releases.mapNotNull { it.resolution }.minOrNull(),
+                dynamicRange = releases.mapNotNull { it.dynamicRange }.minOrNull(),
+                audio = releases.mapNotNull { it.audio }.minOrNull(),
+                captions = captions,
+            )
+        }
     }
-    if (links.isEmpty()) return null
-    val releases = links.filter { fitOf(it.traits, device) != PlaybackFit.WontPlay }.map { it.quality }
-    return QualitySummary(
-        resolution = releases.mapNotNull { it.resolution }.minOrNull(),
-        dynamicRange = releases.mapNotNull { it.dynamicRange }.minOrNull(),
-        audio = releases.mapNotNull { it.audio }.minOrNull(),
-        captions = captions,
-    )
-}

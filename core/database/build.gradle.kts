@@ -15,6 +15,8 @@ android {
 dependencies {
     api(projects.core.model)
     api(libs.kotlinx.coroutines.core)
+    // Its reads and writes are traced (ENGINEERING_STANDARDS.md, "Tracing on a device").
+    implementation(projects.core.common)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)

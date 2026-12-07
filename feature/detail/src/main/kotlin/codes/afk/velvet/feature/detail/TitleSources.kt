@@ -3,6 +3,7 @@ package codes.afk.velvet.feature.detail
 import codes.afk.velvet.core.addons.Release
 import codes.afk.velvet.core.common.DefaultDispatcher
 import codes.afk.velvet.core.common.Outcome
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.data.Placeholders
 import codes.afk.velvet.core.data.PlayerChoicesRepository
 import codes.afk.velvet.core.data.QualityRepository
@@ -64,7 +65,8 @@ constructor(
 
     /**
      * The releases of [videoId] as the add-ons answer, best first (`StreamResults.ranked`), ranked again when the
-     * viewer's choices or the connection change. Reading the releases' text and ranking them runs off the main thread.
+     * viewer's choices or the connection change. Reading the releases' text and ranking them runs off the main thread,
+     * traced as `sources.state`.
      */
     fun of(type: ContentType, videoId: String): Flow<VideoSources> {
         val results = streams.streams(type, videoId).onStart<StreamResults?> { emit(null) }
@@ -74,14 +76,16 @@ constructor(
         }
         val viewing = viewings.viewing(type, videoId)
         return combine(results, viewing, captions, placeholders.of(videoId)) { answered, viewing, subtitled, seen ->
-                VideoSources(
-                    videoId = videoId,
-                    results = answered,
-                    releases = answered?.ranked(viewing, device).orEmpty(),
-                    summary = answered?.summary(subtitled, device),
-                    speedBps = viewing.speedBps,
-                    placeholders = seen,
-                )
+                traced("sources.state") {
+                    VideoSources(
+                        videoId = videoId,
+                        results = answered,
+                        releases = answered?.ranked(viewing, device).orEmpty(),
+                        summary = answered?.summary(subtitled, device),
+                        speedBps = viewing.speedBps,
+                        placeholders = seen,
+                    )
+                }
             }
             .flowOn(defaultDispatcher)
     }

@@ -1,5 +1,6 @@
 package codes.afk.velvet.core.database
 
+import codes.afk.velvet.core.common.tracedUntil
 import codes.afk.velvet.core.model.ContentType
 import codes.afk.velvet.core.model.WatchProgress
 import codes.afk.velvet.core.model.WatchedTitle
@@ -12,14 +13,18 @@ import kotlinx.coroutines.flow.map
 /** A video counts as watched to the end at this share of its duration, and leaves "continue watching". */
 private const val FINISHED_PERCENT = 90
 
+// Each observation is traced from its start to its first answer (`db.watchlist.*`, `db.progress.*`): the query on the
+// database's thread and the rows read into the model.
+
 /** The titles the user put on their watchlist. */
 public class WatchlistStore internal constructor(private val dao: WatchlistDao) {
     /** The watchlist, most recently added first. */
-    public fun observeAll(): Flow<List<WatchlistItem>> = dao.observeAll().map { rows -> rows.map { it.toModel() } }
+    public fun observeAll(): Flow<List<WatchlistItem>> =
+        dao.observeAll().map { rows -> rows.map { it.toModel() } }.tracedUntil("db.watchlist.all")
 
     /** Whether title [id] is on the watchlist. */
     public fun observeIsOnWatchlist(type: ContentType, id: String): Flow<Boolean> =
-        dao.observeIsOnWatchlist(type.value, id)
+        dao.observeIsOnWatchlist(type.value, id).tracedUntil("db.watchlist.has")
 
     /** Adds [item], replacing an earlier entry of the same title (which moves it to the front). */
     public suspend fun put(item: WatchlistItem) {
@@ -35,29 +40,34 @@ public class WatchlistStore internal constructor(private val dao: WatchlistDao) 
 /** Where the user stopped in each video. */
 public class ProgressStore internal constructor(private val dao: ProgressDao) {
     /** Where the user stopped in [videoId]; null when they never played it. */
-    public fun observe(videoId: String): Flow<WatchProgress?> = dao.observe(videoId).map { it?.toModel() }
+    public fun observe(videoId: String): Flow<WatchProgress?> =
+        dao.observe(videoId).map { it?.toModel() }.tracedUntil("db.progress.video")
 
     /** Where the user stopped in each video of title [titleId] of [type]; empty when they never played it. */
     public fun observeTitle(type: ContentType, titleId: String): Flow<List<WatchProgress>> =
-        dao.observeTitle(titleId, type.value).map { rows -> rows.map { it.toModel() } }
+        dao.observeTitle(titleId, type.value).map { rows -> rows.map { it.toModel() } }.tracedUntil("db.progress.title")
 
     /**
      * The titles to continue, most recently watched first, one per title (its latest video), without the ones watched
      * to the end.
      */
     public fun observeContinueWatching(limit: Int): Flow<List<WatchProgress>> =
-        dao.observeContinueWatching(limit, FINISHED_PERCENT).map { rows -> rows.map { it.toModel() } }
+        dao.observeContinueWatching(limit, FINISHED_PERCENT)
+            .map { rows -> rows.map { it.toModel() } }
+            .tracedUntil("db.progress.continue")
 
     /**
      * The titles whose latest video was watched to the end (90%), most recently watched first, one per title: what
      * "continue watching" leaves out.
      */
     public fun observeWatched(): Flow<List<WatchProgress>> =
-        dao.observeWatched(FINISHED_PERCENT).map { rows -> rows.map { it.toModel() } }
+        dao.observeWatched(FINISHED_PERCENT)
+            .map { rows -> rows.map { it.toModel() } }
+            .tracedUntil("db.progress.watched")
 
     /** The latest video the user played of title [titleId], whatever its state; null when they never played one. */
     public fun observeLatestOf(type: ContentType, titleId: String): Flow<WatchProgress?> =
-        dao.observeLatestOf(type.value, titleId).map { it?.toModel() }
+        dao.observeLatestOf(type.value, titleId).map { it?.toModel() }.tracedUntil("db.progress.latest")
 
     /** Forgets where the user stopped in [videoId]; one they never played is left alone. */
     public suspend fun delete(videoId: String) {

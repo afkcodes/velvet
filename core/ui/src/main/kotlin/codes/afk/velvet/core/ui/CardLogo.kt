@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.designsystem.frost.blurRadiusFor
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
@@ -93,13 +94,16 @@ internal fun CardLogo(
 /**
  * A logo baked for a card: [roomPx] of room on every side, the logo's shadow (its shape in black at .45, [dropPx]
  * lower, blurred by [blurPx]) and the logo over it, a light silhouette when it is dark ([DARK_LOGO_BELOW]). The logo's
- * transparent margins are cut off first ([trimmedTo]), from the same pixels the darkness is read from.
+ * transparent margins are cut off first ([trimmedTo]), from the same pixels the darkness is read from. Traced as
+ * `art.cardLogo.bake`.
  */
 internal class CardLogoBake(private val roomPx: Int, private val dropPx: Float, private val blurPx: Float) :
     Transformation() {
     override val cacheKey: String = "velvet.cardLogo.v3:$roomPx:$dropPx:$blurPx"
 
-    override suspend fun transform(input: Bitmap, size: Size): Bitmap {
+    override suspend fun transform(input: Bitmap, size: Size): Bitmap = traced("art.cardLogo.bake") { baked(input) }
+
+    private fun baked(input: Bitmap): Bitmap {
         val pixels = IntArray(input.width * input.height)
         input.getPixels(pixels, 0, input.width, 0, 0, input.width, input.height)
         val dark = meanLogoLuminance(pixels) < DARK_LOGO_BELOW

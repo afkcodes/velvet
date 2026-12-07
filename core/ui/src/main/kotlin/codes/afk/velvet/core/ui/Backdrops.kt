@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.core.content.getSystemService
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.designsystem.component.Shade
 import codes.afk.velvet.core.designsystem.component.bakeShadedArt
 import coil3.PlatformContext
@@ -179,11 +181,14 @@ private object BakedBackdrops {
 
     fun kept(key: BakeKey): BakedBackdrop? = kept.get(key)
 
+    /** Traced as `art.backdrop.read` (the art from the image loader) and `art.backdrop.bake` (the bake and upload). */
     suspend fun bake(context: PlatformContext, key: BakeKey, baking: CoroutineContext): BakedBackdrop {
-        val art = read(context, key) ?: return BakedBackdrop(null)
+        val art = tracedAsync("art.backdrop.read") { read(context, key) } ?: return BakedBackdrop(null)
         return withContext(baking) {
-            val baked = bakeShadedArt(art, key.pixels.width, key.pixels.height, key.look.alignment, key.look.shades)
-            BakedBackdrop(baked.inGraphicsMemory().asImageBitmap()).also { kept.put(key, it) }
+            traced("art.backdrop.bake") {
+                val baked = bakeShadedArt(art, key.pixels.width, key.pixels.height, key.look.alignment, key.look.shades)
+                BakedBackdrop(baked.inGraphicsMemory().asImageBitmap()).also { kept.put(key, it) }
+            }
         }
     }
 

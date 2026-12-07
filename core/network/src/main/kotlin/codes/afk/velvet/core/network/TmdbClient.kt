@@ -71,12 +71,12 @@ public class TmdbClient(
 ) : TmdbSource {
     override suspend fun check(token: String): Outcome<Unit> =
         // Not kept: an answer kept for one token would vouch for another.
-        get(token, "authentication", CheckJson.serializer(), mapOf("Cache-Control" to "no-store")).map {}
+        get(token, "tmdb.check", "authentication", CheckJson.serializer(), mapOf("Cache-Control" to "no-store")).map {}
 
     override suspend fun find(token: String, kind: TmdbKind, imdbId: String): Outcome<Int> {
         if (!ImdbTitleId.matches(imdbId)) return Outcome.Failure(DomainError.NotFound)
         val found =
-            get(token, "find/$imdbId", FindJson.serializer(), query = "external_source" to "imdb_id").map {
+            get(token, "tmdb.find", "find/$imdbId", FindJson.serializer(), query = "external_source" to "imdb_id").map {
                 it.id(kind)
             }
         return found.flatMap { it.orNotFound() }
@@ -84,7 +84,7 @@ public class TmdbClient(
 
     override suspend fun cast(token: String, kind: TmdbKind, id: Int): Outcome<List<TmdbCredit>> {
         val path = if (kind == TmdbKind.Movie) "movie/$id/credits" else "tv/$id/aggregate_credits"
-        return get(token, path, CreditsJson.serializer()).map { it.toCredits() }
+        return get(token, "tmdb.cast", path, CreditsJson.serializer()).map { it.toCredits() }
     }
 
     override suspend fun episodeCast(
@@ -93,26 +93,36 @@ public class TmdbClient(
         season: Int,
         episode: Int,
     ): Outcome<List<TmdbCredit>> =
-        get(token, "tv/$seriesId/season/$season/episode/$episode/credits", CreditsJson.serializer()).map {
-            it.toCredits()
-        }
+        get(token, "tmdb.episodeCast", "tv/$seriesId/season/$season/episode/$episode/credits", CreditsJson.serializer())
+            .map {
+                it.toCredits()
+            }
 
     override suspend fun person(token: String, id: Int): Outcome<TmdbPerson> =
-        get(token, "person/$id", PersonJson.serializer(), query = "append_to_response" to "combined_credits").map {
-            it.toPerson()
-        }
+        get(
+                token,
+                "tmdb.person",
+                "person/$id",
+                PersonJson.serializer(),
+                query = "append_to_response" to "combined_credits",
+            )
+            .map {
+                it.toPerson()
+            }
 
     override suspend fun imdbId(token: String, kind: TmdbKind, id: Int): Outcome<String> {
         val path = if (kind == TmdbKind.Movie) "movie/$id/external_ids" else "tv/$id/external_ids"
-        return get(token, path, ExternalIdsJson.serializer()).flatMap { ids ->
+        return get(token, "tmdb.externalIds", path, ExternalIdsJson.serializer()).flatMap { ids ->
             ids.imdbId?.takeIf { ImdbTitleId.matches(it) }.orNotFound()
         }
     }
 
     override suspend fun forget(): Unit = clear()
 
+    /** GETs [path] with the [token], traced as [label]: what is asked, never the title or the person asked about. */
     private suspend fun <T> get(
         token: String,
+        label: String,
         path: String,
         serializer: DeserializationStrategy<T>,
         headers: Map<String, String> = emptyMap(),
@@ -120,7 +130,12 @@ public class TmdbClient(
     ): Outcome<T> {
         val url = "$baseUrl/$path".toHttpUrl().newBuilder()
         query?.let { (name, value) -> url.addQueryParameter(name, value) }
-        return fetcher.getJson(url.build().toString(), serializer, headers + ("Authorization" to "Bearer $token"))
+        return fetcher.getJson(
+            url.build().toString(),
+            serializer,
+            headers + ("Authorization" to "Bearer $token"),
+            label,
+        )
     }
 }
 

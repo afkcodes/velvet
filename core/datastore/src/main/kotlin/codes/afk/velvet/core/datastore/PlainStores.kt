@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import codes.afk.velvet.core.common.traced
 import codes.afk.velvet.core.model.AddonCall
 import codes.afk.velvet.core.model.AddonKey
 import codes.afk.velvet.core.model.AppPreferences
@@ -198,22 +199,32 @@ private val json = Json {
     encodeDefaults = true
 }
 
-/** Plain JSON for [serializer]; a file that does not decode throws [CorruptionException], which the store survives. */
+/**
+ * Plain JSON for [serializer]; a file that does not decode throws [CorruptionException], which the store survives.
+ * Traced as `store.read` and `store.write` with what the file holds (`StoredPreferences`).
+ */
 private class JsonSerializer<T>(private val serializer: KSerializer<T>, override val defaultValue: T) : Serializer<T> {
-    override suspend fun readFrom(input: InputStream): T {
-        val bytes = input.readBytes()
-        if (bytes.isEmpty()) return defaultValue
-        try {
-            return json.decodeFromString(serializer, bytes.decodeToString())
-        } catch (e: SerializationException) {
-            throw CorruptionException("The file can't be read", e)
+    override suspend fun readFrom(input: InputStream): T =
+        traced({ "store.read ${serializer.traceName}" }) {
+            val bytes = input.readBytes()
+            if (bytes.isEmpty()) return defaultValue
+            try {
+                json.decodeFromString(serializer, bytes.decodeToString())
+            } catch (e: SerializationException) {
+                throw CorruptionException("The file can't be read", e)
+            }
         }
-    }
 
     override suspend fun writeTo(t: T, output: OutputStream) {
-        output.write(json.encodeToString(serializer, t).encodeToByteArray())
+        traced({ "store.write ${serializer.traceName}" }) {
+            output.write(json.encodeToString(serializer, t).encodeToByteArray())
+        }
     }
 }
+
+/** What a store's file holds, for a trace label: its type's name (`StoredPreferences`), never what is in it. */
+internal val KSerializer<*>.traceName: String
+    get() = descriptor.serialName.substringAfterLast('.')
 
 /**
  * A DataStore over the file [produceFile] returns, which DataStore calls on [scope] when it first reads or writes. A

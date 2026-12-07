@@ -7,6 +7,8 @@ import codes.afk.velvet.core.common.Logger
 import codes.afk.velvet.core.common.Outcome
 import codes.afk.velvet.core.common.flatMap
 import codes.afk.velvet.core.common.map
+import codes.afk.velvet.core.common.traced
+import codes.afk.velvet.core.common.tracedAsync
 import codes.afk.velvet.core.database.CatalogStore
 import codes.afk.velvet.core.model.Addon
 import codes.afk.velvet.core.model.AddonKey
@@ -146,7 +148,9 @@ constructor(
             }
             val memo = RowMemo()
             combine(pages, status, wanted) { cached, state, nearKeys ->
-                    assemble(sources, cached, state, clock.instant(), !online, nearKeys.toSet(), memo)
+                    traced({ "catalog.rows n=${sources.size}" }) {
+                        assemble(sources, cached, state, clock.instant(), !online, nearKeys.toSet(), memo)
+                    }
                 }
                 .distinctUntilChanged()
                 .conflate()
@@ -154,11 +158,14 @@ constructor(
         }
         .flowOn(defaultDispatcher)
 
+    /** Asks [source]'s add-on for its first page and writes it; traced as `catalog.refresh`. */
     private suspend fun refresh(source: Source, status: MutableStateFlow<RefreshStatus>) {
         val fetchedAt = clock.instant()
         val outcome =
-            client.catalog(source.addon, source.definition.type, source.definition.id).flatMap { page ->
-                storage { store.replaceCatalog(source.key, Cached(page.value, fetchedAt, page.freshness)) }
+            tracedAsync("catalog.refresh") {
+                client.catalog(source.addon, source.definition.type, source.definition.id).flatMap { page ->
+                    storage { store.replaceCatalog(source.key, Cached(page.value, fetchedAt, page.freshness)) }
+                }
             }
         when (outcome) {
             is Outcome.Success -> status.update { it.copy(written = it.written + (source.key to fetchedAt)) }
