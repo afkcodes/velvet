@@ -11,17 +11,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.flight.CoverOrigin
@@ -38,7 +44,6 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
 
 private const val POSTER_ASPECT = 2f / 3f
-private val DecodeHeight = 198.dp
 
 /** Three to a line on a phone 393 dp wide. */
 private val PhoneDecodeHeight = 168.dp
@@ -65,13 +70,17 @@ public fun TvGridPoster(
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val artwork = rememberAsyncArtwork(poster, DecodeHeight * POSTER_ASPECT, DecodeHeight)
-    val missing = poster == null || artwork.isMissing()
+    // Cut at the size the grid gives the card, which only its layout knows: asked for once it has been laid out.
+    var width by remember { mutableIntStateOf(0) }
+    val size =
+        if (width > 0) with(LocalDensity.current) { DpSize(width.toDp(), (width / POSTER_ASPECT).toDp()) } else null
+    val artwork = rememberCardArtwork(poster, size)
+    val missing = poster == null || size != null && artwork.isMissing()
     TvCard(
         artwork = artwork,
         contentDescription = name,
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { width = it.width },
         kind = CardKind.Poster,
         onLongClick = onLongClick,
         halo = rememberHaloArt(poster),

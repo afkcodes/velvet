@@ -8,22 +8,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import codes.afk.velvet.core.designsystem.focus.CardKind
+import codes.afk.velvet.core.designsystem.hanji.ArtHairline
 import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
+import codes.afk.velvet.core.designsystem.tv.tvWidth
 
 /** The TV canvas of the standards: 960 x 540 dp, television UI mode. */
 @Preview(
@@ -72,6 +81,39 @@ private val SamplePalettes =
 @Composable
 internal fun rememberSampleArtwork(index: Int, width: Int = 320, height: Int = 480): Painter =
     remember(index, width, height) { BitmapPainter(sampleArtwork(index, width, height)) }
+
+/**
+ * Made-up artwork for a TV card of [kind], cut as a TV card's picture comes (`TvCard` draws it with no clip): its
+ * corners rounded and the art's hairline in it, so that, drawn at the card's width, they are the art's.
+ */
+@Composable
+internal fun rememberSampleCardArtwork(index: Int, kind: CardKind, width: Int = 320, height: Int = 480): Painter {
+    val density = LocalDensity.current
+    val line = VelvetTheme.colors.line
+    return remember(index, kind, width, height, density, line) {
+        // Sample pixels per pixel of the card on screen.
+        val scale = width / with(density) { kind.tvWidth.toPx() }
+        val radius = with(density) { VelvetRadius.sm.toPx() } * scale
+        val rim = with(density) { ArtHairline.toPx() } * scale
+        val sample = sampleArtwork(index, width, height)
+        val cut = ImageBitmap(width, height)
+        val corners =
+            Path().apply { addRoundRect(RoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius)) }
+        val hairline =
+            Paint().apply {
+                style = PaintingStyle.Stroke
+                strokeWidth = rim
+                color = line
+            }
+        Canvas(cut).apply {
+            clipPath(corners)
+            drawImage(sample, Offset.Zero, Paint())
+            val half = rim / 2f
+            drawRoundRect(half, half, width - half, height - half, radius - half, radius - half, hairline)
+        }
+        BitmapPainter(cut)
+    }
+}
 
 private const val LIGHT_RADIUS = 0.28f
 private const val LIGHT_X = 0.7f

@@ -29,6 +29,7 @@ import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.tvWidth
+import codes.afk.velvet.core.ui.BackdropBaker
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.core.ui.TvRowsState
 import codes.afk.velvet.core.ui.TvTopBar
@@ -56,7 +57,8 @@ private val NoticesTop = 72.dp
  * the first row, and only then leaves.
  *
  * The stage, the hero and the top bar are drawn dark on every paper (`StageTheme`); the rows stand on the paper. What
- * has focus fills with the colour of the hero's title (`ProvideTitleTint`), taken as its stage is baked.
+ * has focus fills with the colour of the hero's title (`ProvideTitleTint`), taken as its stage is baked. [baker] bakes
+ * the stages and lays out the hero's words, off the main thread.
  */
 @Composable
 internal fun HomeTvScreen(
@@ -66,8 +68,9 @@ internal fun HomeTvScreen(
     onSelect: (TopDestination) -> Unit,
     restoreKey: String?,
     modifier: Modifier = Modifier,
+    baker: BackdropBaker = BackdropBaker.Default,
 ) {
-    VelvetTheme(FormFactor.Tv) { HomeTvContent(state, destinations, actions, onSelect, restoreKey, modifier) }
+    VelvetTheme(FormFactor.Tv) { HomeTvContent(state, destinations, actions, onSelect, restoreKey, baker, modifier) }
 }
 
 @Composable
@@ -77,6 +80,7 @@ private fun HomeTvContent(
     actions: HomeActions,
     onSelect: (TopDestination) -> Unit,
     restoreKey: String?,
+    baker: BackdropBaker,
     modifier: Modifier = Modifier,
 ) {
     val rows = rememberTvRowsState()
@@ -94,13 +98,14 @@ private fun HomeTvContent(
         Box(modifier.fillMaxSize().background(colors.bg).testTag("screen:home")) {
             if (loaded != null) {
                 StageTheme {
-                    TvBackdrop(backdrop, look)
+                    TvBackdrop(backdrop, look, baker)
                     TvHero(
                         state.hero,
                         actions,
                         targets.play,
                         targets.content,
                         browsing = rows.isBrowsing,
+                        baker = baker,
                         modifier = Modifier.onFocusChanged { if (it.hasFocus) rows.rest() },
                     )
                 }

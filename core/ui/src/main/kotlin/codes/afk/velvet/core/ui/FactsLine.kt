@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -31,15 +32,17 @@ public fun FactsLine(
     style: TextStyle = VelvetTheme.type.meta,
     color: Color = VelvetTheme.colors.fgDim,
 ) {
-    val text =
-        remember(facts, color) {
-            val dot = SpanStyle(color = color.copy(alpha = color.alpha * DOT_ALPHA))
-            buildAnnotatedString {
-                facts.forEachIndexed { index, fact ->
-                    if (index > 0) withStyle(dot) { append(SEPARATOR) }
-                    append(fact)
-                }
-            }
-        }
+    val text = remember(facts, color) { factsText(facts, color) }
     BasicText(text, modifier, style = style, color = { color }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** The words of a [FactsLine]: the [facts] with a small dot of [color] at 60 % between them. */
+public fun factsText(facts: List<String>, color: Color): AnnotatedString {
+    val dot = SpanStyle(color = color.copy(alpha = color.alpha * DOT_ALPHA))
+    return buildAnnotatedString {
+        facts.forEachIndexed { index, fact ->
+            if (index > 0) withStyle(dot) { append(SEPARATOR) }
+            append(fact)
+        }
+    }
 }

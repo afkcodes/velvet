@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.component.ShadeStop
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
+import codes.afk.velvet.core.ui.BackdropBaker
 import codes.afk.velvet.core.ui.BackdropLook
 import codes.afk.velvet.core.ui.rememberBackdropPixels
 import codes.afk.velvet.core.ui.rememberBakedBackdrop
@@ -88,14 +89,14 @@ internal fun homeStageLook(ground: Color, straight: Boolean): BackdropLook =
  * comes in over the other, each straight onto the screen, never through a buffer of its own.
  */
 @Composable
-internal fun TvBackdrop(url: String?, look: BackdropLook, modifier: Modifier = Modifier) {
+internal fun TvBackdrop(url: String?, look: BackdropLook, baker: BackdropBaker, modifier: Modifier = Modifier) {
     val fade = remember { BackdropFade(url) }
     val wanted = rememberUpdatedState(url)
     LaunchedEffect(fade) { fade.follow { wanted.value } }
     Box(modifier.fillMaxWidth().height(look.stage.height).graphicsLayer()) {
         val pixels = rememberBackdropPixels(look.stage.width, look.stage.height)
         for (art in listOfNotNull(fade.shown, fade.coming, BackdropArt(url)).distinct()) {
-            key(art) { BakedPicture(art, fade, pixels, look) }
+            key(art) { BakedPicture(art, fade, pixels, look, baker) }
         }
     }
 }
@@ -105,9 +106,15 @@ internal fun TvBackdrop(url: String?, look: BackdropLook, modifier: Modifier = M
  * the stage once it is [BackdropFade.shown] or coming in, or the stage's ground where there is no picture.
  */
 @Composable
-private fun BakedPicture(art: BackdropArt, fade: BackdropFade, pixels: IntSize, look: BackdropLook) {
+private fun BakedPicture(
+    art: BackdropArt,
+    fade: BackdropFade,
+    pixels: IntSize,
+    look: BackdropLook,
+    baker: BackdropBaker,
+) {
     val url = art.url
-    val backdrop = url?.let { rememberBakedBackdrop(it, pixels, look) }
+    val backdrop = url?.let { rememberBakedBackdrop(it, pixels, look, baker.context) }
     if (url != null && backdrop?.value != null) {
         DisposableEffect(fade, url) {
             fade.settled += url

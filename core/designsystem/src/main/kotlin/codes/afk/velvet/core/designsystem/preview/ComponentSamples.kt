@@ -232,7 +232,7 @@ internal fun TvCardsSample(modifier: Modifier = Modifier) {
     Column(modifier.padding(vertical = VelvetSpacing.xl)) {
         TvCardRow(count = TV_POSTERS, key = { it }, heading = { RowHeading("Popular Movies") }) { index ->
             TvCard(
-                artwork = rememberSampleArtwork(index),
+                artwork = rememberSampleCardArtwork(index, CardKind.Poster),
                 contentDescription = "Poster $index",
                 onClick = {},
                 modifier = Modifier.testTag("poster:$index"),
@@ -245,7 +245,7 @@ internal fun TvCardsSample(modifier: Modifier = Modifier) {
             heading = { RowHeading("Continue Watching") },
         ) { index ->
             TvCard(
-                artwork = rememberSampleArtwork(index, width = 480, height = 270),
+                artwork = rememberSampleCardArtwork(index, CardKind.Wide, width = 480, height = 270),
                 contentDescription = "Episode $index",
                 onClick = {},
                 modifier = Modifier.testTag("wide:$index"),

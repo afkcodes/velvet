@@ -15,12 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,8 +33,10 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.TvCard
 import codes.afk.velvet.core.designsystem.tv.TvCardRow
 import codes.afk.velvet.core.designsystem.tv.tvWidth
+import codes.afk.velvet.core.ui.FootShade
 import codes.afk.velvet.core.ui.TvPosterCard
-import codes.afk.velvet.core.ui.rememberArtwork
+import codes.afk.velvet.core.ui.footShade
+import codes.afk.velvet.core.ui.rememberCardArtwork
 import codes.afk.velvet.core.ui.rememberHaloArt
 import codes.afk.velvet.feature.detail.DetailActions
 import codes.afk.velvet.feature.detail.EpisodeProgress
@@ -57,8 +54,8 @@ private val Tick = 24.dp
 private val TickGlyph = 14.dp
 private val TickInset = 8.dp
 private val BarInset = 10.dp
-private const val FOOT_SHADE = .45f
-private const val FOOT_SHADE_ALPHA = .72f
+/** `.vv-scrim-foot` under an episode's bar: black from 72 % at the foot to clear, over its lowest 45 %. */
+private val Shade = FootShade(share = .45f, alpha = .72f)
 private val CaptionTop = 9.dp
 private val NumberGap = 6.dp
 private const val WATCHED = "Watched"
@@ -123,8 +120,10 @@ private fun EpisodesHead(episodes: EpisodesUi, actions: DetailActions) {
 @Composable
 private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit, onLongClick: () -> Unit) {
     val width = CardKind.Wide.tvWidth
+    val going = episode.progress is EpisodeProgress.InProgress
+    val still = rememberCardArtwork(episode.still, width, width / CardKind.Wide.aspectRatio, if (going) Shade else null)
     TvCard(
-        artwork = rememberArtwork(episode.still, width, width / CardKind.Wide.aspectRatio),
+        artwork = still,
         contentDescription = episode.title,
         onClick = onClick,
         modifier = Modifier.testTag("episode:${episode.videoId}"),
@@ -136,7 +135,7 @@ private fun TvEpisodeCard(episode: EpisodeUi, onClick: () -> Unit, onLongClick: 
         when (val progress = episode.progress) {
             EpisodeProgress.Watched -> WatchedTick(Modifier.align(Alignment.TopEnd))
             is EpisodeProgress.InProgress -> {
-                Spacer(Modifier.matchParentSize().footShade())
+                Spacer(Modifier.matchParentSize().footShade(Shade, still))
                 ProgressBar(
                     { progress.fraction },
                     Modifier.align(Alignment.BottomCenter).padding(BarInset).fillMaxWidth(),
@@ -158,18 +157,6 @@ private fun WatchedTick(modifier: Modifier = Modifier) {
     ) {
         VelvetIcon(VelvetGlyph.Check, null, Modifier.size(TickGlyph), tint = colors.onScrim)
     }
-}
-
-/** `.vv-scrim-foot` under the bar: black from 72 % at the foot to clear, over the lowest 45 % of the still. */
-private fun Modifier.footShade(): Modifier = drawWithCache {
-    val top = size.height * (1f - FOOT_SHADE)
-    val brush =
-        Brush.verticalGradient(
-            listOf(Color.Transparent, Color.Black.copy(alpha = FOOT_SHADE_ALPHA)),
-            startY = top,
-            endY = size.height,
-        )
-    onDrawBehind { drawRect(brush, topLeft = Offset(0f, top), size = Size(size.width, size.height - top)) }
 }
 
 /**

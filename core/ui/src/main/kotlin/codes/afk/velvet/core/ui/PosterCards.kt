@@ -3,6 +3,7 @@ package codes.afk.velvet.core.ui
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
 import codes.afk.velvet.core.designsystem.component.HeroArtAlignment
 import codes.afk.velvet.core.designsystem.flight.FlightKey
 import codes.afk.velvet.core.designsystem.focus.CardKind
@@ -13,8 +14,9 @@ import codes.afk.velvet.core.model.MetaPreview
 /**
  * A title's tile in a row on TV (`.vv-tile.tv-card`, 112 x 168): its backdrop cut as its hero cuts it, under the shade
  * at its foot with its logo there, or its poster with its name where it has no backdrop ([TileFoot]), in a `TvCard`
- * with the one TV focus. OK calls [onClick], hold OK [onLongClick]. The picture is decoded at the tile's size into
- * graphics memory; the focus light reads a small copy of it ([rememberHaloArt]).
+ * with the one TV focus. OK calls [onClick], hold OK [onLongClick]. The picture is decoded at the tile's size, cut to
+ * its corners with the shade at its foot in it ([rememberCardArtwork]), into graphics memory; the focus light reads a
+ * small copy of it ([rememberHaloArt]).
  */
 @Composable
 public fun TvPosterCard(
@@ -25,7 +27,8 @@ public fun TvPosterCard(
 ) {
     val width = CardKind.Poster.tvWidth
     val art = title.art
-    val artwork = rememberAsyncArtwork(art.cover, width, width / CardKind.Poster.aspectRatio)
+    val size = DpSize(width, width / CardKind.Poster.aspectRatio)
+    val artwork = rememberCardArtwork(art.cover, size, HeroArtAlignment, TileShade)
     TvCard(
         artwork = artwork,
         contentDescription = title.name,
@@ -34,9 +37,8 @@ public fun TvPosterCard(
         kind = CardKind.Poster,
         onLongClick = onLongClick,
         halo = rememberHaloArt(art.cover),
-        alignment = HeroArtAlignment,
     ) {
-        TileFoot(art, width, Modifier.fillMaxSize())
+        TileFoot(art, width, Modifier.fillMaxSize(), shadedPicture = artwork)
     }
 }
 
