@@ -24,6 +24,7 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** A focused button, pill or segment grows to this (`.tv-focus.hj-btn`, 1.06). */
@@ -119,6 +120,7 @@ private class TvFocusNode(
     private var look: FocusLook,
 ) : Modifier.Node(), LayoutModifierNode, DrawModifierNode {
     private var focuses = 0
+    private var following: Job? = null
 
     override fun onAttach() {
         follow()
@@ -129,17 +131,17 @@ private class TvFocusNode(
         this.interactions = interactions
         this.progress = progress
         this.look = look
-        if (newSource && isAttached) {
-            focuses = 0
-            follow()
-        }
+        if (newSource && isAttached) follow()
         invalidateDraw()
     }
 
+    /** Follows the focus [interactions] reports, in place of whatever it followed before. */
     private fun follow() {
+        following?.cancel()
+        focuses = 0
         val source = interactions
         val animatable = progress.animatable
-        coroutineScope.launch {
+        following = coroutineScope.launch {
             source.interactions.collect { interaction ->
                 when (interaction) {
                     is FocusInteraction.Focus -> focuses++
