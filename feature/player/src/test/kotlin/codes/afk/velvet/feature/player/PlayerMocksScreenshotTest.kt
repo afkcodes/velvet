@@ -1,20 +1,24 @@
 package codes.afk.velvet.feature.player
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.VelvetColorScheme
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PhoneLandscapeScreenshotTest
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
+import codes.afk.velvet.core.testing.pixels
 import codes.afk.velvet.feature.player.preview.MockSamples
 import codes.afk.velvet.feature.player.preview.NoActions
 import codes.afk.velvet.feature.player.preview.SampleLevels
 import codes.afk.velvet.feature.player.preview.TestCard
 import codes.afk.velvet.feature.player.ui.phone.PlayerPhoneScreen
 import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
+import kotlin.math.abs
 import org.junit.Before
 import org.junit.Test
 
@@ -35,6 +39,31 @@ class PlayerTvMocksTest : TvScreenshotTest() {
         compose.waitForIdle()
         compose.onNodeWithTag("player:open-sources").requestFocus()
         compose.waitForIdle()
+        waitForTheTitlesColour()
+    }
+
+    /**
+     * The title's colour is taken from its picture off the main thread: the focused Sources fills with it once it is
+     * known, until then with the lighter surface. Waits for it, so every capture shows the focus the mock does.
+     */
+    private fun waitForTheTitlesColour() {
+        val plain = VelvetColorScheme.Default.focusSurface
+        compose.waitUntil(TINT_WAIT_MS) {
+            val sources = compose.onNodeWithTag("player:open-sources").fetchSemanticsNode().boundsInRoot
+            val fill = pixels().color((sources.left + FILL_INSET_PX).toInt(), sources.center.y.toInt())
+            !fill.isCloseTo(plain)
+        }
+    }
+
+    private fun Color.isCloseTo(other: Color): Boolean =
+        abs(red - other.red) < CLOSE && abs(green - other.green) < CLOSE && abs(blue - other.blue) < CLOSE
+
+    private companion object {
+        const val TINT_WAIT_MS = 5_000L
+
+        /** Inside the pill, left of its glyph: 10 dp at 2x. */
+        const val FILL_INSET_PX = 20f
+        const val CLOSE = .02f
     }
 
     @Test
