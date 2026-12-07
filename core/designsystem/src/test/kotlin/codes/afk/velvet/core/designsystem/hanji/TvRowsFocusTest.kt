@@ -92,7 +92,7 @@ class TvRowsFocusTest : TvScreenshotTest() {
         assertEquals("the fill is the accent itself", scheme.accent.toArgb(), colorInside("row:0", dx = 10).toArgb())
         assertTrue("no ring outside it", distance(scheme.accent, colorInside("row:0", dx = -2)) > COLOR_SLACK)
         assertEquals("its words are white on Scarlet", Color.White, inks.first().fg())
-        assertEquals("its quieter words at 80 %", Color.White.copy(alpha = .8f), inks.first().dim())
+        assertEquals("its quieter words too, in full", Color.White, inks.first().dim())
         assertEquals("and a row at rest keeps the ink", scheme.fg, inks[1].fg())
     }
 

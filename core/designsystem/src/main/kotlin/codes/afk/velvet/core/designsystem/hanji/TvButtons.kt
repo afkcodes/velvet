@@ -30,9 +30,6 @@ import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.tv.noBorder
 import codes.afk.velvet.core.designsystem.tv.noGlow
 
-/** On a focused button the value after its label is the label's ink at 80 % (`.tv-focus.hj-btn .val`). */
-internal const val FOCUSED_VALUE_ALPHA = 0.8f
-
 /**
  * A pill button on TV (Hanji's `.hj-btn`, 44 dp, ADR 0020): [text] with an optional [icon] before it and a [value]
  * after it ("S1 · E4"), in the fill of [kind]. Focus is the one TV treatment (amended 2026-12-07): it grows to 1.06 and
@@ -119,8 +116,9 @@ private fun buttonLook(kind: ButtonKind, colors: VelvetColorScheme, tint: TitleT
     FocusLook(rest = kind.fill(colors), restLine = kind.line(colors), focused = colors.accent, tint = tint)
 
 /**
- * A TV button's inks: [kind]'s at rest, turning to the scheme's `onAccentFocus` on the accent as focus comes (the value
- * at 80 %). Each is read while drawing, from the focus [progress], so nothing recomposes.
+ * A TV button's inks: [kind]'s at rest, turning to the scheme's `onAccentFocus` on the accent as focus comes, the value
+ * as well as the label (on the fill a value is set apart only by its weight, as the mocks' `.val`). Each is read while
+ * drawing, from the focus [progress], so nothing recomposes.
  */
 private class ButtonInks(kind: ButtonKind, colors: VelvetColorScheme, progress: TvFocusProgress) {
     private val rest: Color = kind.ink(colors)
@@ -129,7 +127,7 @@ private class ButtonInks(kind: ButtonKind, colors: VelvetColorScheme, progress: 
 
     val glyph = GlyphInk(rest, focused) { progress.value }
     val words: ColorProducer = progress.ink(rest, focused)
-    val value: ColorProducer = progress.ink(restValue, focused.copy(alpha = FOCUSED_VALUE_ALPHA))
+    val value: ColorProducer = progress.ink(restValue, focused)
 }
 
 /**

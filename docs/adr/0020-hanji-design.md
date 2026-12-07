@@ -97,12 +97,14 @@ accents of the dark papers the label on an accent fill was the near-black ink.
   the title's colour where it has one (`rememberTitleTint`); with none, nothing on Ink and Charcoal and Hanji's paper
   shadow on Paper. What is chosen and not focused keeps its accent-soft fill and `-text` label, so focus and chosen
   still differ.
-- **The label on the accent** is `VelvetColorScheme.onAccentFocus`, made once per paper and accent: white
-  (`#FFFFFF`; the on-scrim `#F4F2EF` would be 2.75:1 on Scarlet) where white on the accent is at least 3:1 (a focused
-  control's words are large and bold), otherwise Hanji's near-black ink `#0B0A09`. On Ink and Charcoal (the bright stops) only Scarlet (3.07:1) and Iris (3.36:1) are white; on Paper (the
-  deep stops) all twelve are. `ColorSchemeTest` pins every accent on every paper. Glyphs on the fill take the label's
-  ink; a value on a pill ("S1 · E4") and a row's quieter words take it at 80 %. A switch that is on, in a focused row,
-  turns inside out (its track in the label's ink, its knob in the accent), so it does not vanish into the fill.
+- **The label on the accent** is `VelvetColorScheme.onAccentFocus`, made once per paper and accent: white (`#FFFFFF`;
+  the on-scrim `#F4F2EF` would be 2.75:1 on Scarlet) where white on the accent is at least 3:1 (a focused control's
+  words are large and bold), otherwise Hanji's near-black ink `#0B0A09`. On Ink and Charcoal (the bright stops) only
+  Scarlet (3.07:1) and Iris (3.36:1) are white; on Paper (the deep stops) all twelve are. `ColorSchemeTest` pins every
+  accent on every paper. Every word and glyph on the fill takes the label's ink in full: a value on a pill ("S1 · E4")
+  is set apart only by its weight (the mocks' `.val`), a row's second line by its size and weight. A switch that is
+  on, in a focused row, turns inside out (its track in the label's ink, its knob in the accent), so it does not vanish
+  into the fill.
 - **What has a picture or rich content does not fill.** A card (16:9 or poster) grows to 1.08 under the Projector
   light of its own picture and its name turns the exact accent (`TvCardScope.nameInk`, a `ColorProducer` read in
   draw). The sources' rows (`TvRowFocus.Raise`) and the paper choice cards grow a little (1.02 and 1.06) onto the
@@ -119,5 +121,5 @@ accents of the dark papers the label on an accent fill was the near-black ink.
   in them. Card composables pass `nameInk` to their name (`CardCaption(…, card = this)`); `TvGridPoster` (Library,
   Search, a person's page) is still on Uta's lift and is moved to `TvCard` with Home's rebuild.
 - A glyph that changes ink with focus is its cached picture drawn twice at an alpha, never a graphics layer.
-- White on Scarlet is 3.07:1: enough for the large, bold words of a focused control, not for body text. A value on
-  a pill and a row's quieter words, white at 80 % on the dark papers' Scarlet, are about 2.4:1.
+- White on Scarlet is 3.07:1: enough for the large, bold words of a focused control, not for body text. Nothing on the
+  fill is dimmed below the label's ink (white at 80 % on the dark papers' Scarlet would be about 2.4:1).

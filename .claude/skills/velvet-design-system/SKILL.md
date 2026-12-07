@@ -53,8 +53,8 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   "the focus or highlight should use accent exactly and not the some shade", "we need solid accent"). **No ring
   anywhere.** A control (`TvPillButton`, `TvCircleButton`, the top bar's `TvNavLabel` and `TvNavIcon`,
   `TvSegmentedChoice`'s segments, `TvSideTab`, `TvChoicePill`, `TvKey`) grows to `TV_FOCUS_SCALE` (1.06) and fills
-  with the exact `accent` (no mix, no alpha); its words and glyphs turn to `onAccentFocus` (a value on a pill, "S1 ·
-  E4", and a row's quieter words to that at 80 %). A row of words (`TvListRow`, `TvFocusRow` with `TvRowFocus.Fill`:
+  with the exact `accent` (no mix, no alpha); every word and glyph on it turns to the full `onAccentFocus` (a value on
+  a pill, "S1 · E4", is set apart only by its weight, a row's second line by size and weight; never dimmed). A row of words (`TvListRow`, `TvFocusRow` with `TvRowFocus.Fill`:
   Settings, menus, the player's panels) fills the same way and does not grow; its content draws in the `TvRowInks` it
   is given (`fg`, `dim`, `turn(rest)`, `RowGlyph` for glyphs, and `VelvetSwitch(inks = …)`, which turns inside out on
   the fill); a row only to be read takes `rememberStillRowInks()`. Behind a focused control or row glows the colour of the title whose page it is on: `val

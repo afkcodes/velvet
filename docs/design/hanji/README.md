@@ -38,7 +38,8 @@ missing from both, ask the architect.
 - TV focus (amended 2026-12-07, ADR 0020; the mocks still draw the ring and the tinted fill it replaced): no ring
   anywhere. A control (a button, a circle, a tab, a segment, a side tab, a row of words) grows as the mocks show (1.06;
   rows do not grow) and fills with the exact accent, its words and glyphs in `onAccentFocus` (white where white reaches
-  3:1 on the accent, else the near-black ink; values and quieter words at 80 %), under a glow of the title's colour
+  3:1 on the accent, else the near-black ink; values and second lines too, set apart by weight), under a glow of the
+  title's colour
   where it has a picture (none on Ink and Charcoal without one, Hanji's paper shadow on Paper). A card grows (1.08)
   under its own picture's light and its name turns the exact accent. A release in the sources and a paper's card grow
   a little onto the lighter surface, their main words in the exact accent; an accent's swatch keeps its colour, its

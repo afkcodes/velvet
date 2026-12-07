@@ -27,7 +27,8 @@ private const val ROW_SCALE = 1f
 public enum class TvRowFocus {
     /**
      * A row of words (a setting, a line of a menu, a choice in a player's panel): it fills with the exact accent and
-     * its words and glyphs turn to the scheme's `onAccentFocus` (its quieter words to that at 80 %).
+     * every word and glyph on it turns to the scheme's `onAccentFocus`, its quieter words too (set apart by their size
+     * and weight alone).
      */
     Fill,
 
@@ -59,15 +60,14 @@ internal constructor(colors: VelvetColorScheme, focus: TvRowFocus, private val p
     /** Words and glyphs: the ink at rest; the fill's ink, or on a raised row the exact accent, in focus. */
     public val fg: ColorProducer = progress.ink(colors.fg, if (fills) onFill else colors.accent)
 
-    /** Quieter words (a file's name, what follows a status): the dim ink at rest. */
+    /** Quieter words (a file's name, what follows a status): the dim ink at rest, the fill's ink in focus. */
     public val dim: ColorProducer = turn(colors.fgDim)
 
     /**
-     * [rest] at rest, turning to the fill's ink at 80 % on a row that fills; a raised row keeps it. Make it once, not
-     * while composing again.
+     * [rest] at rest, turning to the fill's ink on a row that fills; a raised row keeps it. Make it once, not while
+     * composing again.
      */
-    public fun turn(rest: Color): ColorProducer =
-        if (fills) progress.ink(rest, onFill.copy(alpha = FOCUSED_VALUE_ALPHA)) else ColorProducer { rest }
+    public fun turn(rest: Color): ColorProducer = if (fills) progress.ink(rest, onFill) else ColorProducer { rest }
 }
 
 /**
