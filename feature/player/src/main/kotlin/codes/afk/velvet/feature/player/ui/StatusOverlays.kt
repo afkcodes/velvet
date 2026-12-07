@@ -304,8 +304,8 @@ private fun KeyEvent.scrolls(scroll: ScrollState, scrollBy: (Float) -> Unit): Bo
     return true
 }
 
-/** While the release is being resolved and the first buffer fills: "Getting ready", in a note over the film. */
+/** While the release is being resolved: "Getting ready", in a note over the film, the controls up or away. */
 @Composable
 internal fun PreparingNote(modifier: Modifier = Modifier) {
-    TvNote(stringResource(R.string.player_preparing), modifier)
+    TvNote(stringResource(R.string.player_preparing), modifier.testTag("player:preparing"))
 }

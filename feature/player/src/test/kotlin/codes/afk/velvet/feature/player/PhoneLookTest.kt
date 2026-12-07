@@ -24,7 +24,7 @@ class PhoneLookTest {
         assertTrue(look.controls)
         assertNull(look.moment)
         assertFalse(look.upNext)
-        assertNull(look.buffering)
+        assertNull(look.waiting)
         assertEquals(0f, look.dim, 0f)
     }
 
@@ -80,8 +80,24 @@ class PhoneLookTest {
 
     @Test
     fun `the buffer has its own disc only while the controls are away`() {
-        assertEquals(43, phoneLookOf(PhoneSamples.buffering).buffering)
-        assertNull(phoneLookOf(PhoneSamples.bufferingWithControls).buffering)
+        assertEquals(Waiting.Buffer(43), phoneLookOf(PhoneSamples.buffering).waiting)
+        assertNull(phoneLookOf(PhoneSamples.bufferingWithControls).waiting)
+    }
+
+    @Test
+    fun `getting ready, or a start with no start screen, has the disc too, while the controls are away`() {
+        val away = PhoneSamples.playing.copy(controlsVisible = false)
+
+        assertEquals(Waiting.Release, phoneLookOf(away.copy(playback = PlaybackUi.Preparing)).waiting)
+        assertEquals(Waiting.Buffer(12), phoneLookOf(away.copy(playback = PlaybackUi.Starting(12))).waiting)
+    }
+
+    @Test
+    fun `the start screen says the wait itself, so there is no disc over it`() {
+        val look = phoneLookOf(PhoneSamples.starting)
+
+        assertEquals(Moment.Starting, look.moment)
+        assertNull(look.waiting)
     }
 
     @Test

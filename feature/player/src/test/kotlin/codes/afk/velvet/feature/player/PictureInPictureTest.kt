@@ -115,7 +115,7 @@ class PictureInPictureTest {
         assertFalse(look.controls)
         assertNull(look.moment)
         assertFalse(look.upNext)
-        assertNull(look.buffering)
+        assertNull(look.waiting)
     }
 
     private fun sent(pending: android.app.PendingIntent): String? =

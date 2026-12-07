@@ -2,6 +2,7 @@ package codes.afk.velvet.feature.player.ui.tv
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -26,6 +28,7 @@ import codes.afk.velvet.core.designsystem.hanji.TimePill
 import codes.afk.velvet.core.designsystem.hanji.TvCircleButton
 import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.hanji.overFill
+import codes.afk.velvet.core.designsystem.hanji.waitRing
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
@@ -39,7 +42,9 @@ import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SEEK_STEP_MS
+import codes.afk.velvet.feature.player.done
 import codes.afk.velvet.feature.player.ui.rememberSeekReads
+import codes.afk.velvet.feature.player.waiting
 import kotlinx.collections.immutable.ImmutableList
 
 // The mock's row: the transport 12 apart, its jumps and the chapters 44 across (glyph 22), Pause 52 (glyph 24); the
@@ -126,14 +131,21 @@ private fun RowScope.Transport(state: PlayerUiState, actions: PlayerActions, pla
         glyph = JumpGlyph,
         onLongClick = if (chapters) ({ actions.transport.onChapter(ChapterJump.Previous) }) else null,
     )
-    TvCircleButton(
-        if (state.isPlaying) VelvetGlyph.Pause else VelvetGlyph.Play,
-        stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
-        actions.transport::onTogglePlayPause,
-        Modifier.focusRequester(play).testTag("player:play-pause"),
-        diameter = Pause,
-        glyph = PauseGlyph,
-    )
+    // While the film waits, Play wears the ring that says it: its fill is read while drawing, so the buffer's ticks
+    // compose nothing of it.
+    val waiting = state.waiting
+    val done = rememberUpdatedState(waiting?.done)
+    val colors = VelvetTheme.colors
+    Box(if (waiting == null) Modifier else Modifier.waitRing(colors) { done.value }.testTag("player:waiting")) {
+        TvCircleButton(
+            if (state.isPlaying) VelvetGlyph.Pause else VelvetGlyph.Play,
+            stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
+            actions.transport::onTogglePlayPause,
+            Modifier.focusRequester(play).testTag("player:play-pause"),
+            diameter = Pause,
+            glyph = PauseGlyph,
+        )
+    }
     TvCircleButton(
         VelvetGlyph.Forward10,
         stringResource(R.string.player_seek_forward),

@@ -16,6 +16,7 @@ import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerPanel
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
+import codes.afk.velvet.feature.player.Waiting
 import codes.afk.velvet.feature.player.ui.AudioPanel
 import codes.afk.velvet.feature.player.ui.BufferingIndicator
 import codes.afk.velvet.feature.player.ui.ChapterPanel
@@ -27,6 +28,7 @@ import codes.afk.velvet.feature.player.ui.StepDownNote
 import codes.afk.velvet.feature.player.ui.TrackPanel
 import codes.afk.velvet.feature.player.ui.TvNote
 import codes.afk.velvet.feature.player.ui.words
+import codes.afk.velvet.feature.player.waiting
 
 // What stands over the film on TV beside the controls: the waits, the stats, the notes and offers, a failure, the
 // panels. The TV mock (`tv-player`) puts the deck 36 up from the foot and 48 in from each side.
@@ -55,13 +57,13 @@ private val NoteFoot = DeckTop + VelvetSpacing.s3
 @Composable
 internal fun BoxScope.Overlays(state: PlayerUiState, actions: PlayerActions, targets: FocusTargets) {
     val playback = state.playback
-    if (!state.controlsVisible) {
-        when (playback) {
-            is PlaybackUi.Starting -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
-            is PlaybackUi.Buffering -> BufferingIndicator(playback.percent, Modifier.align(Alignment.Center))
-            PlaybackUi.Preparing -> PreparingNote(Modifier.align(Alignment.Center))
-            else -> Unit
-        }
+    // "Getting ready" stays whatever is shown. The buffer's ring stands here while the controls are away, and around
+    // Play while they are up (`TvBottomRow`).
+    when (val waiting = state.waiting) {
+        Waiting.Release -> PreparingNote(Modifier.align(Alignment.Center))
+        is Waiting.Buffer ->
+            if (!state.controlsVisible) BufferingIndicator(waiting.percent, Modifier.align(Alignment.Center))
+        null -> Unit
     }
     // The stats reach down to the transport's top and no further, and scroll inside that.
     state.stats?.let {

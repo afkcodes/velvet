@@ -49,8 +49,8 @@ internal fun BoxScope.Moments(state: PlayerUiState, look: PhoneLook, live: Playe
             )
         }
     }
-    Appearing(look.buffering, Feels.Fade) { percent, shown ->
-        BufferDisc(percent, BufferSize, Modifier.align(Alignment.Center).fading(shown).testTag("player:buffering"))
+    Appearing(look.waiting, Feels.Fade) { waiting, shown ->
+        BufferDisc(waiting, BufferSize, Modifier.align(Alignment.Center).fading(shown).testTag("player:buffering"))
     }
     // Skip intro or recap while the playhead is in it, and the controls are away: they have their own way through.
     Appearing(state.skip.takeIf { look.moment == null && !look.controls && !state.lock.locked }, Feels.Fade) {

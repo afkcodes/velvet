@@ -26,9 +26,9 @@ import codes.afk.velvet.core.designsystem.theme.VelvetColors
 /**
  * Uta's spinner: one turn in 850 ms, linear; three quarters of a ring from twelve o'clock; a stroke a tenth as wide.
  */
-private const val PERIOD_MS: Int = 850
-private const val START_DEGREES: Float = -90f
-private const val SWEEP_DEGREES: Float = 270f
+internal const val SPINNER_PERIOD_MS: Int = 850
+internal const val SPINNER_START_DEGREES: Float = -90f
+internal const val SPINNER_SWEEP_DEGREES: Float = 270f
 private const val STROKE_RATIO: Float = .1f
 private const val FULL_TURN: Float = 360f
 
@@ -41,7 +41,7 @@ private const val FULL_TURN: Float = 360f
 public fun Spinner(modifier: Modifier = Modifier, size: Dp = 20.dp, color: Color = VelvetColors.fg) {
     val angle = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        angle.animateTo(1f, infiniteRepeatable(tween(PERIOD_MS, easing = LinearEasing)))
+        angle.animateTo(1f, infiniteRepeatable(tween(SPINNER_PERIOD_MS, easing = LinearEasing)))
     }
     Spacer(
         modifier
@@ -54,8 +54,8 @@ public fun Spinner(modifier: Modifier = Modifier, size: Dp = 20.dp, color: Color
                 rotate(angle.value * FULL_TURN) {
                     drawArc(
                         color = color,
-                        startAngle = START_DEGREES,
-                        sweepAngle = SWEEP_DEGREES,
+                        startAngle = SPINNER_START_DEGREES,
+                        sweepAngle = SPINNER_SWEEP_DEGREES,
                         useCenter = false,
                         topLeft = Offset(inset, inset),
                         size = Size(this.size.width - stroke, this.size.height - stroke),

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import codes.afk.velvet.core.designsystem.component.Spinner
 import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.CircleButton
 import codes.afk.velvet.core.designsystem.hanji.PictureText
@@ -39,13 +40,14 @@ import codes.afk.velvet.core.designsystem.phone.pressable
 import codes.afk.velvet.core.designsystem.phone.touchTarget
 import codes.afk.velvet.core.designsystem.theme.FormFactor
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
-import codes.afk.velvet.feature.player.PlaybackUi
 import codes.afk.velvet.feature.player.PlayerActions
 import codes.afk.velvet.feature.player.PlayerLive
 import codes.afk.velvet.feature.player.PlayerUiState
 import codes.afk.velvet.feature.player.R
 import codes.afk.velvet.feature.player.SEEK_STEP_MS
+import codes.afk.velvet.feature.player.Waiting
 import codes.afk.velvet.feature.player.ui.PlayerScrims
+import codes.afk.velvet.feature.player.waiting
 import java.util.Locale
 
 /** The top row's circles: 44 across, glyph 22 (`.pp-top`, `.pu-top`). */
@@ -300,11 +302,11 @@ internal fun Modifier.backPlace(upright: Boolean): Modifier {
 
 /**
  * Back 10 seconds, play or pause (the ink button, standing out of the film), forward 10 seconds, about the screen's
- * middle (upright, the film's); while the film waits for data, play shows the buffer's ring.
+ * middle (upright, the film's); while the film waits (getting ready, or for data), play's place is the wait's disc.
  */
 @Composable
 private fun BoxScope.Transport(state: PlayerUiState, actions: PlayerActions, layout: PhoneLayout) {
-    val buffering = (state.playback as? PlaybackUi.Buffering)?.percent
+    val waiting = state.waiting
     Row(
         Modifier.align(Alignment.Center).offset(y = -layout.transportLift),
         horizontalArrangement = Arrangement.spacedBy(layout.transportGap),
@@ -320,9 +322,9 @@ private fun BoxScope.Transport(state: PlayerUiState, actions: PlayerActions, lay
             glyph = layout.jumpGlyph,
         )
         val label = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play)
-        if (buffering != null) {
+        if (waiting != null) {
             BufferDisc(
-                buffering,
+                waiting,
                 layout.play,
                 Modifier.pressable(
                         actions.transport::onTogglePlayPause,
@@ -357,17 +359,34 @@ private fun BoxScope.Transport(state: PlayerUiState, actions: PlayerActions, lay
 }
 
 /**
- * The film waits for data: the buffer's fill in the accent's ring and in figures, on a disc of [size] of its own dark.
+ * The film waits, on a disc of [size] of its own dark: for data, the buffer's fill in the accent's ring and in figures;
+ * while the release is being resolved, with nothing to count yet, the spinner in the accent, where play's glyph stands.
  */
 @Composable
-internal fun BufferDisc(percent: Int, size: Dp, modifier: Modifier = Modifier) {
+internal fun BufferDisc(waiting: Waiting, size: Dp, modifier: Modifier = Modifier) {
     val colors = VelvetTheme.colors
-    Box(
-        modifier.touchTarget().size(size).overFill().ring(RingSpec.buffer(size), colors) { percent / PERCENT },
-        Alignment.Center,
-    ) {
-        BasicText("$percent%", style = VelvetTheme.type.mono, color = { colors.onScrim })
+    val ring =
+        if (waiting is Waiting.Buffer) {
+            Modifier.ring(RingSpec.buffer(size), colors) { waiting.percent / PERCENT }
+        } else {
+            Modifier
+        }
+    Box(modifier.touchTarget().size(size).overFill().then(ring), Alignment.Center) {
+        when (waiting) {
+            is Waiting.Buffer ->
+                BasicText(
+                    "${waiting.percent}%",
+                    Modifier.testTag(WAITING_TAG),
+                    style = VelvetTheme.type.mono,
+                    color = { colors.onScrim },
+                )
+            Waiting.Release -> Spinner(Modifier.testTag(WAITING_TAG), size = size * GLYPH_SHARE, color = colors.accent)
+        }
     }
 }
 
 private const val PERCENT = 100f
+private const val WAITING_TAG = "player:waiting"
+
+/** Play's glyph across its circle (`.pp-play`: 32 in 72), where the spinner turns in its place. */
+private const val GLYPH_SHARE = 32f / 72f
