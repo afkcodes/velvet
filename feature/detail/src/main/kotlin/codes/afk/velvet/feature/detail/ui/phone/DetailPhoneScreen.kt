@@ -163,7 +163,7 @@ private fun LazyListScope.titleSections(
     item(key = "actions", contentType = "actions") { TitleActions(page, actions) }
     page.play?.let { play ->
         item(key = "under", contentType = "under") {
-            UnderPlay(play, startOver = page.menu.any { it is TitleAction.StartOver }, actions = actions)
+            UnderPlay(play, page.menu.firstNotNullOfOrNull { it as? TitleAction.StartOver }, actions)
         }
     }
     item(key = "picks", contentType = "picks") { PlayPicks(page.sources, showSources) }
