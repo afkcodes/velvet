@@ -1,12 +1,6 @@
 package codes.afk.velvet.feature.setup.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -22,21 +16,19 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import codes.afk.velvet.core.designsystem.hanji.Status
+import codes.afk.velvet.core.designsystem.hanji.StatusPill
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.icon.VelvetIcon
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
-import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
+import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.setup.AddedAddon
+import codes.afk.velvet.feature.setup.AddedOffer
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupProblem
 import kotlinx.collections.immutable.ImmutableList
@@ -63,7 +55,7 @@ internal fun rememberLinkField(installed: Int, onChange: () -> Unit): TextFieldS
     return field
 }
 
-/** What went wrong and what to do next, in the words of [problem]. */
+/** What went wrong and what to do next, in the words of [problem], in Hanji's danger ink (it failed). */
 @Composable
 internal fun ProblemText(problem: SetupProblem, modifier: Modifier = Modifier) {
     val text =
@@ -76,53 +68,65 @@ internal fun ProblemText(problem: SetupProblem, modifier: Modifier = Modifier) {
             SetupProblem.Unreadable -> stringResource(R.string.setup_problem_unreadable)
             SetupProblem.Storage -> stringResource(R.string.setup_problem_storage)
         }
+    val colors = VelvetTheme.colors
     BasicText(
         text,
         modifier = modifier.testTag("setup:problem"),
-        style = VelvetTheme.typography.body.copy(color = VelvetColors.warn),
+        style = VelvetTheme.type.message,
+        color = { colors.dangerText },
     )
 }
 
-/** The add-ons installed so far, one row each; AIOStreams is marked. */
+/** While a link is being checked: a status pill that says so, in the waiting blue. */
 @Composable
-internal fun AddedList(added: ImmutableList<AddedAddon>, modifier: Modifier = Modifier) {
-    val typography = VelvetTheme.typography
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
-        BasicText(stringResource(R.string.setup_added_heading).uppercase(), style = typography.eyebrow)
-        added.forEach { addon -> AddedRow(addon) }
-    }
+internal fun CheckingPill(modifier: Modifier = Modifier) {
+    StatusPill(
+        stringResource(R.string.setup_checking),
+        Status.Waiting,
+        modifier.testTag("setup:checking"),
+        icon = VelvetGlyph.Hourglass,
+    )
+}
+
+/**
+ * The add-ons installed so far, one row each under the group's head (a [GroupHead] the caller puts over them): its
+ * name, what it offers (the AIOStreams one says it is), and "Added" in the ready green.
+ */
+@Composable
+internal fun AddedRows(added: ImmutableList<AddedAddon>, modifier: Modifier = Modifier) {
+    Column(modifier) { added.forEach { AddedRow(it) } }
 }
 
 @Composable
 private fun AddedRow(addon: AddedAddon) {
-    val typography = VelvetTheme.typography
     val badge = stringResource(R.string.setup_aiostreams_badge)
-    Row(
-        Modifier.fillMaxWidth()
-            .background(VelvetColors.card, VelvetShapes.group)
-            .padding(horizontal = VelvetSpacing.lg, vertical = VelvetSpacing.md)
-            .semantics(mergeDescendants = true) {
-                contentDescription = if (addon.isAiostreams) "${addon.name}, $badge" else addon.name
-            },
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+    val offers = addon.offers.line()?.let { stringResource(it) }
+    val detail =
+        when {
+            !addon.isAiostreams -> offers
+            offers == null -> badge
+            else -> stringResource(R.string.setup_added_aiostreams, offers)
+        }
+    GroupRow(
+        addon.name,
+        Modifier.testTag("setup:added:${addon.key}").semantics(mergeDescendants = true) {
+            contentDescription = if (addon.isAiostreams) "${addon.name}, $badge" else addon.name
+        },
+        detail = detail,
     ) {
-        VelvetIcon(
-            VelvetGlyph.Check,
-            contentDescription = null,
-            modifier = Modifier.size(VelvetSpacing.lg),
-            tint = VelvetColors.ok,
-        )
-        BasicText(
-            addon.name,
-            modifier = Modifier.weight(1f),
-            style = typography.cardTitle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (addon.isAiostreams) BasicText(badge.uppercase(), style = typography.eyebrow)
+        StatusPill(stringResource(R.string.setup_added_status), Status.Ready, icon = VelvetGlyph.Check)
     }
 }
+
+/** What an add-on offers, for the line under its name; nothing to say for one that offers none of these. */
+private fun AddedOffer.line(): Int? =
+    when (this) {
+        AddedOffer.FilmsAndShows -> R.string.setup_added_films_shows
+        AddedOffer.Shows -> R.string.setup_added_shows
+        AddedOffer.Films -> R.string.setup_added_films
+        AddedOffer.CatalogsAndDetails -> R.string.setup_added_catalogs
+        AddedOffer.Nothing -> null
+    }
 
 /** What the Paste button does: puts the first text on the clipboard into the field, ready to submit. */
 @Composable

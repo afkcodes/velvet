@@ -3,187 +3,22 @@ package codes.afk.velvet.feature.settings
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
-import codes.afk.velvet.core.model.ParallelDownloading
-import codes.afk.velvet.core.model.PreferredQuality
-import codes.afk.velvet.core.model.ResourceKind
-import codes.afk.velvet.core.model.StepDownMode
-import codes.afk.velvet.core.model.StorageBufferSize
-import codes.afk.velvet.core.model.SubtitleMode
-import codes.afk.velvet.core.playback.StorageBufferState
+import codes.afk.velvet.core.designsystem.theme.Accent
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.TvScreenshotTest
 import codes.afk.velvet.core.ui.TopDestination
 import codes.afk.velvet.feature.settings.ui.tv.SettingsTvScreen
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
-
-/** Made-up add-ons and choices in every state the screens draw. */
-internal object SettingsSamples {
-    private val cinemeta =
-        AddonRow(
-            "k1",
-            "Cinemeta",
-            persistentListOf(ResourceKind.Catalog, ResourceKind.Meta),
-            AddonStatus.Ready,
-            isAiostreams = false,
-            canMoveUp = false,
-            canMoveDown = true,
-        )
-    private val aiostreams =
-        AddonRow(
-            "k2",
-            "AIOStreams",
-            persistentListOf(ResourceKind.Stream),
-            AddonStatus.Ready,
-            isAiostreams = true,
-            canMoveUp = true,
-            canMoveDown = true,
-        )
-    private val samples =
-        AddonRow(
-            "k3",
-            "Velvet samples",
-            persistentListOf(ResourceKind.Catalog, ResourceKind.Meta, ResourceKind.Stream),
-            AddonStatus.Ready,
-            isAiostreams = false,
-            canMoveUp = true,
-            canMoveDown = false,
-        )
-
-    val default =
-        SettingsUiState(
-            addons = persistentListOf(cinemeta, aiostreams, samples),
-            storage = StorageBufferState(usedBytes = 1_240_000_000),
-            version = "0.1.0",
-        )
-
-    /** A film plays (in picture-in-picture): the storage buffer can't be cleared. */
-    val playing = default.copy(storage = StorageBufferState(usedBytes = 1_240_000_000, inUse = true))
-
-    val chosen =
-        default.copy(
-            playback =
-                default.playback.copy(
-                    quality = PreferredQuality.Uhd,
-                    audioLanguage = "en",
-                    subtitleLanguage = "en",
-                    matchFrameRate = true,
-                    askBeforeResuming = false,
-                    findIntroTimings = false,
-                    stepDown = StepDownMode.Ask,
-                )
-        )
-
-    val subtitlesOff = default.copy(playback = default.playback.copy(subtitles = SubtitleMode.Off))
-
-    val noAddons = default.copy(addons = persistentListOf())
-
-    val trouble =
-        default.copy(
-            addons =
-                persistentListOf(
-                    cinemeta.copy(status = AddonStatus.NotAnswering),
-                    aiostreams.copy(status = AddonStatus.NotAnswering),
-                    samples.copy(status = AddonStatus.NeedsSetup),
-                )
-        )
-
-    val problem = default.copy(problem = SettingsProblem.CouldNotSave)
-}
-
-/**
- * [addonPages]: the app has add-on pages (the phone), so an add-on's row opens one. [backupPage]: it has the Backup
- * page (the phone), so About offers it.
- */
-internal class RecordingActions(addonPages: Boolean = false, backupPage: Boolean = false) : SettingsActions {
-    val calls = mutableListOf<String>()
-
-    override val onOpenAddon: ((String) -> Unit)? = if (addonPages) { key: String -> calls += "addon:$key" } else null
-
-    override val onOpenBackup: (() -> Unit)? = if (backupPage) ({ calls += "backup" }) else null
-
-    override val onOpenSubtitleStyle: (() -> Unit)? =
-        if (addonPages) {
-            { calls += "subtitle-style" }
-        } else null
-
-    override fun onAddAddon() {
-        calls += "add"
-    }
-
-    override fun onRemoveAddon(key: String) {
-        calls += "remove:$key"
-    }
-
-    override fun onMoveAddon(key: String, up: Boolean) {
-        calls += "move:$key:${if (up) "up" else "down"}"
-    }
-
-    override fun onQuality(quality: PreferredQuality) {
-        calls += "quality:$quality"
-    }
-
-    override fun onAudioLanguage(tag: String?) {
-        calls += "audio:$tag"
-    }
-
-    override fun onSubtitleLanguage(tag: String?) {
-        calls += "subtitleLanguage:$tag"
-    }
-
-    override fun onSubtitles(mode: SubtitleMode) {
-        calls += "subtitles:$mode"
-    }
-
-    override fun onPlaybackSwitch(switch: PlaybackSwitch, on: Boolean) {
-        calls +=
-            when (switch) {
-                PlaybackSwitch.MatchFrameRate -> "frameRate:$on"
-                PlaybackSwitch.AskBeforeResuming -> "askBeforeResuming:$on"
-                PlaybackSwitch.FindIntroTimings -> "introTimings:$on"
-            }
-    }
-
-    override fun onStepDown(mode: StepDownMode) {
-        calls += "stepDown:$mode"
-    }
-
-    override fun onStorageBuffer(size: StorageBufferSize) {
-        calls += "storage:$size"
-    }
-
-    override fun onClearStorage() {
-        calls += "clearStorage"
-    }
-
-    override fun onParallelDownloading(choice: ParallelDownloading) {
-        calls += "parallel:$choice"
-    }
-
-    override fun onSaveCastKey(entered: String) {
-        calls += "castKey:$entered"
-    }
-
-    override fun onForgetCastKey() {
-        calls += "forgetCastKey"
-    }
-
-    override fun onCastKeyProblemShown() {
-        calls += "castKeyProblemShown"
-    }
-
-    override fun onProblemShown() {
-        calls += "problemShown"
-    }
-}
 
 /** Every state of Settings on TV (960 x 540 dp), and the remote. */
 @OptIn(ExperimentalTestApi::class)
@@ -200,8 +35,15 @@ class SettingsTvTest : TvScreenshotTest() {
             TopDestination.Settings,
         )
 
-    private fun show(state: SettingsUiState, name: String? = null) {
-        compose.setContent { SettingsTvScreen(state, bar, actions, { selected += it }) }
+    private fun show(
+        state: SettingsUiState,
+        name: String? = null,
+        paper: Paper = Paper.Ink,
+        accent: Accent = Accent.Scarlet,
+    ) {
+        compose.setContent {
+            VelvetTheme(FormFactor.Tv, paper, accent) { SettingsTvScreen(state, bar, actions, { selected += it }) }
+        }
         compose.waitForIdle()
         if (name != null) capture(name)
     }
@@ -214,6 +56,17 @@ class SettingsTvTest : TvScreenshotTest() {
     }
 
     @Test fun addOns() = show(SettingsSamples.default, "tv-settings-addons")
+
+    @Test fun onPaper() = show(SettingsSamples.trouble, "tv-settings-paper-azure", Paper.Paper, Accent.Azure)
+
+    @Test
+    fun aRowInFocusOnCharcoal() {
+        show(SettingsSamples.default, paper = Paper.Charcoal, accent = Accent.Amber)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
+        key(Key.DirectionDown)
+        capture("tv-settings-charcoal-amber-row-focused")
+    }
 
     @Test fun noAddons() = show(SettingsSamples.noAddons, "tv-settings-no-addons")
 
@@ -302,17 +155,17 @@ class SettingsTvTest : TvScreenshotTest() {
     }
 
     @Test
-    fun `Appearance has no rows since the focus style was retired, and Right keeps focus on its category`() {
+    fun `Left from a section's rows comes back to that section`() {
         show(SettingsSamples.default)
+        key(Key.DirectionDown)
+        key(Key.DirectionRight)
         repeat(3) { key(Key.DirectionDown) }
-        compose.onNodeWithTag("settings:category:Appearance").assertIsFocused()
-        compose.onNodeWithTag("settings:pane").onChildren().assertCountEquals(0)
+        compose.onNodeWithTag("settings:ask-before-resuming").assertIsFocused()
 
-        key(Key.DirectionRight, Key.DirectionCenter)
+        key(Key.DirectionLeft)
 
-        compose.onNodeWithTag("settings:category:Appearance").assertIsFocused()
-        assertEquals(emptyList<String>(), actions.calls)
-        assertEquals(emptyList<TopDestination>(), selected)
+        compose.onNodeWithTag("settings:category:Playback").assertIsFocused()
+        compose.onNodeWithTag("settings:quality").assertIsDisplayed()
     }
 
     @Test

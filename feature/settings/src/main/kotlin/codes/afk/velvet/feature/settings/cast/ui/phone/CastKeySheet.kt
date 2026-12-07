@@ -31,13 +31,13 @@ import codes.afk.velvet.core.designsystem.component.SheetContent
 import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.SheetTitle
 import codes.afk.velvet.core.designsystem.component.sheetFoot
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.ButtonSize
+import codes.afk.velvet.core.designsystem.hanji.PillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.PassphraseField
 import codes.afk.velvet.core.designsystem.phone.PassphraseReveal
-import codes.afk.velvet.core.designsystem.phone.PlayPill
-import codes.afk.velvet.core.designsystem.phone.PlayPillSize
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.settings.R
 import codes.afk.velvet.feature.settings.cast.CastKeyActions
@@ -137,29 +137,31 @@ private fun Entry(token: TextFieldState, state: CastKeyUi, actions: CastKeyActio
         }
         Problem(state)
         Column(Modifier.fillMaxWidth().padding(start = Side, end = Side, top = ActionTop)) {
-            PlayPill(
+            PillButton(
                 stringResource(R.string.cast_key_save),
                 save,
                 Modifier.fillMaxWidth().testTag("cast-key:save"),
-                busy = state.checking,
-                size = PlayPillSize.Wide,
+                kind = ButtonKind.Primary,
+                size = ButtonSize.Large,
                 icon = VelvetGlyph.Check,
+                busy = state.checking,
             )
             Spacer(Modifier.height(ActionFoot + sheetFoot()))
         }
     }
 }
 
-/** Why the last token was not taken, in Bone beside a warning. */
+/** Why the last token was not taken, in the ink beside a warning in the warning's ink. */
 @Composable
 private fun Problem(state: CastKeyUi) {
     val sentence = state.problem?.sentence ?: return
+    val colors = VelvetTheme.colors
     Row(
         Modifier.padding(start = HintSide, end = HintSide, top = HintTop).testTag("cast-key:problem"),
         horizontalArrangement = Arrangement.spacedBy(HintGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = VelvetColors.warn)
-        BasicText(stringResource(sentence), style = VelvetTheme.typography.note.copy(color = VelvetColors.fg))
+        VelvetIcon(VelvetGlyph.Warning, null, Modifier.size(HintGlyph), tint = colors.warningText)
+        BasicText(stringResource(sentence), style = VelvetTheme.type.sub, color = { colors.fg })
     }
 }

@@ -160,14 +160,14 @@ class SeeAllPhoneTest : PocoScreenshotTest() {
     @Test @Config(fontScale = 2f) fun largeFont200() = show(SeeAllSamples.drama, "phone-see-all-font-200")
 
     @Test
-    fun theBackCircleIs44DpInA48DpTargetThatLeavesItWhereItWas() {
+    fun theBackCircleIs40DpInA48DpTargetThatLeavesItWhereItWas() {
         show(SeeAllSamples.loaded)
         val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
         assertEquals(48f, (back.right - back.left).value, 0.1f)
         assertEquals(48f, (back.bottom - back.top).value, 0.1f)
-        // `.topbar`: the circle 16 dp in and 4 dp under the status bar (28 dp on the POCO).
-        assertEquals(16f, back.left.value + 2f, 0.3f)
-        assertEquals(28f + 4f, back.top.value + 2f, 0.3f)
+        // Hanji's `.pa-bar`: the circle a gutter (20 dp) in and 8 dp under the status bar (28 dp on the POCO).
+        assertEquals(20f, back.left.value + 4f, 0.3f)
+        assertEquals(28f + 8f, back.top.value + 4f, 0.3f)
     }
 
     @Test fun oneGenre() = show(SeeAllSamples.drama, "phone-see-all-genre")

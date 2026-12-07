@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -25,50 +26,53 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import codes.afk.velvet.core.designsystem.frost.Backdrop
-import codes.afk.velvet.core.designsystem.frost.backdropSource
-import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.hanji.ButtonKind
+import codes.afk.velvet.core.designsystem.hanji.ButtonSize
+import codes.afk.velvet.core.designsystem.hanji.CircleButton
+import codes.afk.velvet.core.designsystem.hanji.PillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetMark
 import codes.afk.velvet.core.designsystem.motion.pagePart
-import codes.afk.velvet.core.designsystem.phone.ActionPill
-import codes.afk.velvet.core.designsystem.phone.GlassCapsuleButton
-import codes.afk.velvet.core.designsystem.phone.PageGlow
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
+import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
+import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupUiState
 
-// `.setup`: 266 dp under the status bar (the mock's 300 under its 34 dp bar), 20 dp in; the 40 dp mark, the title 16
+// `.setup`: 266 dp under the status bar (the mock's 300 under its 34 dp bar), a gutter in; the 40 dp mark, the title 16
 // dp under it, the words 10 under that, the field 22 under them.
 private val ContentTop = 266.dp
-private val ContentSide = 20.dp
+private val ContentSide = VelvetSpacing.gutter
 private val MarkSize = 40.dp
 private val TitleTop = 16.dp
 private val IntroTop = 10.dp
 internal val FieldTop = 22.dp
 
-// `.cta`: 16 dp in, 34 dp over the bottom of the screen (10 over the gesture area's 24).
-private val ActionSide = 16.dp
+// The one way on: a gutter in, 10 dp over the gesture area.
+private val ActionSide = VelvetSpacing.gutter
 private val ActionFoot = 10.dp
 
-// Settings is where Home's is (`TopRow`): laid out 48 dp, 3 dp under the status bar, its capsule 16 dp from the edge.
-private val SettingsTop = 3.dp
-private val SettingsEnd = 14.dp
+// Settings is where a page's Back is (`.pa-bar`), at the other side: a 40 dp circle 8 dp under the status bar and a
+// gutter in. It answers in 48 dp, so its padding is that less the 4 dp it adds each side.
+private val SettingsCircle = 40.dp
+private val SettingsGlyph = 22.dp
+private val SettingsBleed = (MinimumTouchTarget - SettingsCircle) / 2
+private val SettingsTop = 8.dp - SettingsBleed
+private val SettingsEnd = VelvetSpacing.gutter - SettingsBleed
 
-// `.restorepill`: 14 dp over the Add pill, from its 44 dp capsule; it is laid out 48 dp tall, so 2 dp less here.
-private val RestoreGap = 12.dp
+/** Restore stands 12 dp over the one way on. */
+private val RestoreGap = VelvetSpacing.s3
 
 /** Air under the last row, so it does not end against the call to action when scrolled to the end. */
-private val ContentFoot = 16.dp
+private val ContentFoot = VelvetSpacing.s4
 
 /**
- * First run on the phone, the mock's `setup.html`: a wall of the posters Velvet already holds fading into the page
- * (none on the very first run), the Velvet mark, one sentence, one field of frost with Paste, the add-ons added so far,
- * a note that the link stays here, Settings at the top right and (while nothing is added) "Restore from a backup" over
- * the one way on at the foot: Add while a link is typed, Continue once an add-on is in. The keyboard's Go key adds too.
- * The call to action rides over the keyboard and the page scrolls in the room above it.
+ * First run on the phone, on the paper: a wall of the posters Velvet already holds fading into the page (none on the
+ * very first run), the Velvet mark, one sentence, Hanji's field with Paste, the add-ons added so far (each "Added" in
+ * the ready green), a note that the link stays here, Settings at the top right and (while nothing is added) "Restore
+ * from a backup" over the one way on at the foot: Add while a link is typed, Continue once an add-on is in. The
+ * keyboard's Go key adds too. The call to action rides over the keyboard and the page scrolls in the room above it.
  */
 @Composable
 internal fun SetupPhoneScreen(
@@ -87,32 +91,31 @@ internal fun SetupPhoneScreen(
         focus.clearFocus()
         if (!state.isAdding) onAdd(link.text.toString())
     }
-    val stage = rememberBackdrop()
-    Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:setup")) {
-        Box(Modifier.fillMaxSize().backdropSource(stage)) {
-            PageGlow()
-            PosterWall(state.wall)
-        }
+    Box(modifier.fillMaxSize().background(VelvetTheme.colors.bg).testTag("screen:setup")) {
+        PosterWall(state.wall)
         // The page lives in the room above the call to action, which rides over the keyboard: it scrolls when it does
         // not fit, and nothing is ever under the pill.
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Header(Modifier.pagePart(0))
-                LinkForm(state, link, submit, onToggleAiostreams, stage, Modifier.pagePart(1))
+                LinkForm(state, link, submit, onToggleAiostreams, Modifier.pagePart(1))
                 Spacer(Modifier.height(ContentFoot))
             }
-            CallToAction(state, link, submit, onContinue, onRestore, stage)
+            CallToAction(state, link, submit, onContinue, onRestore)
         }
         if (onOpenSettings != null) {
-            GlassCapsuleButton(
+            // Over the wall it carries its own dark; on the bare page it is the page's secondary circle.
+            CircleButton(
                 VelvetGlyph.Settings,
                 stringResource(R.string.setup_settings),
                 onOpenSettings,
-                stage,
                 Modifier.align(Alignment.TopEnd)
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(top = SettingsTop, end = SettingsEnd)
                     .testTag("setup:settings"),
+                kind = if (state.wall.isEmpty()) ButtonKind.Secondary else ButtonKind.Over,
+                diameter = SettingsCircle,
+                glyph = SettingsGlyph,
             )
         }
     }
@@ -120,7 +123,10 @@ internal fun SetupPhoneScreen(
 
 @Composable
 private fun Header(modifier: Modifier = Modifier) {
-    val typography = VelvetTheme.typography
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type
+    val title = remember(type) { type.display.copy(textAlign = TextAlign.Center) }
+    val intro = remember(type) { type.story.copy(textAlign = TextAlign.Center) }
     Column(
         modifier
             .fillMaxWidth()
@@ -128,16 +134,18 @@ private fun Header(modifier: Modifier = Modifier) {
             .padding(start = ContentSide, end = ContentSide, top = ContentTop),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        VelvetMark(stringResource(R.string.setup_brand), size = MarkSize)
+        VelvetMark(stringResource(R.string.setup_brand), size = MarkSize, tint = colors.fg)
         BasicText(
             stringResource(R.string.setup_title),
-            Modifier.padding(top = TitleTop).cssLineBox(typography.pageHeading),
-            style = typography.pageHeading.copy(textAlign = TextAlign.Center),
+            Modifier.padding(top = TitleTop).cssLineBox(title),
+            style = title,
+            color = { colors.fg },
         )
         BasicText(
             stringResource(R.string.setup_intro_phone),
             Modifier.padding(top = IntroTop),
-            style = typography.lead.copy(textAlign = TextAlign.Center),
+            style = intro,
+            color = { colors.fgDim },
         )
     }
 }
@@ -150,7 +158,6 @@ private fun CallToAction(
     submit: () -> Unit,
     onContinue: () -> Unit,
     onRestore: (() -> Unit)?,
-    stage: Backdrop,
     modifier: Modifier = Modifier,
 ) {
     val continues = state.canContinue && link.text.isEmpty()
@@ -168,14 +175,23 @@ private fun CallToAction(
             .padding(start = ActionSide, end = ActionSide, bottom = ActionFoot),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Restoring is for a phone with nothing on it: once an add-on is in, the pill has done its job.
+        // Restoring is for a phone with nothing on it: once an add-on is in, the pill has done its job. It is Hanji's
+        // large secondary pill, so the whole of what is drawn answers the thumb.
         if (onRestore != null && state.added.isEmpty()) {
-            RestorePill(onRestore, stage, Modifier.padding(bottom = RestoreGap).testTag("setup:restore"))
+            PillButton(
+                stringResource(R.string.setup_restore),
+                onRestore,
+                Modifier.padding(bottom = RestoreGap).testTag("setup:restore"),
+                size = ButtonSize.Large,
+                icon = VelvetGlyph.Refresh,
+            )
         }
-        ActionPill(
+        PillButton(
             stringResource(label),
             if (continues) onContinue else submit,
             Modifier.fillMaxWidth().testTag(if (continues) "setup:continue" else "setup:add"),
+            kind = ButtonKind.Primary,
+            size = ButtonSize.Large,
         )
     }
 }

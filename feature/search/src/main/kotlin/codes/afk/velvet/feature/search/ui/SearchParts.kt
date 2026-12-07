@@ -1,22 +1,21 @@
 package codes.afk.velvet.feature.search.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
+import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.phone.pressable
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
-import codes.afk.velvet.core.designsystem.theme.VelvetShapes
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.ContentType
@@ -27,7 +26,8 @@ import codes.afk.velvet.feature.search.Missed
 import codes.afk.velvet.feature.search.R
 import kotlinx.collections.immutable.ImmutableList
 
-private val NoticeDot = VelvetSpacing.sm - VelvetSpacing.xs / 2
+// A warning's line (`.warnline`): a 14 dp glyph in the warning's ink, 6 dp before its words.
+private val WarningGlyph = 14.dp
 private val TryGap = 6.dp
 
 /** "Movie · 2024": what the top result is, under its logo. */
@@ -51,7 +51,7 @@ internal fun ResultNotes(
     missedNote: @Composable () -> Unit,
 ) {
     if (missed.catalogs.isEmpty() && lines.all { it.status == AddonLineStatus.Found }) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(VelvetSpacing.s2)) {
         missedNote()
         AddonNotes(lines)
     }
@@ -61,47 +61,63 @@ internal fun ResultNotes(
 private fun AddonNotes(lines: ImmutableList<AddonLine>, modifier: Modifier = Modifier) {
     val notes = lines.filter { it.status != AddonLineStatus.Found }
     if (notes.isEmpty()) return
-    Column(modifier.testTag("search:notes"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.sm)) {
+    Column(modifier.testTag("search:notes"), verticalArrangement = Arrangement.spacedBy(VelvetSpacing.s2)) {
         notes.forEach { line -> Note(line.note()) }
     }
 }
 
-/** A line of the notes under the results: secondary text, with the amber dot when [warn]. */
+/** A line of the notes under the results, in the dim ink; a warning ([warn]) leads with its glyph in amber. */
 @Composable
 internal fun Note(text: String, modifier: Modifier = Modifier, warn: Boolean = false) {
+    val colors = VelvetTheme.colors
     Row(
         modifier,
-        horizontalArrangement = Arrangement.spacedBy(VelvetSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(TryGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (warn) Spacer(Modifier.size(NoticeDot).background(VelvetColors.warn, VelvetShapes.circle))
-        BasicText(text, style = VelvetTheme.typography.meta.copy(color = VelvetColors.fg3))
+        if (warn) WarningMark()
+        BasicText(text, style = VelvetTheme.type.sub, color = { colors.fgDim })
     }
+}
+
+@Composable
+private fun WarningMark() {
+    VelvetIcon(
+        VelvetGlyph.Warning,
+        null,
+        Modifier.size(WarningGlyph),
+        active = true,
+        tint = VelvetTheme.colors.warningText,
+    )
 }
 
 /** The phone's line for what did not answer: "Movies from Cinemeta didn’t answer · Try again". */
 @Composable
 internal fun MissedNote(missed: Missed, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     if (missed.catalogs.isEmpty()) return
-    val type = VelvetTheme.typography.meta
+    val colors = VelvetTheme.colors
+    val type = VelvetTheme.type.sub
+    val strong = remember(type) { type.copy(fontWeight = FontWeight.SemiBold) }
     Row(
         modifier.testTag("search:missed"),
         horizontalArrangement = Arrangement.spacedBy(TryGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.size(NoticeDot).background(VelvetColors.warn, VelvetShapes.circle))
+        WarningMark()
         BasicText(
             "${missed.sentence()} ·",
             Modifier.weight(1f, fill = false),
-            style = type.copy(color = VelvetColors.fg3),
+            style = type,
+            color = { colors.fgDim },
         )
         if (missed.retrying) {
-            BasicText(stringResource(R.string.search_trying_again), style = type.copy(color = VelvetColors.fg3))
+            BasicText(stringResource(R.string.search_trying_again), style = type, color = { colors.fgDim })
         } else {
             BasicText(
                 stringResource(R.string.search_try_again),
                 Modifier.pressable(onRetry).testTag("search:retry"),
-                style = type.copy(color = VelvetColors.fg, fontWeight = FontWeight.SemiBold),
+                style = strong,
+                color = { colors.fg },
             )
         }
     }

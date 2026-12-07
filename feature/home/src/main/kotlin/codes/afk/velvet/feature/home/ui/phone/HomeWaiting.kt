@@ -140,10 +140,42 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
     Box(modifier.fillMaxSize()) {
         when (content) {
             HomeContent.Offline ->
+<<<<<<< HEAD
                 Message(VelvetGlyph.Offline, R.string.home_offline_title, R.string.home_offline_body, "home:offline") {
                     Way(R.string.home_retry, VelvetGlyph.Refresh, actions::onRetry, "home:retry")
+||||||| 549b8b6a
+                EmptyState(
+                    VelvetGlyph.Offline,
+                    stringResource(R.string.home_offline_title),
+                    stringResource(R.string.home_offline_body),
+                    stage,
+                    Modifier.testTag("home:offline"),
+                ) {
+                    GlassPillButton(
+                        stringResource(R.string.home_retry),
+                        VelvetGlyph.Refresh,
+                        actions::onRetry,
+                        stage,
+                        Modifier.testTag("home:retry"),
+                    )
+=======
+                EmptyState(
+                    VelvetGlyph.Offline,
+                    stringResource(R.string.home_offline_title),
+                    stringResource(R.string.home_offline_body),
+                    Modifier.testTag("home:offline"),
+                ) {
+                    GlassPillButton(
+                        stringResource(R.string.home_retry),
+                        VelvetGlyph.Refresh,
+                        actions::onRetry,
+                        stage,
+                        Modifier.testTag("home:retry"),
+                    )
+>>>>>>> origin/main
                 }
             is HomeContent.Empty ->
+<<<<<<< HEAD
                 Message(VelvetGlyph.Movies, R.string.home_empty_title, R.string.home_empty_body, "home:empty") {
                     Way(R.string.home_retry, VelvetGlyph.Refresh, actions::onRetry, "home:retry")
                     Notices(content.notices, Modifier.padding(top = SectionTop))
@@ -154,6 +186,20 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                     R.string.home_no_catalogs_title,
                     R.string.home_no_catalogs_body,
                     "home:no-catalogs",
+||||||| 549b8b6a
+                EmptyState(
+                    VelvetGlyph.Movies,
+                    stringResource(R.string.home_empty_title),
+                    stringResource(R.string.home_empty_body),
+                    stage,
+                    Modifier.testTag("home:empty"),
+=======
+                EmptyState(
+                    VelvetGlyph.Movies,
+                    stringResource(R.string.home_empty_title),
+                    stringResource(R.string.home_empty_body),
+                    Modifier.testTag("home:empty"),
+>>>>>>> origin/main
                 ) {
                     val adding = content.add == CinemetaAdd.Adding
                     val label = if (adding) R.string.home_adding_cinemeta else R.string.home_add_cinemeta
@@ -166,8 +212,39 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
                     }
                 }
             else ->
+<<<<<<< HEAD
                 Message(VelvetGlyph.Addons, R.string.home_no_addons_title, R.string.home_no_addons_body, "home:no-addons") {
                     Way(R.string.home_add_addon, VelvetGlyph.Plus, actions::onAddAddon, "home:add")
+||||||| 549b8b6a
+                EmptyState(
+                    VelvetGlyph.Addons,
+                    stringResource(R.string.home_no_addons_title),
+                    stringResource(R.string.home_no_addons_body),
+                    stage,
+                    Modifier.testTag("home:no-addons"),
+                ) {
+                    GlassPillButton(
+                        stringResource(R.string.home_add_addon),
+                        VelvetGlyph.Plus,
+                        actions::onAddAddon,
+                        stage,
+                        Modifier.testTag("home:add"),
+                    )
+=======
+                EmptyState(
+                    VelvetGlyph.Addons,
+                    stringResource(R.string.home_no_addons_title),
+                    stringResource(R.string.home_no_addons_body),
+                    Modifier.testTag("home:no-addons"),
+                ) {
+                    GlassPillButton(
+                        stringResource(R.string.home_add_addon),
+                        VelvetGlyph.Plus,
+                        actions::onAddAddon,
+                        stage,
+                        Modifier.testTag("home:add"),
+                    )
+>>>>>>> origin/main
                 }
         }
         PhoneTopRow(actions, Modifier.align(Alignment.TopStart), onPicture = false)
@@ -176,6 +253,7 @@ internal fun PhoneMessage(content: HomeContent, actions: HomeActions, modifier: 
 
 /** One message, a little above the middle of the page: its [glyph], [title], [body] and what to do about it. */
 @Composable
+<<<<<<< HEAD
 private fun Message(glyph: VelvetGlyph, title: Int, body: Int, tag: String, way: @Composable () -> Unit) {
     val colors = VelvetTheme.colors
     val type = VelvetTheme.type
@@ -190,6 +268,42 @@ private fun Message(glyph: VelvetGlyph, title: Int, body: Int, tag: String, way:
                 stringResource(title),
                 style = type.title.copy(textAlign = TextAlign.Center),
                 color = { colors.fg },
+||||||| 549b8b6a
+private fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions, stage: Backdrop) {
+    EmptyState(
+        VelvetGlyph.Addons,
+        stringResource(R.string.home_no_catalogs_title),
+        stringResource(R.string.home_no_catalogs_body),
+        stage,
+        Modifier.testTag("home:no-catalogs"),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            GlassPillButton(
+                stringResource(
+                    if (content.add == CinemetaAdd.Adding) R.string.home_adding_cinemeta else R.string.home_add_cinemeta
+                ),
+                VelvetGlyph.Plus,
+                actions::onAddCinemeta,
+                stage,
+                Modifier.testTag("home:add-cinemeta"),
+=======
+private fun NoCatalogs(content: HomeContent.NoCatalogs, actions: HomeActions, stage: Backdrop) {
+    EmptyState(
+        VelvetGlyph.Addons,
+        stringResource(R.string.home_no_catalogs_title),
+        stringResource(R.string.home_no_catalogs_body),
+        Modifier.testTag("home:no-catalogs"),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            GlassPillButton(
+                stringResource(
+                    if (content.add == CinemetaAdd.Adding) R.string.home_adding_cinemeta else R.string.home_add_cinemeta
+                ),
+                VelvetGlyph.Plus,
+                actions::onAddCinemeta,
+                stage,
+                Modifier.testTag("home:add-cinemeta"),
+>>>>>>> origin/main
             )
             BasicText(
                 stringResource(body),

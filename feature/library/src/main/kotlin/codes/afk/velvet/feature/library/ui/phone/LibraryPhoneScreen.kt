@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -23,18 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.flight.FlightKey
-import codes.afk.velvet.core.designsystem.frost.StatusBarStrip
-import codes.afk.velvet.core.designsystem.frost.backdropSource
-import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
-import codes.afk.velvet.core.designsystem.frost.rememberStripShown
 import codes.afk.velvet.core.designsystem.motion.Arrives
 import codes.afk.velvet.core.designsystem.motion.rememberArrivedAfter
-import codes.afk.velvet.core.designsystem.phone.PageGlow
 import codes.afk.velvet.core.designsystem.phone.Placeholder
-import codes.afk.velvet.core.designsystem.phone.followPage
+import codes.afk.velvet.core.designsystem.phone.StatusBarGround
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.VelvetColors
 import codes.afk.velvet.core.designsystem.theme.VelvetShapes
+import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.ui.CardMenuSheet
 import codes.afk.velvet.core.ui.PhoneGridArtTile
@@ -46,9 +40,11 @@ import codes.afk.velvet.feature.library.LibraryUiState
 import codes.afk.velvet.feature.library.art
 import codes.afk.velvet.feature.library.toSubject
 
-/** `.grid3v`: three tiles a line, 12 dp apart, 18 dp between lines; each picture 2:3. */
+/** Three tiles a line, 12 dp apart, 18 dp between lines; each picture 2:3. */
 private const val COLUMNS = 3
-internal val Gutter = 16.dp
+
+/** The page's gutter: Hanji's, 20 dp. */
+internal val Gutter = VelvetSpacing.gutter
 private val ColumnGap = 12.dp
 private val RowGap = 18.dp
 private const val ART_ASPECT = 2f / 3f
@@ -57,12 +53,11 @@ private const val HEADER_KEY = "header"
 private const val CARD_TYPE = "art"
 
 /**
- * The Library on the phone, the mock's `library.html`: the page's title, All / Movies / Series and the order, then
- * Continue Watching as a row of stills and My List as a grid of the titles' tiles, three a line, each with its "NEW EP"
- * tag when an episode is out after the last one watched. Everything above the grid is its first item, so the page's
- * glow (which its glass reads) moves with it for as long as it can be seen. The grid scrolls under the app's tab bar. A
- * long press on a still or a tile raises its menu as the sheet ([CardMenuSheet]), which offers taking a title off My
- * List.
+ * The Library on the phone, in Hanji: the page's title, All / Movies / Series and the order, then Continue Watching as
+ * a row of stills and My List as a grid of the titles' tiles, three a line, each with its "NEW EP" tag when an episode
+ * is out after the last one watched, on the paper. The grid scrolls under the app's tab bar, the paper behind the
+ * status bar. A long press on a still or a tile raises its menu as the sheet ([CardMenuSheet]), which offers taking a
+ * title off My List.
  */
 @Composable
 internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, modifier: Modifier = Modifier) {
@@ -70,34 +65,26 @@ internal fun LibraryPhoneScreen(state: LibraryUiState, actions: LibraryActions, 
     CardMenuSheet(state.menu, actions::onMenuAction, actions::onDismissMenu)
     VelvetTheme(FormFactor.Phone) {
         val grid = rememberLazyGridState()
-        val page = rememberBackdrop()
-        val stage = rememberBackdrop()
-        Box(modifier.fillMaxSize().background(VelvetColors.page).testTag("screen:library")) {
-            Box(Modifier.fillMaxSize().backdropSource(page)) {
-                PageGlow(Modifier.followPage { grid.headerScroll() }.backdropSource(stage))
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(COLUMNS),
-                    modifier = Modifier.fillMaxSize().testTag("library:grid"),
-                    state = grid,
-                    contentPadding = PaddingValues(horizontal = Gutter),
-                    horizontalArrangement = Arrangement.spacedBy(ColumnGap),
-                ) {
-                    item(key = HEADER_KEY, span = { GridItemSpan(COLUMNS) }, contentType = HEADER_KEY) {
-                        LibraryHeader(state, actions, stage)
-                    }
-                    myList(state, actions, if (arrived) Arrives.fade() else null)
-                    item(key = "end", span = { GridItemSpan(COLUMNS) }, contentType = "end") {
-                        Spacer(Modifier.height(tabBarClearance()))
-                    }
+        Box(modifier.fillMaxSize().background(VelvetTheme.colors.bg).testTag("screen:library")) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(COLUMNS),
+                modifier = Modifier.fillMaxSize().testTag("library:grid"),
+                state = grid,
+                contentPadding = PaddingValues(horizontal = Gutter),
+                horizontalArrangement = Arrangement.spacedBy(ColumnGap),
+            ) {
+                item(key = HEADER_KEY, span = { GridItemSpan(COLUMNS) }, contentType = HEADER_KEY) {
+                    LibraryHeader(state, actions)
+                }
+                myList(state, actions, if (arrived) Arrives.fade() else null)
+                item(key = "end", span = { GridItemSpan(COLUMNS) }, contentType = "end") {
+                    Spacer(Modifier.height(tabBarClearance()))
                 }
             }
-            StatusBarStrip(page, shown = rememberStripShown { grid.headerScroll() ?: Int.MAX_VALUE })
+            StatusBarGround()
         }
     }
 }
-
-/** How far the page has moved while its header is on screen; null once the header has gone. */
-private fun LazyGridState.headerScroll(): Int? = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset else null
 
 private fun LazyGridScope.myList(state: LibraryUiState, actions: LibraryActions, fadeIn: FiniteAnimationSpec<Float>?) {
     when (val content = state.content) {
@@ -105,7 +92,7 @@ private fun LazyGridScope.myList(state: LibraryUiState, actions: LibraryActions,
             items(SKELETONS, key = { "skeleton$it" }, contentType = { "skeleton" }) {
                 Placeholder(
                     Modifier.padding(bottom = RowGap).fillMaxWidth().aspectRatio(ART_ASPECT),
-                    VelvetShapes.art,
+                    VelvetShapes.sm,
                 )
             }
         is LibraryContent.Empty ->

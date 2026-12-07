@@ -141,7 +141,6 @@ internal fun PersonFailed(
         VelvetGlyph.Offline,
         stringResource(R.string.person_failed_title),
         stringResource(failed.words),
-        stage,
         modifier.fillMaxSize().padding(top = PhotoTop + PhotoSize).testTag("person:failed"),
     ) {
         GlassPillButton(

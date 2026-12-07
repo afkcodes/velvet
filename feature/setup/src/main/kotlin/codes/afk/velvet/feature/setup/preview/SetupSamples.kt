@@ -18,6 +18,9 @@ internal object SetupSamples {
     /** A link is being checked. */
     val adding: SetupUiState = SetupUiState(isAdding = true)
 
+    /** The link being typed is marked as the viewer's AIOStreams: the switch, or the TV's pill, is on. */
+    val marked: SetupUiState = SetupUiState(markAiostreams = true)
+
     fun failed(problem: SetupProblem): SetupUiState = SetupUiState(problem = problem)
 
     /** One add-on is installed; the next is an ordinary one. Velvet holds some posters, for the wall. */
