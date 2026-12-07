@@ -23,9 +23,12 @@ public fun availabilityOf(stream: Stream, detail: SearchResult?): ReleaseAvailab
 }
 
 /** A size as add-ons write it: "78.4 GB", "372 MB", "1.2 TiB". A bitrate ("12 Mbps") is not a size. */
-private val SizeText =
-    // The digits are taken whole (++): giving one back never lets a size match, so trying it was only time lost.
-    Regex("""(?<![\p{L}\p{N}.,])(\d++(?:[.,]\d++)?) ?(TB|GB|MB|TiB|GiB|MiB)(?![\p{L}\p{N}/])""").screenedBy(anyOf("B"))
+private val SizeText by
+    part("sizeText") {
+        // The digits are taken whole (++): giving one back never lets a size match, so trying it was only time lost.
+        Regex("""(?<![\p{L}\p{N}.,])(\d++(?:[.,]\d++)?) ?(TB|GB|MB|TiB|GiB|MiB)(?![\p{L}\p{N}/])""")
+            .screenedBy(anyOf("B"))
+    }
 
 private val UnitBytes =
     mapOf(
@@ -50,7 +53,10 @@ public fun sizeOf(stream: Stream, detail: SearchResult?): Long? =
         }
 
 /** The extensions a video file ends with; the release's name is the file's name without one. */
-private val VideoExtension = Regex("""\.(mkv|mp4|m4v|avi|mov|webm|ts|m2ts|wmv|flv)$""", RegexOption.IGNORE_CASE)
+private val VideoExtension by
+    part("videoExtension") {
+        Regex("""\.(mkv|mp4|m4v|avi|mov|webm|ts|m2ts|wmv|flv)$""", RegexOption.IGNORE_CASE)
+    }
 
 /**
  * The release's name as its file is called, without the extension ("Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX"):

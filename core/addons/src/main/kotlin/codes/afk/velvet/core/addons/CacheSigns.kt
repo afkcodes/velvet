@@ -65,22 +65,37 @@ private val WordSigns =
 /** "+", what Torrentio writes for ready, says it only right by a code in a tag: "Easynews+" is an add-on's name. */
 private const val PLUS = "+"
 
-private val Signs = EmojiSigns + WordSigns + (PLUS to true)
+internal val Signs = EmojiSigns + WordSigns + (PLUS to true)
 
 /** Characters that only shape how a sign looks (emoji or text style, joiners, zero-width spaces), dropped first. */
-private val Shaping = Regex("""[\uFE0E\uFE0F\u200B\u200D]""").screenedBy(anyOf("\uFE0E", "\uFE0F", "\u200B", "\u200D"))
+private val Shaping by
+    part("shaping") {
+        Regex("""[\uFE0E\uFE0F\u200B\u200D]""").screenedBy(anyOf("\uFE0E", "\uFE0F", "\u200B", "\u200D"))
+    }
 
 private const val NOT_IN_WORD_BEFORE = """(?<![\p{L}\p{N}])"""
 private const val NOT_IN_WORD_AFTER = """(?![\p{L}\p{N}])"""
 
-/** [signs] as alternatives, longest first ("not ready" before "ready"), a word only as a whole word. */
-private fun alternatives(signs: Collection<String>): String =
-    signs
-        .sortedByDescending { it.length }
-        .joinToString("|") { sign ->
-            val escaped = Regex.escape(sign)
-            if (sign.first().isLetter()) "$NOT_IN_WORD_BEFORE$escaped$NOT_IN_WORD_AFTER" else escaped
-        }
+/**
+ * [signs] as alternatives, longest first ("not ready" before "ready"), a word only as a whole word. Words side by side
+ * in that order share one pair of bounds, `(?<!…)(?:not cached|not ready|…)(?!…)`: the same alternatives tried in the
+ * same order as when each word has its own (the bounds don't depend on which word stands between them), with a fraction
+ * of the character sets for the platform to build when it compiles a pattern; each is a set of every letter and digit,
+ * closed over case where the pattern ignores it.
+ */
+internal fun alternatives(signs: Collection<String>): String {
+    val sorted = signs.sortedByDescending { it.length }
+    val groups = mutableListOf<MutableList<String>>()
+    for (sign in sorted) {
+        val isWord = sign.first().isLetter()
+        val last = groups.lastOrNull()
+        if (isWord && last != null && last.first().first().isLetter()) last += sign else groups += mutableListOf(sign)
+    }
+    return groups.joinToString("|") { group ->
+        val escaped = group.joinToString("|", transform = Regex::escape)
+        if (group.first().first().isLetter()) "$NOT_IN_WORD_BEFORE(?:$escaped)$NOT_IN_WORD_AFTER" else escaped
+    }
+}
 
 private val AnySign = alternatives(Signs.keys)
 private val SignBesideName = alternatives(Signs.keys - PLUS)
@@ -98,14 +113,23 @@ private fun trailing(signs: String) = "(?: ?(?:$signs)){0,$SIGNS_SIDE_BY_SIDE}"
 /** Signs side by side ("⚡Ready ", "❌ Not Ready "), up to [SIGNS_SIDE_BY_SIDE] of them. */
 private fun run(signs: String) = "(?i:(?:(?:$signs) ?){0,$SIGNS_SIDE_BY_SIDE})"
 
-private val SignPattern =
-    Regex(AnySign, RegexOption.IGNORE_CASE)
-        .screenedBy(
-            // Every sign holds one of these ("tant" of "instant", as "st" may be written as one ligature).
-            anyOf(*(EmojiSigns.keys + PLUS).toTypedArray(), "tant", "cached", "ready", "download", ignoringCase = true),
-            firstsOf(Signs.keys),
-            firstLettersOf(Signs.keys),
-        )
+private val SignPattern by
+    part("signPattern") {
+        Regex(AnySign, RegexOption.IGNORE_CASE)
+            .screenedBy(
+                // Every sign holds one of these ("tant" of "instant", as "st" may be written as one ligature).
+                anyOf(
+                    *(EmojiSigns.keys + PLUS).toTypedArray(),
+                    "tant",
+                    "cached",
+                    "ready",
+                    "download",
+                    ignoringCase = true,
+                ),
+                firstsOf(Signs.keys),
+                firstLettersOf(Signs.keys),
+            )
+    }
 private val Codes = Services.flatMap { it.codes }.joinToString("|") { Regex.escape(it) }
 private val Names = Services.flatMap { it.names }.joinToString("|") { Regex.escape(it) }
 
@@ -113,37 +137,43 @@ private val Names = Services.flatMap { it.names }.joinToString("|") { Regex.esca
  * A service's code in a tag, with the signs written in it or just before it: `[TB+]`, `[TB download]`, `[TB⚡]`, `[ED
  * ⚡]`, `[TB☁⚡]` (☁ marks the viewer's library), `(Instant TB)`, `⚡Ready (TB)`, `⚡ [TB]`; or none: `[TB]`, `(TB)`.
  */
-private val CodeTag =
-    Regex("""${run(AnySign)}[\[(]${run(AnySign)}($Codes) ?☁? ?${run(AnySign)}[\])]""")
-        .screenedBy(anyOf("[", "("), firstsOf(Signs.keys) + '['.code + '('.code, firstLettersOf(Signs.keys))
+private val CodeTag by
+    part("codeTag") {
+        Regex("""${run(AnySign)}[\[(]${run(AnySign)}($Codes) ?☁? ?${run(AnySign)}[\])]""")
+            .screenedBy(anyOf("[", "("), firstsOf(Signs.keys) + '['.code + '('.code, firstLettersOf(Signs.keys))
+    }
 
 /** A service's code outside a tag, right before an emoji sign and after no number (1.2 TB is a size): "TRB ⚡". */
-private val SignedCode =
-    Regex("""(?<!\p{N} ?)$NOT_IN_WORD_BEFORE($Codes) ?(?:${alternatives(EmojiSigns.keys)})""")
-        .screenedBy(anyOf(*EmojiSigns.keys.toTypedArray()))
+private val SignedCode by
+    part("signedCode") {
+        Regex("""(?<!\p{N} ?)$NOT_IN_WORD_BEFORE($Codes) ?(?:${alternatives(EmojiSigns.keys)})""")
+            .screenedBy(anyOf(*EmojiSigns.keys.toTypedArray()))
+    }
 
 /** A service's name, with the signs written just before or after it: "TorBox ⚡", "⚡ Real-Debrid", "TorBox". */
-private val NameWord =
-    Regex(
-            "${run(SignBesideName)}$NOT_IN_WORD_BEFORE($Names)$NOT_IN_WORD_AFTER${trailing(SignBesideName)}",
-            RegexOption.IGNORE_CASE,
-        )
-        .screenedBy(
-            // Every name holds one of these (Offcloud's "cloud", as "ff" may be written as one ligature).
-            anyOf(
-                "debrid",
-                "premiumize",
-                "torbox",
-                "cloud",
-                "pikpak",
-                "easynews",
-                "put.io",
-                "seedr",
-                ignoringCase = true,
-            ),
-            firstsOf(Signs.keys - PLUS),
-            firstLettersOf(Signs.keys - PLUS) + firstLettersOf(Services.flatMap { it.names }),
-        )
+private val NameWord by
+    part("nameWord") {
+        Regex(
+                "${run(SignBesideName)}$NOT_IN_WORD_BEFORE($Names)$NOT_IN_WORD_AFTER${trailing(SignBesideName)}",
+                RegexOption.IGNORE_CASE,
+            )
+            .screenedBy(
+                // Every name holds one of these (Offcloud's "cloud", as "ff" may be written as one ligature).
+                anyOf(
+                    "debrid",
+                    "premiumize",
+                    "torbox",
+                    "cloud",
+                    "pikpak",
+                    "easynews",
+                    "put.io",
+                    "seedr",
+                    ignoringCase = true,
+                ),
+                firstsOf(Signs.keys - PLUS),
+                firstLettersOf(Signs.keys - PLUS) + firstLettersOf(Services.flatMap { it.names }),
+            )
+    }
 
 /**
  * What [stream]'s text says of whether a service holds its file, and which service; unknown parts are null. In turn:

@@ -36,6 +36,13 @@ internal abstract class DataBindings {
     @Binds abstract fun preferencesRepository(repository: DefaultPreferencesRepository): PreferencesRepository
 }
 
+/** What the data layer gets ready behind the screens, unasked: reading streams, before a title's first read. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class WarmUpBindings {
+    @Binds abstract fun readingWarmUp(warmUp: DefaultReadingWarmUp): ReadingWarmUp
+}
+
 /** The backup (ADR 0017), and where it is read from and written to: the documents chosen with the system's picker. */
 @Module
 @InstallIn(SingletonComponent::class)

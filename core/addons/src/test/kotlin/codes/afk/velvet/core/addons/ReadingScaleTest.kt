@@ -40,10 +40,7 @@ class ReadingScaleTest {
 
     /** Every search reading makes: each screened expression, and the words read without one. */
     private fun searches(): List<Pair<String, (String) -> Any?>> {
-        readingOf(stream("[RD+] Torrentio", "x"), null).also {
-            it.spoken.lacks(listOf("en"))
-            it.edition
-        }
+        warmUpReading(PlaysEverything)
         val hindi = checkNotNull(SpokenLanguage.of("hin"))
         return Screened.all.map { expression ->
             expression.regex.pattern to { text: String -> expression.findAll(text) }
