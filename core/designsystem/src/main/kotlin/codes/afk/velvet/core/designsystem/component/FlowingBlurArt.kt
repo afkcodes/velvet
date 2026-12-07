@@ -74,9 +74,7 @@ private const val BAKE_AFTER_MS = 250L
  * art has arrived) and [blurTop] is known, the piece is drawn once into a picture (a quarter of a second later, past
  * the art's arrival fade) and that picture is what is drawn and moved from then on; it is drawn live again only while
  * either changes. Below Android 12 there is no `RenderEffect`: [softArt], the same art decoded very small and drawn
- * large, stands for the five layers. This is Home's hero. The title page's hero is the same look baked in software
- * ([prepareHeroArt], [HeroArtBase.bakeLook]), so it can be made before its page is there and drawn, the same pixels, by
- * the picture flying into it.
+ * large, stands for the five layers. This is Home's hero.
  *
  * @param blurTop where the blur begins, from the art's top; null until the words are laid out, when the art is sharp.
  * @param ready the art has arrived, so a picture of it is worth keeping.

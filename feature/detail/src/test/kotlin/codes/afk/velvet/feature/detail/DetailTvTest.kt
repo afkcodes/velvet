@@ -172,14 +172,14 @@ class DetailTvTest : TvScreenshotTest() {
     fun downFromPlayReachesTheEpisodesAndTheRowRemembersItsPlace() {
         show()
         press(Key.DirectionDown)
-        // The seasons first, then the stills.
-        compose.onNodeWithTag("segment:0").assertIsFocused()
+        // The seasons first, on the one shown (Season 2), then the stills.
+        compose.onNodeWithTag("segment:1").assertIsFocused()
         press(Key.DirectionDown)
         press(Key.DirectionRight)
         press(Key.DirectionRight)
         episode("Who Is Calling?").assertIsFocused()
         press(Key.DirectionUp)
-        compose.onNodeWithTag("segment:0").assertIsFocused()
+        compose.onNodeWithTag("segment:1").assertIsFocused()
         press(Key.DirectionDown)
         episode("Who Is Calling?").assertIsFocused()
         press(Key.DirectionCenter)

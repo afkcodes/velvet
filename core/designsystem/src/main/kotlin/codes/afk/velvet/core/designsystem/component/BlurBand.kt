@@ -29,8 +29,7 @@ public val HeroBlurBands: List<BlurBand> =
 
 /**
  * `.lowshade`, under the hero's words: Ink at 0 from [ClearAbove] above where the blur begins, [FIRST] at [FirstBelow]
- * below it, [SECOND] at [SecondBelow] and [FOOT] at the hero's foot. Drawn live ([FlowingBlurArt]) and baked
- * ([HeroArtBase.bakeLook]) from these.
+ * below it, [SECOND] at [SecondBelow] and [FOOT] at the hero's foot, drawn live ([FlowingBlurArt]) from these.
  */
 internal object LowShade {
     val ClearAbove: Dp = 60.dp
