@@ -13,7 +13,8 @@ import javax.inject.Provider
 
 /**
  * Builds the dependency graph and nothing else: every other start-up cost waits until something needs it. Coil asks the
- * application for the app's one image loader, which Hilt builds on first use from the app's one HTTP client.
+ * application for the app's one image loader, which Hilt builds on first use from the app's one HTTP client. Velvet's
+ * trace sections go to the system trace from the start ([installSystemTracing]), recorded only while a trace asks.
  */
 @HiltAndroidApp
 class VelvetApplication : Application(), SingletonImageLoader.Factory {
@@ -22,6 +23,7 @@ class VelvetApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        installSystemTracing()
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) enableStrictMode()
     }
 
