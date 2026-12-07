@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Every state of Settings on the phone at the size its mock is drawn for (the POCO: 393 x 873 dp, its insets), on Ink
- * and on Paper, and touch. It opens over Home with no tab bar, under the app's one sheet.
+ * and on Charcoal, and touch. It opens over Home with no tab bar, under the app's one sheet.
  */
 class SettingsPhoneTest : PocoScreenshotTest() {
     private val actions = RecordingActions(addonPages = true, backupPage = true, appearancePage = true)
@@ -73,8 +73,6 @@ class SettingsPhoneTest : PocoScreenshotTest() {
 
     @Test fun defaults() = show(SettingsSamples.default, "phone-settings-default")
 
-    @Test fun onPaper() = show(SettingsSamples.default, "phone-settings-paper-azure", Paper.Paper, Accent.Azure)
-
     @Test fun onCharcoal() = show(SettingsSamples.trouble, "phone-settings-charcoal-moss", Paper.Charcoal, Accent.Moss)
 
     @Test fun chosen() = show(SettingsSamples.chosen, "phone-settings-chosen")
@@ -103,14 +101,6 @@ class SettingsPhoneTest : PocoScreenshotTest() {
         scrollTo("settings:licences")
         compose.waitForIdle()
         captureWindow("phone-settings-scrolled")
-    }
-
-    @Test
-    fun scrolledOnPaper() {
-        show(SettingsSamples.default, paper = Paper.Paper, accent = Accent.Teal)
-        scrollTo("settings:clear-storage")
-        compose.waitForIdle()
-        captureWindow("phone-settings-paper-scrolled")
     }
 
     @Test

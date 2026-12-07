@@ -64,16 +64,16 @@ public enum class ParallelDownloading {
     Off,
 }
 
-/** The ground every screen is drawn on (docs/adr/0020): Hanji's three papers, Ink by default. */
+/**
+ * The ground every screen is drawn on (docs/adr/0020): Hanji's two dark papers, Ink by default. The light one, Paper,
+ * was removed on 2026-12-08; a choice of it stored before then reads as Ink.
+ */
 public enum class PaperChoice {
     /** Black. */
     Ink,
 
     /** A near-black grey. */
     Charcoal,
-
-    /** Warm white: the one light paper. */
-    Paper,
 }
 
 /**

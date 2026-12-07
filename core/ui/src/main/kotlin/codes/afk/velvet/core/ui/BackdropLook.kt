@@ -25,11 +25,11 @@ import kotlin.math.roundToInt
 
 /**
  * How a TV page's picture is baked with its shades (TV Home's `.th-stage`, a title page's `.ts .art`), in the mock's
- * dp, which the bake scales to its pixels: a [stage] of [ground] (the paper's own on Ink and Charcoal; Ink's on the
- * light paper, where the stage is Ink's), and in it the title's picture in its box [art], cut to fill it at
- * [alignment], under two shades of the ground: [left] across the box from its left edge and [foot] up from [footAt]
- * over [footHeight]; then across the whole stage, under a top bar, [top] in black over [topHeight] (none without
- * stops). Each shade's stops are a share of its run from its edge and the ground's opacity there.
+ * dp, which the bake scales to its pixels: a [stage] of [ground] (the paper's own), and in it the title's picture in
+ * its box [art], cut to fill it at [alignment], under two shades of the ground: [left] across the box from its left
+ * edge and [foot] up from [footAt] over [footHeight]; then across the whole stage, under a top bar, [top] in black over
+ * [topHeight] (none without stops). Each shade's stops are a share of its run from its edge and the ground's opacity
+ * there.
  */
 @Immutable
 public data class BackdropLook(

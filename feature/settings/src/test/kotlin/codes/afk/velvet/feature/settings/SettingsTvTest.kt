@@ -57,8 +57,6 @@ class SettingsTvTest : TvScreenshotTest() {
 
     @Test fun addOns() = show(SettingsSamples.default, "tv-settings-addons")
 
-    @Test fun onPaper() = show(SettingsSamples.trouble, "tv-settings-paper-azure", Paper.Paper, Accent.Azure)
-
     @Test
     fun aRowInFocusOnCharcoal() {
         show(SettingsSamples.default, paper = Paper.Charcoal, accent = Accent.Amber)

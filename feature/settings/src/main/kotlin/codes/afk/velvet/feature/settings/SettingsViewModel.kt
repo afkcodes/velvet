@@ -111,7 +111,7 @@ constructor(
         viewModelScope.launch { storage.clear() }
     }
 
-    /** Draws Velvet on [paper]: Ink, Charcoal or the light Paper. */
+    /** Draws Velvet on [paper]: Ink or Charcoal. */
     fun onPaper(paper: PaperChoice) {
         viewModelScope.launch {
             report(preferences.updateAppearance { it.copy(paper = paper) }, SettingsProblem.CouldNotSave)

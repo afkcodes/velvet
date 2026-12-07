@@ -23,7 +23,6 @@ import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
 import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.core.testing.installFakeArtwork
@@ -48,14 +47,9 @@ class SearchPhoneTest : PocoScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(
-        state: SearchUiState,
-        name: String? = null,
-        paper: Paper = Paper.Ink,
-        accent: Accent = Accent.Scarlet,
-    ) {
+    private fun show(state: SearchUiState, name: String? = null, accent: Accent = Accent.Scarlet) {
         showOnPoco {
-            VelvetTheme(FormFactor.Phone, paper, accent) {
+            VelvetTheme(FormFactor.Phone, accent = accent) {
                 val pages = rememberBackdrop()
                 Box(Modifier.fillMaxSize()) {
                     SearchPhoneScreen(state, actions, Modifier.backdropSource(pages))
@@ -148,20 +142,6 @@ class SearchPhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun nothingFoundWithDidYouMean() = show(SearchSamples.didYouMean, "phone-search-did-you-mean")
-
-    /** On the warm white paper with Azure: every word reads, the chosen segment is Azure's soft tint. */
-    @Test
-    fun foundOnPaper() =
-        show(SearchSamples.foundWithSeries, "phone-search-found-paper-azure", Paper.Paper, Accent.Azure)
-
-    @Test fun recentOnPaper() = show(SearchSamples.recent, "phone-search-recent-paper-azure", Paper.Paper, Accent.Azure)
-
-    @Test
-    fun didYouMeanOnPaper() =
-        show(SearchSamples.didYouMean, "phone-search-did-you-mean-paper-azure", Paper.Paper, Accent.Azure)
-
-    @Test
-    fun missedOnPaper() = show(SearchSamples.moviesMissed, "phone-search-missed-paper-azure", Paper.Paper, Accent.Azure)
 
     /** On Ink with Teal: the chosen segment takes Teal's tint and its words. */
     @Test fun foundWithTeal() = show(SearchSamples.foundWithSeries, "phone-search-found-teal", accent = Accent.Teal)

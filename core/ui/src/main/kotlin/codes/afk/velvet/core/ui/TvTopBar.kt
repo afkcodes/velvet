@@ -40,8 +40,7 @@ private val TopDestination.isIcon: Boolean
  * The TV's top bar (`.th-nav`): the [brand] at the left, the pages as pills centred, the [current] one chosen
  * (accent-soft, its words in the accent's), and Search and Settings as circles at the right. No panel: the screen's
  * ground or picture shows through. Over a picture ([onPicture]) the circles carry their own dark, as every control on a
- * picture does; a screen draws it in its stage's colours there (`StageTheme`). Focus is the one TV treatment, filled
- * with the title's colour where the screen gives one.
+ * picture does. Focus is the one TV treatment, filled with the title's colour where the screen gives one.
  *
  * [navRequester] is attached to the current page: a screen asks for it when Up leaves its first row, so focus arrives
  * on the page the user is on. Down leaves for [contentRequester], which the screen attaches to its content so focus

@@ -31,15 +31,6 @@ public fun VelvetTheme(
     )
 }
 
-/**
- * A stage (Hanji's `data-stage`): pictures, the TV hero, the player and anything over a picture stay dark on every
- * paper. On Ink and Charcoal it changes nothing; on Paper, [content] is drawn with Ink and the same accent.
- */
-@Composable
-public fun StageTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalVelvetColors provides LocalVelvetColors.current.stage, content = content)
-}
-
 /** Reads the values [VelvetTheme] provides. */
 public object VelvetTheme {
     /** Uta's type styles for the current form factor, until every screen has moved to [type]. */
@@ -50,7 +41,7 @@ public object VelvetTheme {
     public val type: VelvetType
         @Composable @ReadOnlyComposable get() = LocalVelvetType.current
 
-    /** The colours of the current paper and accent, or the stage's inside a [StageTheme]. */
+    /** The colours of the current paper and accent. */
     public val colors: VelvetColorScheme
         @Composable @ReadOnlyComposable get() = LocalVelvetColors.current
 }

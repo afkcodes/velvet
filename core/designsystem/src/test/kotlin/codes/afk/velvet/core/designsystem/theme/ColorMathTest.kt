@@ -9,9 +9,9 @@ class ColorMathTest {
     @Test
     fun blendMixesLinearlyAndRoundsHalvesUpAsHanjisTypeScriptDoes() {
         assertEquals(0x080808, ColorMath.blend(0x000000, 0xFFFFFF, 0.03))
-        assertEquals(0xF7F5F0, ColorMath.blend(0xF0ECE3, 0xFFFFFF, 0.45))
-        // 240 + (15 - 240) × .14 is 208.5: Math.round makes it 209 (Python's round, 208).
-        assertEquals(0xD1DDD4, ColorMath.blend(0xF0ECE3, 0x0F7F76, 0.14))
+        assertEquals(0x1B1B1D, ColorMath.blend(0x111114, 0xFFFFFF, 0.04))
+        // 17 + (142 - 17) × .14 is 34.5: Math.round makes it 35 (Python's round, 34).
+        assertEquals(0x232033, ColorMath.blend(0x111114, 0x8E7BF0, 0.14))
         assertEquals(0x123456, ColorMath.blend(0x123456, 0xFFFFFF, 0.0))
         assertEquals(0xFFFFFF, ColorMath.blend(0x123456, 0xFFFFFF, 1.5))
     }
@@ -32,28 +32,23 @@ class ColorMathTest {
     }
 
     @Test
-    fun theFocusInkIsTheAccentsOwnHueDeepOrNearWhite() {
-        // Scarlet's light stop at HSL lightness .16, its hue and full saturation kept: 4.97:1, so no step further.
-        assertEquals(0x520400, ColorMath.focusInkOn(0xFF5A52, deep = true))
-        // Mono's, warm grey: its little saturation is kept too.
-        assertEquals(0x2E2A24, ColorMath.focusInkOn(0xE8E6E2, deep = true))
-        // Scarlet's deep stop at .97.
-        assertEquals(0xFDF2F1, ColorMath.focusInkOn(0xB81F18, deep = false))
+    fun theFocusInkIsTheAccentsOwnHueDeep() {
+        // Scarlet at HSL lightness .16, its hue and full saturation kept: 4.97:1, so no step further.
+        assertEquals(0x520400, ColorMath.focusInkOn(0xFF5A52))
+        // Mono, warm grey: its little saturation is kept too.
+        assertEquals(0x2E2A24, ColorMath.focusInkOn(0xE8E6E2))
     }
 
     @Test
     fun theFocusInkMovesAwayFromItsAccentOnlyUntilItReads() {
         // On a mid grey, .16 (#292929) is 3.25:1 and .03 (#080808) 4.47:1: the first that reads is .02.
-        assertEquals(0x050505, ColorMath.focusInkOn(0x777777, deep = true))
+        assertEquals(0x050505, ColorMath.focusInkOn(0x777777))
         assertTrue(ColorMath.contrast(0x080808, 0x777777) < ColorMath.AA)
-        // Amber's deep stop already reads at .97 (4.51:1), so it stays there.
-        assertEquals(0xFFFAF0, ColorMath.focusInkOn(0x9A6B00, deep = false))
     }
 
     @Test
-    fun theFocusInkIsBlackOrWhiteWhenNothingShortOfThemReads() {
-        assertEquals(0x000000, ColorMath.focusInkOn(0x333333, deep = true))
-        assertEquals(0xFFFFFF, ColorMath.focusInkOn(0xCCCCCC, deep = false))
+    fun theFocusInkIsBlackWhenNothingShortOfItReads() {
+        assertEquals(0x000000, ColorMath.focusInkOn(0x333333))
     }
 
     @Test
@@ -62,15 +57,14 @@ class ColorMathTest {
     }
 
     @Test
-    fun readableNudgesAColourTowardTheGroundsOppositeUntilItReadsOnTheGroundAndItsTint() {
-        // Scarlet's light stop on Paper: 4.5:1 on the paper but not on its own tint, so 2 % toward black.
-        assertEquals(0xB41E18, ColorMath.readable(0xB81F18, intArrayOf(0xF0ECE3)))
-        // Amber is far too light on Paper.
-        assertEquals(0x7E5800, ColorMath.readable(0x9A6B00, intArrayOf(0xF0ECE3)))
+    fun readableNudgesAColourTowardWhiteUntilItReadsOnTheGroundsAndTheirTints() {
+        // A deep red is 2.9:1 on Charcoal: 30 % of the way to white it reads on both papers and their tints of it.
+        assertEquals(0xCD625D, ColorMath.readable(0xB81F18, intArrayOf(0x111114, 0x000000)))
+        assertTrue(ColorMath.contrast(0xCD625D, 0x111114) >= ColorMath.AA)
     }
 
     @Test
-    fun readableGoesAsFarAsTheGroundsOppositeWhenNothingBetweenReads() {
-        assertEquals(0x000000, ColorMath.readable(0xFFFFFF, intArrayOf(0xFFFFFF), minimum = 21.0))
+    fun readableGoesAsFarAsWhiteWhenNothingBetweenReads() {
+        assertEquals(0xFFFFFF, ColorMath.readable(0x000000, intArrayOf(0x000000), minimum = 21.0))
     }
 }

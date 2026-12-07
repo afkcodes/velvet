@@ -229,8 +229,8 @@ a change of its own, verified on the Fire TV.
 
 - Colours, type, shapes, spacing, motion and icons come only from `:core:designsystem`. No raw
   hex colours, `dp` literals for spacing, font files or icon imports in feature modules.
-- Tokens are Hanji's (ADR 0020): the paper (Ink, Charcoal or Paper) and the accent come from the
-  user's settings through `VelvetTheme`; nothing hard-codes either. The accent marks only TV focus, what
+- Tokens are Hanji's (ADR 0020): the paper (Ink or Charcoal; Paper was removed on 2026-12-08) and the
+  accent come from the user's settings through `VelvetTheme`; nothing hard-codes either. The accent marks only TV focus, what
   is chosen and progress; status keeps its own colours with every accent.
 - Icons: Hanji's, through one icon API (`VelvetIcon` drawing a `VelvetGlyph`), the outline glyph at rest
   and the solid glyph when active (current, saved, pressed, focused); Play, Pause and the marks that state

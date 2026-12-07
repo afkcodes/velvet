@@ -123,9 +123,9 @@ class TvControlsFocusTest : TvScreenshotTest() {
 
     @Test
     fun withNoTitleColourTheFillIsStillTheExactAccent() {
-        show(Paper.Paper, Accent.Azure) { Buttons(tint = null) }
+        show(Paper.Charcoal, Accent.Azure) { Buttons(tint = null) }
         focus("play")
-        val scheme = VelvetColorScheme.of(Paper.Paper, Accent.Azure)
+        val scheme = VelvetColorScheme.of(Paper.Charcoal, Accent.Azure)
         assertEquals(scheme.accent.toArgb(), colorBesideLeftEdge("play", dx = 10).toArgb())
     }
 
@@ -172,15 +172,6 @@ class TvControlsFocusTest : TvScreenshotTest() {
     }
 
     @Test
-    fun theLabelOnPapersAzureIsANearWhiteInItsHue() {
-        show(Paper.Paper, Accent.Azure) { Buttons(tint = null) }
-        focus("play")
-        val label = Color(0xFFF1FAFE)
-        assertEquals(label, VelvetColorScheme.of(Paper.Paper, Accent.Azure).onAccentFocus)
-        assertTrue("near-white words on Paper's Azure", inkPixels("play", label) > WORD_PIXELS)
-    }
-
-    @Test
     fun aFocusedSegmentFillsWithTheAccentAndTheChosenOneKeepsItsTint() {
         show { TvSegmentedChoice(persistentListOf("All", "4K", "1080p"), 0, { chosen += it }) }
         // Focus coming into the segments lands on the chosen one; two presses take it to the last.
@@ -195,7 +186,7 @@ class TvControlsFocusTest : TvScreenshotTest() {
 
     @Test
     fun focusLeavingAButtonReturnsItToItsOwnFill() {
-        show(Paper.Paper, Accent.Azure) {
+        show(Paper.Charcoal, Accent.Azure) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 TvPillButton("Play", {}, Modifier.testTag("play"))
                 TvPillButton("Details", {}, Modifier.testTag("details"))
@@ -204,7 +195,7 @@ class TvControlsFocusTest : TvScreenshotTest() {
         focus("play")
         press(Key.DirectionRight)
         compose.onNodeWithTag("details").assertIsFocused()
-        val scheme = VelvetColorScheme.of(Paper.Paper, Accent.Azure)
+        val scheme = VelvetColorScheme.of(Paper.Charcoal, Accent.Azure)
         assertClose("at rest", scheme.secondary.compositeOver(scheme.bg), colorBesideLeftEdge("play", 10, scale = 1f))
     }
 

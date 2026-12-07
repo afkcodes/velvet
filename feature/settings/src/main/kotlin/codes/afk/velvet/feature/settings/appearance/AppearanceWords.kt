@@ -10,14 +10,13 @@ import codes.afk.velvet.core.model.PaperChoice
 import codes.afk.velvet.core.ui.accent
 import codes.afk.velvet.feature.settings.R
 
-/** A paper's name: Ink, Charcoal, Paper. */
+/** A paper's name: Ink, Charcoal. */
 @get:StringRes
 internal val PaperChoice.title: Int
     get() =
         when (this) {
             PaperChoice.Ink -> R.string.appearance_ink
             PaperChoice.Charcoal -> R.string.appearance_charcoal
-            PaperChoice.Paper -> R.string.appearance_paper_name
         }
 
 /** What a paper's card says under its name: the phone's few words, or the TV mock's longer line. */
@@ -26,17 +25,15 @@ internal fun PaperChoice.detail(tv: Boolean): Int =
     when (this) {
         PaperChoice.Ink -> if (tv) R.string.appearance_ink_detail_tv else R.string.appearance_ink_detail
         PaperChoice.Charcoal -> if (tv) R.string.appearance_charcoal_detail_tv else R.string.appearance_charcoal_detail
-        PaperChoice.Paper -> if (tv) R.string.appearance_paper_detail_tv else R.string.appearance_paper_detail
     }
 
-/** The note under the papers on the phone: what the chosen one is for, and that art stays dark on every paper. */
+/** The note under the papers on the phone: what the chosen one is for. */
 @get:StringRes
 internal val PaperChoice.note: Int
     get() =
         when (this) {
             PaperChoice.Ink -> R.string.appearance_ink_note
             PaperChoice.Charcoal -> R.string.appearance_charcoal_note
-            PaperChoice.Paper -> R.string.appearance_paper_note
         }
 
 /** An accent's name, as its swatch says it. */

@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import codes.afk.velvet.core.designsystem.theme.FormFactor
-import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetMotion
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.FrameCost
@@ -53,10 +52,10 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         }
     }
 
-    private fun show(paper: Paper = Paper.Ink) {
+    private fun show() {
         compose.setContent {
             view = LocalView.current
-            VelvetTheme(FormFactor.Tv, paper = paper) {
+            VelvetTheme(FormFactor.Tv) {
                 HomeTvScreen(
                     state,
                     persistentListOf(TopDestination.Home, TopDestination.Movies, TopDestination.Series),
@@ -92,16 +91,6 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
         assertEquals("the stage is no full-screen draw: it is the screen's top 440 dp", 0, cost.fullScreenDraws)
         assertEquals("the window's background and the page's paper are clears: $cost", 2, cost.clears)
         assertTrue("$cost", cost.screens <= AT_REST_SCREENS)
-        assertEquals("$cost", 0, cost.layers)
-    }
-
-    @Test
-    fun onPaperTheStageIsShorterAndTheRowsStandOnTheClear() {
-        show(Paper.Paper)
-        val cost = frame()
-        println("Home at rest on Paper: $cost")
-        assertEquals("$cost", 0, cost.fullScreenDraws)
-        assertTrue("$cost", cost.screens <= PAPER_SCREENS)
         assertEquals("$cost", 0, cost.layers)
     }
 
@@ -168,9 +157,6 @@ class HomeTvFrameCostTest : TvScreenshotTest() {
 
         /** The same, with the focused card's light around it (1.23 measured). */
         const val BROWSING_SCREENS = 1.3f
-
-        /** On Paper the stage is 300 of 540 dp, and the tiles stand on their shadows (1.01 measured). */
-        const val PAPER_SCREENS = 1.05f
 
         /** The same with the next stage coming in over it (1.91 measured). */
         const val FADING_SCREENS = 2.0f
