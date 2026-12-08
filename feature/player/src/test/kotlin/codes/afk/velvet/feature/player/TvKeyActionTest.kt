@@ -24,12 +24,9 @@ class TvKeyActionTest {
     }
 
     @Test
-    fun `with the controls hidden up opens them on the info and track buttons`() {
-        assertEquals(TvKeyAction.ShowControlsOnTracks, hidden(Key.DirectionUp))
-    }
-
-    @Test
-    fun `with the controls hidden any other key shows them`() {
+    fun `with the controls hidden any other key shows them, up and down alike`() {
+        // Up once opened them on the track buttons; they now open on Play whatever the key (focus goes there).
+        assertEquals(TvKeyAction.ShowControls, hidden(Key.DirectionUp))
         assertEquals(TvKeyAction.ShowControls, hidden(Key.DirectionDown))
         assertEquals(TvKeyAction.ShowControls, hidden(Key.Menu))
         assertEquals(TvKeyAction.ShowControls, hidden(Key.A))

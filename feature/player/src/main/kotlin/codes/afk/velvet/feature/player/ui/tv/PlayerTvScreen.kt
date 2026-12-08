@@ -29,7 +29,10 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -70,12 +73,13 @@ private val RowAbove = 20.dp
 private val SubtitleClearance = DeckTop + VelvetSpacing.s2
 
 /**
- * The player on TV, driven by the remote. With the controls hidden every key shows them, Left and Right seek and OK
- * plays and pauses ([tvKeyAction]); with them shown the arrows move between the buttons, holding OK on a jump goes to
- * the previous or next chapter, and Up from the buttons reaches the seek bar, which Left and Right move ([TvSeekRow]).
- * Up with the controls hidden goes to the buttons that open the subtitles, the audio, the chapters, the playback info
- * and the sources. Back lets a scrub go, then closes the panel, then the controls, then leaves (the route handles it).
- * Focus is explicit: on Play when the controls appear, on the screen itself when they go.
+ * The player on TV, driven by the remote. With the controls hidden every key shows them with focus on Play, and Left
+ * and Right also seek and OK plays and pauses ([tvKeyAction]). With them shown the arrows move between the controls at
+ * once: Left and Right along the bottom row, Up to the seek bar (where Left and Right move it, [TvSeekRow]) and on to
+ * what stands over it, Down back to the button it came from; holding OK on a jump goes to the previous or next chapter.
+ * Back closes the panel, then lets a scrub go, then hides the controls, then leaves (the route handles it). Focus is
+ * explicit ([ControlsFocus]): whenever the controls are up a control has it, never the screen behind them, which holds
+ * it only while they are away.
  */
 @Composable
 internal fun PlayerTvScreen(
@@ -84,12 +88,12 @@ internal fun PlayerTvScreen(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    val wantTracks = remember { WantTracks() }
     val panelOpen = state.panel != PlayerPanel.None
     val controlsShown = state.controlsVisible
     val targets = remember { FocusTargets() }
-    val root = targets.root
-    ControlsFocus(state, wantTracks, targets)
+    val adrift = remember { Adrift() }
+    val press = remember { ScreensPress() }
+    ControlsFocus(state, targets, adrift)
     // Focus takes the title's colour from its picture.
     ProvideTitleTint(rememberTitleTint(state.art, rememberHaloArt(state.art))) {
         Box(
@@ -97,21 +101,9 @@ internal fun PlayerTvScreen(
                 .fillMaxSize()
                 .background(Color.Black)
                 .testTag("screen:player")
-                .focusRequester(root)
-                .onPreviewKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    when (val action = tvKeyAction(event.key, controlsShown, panelOpen)) {
-                        null -> {
-                            if (controlsShown && !panelOpen) actions.controls.onInteraction()
-                            false
-                        }
-                        else -> {
-                            wantTracks.value = action == TvKeyAction.ShowControlsOnTracks
-                            handle(action, actions)
-                            true
-                        }
-                    }
-                }
+                .focusRequester(targets.root)
+                .onPreviewKeyEvent { press.onKey(it, controlsShown, panelOpen, actions) }
+                .onFocusChanged { adrift.value = it.isFocused || !it.hasFocus }
                 .focusable()
         ) {
             Box(Modifier.fillMaxSize().backLeavesFocusWhereItIs()) {
@@ -133,7 +125,9 @@ internal fun PlayerTvScreen(
 /**
  * The controls while [shown], fading in and out over `VelvetMotion`'s quick glide. Their fade is drawn at an alpha with
  * no offscreen buffer (each part takes it), so showing or hiding them costs the film nothing; at rest they are drawn as
- * they are. Gone, they leave the screen.
+ * they are. Shown, they are composed at once, before the fade has drawn anything of them, so Play is there to take
+ * focus in the frame they appear (composed only once the fade had begun, a frame or two later, it was not, and focus
+ * stayed on the screen behind them, where the arrows move nothing). Gone, they leave the screen.
  */
 @Composable
 private fun FadingControls(shown: Boolean, content: @Composable (Modifier) -> Unit) {
@@ -144,8 +138,8 @@ private fun FadingControls(shown: Boolean, content: @Composable (Modifier) -> Un
             tween(VelvetMotion.FastMillis, easing = VelvetMotion.standardEasing),
         )
     }
-    val there by remember { derivedStateOf { fade.value > 0f } }
-    if (there) content(Modifier.fading { fade.value })
+    val fadingOut by remember { derivedStateOf { fade.value > 0f } }
+    if (shown || fadingOut) content(Modifier.fading { fade.value })
 }
 
 /**
@@ -160,38 +154,90 @@ private fun Modifier.backLeavesFocusWhereItIs(): Modifier = focusProperties {
 }
     .focusGroup()
 
+/**
+ * The remote's keys as the screen sees them, before the focused control: what [tvKeyAction] makes the player's own is
+ * done here and taken, and the rest of that press is the screen's too. Held, its repeats do nothing more (a media key
+ * goes on); and its release never reaches Play, which focus has moved to meanwhile and which would take the release of
+ * OK as a click of its own, playing the film it has just paused. Any other key with the controls up keeps them up and
+ * goes on to the focused control.
+ */
+private class ScreensPress {
+    /** The key of the press the screen took, until it is let go. */
+    private var taken: Key? = null
+
+    fun onKey(event: KeyEvent, controlsShown: Boolean, panelOpen: Boolean, actions: PlayerActions): Boolean {
+        val action = tvKeyAction(event.key, controlsShown, panelOpen)
+        val down = event.type == KeyEventType.KeyDown
+        if (down && event.nativeKeyEvent.repeatCount == 0) taken = null
+        return when {
+            event.key == taken -> restOfThePress(down, action, actions)
+            !down -> false
+            action != null -> {
+                taken = event.key
+                handle(action, actions)
+                true
+            }
+            else -> {
+                if (controlsShown && !panelOpen) actions.controls.onInteraction()
+                false
+            }
+        }
+    }
+
+    /** The rest of the press it took, until it is let go: a held media key goes on, anything else is done. */
+    private fun restOfThePress(down: Boolean, action: TvKeyAction?, actions: PlayerActions): Boolean {
+        if (!down) taken = null else if (action != null) handle(action, actions)
+        return true
+    }
+}
+
 private fun handle(action: TvKeyAction, actions: PlayerActions) {
     when (action) {
         TvKeyAction.SeekBack -> actions.transport.onSeekBy(-SEEK_STEP_MS)
         TvKeyAction.SeekForward -> actions.transport.onSeekBy(SEEK_STEP_MS)
         TvKeyAction.TogglePlay -> actions.transport.onTogglePlayPause()
-        TvKeyAction.ShowControls,
-        TvKeyAction.ShowControlsOnTracks -> Unit
+        TvKeyAction.ShowControls -> Unit
     }
     // Every key is a touch: it shows the controls and starts the wait to hide them again.
     actions.controls.onInteraction()
 }
 
-/** Where focus goes when the controls appear: the track buttons after Up, Play otherwise. */
+/**
+ * Whether focus is adrift: on the screen itself, where it waits while the controls are away, or on nothing at all, the
+ * control that had it gone (the step down's offer, no longer offered). Written as focus comes to the screen or leaves
+ * it, never as the film plays.
+ */
 @Stable
-private class WantTracks {
-    var value by mutableStateOf(false)
+private class Adrift {
+    var value by mutableStateOf(true)
 }
 
 /**
- * The places focus is sent to: the screen itself, Play and the first of the track buttons; the button that opens the
- * sources (the bottom row's, or the failure's "Choose another release" while that stands in its place); the seek bar,
- * which Up from any of the buttons reaches (spatial search would take a nearer middle over the bar's: the step down's
- * offer, the stats); and the step down's offer, which Up from the seek bar reaches.
+ * The places focus is sent to: the screen itself and Play; the buttons that open the panels, which focus goes back to
+ * when theirs closes (the sources' is the bottom row's, or the failure's "Choose another release" while that stands in
+ * its place); the seek bar, which Up from any of the buttons reaches (spatial search would take a nearer middle over
+ * the bar's: the step down's offer, the stats); and the step down's offer, which Up from the seek bar reaches.
  */
 @Stable
 internal class FocusTargets {
     val root = FocusRequester()
     val play = FocusRequester()
-    val tracks = FocusRequester()
+    val subtitles = FocusRequester()
+    val audio = FocusRequester()
+    val chapters = FocusRequester()
     val sources = FocusRequester()
     val seekBar = FocusRequester()
     val stepDown = FocusRequester()
+
+    /** The button that opened [panel], which focus goes back to as it closes; null for those TV has no button for. */
+    fun opener(panel: PlayerPanel): FocusRequester? =
+        when (panel) {
+            PlayerPanel.Subtitles -> subtitles
+            PlayerPanel.Audio -> audio
+            PlayerPanel.Chapters -> chapters
+            PlayerPanel.Sources -> sources
+            else -> null
+        }
 }
 
 /**
@@ -203,35 +249,36 @@ internal class ChapterHint {
     @get:StringRes var text: Int? by mutableStateOf(null)
 }
 
-/** The panel that was open last, whose button focus goes back to. Plain: an effect writes it. */
+/** The panel that was open last, until focus is back on the button that opened it. Plain: an effect writes it. */
 private class LastPanel(var panel: PlayerPanel = PlayerPanel.None)
 
 /**
- * Focus follows the controls: onto Play (or the track buttons after Up) when they appear or a failure is over, onto the
- * screen when they go, and back onto the button that opened the sources when their panel closes. A failure takes focus
- * itself, onto its first button.
+ * Focus follows the controls. A panel and a failure take it themselves, onto their own first choice; when a panel
+ * closes it goes back to the button that opened it (Play, should that be gone). With the controls up and focus [adrift]
+ * (they have just appeared, at the start or after any key; a failure is over; the control that had it went) it goes to
+ * Play. With them away it goes to the screen, whose keys show them. Nothing here reads the film's position.
  */
 @Composable
-private fun ControlsFocus(state: PlayerUiState, wantTracks: WantTracks, targets: FocusTargets) {
+private fun ControlsFocus(state: PlayerUiState, targets: FocusTargets, adrift: Adrift) {
     val controlsShown = state.controlsVisible
+    val panel = state.panel
     val failed = state.playback is PlaybackUi.Failed
+    val lost = adrift.value
     val last = remember { LastPanel() }
-    LaunchedEffect(controlsShown, state.panel, failed) {
+    LaunchedEffect(controlsShown, panel, failed, lost) {
         val closed = last.panel
-        last.panel = state.panel
         when {
-            state.panel != PlayerPanel.None -> Unit
-            closed == PlayerPanel.Sources -> {
+            panel != PlayerPanel.None -> last.panel = panel
+            closed != PlayerPanel.None -> {
                 // A frame later, when the panel has let focus go.
                 withFrameNanos {}
-                targets.sources.requestFocus()
+                val back = targets.opener(closed)?.requestFocus(FocusDirection.Enter) == true
+                if (!back) targets.play.requestFocus(FocusDirection.Enter)
+                last.panel = PlayerPanel.None
             }
             failed -> Unit
-            controlsShown -> {
-                (if (wantTracks.value) targets.tracks else targets.play).requestFocus()
-                wantTracks.value = false
-            }
-            else -> targets.root.requestFocus()
+            !controlsShown -> targets.root.requestFocus(FocusDirection.Enter)
+            lost -> targets.play.requestFocus(FocusDirection.Enter)
         }
     }
 }
