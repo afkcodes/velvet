@@ -16,7 +16,9 @@ Read Google's `leanback-to-compose-tv-migration` skill (sections "D-pad focus ha
 2. **Initial focus is explicit.** Each screen requests focus on its primary element once content is
    ready (`LaunchedEffect(contentReady) { primary.requestFocus() }`), never on an item that may not
    be composed yet. Home: the first continue-watching card, or the hero's Play when there is none.
-   Detail: Play / Resume. The sources panel: the release Play picks. Player: nothing (controls hidden).
+   Detail: Play / Resume. The sources panel: the release Play picks. Player: Play/Pause (the
+   controls are up at the start). Content that appears later (controls fading in) must be composed
+   by the time the request runs: compose it in the frame it is shown, not when its animation starts.
 3. **Rows and grids remember.** `Modifier.focusRestorer()` on every `LazyRow`, `LazyColumn` of
    rows and grid, with no fallback lambda. Leaving a row and coming back lands on the last item.
    Back from Detail lands on the card that opened it.
@@ -38,9 +40,13 @@ Read Google's `leanback-to-compose-tv-migration` skill (sections "D-pad focus ha
    Removing the focused item moves focus to its neighbour, never to nowhere.
 8. **Text input**: the on-screen keyboard is the system IME. Search fields chain focus to results
    with `imeAction = ImeAction.Search` and `keyboardActions`; Down from the field enters results.
-9. **The player**: any key shows the controls; Left/Right seek 10 s when the controls are hidden;
-   OK toggles play/pause; Up opens info and audio/subtitles; Down opens up-next. Media keys
-   (play/pause, fast-forward, rewind) always work through MediaSession.
+9. **The player**: with the controls hidden any key shows them with focus on Play/Pause; Left/Right
+   also seek 10 s and OK also toggles play/pause, and the rest of that press (repeats, release) is
+   the screen's, so it never walks the row or clicks Play. With them up a control always has focus,
+   never the screen behind them: the arrows move between the controls (Left/Right along the bottom
+   row, Up to the seek bar and on to what stands over it, Down back to the button it came from), a
+   closing panel gives focus back to its button, and a control that goes gives it to Play. Media
+   keys (play/pause, fast-forward, rewind) always work through MediaSession.
 
 ## Testing focus
 

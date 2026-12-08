@@ -8,9 +8,6 @@ internal enum class TvKeyAction {
     SeekForward,
     TogglePlay,
     ShowControls,
-
-    /** Up: the controls appear with focus on the buttons that open the info and the tracks. */
-    ShowControlsOnTracks,
 }
 
 /** Keys that mean the same whatever is on screen: the remote's media keys. */
@@ -26,7 +23,6 @@ private val HiddenKeys =
     mapOf(
         Key.DirectionLeft to TvKeyAction.SeekBack,
         Key.DirectionRight to TvKeyAction.SeekForward,
-        Key.DirectionUp to TvKeyAction.ShowControlsOnTracks,
         Key.DirectionCenter to TvKeyAction.TogglePlay,
         Key.Enter to TvKeyAction.TogglePlay,
         Key.NumPadEnter to TvKeyAction.TogglePlay,
@@ -34,9 +30,9 @@ private val HiddenKeys =
 
 /**
  * The player's own meaning of [key] (docs/specs/player.md, tv-focus-and-dpad): with the controls hidden any key shows
- * them, Left and Right seek, OK plays and pauses and Up goes to the info and track buttons. With them shown the arrows
- * and OK belong to whichever button has focus. Media keys work in every state. Back is the navigation's, and an open
- * panel takes every key; null means "not mine".
+ * them (with focus on Play), Left and Right also seek and OK plays and pauses. With them shown the arrows and OK belong
+ * to whichever control has focus. Media keys work in every state. Back is the navigation's, and an open panel takes
+ * every key; null means "not mine".
  */
 internal fun tvKeyAction(key: Key, controlsVisible: Boolean, panelOpen: Boolean): TvKeyAction? =
     when {

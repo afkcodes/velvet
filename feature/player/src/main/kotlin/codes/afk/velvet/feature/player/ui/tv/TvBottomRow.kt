@@ -17,10 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,9 +64,9 @@ private val ChipGap = 8.dp
 
 /**
  * The transport on the left, with the chapters' button after it for a file that has them; and on the right the pills
- * that say what is on and open it: the subtitles, the audio, the playback info and the sources. Up from any of them
- * goes to the seek bar over them, and Down from there comes back to the one it left (the row restores its focus).
- * [hint] is told what the focused transport button does with the chapters.
+ * that say what is on and open it: the subtitles, the audio, the playback info and the sources. Left and Right move
+ * along it; Up from any of them goes to the seek bar over them, and Down from there comes back to the one it left
+ * ([returnsDownToTheButtonItLeft]). [hint] is told what the focused transport button does with the chapters.
  */
 @Composable
 internal fun TvBottomRow(
@@ -75,25 +75,26 @@ internal fun TvBottomRow(
     targets: FocusTargets,
     hint: ChapterHint,
 ) {
+    val row = remember { FocusRequester() }
     Row(
-        // Up from each button (inside the group) goes to the seek bar; Down into the group, to the button it left.
-        Modifier.fillMaxWidth().focusRestorer().focusGroup().focusProperties { up = targets.seekBar },
+        // Up from each button (inside the group) goes to the seek bar.
+        Modifier.fillMaxWidth().returnsDownToTheButtonItLeft(row).focusProperties { up = targets.seekBar },
         horizontalArrangement = Arrangement.spacedBy(ButtonGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Transport(state, actions, targets.play, hint)
+        Transport(state, actions, targets, hint)
         Spacer(Modifier.weight(1f))
         TvPillButton(
             state.subtitleLabel,
             { actions.controls.onOpenPanel(PlayerPanel.Subtitles) },
-            Modifier.focusRequester(targets.tracks).testTag("player:open-subtitles"),
+            Modifier.focusRequester(targets.subtitles).testTag("player:open-subtitles"),
             kind = ButtonKind.Over,
             icon = VelvetGlyph.Captions,
         )
         TvPillButton(
             state.audioLabel?.substringBefore(" · ") ?: stringResource(R.string.player_audio),
             { actions.controls.onOpenPanel(PlayerPanel.Audio) },
-            Modifier.testTag("player:open-audio"),
+            Modifier.focusRequester(targets.audio).testTag("player:open-audio"),
             kind = ButtonKind.Over,
             icon = VelvetGlyph.Audio,
         )
@@ -115,13 +116,27 @@ internal fun TvBottomRow(
 }
 
 /**
+ * The row as a focus group whose [row] remembers the button focus left it from, and gives focus back to it when it
+ * comes Down from the seek bar. Only then: focus sent to a button (Play as the controls appear, a panel's button as it
+ * closes) goes to that button, where a `focusRestorer` would send it to the one remembered, the one it had before the
+ * controls went, when they come back before they have faded out.
+ */
+private fun Modifier.returnsDownToTheButtonItLeft(row: FocusRequester): Modifier =
+    focusRequester(row)
+        .focusProperties {
+            onExit = { row.saveFocusedChild() }
+            onEnter = { if (requestedFocusDirection == FocusDirection.Down) row.restoreFocusedChild() }
+        }
+        .focusGroup()
+
+/**
  * Back 10 seconds, play or pause, forward 10 seconds, and in a file with chapters the button that lists them. There,
  * holding OK on a jump goes to the start of the previous or the next chapter instead (Left and Right are the remote's
  * seeks and its focus moves, so the hold is the jumps' second action), and the chapter's chip says so while it has
  * focus.
  */
 @Composable
-private fun RowScope.Transport(state: PlayerUiState, actions: PlayerActions, play: FocusRequester, hint: ChapterHint) {
+private fun RowScope.Transport(state: PlayerUiState, actions: PlayerActions, targets: FocusTargets, hint: ChapterHint) {
     val chapters = state.chapters.list.isNotEmpty()
     TvCircleButton(
         VelvetGlyph.Replay10,
@@ -142,7 +157,7 @@ private fun RowScope.Transport(state: PlayerUiState, actions: PlayerActions, pla
             if (state.isPlaying) VelvetGlyph.Pause else VelvetGlyph.Play,
             stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
             actions.transport::onTogglePlayPause,
-            Modifier.focusRequester(play).testTag("player:play-pause"),
+            Modifier.focusRequester(targets.play).testTag("player:play-pause"),
             diameter = Pause,
             glyph = PauseGlyph,
         )
@@ -161,7 +176,9 @@ private fun RowScope.Transport(state: PlayerUiState, actions: PlayerActions, pla
             VelvetGlyph.Chapters,
             stringResource(R.string.player_chapters),
             { actions.controls.onOpenPanel(PlayerPanel.Chapters) },
-            Modifier.hint(R.string.player_chapters, hint).testTag("player:open-chapters"),
+            Modifier.hint(R.string.player_chapters, hint)
+                .focusRequester(targets.chapters)
+                .testTag("player:open-chapters"),
             diameter = Jump,
             glyph = JumpGlyph,
         )
