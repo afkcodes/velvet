@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.GroupHead
+import codes.afk.velvet.core.designsystem.phone.GroupPlace
 import codes.afk.velvet.core.designsystem.phone.PageTopBar
 import codes.afk.velvet.core.designsystem.phone.TitleUnderTopBar
 import codes.afk.velvet.core.designsystem.theme.FormFactor
@@ -58,10 +59,11 @@ private const val PROBLEM_MILLIS = 4_000L
 
 /**
  * Settings on the phone: Back over the page; the large title; then the groups (add-ons, playback, subtitles,
- * appearance, about) as Hanji's settings rows under their labels, and a line at the foot. It is one lazy list, so only
- * the rows on screen are built. It opens from Home's top row over Home, with no tab bar. The add-ons are one row, which
- * says what they say together and opens their page; Appearance opens its page; a value raises its choices as the app's
- * one sheet, or as a dialog where there is no sheet; a switch flips.
+ * appearance, about), each a card of Hanji's settings rows under its label, and a line at the foot. It is one lazy
+ * list, so only the rows on screen are built; each row draws its own part of its card. It opens from Home's top row
+ * over Home, with no tab bar. The add-ons are one row, which says what they say together and opens their page;
+ * Appearance opens its page; a value raises its choices as the app's one sheet, or as a dialog where there is no sheet;
+ * a switch flips.
  */
 @Composable
 internal fun SettingsPhoneScreen(
@@ -127,7 +129,7 @@ private fun SettingsPage(
     }
 }
 
-/** One group: its label (and the hairline its first row stands under), then its rows, all part [part] of the page. */
+/** One group: its label over its card, then its rows, each its part of the card, all part [part] of the page. */
 private fun LazyListScope.group(
     group: PhoneGroup,
     label: String,
@@ -139,8 +141,9 @@ private fun LazyListScope.group(
     item(key = "head:${group.name}", contentType = "head") {
         GroupHead(label, Modifier.padding(horizontal = VelvetSpacing.gutter).pagePart(part))
     }
-    items(rows, key = { it.key }, contentType = { it.contentType }) { row ->
-        PhoneRow(row, onMenu, Modifier.padding(horizontal = VelvetSpacing.gutter).pagePart(part))
+    itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row.contentType }) { index, row ->
+        val place = GroupPlace.of(index, rows.size)
+        PhoneRow(row, place, onMenu, Modifier.padding(horizontal = VelvetSpacing.gutter).pagePart(part))
     }
 }
 
