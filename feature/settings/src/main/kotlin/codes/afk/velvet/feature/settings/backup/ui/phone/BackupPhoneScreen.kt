@@ -37,6 +37,7 @@ import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.GroupHead
+import codes.afk.velvet.core.designsystem.phone.GroupPlace
 import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.phone.GroupValue
 import codes.afk.velvet.core.designsystem.phone.PageTopBar
@@ -150,6 +151,7 @@ private fun BackupActionsGroup(state: BackupUiState, sheets: BackupSheets, modif
         GroupHead(null)
         GroupRow(
             stringResource(if (task == BackupTask.Saving) R.string.backup_saving else R.string.backup_create),
+            GroupPlace.First,
             Modifier.testTag("backup:create"),
             detail = stringResource(state.createDetail),
             onClick = sheets.showLock.takeIf { idle },
@@ -158,6 +160,7 @@ private fun BackupActionsGroup(state: BackupUiState, sheets: BackupSheets, modif
         }
         GroupRow(
             stringResource(R.string.backup_restore),
+            GroupPlace.Last,
             Modifier.testTag("backup:restore"),
             detail = stringResource(R.string.backup_restore_detail),
             onClick = sheets.chooseBackup.takeIf { idle },
@@ -180,7 +183,7 @@ private fun LastBackupGroup(last: LastBackupLine, modifier: Modifier = Modifier)
     val label = stringResource(R.string.backup_last)
     Column(modifier.padding(horizontal = VelvetSpacing.gutter)) {
         GroupHead(remember(label) { label.uppercase() })
-        GroupRow(last.at, Modifier.testTag("backup:last"), detail = detail)
+        GroupRow(last.at, GroupPlace.Alone, Modifier.testTag("backup:last"), detail = detail)
     }
 }
 

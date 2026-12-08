@@ -26,10 +26,13 @@ import codes.afk.velvet.core.designsystem.theme.LocalVelvetColors
 import kotlinx.coroutines.launch
 
 /**
- * Uta's row wash: the paper's ink at .07, in over 50 ms and out over 320 ms, 2 dp inside the row's height, radius 10.
+ * Uta's row wash: the paper's ink at .07, in over 50 ms and out over 320 ms, 2 dp inside the row's height, radius 10. A
+ * row that is its part of a card takes Hanji's pressed tint instead, the ink at .06 over all of its part
+ * (`.hj-swipe-actions-content:active`, `.hj-menu-item[data-highlighted]`), on the same clock.
  */
 internal object RowWash {
     const val INK_ALPHA: Float = .07f
+    const val CARD_INK_ALPHA: Float = .06f
     val InsetY: Dp = 2.dp
     val OutsetX: Dp = 8.dp
     val Radius: Dp = 10.dp
@@ -43,6 +46,8 @@ internal object RowWash {
  * when [contentInset] is its padding. Like [pressable] it costs nothing until pressed.
  *
  * @param source where the press is reported, when something else in the row moves with it (a switch's thumb).
+ * @param place the row's part of a grouped card ([GroupRow]): then all of that part takes Hanji's pressed tint, in the
+ *   card's corners, and [contentInset] is not read.
  */
 @Composable
 public fun Modifier.rowPress(
@@ -53,6 +58,7 @@ public fun Modifier.rowPress(
     contentDescription: String? = null,
     contentInset: Dp = 0.dp,
     source: PressSource? = null,
+    place: GroupPlace? = null,
 ): Modifier {
     val press = source ?: remember { PressSource() }
     return this.pressable(
@@ -64,22 +70,28 @@ public fun Modifier.rowPress(
             contentDescription = contentDescription,
             source = press,
         )
-        .then(RowWashElement(press, contentInset))
+        .then(RowWashElement(press, contentInset, place))
 }
 
-private data class RowWashElement(private val source: PressSource, private val contentInset: Dp) :
-    ModifierNodeElement<RowWashNode>() {
-    override fun create() = RowWashNode(source, contentInset)
+private data class RowWashElement(
+    private val source: PressSource,
+    private val contentInset: Dp,
+    private val place: GroupPlace?,
+) : ModifierNodeElement<RowWashNode>() {
+    override fun create() = RowWashNode(source, contentInset, place)
 
-    override fun update(node: RowWashNode) = node.update(source, contentInset)
+    override fun update(node: RowWashNode) = node.update(source, contentInset, place)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "rowWash"
     }
 }
 
-internal class RowWashNode(private var source: PressSource, private var contentInset: Dp) :
-    Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+internal class RowWashNode(
+    private var source: PressSource,
+    private var contentInset: Dp,
+    private var place: GroupPlace?,
+) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
 
     private var wash: Animatable<Float, *>? by mutableStateOf(null)
 
@@ -97,13 +109,14 @@ internal class RowWashNode(private var source: PressSource, private var contentI
         wash = null
     }
 
-    fun update(source: PressSource, contentInset: Dp) {
+    fun update(source: PressSource, contentInset: Dp, place: GroupPlace?) {
         if (source !== this.source) {
             if (this.source.wash === this) this.source.wash = null
             this.source = source
             if (isAttached) source.wash = this
         }
         this.contentInset = contentInset
+        this.place = place
     }
 
     fun press(down: Boolean) {
@@ -116,7 +129,10 @@ internal class RowWashNode(private var source: PressSource, private var contentI
 
     override fun ContentDrawScope.draw() {
         val alpha = wash?.value ?: 0f
-        if (alpha > 0f) {
+        val place = place
+        if (alpha > 0f && place != null) {
+            drawCardPart(currentValueOf(LocalVelvetColors).fg, place, alpha * RowWash.CARD_INK_ALPHA)
+        } else if (alpha > 0f) {
             val outset = contentInset.toPx() - RowWash.OutsetX.toPx()
             val inset = RowWash.InsetY.toPx()
             drawRoundRect(

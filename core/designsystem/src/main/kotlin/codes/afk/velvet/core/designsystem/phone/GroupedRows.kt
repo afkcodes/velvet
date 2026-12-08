@@ -1,6 +1,7 @@
 package codes.afk.velvet.core.designsystem.phone
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,11 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
@@ -40,15 +44,26 @@ import codes.afk.velvet.core.designsystem.hanji.ink
 import codes.afk.velvet.core.designsystem.hanji.rememberStillRowInks
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
+import codes.afk.velvet.core.designsystem.theme.VelvetRadius
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 
-/** `.ap-eyebrow`: 26 dp over a group's label by default, 12 dp from it to the group's first hairline. */
-private val HeadTop = 26.dp
-private val HeadBottom = 12.dp
+/** Over a group's card: the 24 dp between cards, then its label, 8 dp over the card. */
+private val HeadTop = 24.dp
+private val LabelBottom = 8.dp
 private val Hairline = 1.dp
 
-// Hanji's settings row (`.p50-set`, the mock's `.row`): 14 dp above and below, at least 56 tall for the thumb, 16 dp
-// between its parts; its glyph 20 dp in the dim ink.
+/**
+ * A group's card (ADR 0020, amended 2026-12-08): the second surface at Hanji's medium radius, as Hanji's Card and
+ * Appearance's paper cards; a row's words stand 16 dp in from its sides.
+ */
+private val CardRadius = VelvetRadius.md
+private val CardSide = 16.dp
+
+/** The divider between a card's rows: the paper's hairline at 60 % of its strength. */
+private const val DIVIDER_STRENGTH = .6f
+
+// Hanji's settings row (`.p50-set`, the mock's `.row`): 14 dp above and below, at least 56 tall for the thumb (65 with
+// a second line), 16 dp between its parts; its glyph 20 dp in the dim ink.
 private val RowHeight = 56.dp
 private val RowVertical = 14.dp
 private val RowGap = 16.dp
@@ -68,19 +83,44 @@ private val SwatchSize = 14.dp
 private const val DETAIL_LINES = 3
 
 /**
- * What stands over a group of rows (Hanji's settings list): [top] of space, then its label ([text], already uppercase)
- * in the dim ink, and 12 dp under it the hairline the group's first row stands under. With no [text] it is the space
- * and the hairline. Each row draws its own hairline under it, so a group needs no box around it and its rows can be the
- * items of a lazy list.
+ * Where a row stands in its group's card on the phone. The card's top corners round over the [First] row and its foot's
+ * under the [Last], all four round about a row [Alone], and a faint divider stands over every row but the first: never
+ * between cards, never above the first row or below the last.
+ */
+public enum class GroupPlace(internal val first: Boolean, internal val last: Boolean) {
+    Alone(first = true, last = true),
+    First(first = true, last = false),
+    Middle(first = false, last = false),
+    Last(first = false, last = true);
+
+    public companion object {
+        /** The place of the row at [index] in a group of [count] rows. */
+        public fun of(index: Int, count: Int): GroupPlace {
+            require(index in 0 until count) { "Row $index of $count" }
+            return when {
+                count == 1 -> Alone
+                index == 0 -> First
+                index == count - 1 -> Last
+                else -> Middle
+            }
+        }
+    }
+}
+
+/**
+ * What stands over a group's card on the phone: [top] of space (by default the 24 dp between cards), then its label
+ * ([text], already uppercase) in the dim ink, where the card's words start and 8 dp over the card. With no [text] it is
+ * the space alone. Each row draws its own part of the card ([GroupPlace]), so a group's rows can be the items of a lazy
+ * list.
  */
 @Composable
 public fun GroupHead(text: String?, modifier: Modifier = Modifier, top: Dp = HeadTop) {
     val colors = VelvetTheme.colors
-    Column(modifier.fillMaxWidth().padding(top = top).hairlineAt(colors.line, top = false)) {
+    Box(modifier.fillMaxWidth().padding(top = top)) {
         if (text != null) {
             BasicText(
                 text,
-                Modifier.padding(bottom = HeadBottom),
+                Modifier.padding(start = CardSide, end = CardSide, bottom = LabelBottom),
                 style = VelvetTheme.type.groupLabel,
                 color = { colors.fgDim },
                 maxLines = 1,
@@ -91,9 +131,14 @@ public fun GroupHead(text: String?, modifier: Modifier = Modifier, top: Dp = Hea
 
 /**
  * One row of a group (Hanji's settings row): an optional [icon] in the dim ink, its [label] and an optional [detail]
- * under it, at its end what [trailing] puts there (a [GroupValue], a [GroupSwitch], a status pill), and a hairline
- * under it. [detailStyle] sets the detail in another style (a masked link in DM Mono). A row with [onClick] washes when
- * pressed and never moves ([rowPress]); [press] is told of its presses (a switch's knob stretches with them).
+ * under it, and at its end what [trailing] puts there (a [GroupValue], a [GroupSwitch], a status pill). [detailStyle]
+ * sets the detail in another style (a masked link in DM Mono). A row with [onClick] never moves when pressed: it takes
+ * a tint ([rowPress]); [press] is told of its presses (a switch's knob stretches with them).
+ *
+ * On the phone a row is its [place] in its group's card: the second surface, rounded where the card is, its words 16 dp
+ * in, the divider over it from where its words start to the card's edge, and pressed, its whole part of the card takes
+ * Hanji's pressed tint (the ink at 6 %), in the card's corners. A row with no [place] stands bare, its words at its
+ * edges and nothing drawn around it: what it stands in is its caller's (the TV's setup rules a hairline under it).
  *
  * A row with a control of its own under the label ([below]: a segmented choice) stands at the top of its height, the
  * control 10 dp under the label.
@@ -105,6 +150,7 @@ public fun GroupHead(text: String?, modifier: Modifier = Modifier, top: Dp = Hea
 @Composable
 public fun GroupRow(
     label: String,
+    place: GroupPlace?,
     modifier: Modifier = Modifier,
     icon: VelvetGlyph? = null,
     detail: String? = null,
@@ -117,8 +163,13 @@ public fun GroupRow(
 ) {
     val colors = VelvetTheme.colors
     val type = VelvetTheme.type
-    val tap = if (onClick != null) Modifier.rowPress(onClick, onLongClick = onLongClick, source = press) else Modifier
+    val tap =
+        if (onClick != null) Modifier.rowPress(onClick, onLongClick = onLongClick, source = press, place = place)
+        else Modifier
     val parts = remember(icon != null, below != null) { RowParts(glyph = icon != null, atTop = below != null) }
+    val card =
+        if (place == null) Modifier
+        else Modifier.cardPart(place, colors.surface2, colors.line, wordsStart = CardSide + glyphRoom(icon))
     Layout(
         content = {
             if (icon != null) VelvetIcon(icon, null, Modifier.size(RowGlyph), tint = colors.fgDim)
@@ -146,12 +197,55 @@ public fun GroupRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .hairlineAt(colors.line, top = false)
+                .then(card)
                 .then(tap)
                 .heightIn(min = RowHeight)
-                .padding(vertical = RowVertical),
+                .padding(horizontal = if (place == null) 0.dp else CardSide, vertical = RowVertical),
         measurePolicy = parts,
     )
+}
+
+/** How far a row's words stand past its glyph's start: the glyph and the gap after it, or nothing. */
+private fun glyphRoom(icon: VelvetGlyph?): Dp = if (icon == null) 0.dp else RowGlyph + RowGap
+
+/**
+ * A row's part of its card: the card's [surface] at [place]'s corners, and over every row but the first the divider,
+ * the paper's [line] at a little more than half its strength, from [wordsStart] to the card's edge. Drawn with nothing
+ * allocated.
+ */
+private fun Modifier.cardPart(place: GroupPlace, surface: Color, line: Color, wordsStart: Dp): Modifier {
+    val divider = line.copy(alpha = line.alpha * DIVIDER_STRENGTH)
+    return drawBehind {
+        drawCardPart(surface, place)
+        if (!place.first) {
+            val start = wordsStart.toPx()
+            drawRect(divider, Offset(start, 0f), Size(size.width - start, Hairline.toPx()))
+        }
+    }
+}
+
+/**
+ * [color] over this row's part of its card, at [alpha]: [place]'s corners round at [CardRadius], the rest square, so
+ * the rows of a card meet edge to edge. Nothing is allocated: a row with one round end is a rounded rectangle a radius
+ * longer, its other end cut off at the row's edge.
+ */
+internal fun DrawScope.drawCardPart(color: Color, place: GroupPlace, alpha: Float = 1f) {
+    val radius = CardRadius.toPx()
+    when (place) {
+        GroupPlace.Alone -> drawRoundRect(color, cornerRadius = CornerRadius(radius), alpha = alpha)
+        GroupPlace.Middle -> drawRect(color, alpha = alpha)
+        GroupPlace.First,
+        GroupPlace.Last ->
+            clipRect {
+                drawRoundRect(
+                    color,
+                    topLeft = Offset(0f, if (place.first) 0f else -radius),
+                    size = Size(size.width, size.height + radius),
+                    cornerRadius = CornerRadius(radius),
+                    alpha = alpha,
+                )
+            }
+    }
 }
 
 /**

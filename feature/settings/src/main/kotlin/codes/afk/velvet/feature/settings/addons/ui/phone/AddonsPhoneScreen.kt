@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -33,6 +33,7 @@ import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.motion.pagePart
 import codes.afk.velvet.core.designsystem.phone.EmptyState
 import codes.afk.velvet.core.designsystem.phone.GroupHead
+import codes.afk.velvet.core.designsystem.phone.GroupPlace
 import codes.afk.velvet.core.designsystem.phone.MinimumTouchTarget
 import codes.afk.velvet.core.designsystem.phone.PageTopBar
 import codes.afk.velvet.core.designsystem.phone.TitleUnderTopBar
@@ -56,8 +57,8 @@ import codes.afk.velvet.feature.settings.ui.rememberSettingsTexts
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 
-// Settings' own measures (`.pa`): the rows' hairline 26 dp under the title; the note 12 dp under the last row, as the
-// Appearance page's notes stand under what they speak of; 40 dp of room at the foot.
+// Settings' own measures (`.pa`): the card as far under the title as cards stand apart; the note 12 dp under it, as
+// the Appearance page's notes stand under what they speak of; 40 dp of room at the foot.
 private val NoteTop = 12.dp
 private val EndSpace = 40.dp
 private const val PROBLEM_MILLIS = 4_000L
@@ -111,7 +112,7 @@ internal fun AddonsPhoneScreen(
     }
 }
 
-/** The title, the add-ons and Add an add-on under a hairline, and the note, in one lazy list. */
+/** The title, the add-ons and Add an add-on as one card, and the note, in one lazy list. */
 @Composable
 private fun AddonsList(
     addons: ImmutableList<AddonRow>?,
@@ -127,8 +128,9 @@ private fun AddonsList(
         item(key = "head", contentType = "head") {
             GroupHead(null, Modifier.padding(horizontal = VelvetSpacing.gutter).pagePart(1))
         }
-        items(rows, key = { it.key }, contentType = { it.contentType }) { row ->
-            PhoneRow(row, onMenu, Modifier.padding(horizontal = VelvetSpacing.gutter).pagePart(1))
+        itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row.contentType }) { index, row ->
+            val place = GroupPlace.of(index, rows.size)
+            PhoneRow(row, place, onMenu, Modifier.padding(horizontal = VelvetSpacing.gutter).pagePart(1))
         }
         item(key = "note", contentType = "note") { Note(Modifier.pagePart(2)) }
     }

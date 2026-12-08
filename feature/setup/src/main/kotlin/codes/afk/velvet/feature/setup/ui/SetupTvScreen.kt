@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -26,7 +27,7 @@ import codes.afk.velvet.core.designsystem.hanji.ButtonKind
 import codes.afk.velvet.core.designsystem.hanji.TvCircleButton
 import codes.afk.velvet.core.designsystem.hanji.TvPillButton
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
-import codes.afk.velvet.core.designsystem.phone.GroupHead
+import codes.afk.velvet.core.designsystem.phone.hairlineAt
 import codes.afk.velvet.core.designsystem.theme.VelvetSpacing
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.designsystem.theme.cssLineBox
@@ -52,8 +53,8 @@ private val ButtonGap = VelvetSpacing.s3
 private val ColumnGap = VelvetSpacing.s8
 private val ContinueTop = VelvetSpacing.s6
 
-/** The list stands at the top of its column, its label where the column starts. */
-private val ListTop = 0.dp
+/** The added list's label stands 12 dp over the hairline its first row stands under. */
+private val LabelBottom = VelvetSpacing.s3
 
 /**
  * First run on TV, D-pad first, on the paper: the link field has focus when the screen opens (OK starts typing with the
@@ -163,12 +164,16 @@ private fun SetupTvForm(
     }
 }
 
-/** What is installed so far, at the right, and the way on. */
+/**
+ * What is installed so far, at the right, and the way on. The TV's list is ruled, not carded as the phone's: its label
+ * where the column starts, a hairline under it and under each row.
+ */
 @Composable
 private fun AddedColumn(state: SetupUiState, onContinue: () -> Unit) {
+    val line = VelvetTheme.colors.line
     Column(Modifier.width(ListWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-        GroupHead(stringResource(R.string.setup_added_heading).uppercase(), top = ListTop)
-        AddedRows(state.added)
+        AddedLabel(stringResource(R.string.setup_added_heading).uppercase(), Modifier.hairlineAt(line, top = false))
+        state.added.forEach { AddedRow(it, place = null, Modifier.hairlineAt(line, top = false)) }
         TvPillButton(
             text = stringResource(R.string.setup_continue),
             onClick = onContinue,
@@ -176,6 +181,19 @@ private fun AddedColumn(state: SetupUiState, onContinue: () -> Unit) {
             kind = ButtonKind.Primary,
         )
     }
+}
+
+/** The list's label (`.ap-eyebrow`, already uppercase) in the dim ink, 12 dp over what stands under it. */
+@Composable
+private fun AddedLabel(text: String, modifier: Modifier = Modifier) {
+    val colors = VelvetTheme.colors
+    BasicText(
+        text,
+        modifier.fillMaxWidth().padding(bottom = LabelBottom),
+        style = VelvetTheme.type.groupLabel,
+        color = { colors.fgDim },
+        maxLines = 1,
+    )
 }
 
 @Composable

@@ -1,6 +1,6 @@
 ---
 name: velvet-design-system
-description: Velvet's visual system for Jetpack Compose on TV and phone, moving from Uta's look (ADR 0015) to Hanji's (ADR 0020) - Hanji's two dark papers and twelve accents (VelvetColorScheme), Hanji's type (VelvetType: Figtree and DM Mono, laid out as CSS lays lines), radii and spacing, its components (pill and circle buttons, quality tag, status pill, segmented choice, progress bar, page dots, section header, paper choice card, accent picker, seek bar), the one TV focus (grow; controls fill with the exact accent, labels in onAccentFocus; cards and rich rows turn their words the accent; no ring; the title's own colour from TitleTint as a glow), Hanji's icons (outline at rest, solid when active), and Uta's tokens, frost, Home room and glass components that the screens still use until they move. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. Build to the approved mocks in docs/design/hanji; measure against them, never eyeball.
+description: Velvet's visual system for Jetpack Compose on TV and phone, moving from Uta's look (ADR 0015) to Hanji's (ADR 0020) - Hanji's two dark papers and twelve accents (VelvetColorScheme), Hanji's type (VelvetType: Figtree and DM Mono, laid out as CSS lays lines), radii and spacing, its components (pill and circle buttons, quality tag, status pill, segmented choice, progress bar, page dots, section header, paper choice card, accent picker, seek bar, the phone's grouped rows as cards), the one TV focus (grow; controls fill with the exact accent, labels in onAccentFocus; cards and rich rows turn their words the accent; no ring; the title's own colour from TitleTint as a glow), Hanji's icons (outline at rest, solid when active), and Uta's tokens, frost, Home room and glass components that the screens still use until they move. Use for any UI work - a new screen, component, focus effect, animation or styling change - and when reviewing UI. Build to the approved mocks in docs/design/hanji; measure against them, never eyeball.
 ---
 
 # Velvet design system: Hanji, and Uta until the screens move
@@ -55,6 +55,23 @@ colours, fonts or icons themselves. Build from the mock's CSS values and **measu
   drawn in one pass, its row of tiles running on to its right edge; Appearance sets the two across the room the mock's
   three took), `AccentPicker` / `TvAccentPicker` (two rows of six, a D-pad grid on TV), `SeekBar` (chapters as
   gaps, buffer, the accent's thumb, no keyline: a grey track and soft shadows under it).
+- **Grouped rows on the phone are cards** (ADR 0020, amended 2026-12-08; the owner: "the mobile settings screen looks
+  like a ruled notebook so we need to redo that better"). Settings and its pages (Add-ons, an add-on's page, the
+  subtitle style page, Backup) and the phone's setup group their rows with `phone/GroupedRows.kt`: each group is one
+  card of `surface2` at `VelvetRadius.md` (16, as Hanji's Card and Appearance's paper cards), a gutter in from the
+  page. `GroupHead` stands over it: the 24 dp between cards, then the `groupLabel` eyebrow (uppercased by the caller,
+  `fgDim`) where the card's words start, 8 dp over the card; with no words, the space alone. Each `GroupRow` is its
+  `GroupPlace` in the card (`Alone`, `First`, `Middle`, `Last`; `GroupPlace.of(index, count)` in a lazy list) and draws
+  its own part of it, so a card's rows can be a lazy list's items: the card's corners round only at its ends, the words
+  16 dp in, at least 56 dp tall (65 with a second line). A divider, the paper's `line` at 60 % of its strength, 1 dp,
+  stands over every row but the first, from where its words start (16, or 52 after a 20 dp glyph) to the card's edge:
+  never full width, never between cards, never above the first row or below the last, and no other line on the page
+  but the top bar's once it has scrolled. Pressed, the row's whole part takes Hanji's pressed tint (the ink at 6 %,
+  `rowPress(place = …)`) inside the card's corners, on the row wash's clock; it never moves. At its end a
+  `GroupValue` (dim, or a status's ink as `tone`; a colour's `Swatch`), a `StatusPill`, the chevron or a `GroupSwitch`
+  (Hanji's switch: its off track is the second surface under the hairline, as on Hanji's own cards); what is too wide
+  beside the words at a large font goes under them. Each part is one rounded rectangle and a rect drawn in draw: no
+  clip, no layer, nothing allocated. A row with no place stands bare: the TV's setup rules its own list.
 - **Segmented choice, the one choice of a few** (the seasons on the title page and in the player, the sources'
   resolutions, Library's and Search's All / Movies / Series, the subtitle style's choices, See all's genres; ADR 0020,
   amended 2026-12-07 for the phone's heights). `SegmentsSize` measures each form factor apart. **Phone** (taller than
@@ -305,11 +322,8 @@ From the owner's `pages.css` and `more.css`; type roles `pageHeading` (30/34) do
 - Frost on the page: `GlassChip` (36, a line glyph at 52 %), `GlassTag` (30, says only), `GlassPillButton` (46, laid
   out 48), `GlassBadge` (64). A choice of a few is Hanji's `SegmentedChoice`: segments or the picker pill, never a row
   of chips that scrolls.
-- Grouped rows (`.cardset`, `.srow`): `GroupLabel`, `GroupCard`, `GroupRow` (56, a 21 dp glyph, a rule from 52 dp; with
-  `below`, a control under its label, `.srow.col`: the row stands at its top, 13 dp in, the control 10 under the label,
-  as the subtitle style page's segments), `GroupValue` (a status dot or a colour's `Swatch`, 14 dp with a ring
-  of black at 30 %), `GroupSwitch` (the 50 x 30 switch, `SwitchSize.Large`). Chevrons and the foot are tertiary, not the
-  mock's 25 %: icons need 3:1 and words 4.5:1.
+- Grouped rows are Hanji's cards (above, **Grouped rows on the phone are cards**); a row with a control under its
+  label (`below`: the subtitle style page's segments) stands at its top, the control 10 dp under the label.
 - One page, one message: `EmptyState` (badge, title, one sentence, one way on), a little above the middle.
 - Waiting is `Placeholder` blocks of Bone 7 %, still; what arrives fades in over them.
 - Smaller controls are drawn at the mock's size (`GlassCircleButton`'s `diameter` and `glyph`, `PlayPillSize`), as the

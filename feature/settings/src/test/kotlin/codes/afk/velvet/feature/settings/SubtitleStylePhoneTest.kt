@@ -18,7 +18,9 @@ import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.model.BoxDarkness
 import codes.afk.velvet.core.model.SubtitleColor
@@ -123,9 +125,9 @@ class SubtitleStylePhoneTest : PocoScreenshotTest() {
         installFakeArtwork(ApplicationProvider.getApplicationContext())
     }
 
-    private fun show(state: SubtitleStyleUiState, name: String? = null) {
+    private fun show(state: SubtitleStyleUiState, name: String? = null, paper: Paper = Paper.Ink) {
         showOnPoco {
-            VelvetTheme(FormFactor.Phone) {
+            VelvetTheme(FormFactor.Phone, paper, if (paper == Paper.Ink) Accent.Scarlet else Accent.Moss) {
                 sheet = rememberSheetState()
                 val pages = rememberBackdrop()
                 CompositionLocalProvider(LocalSheet provides sheet) {
@@ -140,6 +142,8 @@ class SubtitleStylePhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun neutralFrame() = show(SubtitleStyleSamples.neutral, "phone-subtitle-style")
+
+    @Test fun onCharcoal() = show(SubtitleStyleSamples.neutral, "phone-subtitle-style-charcoal-moss", Paper.Charcoal)
 
     @Test fun theTitleWatchedLast() = show(SubtitleStyleSamples.lastWatched, "phone-subtitle-style-last-watched")
 

@@ -188,3 +188,36 @@ The owner, on the light paper: "also remove paper theme as it looks weird".
   shadow, its stage) it describes what was removed.
 - `docs/design/hanji/` keeps the Paper mocks (`tv-home-card-paper.jpg`, `phone-home-paper.jpg`, the third card of the
   Appearance mocks) as history; they are not built.
+
+## Amendment (2026-12-08): the phone's grouped rows are cards
+
+### Context
+The phone's Settings and its pages listed their rows as Hanji's settings list (`.p50-set`): full width, a hairline
+under every row and under every group's label. The owner, using it on the phone: "the mobile settings screen looks like
+a ruled notebook so we need to redo that better". There is no mock for these pages; the architect chose grouped cards,
+built from Hanji's own parts (its Card's surface and radius, its List's divider from where the words start, its
+pressed row's tint).
+
+### Decision
+- **A group is one card.** The second surface (`surface2`: it reads as a card on both Ink and Charcoal, as
+  Appearance's paper cards do) at Hanji's medium radius (16 dp, Hanji's Card and ChoiceCard), a gutter in from the
+  page, cards 24 dp apart. The group's label (the eyebrow) stands where the card's words start, 8 dp over it.
+- **Rows inside a card** keep Hanji's settings row: 16 dp in from the card's sides, at least 56 dp tall (65 with a
+  second line), the title in the row role, the second line dim, values, status pills, chevrons and switches at the
+  end, and what is too wide goes under the words at a large font, as before.
+- **The only lines are between rows inside a card:** the paper's hairline at 60 % of its strength, 1 dp, from where
+  the row's words start to the card's edge (Hanji's `List` divider). None between cards, none full width, none above
+  the first row or below the last. Once a page has scrolled, its top bar keeps its hairline, which is chrome, not a
+  rule between rows.
+- **Pressed**, a row's whole part of the card takes Hanji's pressed tint (the ink at 6 % in its paper), inside the
+  card's corners at the first and last rows; rows still never move, and the tint keeps the row wash's clock (ADR 0016).
+- Each row draws its own part of its card from its place in the group (`GroupPlace`), so Settings and the Add-ons
+  page stay lazy lists that build only the rows on screen; drawing a part is a rounded rectangle and a rect in draw,
+  with no clip, layer or allocation.
+- Phone only. The TV keeps its focusable rows, and its setup keeps its ruled list of what is added.
+
+### Consequences
+- `GroupHead`, `GroupRow` (now given its `GroupPlace`, or none for a bare row) and `rowPress(place = …)` in
+  `:core:designsystem` draw the cards; Settings, Add-ons, an add-on's page, the subtitle style page, Backup and the
+  phone's setup use them. The TV's setup draws its own label and hairlines with `hairlineAt`.
+- The sheets (`SheetChoices`, `SheetActionRows`) keep their own rows: they stand on the sheet's surface, not the page.

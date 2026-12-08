@@ -6,6 +6,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import codes.afk.velvet.core.designsystem.theme.Accent
+import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
+import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.feature.settings.addon.AddonConnection
 import codes.afk.velvet.feature.settings.addon.AddonOffer
@@ -108,12 +112,18 @@ private class RecordingAddonActions : AddonPageActions {
 class AddonPagePhoneTest : PocoScreenshotTest() {
     private val actions = RecordingAddonActions()
 
-    private fun show(state: AddonPageUiState, name: String? = null) {
-        showOnPoco { AddonPagePhoneScreen(state, actions) }
+    private fun show(state: AddonPageUiState, name: String? = null, paper: Paper = Paper.Ink) {
+        showOnPoco {
+            VelvetTheme(FormFactor.Phone, paper, if (paper == Paper.Ink) Accent.Scarlet else Accent.Moss) {
+                AddonPagePhoneScreen(state, actions)
+            }
+        }
         if (name != null) captureWindow(name)
     }
 
     @Test fun connected() = show(AddonPageSamples.connected, "phone-addon-connected")
+
+    @Test fun onCharcoal() = show(AddonPageSamples.connected, "phone-addon-charcoal-moss", Paper.Charcoal)
 
     @Test fun notAnswering() = show(AddonPageSamples.notAnswering, "phone-addon-not-answering")
 
