@@ -24,7 +24,9 @@ import codes.afk.velvet.core.designsystem.component.SheetState
 import codes.afk.velvet.core.designsystem.component.rememberSheetState
 import codes.afk.velvet.core.designsystem.frost.backdropSource
 import codes.afk.velvet.core.designsystem.frost.rememberBackdrop
+import codes.afk.velvet.core.designsystem.theme.Accent
 import codes.afk.velvet.core.designsystem.theme.FormFactor
+import codes.afk.velvet.core.designsystem.theme.Paper
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.core.testing.PocoScreenshotTest
 import codes.afk.velvet.feature.settings.backup.BackupProblem
@@ -44,10 +46,15 @@ class BackupPhoneTest : PocoScreenshotTest() {
     private lateinit var sheet: SheetState
     private var state by mutableStateOf(BackupSamples.made)
 
-    private fun show(shown: BackupUiState, name: String? = null, restoreAtOnce: Boolean = false) {
+    private fun show(
+        shown: BackupUiState,
+        name: String? = null,
+        restoreAtOnce: Boolean = false,
+        paper: Paper = Paper.Ink,
+    ) {
         state = shown
         showOnPoco {
-            VelvetTheme(FormFactor.Phone) {
+            VelvetTheme(FormFactor.Phone, paper, if (paper == Paper.Ink) Accent.Scarlet else Accent.Moss) {
                 sheet = rememberSheetState()
                 val pages = rememberBackdrop()
                 CompositionLocalProvider(LocalSheet provides sheet) {
@@ -99,6 +106,8 @@ class BackupPhoneTest : PocoScreenshotTest() {
     }
 
     @Test fun made() = show(BackupSamples.made, "phone-backup")
+
+    @Test fun madeOnCharcoal() = show(BackupSamples.made, "phone-backup-charcoal-moss", paper = Paper.Charcoal)
 
     @Test fun noneMadeYet() = show(BackupSamples.none, "phone-backup-none")
 

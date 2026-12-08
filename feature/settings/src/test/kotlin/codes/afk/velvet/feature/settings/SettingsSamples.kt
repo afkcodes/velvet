@@ -70,6 +70,9 @@ internal object SettingsSamples {
                 ),
         )
 
+    /** The defaults on Charcoal with Moss, as the screenshots drawn on that paper show them. */
+    val charcoal = default.copy(appearance = Appearance(PaperChoice.Charcoal, AccentChoice.Moss))
+
     val subtitlesOff = default.copy(playback = default.playback.copy(subtitles = SubtitleMode.Off))
 
     val noAddons = default.copy(addons = persistentListOf())

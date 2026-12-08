@@ -28,6 +28,7 @@ import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
 import codes.afk.velvet.core.designsystem.icon.VelvetIcon
 import codes.afk.velvet.core.designsystem.motion.PressScale
 import codes.afk.velvet.core.designsystem.phone.GroupHead
+import codes.afk.velvet.core.designsystem.phone.GroupPlace
 import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.phone.GroupSwitch
 import codes.afk.velvet.core.designsystem.phone.LinkKeyboard
@@ -70,11 +71,13 @@ internal fun LinkForm(
             state.isAdding -> CheckingPill(Modifier.padding(top = RowTop))
             state.problem != null -> ProblemText(state.problem, Modifier.fillMaxWidth().padding(top = RowTop))
         }
-        // The switch's row and the added add-ons are one group of rows, under one hairline.
+        // The switch's row and the added add-ons are one card of rows.
         val typed = link.text.isNotEmpty()
-        if (typed || state.added.isNotEmpty()) GroupHead(null, top = if (typed) RowTop else ListTop)
-        if (typed) AiostreamsChoice(state.markAiostreams, onToggleAiostreams)
-        AddedRows(state.added)
+        val switches = if (typed) 1 else 0
+        val rows = switches + state.added.size
+        if (rows > 0) GroupHead(null, top = if (typed) RowTop else ListTop)
+        if (typed) AiostreamsChoice(state.markAiostreams, onToggleAiostreams, GroupPlace.of(0, rows))
+        state.added.forEachIndexed { index, addon -> AddedRow(addon, GroupPlace.of(switches + index, rows)) }
         Note()
     }
 }
@@ -118,12 +121,16 @@ private fun Paste(paste: () -> Unit) {
     }
 }
 
-/** Whether the link typed is the viewer's AIOStreams (the first one is, by default): a row with a switch. */
+/**
+ * Whether the link typed is the viewer's AIOStreams (the first one is, by default): a row with a switch, its [place] in
+ * the card.
+ */
 @Composable
-private fun AiostreamsChoice(on: Boolean, onToggle: () -> Unit) {
+private fun AiostreamsChoice(on: Boolean, onToggle: () -> Unit, place: GroupPlace) {
     val press = remember { PressSource() }
     GroupRow(
         stringResource(R.string.setup_is_aiostreams),
+        place,
         Modifier.testTag("setup:aiostreams").semantics { toggleableState = ToggleableState(on) },
         onClick = onToggle,
         press = press,

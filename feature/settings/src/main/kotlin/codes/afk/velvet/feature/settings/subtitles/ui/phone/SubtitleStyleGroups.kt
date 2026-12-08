@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import codes.afk.velvet.core.designsystem.hanji.SegmentedChoice
 import codes.afk.velvet.core.designsystem.phone.GroupHead
+import codes.afk.velvet.core.designsystem.phone.GroupPlace
 import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.phone.GroupSwitch
 import codes.afk.velvet.core.designsystem.phone.GroupValue
@@ -42,6 +43,7 @@ internal fun TextGroup(style: SubtitleStyle, actions: SubtitleStyleActions, modi
         )
         GroupRow(
             stringResource(R.string.subtitle_style_color),
+            GroupPlace.Last,
             Modifier.testTag("subtitle-style:color"),
             onClick = showColors,
         ) {
@@ -65,6 +67,7 @@ internal fun ReadableGroup(style: SubtitleStyle, actions: SubtitleStyleActions, 
         )
         GroupRow(
             stringResource(R.string.subtitle_style_box_darkness),
+            GroupPlace.Last,
             Modifier.testTag("subtitle-style:box-darkness"),
             detail = stringResource(R.string.subtitle_style_box_darkness_detail),
             onClick = showDarkness,
@@ -93,6 +96,7 @@ internal fun PositionGroup(style: SubtitleStyle, actions: SubtitleStyleActions, 
         val press = remember { PressSource() }
         GroupRow(
             stringResource(R.string.subtitle_style_keep_clear),
+            GroupPlace.Last,
             Modifier.testTag("subtitle-style:keep-clear"),
             detail = stringResource(R.string.subtitle_style_keep_clear_detail),
             onClick = { actions.onKeepClear(!style.keepClearOfControls) },
@@ -109,13 +113,17 @@ internal fun ResetGroup(actions: SubtitleStyleActions, modifier: Modifier = Modi
     Group(null, modifier) {
         GroupRow(
             stringResource(R.string.subtitle_style_reset),
+            GroupPlace.Alone,
             Modifier.testTag("subtitle-style:reset"),
             onClick = actions::onReset,
         )
     }
 }
 
-/** A row whose choice is a few segments under its label: Hanji's segmented choice, the chosen one accent-soft. */
+/**
+ * A row whose choice is a few segments under its label: Hanji's segmented choice, the chosen one accent-soft. It is the
+ * first row of its group's card.
+ */
 @Composable
 private fun ChoiceRow(
     label: String,
@@ -126,6 +134,7 @@ private fun ChoiceRow(
 ) {
     GroupRow(
         label,
+        GroupPlace.First,
         Modifier.testTag("subtitle-style:$tag"),
         below = { SegmentedChoice(options, chosen, onChoose) },
     )
@@ -138,7 +147,7 @@ private fun <T : Enum<T>> labelsOf(
     label: (T) -> Int,
 ): ImmutableList<String> = choices.map { texts.string(label(it)) }.toImmutableList()
 
-/** A group of the page: its label ([title], as the resources have it) and its rows, a gutter in. */
+/** A group of the page: its label ([title], as the resources have it) over its card of rows, a gutter in. */
 @Composable
 private fun Group(title: String?, modifier: Modifier = Modifier, rows: @Composable () -> Unit) {
     val label = remember(title) { title?.uppercase() }

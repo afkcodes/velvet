@@ -1,6 +1,5 @@
 package codes.afk.velvet.feature.setup.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -25,13 +24,13 @@ import androidx.compose.ui.semantics.semantics
 import codes.afk.velvet.core.designsystem.hanji.Status
 import codes.afk.velvet.core.designsystem.hanji.StatusPill
 import codes.afk.velvet.core.designsystem.icon.VelvetGlyph
+import codes.afk.velvet.core.designsystem.phone.GroupPlace
 import codes.afk.velvet.core.designsystem.phone.GroupRow
 import codes.afk.velvet.core.designsystem.theme.VelvetTheme
 import codes.afk.velvet.feature.setup.AddedAddon
 import codes.afk.velvet.feature.setup.AddedOffer
 import codes.afk.velvet.feature.setup.R
 import codes.afk.velvet.feature.setup.SetupProblem
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -89,16 +88,11 @@ internal fun CheckingPill(modifier: Modifier = Modifier) {
 }
 
 /**
- * The add-ons installed so far, one row each under the group's head (a [GroupHead] the caller puts over them): its
- * name, what it offers (the AIOStreams one says it is), and "Added" in the ready green.
+ * An add-on installed so far, as a row: its name, what it offers (the AIOStreams one says it is), and "Added" in the
+ * ready green. On the phone it is its [place] in its card; on the TV it has none, and the list rules it.
  */
 @Composable
-internal fun AddedRows(added: ImmutableList<AddedAddon>, modifier: Modifier = Modifier) {
-    Column(modifier) { added.forEach { AddedRow(it) } }
-}
-
-@Composable
-private fun AddedRow(addon: AddedAddon) {
+internal fun AddedRow(addon: AddedAddon, place: GroupPlace?, modifier: Modifier = Modifier) {
     val badge = stringResource(R.string.setup_aiostreams_badge)
     val offers = addon.offers.line()?.let { stringResource(it) }
     val detail =
@@ -109,7 +103,8 @@ private fun AddedRow(addon: AddedAddon) {
         }
     GroupRow(
         addon.name,
-        Modifier.testTag("setup:added:${addon.key}").semantics(mergeDescendants = true) {
+        place,
+        modifier.testTag("setup:added:${addon.key}").semantics(mergeDescendants = true) {
             contentDescription = if (addon.isAiostreams) "${addon.name}, $badge" else addon.name
         },
         detail = detail,
