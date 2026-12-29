@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.lifecycle.Lifecycle
 import androidx.navigationevent.NavigationEvent
 import codes.afk.velvet.core.testing.PhoneScreenshotTest
 import org.junit.Assert.assertEquals
@@ -199,6 +200,46 @@ class PageStageTest : PhoneScreenshotTest() {
         assertEquals(0f, left("Player"), .5f)
         settle()
         page("Player").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page under the player stops at created, so what it collects can't ask for frames, and resumes on return`() {
+        start()
+        change { push(TURNS) }
+        settle()
+        assertEquals(Lifecycle.State.RESUMED, harness.lifecycleOf("Player"))
+        assertEquals(Lifecycle.State.CREATED, harness.lifecycleOf("HomeTab"))
+
+        change { goBack() }
+        settle()
+        assertEquals(Lifecycle.State.RESUMED, harness.lifecycleOf("HomeTab"))
+    }
+
+    @Test
+    fun `a page stays resumed while the page coming in over it still shows it`() {
+        start()
+        change { push(Page("Album")) }
+        compose.mainClock.advanceTimeBy(MID_MS)
+        assertEquals(Lifecycle.State.RESUMED, harness.lifecycleOf("HomeTab"))
+        settle()
+        assertEquals(Lifecycle.State.CREATED, harness.lifecycleOf("HomeTab"))
+        assertEquals(Lifecycle.State.RESUMED, harness.lifecycleOf("Album"))
+    }
+
+    @Test
+    fun `the pages of a tab left stop at created and resume when it is chosen again`() {
+        start()
+        change { push(Page("Album")) }
+        settle()
+        change { selectTab(LibraryTab) }
+        settle()
+        assertEquals(Lifecycle.State.CREATED, harness.lifecycleOf("Album"))
+        assertEquals(Lifecycle.State.RESUMED, harness.lifecycleOf("LibraryTab"))
+
+        change { selectTab(HomeTab) }
+        settle()
+        assertEquals(Lifecycle.State.RESUMED, harness.lifecycleOf("Album"))
+        assertEquals(Lifecycle.State.CREATED, harness.lifecycleOf("HomeTab"))
     }
 
     @Test

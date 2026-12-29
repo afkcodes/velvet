@@ -12,6 +12,12 @@ import android.view.Window
  * Android 11+, where the mode switch may blank the screen for a moment, longer when the resolution changes too (see
  * [DisplayModeChooser] for how a mode is chosen). On Android 11+ Media3 additionally tells the surface the frame rate
  * (`Surface.setFrameRate`), which handles the seamless cases by itself.
+ *
+ * The TV's player and the phone's use it alike. On a phone the mode asked for is a rate change only (a phone's modes
+ * share one size), and it is what holds the display there: the surface's frame rate alone is a vote that a touch or a
+ * frame of the controls outweighs (on the motorola signature, 24 Hz to 60 Hz and back at each).
+ *
+ * Only a video whose container gives its frame rate is matched: Media3 reads it from MP4, not from Matroska (#151).
  */
 public class FrameRateMatcher
 internal constructor(private val window: Window, private val readDisplay: () -> DisplayModes?) {

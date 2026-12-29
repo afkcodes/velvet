@@ -17,6 +17,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -54,6 +57,12 @@ internal class StageHarness {
         )
     val back = DirectNavigationEventInput()
 
+    /** The lifecycle each page was composed with, by its name. */
+    private val lifecycles = mutableMapOf<String, LifecycleOwner>()
+
+    /** Where the lifecycle of the page named [name] is now. */
+    fun lifecycleOf(name: String): Lifecycle.State = lifecycles.getValue(name).lifecycle.currentState
+
     @Composable
     fun Content(modifier: Modifier = Modifier, reduced: Boolean = false) {
         val owner = LocalNavigationEventDispatcherOwner.current
@@ -70,7 +79,10 @@ internal class StageHarness {
                         KEEPS -> StageMetadata.keepsTabBar()
                         else -> emptyMap()
                     }
-                NavEntry(key, metadata = metadata) { PageOf(key) }
+                NavEntry(key, metadata = metadata) {
+                    lifecycles[nameOf(key)] = LocalLifecycleOwner.current
+                    PageOf(key)
+                }
             }
         Box(modifier.fillMaxSize().background(Color.Black)) {
             PageStage(stage, entries, onBack = { stacks.goBack() }, reduced = reduced)
@@ -89,9 +101,11 @@ internal class StageHarness {
     }
 }
 
+private fun nameOf(key: NavKey): String = if (key is Page) key.name else key.toString()
+
 @Composable
 private fun PageOf(key: NavKey) {
-    val name = if (key is Page) key.name else key.toString()
+    val name = nameOf(key)
     Box(Modifier.fillMaxSize().background(colourOf(name)).testTag("page:$name")) {
         BasicText(name, Modifier.padding(24.dp), style = TextStyle(color = Color.White, fontSize = 32.sp))
     }
