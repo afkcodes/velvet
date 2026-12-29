@@ -33,7 +33,8 @@ import kotlinx.coroutines.launch
  *
  * The page on top, the one under it, and the top page of each tab that has been shown: so back and a tab change have
  * nothing to compose. One of those not in view is composed and not placed, so it draws nothing, takes no touch, hears
- * no back and is not read by a screen reader. Anything else on a stack is its saved state only.
+ * no back and is not read by a screen reader; its lifecycle is held at created, so nothing it collects recomposes it (a
+ * page not placed still asks the window for a frame when it changes). Anything else on a stack is its saved state only.
  *
  * ### Covers fly between its pages
  * A card's picture flies into the hero of the title page it opens and back on a pop ([CoverFlights], drawn on the page
@@ -78,6 +79,9 @@ public class StageState internal constructor(private val scope: CoroutineScope) 
 
     /** Where [slot] is, bottom first. */
     internal fun zOf(slot: PageSlot): Int = stack.indexOf(slot)
+
+    /** Whether [slot] is on screen: on the stack, and not under an opaque page. What is placed, by the same rule. */
+    internal fun shows(slot: PageSlot): Boolean = zOf(slot).let { it >= 0 && it >= lowestShown }
 
     /**
      * Nothing moves, nothing is in the air and no finger is on it: what is not wanted can go, and what is can be made.

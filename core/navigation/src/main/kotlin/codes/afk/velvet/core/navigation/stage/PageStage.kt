@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Constraints
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -59,8 +60,9 @@ public fun rememberStageState(): StageState {
  * under another does not change, only where it stands, so it is drawn once and moved as a texture
  * ([CompositingStrategy.Offscreen]); not while its parts are entering, which redraw it every frame anyway.
  *
- * A page out of view stays composed, so any change of page lets the keyboard go. Only the page on top hears back: each
- * page has its own back dispatcher, enabled while it is on top.
+ * A page out of view stays composed, so any change of page lets the keyboard go; its lifecycle stops at created
+ * meanwhile ([rememberPageLifecycle]), so it never changes where it can't be seen. Only the page on top hears back:
+ * each page has its own back dispatcher, enabled while it is on top.
  *
  * The card tapped to open a title flies into the title page's hero and home again (`CoverFlights`): each page's content
  * finds its side of it through `LocalFlightPage`.
@@ -165,6 +167,7 @@ private fun PageFrame(state: StageState, page: PageSlot) {
             LocalPageParts provides page.parts,
             LocalFlightPage provides page.flight,
             LocalNavigationEventDispatcherOwner provides back,
+            LocalLifecycleOwner provides rememberPageLifecycle { state.shows(page) },
         ) {
             page.entry.Content()
         }
