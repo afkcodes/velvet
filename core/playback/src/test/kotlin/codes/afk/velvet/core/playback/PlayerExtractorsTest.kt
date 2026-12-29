@@ -159,6 +159,22 @@ class PlayerExtractorsTest {
     }
 
     @Test
+    fun `a Matroska video too short to tell its frame rate from reaches the player whole at the end of the file`() {
+        val matroska =
+            Format.Builder()
+                .setContainerMimeType(MimeTypes.VIDEO_MATROSKA)
+                .setSampleMimeType(MimeTypes.VIDEO_H265)
+                .build()
+
+        val (_, output) = extract(matroska)
+
+        val video = output.trackOutputs.get(1)
+        assertEquals(1, video.sampleCount)
+        assertArrayEquals(frame, video.getSampleData(0))
+        assertSame(matroska, video.lastFormat)
+    }
+
+    @Test
     fun `the player's extractors are Media3's own (Matroska reading chapters), each decorated, told apart`() {
         val decorated = ExoPlayers.extractorsFactory(RuntimeEnvironment.getApplication(), RecordingLogger())
         val plain = DefaultExtractorsFactory().createExtractors()

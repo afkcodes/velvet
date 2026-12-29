@@ -3,6 +3,7 @@ package codes.afk.velvet.core.playback
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -19,8 +20,13 @@ import java.util.Locale
  * mixes every edition, ignores the enabled flag and the display languages, and fails on sub-chapters. Every element of
  * the Chapters element goes to the reader and none to Media3; at its end the chapters chosen are handed to Media3's
  * chapter list through the hooks it keeps for subclasses, so they reach every track's format as Media3's `Chapter`
- * entries, the way MP4's chapters do, and the player reads them from there. Everything else, the tracks, the samples
- * and what is decorated around them, is Media3's as it was.
+ * entries, the way MP4's chapters do, and the player reads them from there.
+ *
+ * Each video track's format is also given the frame rate its DefaultDuration declares. Media3 reads that only to time
+ * laced frames, so its formats have no rate and the display could not be matched to a Matroska film (#151). mkvmerge
+ * and ffmpeg write it for every video track whose rate they know; for one without it, the player's output tells the
+ * rate from the samples' times ([FrameRateTrackOutput]). Everything else, the tracks, the samples and what is decorated
+ * around them, is Media3's as it was.
  *
  * Chapters usually stand before the clusters, where the tracks' formats are sent from. A file that keeps them only
  * after its clusters, or that sends its formats before them, shows none, as with Media3's own reading.
@@ -46,7 +52,15 @@ internal class MatroskaChapterExtractor(
     }
 
     override fun endMasterElement(id: Int) {
-        if (MatroskaChapterReader.reads(id)) chapters.end(id)?.let(::publish) else super.endMasterElement(id)
+        when {
+            MatroskaChapterReader.reads(id) -> chapters.end(id)?.let(::publish)
+            id == TRACK_ENTRY -> {
+                val track = getCurrentTrack(id)
+                super.endMasterElement(id)
+                track.declareFrameRate()
+            }
+            else -> super.endMasterElement(id)
+        }
     }
 
     override fun integerElement(id: Int, value: Long) {
@@ -79,7 +93,24 @@ internal class MatroskaChapterExtractor(
         }
         super.endMasterElement(MatroskaChapterReader.EDITION_ENTRY)
     }
+
+    /**
+     * Gives a video track's format the frame rate its DefaultDuration declares (the nanoseconds of each frame), as
+     * Media3 builds the format without one. Every format Media3 sends for the track is this one, with what it adds.
+     */
+    private fun Track.declareFrameRate() {
+        // Media3 declares it never null, but leaves it so for a codec it doesn't play.
+        val format: Format? = format
+        if (format == null) return
+        val declared = type == C.TRACK_TYPE_VIDEO && defaultSampleDurationNs > 0
+        if (!declared || format.frameRate != Format.NO_VALUE.toFloat()) return
+        this.format = format.buildUpon().setFrameRate(NS_PER_SECOND / defaultSampleDurationNs).build()
+    }
 }
+
+/** A Matroska track entry, in which a track's DefaultDuration is given. */
+private const val TRACK_ENTRY = 0xAE
+private const val NS_PER_SECOND = 1e9f
 
 /**
  * Media3's extractors as [extractors] makes them, but for Matroska, which is a [MatroskaChapterExtractor] set up as
