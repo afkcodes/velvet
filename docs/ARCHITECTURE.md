@@ -466,7 +466,7 @@ no Media3 type is public.
 - **Player screen** (`:feature:player`). The ViewModel owns a controller made by `PlayerControllerFactory` and releases it in
   `onCleared`; one immutable `PlayerUiState` (status, panels, lock, controls, track pickers, stats) comes out as a `StateFlow`, while
   position, buffer and subtitle cues reach the screen through a separate `PlayerLive` so nothing recomposes per frame: the scrub bar
-  reads the position in its draw lambda. Phone: landscape, bars hidden and screen kept on, tap, double-tap, swipe and pinch gestures (pure
+  reads the position in its draw lambda. Phone: landscape, bars hidden and screen kept on, the display held at the video's frame rate through `FrameRateMatcher` as on TV, tap, double-tap, swipe and pinch gestures (pure
   functions in `Gestures.kt` and `Pinch.kt`; the pinch holds the picture between Fit and Fill through
   `PictureZoom`, which the surface's placement reads while it measures), a lock. TV: the remote's keys are mapped in `TvKeys.kt` and the display is matched to the video's
   frame rate through `FrameRateMatcher`. Subtitles are drawn by `:core:ui`'s `Subtitles` in the viewer's style (`PlayerUiState.subtitleStyle`, from the preferences), the same renderer the style page's preview uses.

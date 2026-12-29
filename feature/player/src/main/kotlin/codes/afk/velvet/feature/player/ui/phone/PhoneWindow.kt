@@ -8,6 +8,7 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -15,6 +16,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import codes.afk.velvet.core.playback.FrameRateMatcher
+import codes.afk.velvet.feature.player.VideoFrame
 import kotlin.math.roundToInt
 
 private const val MAX_SYSTEM_BRIGHTNESS = 255f
@@ -69,11 +72,20 @@ private fun volumeOf(context: Context): Level {
  * Sets the window up for watching on the phone, and puts it back on leaving: the system bars hidden (a swipe from the
  * edge shows them for a moment), the picture under the camera cutout, the screen kept on, and brightness given back to
  * the system. The app turns the window to landscape for the player, as it keeps every other page portrait.
+ *
+ * The display is held at the film's frame rate once the video says what it is, as on TV ([FrameRateMatcher]: the lowest
+ * mode at a whole multiple of it), and handed back on leaving. Without a mode asked for, a phone that moves its refresh
+ * rate by itself left the film's rate at every touch and every frame the window drew: the motorola signature went from
+ * 24 Hz to 60 Hz for a second or more, showing a 24 fps film 3:2. Asked for its 24 Hz mode, it stays there through
+ * taps, the controls and a scrub (measured 2026-12-29). A faster multiple (120 Hz for 24 fps, which would keep the
+ * controls smoother) is not asked for: the same phone caps a fullscreen video at 60 Hz, so it took 60 for 120 and held
+ * it, 3:2 for the whole film.
  */
 @Composable
-internal fun PhonePlayerWindow() {
+internal fun PhonePlayerWindow(videoFrame: VideoFrame?) {
     val activity = LocalActivity.current ?: return
     val view = LocalView.current
+    val matcher = remember(activity) { FrameRateMatcher(activity.window) }
     DisposableEffect(activity) {
         val window = activity.window
         val cutoutMode = window.attributes.layoutInDisplayCutoutMode
@@ -93,6 +105,8 @@ internal fun PhonePlayerWindow() {
                     layoutInDisplayCutoutMode = cutoutMode
                     screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 }
+            matcher.restore()
         }
     }
+    LaunchedEffect(videoFrame) { videoFrame?.let { matcher.match(it.frameRate, it.widthPx, it.heightPx) } }
 }
