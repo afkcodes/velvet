@@ -181,9 +181,12 @@ internal object MatroskaFiles {
     /** A simple block's head: track 1, at the cluster's time, a key frame. */
     private val KEY_FRAME_OF_TRACK_1 = byteArrayOf(0x81.toByte(), 0, 0, 0x80.toByte())
 
-    /** Reads all of [file] with [extractor], following its seeks (to the cues and back), into a fake output. */
-    fun extract(extractor: Extractor, file: ByteArray): FakeExtractorOutput {
-        val output = FakeExtractorOutput()
+    /** Reads all of [file] with [extractor], following its seeks (to the cues and back), into a fake [output]. */
+    fun extract(
+        extractor: Extractor,
+        file: ByteArray,
+        output: FakeExtractorOutput = FakeExtractorOutput(),
+    ): FakeExtractorOutput {
         extractor.init(output)
         val input = FakeExtractorInput.Builder().setData(file).build()
         val seek = PositionHolder()

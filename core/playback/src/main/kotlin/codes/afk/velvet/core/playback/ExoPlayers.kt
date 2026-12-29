@@ -109,11 +109,12 @@ internal object ExoPlayers {
             .setReadTimeoutMs(readTimeoutMs)
 
     /**
-     * Media3's extractors for every container, Matroska's reading its chapters Velvet's way
-     * ([MatroskaChapterExtractor]), with each video track's samples passed through [Profile7TrackOutput]: Dolby Vision
-     * profile 7 reaches the decoder as profile 8.1 where a Dolby Vision decoder here takes profile 8 and libdovi
-     * (third_party/libdovi) loads. Every audio and video track's samples are measured for the stats ([parts]); the
-     * samples themselves are left as the extractor writes them.
+     * Media3's extractors for every container, Matroska's reading its chapters Velvet's way and giving each video track
+     * the frame rate it declares ([MatroskaChapterExtractor]), with each video track's samples passed through
+     * [Profile7TrackOutput]: Dolby Vision profile 7 reaches the decoder as profile 8.1 where a Dolby Vision decoder
+     * here takes profile 8 and libdovi (third_party/libdovi) loads. A Matroska video that declares no frame rate is
+     * given the one its samples' times show ([FrameRateTrackOutput]). Every audio and video track's samples are
+     * measured for the stats ([parts]); the samples themselves are left as the extractor writes them.
      */
     fun extractorsFactory(context: Context, logger: Logger, parts: EngineParts = EngineParts()): ExtractorsFactory =
         PlayerExtractorsFactory(

@@ -349,6 +349,14 @@ no Media3 type is public.
   Matroska extractor, set up as Media3 sets up its own, under `PlayerExtractorsFactory`'s decoration, so the profile 7
   conversion and the meters are unchanged. `chaptersOf` turns the formats' entries into `PlayerState.chapters` (time
   order, one per start, none at or past the end), cleared as soon as other media is prepared.
+- **Frame rate** reaches the player on the video track's format, which is where the diagnostics read it and
+  `FrameRateMatcher` is called with it. Media3 sets it for MP4, never for Matroska (#151): `MatroskaChapterExtractor`
+  gives a video track's format the rate its DefaultDuration declares as the track is read, and for a Matroska or WebM
+  video without one, `FrameRateTrackOutput` (the last of `PlayerExtractorsFactory`'s decorations, so it sees what the
+  decoder gets) holds the samples' metadata back while `FrameRateEstimate` reads their times, about two seconds of
+  them, then sends the format again with the rate and the samples after it. Either way the first sample the decoder
+  reads carries the rate, so the display is matched before the first frame. A rate is told only when exactly one of the
+  nominal rates `DisplayModeChooser` knows fits every frame; otherwise the samples go on with none.
 - **Diagnostics** (the stats for nerds) cost nothing while nobody collects them but a few counts kept as things happen:
   `DiagnosticsCollector`'s analytics listeners (formats, decoders, the audio output and its underruns, bandwidth, the
   time to the first frame and the stalls after it) and `EngineParts`, the pieces `ExoPlayers.create` builds the player

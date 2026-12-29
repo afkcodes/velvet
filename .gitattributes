@@ -7,3 +7,6 @@
 *.jar binary
 *.so binary
 *.aar binary
+*.mkv binary
+*.mp4 binary
+*.webm binary

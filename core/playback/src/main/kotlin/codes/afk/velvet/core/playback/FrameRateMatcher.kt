@@ -17,7 +17,8 @@ import android.view.Window
  * share one size), and it is what holds the display there: the surface's frame rate alone is a vote that a touch or a
  * frame of the controls outweighs (on the motorola signature, 24 Hz to 60 Hz and back at each).
  *
- * Only a video whose container gives its frame rate is matched: Media3 reads it from MP4, not from Matroska (#151).
+ * The frame rate is known before the first frame: MP4's as Media3 reads it, Matroska's and WebM's from the track's
+ * DefaultDuration ([MatroskaChapterExtractor]) or, without one, from its first samples' times ([FrameRateTrackOutput]).
  */
 public class FrameRateMatcher
 internal constructor(private val window: Window, private val readDisplay: () -> DisplayModes?) {

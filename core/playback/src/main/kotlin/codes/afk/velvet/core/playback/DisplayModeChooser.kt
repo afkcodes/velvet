@@ -36,9 +36,10 @@ internal object DisplayModeChooser {
     private const val NEAR_TOLERANCE = 0.00101f
 
     /**
-     * The film and broadcast rates the player spec lists; a content rate within [SNAP_HZ] of one becomes exactly it.
+     * The film and broadcast rates the player spec lists; a content rate within [SNAP_HZ] of one becomes exactly it. A
+     * rate told from a video's samples ([FrameRateEstimate]) is one of these or none.
      */
-    private val nominalRates = floatArrayOf(24_000f / 1001f, 24f, 25f, 30_000f / 1001f, 30f, 50f, 60_000f / 1001f, 60f)
+    val nominalRates = floatArrayOf(24_000f / 1001f, 24f, 25f, 30_000f / 1001f, 30f, 50f, 60_000f / 1001f, 60f)
 
     /** Rule 3: the display moves up to show every line of the video. */
     private val raisingResolution =

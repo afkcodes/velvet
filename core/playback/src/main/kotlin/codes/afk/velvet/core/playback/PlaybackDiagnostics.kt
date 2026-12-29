@@ -28,6 +28,10 @@ public data class VideoDiagnostics(
     val codec: String,
     val widthPx: Int,
     val heightPx: Int,
+    /**
+     * Frames per second: an MP4's as Media3 reads it, a Matroska video's from its DefaultDuration or its first samples'
+     * times; null while none is known.
+     */
     val frameRate: Float?,
     /** The HDR format of the stream, or null for SDR. */
     val hdr: HdrFormat?,
