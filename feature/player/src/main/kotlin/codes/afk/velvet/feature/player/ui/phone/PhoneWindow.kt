@@ -8,6 +8,7 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -15,6 +16,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import codes.afk.velvet.core.playback.FrameRateMatcher
+import codes.afk.velvet.feature.player.VideoFrame
 import kotlin.math.roundToInt
 
 private const val MAX_SYSTEM_BRIGHTNESS = 255f
@@ -70,16 +73,19 @@ private fun volumeOf(context: Context): Level {
  * edge shows them for a moment), the picture under the camera cutout, the screen kept on, and brightness given back to
  * the system. The app turns the window to landscape for the player, as it keeps every other page portrait.
  *
- * No display mode is asked for, as other apps ask for none: Media3 tells the video's surface the film's rate, and the
- * phone's own policy shows it at that rate while nothing else draws and goes faster while touches, the controls and the
- * sheets draw. Holding the film's mode, as the TV does (`FrameRateMatcher`), kept the motorola signature at 24 Hz with
- * the controls up, so they, the sheets and a scrub drew at 24 fps too; that phone caps a fullscreen video at 60 Hz, so
- * no faster multiple helps (measured 2026-12-29).
+ * While the film is alone on the screen ([filmAlone]: nothing drawn over it, [OverFilm]) the display is held at its
+ * rate once the video says what it is, as on TV ([FrameRateMatcher]: the lowest mode at a whole multiple of it), and
+ * given back to the phone's own choice while anything is up and on leaving. Other apps' controls run at the phone's own
+ * rate, so Velvet's do while they are used, and the film keeps its rate while it is watched. Measured on the motorola
+ * signature (2026-12-29), which caps a fullscreen video at 60 Hz: with no mode asked for, a 23.976 film stayed at 60
+ * Hz, 3:2, the whole film (0 of 1431 frames even, though Media3 told the surface 23.98); held at its 24 Hz mode every
+ * frame was even (1437 of 1441) but the controls drew at 24 fps too (41.7 ms a frame, against 16.7 at 60 Hz).
  */
 @Composable
-internal fun PhonePlayerWindow() {
+internal fun PhonePlayerWindow(videoFrame: VideoFrame?, filmAlone: Boolean) {
     val activity = LocalActivity.current ?: return
     val view = LocalView.current
+    val matcher = remember(activity) { FrameRateMatcher(activity.window) }
     DisposableEffect(activity) {
         val window = activity.window
         val cutoutMode = window.attributes.layoutInDisplayCutoutMode
@@ -99,6 +105,14 @@ internal fun PhonePlayerWindow() {
                     layoutInDisplayCutoutMode = cutoutMode
                     screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 }
+            matcher.restore()
+        }
+    }
+    LaunchedEffect(videoFrame, filmAlone) {
+        if (videoFrame != null && filmAlone) {
+            matcher.match(videoFrame.frameRate, videoFrame.widthPx, videoFrame.heightPx)
+        } else {
+            matcher.restore()
         }
     }
 }

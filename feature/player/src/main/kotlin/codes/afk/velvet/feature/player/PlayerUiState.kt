@@ -112,7 +112,9 @@ internal data class TrackRowUi(
 /** A group of the stats under its [name] ("Video", "Network"). */
 @Immutable internal data class StatSection(val name: String, val rows: ImmutableList<StatRow>)
 
-/** What the display should match: the video's frame rate and size, once known (TV only acts on it). */
+/**
+ * What the display should match: the video's frame rate and size, once known (on the phone, while the film is alone).
+ */
 @Immutable internal data class VideoFrame(val frameRate: Float, val widthPx: Int, val heightPx: Int)
 
 /** Where the sleep timer is. */

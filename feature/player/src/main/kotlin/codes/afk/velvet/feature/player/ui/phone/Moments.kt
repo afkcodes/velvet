@@ -27,18 +27,24 @@ private val BufferSize = 72.dp
  * The moments over the picture, each fading in and out on Uta's `Fade` (drawn at an alpha, with no offscreen buffer):
  * the one that holds the middle (starting, resume, a failure, "still watching?") with Back beside it; the up-next card
  * and the credits; the buffer's own disc; Skip intro or recap; the step down's notice or offer; the stats. Each carries
- * its own dark over the film.
+ * its own dark over the film, and counts as drawn over it ([over]).
  */
 @Composable
-internal fun BoxScope.Moments(state: PlayerUiState, look: PhoneLook, live: PlayerLive, actions: PlayerActions) {
+internal fun BoxScope.Moments(
+    state: PlayerUiState,
+    look: PhoneLook,
+    live: PlayerLive,
+    actions: PlayerActions,
+    over: OverFilm,
+) {
     val upright = isUpright()
-    Appearing(momentContentOf(state, look.moment), Feels.Fade) { moment, shown ->
+    Appearing(momentContentOf(state, look.moment), Feels.Fade, over) { moment, shown ->
         Box(Modifier.matchParentSize().fading(shown)) {
             MiddleMoment(moment, actions, Modifier.align(Alignment.Center))
             if (moment !is MomentContent.Still) BackButton(actions, Modifier.backPlace(upright))
         }
     }
-    Appearing(state.upNext.takeIf { look.upNext }, Feels.Fade) { card, shown ->
+    Appearing(state.upNext.takeIf { look.upNext }, Feels.Fade, over) { card, shown ->
         Box(Modifier.matchParentSize().fading(shown)) {
             CreditsLine(live, Modifier.align(Alignment.BottomStart))
             UpNextCard(
@@ -49,11 +55,11 @@ internal fun BoxScope.Moments(state: PlayerUiState, look: PhoneLook, live: Playe
             )
         }
     }
-    Appearing(look.waiting, Feels.Fade) { waiting, shown ->
+    Appearing(look.waiting, Feels.Fade, over) { waiting, shown ->
         BufferDisc(waiting, BufferSize, Modifier.align(Alignment.Center).fading(shown).testTag("player:buffering"))
     }
     // Skip intro or recap while the playhead is in it, and the controls are away: they have their own way through.
-    Appearing(state.skip.takeIf { look.moment == null && !look.controls && !state.lock.locked }, Feels.Fade) {
+    Appearing(state.skip.takeIf { look.moment == null && !look.controls && !state.lock.locked }, Feels.Fade, over) {
         skip,
         shown ->
         SkipPill(
@@ -65,7 +71,7 @@ internal fun BoxScope.Moments(state: PlayerUiState, look: PhoneLook, live: Playe
     // The step down's notice or offer, in Skip's pill on its foot line, in the middle: like Skip, only while the
     // controls are away, and never over the up-next card. The note about a placeholder stands in its place.
     val noteRoom = look.moment == null && !look.controls && !look.upNext && !state.lock.locked
-    Appearing(state.placeholderNote.takeIf { noteRoom && state.stepDown == null }, Feels.Fade) { note, shown ->
+    Appearing(state.placeholderNote.takeIf { noteRoom && state.stepDown == null }, Feels.Fade, over) { note, shown ->
         PlaceholderPill(
             note,
             // Its words are long: held upright they take two lines, clear of the screen's edges.
@@ -74,7 +80,7 @@ internal fun BoxScope.Moments(state: PlayerUiState, look: PhoneLook, live: Playe
                 .fading(shown),
         )
     }
-    Appearing(state.stepDown.takeIf { noteRoom }, Feels.Fade) { stepDown, shown ->
+    Appearing(state.stepDown.takeIf { noteRoom }, Feels.Fade, over) { stepDown, shown ->
         StepDownPill(
             stepDown,
             actions,
@@ -84,7 +90,7 @@ internal fun BoxScope.Moments(state: PlayerUiState, look: PhoneLook, live: Playe
     // The stats stand where the transport does: they step aside while the controls are up, as the mock shows them,
     // and come back where they were scrolled to.
     val statsScroll = rememberScrollState()
-    Appearing(state.stats.takeIf { !look.controls }, Feels.Fade) { sections, shown ->
+    Appearing(state.stats.takeIf { !look.controls }, Feels.Fade, over) { sections, shown ->
         StatsCard(sections, statsScroll, actions, Modifier.fading(shown))
     }
 }

@@ -23,6 +23,7 @@ import codes.afk.velvet.feature.player.ui.phone.PhonePlayerWindow
 import codes.afk.velvet.feature.player.ui.phone.PictureInPictureEffects
 import codes.afk.velvet.feature.player.ui.phone.PlayerPhoneScreen
 import codes.afk.velvet.feature.player.ui.phone.rememberLevelControls
+import codes.afk.velvet.feature.player.ui.phone.rememberOverFilm
 import codes.afk.velvet.feature.player.ui.phone.rememberPictureInPictureWindow
 import codes.afk.velvet.feature.player.ui.tv.PlayerTvScreen
 import codes.afk.velvet.feature.player.ui.tv.TvPlayerWindow
@@ -112,10 +113,11 @@ internal fun PlayerPhone(
                 window = pip,
             )
         }
-    PhonePlayerWindow()
+    val overFilm = rememberOverFilm()
+    PhonePlayerWindow(state.videoFrame, filmAlone = overFilm.filmAlone)
     PictureInPictureEffects(pip, state, actions)
     PlayerEffects(state, actions, tv = false, onStop = viewModel::onStopped)
-    PlayerPhoneScreen(state, live, actions, rememberLevelControls(), modifier)
+    PlayerPhoneScreen(state, live, actions, rememberLevelControls(), modifier, overFilm)
 }
 
 @Composable
