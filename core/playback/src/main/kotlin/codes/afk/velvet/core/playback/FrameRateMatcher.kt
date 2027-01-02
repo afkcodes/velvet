@@ -4,8 +4,8 @@ import android.view.Window
 
 /**
  * Switches the display to the video's frame rate while it plays, and up to the video's resolution when the video is
- * taller than the display's current mode (a 4K film on a 4K TV set to 1080p), and back afterwards. The player screen
- * owns one for its window: call [match] once, when the video's frame rate and size are known (they are in
+ * taller than the display's current mode (a 4K film on a 4K TV set to 1080p), and back afterwards. The TV's player
+ * screen owns one for its window: call [match] once, when the video's frame rate and size are known (they are in
  * [PlaybackDiagnostics.video][VideoDiagnostics.frameRate]), and [restore] when the screen closes.
  *
  * It asks the system for a display mode through `preferredDisplayModeId`, which works on Fire OS 7 and up and on
@@ -13,9 +13,10 @@ import android.view.Window
  * [DisplayModeChooser] for how a mode is chosen). On Android 11+ Media3 additionally tells the surface the frame rate
  * (`Surface.setFrameRate`), which handles the seamless cases by itself.
  *
- * The TV's player and the phone's use it alike. On a phone the mode asked for is a rate change only (a phone's modes
- * share one size), and it is what holds the display there: the surface's frame rate alone is a vote that a touch or a
- * frame of the controls outweighs (on the motorola signature, 24 Hz to 60 Hz and back at each).
+ * Only the TV's player uses it. The phone's asks for no mode, as other apps don't: there the surface's frame rate is a
+ * vote the phone's own policy weighs against touches and the controls, so they draw faster than the film. Holding a
+ * phone's mode kept the motorola signature at 24 Hz with the controls up, so they drew at 24 fps too, and that phone
+ * caps a fullscreen video at 60 Hz, so no faster multiple helps (measured 2026-12-29).
  *
  * The frame rate is known before the first frame: MP4's as Media3 reads it, Matroska's and WebM's from the track's
  * DefaultDuration ([MatroskaChapterExtractor]) or, without one, from its first samples' times ([FrameRateTrackOutput]).

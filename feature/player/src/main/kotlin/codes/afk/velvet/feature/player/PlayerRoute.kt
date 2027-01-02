@@ -112,7 +112,7 @@ internal fun PlayerPhone(
                 window = pip,
             )
         }
-    PhonePlayerWindow(state.videoFrame)
+    PhonePlayerWindow()
     PictureInPictureEffects(pip, state, actions)
     PlayerEffects(state, actions, tv = false, onStop = viewModel::onStopped)
     PlayerPhoneScreen(state, live, actions, rememberLevelControls(), modifier)

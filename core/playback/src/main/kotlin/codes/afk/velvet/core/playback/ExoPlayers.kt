@@ -50,7 +50,7 @@ internal object ExoPlayers {
      * - A file's media is read through the storage buffer ([storage], [StorageReads]); adaptive streams and subtitle
      *   files are not. Without a storage buffer everything comes from the network, as it did before.
      * - The picture's frame rate is also offered to the display on Android 11+ (Media3's default strategy, seamless
-     *   switches only); [FrameRateMatcher] covers the rest.
+     *   switches only); on TV [FrameRateMatcher] covers the rest, and on a phone this vote is all Velvet asks.
      * - The player takes audio focus and pauses when headphones are unplugged.
      * - What the stats read while it plays (the buffer's memory, the bytes downloaded, each track's bitrate, the frames
      *   converted, how the start went) is kept in [parts].
