@@ -206,8 +206,9 @@ constructor(
     }
 
     /**
-     * Waits for the first frame size and rate, which the display's mode is matched to (on TV). With "match the frame
-     * rate" off in Settings the frame is never reported, so the display is left alone.
+     * Waits for the first frame size and rate, which the display's mode is matched to (on the phone, while nothing is
+     * drawn over the film). With "match the frame rate" off in Settings the frame is never reported, so no mode is
+     * asked for.
      */
     private suspend fun learnVideoFrame() {
         if (!services.preferences.preferences.first().playback.matchFrameRate) return

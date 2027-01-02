@@ -73,16 +73,16 @@ private fun volumeOf(context: Context): Level {
  * edge shows them for a moment), the picture under the camera cutout, the screen kept on, and brightness given back to
  * the system. The app turns the window to landscape for the player, as it keeps every other page portrait.
  *
- * The display is held at the film's frame rate once the video says what it is, as on TV ([FrameRateMatcher]: the lowest
- * mode at a whole multiple of it), and handed back on leaving. Without a mode asked for, a phone that moves its refresh
- * rate by itself left the film's rate at every touch and every frame the window drew: the motorola signature went from
- * 24 Hz to 60 Hz for a second or more, showing a 24 fps film 3:2. Asked for its 24 Hz mode, it stays there through
- * taps, the controls and a scrub (measured 2026-12-29). A faster multiple (120 Hz for 24 fps, which would keep the
- * controls smoother) is not asked for: the same phone caps a fullscreen video at 60 Hz, so it took 60 for 120 and held
- * it, 3:2 for the whole film.
+ * While the film is alone on the screen ([filmAlone]: nothing drawn over it, [OverFilm]) the display is held at its
+ * rate once the video says what it is, as on TV ([FrameRateMatcher]: the lowest mode at a whole multiple of it), and
+ * given back to the phone's own choice while anything is up and on leaving. Other apps' controls run at the phone's own
+ * rate, so Velvet's do while they are used, and the film keeps its rate while it is watched. Measured on the motorola
+ * signature (2026-12-29), which caps a fullscreen video at 60 Hz: with no mode asked for, a 23.976 film stayed at 60
+ * Hz, 3:2, the whole film (0 of 1431 frames even, though Media3 told the surface 23.98); held at its 24 Hz mode every
+ * frame was even (1437 of 1441) but the controls drew at 24 fps too (41.7 ms a frame, against 16.7 at 60 Hz).
  */
 @Composable
-internal fun PhonePlayerWindow(videoFrame: VideoFrame?) {
+internal fun PhonePlayerWindow(videoFrame: VideoFrame?, filmAlone: Boolean) {
     val activity = LocalActivity.current ?: return
     val view = LocalView.current
     val matcher = remember(activity) { FrameRateMatcher(activity.window) }
@@ -108,5 +108,11 @@ internal fun PhonePlayerWindow(videoFrame: VideoFrame?) {
             matcher.restore()
         }
     }
-    LaunchedEffect(videoFrame) { videoFrame?.let { matcher.match(it.frameRate, it.widthPx, it.heightPx) } }
+    LaunchedEffect(videoFrame, filmAlone) {
+        if (videoFrame != null && filmAlone) {
+            matcher.match(videoFrame.frameRate, videoFrame.widthPx, videoFrame.heightPx)
+        } else {
+            matcher.restore()
+        }
+    }
 }

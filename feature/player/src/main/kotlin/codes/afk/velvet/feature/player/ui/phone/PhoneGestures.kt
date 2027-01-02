@@ -103,7 +103,8 @@ private const val LOCK_GROUND_ALPHA = .12f
  * The touch language of the picture, drawn from the state (the ViewModel keeps its timing): a tap shows or hides the
  * controls, a double tap on a half jumps 10 seconds that way, a vertical swipe along the left edge changes the
  * brightness and along the right the volume, each with its own dark (the mock's `pl-gestures`), and two fingers [pinch]
- * the film between Fit and Fill while it can be. While locked, a tap shows only the hint, and holding it unlocks.
+ * the film between Fit and Fill while it can be. While locked, a tap shows only the hint, and holding it unlocks. The
+ * marks and the hint count as drawn over the film ([over]).
  */
 @Composable
 internal fun BoxScope.TouchLayer(
@@ -111,6 +112,7 @@ internal fun BoxScope.TouchLayer(
     levels: LevelControls,
     actions: PlayerActions,
     pinch: PinchZoom?,
+    over: OverFilm,
 ) {
     if (state.lock.locked) {
         Box(
@@ -118,7 +120,7 @@ internal fun BoxScope.TouchLayer(
                 .pointerInput(actions) { detectTapGestures { actions.controls.onToggleControls() } }
                 .testTag("player:locked")
         )
-        Appearing(state.lock.takeIf { it.hintVisible }, Feels.Fade) { lock, shown ->
+        Appearing(state.lock.takeIf { it.hintVisible }, Feels.Fade, over) { lock, shown ->
             LockHint(lock, actions, Modifier.align(Alignment.BottomCenter).fading(shown))
         }
     } else {
@@ -128,7 +130,7 @@ internal fun BoxScope.TouchLayer(
         val direction = LocalLayoutDirection.current
         val edges = BackEdges(back.getLeft(density, direction), back.getRight(density, direction))
         Box(Modifier.matchParentSize().pinches(pinch).touches(levels, actions, edges))
-        Appearing(state.gesture, Feels.Fade) { gesture, shown ->
+        Appearing(state.gesture, Feels.Fade, over) { gesture, shown ->
             val fade = Modifier.fading(shown)
             when (gesture) {
                 is GestureUi.Seek -> SeekHint(gesture, fade)
